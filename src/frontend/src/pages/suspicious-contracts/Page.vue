@@ -40,7 +40,8 @@ import {
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { formatCurrency, formatRelativeTime } from "@/shared/lib/formatters";
-import { createCompanyURL, createContractURL } from "@/shared/lib/goszakup";
+import { createContractURL } from "@/shared/lib/goszakup";
+import { createCompanyIndicatorsURL } from "@/shared/lib/indicators";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import SuspiciousContractDrawer from "./ui/SuspiciousContractDrawer.vue";
@@ -152,6 +153,7 @@ const fromDate = useRouteQuery<string>("fromDate", "");
 const toDate = useRouteQuery<string>("toDate", "");
 const minScore = useRouteQuery<string>("minScore", "");
 const riskLevel = useRouteQuery<string>("riskLevel", "");
+const faktTradeMethod = useRouteQuery<string>("faktTradeMethod", "");
 const customerBin = useRouteQuery<string>("customerBin", "");
 const supplierBin = useRouteQuery<string>("supplierBin", "");
 const sortBy = useRouteQuery<string>("sortBy", "score");
@@ -159,6 +161,7 @@ const sortOrder = useRouteQuery<string>("sortOrder", "desc");
 
 const REGION_ALL_VALUE = "__all_regions__";
 const RISK_ANY_VALUE = "__any_risk__";
+const METHOD_ALL_VALUE = "__all_methods__";
 
 const regionSelectValue = computed({
   get: () => regionKey.value || REGION_ALL_VALUE,
@@ -172,6 +175,18 @@ const riskSelectValue = computed({
   set: (value: string) => {
     riskLevel.value = value === RISK_ANY_VALUE ? "" : value;
   },
+});
+
+const methodSelectValue = computed({
+  get: () => faktTradeMethod.value || METHOD_ALL_VALUE,
+  set: (value: string) => {
+    faktTradeMethod.value = value === METHOD_ALL_VALUE ? "" : value;
+  },
+});
+
+const methodsQuery = useQuery({
+  queryKey: ["private", "suspicious_contracts", "fakt_trade_methods"],
+  queryFn: () => api.getFaktTradeMethods(),
 });
 
 const selectedContract = ref<SuspiciousContract | null>(null);
@@ -194,6 +209,7 @@ const queryParams = computed(() => ({
   toDate: toDate.value || undefined,
   minScore: minScore.value ? Number(minScore.value) : undefined,
   riskLevel: riskLevel.value || undefined,
+  faktTradeMethod: faktTradeMethod.value || undefined,
   customerBin: customerBin.value || undefined,
   supplierBin: supplierBin.value || undefined,
   sortBy: sortBy.value || undefined,
@@ -236,11 +252,14 @@ const hasActiveFilters = computed(
     !!toDate.value ||
     !!minScore.value ||
     !!riskLevel.value ||
+    !!faktTradeMethod.value ||
     !!customerBin.value ||
     !!supplierBin.value,
 );
 
-function normalizeScore(value: number | string | null | undefined): number | null {
+function normalizeScore(
+  value: number | string | null | undefined,
+): number | null {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : null;
   }
@@ -301,6 +320,7 @@ watch(
     toDate.value,
     minScore.value,
     riskLevel.value,
+    faktTradeMethod.value,
     customerBin.value,
     supplierBin.value,
     sortBy.value,
@@ -357,15 +377,6 @@ function riskLabel(score: number | null) {
   return "Низкий";
 }
 
-function parseNumericId(value: string | number | null | undefined): number {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
-}
-
 function applyPreset(type: "high" | "score80" | "new24") {
   page.value = 1;
   if (type === "high") {
@@ -387,6 +398,7 @@ function clearFilters() {
   toDate.value = "";
   minScore.value = "";
   riskLevel.value = "";
+  faktTradeMethod.value = "";
   customerBin.value = "";
   supplierBin.value = "";
   sortBy.value = "score";
@@ -469,23 +481,21 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
     header: () => "Заказчик",
     cell: ({ row }) => {
       const customerName = row.original.customerName || "Без названия";
-      const customerBin = row.original.customerBin || "—";
-      const title = `${customerName} · БИН ${customerBin}`;
-      const customerPid = parseNumericId(row.original.customerPid);
+      const customerBin = (row.original.customerBin || "").trim();
+      const customerBinLabel = customerBin || "—";
+      const title = `${customerName} · БИН ${customerBinLabel}`;
 
-      if (customerPid > 0) {
+      if (customerBin) {
         return h(
           "a",
           {
-            href: createCompanyURL(customerPid),
-            target: "_blank",
-            rel: "noopener noreferrer",
+            href: createCompanyIndicatorsURL(customerBin),
             class:
               "block w-full truncate text-primary underline-offset-4 hover:underline",
             title,
             onClick: (event: MouseEvent) => event.stopPropagation(),
           },
-          `${customerName} (${customerBin})`,
+          `${customerName} (${customerBinLabel})`,
         );
       }
 
@@ -504,23 +514,21 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
     header: () => "Поставщик",
     cell: ({ row }) => {
       const supplierName = row.original.supplierName || "Без названия";
-      const supplierBin = row.original.supplierBin || "—";
-      const title = `${supplierName} · БИН ${supplierBin}`;
-      const supplierPid = parseNumericId(row.original.supplierPid);
+      const supplierBin = (row.original.supplierBin || "").trim();
+      const supplierBinLabel = supplierBin || "—";
+      const title = `${supplierName} · БИН ${supplierBinLabel}`;
 
-      if (supplierPid > 0) {
+      if (supplierBin) {
         return h(
           "a",
           {
-            href: createCompanyURL(supplierPid),
-            target: "_blank",
-            rel: "noopener noreferrer",
+            href: createCompanyIndicatorsURL(supplierBin),
             class:
               "block w-full truncate text-primary underline-offset-4 hover:underline",
             title,
             onClick: (event: MouseEvent) => event.stopPropagation(),
           },
-          `${supplierName} (${supplierBin})`,
+          `${supplierName} (${supplierBinLabel})`,
         );
       }
 
@@ -594,7 +602,11 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
       const first = reasons[0] || "—";
       const extra = reasons.length - 1;
       if (extra <= 0) {
-        return h("span", { class: "block truncate text-sm", title: first }, first);
+        return h(
+          "span",
+          { class: "block truncate text-sm", title: first },
+          first,
+        );
       }
 
       return h(
@@ -612,16 +624,26 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
                     { asChild: true },
                     {
                       default: () =>
-                        h("div", { class: "flex max-w-full items-center gap-1 text-sm" }, [
-                          h("span", { class: "truncate", title: first }, first),
-                          h(
-                            "span",
-                            {
-                              class: "shrink-0 text-xs text-muted-foreground",
-                            },
-                            `+${extra}`,
-                          ),
-                        ]),
+                        h(
+                          "div",
+                          {
+                            class: "flex max-w-full items-center gap-1 text-sm",
+                          },
+                          [
+                            h(
+                              "span",
+                              { class: "truncate", title: first },
+                              first,
+                            ),
+                            h(
+                              "span",
+                              {
+                                class: "shrink-0 text-xs text-muted-foreground",
+                              },
+                              `+${extra}`,
+                            ),
+                          ],
+                        ),
                     },
                   ),
                   h(
@@ -790,6 +812,27 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
                       <span class="size-2 rounded-full bg-emerald-500" />
                       Низкий (&lt;60)
                     </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <!-- Procurement method -->
+            <div class="flex flex-col gap-1">
+              <Label class="text-xs">Тип закупки</Label>
+              <Select v-model="methodSelectValue">
+                <SelectTrigger>
+                  <SelectValue placeholder="Все типы" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="METHOD_ALL_VALUE">Все типы</SelectItem>
+                  <SelectItem
+                    v-for="method in methodsQuery.data.value
+                      ?.faktTradeMethods || []"
+                    :key="method"
+                    :value="method"
+                  >
+                    {{ method }}
                   </SelectItem>
                 </SelectContent>
               </Select>

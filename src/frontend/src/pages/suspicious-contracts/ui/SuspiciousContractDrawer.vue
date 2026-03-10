@@ -15,7 +15,8 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { BaseChart } from "@/shared/ui/chart";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters";
-import { createCompanyURL, createContractURL } from "@/shared/lib/goszakup";
+import { createContractURL } from "@/shared/lib/goszakup";
+import { createCompanyIndicatorsURL } from "@/shared/lib/indicators";
 
 type SuspiciousContract =
   components["schemas"]["suspicious_contracts.v1.SuspiciousContract"];
@@ -87,25 +88,16 @@ const procurementUrl = computed(() => {
   return `https://goszakup.gov.kz/ru/announce/index/${props.contract.trdBuyId}`;
 });
 
-function parseNumericId(value: string | number | null | undefined): number {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
-}
-
 const customerUrl = computed(() => {
-  const customerPid = parseNumericId(props.contract?.customerPid);
-  if (customerPid <= 0) return "";
-  return createCompanyURL(customerPid);
+  const customerBin = (props.contract?.customerBin || "").trim();
+  if (!customerBin) return "";
+  return createCompanyIndicatorsURL(customerBin);
 });
 
 const supplierUrl = computed(() => {
-  const supplierPid = parseNumericId(props.contract?.supplierPid);
-  if (supplierPid <= 0) return "";
-  return createCompanyURL(supplierPid);
+  const supplierBin = (props.contract?.supplierBin || "").trim();
+  if (!supplierBin) return "";
+  return createCompanyIndicatorsURL(supplierBin);
 });
 
 const participants = computed(() => props.contract?.participants || []);
@@ -114,7 +106,9 @@ function formatFactorLabel(factor: string) {
   return FACTOR_LABELS[factor] || "Неизвестный фактор";
 }
 
-function toFiniteNumber(value: number | string | null | undefined): number | null {
+function toFiniteNumber(
+  value: number | string | null | undefined,
+): number | null {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : null;
   }
@@ -171,9 +165,7 @@ function exportCaseAsText() {
   const participantsText = participants.value.length
     ? participants.value.map((item, index) => {
         const name = item.supplierName || "Без названия";
-        const participantPid = parseNumericId(item.supplierPid);
-        const pidText = participantPid > 0 ? `, PID ${participantPid}` : "";
-        return `${index + 1}. ${name} (БИН ${item.supplierBin}${pidText})`;
+        return `${index + 1}. ${name} (БИН ${item.supplierBin})`;
       })
     : ["Участники не найдены"];
 
@@ -273,8 +265,6 @@ function exportCaseAsText() {
                 <a
                   v-if="customerUrl"
                   :href="customerUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   class="text-primary underline-offset-4 hover:underline"
                 >
                   {{ contract.customerName || "Без названия" }} (БИН
@@ -293,8 +283,6 @@ function exportCaseAsText() {
                 <a
                   v-if="supplierUrl"
                   :href="supplierUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   class="text-primary underline-offset-4 hover:underline"
                 >
                   {{ contract.supplierName || "Без названия" }} (БИН
@@ -330,12 +318,8 @@ function exportCaseAsText() {
                 :key="`${participant.supplierBin}-${index}`"
               >
                 <a
-                  v-if="parseNumericId(participant.supplierPid) > 0"
-                  :href="
-                    createCompanyURL(parseNumericId(participant.supplierPid))
-                  "
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  v-if="participant.supplierBin"
+                  :href="createCompanyIndicatorsURL(participant.supplierBin)"
                   class="text-primary underline-offset-4 hover:underline"
                 >
                   {{ participant.supplierName || "Без названия" }} (БИН
@@ -441,8 +425,6 @@ function exportCaseAsText() {
             <a
               v-if="customerUrl"
               :href="customerUrl"
-              target="_blank"
-              rel="noopener noreferrer"
               class="text-sm text-primary underline-offset-4 hover:underline"
             >
               Карточка заказчика
@@ -450,8 +432,6 @@ function exportCaseAsText() {
             <a
               v-if="supplierUrl"
               :href="supplierUrl"
-              target="_blank"
-              rel="noopener noreferrer"
               class="text-sm text-primary underline-offset-4 hover:underline"
             >
               Карточка поставщика

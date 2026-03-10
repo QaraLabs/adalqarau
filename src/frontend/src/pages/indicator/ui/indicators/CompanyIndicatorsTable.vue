@@ -12,6 +12,7 @@ import {
   UserCheck,
   Building2,
   ExternalLink,
+  ShieldAlert,
   X,
   CircleDollarSign,
   Scissors,
@@ -34,8 +35,14 @@ import {
   TooltipTrigger,
 } from "@/shared/ui/tooltip";
 import { api, type SortIndicator } from "@/shared/api";
+import type { components } from "@/shared/api/schema";
 import { SORT_INDICATOR_LABEL } from "@/shared/lib/bindings";
-import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
+import {
+  formatCurrency,
+  formatDate,
+  formatPercent,
+} from "@/shared/lib/formatters";
+import { createContractURL } from "@/shared/lib/goszakup";
 import { getLastUpdated } from "@/shared/lib/last-updated";
 import {
   TablePagination,
@@ -49,6 +56,55 @@ const ROLE_LABEL: Record<string, string> = {
   COMPANY_ROLE_TENDER_PARTICIPANT: "Участник тендера",
   COMPANY_ROLE_UNSPECIFIED: "-",
 };
+
+type SuspiciousContract =
+  components["schemas"]["suspicious_contracts.v1.SuspiciousContract"];
+
+type SuspiciousContractEntry = {
+  contract: SuspiciousContract;
+  isCustomer: boolean;
+  isSupplier: boolean;
+};
+
+const suspiciousContractsPreviewLimit = 20;
+
+function getSuspiciousDateBounds(selectedYear: string): {
+  fromDate?: string;
+  toDate?: string;
+} {
+  if (!selectedYear) return {};
+
+  const parsedYear = Number(selectedYear);
+  if (!Number.isInteger(parsedYear) || parsedYear <= 0) {
+    return {};
+  }
+
+  return {
+    fromDate: `${parsedYear}-01-01`,
+    toDate: `${parsedYear}-12-31`,
+  };
+}
+
+function toTimestamp(value: string | null | undefined): number {
+  if (!value) return 0;
+
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function formatSuspiciousRole(entry: SuspiciousContractEntry): string {
+  if (entry.isCustomer && entry.isSupplier) {
+    return "Заказчик и поставщик";
+  }
+  if (entry.isCustomer) {
+    return "Заказчик";
+  }
+  if (entry.isSupplier) {
+    return "Поставщик";
+  }
+
+  return "-";
+}
 
 // Map indicator type to route param and search type
 const INDICATOR_ROUTE_MAP: Record<
@@ -138,6 +194,8 @@ const selectedIndicatorType = computed<SortIndicator | undefined>(() => {
 });
 
 function toggleIndicatorFilter(key: string) {
+  if (!(key in CARD_KEY_TO_INDICATOR)) return;
+
   if (selectedIndicatorKey.value === key) {
     selectedIndicatorKey.value = null;
   } else {
@@ -224,6 +282,94 @@ const { data: summaryData, isPending: isSummaryPending } = useQuery({
   ...cacheConfig,
 });
 
+const { data: suspiciousData, isPending: isSuspiciousPending } = useQuery({
+  queryKey: computed(() => [
+    "private",
+    "company_indicators_suspicious_contracts",
+    debouncedBin.value,
+    year.value,
+  ]),
+  enabled: queryEnabled,
+  queryFn: async () => {
+    const dateBounds = getSuspiciousDateBounds(year.value);
+    const commonParams = {
+      page: 1,
+      pageSize: 50,
+      sortBy: "lastUpdateDate" as const,
+      sortOrder: "desc" as const,
+      ...dateBounds,
+    };
+
+    const [customerResult, supplierResult] = await Promise.all([
+      api.getSuspiciousContracts({
+        ...commonParams,
+        customerBin: debouncedBin.value,
+      }),
+      api.getSuspiciousContracts({
+        ...commonParams,
+        supplierBin: debouncedBin.value,
+      }),
+    ]);
+
+    const merged = new Map<string, SuspiciousContractEntry>();
+
+    const appendContracts = (
+      contracts: SuspiciousContract[] | undefined,
+      role: "customer" | "supplier",
+    ) => {
+      if (!contracts) return;
+
+      for (const contract of contracts) {
+        const contractKey = String(contract.contractId);
+        const existing = merged.get(contractKey) ?? {
+          contract,
+          isCustomer: false,
+          isSupplier: false,
+        };
+
+        existing.contract = contract;
+        if (role === "customer") {
+          existing.isCustomer = true;
+        } else {
+          existing.isSupplier = true;
+        }
+
+        merged.set(contractKey, existing);
+      }
+    };
+
+    appendContracts(customerResult.items, "customer");
+    appendContracts(supplierResult.items, "supplier");
+
+    const items = Array.from(merged.values())
+      .sort(
+        (left, right) =>
+          toTimestamp(right.contract.lastUpdateDate) -
+          toTimestamp(left.contract.lastUpdateDate),
+      )
+      .slice(0, suspiciousContractsPreviewLimit);
+
+    return {
+      total:
+        Number(customerResult.meta?.total || 0) +
+        Number(supplierResult.meta?.total || 0),
+      items,
+    };
+  },
+  ...cacheConfig,
+});
+
+const suspiciousContracts = computed(() => suspiciousData.value?.items || []);
+const suspiciousContractsTotal = computed(
+  () => suspiciousData.value?.total || 0,
+);
+
+const totalRecords = computed(
+  () =>
+    (summaryData.value?.summary?.totalCount || 0) +
+    suspiciousContractsTotal.value,
+);
+
 // Format count with yearly in parentheses
 function formatCountWithYearly(allTime: number, yearly: number): string {
   return `${allTime} (${yearly})`;
@@ -270,6 +416,7 @@ const allSummaryCards = computed(() => {
       color: "text-blue-500",
       bgColor: "bg-blue-500/10",
       ringColor: "ring-blue-500",
+      filterable: true,
     },
     {
       key: "problematic",
@@ -281,6 +428,7 @@ const allSummaryCards = computed(() => {
       color: "text-amber-500",
       bgColor: "bg-amber-500/10",
       ringColor: "ring-amber-500",
+      filterable: true,
     },
     {
       key: "customer_supplier",
@@ -295,6 +443,7 @@ const allSummaryCards = computed(() => {
       color: "text-purple-500",
       bgColor: "bg-purple-500/10",
       ringColor: "ring-purple-500",
+      filterable: true,
     },
     {
       key: "dumping",
@@ -306,6 +455,7 @@ const allSummaryCards = computed(() => {
       color: "text-red-500",
       bgColor: "bg-red-500/10",
       ringColor: "ring-red-500",
+      filterable: true,
     },
     {
       key: "minimal_dumping",
@@ -317,6 +467,7 @@ const allSummaryCards = computed(() => {
       color: "text-orange-500",
       bgColor: "bg-orange-500/10",
       ringColor: "ring-orange-500",
+      filterable: true,
     },
     {
       key: "frequent_cobidders",
@@ -333,6 +484,7 @@ const allSummaryCards = computed(() => {
       color: "text-green-500",
       bgColor: "bg-green-500/10",
       ringColor: "ring-green-500",
+      filterable: true,
     },
     {
       key: "anomalous_prices",
@@ -344,6 +496,7 @@ const allSummaryCards = computed(() => {
       color: "text-pink-500",
       bgColor: "bg-pink-500/10",
       ringColor: "ring-pink-500",
+      filterable: true,
     },
     {
       key: "contract_fragmentation",
@@ -355,13 +508,28 @@ const allSummaryCards = computed(() => {
       color: "text-lime-500",
       bgColor: "bg-lime-500/10",
       ringColor: "ring-lime-500",
+      filterable: true,
+    },
+    {
+      key: "suspicious_contracts",
+      label: "Подозрительные договоры",
+      count: suspiciousContractsTotal.value,
+      displayCount: String(suspiciousContractsTotal.value),
+      tooltip: null,
+      icon: ShieldAlert,
+      color: "text-amber-700",
+      bgColor: "bg-amber-500/10",
+      ringColor: "ring-amber-500",
+      filterable: false,
     },
   ];
 });
 
 // Filtered summary cards - only show cards with count > 0
 const summaryCards = computed(() =>
-  allSummaryCards.value.filter((card) => card.count > 0),
+  allSummaryCards.value.filter(
+    (card) => card.count > 0 || card.key === "suspicious_contracts",
+  ),
 );
 
 // Get selected card label for badge
@@ -402,7 +570,7 @@ const selectedCardLabel = computed(() => {
           </div>
           <div v-if="summaryData?.summary" class="text-right">
             <div class="text-2xl font-bold">
-              {{ summaryData.summary.totalCount }}
+              {{ totalRecords }}
             </div>
             <div class="text-xs text-muted-foreground">всего записей</div>
           </div>
@@ -430,8 +598,10 @@ const selectedCardLabel = computed(() => {
             <TooltipTrigger as-child>
               <Card
                 :class="[
-                  'min-w-32 flex-1 cursor-pointer transition-all hover:bg-secondary/50',
-                  selectedIndicatorKey === card.key &&
+                  'min-w-32 flex-1 transition-all',
+                  card.filterable && 'cursor-pointer hover:bg-secondary/50',
+                  card.filterable &&
+                    selectedIndicatorKey === card.key &&
                     'ring-2 ' + card.ringColor,
                 ]"
                 @click="toggleIndicatorFilter(card.key)"
@@ -900,5 +1070,85 @@ const selectedCardLabel = computed(() => {
         <TablePagination v-model="page" :total="data?.page.totalPages" />
       </template>
     </TableWrapper>
+
+    <Card
+      v-if="
+        queryEnabled &&
+        (isSuspiciousPending ||
+          suspiciousContractsTotal > 0 ||
+          suspiciousContracts.length > 0)
+      "
+    >
+      <CardContent class="space-y-4 pt-6">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold">Подозрительные договоры</h3>
+            <p class="text-xs text-muted-foreground">
+              Показаны последние {{ suspiciousContractsPreviewLimit }} записей
+              для выбранного БИН.
+            </p>
+          </div>
+          <Badge variant="secondary" class="text-base font-semibold">
+            {{ suspiciousContractsTotal }}
+          </Badge>
+        </div>
+
+        <div v-if="isSuspiciousPending" class="space-y-2">
+          <Skeleton class="h-9 w-full" />
+          <Skeleton class="h-9 w-full" />
+          <Skeleton class="h-9 w-full" />
+        </div>
+
+        <div v-else-if="suspiciousContracts.length" class="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead class="whitespace-nowrap">Договор</TableHead>
+                <TableHead class="whitespace-nowrap">Роль</TableHead>
+                <TableHead class="whitespace-nowrap">Балл</TableHead>
+                <TableHead class="whitespace-nowrap">Сумма</TableHead>
+                <TableHead class="whitespace-nowrap">Обновлено</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
+                v-for="entry in suspiciousContracts"
+                :key="entry.contract.contractId"
+              >
+                <TableCell>
+                  <a
+                    :href="createContractURL(String(entry.contract.contractId))"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 text-primary hover:underline"
+                  >
+                    {{
+                      entry.contract.contractNumber || entry.contract.contractId
+                    }}
+                    <ExternalLink class="h-3 w-3" />
+                  </a>
+                </TableCell>
+                <TableCell>{{ formatSuspiciousRole(entry) }}</TableCell>
+                <TableCell>{{ entry.contract.score ?? "—" }}</TableCell>
+                <TableCell>
+                  {{ formatCurrency(entry.contract.contractSum) }}
+                </TableCell>
+                <TableCell>
+                  {{
+                    entry.contract.lastUpdateDate
+                      ? formatDate(entry.contract.lastUpdateDate, "short")
+                      : "—"
+                  }}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+
+        <p v-else class="text-sm text-muted-foreground">
+          Для выбранного БИН подозрительные договоры не найдены.
+        </p>
+      </CardContent>
+    </Card>
   </div>
 </template>
