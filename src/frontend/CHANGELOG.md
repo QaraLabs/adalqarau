@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.30.0](https://github.com/DACA-Project/daca/compare/frontend-v4.29.0...frontend-v4.30.0) (2026-03-10)
+
+
+### Features
+
+* **backend:** harden suspicious contracts access and enrich case data ([e08fd41](https://github.com/DACA-Project/daca/commit/e08fd41d08933be75d7a2652b9baa834bd39fbba))
+
+
+### Bug Fixes
+
+* **frontend:** improve suspicious contracts table readability ([a650607](https://github.com/DACA-Project/daca/commit/a650607ceba9f624d5e62927650b1e84cc4b3547))
+
 ## [4.29.0](https://github.com/DACA-Project/daca/compare/frontend-v4.28.5...frontend-v4.29.0) (2026-03-10)
 
 
