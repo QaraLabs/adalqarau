@@ -3993,6 +3993,7 @@ export interface operations {
                 supplierBin?: string;
                 sortBy?: string;
                 sortOrder?: string;
+                faktTradeMethod?: string;
             };
             header?: never;
             path?: never;

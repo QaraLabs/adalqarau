@@ -6,21 +6,18 @@ import {
 } from "@/shared/ui/hover-card";
 import { Link } from "@/shared/ui/link";
 import type { Company } from "@/shared/api";
+import { createCompanyIndicatorsURL } from "@/shared/lib/indicators";
 
 defineProps<{
   item?: Company;
 }>();
-
-function getCompanyIndicatorsUrl(bin: string) {
-  return `/indicators/COMPANY_INDICATORS?bin=${bin}`;
-}
 </script>
 
 <template>
   <template v-if="item?.bin">
     <HoverCard :open-delay="300">
       <HoverCardTrigger>
-        <Link :to="getCompanyIndicatorsUrl(item.bin)" hover>
+        <Link :to="createCompanyIndicatorsURL(item.bin)" hover>
           <span class="font-mono">{{ item.bin }}</span>
         </Link>
       </HoverCardTrigger>
