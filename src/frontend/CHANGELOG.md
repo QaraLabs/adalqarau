@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.29.0](https://github.com/DACA-Project/daca/compare/frontend-v4.28.5...frontend-v4.29.0) (2026-03-10)
+
+
+### Features
+
+* **admin:** add suspicious contracts manual refresh target ([f157661](https://github.com/DACA-Project/daca/commit/f15766136102a8e6be77fbdb94f6b985c0f0f720))
+* **frontend:** implement suspicious contracts workspace ([#52](https://github.com/DACA-Project/daca/issues/52)) ([c6ef39d](https://github.com/DACA-Project/daca/commit/c6ef39d2f466e6565846a5d4ac93c3f6c7bf1b63))
+* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/DACA-Project/daca/issues/58)) ([a566f17](https://github.com/DACA-Project/daca/commit/a566f174c8b6956272cc5b9cec09cea101430adb))
+
 ## [4.28.5](https://github.com/DACA-Project/daca/compare/frontend-v4.28.4...frontend-v4.28.5) (2026-02-24)
 
 
