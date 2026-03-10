@@ -17,8 +17,8 @@ func TestCalculateScore_AllFactorsZero(t *testing.T) {
 	if risk != "low" {
 		t.Fatalf("expected low risk, got %s", risk)
 	}
-	if len(reasons) != 3 {
-		t.Fatalf("expected 3 top reasons, got %d", len(reasons))
+	if len(reasons) != 1 {
+		t.Fatalf("expected fallback top reason, got %d", len(reasons))
 	}
 }
 

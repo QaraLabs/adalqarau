@@ -140,6 +140,24 @@ func parseListFilter(
 		SortOrder:       strings.TrimSpace(req.GetSortOrder()),
 	}
 
+	if len(req.GetStatusIds()) > 0 {
+		filter.StatusIDs = make([]int64, 0, len(req.GetStatusIds()))
+		seen := make(map[int64]struct{}, len(req.GetStatusIds()))
+		for _, statusID := range req.GetStatusIds() {
+			if statusID <= 0 {
+				continue
+			}
+
+			id := int64(statusID)
+			if _, exists := seen[id]; exists {
+				continue
+			}
+
+			seen[id] = struct{}{}
+			filter.StatusIDs = append(filter.StatusIDs, id)
+		}
+	}
+
 	if req.RegionId != nil {
 		v := int(req.GetRegionId())
 		filter.RegionID = &v

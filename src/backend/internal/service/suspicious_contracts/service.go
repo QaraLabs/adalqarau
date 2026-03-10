@@ -16,6 +16,7 @@ type Repository interface {
 	ListContracts(
 		ctx context.Context,
 		filter suspicious_contracts.ListFilter,
+		preventiveStatusIDs []int64,
 		finalStatusIDs []int64,
 	) ([]suspicious_contracts.Contract, int64, *time.Time, error)
 	GetScoreHistory(
@@ -48,12 +49,41 @@ func (s *Service) ListContracts(
 	ctx context.Context,
 	filter suspicious_contracts.ListFilter,
 ) ([]suspicious_contracts.Contract, int64, *time.Time, bool, error) {
+	preventiveStatusIDs := make([]int64, 0, len(s.cfg.PreventiveStatusIds))
+	for _, id := range s.cfg.PreventiveStatusIds {
+		preventiveStatusIDs = append(preventiveStatusIDs, int64(id))
+	}
+
 	finalStatusIDs := make([]int64, 0, len(s.cfg.FinalStatusIds))
 	for _, id := range s.cfg.FinalStatusIds {
 		finalStatusIDs = append(finalStatusIDs, int64(id))
 	}
 
-	items, total, freshness, err := s.repo.ListContracts(ctx, filter, finalStatusIDs)
+	if len(filter.StatusIDs) > 0 && len(preventiveStatusIDs) > 0 {
+		allowed := make(map[int64]struct{}, len(preventiveStatusIDs))
+		for _, id := range preventiveStatusIDs {
+			allowed[id] = struct{}{}
+		}
+
+		statusIDs := make([]int64, 0, len(filter.StatusIDs))
+		for _, id := range filter.StatusIDs {
+			if _, ok := allowed[id]; ok {
+				statusIDs = append(statusIDs, id)
+			}
+		}
+		filter.StatusIDs = statusIDs
+
+		if len(filter.StatusIDs) == 0 {
+			return []suspicious_contracts.Contract{}, 0, nil, false, nil
+		}
+	}
+
+	items, total, freshness, err := s.repo.ListContracts(
+		ctx,
+		filter,
+		preventiveStatusIDs,
+		finalStatusIDs,
+	)
 	if err != nil {
 		return nil, 0, nil, false, err
 	}

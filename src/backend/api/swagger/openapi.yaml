@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.20.0-1-ga650607c
+    version: backend-v1.20.0-6-gcfa0c4e9
 paths:
     /private/suspicious-contracts:
         get:
@@ -65,6 +65,13 @@ paths:
                   in: query
                   schema:
                     type: string
+                - name: statusIds
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
             responses:
                 "200":
                     description: OK

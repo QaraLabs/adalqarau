@@ -206,10 +206,11 @@ type ConfigSuspiciousContractsScore struct {
 }
 
 type ConfigSuspiciousContracts struct {
-	FinalStatusIds []int                            `yaml:"final_status_ids"`
-	History        ConfigSuspiciousContractsHistory `yaml:"history"`
-	Score          ConfigSuspiciousContractsScore   `yaml:"score"`
-	StaleAfter     string                           `yaml:"stale_after"`
+	FinalStatusIds      []int                            `yaml:"final_status_ids"`
+	History             ConfigSuspiciousContractsHistory `yaml:"history"`
+	PreventiveStatusIds []int                            `yaml:"preventive_status_ids"`
+	Score               ConfigSuspiciousContractsScore   `yaml:"score"`
+	StaleAfter          string                           `yaml:"stale_after"`
 }
 
 type ConfigTelegramErrorNotifications struct {
