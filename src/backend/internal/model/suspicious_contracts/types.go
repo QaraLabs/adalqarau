@@ -9,12 +9,23 @@ type FactorBreakdown struct {
 	Contribution float64 `json:"contribution"`
 }
 
+type Participant struct {
+	SupplierBIN  string `json:"supplierBin"`
+	SupplierName string `json:"supplierName"`
+	SupplierPID  int64  `json:"supplierPid"`
+}
+
 type Contract struct {
 	ContractID      int64             `json:"contractId"`
 	ContractNumber  string            `json:"contractNumber"`
 	TrdBuyID        int64             `json:"trdBuyId"`
 	CustomerBIN     string            `json:"customerBin"`
+	CustomerName    string            `json:"customerName"`
+	CustomerPID     int64             `json:"customerPid"`
 	SupplierBIN     string            `json:"supplierBin"`
+	SupplierName    string            `json:"supplierName"`
+	SupplierPID     int64             `json:"supplierPid"`
+	Participants    []Participant     `json:"participants"`
 	ContractSum     float64           `json:"contractSum"`
 	StatusID        int64             `json:"statusId"`
 	LastUpdateDate  time.Time         `json:"lastUpdateDate"`

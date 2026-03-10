@@ -24,6 +24,7 @@ type Repository interface {
 		fromDate *time.Time,
 		toDate *time.Time,
 		limit int,
+		allowedRegionIDs []int64,
 	) ([]suspicious_contracts.ScoreHistoryPoint, error)
 }
 
@@ -69,8 +70,9 @@ func (s *Service) GetScoreHistory(
 	fromDate *time.Time,
 	toDate *time.Time,
 	limit int,
+	allowedRegionIDs []int64,
 ) ([]suspicious_contracts.ScoreHistoryPoint, error) {
-	return s.repo.GetScoreHistory(ctx, contractID, fromDate, toDate, limit)
+	return s.repo.GetScoreHistory(ctx, contractID, fromDate, toDate, limit, allowedRegionIDs)
 }
 
 func parseDurationOrDefault(raw string, fallback time.Duration) time.Duration {

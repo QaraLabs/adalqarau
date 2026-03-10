@@ -8,6 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
@@ -37,12 +38,23 @@ func (i *Implementation) GetSuspiciousContractScoreHistory(
 		toDatePtr = &toDate
 	}
 
+	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
+	if ctxErr != nil {
+		return nil, human_error.Internal(ctxErr, "Не удалось получить данные пользователя")
+	}
+
+	allowedRegionIDs, hasAllRegionsAccess := allowedRegionIDsFromContext(ctxInfo.Regions)
+	if hasAllRegionsAccess {
+		allowedRegionIDs = nil
+	}
+
 	items, err := i.svc.GetScoreHistory(
 		ctx,
 		req.Msg.GetContractId(),
 		fromDatePtr,
 		toDatePtr,
 		int(req.Msg.GetLimit()),
+		allowedRegionIDs,
 	)
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось получить историю suspicious score")

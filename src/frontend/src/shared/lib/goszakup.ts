@@ -4,6 +4,9 @@ export const GOSZAKUP_SUPPLIER_URL =
 export const GOSZAKUP_CONTRACT_URL =
   "https://goszakup.gov.kz/ru/egzcontract/cpublic/show";
 
+export const GOSZAKUP_COMPANY_URL =
+  "https://goszakup.gov.kz/ru/registry/company";
+
 export const GOSZAKUP_SEARCH_URL = "https://goszakup.gov.kz/ru/search/lots";
 
 export function createSupplierURL(pid: string): string {
@@ -12,6 +15,10 @@ export function createSupplierURL(pid: string): string {
 
 export function createContractURL(id: string): string {
   return `${GOSZAKUP_CONTRACT_URL}/${id}`;
+}
+
+export function createCompanyURL(pid: number | string): string {
+  return `${GOSZAKUP_COMPANY_URL}/${pid}`;
 }
 
 export function createSearchByBinURL(bin: string): string {

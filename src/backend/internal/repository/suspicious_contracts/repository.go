@@ -393,21 +393,12 @@ func (r *Repository) ListContracts(
 	args := []any{finalStatusIDs}
 	argPos := 2
 
-	// Restrict to user's allowed regions first (from JWT context), then narrow
-	// further if a specific regionId was requested.
 	if len(filter.AllowedRegionIDs) > 0 {
-		if filter.RegionID != nil {
-			// User selected a specific region — validate it's within their scope.
-			base += fmt.Sprintf(" AND c.region_id = $%d", argPos)
-			args = append(args, *filter.RegionID)
-			argPos++
-		} else {
-			// No specific region chosen — restrict to all allowed regions.
-			base += fmt.Sprintf(" AND c.region_id = ANY($%d::bigint[])", argPos)
-			args = append(args, filter.AllowedRegionIDs)
-			argPos++
-		}
-	} else if filter.RegionID != nil {
+		base += fmt.Sprintf(" AND c.region_id = ANY($%d::bigint[])", argPos)
+		args = append(args, filter.AllowedRegionIDs)
+		argPos++
+	}
+	if filter.RegionID != nil {
 		// Admin or user with no region restriction (empty allowed list = all access).
 		base += fmt.Sprintf(" AND c.region_id = $%d", argPos)
 		args = append(args, *filter.RegionID)
@@ -469,7 +460,78 @@ func (r *Repository) ListContracts(
 			COALESCE(c.contract_number_sys, ''),
 			COALESCE(c.trd_buy_id, 0),
 			COALESCE(c.customer_bin, ''),
+			COALESCE(
+				(
+					SELECT customer_company.name_ru
+					FROM company customer_company
+					WHERE customer_company.bin = c.customer_bin
+					ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC
+					LIMIT 1
+				),
+				''
+			),
+			COALESCE(
+				(
+					SELECT customer_company.pid
+					FROM company customer_company
+					WHERE customer_company.bin = c.customer_bin
+					ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC
+					LIMIT 1
+				),
+				0
+			)::bigint,
 			COALESCE(c.supplier_bin, ''),
+			COALESCE(
+				(
+					SELECT supplier_company.name_ru
+					FROM company supplier_company
+					WHERE supplier_company.bin = c.supplier_bin
+					ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC
+					LIMIT 1
+				),
+				''
+			),
+			COALESCE(
+				(
+					SELECT supplier_company.pid
+					FROM company supplier_company
+					WHERE supplier_company.bin = c.supplier_bin
+					ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC
+					LIMIT 1
+				),
+				0
+			)::bigint,
+			COALESCE(
+				(
+					SELECT jsonb_agg(
+						jsonb_build_object(
+							'supplierBin', participants.supplier_bin,
+							'supplierName', participants.supplier_name,
+							'supplierPid', participants.supplier_pid
+						)
+						ORDER BY participants.supplier_name, participants.supplier_bin
+					)
+					FROM (
+						SELECT
+							tp.supplier_bin,
+							COALESCE(NULLIF(MAX(tp.supplier_name), ''), MAX(tp.supplier_bin)) AS supplier_name,
+							COALESCE(
+								(
+									SELECT company_participant.pid
+									FROM company company_participant
+									WHERE company_participant.bin = tp.supplier_bin
+									ORDER BY company_participant.year DESC NULLS LAST, company_participant.pid DESC
+									LIMIT 1
+								),
+								0
+							)::bigint AS supplier_pid
+						FROM tender_participants tp
+						WHERE tp.trd_buy_id = c.trd_buy_id
+						GROUP BY tp.supplier_bin
+					) participants
+				),
+				'[]'::jsonb
+			),
 			COALESCE(c.contract_sum, 0)::float8,
 			COALESCE(c.ref_contract_status_id, 0),
 			COALESCE(c.last_update_date, c.crdate, NOW()),
@@ -497,12 +559,18 @@ func (r *Repository) ListContracts(
 		var item suspicious_contracts.Contract
 		var reasonsRaw []byte
 		var breakdownRaw []byte
+		var participantsRaw []byte
 		if scanErr := rows.Scan(
 			&item.ContractID,
 			&item.ContractNumber,
 			&item.TrdBuyID,
 			&item.CustomerBIN,
+			&item.CustomerName,
+			&item.CustomerPID,
 			&item.SupplierBIN,
+			&item.SupplierName,
+			&item.SupplierPID,
+			&participantsRaw,
 			&item.ContractSum,
 			&item.StatusID,
 			&item.LastUpdateDate,
@@ -518,6 +586,9 @@ func (r *Repository) ListContracts(
 		}
 		if err = json.Unmarshal(breakdownRaw, &item.FactorBreakdown); err != nil {
 			return nil, 0, nil, fmt.Errorf("failed decoding factor_breakdown: %w", err)
+		}
+		if err = json.Unmarshal(participantsRaw, &item.Participants); err != nil {
+			return nil, 0, nil, fmt.Errorf("failed decoding participants: %w", err)
 		}
 		items = append(items, item)
 	}
@@ -540,6 +611,7 @@ func (r *Repository) GetScoreHistory(
 	fromDate *time.Time,
 	toDate *time.Time,
 	limit int,
+	allowedRegionIDs []int64,
 ) ([]suspicious_contracts.ScoreHistoryPoint, error) {
 	if limit <= 0 {
 		limit = defaultHistoryLimit
@@ -549,12 +621,19 @@ func (r *Repository) GetScoreHistory(
 	}
 
 	query := `
-		SELECT score, risk_level, calculated_at
-		FROM suspicious_contract_score_history
-		WHERE contract_id = $1
+		SELECT sch.score, sch.risk_level, sch.calculated_at
+		FROM suspicious_contract_score_history sch
+		INNER JOIN contracts c ON c.id = sch.contract_id
+		WHERE sch.contract_id = $1
 	`
 	args := []any{contractID}
 	argPos := 2
+
+	if len(allowedRegionIDs) > 0 {
+		query += fmt.Sprintf(" AND c.region_id = ANY($%d::bigint[])", argPos)
+		args = append(args, allowedRegionIDs)
+		argPos++
+	}
 
 	if fromDate != nil {
 		query += fmt.Sprintf(" AND calculated_at >= $%d", argPos)
