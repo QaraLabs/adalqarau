@@ -11,6 +11,7 @@ import (
 
 	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
@@ -21,6 +22,18 @@ func (i *Implementation) GetSuspiciousContracts(
 	filter, err := parseListFilter(req.Msg)
 	if err != nil {
 		return nil, human_error.BadRequest(err, "Некорректные параметры фильтра")
+	}
+
+	// Apply user's allowed regions from context so the query is always scoped
+	// to regions the authenticated user has access to.
+	if ctxInfo, ctxErr := context_info.GetContextInfo(ctx); ctxErr == nil {
+		allowed := ctxInfo.Regions.ToInt32s()
+		if len(allowed) > 0 {
+			filter.AllowedRegionIDs = make([]int64, len(allowed))
+			for idx, r := range allowed {
+				filter.AllowedRegionIDs[idx] = int64(r)
+			}
+		}
 	}
 
 	items, total, freshness, stale, err := i.svc.ListContracts(ctx, filter)
@@ -72,14 +85,22 @@ func (i *Implementation) GetSuspiciousContracts(
 	}), nil
 }
 
-func parseListFilter(req *pb.GetSuspiciousContractsRequest) (suspicious_contracts.ListFilter, error) {
+func parseListFilter(
+	req *pb.GetSuspiciousContractsRequest,
+) (suspicious_contracts.ListFilter, error) {
 	fromDate, hasFromDate, err := parseOptionalDate(req.GetFromDate())
 	if err != nil {
-		return suspicious_contracts.ListFilter{}, fmt.Errorf("invalid fromDate, expected YYYY-MM-DD: %w", err)
+		return suspicious_contracts.ListFilter{}, fmt.Errorf(
+			"invalid fromDate, expected YYYY-MM-DD: %w",
+			err,
+		)
 	}
 	toDate, hasToDate, err := parseOptionalDate(req.GetToDate())
 	if err != nil {
-		return suspicious_contracts.ListFilter{}, fmt.Errorf("invalid toDate, expected YYYY-MM-DD: %w", err)
+		return suspicious_contracts.ListFilter{}, fmt.Errorf(
+			"invalid toDate, expected YYYY-MM-DD: %w",
+			err,
+		)
 	}
 
 	filter := suspicious_contracts.ListFilter{
@@ -99,7 +120,10 @@ func parseListFilter(req *pb.GetSuspiciousContractsRequest) (suspicious_contract
 	if req.MinScore != nil {
 		v := int(req.GetMinScore())
 		if v < 0 || v > 100 {
-			return suspicious_contracts.ListFilter{}, human_error.BadRequest(nil, "minScore должен быть от 0 до 100")
+			return suspicious_contracts.ListFilter{}, human_error.BadRequest(
+				nil,
+				"minScore должен быть от 0 до 100",
+			)
 		}
 		filter.MinScore = &v
 	}

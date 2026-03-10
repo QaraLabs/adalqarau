@@ -222,4 +222,6 @@ enum Indicator {
   INDICATOR_ANOMALOUS_PRICES = 8;
   // Export contract fragmentation analysis.
   INDICATOR_CONTRACT_FRAGMENTATION = 9;
+  // Export suspicious contracts (pre-winner) with risk scores.
+  INDICATOR_SUSPICIOUS_CONTRACTS = 10;
 }

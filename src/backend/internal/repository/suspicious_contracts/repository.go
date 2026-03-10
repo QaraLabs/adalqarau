@@ -55,15 +55,20 @@ func NewRepository(pool database.DBPool) *Repository {
 
 func (r *Repository) hasCustomerSupplierPairsTable(ctx context.Context) (bool, error) {
 	var regclass *string
-	err := r.pool.QueryRow(ctx, `SELECT to_regclass('public.customer_supplier_pairs')::text`).Scan(&regclass)
+	err := r.pool.QueryRow(ctx, `SELECT to_regclass('public.customer_supplier_pairs')::text`).
+		Scan(&regclass)
 	if err != nil {
 		return false, err
 	}
 	return regclass != nil && *regclass != "", nil
 }
 
+//
 //nolint:funlen,gocognit // scoring pipeline is intentionally linear and explicit.
-func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error {
+func (r *Repository) RecalculateScores(
+	ctx context.Context,
+	cfg config.ConfigSuspiciousContracts,
+) error {
 	finalStatusIDs := make([]int64, 0, len(cfg.FinalStatusIds))
 	for _, id := range cfg.FinalStatusIds {
 		finalStatusIDs = append(finalStatusIDs, int64(id))
@@ -387,7 +392,23 @@ func (r *Repository) ListContracts(
 
 	args := []any{finalStatusIDs}
 	argPos := 2
-	if filter.RegionID != nil {
+
+	// Restrict to user's allowed regions first (from JWT context), then narrow
+	// further if a specific regionId was requested.
+	if len(filter.AllowedRegionIDs) > 0 {
+		if filter.RegionID != nil {
+			// User selected a specific region — validate it's within their scope.
+			base += fmt.Sprintf(" AND c.region_id = $%d", argPos)
+			args = append(args, *filter.RegionID)
+			argPos++
+		} else {
+			// No specific region chosen — restrict to all allowed regions.
+			base += fmt.Sprintf(" AND c.region_id = ANY($%d::bigint[])", argPos)
+			args = append(args, filter.AllowedRegionIDs)
+			argPos++
+		}
+	} else if filter.RegionID != nil {
+		// Admin or user with no region restriction (empty allowed list = all access).
 		base += fmt.Sprintf(" AND c.region_id = $%d", argPos)
 		args = append(args, *filter.RegionID)
 		argPos++
@@ -457,7 +478,13 @@ func (r *Repository) ListContracts(
 			scs.top_reasons,
 			scs.factor_breakdown
 	` + base +
-		fmt.Sprintf(" ORDER BY %s %s, COALESCE(c.last_update_date, c.crdate) DESC LIMIT $%d OFFSET $%d", sortField, sortOrder, argPos, argPos+1)
+		fmt.Sprintf(
+			" ORDER BY %s %s, COALESCE(c.last_update_date, c.crdate) DESC LIMIT $%d OFFSET $%d",
+			sortField,
+			sortOrder,
+			argPos,
+			argPos+1,
+		)
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {

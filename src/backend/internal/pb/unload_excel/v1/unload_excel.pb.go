@@ -7,15 +7,16 @@
 package unload_excelv1
 
 import (
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
-	_ "google.golang.org/genproto/googleapis/api"
-	v11 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
+	v11 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const (
@@ -171,21 +172,24 @@ const (
 	Indicator_INDICATOR_ANOMALOUS_PRICES Indicator = 8
 	// Export contract fragmentation analysis.
 	Indicator_INDICATOR_CONTRACT_FRAGMENTATION Indicator = 9
+	// Export suspicious contracts (pre-winner) with risk scores.
+	Indicator_INDICATOR_SUSPICIOUS_CONTRACTS Indicator = 10
 )
 
 // Enum value maps for Indicator.
 var (
 	Indicator_name = map[int32]string{
-		0: "INDICATOR_UNSPECIFIED",
-		1: "INDICATOR_CONTRACT_SUM_INCREASE",
-		2: "INDICATOR_PARTNERSHIP_INTENSITY",
-		3: "INDICATOR_ACCELERATED_PAYMENTS",
-		4: "INDICATOR_ALL",
-		5: "INDICATOR_SUPER_DUMPING",
-		6: "INDICATOR_MINIMAL_DUMPING",
-		7: "INDICATOR_JOINT_BIDDERS",
-		8: "INDICATOR_ANOMALOUS_PRICES",
-		9: "INDICATOR_CONTRACT_FRAGMENTATION",
+		0:  "INDICATOR_UNSPECIFIED",
+		1:  "INDICATOR_CONTRACT_SUM_INCREASE",
+		2:  "INDICATOR_PARTNERSHIP_INTENSITY",
+		3:  "INDICATOR_ACCELERATED_PAYMENTS",
+		4:  "INDICATOR_ALL",
+		5:  "INDICATOR_SUPER_DUMPING",
+		6:  "INDICATOR_MINIMAL_DUMPING",
+		7:  "INDICATOR_JOINT_BIDDERS",
+		8:  "INDICATOR_ANOMALOUS_PRICES",
+		9:  "INDICATOR_CONTRACT_FRAGMENTATION",
+		10: "INDICATOR_SUSPICIOUS_CONTRACTS",
 	}
 	Indicator_value = map[string]int32{
 		"INDICATOR_UNSPECIFIED":            0,
@@ -198,6 +202,7 @@ var (
 		"INDICATOR_JOINT_BIDDERS":          7,
 		"INDICATOR_ANOMALOUS_PRICES":       8,
 		"INDICATOR_CONTRACT_FRAGMENTATION": 9,
+		"INDICATOR_SUSPICIOUS_CONTRACTS":   10,
 	}
 )
 
@@ -965,7 +970,7 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x14PRIORITY_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fPRIORITY_LOW\x10\x01\x12\x13\n" +
 	"\x0fPRIORITY_MEDIUM\x10\x02\x12\x11\n" +
-	"\rPRIORITY_HIGH\x10\x03*\xc6\x02\n" +
+	"\rPRIORITY_HIGH\x10\x03*\xea\x02\n" +
 	"\tIndicator\x12\x19\n" +
 	"\x15INDICATOR_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fINDICATOR_CONTRACT_SUM_INCREASE\x10\x01\x12#\n" +
@@ -976,7 +981,9 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x19INDICATOR_MINIMAL_DUMPING\x10\x06\x12\x1b\n" +
 	"\x17INDICATOR_JOINT_BIDDERS\x10\a\x12\x1e\n" +
 	"\x1aINDICATOR_ANOMALOUS_PRICES\x10\b\x12$\n" +
-	" INDICATOR_CONTRACT_FRAGMENTATION\x10\t2\x9a\x05\n" +
+	" INDICATOR_CONTRACT_FRAGMENTATION\x10\t\x12\"\n" +
+	"\x1eINDICATOR_SUSPICIOUS_CONTRACTS\x10\n" +
+	"2\x9a\x05\n" +
 	"\x12UnloadExcelService\x12z\n" +
 	"\rGetUnloadList\x12%.unload_excel.v1.GetUnloadListRequest\x1a&.unload_excel.v1.GetUnloadListResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/unload/{login}\x12\x7f\n" +
 	"\x10GetAllUnloadList\x12(.unload_excel.v1.GetAllUnloadListRequest\x1a).unload_excel.v1.GetAllUnloadListResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/unload/all\x12r\n" +

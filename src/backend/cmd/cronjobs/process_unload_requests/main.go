@@ -20,6 +20,7 @@ import (
 	pairrepo "github.com/DACA-Project/daca/src/backend/internal/repository/partnership_intensity"
 	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
 	dumpingrepo "github.com/DACA-Project/daca/src/backend/internal/repository/super_dumping"
+	suspiciouscontractsrepo "github.com/DACA-Project/daca/src/backend/internal/repository/suspicious_contracts"
 	telegramrepo "github.com/DACA-Project/daca/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/DACA-Project/daca/src/backend/internal/repository/unload_excel"
 	problematicservice "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
@@ -31,6 +32,7 @@ import (
 	minimaldumpingservice "github.com/DACA-Project/daca/src/backend/internal/service/minimal_dumping"
 	pairservice "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
 	dumpingservice "github.com/DACA-Project/daca/src/backend/internal/service/super_dumping"
+	suspiciouscontractsservice "github.com/DACA-Project/daca/src/backend/internal/service/suspicious_contracts"
 	"github.com/DACA-Project/daca/src/backend/internal/service/telegram"
 	"github.com/DACA-Project/daca/src/backend/internal/service/unload_excel"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
@@ -145,6 +147,12 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		nil,
 	)
 
+	suspiciousContractsRepo := suspiciouscontractsrepo.NewRepository(pool)
+	suspiciousContractsSvc := suspiciouscontractsservice.NewService(
+		suspiciousContractsRepo,
+		cfg.SuspiciousContracts,
+	)
+
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		logger.Error(ctx, "Error creating minio client", logger.WithError(err))
@@ -177,6 +185,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		frequentCobiddersService,
 		anomalousPricesService,
 		contractFragmentationService,
+		suspiciousContractsSvc,
 		contractService,
 		s3,
 		cfg.Minio,

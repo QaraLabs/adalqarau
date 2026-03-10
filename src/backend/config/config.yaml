@@ -129,12 +129,12 @@ cron:
 
     process_suspicious_contracts:
       enabled: true
-      schedule: "0 */30 * * * *"
+      schedule: "0 0 */12 * * *"
       run_at_startup: false
       retry_attempts: 3
-      retry_delay: "1m"
+      retry_delay: "5m"
       singleton: true
-      timeout: "30m"
+      timeout: "2h"
 
   scheduler:
     timezone: "UTC"
@@ -154,7 +154,7 @@ auth_secret_key: "${JWT_AUTH_KEY}"
 
 suspicious_contracts:
   final_status_ids: [290, 310, 340]
-  stale_after: "2h"
+  stale_after: "13h"
   score:
     weights:
       low_competition: 25
