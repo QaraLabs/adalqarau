@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/DACA-Project/daca/compare/backend-v1.20.0...backend-v1.21.0) (2026-03-10)
+
+
+### Features
+
+* **backend:** add procurement method filter to suspicious contracts ([17e05f0](https://github.com/DACA-Project/daca/commit/17e05f0c920407f82fc0609cc8b378f83677d16e))
+
 ## [1.20.0](https://github.com/DACA-Project/daca/compare/backend-v1.19.0...backend-v1.20.0) (2026-03-10)
 
 
