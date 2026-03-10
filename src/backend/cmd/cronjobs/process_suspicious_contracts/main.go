@@ -2,7 +2,7 @@ package process_suspicious_contracts
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	"github.com/DACA-Project/daca/src/backend/config"
 	suspiciouscontractsrepo "github.com/DACA-Project/daca/src/backend/internal/repository/suspicious_contracts"
@@ -27,7 +27,7 @@ func RunProcessSuspiciousContractsCronE(
 	pool database.DBPool,
 ) error {
 	if !cfg.Cron.Jobs.ProcessSuspiciousContracts.Enabled {
-		return fmt.Errorf("cron job disabled: processing suspicious contracts")
+		return errors.New("cron job disabled: processing suspicious contracts")
 	}
 
 	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)

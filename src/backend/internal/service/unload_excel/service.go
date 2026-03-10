@@ -17,6 +17,7 @@ import (
 	serviceminimaldumping "github.com/DACA-Project/daca/src/backend/internal/service/minimal_dumping"
 	servicepair "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
 	servicedumping "github.com/DACA-Project/daca/src/backend/internal/service/super_dumping"
+	servicesuspiciouscontracts "github.com/DACA-Project/daca/src/backend/internal/service/suspicious_contracts"
 )
 
 type Service struct {
@@ -29,6 +30,7 @@ type Service struct {
 	frequentCobidders       *servicefrequentcobidders.Service
 	anomalousPrices         *serviceanomalousprices.Service
 	contractFragmentation   *servicecontractfragmentation.Service
+	suspiciousContracts     *servicesuspiciouscontracts.Service
 	contract                *contract.Service
 	s3                      S3
 	minio                   config.Minio
@@ -107,6 +109,7 @@ func NewUnloadExcelService(
 	frequentCobidders *servicefrequentcobidders.Service,
 	anomalousPrices *serviceanomalousprices.Service,
 	contractFragmentation *servicecontractfragmentation.Service,
+	suspiciousContracts *servicesuspiciouscontracts.Service,
 	contract *contract.Service,
 	s3 S3,
 	minio config.Minio,
@@ -123,6 +126,7 @@ func NewUnloadExcelService(
 		frequentCobidders:       frequentCobidders,
 		anomalousPrices:         anomalousPrices,
 		contractFragmentation:   contractFragmentation,
+		suspiciousContracts:     suspiciousContracts,
 		contract:                contract,
 		s3:                      s3,
 		minio:                   minio,

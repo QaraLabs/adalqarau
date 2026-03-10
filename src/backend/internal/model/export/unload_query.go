@@ -74,6 +74,7 @@ const (
 	IndicatorFrequentCobidders
 	IndicatorAnomalousPrices
 	IndicatorContractFragmentation
+	IndicatorSuspiciousContracts
 )
 
 // GetIndicatorName returns the Russian name of the indicator.
@@ -95,6 +96,8 @@ func (i Indicator) GetIndicatorName() string {
 		return "Аномальные цены"
 	case IndicatorContractFragmentation:
 		return "Фрагментация договора"
+	case IndicatorSuspiciousContracts:
+		return "Подозрительные договоры"
 	case IndicatorAllIndicators:
 		return "Все индикаторы"
 	case IndicatorUnknown:

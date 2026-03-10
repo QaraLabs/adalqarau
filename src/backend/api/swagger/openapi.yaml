@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.16.3-5-gc6ef39d2
+    version: backend-v1.17.6-5-gf0cba182
 paths:
     /private/suspicious-contracts:
         get:
@@ -2173,6 +2173,7 @@ components:
                         - INDICATOR_JOINT_BIDDERS
                         - INDICATOR_ANOMALOUS_PRICES
                         - INDICATOR_CONTRACT_FRAGMENTATION
+                        - INDICATOR_SUSPICIOUS_CONTRACTS
                     type: string
                     description: Indicator type.
                     format: enum
@@ -5383,6 +5384,7 @@ components:
                         - INDICATOR_JOINT_BIDDERS
                         - INDICATOR_ANOMALOUS_PRICES
                         - INDICATOR_CONTRACT_FRAGMENTATION
+                        - INDICATOR_SUSPICIOUS_CONTRACTS
                     type: string
                     description: Type of analysis data to export (contracts, indicators, etc.).
                     format: enum
@@ -5522,6 +5524,7 @@ components:
                         - INDICATOR_JOINT_BIDDERS
                         - INDICATOR_ANOMALOUS_PRICES
                         - INDICATOR_CONTRACT_FRAGMENTATION
+                        - INDICATOR_SUSPICIOUS_CONTRACTS
                     type: string
                     description: Type of analysis data being exported.
                     format: enum

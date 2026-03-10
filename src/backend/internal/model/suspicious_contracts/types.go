@@ -31,15 +31,16 @@ type ScoreHistoryPoint struct {
 }
 
 type ListFilter struct {
-	Page        int
-	PageSize    int
-	RegionID    *int
-	FromDate    *time.Time
-	ToDate      *time.Time
-	MinScore    *int
-	RiskLevel   string
-	CustomerBIN string
-	SupplierBIN string
-	SortBy      string
-	SortOrder   string
+	Page             int
+	PageSize         int
+	RegionID         *int
+	AllowedRegionIDs []int64 // from user context — restricts query scope
+	FromDate         *time.Time
+	ToDate           *time.Time
+	MinScore         *int
+	RiskLevel        string
+	CustomerBIN      string
+	SupplierBIN      string
+	SortBy           string
+	SortOrder        string
 }

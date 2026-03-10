@@ -20,6 +20,14 @@ import { createContractURL, createSearchByBinURL } from "@/shared/lib/goszakup";
 type SuspiciousContract =
   components["schemas"]["suspicious_contracts.v1.SuspiciousContract"];
 
+const FACTOR_LABELS: Record<string, string> = {
+  low_competition: "Низкая конкуренция",
+  price_deviation: "Отклонение цены",
+  fragmentation_risk: "Риск дробления",
+  link_concentration: "Концентрация связей",
+  historical_issues: "Исторические нарушения",
+};
+
 const props = defineProps<{
   open: boolean;
   contract: SuspiciousContract | null;
@@ -79,6 +87,10 @@ const procurementUrl = computed(() => {
   return `https://goszakup.gov.kz/ru/announce/index/${props.contract.trdBuyId}`;
 });
 
+function formatFactorLabel(factor: string) {
+  return FACTOR_LABELS[factor] || factor;
+}
+
 function exportCaseAsText() {
   if (!props.contract) return;
 
@@ -90,18 +102,18 @@ function exportCaseAsText() {
     `Поставщик: ${props.contract.supplierBin}`,
     `Сумма: ${formatCurrency(props.contract.contractSum)} KZT`,
     `Статус: ${props.contract.statusId}`,
-    `Score: ${props.contract.score}`,
-    `Risk level: ${props.contract.riskLevel}`,
+    `Балл: ${props.contract.score}`,
+    `Уровень риска: ${props.contract.riskLevel}`,
     "",
-    "Top reasons:",
+    "Основные причины:",
     ...props.contract.topReasons.map(
       (reason, index) => `${index + 1}. ${reason}`,
     ),
     "",
-    "Factor breakdown:",
+    "Факторный вклад:",
     ...props.contract.factorBreakdowns.map(
       (factor) =>
-        `- ${factor.factor}: value=${factor.value}, weight=${factor.weight}, contribution=${factor.contribution}`,
+        `- ${formatFactorLabel(factor.factor)}: значение=${factor.value}, вес=${factor.weight}, вклад=${factor.contribution}`,
     ),
   ].join("\n");
 
@@ -132,7 +144,7 @@ function exportCaseAsText() {
         <div class="rounded-lg border p-4">
           <div class="mb-2 flex items-center justify-between">
             <h3 class="text-sm font-semibold">Почему кейс рискованный</h3>
-            <Badge :class="scoreBadgeClass">Score {{ contract.score }}</Badge>
+            <Badge :class="scoreBadgeClass">Балл {{ contract.score }}</Badge>
           </div>
 
           <div class="space-y-2">
@@ -155,9 +167,11 @@ function exportCaseAsText() {
               class="space-y-1"
             >
               <div class="flex items-center justify-between text-xs">
-                <span class="font-medium">{{ factor.factor }}</span>
+                <span class="font-medium">{{
+                  formatFactorLabel(factor.factor)
+                }}</span>
                 <span class="text-muted-foreground">
-                  value {{ factor.value }} · weight {{ factor.weight }} · вклад
+                  значение {{ factor.value }} · вес {{ factor.weight }} · вклад
                   {{ factor.contribution }}
                 </span>
               </div>
@@ -174,7 +188,7 @@ function exportCaseAsText() {
         </div>
 
         <div class="rounded-lg border p-4">
-          <h3 class="mb-3 text-sm font-semibold">Мини-таймлайн score</h3>
+          <h3 class="mb-3 text-sm font-semibold">Мини-таймлайн балла</h3>
           <BaseChart
             v-if="historyQuery.data.value?.items?.length"
             :option="timelineOption"

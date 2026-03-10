@@ -118,6 +118,7 @@ func TestService_GetUnloadList(t *testing.T) {
 				nil, // frequentCobidders
 				nil, // anomalousPrices
 				nil, // contractFragmentation
+				nil, // suspiciousContracts
 				nil, // contract
 				s3Mock,
 				config.Minio{},
@@ -231,6 +232,7 @@ func TestService_GetUnloadListByLogin(t *testing.T) {
 				nil, // frequentCobidders
 				nil, // anomalousPrices
 				nil, // contractFragmentation
+				nil, // suspiciousContracts
 				nil, // contract
 				s3Mock,
 				config.Minio{},

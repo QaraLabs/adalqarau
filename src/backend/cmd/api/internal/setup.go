@@ -487,7 +487,11 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 				JobName: "process_suspicious_contracts",
 				Timeout: config.MaxCronJobTimeout,
 				Processor: func(refreshCtx context.Context) error {
-					return process_suspicious_contracts.RunProcessSuspiciousContractsCronE(refreshCtx, &cfg, pool)
+					return process_suspicious_contracts.RunProcessSuspiciousContractsCronE(
+						refreshCtx,
+						&cfg,
+						pool,
+					)
 				},
 			},
 		},
@@ -507,6 +511,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 		frequentCobiddersSvc,
 		anomalousPricesSvc,
 		contractFragmentationSvc,
+		suspiciousContractsSvc,
 		contractSvc,
 		s3,
 		cfg.Minio,
@@ -561,9 +566,11 @@ func setupServiceServers(services *Services) *Servers {
 		FrequentCobidders: frequentcobiddersimpl.NewFrequentCobiddersServiceServer(
 			services.FrequentCobidders,
 		),
-		Home:                homeimpl.NewHomeServiceServer(services.Home),
-		SuspiciousContracts: suspiciouscontractsimpl.NewSuspiciousContractsServiceServer(services.SuspiciousContracts),
-		Telegram:            services.Telegram,
+		Home: homeimpl.NewHomeServiceServer(services.Home),
+		SuspiciousContracts: suspiciouscontractsimpl.NewSuspiciousContractsServiceServer(
+			services.SuspiciousContracts,
+		),
+		Telegram: services.Telegram,
 		CompanyIndicators: companyindicatorsimpl.NewCompanyIndicatorsServiceServer(
 			services.CompanyIndicators,
 		),

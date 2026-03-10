@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
 	"github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/excel"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
@@ -118,6 +119,8 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleAnomalousPrices(ctx, unload)
 	case export.IndicatorContractFragmentation:
 		reader, fileName, err = s.handleContractFragmentation(ctx, unload)
+	case export.IndicatorSuspiciousContracts:
+		reader, fileName, err = s.handleSuspiciousContracts(ctx, unload)
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -632,6 +635,33 @@ func (s *Service) handleContractFragmentation(
 	reader, err := excel.GenerateContractFragmentationExcelStream(ctx, items)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for contract fragmentations: %w", err)
+	}
+
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
+	return reader, fileName, nil
+}
+
+func (s *Service) handleSuspiciousContracts(
+	ctx context.Context,
+	unload export.Unload,
+) (*io.PipeReader, string, error) {
+	// Export all pre-winner suspicious contracts (no pagination limit for export).
+	filter := suspicious_contracts.ListFilter{
+		Page:     1,
+		PageSize: exportRecordLimit,
+	}
+
+	items, _, _, _, err := s.suspiciousContracts.ListContracts(ctx, filter)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get suspicious contracts: %w", err)
+	}
+
+	reader, err := excel.GenerateSuspiciousContractsExcelStream(ctx, items)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate Excel for suspicious contracts: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
