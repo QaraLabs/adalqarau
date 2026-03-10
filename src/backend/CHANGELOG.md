@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.20.0](https://github.com/DACA-Project/daca/compare/backend-v1.19.0...backend-v1.20.0) (2026-03-10)
+
+
+### Features
+
+* **backend:** harden suspicious contracts access and enrich case data ([e08fd41](https://github.com/DACA-Project/daca/commit/e08fd41d08933be75d7a2652b9baa834bd39fbba))
+
+
+### Bug Fixes
+
+* **backend:** register process_suspicious_contracts in cron job registry switches ([adc8b39](https://github.com/DACA-Project/daca/commit/adc8b39e87c552c400adb7c20be8ce5d4c1502bf))
+
 ## [1.19.0](https://github.com/DACA-Project/daca/compare/backend-v1.18.1...backend-v1.19.0) (2026-03-10)
 
 
