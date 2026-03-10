@@ -437,9 +437,9 @@ const sortIcon = (field: string) => {
 const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
   {
     accessorKey: "contractNumber",
-    size: 250,
-    minSize: 220,
-    maxSize: 320,
+    size: 220,
+    minSize: 200,
+    maxSize: 260,
     header: () => "Номер договора",
     cell: ({ row }) => {
       const num = String(
@@ -453,7 +453,7 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
           target: "_blank",
           rel: "noopener noreferrer",
           class:
-            "block max-w-[300px] truncate font-mono text-xs text-primary underline-offset-4 hover:underline",
+            "block w-full truncate font-mono text-xs text-primary underline-offset-4 hover:underline",
           title: num,
           onClick: (event: MouseEvent) => event.stopPropagation(),
         },
@@ -463,9 +463,9 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
   },
   {
     accessorKey: "customerBin",
-    size: 260,
-    minSize: 220,
-    maxSize: 340,
+    size: 340,
+    minSize: 300,
+    maxSize: 440,
     header: () => "Заказчик",
     cell: ({ row }) => {
       const customerName = row.original.customerName || "Без названия";
@@ -481,7 +481,7 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
             target: "_blank",
             rel: "noopener noreferrer",
             class:
-              "block max-w-[320px] truncate text-primary underline-offset-4 hover:underline",
+              "block w-full truncate text-primary underline-offset-4 hover:underline",
             title,
             onClick: (event: MouseEvent) => event.stopPropagation(),
           },
@@ -492,15 +492,15 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
       return h(
         "span",
         {},
-        h("span", { class: "block max-w-[320px] truncate", title }, title),
+        h("span", { class: "block w-full truncate", title }, title),
       );
     },
   },
   {
     accessorKey: "supplierBin",
-    size: 260,
-    minSize: 220,
-    maxSize: 340,
+    size: 340,
+    minSize: 300,
+    maxSize: 440,
     header: () => "Поставщик",
     cell: ({ row }) => {
       const supplierName = row.original.supplierName || "Без названия";
@@ -516,7 +516,7 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
             target: "_blank",
             rel: "noopener noreferrer",
             class:
-              "block max-w-[320px] truncate text-primary underline-offset-4 hover:underline",
+              "block w-full truncate text-primary underline-offset-4 hover:underline",
             title,
             onClick: (event: MouseEvent) => event.stopPropagation(),
           },
@@ -527,12 +527,15 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
       return h(
         "span",
         {},
-        h("span", { class: "block max-w-[320px] truncate", title }, title),
+        h("span", { class: "block w-full truncate", title }, title),
       );
     },
   },
   {
     accessorKey: "contractSum",
+    size: 150,
+    minSize: 130,
+    maxSize: 180,
     header: () =>
       h(
         Button,
@@ -552,6 +555,9 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
   },
   {
     accessorKey: "score",
+    size: 130,
+    minSize: 120,
+    maxSize: 160,
     header: () =>
       h(
         Button,
@@ -579,12 +585,17 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
   },
   {
     accessorKey: "topReasons",
+    size: 320,
+    minSize: 280,
+    maxSize: 420,
     header: () => "Основные риски",
     cell: ({ row }) => {
       const reasons = row.original.topReasons || [];
       const first = reasons[0] || "—";
       const extra = reasons.length - 1;
-      if (extra <= 0) return h("span", { class: "text-sm" }, first);
+      if (extra <= 0) {
+        return h("span", { class: "block truncate text-sm", title: first }, first);
+      }
 
       return h(
         TooltipProvider,
@@ -601,11 +612,13 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
                     { asChild: true },
                     {
                       default: () =>
-                        h("div", { class: "text-sm" }, [
-                          first,
+                        h("div", { class: "flex max-w-full items-center gap-1 text-sm" }, [
+                          h("span", { class: "truncate", title: first }, first),
                           h(
                             "span",
-                            { class: "ml-1 text-xs text-muted-foreground" },
+                            {
+                              class: "shrink-0 text-xs text-muted-foreground",
+                            },
                             `+${extra}`,
                           ),
                         ]),
@@ -625,6 +638,9 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
   },
   {
     accessorKey: "lastUpdateDate",
+    size: 140,
+    minSize: 120,
+    maxSize: 180,
     header: () =>
       h(
         Button,
@@ -917,6 +933,7 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
           :data="rows"
           :disabled="listQuery.isFetching.value"
           :on-row-click="openContract"
+          table-class="min-w-[1630px]"
         />
 
         <!-- Pagination -->

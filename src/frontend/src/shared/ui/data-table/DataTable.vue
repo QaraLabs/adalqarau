@@ -23,11 +23,13 @@ const props = withDefaults(
     disabled?: boolean;
     onRowClick?: (row: TData) => void;
     tableOptions?: Partial<TableOptions<TData>>;
+    tableClass?: string;
   }>(),
   {
     disabled: false,
     onRowClick: undefined,
     tableOptions: () => ({}),
+    tableClass: undefined,
   },
 );
 
@@ -47,7 +49,7 @@ const table = useVueTable({
 </script>
 
 <template>
-  <Table>
+  <Table :class="props.tableClass">
     <TableHeader>
       <TableRow
         v-for="headerGroup in table.getHeaderGroups()"
