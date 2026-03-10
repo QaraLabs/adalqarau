@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.31.0](https://github.com/DACA-Project/daca/compare/frontend-v4.30.0...frontend-v4.31.0) (2026-03-10)
+
+
+### Features
+
+* **frontend:** link suspicious companies to company search ([c5f7df9](https://github.com/DACA-Project/daca/commit/c5f7df910955800e13267caf6f4baa80dc1df045))
+
 ## [4.30.0](https://github.com/DACA-Project/daca/compare/frontend-v4.29.0...frontend-v4.30.0) (2026-03-10)
 
 
