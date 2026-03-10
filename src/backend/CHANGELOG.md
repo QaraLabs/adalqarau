@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.1](https://github.com/DACA-Project/daca/compare/backend-v1.21.0...backend-v1.21.1) (2026-03-10)
+
+
+### Bug Fixes
+
+* **backend:** restrict suspicious contracts to preventive statuses ([a215028](https://github.com/DACA-Project/daca/commit/a2150280d301e0f68eeac2774f6eeeaf0bb4614e))
+
 ## [1.21.0](https://github.com/DACA-Project/daca/compare/backend-v1.20.0...backend-v1.21.0) (2026-03-10)
 
 
