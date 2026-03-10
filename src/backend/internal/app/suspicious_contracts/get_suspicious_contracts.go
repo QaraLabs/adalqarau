@@ -3,12 +3,14 @@ package suspicious_contracts
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
@@ -24,15 +26,19 @@ func (i *Implementation) GetSuspiciousContracts(
 		return nil, human_error.BadRequest(err, "Некорректные параметры фильтра")
 	}
 
-	// Apply user's allowed regions from context so the query is always scoped
-	// to regions the authenticated user has access to.
-	if ctxInfo, ctxErr := context_info.GetContextInfo(ctx); ctxErr == nil {
-		allowed := ctxInfo.Regions.ToInt32s()
-		if len(allowed) > 0 {
-			filter.AllowedRegionIDs = make([]int64, len(allowed))
-			for idx, r := range allowed {
-				filter.AllowedRegionIDs[idx] = int64(r)
-			}
+	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
+	if ctxErr != nil {
+		return nil, human_error.Internal(ctxErr, "Не удалось получить данные пользователя")
+	}
+
+	allowedRegionIDs, hasAllRegionsAccess := allowedRegionIDsFromContext(ctxInfo.Regions)
+	if !hasAllRegionsAccess {
+		filter.AllowedRegionIDs = allowedRegionIDs
+	}
+
+	if filter.RegionID != nil && !hasAllRegionsAccess {
+		if !slices.Contains(allowedRegionIDs, int64(*filter.RegionID)) {
+			return nil, human_error.AccessDenied(nil, "Нет доступа к выбранному региону")
 		}
 	}
 
@@ -58,7 +64,11 @@ func (i *Implementation) GetSuspiciousContracts(
 			ContractNumber:   item.ContractNumber,
 			TrdBuyId:         item.TrdBuyID,
 			CustomerBin:      item.CustomerBIN,
+			CustomerName:     item.CustomerName,
+			CustomerPid:      item.CustomerPID,
 			SupplierBin:      item.SupplierBIN,
+			SupplierName:     item.SupplierName,
+			SupplierPid:      item.SupplierPID,
 			ContractSum:      item.ContractSum,
 			StatusId:         item.StatusID,
 			LastUpdateDate:   timestamppb.New(item.LastUpdateDate),
@@ -66,6 +76,7 @@ func (i *Implementation) GetSuspiciousContracts(
 			RiskLevel:        item.RiskLevel,
 			TopReasons:       item.TopReasons,
 			FactorBreakdowns: factors,
+			Participants:     toProtoParticipants(item.Participants),
 		})
 	}
 
@@ -83,6 +94,21 @@ func (i *Implementation) GetSuspiciousContracts(
 		Items: respItems,
 		Meta:  meta,
 	}), nil
+}
+
+func toProtoParticipants(
+	items []suspicious_contracts.Participant,
+) []*pb.SuspiciousContractParticipant {
+	participants := make([]*pb.SuspiciousContractParticipant, 0, len(items))
+	for _, item := range items {
+		participants = append(participants, &pb.SuspiciousContractParticipant{
+			SupplierBin:  item.SupplierBIN,
+			SupplierName: item.SupplierName,
+			SupplierPid:  item.SupplierPID,
+		})
+	}
+
+	return participants
 }
 
 func parseListFilter(
@@ -153,4 +179,26 @@ func parseOptionalDate(raw string) (time.Time, bool, error) {
 		return time.Time{}, false, err
 	}
 	return t, true, nil
+}
+
+func allowedRegionIDsFromContext(regions region.Regions) ([]int64, bool) {
+	rawRegionIDs := regions.ToInt32s()
+	if len(rawRegionIDs) == 0 {
+		return nil, true
+	}
+
+	allowedRegionIDs := make([]int64, 0, len(rawRegionIDs))
+	for _, regionID := range rawRegionIDs {
+		if regionID == int32(region.Unspecified) {
+			return nil, true
+		}
+
+		allowedRegionIDs = append(allowedRegionIDs, int64(regionID))
+	}
+
+	if len(allowedRegionIDs) == 0 {
+		return nil, true
+	}
+
+	return allowedRegionIDs, false
 }

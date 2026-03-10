@@ -3471,6 +3471,16 @@ export interface components {
             riskLevel: string;
             topReasons: string[];
             factorBreakdowns: components["schemas"]["suspicious_contracts.v1.FactorBreakdown"][];
+            customerName: string;
+            customerPid: string;
+            supplierName: string;
+            supplierPid: string;
+            participants: components["schemas"]["suspicious_contracts.v1.SuspiciousContractParticipant"][];
+        };
+        "suspicious_contracts.v1.SuspiciousContractParticipant": {
+            supplierBin: string;
+            supplierName: string;
+            supplierPid: string;
         };
         "suspicious_contracts.v1.SuspiciousContractScoreHistoryItem": {
             /** Format: int32 */

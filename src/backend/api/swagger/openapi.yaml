@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.17.6-5-gf0cba182
+    version: backend-v1.18.1-5-gadc8b39e
 paths:
     /private/suspicious-contracts:
         get:
@@ -5242,6 +5242,11 @@ components:
                 - riskLevel
                 - topReasons
                 - factorBreakdowns
+                - customerName
+                - customerPid
+                - supplierName
+                - supplierPid
+                - participants
             type: object
             properties:
                 contractId:
@@ -5275,6 +5280,31 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/suspicious_contracts.v1.FactorBreakdown'
+                customerName:
+                    type: string
+                customerPid:
+                    type: string
+                supplierName:
+                    type: string
+                supplierPid:
+                    type: string
+                participants:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/suspicious_contracts.v1.SuspiciousContractParticipant'
+        suspicious_contracts.v1.SuspiciousContractParticipant:
+            required:
+                - supplierBin
+                - supplierName
+                - supplierPid
+            type: object
+            properties:
+                supplierBin:
+                    type: string
+                supplierName:
+                    type: string
+                supplierPid:
+                    type: string
         suspicious_contracts.v1.SuspiciousContractScoreHistoryItem:
             required:
                 - score

@@ -74,6 +74,19 @@ message SuspiciousContract {
   repeated FactorBreakdown factor_breakdowns = 12 [
     (google.api.field_behavior) = REQUIRED
   ];
+  string customer_name = 13 [(google.api.field_behavior) = REQUIRED];
+  int64 customer_pid = 14 [(google.api.field_behavior) = REQUIRED];
+  string supplier_name = 15 [(google.api.field_behavior) = REQUIRED];
+  int64 supplier_pid = 16 [(google.api.field_behavior) = REQUIRED];
+  repeated SuspiciousContractParticipant participants = 17 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message SuspiciousContractParticipant {
+  string supplier_bin = 1 [(google.api.field_behavior) = REQUIRED];
+  string supplier_name = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 supplier_pid = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
 message FactorBreakdown {

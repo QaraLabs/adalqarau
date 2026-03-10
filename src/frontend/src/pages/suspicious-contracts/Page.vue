@@ -40,6 +40,7 @@ import {
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { formatCurrency, formatRelativeTime } from "@/shared/lib/formatters";
+import { createCompanyURL, createContractURL } from "@/shared/lib/goszakup";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import SuspiciousContractDrawer from "./ui/SuspiciousContractDrawer.vue";
@@ -48,7 +49,6 @@ type SuspiciousContract =
   components["schemas"]["suspicious_contracts.v1.SuspiciousContract"];
 
 type Region =
-  | "REGION_UNSPECIFIED"
   | "REGION_ASTANA"
   | "REGION_ALMATY"
   | "REGION_SHYMKENT"
@@ -70,69 +70,81 @@ type Region =
   | "REGION_TURKESTAN"
   | "REGION_ULYTAU";
 
-const REGION_IDS: Record<Region, number> = {
-  REGION_UNSPECIFIED: 0,
-  REGION_ASTANA: 1,
-  REGION_ALMATY: 2,
-  REGION_SHYMKENT: 3,
-  REGION_ABAI: 4,
-  REGION_AKMOLA: 5,
-  REGION_AKTOBE: 6,
-  REGION_ALMATY_REGION: 7,
-  REGION_ATYRAU: 8,
-  REGION_EAST_KAZAKHSTAN: 9,
-  REGION_ZHAMBYL: 10,
-  REGION_JETISU: 11,
-  REGION_WEST_KAZAKHSTAN: 12,
-  REGION_KARAGANDA: 13,
-  REGION_KOSTANAY: 14,
-  REGION_KYZYLORDA: 15,
-  REGION_MANGYSTAU: 16,
-  REGION_PAVLODAR: 17,
-  REGION_NORTH_KAZAKHSTAN: 18,
-  REGION_TURKESTAN: 19,
-  REGION_ULYTAU: 20,
-};
+const REGION_OPTIONS: Array<{ key: Region; id: number; label: string }> = [
+  { key: "REGION_ASTANA", id: 1, label: "Город Астана" },
+  { key: "REGION_ALMATY", id: 2, label: "Город Алматы" },
+  { key: "REGION_SHYMKENT", id: 3, label: "Город Шымкент" },
+  { key: "REGION_ABAI", id: 4, label: "Абайская область" },
+  { key: "REGION_AKMOLA", id: 5, label: "Акмолинская область" },
+  { key: "REGION_AKTOBE", id: 6, label: "Актюбинская область" },
+  { key: "REGION_ALMATY_REGION", id: 7, label: "Алматинская область" },
+  { key: "REGION_ATYRAU", id: 8, label: "Атырауская область" },
+  {
+    key: "REGION_EAST_KAZAKHSTAN",
+    id: 9,
+    label: "Восточно-Казахстанская область",
+  },
+  { key: "REGION_ZHAMBYL", id: 10, label: "Жамбылская область" },
+  { key: "REGION_JETISU", id: 11, label: "Жетысуская область" },
+  {
+    key: "REGION_WEST_KAZAKHSTAN",
+    id: 12,
+    label: "Западно-Казахстанская область",
+  },
+  { key: "REGION_KARAGANDA", id: 13, label: "Карагандинская область" },
+  { key: "REGION_KOSTANAY", id: 14, label: "Костанайская область" },
+  { key: "REGION_KYZYLORDA", id: 15, label: "Кызылординская область" },
+  { key: "REGION_MANGYSTAU", id: 16, label: "Мангистауская область" },
+  { key: "REGION_PAVLODAR", id: 17, label: "Павлодарская область" },
+  {
+    key: "REGION_NORTH_KAZAKHSTAN",
+    id: 18,
+    label: "Северо-Казахстанская область",
+  },
+  { key: "REGION_TURKESTAN", id: 19, label: "Туркестанская область" },
+  { key: "REGION_ULYTAU", id: 20, label: "Улытауская область" },
+];
 
-const REGION_LABELS: Record<Region, string> = {
-  REGION_UNSPECIFIED: "Все регионы",
-  REGION_ASTANA: "г. Астана",
-  REGION_ALMATY: "г. Алматы",
-  REGION_SHYMKENT: "г. Шымкент",
-  REGION_ABAI: "Область Абай",
-  REGION_AKMOLA: "Акмолинская область",
-  REGION_AKTOBE: "Актюбинская область",
-  REGION_ALMATY_REGION: "Алматинская область",
-  REGION_ATYRAU: "Атырауская область",
-  REGION_EAST_KAZAKHSTAN: "ВКО",
-  REGION_ZHAMBYL: "Жамбылская область",
-  REGION_JETISU: "Жетісу",
-  REGION_WEST_KAZAKHSTAN: "ЗКО",
-  REGION_KARAGANDA: "Карагандинская область",
-  REGION_KOSTANAY: "Костанайская область",
-  REGION_KYZYLORDA: "Кызылординская область",
-  REGION_MANGYSTAU: "Мангистауская область",
-  REGION_PAVLODAR: "Павлодарская область",
-  REGION_NORTH_KAZAKHSTAN: "СКО",
-  REGION_TURKESTAN: "Туркестанская область",
-  REGION_ULYTAU: "Ұлытау",
-};
+const REGION_IDS = Object.fromEntries(
+  REGION_OPTIONS.map((region) => [region.key, region.id]),
+) as Record<Region, number>;
+
+const REGION_LABELS = Object.fromEntries(
+  REGION_OPTIONS.map((region) => [region.key, region.label]),
+) as Record<Region, string>;
 
 const { canExport } = useRoles();
 const userStore = useUserStore();
 const router = useRouter();
 const queryClient = useQueryClient();
 
-// User's allowed regions from their JWT profile
-const userRegions = computed(() => (userStore.user?.regions ?? []) as Region[]);
-const availableRegions = computed<Region[]>(() => {
-  if (userRegions.value.length === 0) {
-    return Object.keys(REGION_IDS) as Region[];
-  }
-  return userRegions.value;
+const REGION_UNSPECIFIED = "REGION_UNSPECIFIED";
+
+function isRegion(value: string): value is Region {
+  return value in REGION_IDS;
+}
+
+const userRegions = computed(() => {
+  const regions = (userStore.user?.regions ?? []) as string[];
+  return regions.filter(isRegion);
 });
 
-// URL-synced filter state
+const availableRegions = computed<Region[]>(() => {
+  const regionsFromToken = (userStore.user?.regions ?? []) as string[];
+  const hasAllRegionsAccess =
+    regionsFromToken.length === 0 ||
+    regionsFromToken.includes(REGION_UNSPECIFIED);
+
+  if (hasAllRegionsAccess) {
+    return REGION_OPTIONS.map((region) => region.key);
+  }
+
+  const allowedSet = new Set(userRegions.value);
+  return REGION_OPTIONS.map((region) => region.key).filter((region) =>
+    allowedSet.has(region),
+  );
+});
+
 const page = useRouteQuery<number>("page", 1, { transform: Number });
 const pageSize = useRouteQuery<number>("pageSize", 50, { transform: Number });
 const regionKey = useRouteQuery<string>("region", "");
@@ -145,14 +157,32 @@ const supplierBin = useRouteQuery<string>("supplierBin", "");
 const sortBy = useRouteQuery<string>("sortBy", "score");
 const sortOrder = useRouteQuery<string>("sortOrder", "desc");
 
+const REGION_ALL_VALUE = "__all_regions__";
+const RISK_ANY_VALUE = "__any_risk__";
+
+const regionSelectValue = computed({
+  get: () => regionKey.value || REGION_ALL_VALUE,
+  set: (value: string) => {
+    regionKey.value = value === REGION_ALL_VALUE ? "" : value;
+  },
+});
+
+const riskSelectValue = computed({
+  get: () => riskLevel.value || RISK_ANY_VALUE,
+  set: (value: string) => {
+    riskLevel.value = value === RISK_ANY_VALUE ? "" : value;
+  },
+});
+
 const selectedContract = ref<SuspiciousContract | null>(null);
 const drawerOpen = ref(false);
 const copied = ref(false);
 
-// Convert region key to numeric ID for API
 const regionIdParam = computed<number | undefined>(() => {
-  if (!regionKey.value) return undefined;
-  const id = REGION_IDS[regionKey.value as Region];
+  if (!regionKey.value || !isRegion(regionKey.value)) return undefined;
+  if (!availableRegions.value.includes(regionKey.value)) return undefined;
+
+  const id = REGION_IDS[regionKey.value];
   return id !== undefined && id !== 0 ? id : undefined;
 });
 
@@ -210,19 +240,58 @@ const hasActiveFilters = computed(
     !!supplierBin.value,
 );
 
+function normalizeScore(value: number | string | null | undefined): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+const scoredRows = computed(() =>
+  rows.value
+    .map((row) => normalizeScore(row.score))
+    .filter((score): score is number => score !== null),
+);
+
 // Summary stats
 const highRiskCount = computed(
-  () => rows.value.filter((r) => r.score >= 80).length,
+  () => scoredRows.value.filter((score) => score >= 80).length,
 );
 const mediumRiskCount = computed(
-  () => rows.value.filter((r) => r.score >= 60 && r.score < 80).length,
+  () => scoredRows.value.filter((score) => score >= 60 && score < 80).length,
 );
-const avgScore = computed(() => {
-  if (!rows.value.length) return 0;
+const avgScore = computed<number | null>(() => {
+  if (!scoredRows.value.length) return null;
+
   return Math.round(
-    rows.value.reduce((sum, r) => sum + r.score, 0) / rows.value.length,
+    scoredRows.value.reduce((sum, score) => sum + score, 0) /
+      scoredRows.value.length,
   );
 });
+
+watch(
+  () => ({
+    selectedRegion: regionKey.value,
+    availableRegions: availableRegions.value,
+  }),
+  ({ selectedRegion, availableRegions: nextAvailableRegions }) => {
+    if (!selectedRegion) return;
+    if (!isRegion(selectedRegion)) {
+      regionKey.value = "";
+      return;
+    }
+    if (!nextAvailableRegions.includes(selectedRegion)) {
+      regionKey.value = "";
+    }
+  },
+  { immediate: true },
+);
 
 watch(
   () => [
@@ -271,16 +340,30 @@ function openContract(contract: SuspiciousContract) {
   drawerOpen.value = true;
 }
 
-function riskBadgeClass(score: number) {
+function riskBadgeClass(score: number | null) {
+  if (score === null) {
+    return "bg-slate-100 text-slate-700 hover:bg-slate-100";
+  }
+
   if (score >= 80) return "bg-red-100 text-red-700 hover:bg-red-100";
   if (score >= 60) return "bg-amber-100 text-amber-700 hover:bg-amber-100";
   return "bg-emerald-100 text-emerald-700 hover:bg-emerald-100";
 }
 
-function riskLabel(score: number) {
+function riskLabel(score: number | null) {
+  if (score === null) return "Нет оценки";
   if (score >= 80) return "Высокий";
   if (score >= 60) return "Средний";
   return "Низкий";
+}
+
+function parseNumericId(value: string | number | null | undefined): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
 }
 
 function applyPreset(type: "high" | "score80" | "new24") {
@@ -354,50 +437,99 @@ const sortIcon = (field: string) => {
 const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
   {
     accessorKey: "contractNumber",
+    size: 250,
+    minSize: 220,
+    maxSize: 320,
     header: () => "Номер договора",
     cell: ({ row }) => {
       const num = String(
         row.original.contractNumber || row.original.contractId,
       );
-      if (num.length <= 18) return num;
-      const short = `${num.slice(0, 18)}…`;
+
       return h(
-        TooltipProvider,
-        {},
+        "a",
         {
-          default: () =>
-            h(
-              Tooltip,
-              {},
-              {
-                default: () => [
-                  h(
-                    TooltipTrigger,
-                    { asChild: true },
-                    {
-                      default: () =>
-                        h("span", { class: "font-mono text-xs" }, short),
-                    },
-                  ),
-                  h(TooltipContent, {}, { default: () => num }),
-                ],
-              },
-            ),
+          href: createContractURL(String(row.original.contractId)),
+          target: "_blank",
+          rel: "noopener noreferrer",
+          class:
+            "block max-w-[300px] truncate font-mono text-xs text-primary underline-offset-4 hover:underline",
+          title: num,
+          onClick: (event: MouseEvent) => event.stopPropagation(),
         },
+        num,
       );
     },
   },
   {
     accessorKey: "customerBin",
-    header: () => "БИН заказчика",
-    cell: ({ row }) =>
-      h("span", { class: "font-mono text-xs" }, row.original.customerBin),
+    size: 260,
+    minSize: 220,
+    maxSize: 340,
+    header: () => "Заказчик",
+    cell: ({ row }) => {
+      const customerName = row.original.customerName || "Без названия";
+      const customerBin = row.original.customerBin || "—";
+      const title = `${customerName} · БИН ${customerBin}`;
+      const customerPid = parseNumericId(row.original.customerPid);
+
+      if (customerPid > 0) {
+        return h(
+          "a",
+          {
+            href: createCompanyURL(customerPid),
+            target: "_blank",
+            rel: "noopener noreferrer",
+            class:
+              "block max-w-[320px] truncate text-primary underline-offset-4 hover:underline",
+            title,
+            onClick: (event: MouseEvent) => event.stopPropagation(),
+          },
+          `${customerName} (${customerBin})`,
+        );
+      }
+
+      return h(
+        "span",
+        {},
+        h("span", { class: "block max-w-[320px] truncate", title }, title),
+      );
+    },
   },
   {
     accessorKey: "supplierBin",
-    header: () => "БИН поставщика",
-    cell: ({ row }) =>
-      h("span", { class: "font-mono text-xs" }, row.original.supplierBin),
+    size: 260,
+    minSize: 220,
+    maxSize: 340,
+    header: () => "Поставщик",
+    cell: ({ row }) => {
+      const supplierName = row.original.supplierName || "Без названия";
+      const supplierBin = row.original.supplierBin || "—";
+      const title = `${supplierName} · БИН ${supplierBin}`;
+      const supplierPid = parseNumericId(row.original.supplierPid);
+
+      if (supplierPid > 0) {
+        return h(
+          "a",
+          {
+            href: createCompanyURL(supplierPid),
+            target: "_blank",
+            rel: "noopener noreferrer",
+            class:
+              "block max-w-[320px] truncate text-primary underline-offset-4 hover:underline",
+            title,
+            onClick: (event: MouseEvent) => event.stopPropagation(),
+          },
+          `${supplierName} (${supplierBin})`,
+        );
+      }
+
+      return h(
+        "span",
+        {},
+        h("span", { class: "block max-w-[320px] truncate", title }, title),
+      );
+    },
   },
   {
     accessorKey: "contractSum",
@@ -430,19 +562,20 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
         },
         () => `Балл ${sortIcon("score")}`,
       ),
-    cell: ({ row }) =>
-      h("div", { class: "flex items-center gap-1.5" }, [
-        h(
-          Badge,
-          { class: riskBadgeClass(row.original.score) },
-          () => row.original.score,
+    cell: ({ row }) => {
+      const score = normalizeScore(row.original.score);
+
+      return h("div", { class: "flex items-center gap-1.5" }, [
+        h(Badge, { class: riskBadgeClass(score) }, () =>
+          score === null ? "—" : score,
         ),
         h(
           "span",
           { class: "text-xs text-muted-foreground hidden md:block" },
-          riskLabel(row.original.score),
+          riskLabel(score),
         ),
-      ]),
+      ]);
+    },
   },
   {
     accessorKey: "topReasons",
@@ -582,7 +715,7 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
           <div class="rounded-lg border bg-card p-3 text-center shadow-sm">
             <div class="flex items-center justify-center gap-1 text-blue-600">
               <TrendingUp class="size-4" />
-              <span class="text-2xl font-bold">{{ avgScore }}</span>
+              <span class="text-2xl font-bold">{{ avgScore ?? "—" }}</span>
             </div>
             <p class="mt-1 text-xs text-muted-foreground">
               Средний балл на странице
@@ -602,12 +735,12 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
             <!-- Region -->
             <div class="flex flex-col gap-1">
               <Label class="text-xs">Регион</Label>
-              <Select v-model="regionKey">
+              <Select v-model="regionSelectValue">
                 <SelectTrigger>
                   <SelectValue placeholder="Все регионы" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Все регионы</SelectItem>
+                  <SelectItem :value="REGION_ALL_VALUE">Все регионы</SelectItem>
                   <SelectItem v-for="r in availableRegions" :key="r" :value="r">
                     {{ REGION_LABELS[r] }}
                   </SelectItem>
@@ -618,12 +751,12 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
             <!-- Risk level -->
             <div class="flex flex-col gap-1">
               <Label class="text-xs">Уровень риска</Label>
-              <Select v-model="riskLevel">
+              <Select v-model="riskSelectValue">
                 <SelectTrigger>
                   <SelectValue placeholder="Любой" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Любой</SelectItem>
+                  <SelectItem :value="RISK_ANY_VALUE">Любой</SelectItem>
                   <SelectItem value="high">
                     <span class="flex items-center gap-2">
                       <span class="size-2 rounded-full bg-red-500" />

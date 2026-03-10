@@ -277,19 +277,24 @@ func (x *SuspiciousContractsMeta) GetStale() bool {
 }
 
 type SuspiciousContract struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	ContractId       int64                  `protobuf:"varint,1,opt,name=contract_id,json=contractId,proto3" json:"contract_id,omitempty"`
-	ContractNumber   string                 `protobuf:"bytes,2,opt,name=contract_number,json=contractNumber,proto3" json:"contract_number,omitempty"`
-	TrdBuyId         int64                  `protobuf:"varint,3,opt,name=trd_buy_id,json=trdBuyId,proto3" json:"trd_buy_id,omitempty"`
-	CustomerBin      string                 `protobuf:"bytes,4,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
-	SupplierBin      string                 `protobuf:"bytes,5,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
-	ContractSum      float64                `protobuf:"fixed64,6,opt,name=contract_sum,json=contractSum,proto3" json:"contract_sum,omitempty"`
-	StatusId         int64                  `protobuf:"varint,7,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
-	LastUpdateDate   *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=last_update_date,json=lastUpdateDate,proto3" json:"last_update_date,omitempty"`
-	Score            int32                  `protobuf:"varint,9,opt,name=score,proto3" json:"score,omitempty"`
-	RiskLevel        string                 `protobuf:"bytes,10,opt,name=risk_level,json=riskLevel,proto3" json:"risk_level,omitempty"`
-	TopReasons       []string               `protobuf:"bytes,11,rep,name=top_reasons,json=topReasons,proto3" json:"top_reasons,omitempty"`
-	FactorBreakdowns []*FactorBreakdown     `protobuf:"bytes,12,rep,name=factor_breakdowns,json=factorBreakdowns,proto3" json:"factor_breakdowns,omitempty"`
+	state            protoimpl.MessageState           `protogen:"open.v1"`
+	ContractId       int64                            `protobuf:"varint,1,opt,name=contract_id,json=contractId,proto3" json:"contract_id,omitempty"`
+	ContractNumber   string                           `protobuf:"bytes,2,opt,name=contract_number,json=contractNumber,proto3" json:"contract_number,omitempty"`
+	TrdBuyId         int64                            `protobuf:"varint,3,opt,name=trd_buy_id,json=trdBuyId,proto3" json:"trd_buy_id,omitempty"`
+	CustomerBin      string                           `protobuf:"bytes,4,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
+	SupplierBin      string                           `protobuf:"bytes,5,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
+	ContractSum      float64                          `protobuf:"fixed64,6,opt,name=contract_sum,json=contractSum,proto3" json:"contract_sum,omitempty"`
+	StatusId         int64                            `protobuf:"varint,7,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
+	LastUpdateDate   *timestamppb.Timestamp           `protobuf:"bytes,8,opt,name=last_update_date,json=lastUpdateDate,proto3" json:"last_update_date,omitempty"`
+	Score            int32                            `protobuf:"varint,9,opt,name=score,proto3" json:"score,omitempty"`
+	RiskLevel        string                           `protobuf:"bytes,10,opt,name=risk_level,json=riskLevel,proto3" json:"risk_level,omitempty"`
+	TopReasons       []string                         `protobuf:"bytes,11,rep,name=top_reasons,json=topReasons,proto3" json:"top_reasons,omitempty"`
+	FactorBreakdowns []*FactorBreakdown               `protobuf:"bytes,12,rep,name=factor_breakdowns,json=factorBreakdowns,proto3" json:"factor_breakdowns,omitempty"`
+	CustomerName     string                           `protobuf:"bytes,13,opt,name=customer_name,json=customerName,proto3" json:"customer_name,omitempty"`
+	CustomerPid      int64                            `protobuf:"varint,14,opt,name=customer_pid,json=customerPid,proto3" json:"customer_pid,omitempty"`
+	SupplierName     string                           `protobuf:"bytes,15,opt,name=supplier_name,json=supplierName,proto3" json:"supplier_name,omitempty"`
+	SupplierPid      int64                            `protobuf:"varint,16,opt,name=supplier_pid,json=supplierPid,proto3" json:"supplier_pid,omitempty"`
+	Participants     []*SuspiciousContractParticipant `protobuf:"bytes,17,rep,name=participants,proto3" json:"participants,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -408,6 +413,101 @@ func (x *SuspiciousContract) GetFactorBreakdowns() []*FactorBreakdown {
 	return nil
 }
 
+func (x *SuspiciousContract) GetCustomerName() string {
+	if x != nil {
+		return x.CustomerName
+	}
+	return ""
+}
+
+func (x *SuspiciousContract) GetCustomerPid() int64 {
+	if x != nil {
+		return x.CustomerPid
+	}
+	return 0
+}
+
+func (x *SuspiciousContract) GetSupplierName() string {
+	if x != nil {
+		return x.SupplierName
+	}
+	return ""
+}
+
+func (x *SuspiciousContract) GetSupplierPid() int64 {
+	if x != nil {
+		return x.SupplierPid
+	}
+	return 0
+}
+
+func (x *SuspiciousContract) GetParticipants() []*SuspiciousContractParticipant {
+	if x != nil {
+		return x.Participants
+	}
+	return nil
+}
+
+type SuspiciousContractParticipant struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SupplierBin   string                 `protobuf:"bytes,1,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
+	SupplierName  string                 `protobuf:"bytes,2,opt,name=supplier_name,json=supplierName,proto3" json:"supplier_name,omitempty"`
+	SupplierPid   int64                  `protobuf:"varint,3,opt,name=supplier_pid,json=supplierPid,proto3" json:"supplier_pid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SuspiciousContractParticipant) Reset() {
+	*x = SuspiciousContractParticipant{}
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SuspiciousContractParticipant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SuspiciousContractParticipant) ProtoMessage() {}
+
+func (x *SuspiciousContractParticipant) ProtoReflect() protoreflect.Message {
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SuspiciousContractParticipant.ProtoReflect.Descriptor instead.
+func (*SuspiciousContractParticipant) Descriptor() ([]byte, []int) {
+	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SuspiciousContractParticipant) GetSupplierBin() string {
+	if x != nil {
+		return x.SupplierBin
+	}
+	return ""
+}
+
+func (x *SuspiciousContractParticipant) GetSupplierName() string {
+	if x != nil {
+		return x.SupplierName
+	}
+	return ""
+}
+
+func (x *SuspiciousContractParticipant) GetSupplierPid() int64 {
+	if x != nil {
+		return x.SupplierPid
+	}
+	return 0
+}
+
 type FactorBreakdown struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Factor        string                 `protobuf:"bytes,1,opt,name=factor,proto3" json:"factor,omitempty"`
@@ -420,7 +520,7 @@ type FactorBreakdown struct {
 
 func (x *FactorBreakdown) Reset() {
 	*x = FactorBreakdown{}
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[4]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -432,7 +532,7 @@ func (x *FactorBreakdown) String() string {
 func (*FactorBreakdown) ProtoMessage() {}
 
 func (x *FactorBreakdown) ProtoReflect() protoreflect.Message {
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[4]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -445,7 +545,7 @@ func (x *FactorBreakdown) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FactorBreakdown.ProtoReflect.Descriptor instead.
 func (*FactorBreakdown) Descriptor() ([]byte, []int) {
-	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{4}
+	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *FactorBreakdown) GetFactor() string {
@@ -488,7 +588,7 @@ type GetSuspiciousContractScoreHistoryRequest struct {
 
 func (x *GetSuspiciousContractScoreHistoryRequest) Reset() {
 	*x = GetSuspiciousContractScoreHistoryRequest{}
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[5]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +600,7 @@ func (x *GetSuspiciousContractScoreHistoryRequest) String() string {
 func (*GetSuspiciousContractScoreHistoryRequest) ProtoMessage() {}
 
 func (x *GetSuspiciousContractScoreHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[5]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +613,7 @@ func (x *GetSuspiciousContractScoreHistoryRequest) ProtoReflect() protoreflect.M
 
 // Deprecated: Use GetSuspiciousContractScoreHistoryRequest.ProtoReflect.Descriptor instead.
 func (*GetSuspiciousContractScoreHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{5}
+	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetSuspiciousContractScoreHistoryRequest) GetContractId() int64 {
@@ -553,7 +653,7 @@ type GetSuspiciousContractScoreHistoryResponse struct {
 
 func (x *GetSuspiciousContractScoreHistoryResponse) Reset() {
 	*x = GetSuspiciousContractScoreHistoryResponse{}
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[6]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -565,7 +665,7 @@ func (x *GetSuspiciousContractScoreHistoryResponse) String() string {
 func (*GetSuspiciousContractScoreHistoryResponse) ProtoMessage() {}
 
 func (x *GetSuspiciousContractScoreHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[6]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -578,7 +678,7 @@ func (x *GetSuspiciousContractScoreHistoryResponse) ProtoReflect() protoreflect.
 
 // Deprecated: Use GetSuspiciousContractScoreHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetSuspiciousContractScoreHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{6}
+	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetSuspiciousContractScoreHistoryResponse) GetItems() []*SuspiciousContractScoreHistoryItem {
@@ -599,7 +699,7 @@ type SuspiciousContractScoreHistoryItem struct {
 
 func (x *SuspiciousContractScoreHistoryItem) Reset() {
 	*x = SuspiciousContractScoreHistoryItem{}
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[7]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -611,7 +711,7 @@ func (x *SuspiciousContractScoreHistoryItem) String() string {
 func (*SuspiciousContractScoreHistoryItem) ProtoMessage() {}
 
 func (x *SuspiciousContractScoreHistoryItem) ProtoReflect() protoreflect.Message {
-	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[7]
+	mi := &file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -624,7 +724,7 @@ func (x *SuspiciousContractScoreHistoryItem) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use SuspiciousContractScoreHistoryItem.ProtoReflect.Descriptor instead.
 func (*SuspiciousContractScoreHistoryItem) Descriptor() ([]byte, []int) {
-	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{7}
+	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SuspiciousContractScoreHistoryItem) GetScore() int32 {
@@ -681,7 +781,7 @@ const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	"\tpage_size\x18\x03 \x01(\x05B\x03\xe0A\x02R\bpageSize\x12F\n" +
 	"\x0edata_freshness\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\rdataFreshness\x88\x01\x01\x12\x19\n" +
 	"\x05stale\x18\x05 \x01(\bB\x03\xe0A\x02R\x05staleB\x11\n" +
-	"\x0f_data_freshness\"\xb1\x04\n" +
+	"\x0f_data_freshness\"\xb6\x06\n" +
 	"\x12SuspiciousContract\x12$\n" +
 	"\vcontract_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\n" +
 	"contractId\x12,\n" +
@@ -699,7 +799,16 @@ const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	" \x01(\tB\x03\xe0A\x02R\triskLevel\x12$\n" +
 	"\vtop_reasons\x18\v \x03(\tB\x03\xe0A\x02R\n" +
 	"topReasons\x12Z\n" +
-	"\x11factor_breakdowns\x18\f \x03(\v2(.suspicious_contracts.v1.FactorBreakdownB\x03\xe0A\x02R\x10factorBreakdowns\"\x8f\x01\n" +
+	"\x11factor_breakdowns\x18\f \x03(\v2(.suspicious_contracts.v1.FactorBreakdownB\x03\xe0A\x02R\x10factorBreakdowns\x12(\n" +
+	"\rcustomer_name\x18\r \x01(\tB\x03\xe0A\x02R\fcustomerName\x12&\n" +
+	"\fcustomer_pid\x18\x0e \x01(\x03B\x03\xe0A\x02R\vcustomerPid\x12(\n" +
+	"\rsupplier_name\x18\x0f \x01(\tB\x03\xe0A\x02R\fsupplierName\x12&\n" +
+	"\fsupplier_pid\x18\x10 \x01(\x03B\x03\xe0A\x02R\vsupplierPid\x12_\n" +
+	"\fparticipants\x18\x11 \x03(\v26.suspicious_contracts.v1.SuspiciousContractParticipantB\x03\xe0A\x02R\fparticipants\"\x99\x01\n" +
+	"\x1dSuspiciousContractParticipant\x12&\n" +
+	"\fsupplier_bin\x18\x01 \x01(\tB\x03\xe0A\x02R\vsupplierBin\x12(\n" +
+	"\rsupplier_name\x18\x02 \x01(\tB\x03\xe0A\x02R\fsupplierName\x12&\n" +
+	"\fsupplier_pid\x18\x03 \x01(\x03B\x03\xe0A\x02R\vsupplierPid\"\x8f\x01\n" +
 	"\x0fFactorBreakdown\x12\x1b\n" +
 	"\x06factor\x18\x01 \x01(\tB\x03\xe0A\x02R\x06factor\x12\x1b\n" +
 	"\x06weight\x18\x02 \x01(\x01B\x03\xe0A\x02R\x06weight\x12\x19\n" +
@@ -735,35 +844,37 @@ func file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescGZIP() []byt
 	return file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescData
 }
 
-var file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_suspicious_contracts_v1_suspicious_contracts_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_suspicious_contracts_v1_suspicious_contracts_proto_goTypes = []any{
 	(*GetSuspiciousContractsRequest)(nil),             // 0: suspicious_contracts.v1.GetSuspiciousContractsRequest
 	(*GetSuspiciousContractsResponse)(nil),            // 1: suspicious_contracts.v1.GetSuspiciousContractsResponse
 	(*SuspiciousContractsMeta)(nil),                   // 2: suspicious_contracts.v1.SuspiciousContractsMeta
 	(*SuspiciousContract)(nil),                        // 3: suspicious_contracts.v1.SuspiciousContract
-	(*FactorBreakdown)(nil),                           // 4: suspicious_contracts.v1.FactorBreakdown
-	(*GetSuspiciousContractScoreHistoryRequest)(nil),  // 5: suspicious_contracts.v1.GetSuspiciousContractScoreHistoryRequest
-	(*GetSuspiciousContractScoreHistoryResponse)(nil), // 6: suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse
-	(*SuspiciousContractScoreHistoryItem)(nil),        // 7: suspicious_contracts.v1.SuspiciousContractScoreHistoryItem
-	(*timestamppb.Timestamp)(nil),                     // 8: google.protobuf.Timestamp
+	(*SuspiciousContractParticipant)(nil),             // 4: suspicious_contracts.v1.SuspiciousContractParticipant
+	(*FactorBreakdown)(nil),                           // 5: suspicious_contracts.v1.FactorBreakdown
+	(*GetSuspiciousContractScoreHistoryRequest)(nil),  // 6: suspicious_contracts.v1.GetSuspiciousContractScoreHistoryRequest
+	(*GetSuspiciousContractScoreHistoryResponse)(nil), // 7: suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse
+	(*SuspiciousContractScoreHistoryItem)(nil),        // 8: suspicious_contracts.v1.SuspiciousContractScoreHistoryItem
+	(*timestamppb.Timestamp)(nil),                     // 9: google.protobuf.Timestamp
 }
 var file_suspicious_contracts_v1_suspicious_contracts_proto_depIdxs = []int32{
-	3, // 0: suspicious_contracts.v1.GetSuspiciousContractsResponse.items:type_name -> suspicious_contracts.v1.SuspiciousContract
-	2, // 1: suspicious_contracts.v1.GetSuspiciousContractsResponse.meta:type_name -> suspicious_contracts.v1.SuspiciousContractsMeta
-	8, // 2: suspicious_contracts.v1.SuspiciousContractsMeta.data_freshness:type_name -> google.protobuf.Timestamp
-	8, // 3: suspicious_contracts.v1.SuspiciousContract.last_update_date:type_name -> google.protobuf.Timestamp
-	4, // 4: suspicious_contracts.v1.SuspiciousContract.factor_breakdowns:type_name -> suspicious_contracts.v1.FactorBreakdown
-	7, // 5: suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse.items:type_name -> suspicious_contracts.v1.SuspiciousContractScoreHistoryItem
-	8, // 6: suspicious_contracts.v1.SuspiciousContractScoreHistoryItem.calculated_at:type_name -> google.protobuf.Timestamp
-	0, // 7: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContracts:input_type -> suspicious_contracts.v1.GetSuspiciousContractsRequest
-	5, // 8: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContractScoreHistory:input_type -> suspicious_contracts.v1.GetSuspiciousContractScoreHistoryRequest
-	1, // 9: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContracts:output_type -> suspicious_contracts.v1.GetSuspiciousContractsResponse
-	6, // 10: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContractScoreHistory:output_type -> suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse
-	9, // [9:11] is the sub-list for method output_type
-	7, // [7:9] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	3,  // 0: suspicious_contracts.v1.GetSuspiciousContractsResponse.items:type_name -> suspicious_contracts.v1.SuspiciousContract
+	2,  // 1: suspicious_contracts.v1.GetSuspiciousContractsResponse.meta:type_name -> suspicious_contracts.v1.SuspiciousContractsMeta
+	9,  // 2: suspicious_contracts.v1.SuspiciousContractsMeta.data_freshness:type_name -> google.protobuf.Timestamp
+	9,  // 3: suspicious_contracts.v1.SuspiciousContract.last_update_date:type_name -> google.protobuf.Timestamp
+	5,  // 4: suspicious_contracts.v1.SuspiciousContract.factor_breakdowns:type_name -> suspicious_contracts.v1.FactorBreakdown
+	4,  // 5: suspicious_contracts.v1.SuspiciousContract.participants:type_name -> suspicious_contracts.v1.SuspiciousContractParticipant
+	8,  // 6: suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse.items:type_name -> suspicious_contracts.v1.SuspiciousContractScoreHistoryItem
+	9,  // 7: suspicious_contracts.v1.SuspiciousContractScoreHistoryItem.calculated_at:type_name -> google.protobuf.Timestamp
+	0,  // 8: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContracts:input_type -> suspicious_contracts.v1.GetSuspiciousContractsRequest
+	6,  // 9: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContractScoreHistory:input_type -> suspicious_contracts.v1.GetSuspiciousContractScoreHistoryRequest
+	1,  // 10: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContracts:output_type -> suspicious_contracts.v1.GetSuspiciousContractsResponse
+	7,  // 11: suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContractScoreHistory:output_type -> suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse
+	10, // [10:12] is the sub-list for method output_type
+	8,  // [8:10] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_suspicious_contracts_v1_suspicious_contracts_proto_init() }
@@ -779,7 +890,7 @@ func file_suspicious_contracts_v1_suspicious_contracts_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc), len(file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
