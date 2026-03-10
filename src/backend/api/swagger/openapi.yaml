@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.18.1-5-gadc8b39e
+    version: backend-v1.20.0-1-ga650607c
 paths:
     /private/suspicious-contracts:
         get:
@@ -58,6 +58,10 @@ paths:
                   schema:
                     type: string
                 - name: sortOrder
+                  in: query
+                  schema:
+                    type: string
+                - name: faktTradeMethod
                   in: query
                   schema:
                     type: string

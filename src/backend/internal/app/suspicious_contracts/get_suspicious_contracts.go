@@ -130,13 +130,14 @@ func parseListFilter(
 	}
 
 	filter := suspicious_contracts.ListFilter{
-		Page:        int(req.GetPage()),
-		PageSize:    int(req.GetPageSize()),
-		RiskLevel:   strings.ToLower(strings.TrimSpace(req.GetRiskLevel())),
-		CustomerBIN: strings.TrimSpace(req.GetCustomerBin()),
-		SupplierBIN: strings.TrimSpace(req.GetSupplierBin()),
-		SortBy:      strings.TrimSpace(req.GetSortBy()),
-		SortOrder:   strings.TrimSpace(req.GetSortOrder()),
+		Page:            int(req.GetPage()),
+		PageSize:        int(req.GetPageSize()),
+		RiskLevel:       strings.ToLower(strings.TrimSpace(req.GetRiskLevel())),
+		CustomerBIN:     strings.TrimSpace(req.GetCustomerBin()),
+		SupplierBIN:     strings.TrimSpace(req.GetSupplierBin()),
+		FaktTradeMethod: strings.TrimSpace(req.GetFaktTradeMethod()),
+		SortBy:          strings.TrimSpace(req.GetSortBy()),
+		SortOrder:       strings.TrimSpace(req.GetSortOrder()),
 	}
 
 	if req.RegionId != nil {

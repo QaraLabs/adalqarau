@@ -40,6 +40,7 @@ message GetSuspiciousContractsRequest {
   string supplier_bin = 9 [(google.api.field_behavior) = OPTIONAL];
   string sort_by = 10 [(google.api.field_behavior) = OPTIONAL];
   string sort_order = 11 [(google.api.field_behavior) = OPTIONAL];
+  string fakt_trade_method = 12 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetSuspiciousContractsResponse {
