@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.19.0](https://github.com/DACA-Project/daca/compare/backend-v1.18.1...backend-v1.19.0) (2026-03-10)
+
+
+### Features
+
+* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/DACA-Project/daca/issues/58)) ([a566f17](https://github.com/DACA-Project/daca/commit/a566f174c8b6956272cc5b9cec09cea101430adb))
+
+
+### Styles
+
+* **backend:** format connect_interceptors_test.go ([2a11ee0](https://github.com/DACA-Project/daca/commit/2a11ee0218bdda9665a03ea52275c114cdc0b8f4))
+
 ## [1.18.1](https://github.com/DACA-Project/daca/compare/backend-v1.18.0...backend-v1.18.1) (2026-03-01)
 
 
