@@ -37,6 +37,7 @@ type GetSuspiciousContractsRequest struct {
 	SortBy          string                 `protobuf:"bytes,10,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`
 	SortOrder       string                 `protobuf:"bytes,11,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	FaktTradeMethod string                 `protobuf:"bytes,12,opt,name=fakt_trade_method,json=faktTradeMethod,proto3" json:"fakt_trade_method,omitempty"`
+	StatusIds       []int32                `protobuf:"varint,13,rep,packed,name=status_ids,json=statusIds,proto3" json:"status_ids,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -153,6 +154,13 @@ func (x *GetSuspiciousContractsRequest) GetFaktTradeMethod() string {
 		return x.FaktTradeMethod
 	}
 	return ""
+}
+
+func (x *GetSuspiciousContractsRequest) GetStatusIds() []int32 {
+	if x != nil {
+		return x.StatusIds
+	}
+	return nil
 }
 
 type GetSuspiciousContractsResponse struct {
@@ -759,7 +767,7 @@ var File_suspicious_contracts_v1_suspicious_contracts_proto protoreflect.FileDes
 
 const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	"\n" +
-	"2suspicious_contracts/v1/suspicious_contracts.proto\x12\x17suspicious_contracts.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xeb\x03\n" +
+	"2suspicious_contracts/v1/suspicious_contracts.proto\x12\x17suspicious_contracts.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8f\x04\n" +
 	"\x1dGetSuspiciousContractsRequest\x12\x17\n" +
 	"\x04page\x18\x01 \x01(\x05B\x03\xe0A\x01R\x04page\x12 \n" +
 	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12%\n" +
@@ -775,7 +783,9 @@ const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	" \x01(\tB\x03\xe0A\x01R\x06sortBy\x12\"\n" +
 	"\n" +
 	"sort_order\x18\v \x01(\tB\x03\xe0A\x01R\tsortOrder\x12/\n" +
-	"\x11fakt_trade_method\x18\f \x01(\tB\x03\xe0A\x01R\x0ffaktTradeMethodB\f\n" +
+	"\x11fakt_trade_method\x18\f \x01(\tB\x03\xe0A\x01R\x0ffaktTradeMethod\x12\"\n" +
+	"\n" +
+	"status_ids\x18\r \x03(\x05B\x03\xe0A\x01R\tstatusIdsB\f\n" +
 	"\n" +
 	"_region_idB\f\n" +
 	"\n" +

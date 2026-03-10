@@ -53,6 +53,15 @@ func NewRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }
 
+func intToInt64Slice(ids []int) []int64 {
+	result := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		result = append(result, int64(id))
+	}
+
+	return result
+}
+
 func (r *Repository) hasCustomerSupplierPairsTable(ctx context.Context) (bool, error) {
 	var regclass *string
 	err := r.pool.QueryRow(ctx, `SELECT to_regclass('public.customer_supplier_pairs')::text`).
@@ -69,9 +78,14 @@ func (r *Repository) RecalculateScores(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
 ) error {
-	finalStatusIDs := make([]int64, 0, len(cfg.FinalStatusIds))
-	for _, id := range cfg.FinalStatusIds {
-		finalStatusIDs = append(finalStatusIDs, int64(id))
+	finalStatusIDs := intToInt64Slice(cfg.FinalStatusIds)
+	preventiveStatusIDs := intToInt64Slice(cfg.PreventiveStatusIds)
+
+	statusFilterClause := "c.ref_contract_status_id <> ALL($1::bigint[])"
+	statusFilterValues := finalStatusIDs
+	if len(preventiveStatusIDs) > 0 {
+		statusFilterClause = "c.ref_contract_status_id = ANY($1::bigint[])"
+		statusFilterValues = preventiveStatusIDs
 	}
 	contractScopedIndicators := []int32{
 		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE),
@@ -117,7 +131,7 @@ func (r *Repository) RecalculateScores(
 				c.fin_year
 			FROM contracts c
 			WHERE c.id = c.root_id
-				AND c.ref_contract_status_id <> ALL($1::bigint[])
+				AND %s
 				AND COALESCE(c.last_update_date, c.crdate, NOW()) >= NOW() - INTERVAL '%d days'
 			ORDER BY COALESCE(c.last_update_date, c.crdate, NOW()) DESC
 			LIMIT %d
@@ -176,9 +190,9 @@ func (r *Repository) RecalculateScores(
 		%s
 		LEFT JOIN indicator_counts ie ON ie.contract_id = cc.id
 		ORDER BY cc.last_update_date DESC
-	`, recalculationLookbackDays, recalculationBatchLimit, concentrationSelect, customerSupplierJoin)
+	`, statusFilterClause, recalculationLookbackDays, recalculationBatchLimit, concentrationSelect, customerSupplierJoin)
 
-	rows, err := r.pool.Query(ctx, query, finalStatusIDs, contractScopedIndicators)
+	rows, err := r.pool.Query(ctx, query, statusFilterValues, contractScopedIndicators)
 	if err != nil {
 		return fmt.Errorf("failed to load candidate contracts: %w", err)
 	}
@@ -308,15 +322,28 @@ func (r *Repository) RecalculateScores(
 		return fmt.Errorf("failed iterating candidate contracts: %w", err)
 	}
 
-	if _, err = tx.Exec(ctx, `
-		DELETE FROM suspicious_contract_scores
-		WHERE contract_id IN (
-			SELECT id
-			FROM contracts
-			WHERE ref_contract_status_id = ANY($1::bigint[])
-		)
-	`, finalStatusIDs); err != nil {
-		return fmt.Errorf("failed cleaning finalized rows: %w", err)
+	if len(preventiveStatusIDs) > 0 {
+		if _, err = tx.Exec(ctx, `
+			DELETE FROM suspicious_contract_scores
+			WHERE contract_id IN (
+				SELECT id
+				FROM contracts
+				WHERE ref_contract_status_id <> ALL($1::bigint[])
+			)
+		`, preventiveStatusIDs); err != nil {
+			return fmt.Errorf("failed cleaning non-preventive rows: %w", err)
+		}
+	} else {
+		if _, err = tx.Exec(ctx, `
+			DELETE FROM suspicious_contract_scores
+			WHERE contract_id IN (
+				SELECT id
+				FROM contracts
+				WHERE ref_contract_status_id = ANY($1::bigint[])
+			)
+		`, finalStatusIDs); err != nil {
+			return fmt.Errorf("failed cleaning finalized rows: %w", err)
+		}
 	}
 
 	if _, err = tx.Exec(ctx, `
@@ -334,6 +361,7 @@ func (r *Repository) RecalculateScores(
 	logger.Info(ctx,
 		"Suspicious score recalculation completed",
 		"updated_contracts", updated,
+		"preventive_statuses", len(preventiveStatusIDs),
 		"excluded_final_statuses", len(finalStatusIDs),
 	)
 
@@ -369,6 +397,7 @@ func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
 func (r *Repository) ListContracts(
 	ctx context.Context,
 	filter suspicious_contracts.ListFilter,
+	preventiveStatusIDs []int64,
 	finalStatusIDs []int64,
 ) ([]suspicious_contracts.Contract, int64, *time.Time, error) {
 	page := filter.Page
@@ -387,11 +416,27 @@ func (r *Repository) ListContracts(
 	base := `
 		FROM contracts c
 		INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
-		WHERE c.ref_contract_status_id <> ALL($1::bigint[])
+		WHERE 1 = 1
 	`
 
-	args := []any{finalStatusIDs}
-	argPos := 2
+	args := []any{}
+	argPos := 1
+
+	if len(preventiveStatusIDs) > 0 {
+		base += fmt.Sprintf(" AND c.ref_contract_status_id = ANY($%d::bigint[])", argPos)
+		args = append(args, preventiveStatusIDs)
+		argPos++
+	} else {
+		base += fmt.Sprintf(" AND c.ref_contract_status_id <> ALL($%d::bigint[])", argPos)
+		args = append(args, finalStatusIDs)
+		argPos++
+	}
+
+	if len(filter.StatusIDs) > 0 {
+		base += fmt.Sprintf(" AND c.ref_contract_status_id = ANY($%d::bigint[])", argPos)
+		args = append(args, filter.StatusIDs)
+		argPos++
+	}
 
 	if len(filter.AllowedRegionIDs) > 0 {
 		base += fmt.Sprintf(" AND c.region_id = ANY($%d::bigint[])", argPos)

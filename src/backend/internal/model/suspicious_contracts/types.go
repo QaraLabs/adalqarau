@@ -53,6 +53,7 @@ type ListFilter struct {
 	CustomerBIN      string
 	SupplierBIN      string
 	FaktTradeMethod  string
+	StatusIDs        []int64
 	SortBy           string
 	SortOrder        string
 }

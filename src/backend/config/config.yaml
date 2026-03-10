@@ -153,7 +153,8 @@ cron:
 auth_secret_key: "${JWT_AUTH_KEY}"
 
 suspicious_contracts:
-  final_status_ids: [290, 310, 340]
+  final_status_ids: [330, 340, 375, 390, 456, 460]
+  preventive_status_ids: [190, 290, 310, 345, 450, 455]
   stale_after: "13h"
   score:
     weights:
