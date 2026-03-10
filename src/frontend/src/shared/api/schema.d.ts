@@ -3994,6 +3994,7 @@ export interface operations {
                 sortBy?: string;
                 sortOrder?: string;
                 faktTradeMethod?: string;
+                statusIds?: number[];
             };
             header?: never;
             path?: never;

@@ -153,6 +153,7 @@ const fromDate = useRouteQuery<string>("fromDate", "");
 const toDate = useRouteQuery<string>("toDate", "");
 const minScore = useRouteQuery<string>("minScore", "");
 const riskLevel = useRouteQuery<string>("riskLevel", "");
+const contractStatus = useRouteQuery<string>("contractStatus", "");
 const faktTradeMethod = useRouteQuery<string>("faktTradeMethod", "");
 const customerBin = useRouteQuery<string>("customerBin", "");
 const supplierBin = useRouteQuery<string>("supplierBin", "");
@@ -161,7 +162,31 @@ const sortOrder = useRouteQuery<string>("sortOrder", "desc");
 
 const REGION_ALL_VALUE = "__all_regions__";
 const RISK_ANY_VALUE = "__any_risk__";
+const STATUS_ALL_VALUE = "__all_preventive_statuses__";
 const METHOD_ALL_VALUE = "__all_methods__";
+
+const CONTRACT_STATUS_OPTIONS = [
+  {
+    value: "active",
+    label: "Действует",
+    statusIds: [190, 290, 310],
+  },
+  {
+    value: "changed",
+    label: "Изменен",
+    statusIds: [455],
+  },
+  {
+    value: "extra_agreement",
+    label: "Создано доп.соглашение",
+    statusIds: [450],
+  },
+  {
+    value: "termination_pending",
+    label: "Ожидание расторжения",
+    statusIds: [345],
+  },
+] as const;
 
 const regionSelectValue = computed({
   get: () => regionKey.value || REGION_ALL_VALUE,
@@ -175,6 +200,23 @@ const riskSelectValue = computed({
   set: (value: string) => {
     riskLevel.value = value === RISK_ANY_VALUE ? "" : value;
   },
+});
+
+const contractStatusSelectValue = computed({
+  get: () => contractStatus.value || STATUS_ALL_VALUE,
+  set: (value: string) => {
+    contractStatus.value = value === STATUS_ALL_VALUE ? "" : value;
+  },
+});
+
+const selectedStatusIDs = computed(() => {
+  if (!contractStatus.value) return [];
+
+  const option = CONTRACT_STATUS_OPTIONS.find(
+    (item) => item.value === contractStatus.value,
+  );
+
+  return option ? [...option.statusIds] : [];
 });
 
 const methodSelectValue = computed({
@@ -209,6 +251,9 @@ const queryParams = computed(() => ({
   toDate: toDate.value || undefined,
   minScore: minScore.value ? Number(minScore.value) : undefined,
   riskLevel: riskLevel.value || undefined,
+  statusIds: selectedStatusIDs.value.length
+    ? selectedStatusIDs.value
+    : undefined,
   faktTradeMethod: faktTradeMethod.value || undefined,
   customerBin: customerBin.value || undefined,
   supplierBin: supplierBin.value || undefined,
@@ -252,6 +297,7 @@ const hasActiveFilters = computed(
     !!toDate.value ||
     !!minScore.value ||
     !!riskLevel.value ||
+    !!contractStatus.value ||
     !!faktTradeMethod.value ||
     !!customerBin.value ||
     !!supplierBin.value,
@@ -320,6 +366,7 @@ watch(
     toDate.value,
     minScore.value,
     riskLevel.value,
+    contractStatus.value,
     faktTradeMethod.value,
     customerBin.value,
     supplierBin.value,
@@ -398,6 +445,7 @@ function clearFilters() {
   toDate.value = "";
   minScore.value = "";
   riskLevel.value = "";
+  contractStatus.value = "";
   faktTradeMethod.value = "";
   customerBin.value = "";
   supplierBin.value = "";
@@ -812,6 +860,28 @@ const columns = computed<ColumnDef<SuspiciousContract>[]>(() => [
                       <span class="size-2 rounded-full bg-emerald-500" />
                       Низкий (&lt;60)
                     </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <!-- Contract status -->
+            <div class="flex flex-col gap-1">
+              <Label class="text-xs">Статус договора</Label>
+              <Select v-model="contractStatusSelectValue">
+                <SelectTrigger>
+                  <SelectValue placeholder="Все превентивные" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="STATUS_ALL_VALUE">
+                    Все превентивные
+                  </SelectItem>
+                  <SelectItem
+                    v-for="status in CONTRACT_STATUS_OPTIONS"
+                    :key="status.value"
+                    :value="status.value"
+                  >
+                    {{ status.label }}
                   </SelectItem>
                 </SelectContent>
               </Select>
