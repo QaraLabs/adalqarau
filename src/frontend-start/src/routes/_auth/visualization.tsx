@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -16,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
 import type {
   HighRiskYearStats,
@@ -48,6 +50,8 @@ export const Route = createFileRoute("/_auth/visualization")({
 
 function VisualizationPage() {
   const [selectedRegion, setSelectedRegion] = useState<number | undefined>();
+  const currentYear = new Date().getFullYear();
+  const [showCurrentYear, setShowCurrentYear] = useState(false);
 
   const { data: marketStats, isLoading: marketLoading } = useMarketStats();
   const { data: competition, isLoading: competitionLoading } =
@@ -78,11 +82,23 @@ function VisualizationPage() {
 
   return (
     <div className="space-y-8 p-6">
-      <div>
-        <h2 className="text-xl font-semibold">Аналитика</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Статистика госзакупок и коррупционных рисков
-        </p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold">Аналитика</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Статистика госзакупок и коррупционных рисков
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            id="show-current-year"
+            checked={showCurrentYear}
+            onCheckedChange={setShowCurrentYear}
+          />
+          <Label htmlFor="show-current-year" className="cursor-pointer">
+            Показать {currentYear} год
+          </Label>
+        </div>
       </div>
 
       {/* ── Market Summary ── */}
@@ -122,7 +138,11 @@ function VisualizationPage() {
             </CardHeader>
             <CardContent>
               <EChart
-                option={buildMarketGrowthChart(marketStats.years)}
+                option={buildMarketGrowthChart(
+                  marketStats.years,
+                  showCurrentYear,
+                  currentYear,
+                )}
                 className="h-64 w-full"
               />
             </CardContent>
@@ -148,7 +168,11 @@ function VisualizationPage() {
                 <Skeleton className="h-56 w-full" />
               ) : (
                 <EChart
-                  option={buildCompetitionChart(competition?.years ?? [])}
+                  option={buildCompetitionChart(
+                    competition?.years ?? [],
+                    showCurrentYear,
+                    currentYear,
+                  )}
                   className="h-56 w-full"
                 />
               )}
@@ -191,7 +215,11 @@ function VisualizationPage() {
               <Skeleton className="h-64 w-full" />
             ) : (
               <EChart
-                option={buildYearChart(byYear?.indicators ?? [])}
+                option={buildYearChart(
+                  byYear?.indicators ?? [],
+                  showCurrentYear,
+                  currentYear,
+                )}
                 className="h-64 w-full"
               />
             )}
@@ -260,6 +288,8 @@ function VisualizationPage() {
                 <EChart
                   option={buildRegionalTrendsChart(
                     regionalTrends?.indicators ?? [],
+                    showCurrentYear,
+                    currentYear,
                   )}
                   className="h-56 w-full"
                 />
@@ -286,7 +316,11 @@ function VisualizationPage() {
               <Skeleton className="h-64 w-full" />
             ) : (
               <EChart
-                option={buildPieChart(tradeMethod?.tradeMethods ?? [])}
+                option={buildPieChart(
+                  tradeMethod?.tradeMethods ?? [],
+                  showCurrentYear,
+                  currentYear,
+                )}
                 className="h-64 w-full"
               />
             )}
@@ -353,7 +387,11 @@ function VisualizationPage() {
             </CardHeader>
             <CardContent>
               <EChart
-                option={buildCobiddersChart(cobidders.years)}
+                option={buildCobiddersChart(
+                  cobidders.years,
+                  showCurrentYear,
+                  currentYear,
+                )}
                 className="h-48 w-full"
               />
             </CardContent>
@@ -406,8 +444,12 @@ function EChart({
 
 function buildMarketGrowthChart(
   years: MarketYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
 ): echarts.EChartsOption {
-  const sorted = [...years].sort((a, b) => (a.year ?? 0) - (b.year ?? 0));
+  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
+    (a, b) => (a.year ?? 0) - (b.year ?? 0),
+  );
   return {
     tooltip: { trigger: "axis" },
     legend: { bottom: 0, textStyle: { fontSize: 11 } },
@@ -446,8 +488,23 @@ function getAllYears(data: IndicatorYearData[]): number[] {
   );
 }
 
-function buildYearChart(data: IndicatorYearData[]): echarts.EChartsOption {
-  const allYears = getAllYears(data);
+function filterYearSeries<T extends { year: number }>(
+  data: T[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): T[] {
+  if (showCurrentYear) return data;
+  return data.filter((item) => item.year !== currentYear);
+}
+
+function buildYearChart(
+  data: IndicatorYearData[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const allYears = getAllYears(data).filter(
+    (year) => showCurrentYear || year !== currentYear,
+  );
   return {
     tooltip: { trigger: "axis" },
     legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
@@ -493,8 +550,12 @@ function buildRegionChart(data: RegionIndicatorData[]): echarts.EChartsOption {
 
 function buildRegionalTrendsChart(
   indicators: IndicatorYearData[],
+  showCurrentYear: boolean,
+  currentYear: number,
 ): echarts.EChartsOption {
-  const allYears = getAllYears(indicators);
+  const allYears = getAllYears(indicators).filter(
+    (year) => showCurrentYear || year !== currentYear,
+  );
   return {
     tooltip: { trigger: "axis" },
     legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 10 } },
@@ -515,20 +576,23 @@ function buildRegionalTrendsChart(
 
 function buildCompetitionChart(
   data: TenderCompetitionYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
 ): echarts.EChartsOption {
+  const filteredData = filterYearSeries(data, showCurrentYear, currentYear);
   return {
     tooltip: { trigger: "axis" },
     grid: { top: 8, left: 48, right: 16, bottom: 24 },
     xAxis: {
       type: "category",
-      data: data.map((d) => d.year),
+      data: filteredData.map((d) => d.year),
       axisLabel: { fontSize: 11 },
     },
     yAxis: { type: "value", axisLabel: { fontSize: 11 } },
     series: [
       {
         type: "bar",
-        data: data.map((d) => d.avgParticipants ?? 0),
+        data: filteredData.map((d) => d.avgParticipants ?? 0),
         color: "var(--color-chart-1)",
       },
     ],
@@ -557,16 +621,28 @@ function buildTenderDistChart(
   };
 }
 
-function sumYearCounts(years: YearCount[]): number {
-  return years.reduce((sum, y) => sum + Number(y.count ?? 0), 0);
+function sumYearCounts(
+  years: YearCount[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): number {
+  return filterYearSeries(years, showCurrentYear, currentYear).reduce(
+    (sum, y) => sum + Number(y.count ?? 0),
+    0,
+  );
 }
 
-function buildPieChart(data: TradeMethodData[]): echarts.EChartsOption {
+function buildPieChart(
+  data: TradeMethodData[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
   const topData = [...data]
     .map((d) => ({
       name: d.tradeMethod,
-      value: sumYearCounts(d.years),
+      value: sumYearCounts(d.years, showCurrentYear, currentYear),
     }))
+    .filter((item) => item.value > 0)
     .sort((a, b) => b.value - a.value)
     .slice(0, 10);
 
@@ -635,8 +711,12 @@ function buildStatusDistChart(
 
 function buildCobiddersChart(
   years: HighRiskYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
 ): echarts.EChartsOption {
-  const sorted = [...years].sort((a, b) => (a.year ?? 0) - (b.year ?? 0));
+  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
+    (a, b) => (a.year ?? 0) - (b.year ?? 0),
+  );
   return {
     tooltip: { trigger: "axis" },
     grid: { top: 8, left: 48, right: 16, bottom: 24 },
