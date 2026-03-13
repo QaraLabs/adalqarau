@@ -11,7 +11,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["SuspiciousContractsService_GetSuspiciousContracts"];
+        /** GetSuspiciousContracts */
+        get: operations["suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContracts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20,14 +21,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/private/suspicious-contracts/{contractId}/score-history": {
+    "/private/suspicious-contracts/{contract_id}/score-history": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["SuspiciousContractsService_GetSuspiciousContractScoreHistory"];
+        /** GetSuspiciousContractScoreHistory */
+        get: operations["suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContractScoreHistory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -46,10 +48,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetAcceleratedPayments
          * @description GetAcceleratedPayments retrieves a paginated list of accelerated payments
          *      based on filter criteria.
          */
-        post: operations["AcceleratedPaymentsService_GetAcceleratedPayments"];
+        post: operations["accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPayments"];
         delete?: never;
         options?: never;
         head?: never;
@@ -64,10 +67,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetAcceleratedPaymentsFaktTradeMethods
          * @description GetAcceleratedPaymentsFaktTradeMethods retrieves the available fakt
          *      trade methods for accelerated payments.
          */
-        get: operations["AcceleratedPaymentsService_GetAcceleratedPaymentsFaktTradeMethods"];
+        get: operations["accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPaymentsFaktTradeMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -86,10 +90,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdateAcceleratedPayment
          * @description UpdateAcceleratedPayment updates the status and reason for a specific
          *      accelerated payment.
          */
-        post: operations["AcceleratedPaymentsService_UpdateAcceleratedPayment"];
+        post: operations["accelerated_payments.v1.AcceleratedPaymentsService.UpdateAcceleratedPayment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -104,10 +109,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetAcceleratedPaymentsYears
          * @description GetAcceleratedPaymentsYears retrieves the available years for
          *      accelerated payments.
          */
-        get: operations["AcceleratedPaymentsService_GetAcceleratedPaymentsYears"];
+        get: operations["accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPaymentsYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -124,11 +130,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetCompanyReports
          * @description GetCompanyReports returns generated company reports with pagination.
          *      Supports filtering by BIN and deletion flag.
          *      Requires ADMIN role to access.
          */
-        get: operations["AdminService_GetCompanyReports"];
+        get: operations["admin.v1.AdminService.GetCompanyReports"];
         put?: never;
         post?: never;
         delete?: never;
@@ -148,11 +155,12 @@ export interface paths {
         put?: never;
         post?: never;
         /**
+         * DeleteCompanyReport
          * @description DeleteCompanyReport deletes a generated company report file
          *      and removes metadata from database.
          *      Requires ADMIN role to access.
          */
-        delete: operations["AdminService_DeleteCompanyReport"];
+        delete: operations["admin.v1.AdminService.DeleteCompanyReport"];
         options?: never;
         head?: never;
         patch?: never;
@@ -168,11 +176,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * ClearAllExports
          * @description ClearAllExports deletes all unloads and company reports from database
          *      and removes their files from S3-compatible storage.
          *      Requires ADMIN role to access.
          */
-        post: operations["AdminService_ClearAllExports"];
+        post: operations["admin.v1.AdminService.ClearAllExports"];
         delete?: never;
         options?: never;
         head?: never;
@@ -187,11 +196,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetRefreshStatuses
          * @description GetRefreshStatuses returns current refresh state for indicators and
          *      visualizations.
          *      Requires ADMIN role to access.
          */
-        get: operations["AdminService_GetRefreshStatuses"];
+        get: operations["admin.v1.AdminService.GetRefreshStatuses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -210,11 +220,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * TriggerRefresh
          * @description TriggerRefresh starts manual refresh for a specific indicator or
          *      visualization dataset.
          *      Requires ADMIN role to access.
          */
-        post: operations["AdminService_TriggerRefresh"];
+        post: operations["admin.v1.AdminService.TriggerRefresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -229,11 +240,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetTableStats
          * @description GetTableStats returns row counts for all database tables.
          *      Useful for monitoring data growth and system health.
          *      Requires ADMIN role to access.
          */
-        get: operations["AdminService_GetTableStats"];
+        get: operations["admin.v1.AdminService.GetTableStats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -250,11 +262,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetUnloads
          * @description GetUnloads returns unload requests with pagination.
          *      Supports optional filtering by author login.
          *      Requires ADMIN role to access.
          */
-        get: operations["AdminService_GetUnloads"];
+        get: operations["admin.v1.AdminService.GetUnloads"];
         put?: never;
         post?: never;
         delete?: never;
@@ -274,10 +287,11 @@ export interface paths {
         put?: never;
         post?: never;
         /**
+         * DeleteUnload
          * @description DeleteUnload deletes an unload entry and corresponding file in storage.
          *      Requires ADMIN role to access.
          */
-        delete: operations["AdminService_DeleteUnload"];
+        delete: operations["admin.v1.AdminService.DeleteUnload"];
         options?: never;
         head?: never;
         patch?: never;
@@ -291,11 +305,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetRecentUserActions
          * @description GetRecentUserActions returns recent user actions across all indicators.
          *      Supports pagination and optional filtering by username.
          *      Requires ADMIN role to access.
          */
-        get: operations["AdminService_GetRecentUserActions"];
+        get: operations["admin.v1.AdminService.GetRecentUserActions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -314,11 +329,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetAnomalousPrices
          * @description GetAnomalousPrices retrieves contracts with prices deviating from
          *      market median. Returns paginated results with deviation analysis
          *      and filtering options.
          */
-        post: operations["AnomalousPricesService_GetAnomalousPrices"];
+        post: operations["anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices"];
         delete?: never;
         options?: never;
         head?: never;
@@ -335,10 +351,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdateAnomalousPrice
          * @description UpdateAnomalousPrice updates the status and reason for a specific
          *      anomalous price.
          */
-        post: operations["AnomalousPricesService_UpdateAnomalousPrice"];
+        post: operations["anomalous_prices.v1.AnomalousPricesService.UpdateAnomalousPrice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -353,10 +370,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetAnomalousPricesYears
          * @description GetAnomalousPricesYears provides available time periods for price
          *      analysis. Returns financial years with anomalous price data.
          */
-        get: operations["AnomalousPricesService_GetAnomalousPricesYears"];
+        get: operations["anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -374,11 +392,12 @@ export interface paths {
         };
         get?: never;
         /**
+         * ChangePassword
          * @description ChangePassword updates user password.
          *      Users can change their own password, or administrators can change any
          *      user's password. Requires current password for own password changes.
          */
-        put: operations["AuthService_ChangePassword"];
+        put: operations["auth.v1.AuthService.ChangePassword"];
         post?: never;
         delete?: never;
         options?: never;
@@ -396,12 +415,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * Login
          * @description Login authenticates a user with username and password.
          *      Returns JWT access and refresh tokens for subsequent API calls.
          *      The access token expires in 5 minutes.
          *      Refresh token lifetime is 8 hours by default or 1 week with remember_me.
          */
-        post: operations["AuthService_Login"];
+        post: operations["auth.v1.AuthService.Login"];
         delete?: never;
         options?: never;
         head?: never;
@@ -418,11 +438,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * RefreshToken
          * @description RefreshToken generates new access and refresh tokens.
          *      Extends the user session without requiring re-authentication.
          *      The old refresh token is invalidated when new tokens are issued.
          */
-        post: operations["AuthService_RefreshToken"];
+        post: operations["auth.v1.AuthService.RefreshToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -439,11 +460,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * Register
          * @description Register creates a new user account with role-based access.
          *      Requires admin privileges to assign roles other than USER.
          *      Regional access is enforced based on user assignment.
          */
-        post: operations["AuthService_Register"];
+        post: operations["auth.v1.AuthService.Register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -458,10 +480,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetUsers
          * @description GetUsers returns a list of all users in the system.
          *      Requires administrator privileges to access.
          */
-        get: operations["AuthService_GetUsers"];
+        get: operations["auth.v1.AuthService.GetUsers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -478,11 +501,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * SearchUsers
          * @description SearchUsers returns a filtered list of users.
          *      Supports search by username/name and filtering by role.
          *      Requires administrator privileges.
          */
-        get: operations["AuthService_SearchUsers"];
+        get: operations["auth.v1.AuthService.SearchUsers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -502,10 +526,11 @@ export interface paths {
         put?: never;
         post?: never;
         /**
+         * DeleteUser
          * @description DeleteUser removes a user from the system.
          *      Requires administrator privileges. Cannot delete own account.
          */
-        delete: operations["AuthService_DeleteUser"];
+        delete: operations["auth.v1.AuthService.DeleteUser"];
         options?: never;
         head?: never;
         patch?: never;
@@ -520,10 +545,11 @@ export interface paths {
         };
         get?: never;
         /**
+         * UpdateUserName
          * @description UpdateUserName updates the display name of a user.
          *      Only administrators can modify user names.
          */
-        put: operations["AuthService_UpdateUserName"];
+        put: operations["auth.v1.AuthService.UpdateUserName"];
         post?: never;
         delete?: never;
         options?: never;
@@ -540,10 +566,11 @@ export interface paths {
         };
         get?: never;
         /**
+         * AdminChangePassword
          * @description AdminChangePassword allows administrators to change any user's password.
          *      Does not require the user's current password.
          */
-        put: operations["AuthService_AdminChangePassword"];
+        put: operations["auth.v1.AuthService.AdminChangePassword"];
         post?: never;
         delete?: never;
         options?: never;
@@ -560,11 +587,12 @@ export interface paths {
         };
         get?: never;
         /**
+         * UpdateUserRegions
          * @description UpdateUserRegions updates user's authorized regions.
          *      Only administrators can modify user regions.
          *      Validates region array (0-20, unique values, no duplicates).
          */
-        put: operations["AuthService_UpdateUserRegions"];
+        put: operations["auth.v1.AuthService.UpdateUserRegions"];
         post?: never;
         delete?: never;
         options?: never;
@@ -581,11 +609,12 @@ export interface paths {
         };
         get?: never;
         /**
+         * SetUserRoles
          * @description SetUserRoles updates user permissions and access levels.
          *      Only administrators can modify user roles.
          *      Changes take effect immediately for new token requests.
          */
-        put: operations["AuthService_SetUserRoles"];
+        put: operations["auth.v1.AuthService.SetUserRoles"];
         post?: never;
         delete?: never;
         options?: never;
@@ -603,11 +632,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * ValidateToken
          * @description ValidateToken verifies if an access token is valid and not expired.
          *      Returns user information and token expiration details.
          *      Used internally by services to authorize requests.
          */
-        post: operations["AuthService_ValidateToken"];
+        post: operations["auth.v1.AuthService.ValidateToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,10 +652,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * ListMyCompanyReports
          * @description ListMyCompanyReports returns all company reports generated by the
          *      authenticated user, with permanent download URLs.
          */
-        get: operations["CompanyIndicatorsService_ListMyCompanyReports"];
+        get: operations["company_indicators.v1.CompanyIndicatorsService.ListMyCompanyReports"];
         put?: never;
         post?: never;
         delete?: never;
@@ -642,11 +673,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * SearchCompanies
          * @description SearchCompanies searches for companies by BIN prefix or name.
          *      Returns companies sorted by total indicator count (descending).
          *      Supports filtering by excluding certain indicators from count.
          */
-        get: operations["CompanyIndicatorsService_SearchCompanies"];
+        get: operations["company_indicators.v1.CompanyIndicatorsService.SearchCompanies"];
         put?: never;
         post?: never;
         delete?: never;
@@ -663,6 +695,7 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetCompanyIndicators
          * @description GetCompanyIndicators retrieves all appearances of a company (by BIN)
          *      across all corruption risk indicators.
          *      Returns paginated results showing the company's involvement in:
@@ -673,7 +706,7 @@ export interface paths {
          *      - Customer-supplier pairs
          *      - Problematic contracts
          */
-        get: operations["CompanyIndicatorsService_GetCompanyIndicators"];
+        get: operations["company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators"];
         put?: never;
         post?: never;
         delete?: never;
@@ -692,10 +725,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GenerateCompanyReport
          * @description GenerateCompanyReport generates a PDF report for a company by BIN,
          *      uploads it to S3-compatible storage, and returns a download URL.
          */
-        post: operations["CompanyIndicatorsService_GenerateCompanyReport"];
+        post: operations["company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -710,10 +744,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetCompanyIndicatorsSummary
          * @description GetCompanyIndicatorsSummary provides a summary count of appearances
          *      for a company across all indicators.
          */
-        get: operations["CompanyIndicatorsService_GetCompanyIndicatorsSummary"];
+        get: operations["company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -732,10 +767,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetContractFragmentations
          * @description GetContractFragmentations retrieves a paginated list of contract
          *      fragmentation indicators.
          */
-        post: operations["ContractFragmentationService_GetContractFragmentations"];
+        post: operations["contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations"];
         delete?: never;
         options?: never;
         head?: never;
@@ -750,10 +786,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetContractFragmentationFaktTradeMethods
          * @description GetContractFragmentationFaktTradeMethods retrieves the available fakt
          *      trade methods for contract fragmentation.
          */
-        get: operations["ContractFragmentationService_GetContractFragmentationFaktTradeMethods"];
+        get: operations["contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -772,10 +809,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdateContractFragmentation
          * @description UpdateContractFragmentation updates the status and reason for a specific
          *      contract fragmentation indicator.
          */
-        post: operations["ContractFragmentationService_UpdateContractFragmentation"];
+        post: operations["contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -790,10 +828,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetContractFragmentationYears
          * @description GetContractFragmentationYears retrieves the available years for contract
          *      fragmentation.
          */
-        get: operations["ContractFragmentationService_GetContractFragmentationYears"];
+        get: operations["contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -812,13 +851,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetContractSumIncreases
          * @description GetContractSumIncreases analyzes contract modifications and amendments.
          *      Identifies suspicious changes in contract amounts, terms, and execution
          *      methods.
          *      Returns paginated results with fraud risk scoring and detailed change
          *      analysis.
          */
-        post: operations["ContractSumIncreaseService_GetContractSumIncreases"];
+        post: operations["contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreases"];
         delete?: never;
         options?: never;
         head?: never;
@@ -833,6 +873,7 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetContractSumIncreaseFaktTradeMethods
          * @description GetContractSumIncreaseFaktTradeMethods lists procurement methods used in
          *      modified contracts.
          *      Shows actual trade methods employed versus original contract
@@ -840,7 +881,7 @@ export interface paths {
          *      Helps identify patterns in procurement method changes that may indicate
          *      irregularities.
          */
-        get: operations["ContractSumIncreaseService_GetContractSumIncreaseFaktTradeMethods"];
+        get: operations["contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreaseFaktTradeMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -857,13 +898,14 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetContractSumIncreasesByRootContractIds
          * @description GetContractSumIncreasesByRootContractIds performs bulk analysis for
          *      specific contracts.
          *      Analyzes complete contract chains from root to final amendments.
          *      Useful for investigating specific procurement cases or following up on
          *      alerts.
          */
-        get: operations["ContractSumIncreaseService_GetContractSumIncreasesByRootContractIds"];
+        get: operations["contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreasesByRootContractIds"];
         put?: never;
         post?: never;
         delete?: never;
@@ -882,10 +924,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdateContractSumIncrease
          * @description UpdateContractSumIncrease updates the status and reason for a
          *      specific contract difference.
          */
-        post: operations["ContractSumIncreaseService_UpdateContractSumIncrease"];
+        post: operations["contract_sum_increase.v1.ContractSumIncreaseService.UpdateContractSumIncrease"];
         delete?: never;
         options?: never;
         head?: never;
@@ -900,12 +943,13 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetContractSumIncreaseYears
          * @description GetContractSumIncreaseYears provides available time periods for difference
          *      analysis.
          *      Returns financial years with contract modification data.
          *      Used for temporal filtering and trend analysis of contract changes.
          */
-        get: operations["ContractSumIncreaseService_GetContractSumIncreaseYears"];
+        get: operations["contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreaseYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -922,10 +966,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetAllTasks
          * @description GetAllTasks returns all in-progress tasks across all users.
          *      Admin-only endpoint for team oversight.
          */
-        get: operations["HomeService_GetAllTasks"];
+        get: operations["home.v1.HomeService.GetAllTasks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -942,11 +987,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetIndicatorsSummary
          * @description GetIndicatorsSummary returns statistics for all indicators.
          *      Provides counts by status (pending, in_progress, resolved, rejected)
          *      for each indicator type. Respects user's region access.
          */
-        get: operations["HomeService_GetIndicatorsSummary"];
+        get: operations["home.v1.HomeService.GetIndicatorsSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -963,10 +1009,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetMyActivity
          * @description GetMyActivity returns the activity history for the authenticated user.
          *      Includes status changes, exports, and other actions performed by user.
          */
-        get: operations["HomeService_GetMyActivity"];
+        get: operations["home.v1.HomeService.GetMyActivity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -983,10 +1030,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetMyTasks
          * @description GetMyTasks returns tasks currently in progress by the user.
          *      Lists indicator records with IN_PROGRESS status assigned to user.
          */
-        get: operations["HomeService_GetMyTasks"];
+        get: operations["home.v1.HomeService.GetMyTasks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1003,10 +1051,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetRecentDecisions
          * @description GetRecentDecisions returns most recent resolved and rejected records.
          *      Shows team decisions across all indicators within user region access.
          */
-        get: operations["HomeService_GetRecentDecisions"];
+        get: operations["home.v1.HomeService.GetRecentDecisions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1023,10 +1072,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetTeamActivity
          * @description GetTeamActivity returns activity history for all team members.
          *      Admin-only endpoint with filtering by region and user.
          */
-        get: operations["HomeService_GetTeamActivity"];
+        get: operations["home.v1.HomeService.GetTeamActivity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1045,10 +1095,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetJointBidders
          * @description GetJointBidders retrieves a paginated list of joint bidder pairs
          *      based on filter criteria.
          */
-        post: operations["JointBiddersService_GetJointBidders"];
+        post: operations["joint_bidders.v1.JointBiddersService.GetJointBidders"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1065,10 +1116,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdateJointBidder
          * @description UpdateJointBidder updates the status and reason for a specific
          *      joint bidder pair.
          */
-        post: operations["JointBiddersService_UpdateJointBidder"];
+        post: operations["joint_bidders.v1.JointBiddersService.UpdateJointBidder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1082,8 +1134,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetAvailableYears returns the list of years with available data. */
-        get: operations["JointBiddersService_GetAvailableYears"];
+        /**
+         * GetAvailableYears
+         * @description GetAvailableYears returns the list of years with available data.
+         */
+        get: operations["joint_bidders.v1.JointBiddersService.GetAvailableYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1102,10 +1157,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetMinimalDumpingContracts
          * @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
          *      contracts (less than 5% dumping).
          */
-        post: operations["MinimalDumpingService_GetMinimalDumpingContracts"];
+        post: operations["minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingContracts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1120,10 +1176,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetMinimalDumpingFaktTradeMethods
          * @description GetMinimalDumpingFaktTradeMethods retrieves the available fakt
          *      trade methods for minimal dumping contracts.
          */
-        get: operations["MinimalDumpingService_GetMinimalDumpingFaktTradeMethods"];
+        get: operations["minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingFaktTradeMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1142,10 +1199,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdateMinimalDumping
          * @description UpdateMinimalDumping updates the status and reason for a specific
          *      minimal dumping contract.
          */
-        post: operations["MinimalDumpingService_UpdateMinimalDumping"];
+        post: operations["minimal_dumping.v1.MinimalDumpingService.UpdateMinimalDumping"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1160,10 +1218,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetMinimalDumpingYears
          * @description GetMinimalDumpingYears retrieves the available years for minimal
          *      dumping contracts.
          */
-        get: operations["MinimalDumpingService_GetMinimalDumpingYears"];
+        get: operations["minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1182,10 +1241,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetPartnershipIntensities
          * @description GetPartnershipIntensities retrieves a paginated list of partnership
          *      intensities based on filter criteria.
          */
-        post: operations["PartnershipIntensityService_GetPartnershipIntensities"];
+        post: operations["partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1202,10 +1262,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdatePartnershipIntensity
          * @description UpdatePartnershipIntensity updates the status and reason for a specific
          *      partnership intensity.
          */
-        post: operations["PartnershipIntensityService_UpdatePartnershipIntensity"];
+        post: operations["partnership_intensity.v1.PartnershipIntensityService.UpdatePartnershipIntensity"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1222,10 +1283,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * GetSuperDumpingContracts
          * @description GetSuperDumpingContracts retrieves a paginated list of super
          *      dumping contracts based on filter criteria.
          */
-        post: operations["SuperDumpingService_GetSuperDumpingContracts"];
+        post: operations["super_dumping.v1.SuperDumpingService.GetSuperDumpingContracts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1240,10 +1302,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetSuperDumpingFaktTradeMethods
          * @description GetSuperDumpingFaktTradeMethods retrieves the available fakt trade
          *      methods for super dumping contracts.
          */
-        get: operations["SuperDumpingService_GetSuperDumpingFaktTradeMethods"];
+        get: operations["super_dumping.v1.SuperDumpingService.GetSuperDumpingFaktTradeMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1262,10 +1325,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * UpdateSuperDumping
          * @description UpdateSuperDumping updates the status and reason for a specific
          *      super dumping contract.
          */
-        post: operations["SuperDumpingService_UpdateSuperDumping"];
+        post: operations["super_dumping.v1.SuperDumpingService.UpdateSuperDumping"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1280,10 +1344,11 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetSuperDumpingYears
          * @description GetSuperDumpingYears retrieves the available years for super dumping
          *      contracts.
          */
-        get: operations["SuperDumpingService_GetSuperDumpingYears"];
+        get: operations["super_dumping.v1.SuperDumpingService.GetSuperDumpingYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1302,11 +1367,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * Connect
          * @description Connect securely links a Telegram account to a DACA user account.
          *      Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
          *      Once linked, users receive automatic notifications for export completions.
          */
-        post: operations["TelegramService_Connect"];
+        post: operations["telegram.v1.TelegramService.Connect"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1323,11 +1389,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * CreateUnload
          * @description CreateUnload initiates a new Excel export operation.
          *      Supports priority queuing and various analysis indicator types.
          *      Processing happens asynchronously with Telegram notifications.
          */
-        post: operations["UnloadExcelService_CreateUnload"];
+        post: operations["unload_excel.v1.UnloadExcelService.CreateUnload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1342,11 +1409,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetAllUnloadList
          * @description GetAllUnloadList retrieves all Excel export requests across users.
          *      Admin-only endpoint for monitoring system-wide export activity.
          *      Includes queue status and processing performance metrics.
          */
-        get: operations["UnloadExcelService_GetAllUnloadList"];
+        get: operations["unload_excel.v1.UnloadExcelService.GetAllUnloadList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1355,7 +1423,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/unload/download/{unloadId}": {
+    "/v1/unload/download/{unload_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1363,11 +1431,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * DownloadUnload
          * @description DownloadUnload provides secure download URL for completed exports.
          *      URLs are time-limited and require authentication.
          *      Files are stored in S3-compatible MinIO storage.
          */
-        get: operations["UnloadExcelService_DownloadUnload"];
+        get: operations["unload_excel.v1.UnloadExcelService.DownloadUnload"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1384,11 +1453,12 @@ export interface paths {
             cookie?: never;
         };
         /**
+         * GetUnloadList
          * @description GetUnloadList retrieves Excel export requests for a specific user.
          *      Returns export history with status, priority, and completion details.
          *      Useful for tracking personal export requests and download availability.
          */
-        get: operations["UnloadExcelService_GetUnloadList"];
+        get: operations["unload_excel.v1.UnloadExcelService.GetUnloadList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1397,7 +1467,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/unload/{unloadId}/cancel": {
+    "/v1/unload/{unload_id}/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -1407,11 +1477,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
+         * CancelUnload
          * @description CancelUnload stops processing of pending export requests.
          *      Only pending and in-progress exports can be cancelled.
          *      Completed exports cannot be cancelled but can be deleted.
          */
-        post: operations["UnloadExcelService_CancelUnload"];
+        post: operations["unload_excel.v1.UnloadExcelService.CancelUnload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1427,8 +1498,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetCompanyGraph returns graph data for relationship visualization. */
-        post: operations["VisualizationService_GetCompanyGraph"];
+        /**
+         * GetCompanyGraph
+         * @description GetCompanyGraph returns graph data for relationship visualization.
+         */
+        post: operations["visualization.v1.VisualizationService.GetCompanyGraph"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1442,8 +1516,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetHighRiskCobidders returns high-risk cobidder groups by year. */
-        get: operations["VisualizationService_GetHighRiskCobidders"];
+        /**
+         * GetHighRiskCobidders
+         * @description GetHighRiskCobidders returns high-risk cobidder groups by year.
+         */
+        get: operations["visualization.v1.VisualizationService.GetHighRiskCobidders"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1459,8 +1536,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetIndicatorStatusDistribution returns status breakdown. */
-        get: operations["VisualizationService_GetIndicatorStatusDistribution"];
+        /**
+         * GetIndicatorStatusDistribution
+         * @description GetIndicatorStatusDistribution returns status breakdown.
+         */
+        get: operations["visualization.v1.VisualizationService.GetIndicatorStatusDistribution"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1476,8 +1556,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetIndicatorsByRegion returns indicator counts grouped by region. */
-        get: operations["VisualizationService_GetIndicatorsByRegion"];
+        /**
+         * GetIndicatorsByRegion
+         * @description GetIndicatorsByRegion returns indicator counts grouped by region.
+         */
+        get: operations["visualization.v1.VisualizationService.GetIndicatorsByRegion"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1493,8 +1576,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetIndicatorsByYear returns indicator counts grouped by year. */
-        get: operations["VisualizationService_GetIndicatorsByYear"];
+        /**
+         * GetIndicatorsByYear
+         * @description GetIndicatorsByYear returns indicator counts grouped by year.
+         */
+        get: operations["visualization.v1.VisualizationService.GetIndicatorsByYear"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1510,8 +1596,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMarketStats returns contract, supplier, customer counts by year. */
-        get: operations["VisualizationService_GetMarketStats"];
+        /**
+         * GetMarketStats
+         * @description GetMarketStats returns contract, supplier, customer counts by year.
+         */
+        get: operations["visualization.v1.VisualizationService.GetMarketStats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1527,8 +1616,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProcurementByTradeMethod returns contracts by procurement method. */
-        get: operations["VisualizationService_GetProcurementByTradeMethod"];
+        /**
+         * GetProcurementByTradeMethod
+         * @description GetProcurementByTradeMethod returns contracts by procurement method.
+         */
+        get: operations["visualization.v1.VisualizationService.GetProcurementByTradeMethod"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1544,8 +1636,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetRegionalTrends returns indicators by year for a specific region. */
-        get: operations["VisualizationService_GetRegionalTrends"];
+        /**
+         * GetRegionalTrends
+         * @description GetRegionalTrends returns indicators by year for a specific region.
+         */
+        get: operations["visualization.v1.VisualizationService.GetRegionalTrends"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1561,8 +1656,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetTenderCompetition returns avg participants per tender by year. */
-        get: operations["VisualizationService_GetTenderCompetition"];
+        /**
+         * GetTenderCompetition
+         * @description GetTenderCompetition returns avg participants per tender by year.
+         */
+        get: operations["visualization.v1.VisualizationService.GetTenderCompetition"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1578,8 +1676,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetTenderDistribution returns tenders by participant count. */
-        get: operations["VisualizationService_GetTenderDistribution"];
+        /**
+         * GetTenderDistribution
+         * @description GetTenderDistribution returns tenders by participant count.
+         */
+        get: operations["visualization.v1.VisualizationService.GetTenderDistribution"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1592,1712 +1693,3542 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceleratedPayment */
         "accelerated_payments.v1.AcceleratedPayment": {
-            id: string;
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /** contract_number_sys */
             contractNumberSys: string;
+            /** crdate */
             crdate: string;
+            /** pay_date */
             payDate: string;
+            /** act_types */
             actTypes: string[];
-            /** Format: double */
+            /**
+             * pay_sum
+             * Format: double
+             */
             paySum: number;
+            /** customer */
             customer: components["schemas"]["shared.v1.Customer"];
+            /** supplier */
             supplier: components["schemas"]["shared.v1.Supplier"];
-            /** Format: int32 */
+            /**
+             * region_id
+             * Format: int32
+             */
             regionId: number;
+            /** fakt_trade_method */
             faktTradeMethod: string;
             /**
-             * Format: enum
+             * status
              * @description Indicator processing status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL) Reason for status change (required for DONE/CANCELLED).
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
         };
+        /** GetAcceleratedPaymentResponse */
+        "accelerated_payments.v1.GetAcceleratedPaymentResponse": {
+            /** payment */
+            payment: components["schemas"]["accelerated_payments.v1.AcceleratedPayment"];
+        };
+        /** GetAcceleratedPaymentsFaktTradeMethodsRequest */
+        "accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsRequest": Record<string, never>;
+        /** GetAcceleratedPaymentsFaktTradeMethodsResponse */
         "accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse": {
+            /** fakt_trade_methods */
             faktTradeMethods?: string[];
         };
+        /** GetAcceleratedPaymentsRequest */
         "accelerated_payments.v1.GetAcceleratedPaymentsRequest": {
             /**
+             * page
              * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.page instead. Will be removed in v2.
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.limit instead. Will be removed in v2.
              */
             limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Filter by actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description (OPTIONAL) Filter by actual trade method.
+             */
             faktTradeMethod?: string;
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit). Preferred over deprecated fields.
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status. If not set, shows only IN_REVIEW items.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
         };
+        /** GetAcceleratedPaymentsResponse */
         "accelerated_payments.v1.GetAcceleratedPaymentsResponse": {
+            /** payments */
             payments: components["schemas"]["accelerated_payments.v1.AcceleratedPayment"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetAcceleratedPaymentsYearsRequest */
+        "accelerated_payments.v1.GetAcceleratedPaymentsYearsRequest": Record<string, never>;
+        /** GetAcceleratedPaymentsYearsResponse */
         "accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse": {
+            /** years */
             years?: number[];
         };
+        /** UpdateAcceleratedPaymentRequest */
         "accelerated_payments.v1.UpdateAcceleratedPaymentRequest": {
-            id: string;
             /**
-             * Format: enum
-             * @enum {string}
+             * id
+             * Format: int64
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
         };
+        /** UpdateAcceleratedPaymentResponse */
         "accelerated_payments.v1.UpdateAcceleratedPaymentResponse": Record<string, never>;
-        /** @description AdminUnload contains unload metadata for admin management. */
+        /**
+         * AdminUnload
+         * @description AdminUnload contains unload metadata for admin management.
+         */
         "admin.v1.AdminUnload": {
-            /** @description Unload identifier. */
-            id: string;
-            /** @description Author login. */
+            /**
+             * id
+             * Format: int64
+             * @description Unload identifier.
+             */
+            id: number | string;
+            /**
+             * author
+             * @description Author login.
+             */
             author: string;
             /**
-             * Format: enum
+             * status
              * @description Current unload status.
-             * @enum {string}
              */
-            status: "UNLOAD_STATUS_UNSPECIFIED" | "UNLOAD_STATUS_PENDING" | "UNLOAD_STATUS_PROCESSING" | "UNLOAD_STATUS_COMPLETED" | "UNLOAD_STATUS_FAILED" | "UNLOAD_STATUS_CANCELLED";
+            status: components["schemas"]["unload_excel.v1.UnloadStatus"];
             /**
-             * Format: enum
+             * indicator
              * @description Indicator type.
-             * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION" | "INDICATOR_SUSPICIOUS_CONTRACTS";
-            /** @description Result URL (may be empty). */
+            indicator: components["schemas"]["unload_excel.v1.Indicator"];
+            /**
+             * url
+             * @description (OPTIONAL) Result URL (may be empty).
+             */
             url?: string;
-            /** @description Creation timestamp. */
+            /**
+             * created_at
+             * @description Creation timestamp.
+             */
             createdAt: string;
-            /** @description Last update timestamp. */
+            /**
+             * updated_at
+             * @description Last update timestamp.
+             */
             updatedAt: string;
         };
-        /** @description ClearAllExportsRequest starts full cleanup of unloads and reports. */
+        /**
+         * ClearAllExportsRequest
+         * @description ClearAllExportsRequest starts full cleanup of unloads and reports.
+         */
         "admin.v1.ClearAllExportsRequest": Record<string, never>;
-        /** @description ClearAllExportsResponse contains cleanup summary. */
+        /**
+         * ClearAllExportsResponse
+         * @description ClearAllExportsResponse contains cleanup summary.
+         */
         "admin.v1.ClearAllExportsResponse": {
-            /** @description Human-readable success message. */
+            /**
+             * message
+             * @description Human-readable success message.
+             */
             message: string;
-            /** @description Number of storage objects deleted. */
-            deletedFiles: string;
+            /**
+             * deleted_files
+             * Format: int64
+             * @description Number of storage objects deleted.
+             */
+            deletedFiles: number | string;
         };
-        /** @description CompanyReport represents report metadata entry. */
+        /**
+         * CompanyReport
+         * @description CompanyReport represents report metadata entry.
+         */
         "admin.v1.CompanyReport": {
-            /** @description Report identifier. */
-            id: string;
-            /** @description Company BIN. */
+            /**
+             * id
+             * Format: int64
+             * @description Report identifier.
+             */
+            id: number | string;
+            /**
+             * bin
+             * @description Company BIN.
+             */
             bin: string;
-            /** @description Report date in YYYY-MM-DD format. */
+            /**
+             * report_date
+             * @description Report date in YYYY-MM-DD format.
+             */
             reportDate: string;
-            /** @description Regions scope hash input. */
+            /**
+             * regions_scope
+             * @description Regions scope hash input.
+             */
             regionsScope: string;
-            /** @description Indicators scope hash input. */
+            /**
+             * indicators_scope
+             * @description Indicators scope hash input.
+             */
             indicatorsScope: string;
-            /** @description Storage bucket. */
+            /**
+             * bucket
+             * @description Storage bucket.
+             */
             bucket: string;
-            /** @description Storage object key. */
+            /**
+             * object_key
+             * @description Storage object key.
+             */
             objectKey: string;
-            /** @description Report creator login. */
+            /**
+             * created_by
+             * @description Report creator login.
+             */
             createdBy: string;
-            /** @description Creation timestamp. */
+            /**
+             * created_at
+             * @description Creation timestamp.
+             */
             createdAt: string;
-            /** @description Last update timestamp. */
+            /**
+             * updated_at
+             * @description Last update timestamp.
+             */
             updatedAt: string;
-            /** @description Soft-deletion flag. */
+            /**
+             * is_deleted
+             * @description Soft-deletion flag.
+             */
             isDeleted: boolean;
         };
-        /** @description DeleteCompanyReportResponse contains the operation result. */
+        /**
+         * DeleteCompanyReportRequest
+         * @description DeleteCompanyReportRequest is the request for deleting a report by ID.
+         */
+        "admin.v1.DeleteCompanyReportRequest": {
+            /**
+             * id
+             * Format: int64
+             * @description Report identifier in company_reports table.
+             */
+            id: number | string;
+        };
+        /**
+         * DeleteCompanyReportResponse
+         * @description DeleteCompanyReportResponse contains the operation result.
+         */
         "admin.v1.DeleteCompanyReportResponse": {
-            /** @description Human-readable success message. */
+            /**
+             * message
+             * @description Human-readable success message.
+             */
             message: string;
         };
-        /** @description DeleteUnloadResponse contains the operation result. */
+        /**
+         * DeleteUnloadRequest
+         * @description DeleteUnloadRequest is the request for deleting unload by ID.
+         */
+        "admin.v1.DeleteUnloadRequest": {
+            /**
+             * id
+             * Format: int64
+             * @description Unload identifier in unload_requests table.
+             */
+            id: number | string;
+        };
+        /**
+         * DeleteUnloadResponse
+         * @description DeleteUnloadResponse contains the operation result.
+         */
         "admin.v1.DeleteUnloadResponse": {
-            /** @description Human-readable success message. */
+            /**
+             * message
+             * @description Human-readable success message.
+             */
             message: string;
         };
-        /** @description GetCompanyReportsResponse contains paginated report list. */
+        /**
+         * GetCompanyReportsRequest
+         * @description GetCompanyReportsRequest is the request for listing generated reports.
+         */
+        "admin.v1.GetCompanyReportsRequest": {
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters.
+             */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * bin
+             * @description (OPTIONAL) Optional BIN filter (partial match).
+             */
+            bin?: string;
+            /**
+             * is_deleted
+             * @description (OPTIONAL) Optional exact filter by deletion flag.
+             */
+            isDeleted?: boolean | null;
+        };
+        /**
+         * GetCompanyReportsResponse
+         * @description GetCompanyReportsResponse contains paginated report list.
+         */
         "admin.v1.GetCompanyReportsResponse": {
-            /** @description Report entries. */
+            /**
+             * reports
+             * @description Report entries.
+             */
             reports: components["schemas"]["admin.v1.CompanyReport"][];
-            /** @description Pagination metadata. */
+            /**
+             * page
+             * @description Pagination metadata.
+             */
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
-        /** @description GetRecentUserActionsResponse contains the list of recent user actions. */
+        /**
+         * GetRecentUserActionsRequest
+         * @description GetRecentUserActionsRequest is the request for getting recent user actions.
+         */
+        "admin.v1.GetRecentUserActionsRequest": {
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters.
+             */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * login
+             * @description (OPTIONAL) Optional filter by login (case-insensitive partial match).
+             */
+            login?: string;
+        };
+        /**
+         * GetRecentUserActionsResponse
+         * @description GetRecentUserActionsResponse contains the list of recent user actions.
+         */
         "admin.v1.GetRecentUserActionsResponse": {
-            /** @description List of user actions. */
+            /**
+             * actions
+             * @description List of user actions.
+             */
             actions: components["schemas"]["admin.v1.UserAction"][];
-            /** @description Pagination metadata. */
+            /**
+             * page
+             * @description Pagination metadata.
+             */
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
-        /** @description GetRefreshStatusesResponse returns statuses for all refresh targets. */
+        /**
+         * GetRefreshStatusesRequest
+         * @description GetRefreshStatusesRequest requests current refresh statuses.
+         */
+        "admin.v1.GetRefreshStatusesRequest": Record<string, never>;
+        /**
+         * GetRefreshStatusesResponse
+         * @description GetRefreshStatusesResponse returns statuses for all refresh targets.
+         */
         "admin.v1.GetRefreshStatusesResponse": {
-            /** @description Status list. */
+            /**
+             * statuses
+             * @description Status list.
+             */
             statuses: components["schemas"]["admin.v1.RefreshStatus"][];
         };
-        /** @description GetTableStatsResponse contains statistics for all database tables. */
+        /**
+         * GetTableStatsRequest
+         * @description GetTableStatsRequest is the request message for getting table statistics.
+         */
+        "admin.v1.GetTableStatsRequest": Record<string, never>;
+        /**
+         * GetTableStatsResponse
+         * @description GetTableStatsResponse contains statistics for all database tables.
+         */
         "admin.v1.GetTableStatsResponse": {
-            /** @description List of table statistics ordered by table name. */
+            /**
+             * tables
+             * @description List of table statistics ordered by table name.
+             */
             tables: components["schemas"]["admin.v1.TableStats"][];
         };
-        /** @description GetUnloadsResponse contains paginated unload list. */
+        /**
+         * GetUnloadsRequest
+         * @description GetUnloadsRequest requests paginated unload list.
+         */
+        "admin.v1.GetUnloadsRequest": {
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters.
+             */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * author
+             * @description (OPTIONAL) Optional filter by author login (partial match).
+             */
+            author?: string;
+        };
+        /**
+         * GetUnloadsResponse
+         * @description GetUnloadsResponse contains paginated unload list.
+         */
         "admin.v1.GetUnloadsResponse": {
-            /** @description Unload entries. */
+            /**
+             * unloads
+             * @description Unload entries.
+             */
             unloads: components["schemas"]["admin.v1.AdminUnload"][];
-            /** @description Pagination metadata. */
+            /**
+             * page
+             * @description Pagination metadata.
+             */
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
-        /** @description RefreshStatus contains state and timestamps for target refresh. */
+        /**
+         * RefreshState
+         * @description RefreshState describes current execution state for refresh target.
+         * @enum {string}
+         */
+        "admin.v1.RefreshState": "REFRESH_STATE_UNSPECIFIED" | "REFRESH_STATE_RUNNING" | "REFRESH_STATE_COMPLETED" | "REFRESH_STATE_FAILED" | "REFRESH_STATE_IDLE";
+        /**
+         * RefreshStatus
+         * @description RefreshStatus contains state and timestamps for target refresh.
+         */
         "admin.v1.RefreshStatus": {
             /**
-             * Format: enum
+             * target
              * @description Data target.
-             * @enum {string}
              */
-            target: "REFRESH_TARGET_UNSPECIFIED" | "REFRESH_TARGET_CONTRACT_SUM_INCREASE" | "REFRESH_TARGET_CONTRACT_FRAGMENTATION" | "REFRESH_TARGET_PARTNERSHIP_INTENSITY" | "REFRESH_TARGET_ACCELERATED_PAYMENTS" | "REFRESH_TARGET_SUPER_DUMPING" | "REFRESH_TARGET_MINIMAL_DUMPING" | "REFRESH_TARGET_JOINT_BIDDERS" | "REFRESH_TARGET_ANOMALOUS_PRICES" | "REFRESH_TARGET_VISUALIZATION" | "REFRESH_TARGET_SUSPICIOUS_CONTRACTS";
+            target: components["schemas"]["admin.v1.RefreshTarget"];
             /**
-             * Format: enum
+             * state
              * @description Current state.
-             * @enum {string}
              */
-            state: "REFRESH_STATE_UNSPECIFIED" | "REFRESH_STATE_RUNNING" | "REFRESH_STATE_COMPLETED" | "REFRESH_STATE_FAILED" | "REFRESH_STATE_IDLE";
-            /** @description Last successful completion time. */
+            state: components["schemas"]["admin.v1.RefreshState"];
+            /**
+             * last_updated
+             * @description (OPTIONAL) Last successful completion time.
+             */
             lastUpdated?: string;
-            /** @description Current run start time when state is RUNNING. */
+            /**
+             * started_at
+             * @description (OPTIONAL) Current run start time when state is RUNNING.
+             */
             startedAt?: string;
         };
-        /** @description TableStats represents statistics for a single database table. */
+        /**
+         * RefreshTarget
+         * @description RefreshTarget identifies a refreshable admin data target.
+         * @enum {string}
+         */
+        "admin.v1.RefreshTarget": "REFRESH_TARGET_UNSPECIFIED" | "REFRESH_TARGET_CONTRACT_SUM_INCREASE" | "REFRESH_TARGET_CONTRACT_FRAGMENTATION" | "REFRESH_TARGET_PARTNERSHIP_INTENSITY" | "REFRESH_TARGET_ACCELERATED_PAYMENTS" | "REFRESH_TARGET_SUPER_DUMPING" | "REFRESH_TARGET_MINIMAL_DUMPING" | "REFRESH_TARGET_JOINT_BIDDERS" | "REFRESH_TARGET_ANOMALOUS_PRICES" | "REFRESH_TARGET_VISUALIZATION" | "REFRESH_TARGET_SUSPICIOUS_CONTRACTS";
+        /**
+         * TableStats
+         * @description TableStats represents statistics for a single database table.
+         */
         "admin.v1.TableStats": {
-            /** @description Name of the database table. */
+            /**
+             * name
+             * @description Name of the database table.
+             */
             name: string;
-            /** @description Number of rows in the table. */
-            rowCount: string;
+            /**
+             * row_count
+             * Format: int64
+             * @description Number of rows in the table.
+             */
+            rowCount: number | string;
         };
-        /** @description TriggerRefreshRequest starts refresh for selected target. */
+        /**
+         * TriggerRefreshRequest
+         * @description TriggerRefreshRequest starts refresh for selected target.
+         */
         "admin.v1.TriggerRefreshRequest": {
             /**
-             * Format: enum
+             * target
              * @description Target to refresh.
-             * @enum {string}
              */
-            target: "REFRESH_TARGET_UNSPECIFIED" | "REFRESH_TARGET_CONTRACT_SUM_INCREASE" | "REFRESH_TARGET_CONTRACT_FRAGMENTATION" | "REFRESH_TARGET_PARTNERSHIP_INTENSITY" | "REFRESH_TARGET_ACCELERATED_PAYMENTS" | "REFRESH_TARGET_SUPER_DUMPING" | "REFRESH_TARGET_MINIMAL_DUMPING" | "REFRESH_TARGET_JOINT_BIDDERS" | "REFRESH_TARGET_ANOMALOUS_PRICES" | "REFRESH_TARGET_VISUALIZATION" | "REFRESH_TARGET_SUSPICIOUS_CONTRACTS";
+            target: components["schemas"]["admin.v1.RefreshTarget"];
         };
-        /** @description TriggerRefreshResponse contains operation result. */
+        /**
+         * TriggerRefreshResponse
+         * @description TriggerRefreshResponse contains operation result.
+         */
         "admin.v1.TriggerRefreshResponse": {
-            /** @description Human-readable result message. */
+            /**
+             * message
+             * @description Human-readable result message.
+             */
             message: string;
         };
-        /** @description UserAction represents a single user action on an indicator. */
+        /**
+         * UserAction
+         * @description UserAction represents a single user action on an indicator.
+         */
         "admin.v1.UserAction": {
-            /** @description Unique action identifier. */
-            id: string;
-            /** @description Username of the user who performed the action. */
+            /**
+             * id
+             * Format: int64
+             * @description Unique action identifier.
+             */
+            id: number | string;
+            /**
+             * login
+             * @description Username of the user who performed the action.
+             */
             login: string;
-            /** @description Full name of the user who performed the action. */
+            /**
+             * full_name
+             * @description Full name of the user who performed the action.
+             */
             fullName: string;
             /**
-             * Format: enum
+             * indicator
              * @description Type of indicator the action was performed on.
-             * @enum {string}
              */
-            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
-            /** @description ID of the indicator record. */
-            indicatorId: string;
+            indicator: components["schemas"]["shared.v1.SortIndicator"];
             /**
-             * Format: enum
-             * @description New status after the action.
-             * @enum {string}
+             * indicator_id
+             * Format: int64
+             * @description ID of the indicator record.
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Optional reason/comment for the action. */
+            indicatorId: number | string;
+            /**
+             * status
+             * @description New status after the action.
+             */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL) Optional reason/comment for the action.
+             */
             reason?: string;
-            /** @description Timestamp when the action was performed. */
+            /**
+             * created_at
+             * @description Timestamp when the action was performed.
+             */
             createdAt: string;
-            /** @description Indicates if this is the latest action for the indicator. */
+            /**
+             * is_latest
+             * @description Indicates if this is the latest action for the indicator.
+             */
             isLatest: boolean;
         };
+        /** AnomalousPrice */
         "anomalous_prices.v1.AnomalousPrice": {
-            /** @description Unique identifier for the anomalous price record. */
-            id: string;
-            /** @description Contract ID containing the anomalous price. */
-            contractId: string;
-            /** @description Contract plan ID with the specific item. */
-            contractPlanId: string;
-            /** @description TRU code (goods/works/services code). */
+            /**
+             * id
+             * Format: int64
+             * @description Unique identifier for the anomalous price record.
+             */
+            id: number | string;
+            /**
+             * contract_id
+             * Format: int64
+             * @description Contract ID containing the anomalous price.
+             */
+            contractId: number | string;
+            /**
+             * contract_plan_id
+             * Format: int64
+             * @description Contract plan ID with the specific item.
+             */
+            contractPlanId: number | string;
+            /**
+             * ref_enstru_code
+             * @description TRU code (goods/works/services code).
+             */
             refEnstruCode: string;
-            /** @description TRU item name/description (for tooltip display). */
-            refEnstruName?: string;
-            /** @description Unit of measurement code. */
+            /**
+             * ref_enstru_name
+             * @description (OPTIONAL) TRU item name/description (for tooltip display).
+             */
+            refEnstruName?: string | null;
+            /**
+             * ref_units_code
+             * @description Unit of measurement code.
+             */
             refUnitsCode: string;
             /**
+             * actual_price
              * Format: double
              * @description Actual price in the contract.
              */
             actualPrice: number;
             /**
+             * enstru_median_price
              * Format: double
-             * @description Median price from ENS-TRU registry (official reference prices).
+             * @description (OPTIONAL) Median price from ENS-TRU registry (official reference prices).
              */
-            enstruMedianPrice?: number;
+            enstruMedianPrice?: number | null;
             /**
+             * enstru_deviation_percentage
              * Format: double
-             * @description Percentage deviation from ENS-TRU median (absolute value).
+             * @description (OPTIONAL) Percentage deviation from ENS-TRU median (absolute value).
              */
-            enstruDeviationPercentage?: number;
+            enstruDeviationPercentage?: number | null;
             /**
+             * goszakup_median_price
              * Format: double
-             * @description Median price calculated from Goszakup contracts (market prices).
+             * @description (OPTIONAL) Median price calculated from Goszakup contracts (market prices).
              */
-            goszakupMedianPrice?: number;
+            goszakupMedianPrice?: number | null;
             /**
+             * goszakup_deviation_percentage
              * Format: double
-             * @description Percentage deviation from Goszakup median (absolute value).
+             * @description (OPTIONAL) Percentage deviation from Goszakup median (absolute value).
              */
-            goszakupDeviationPercentage?: number;
-            /** @description Customer's Business Identification Number. */
+            goszakupDeviationPercentage?: number | null;
+            /**
+             * customer_bin
+             * @description Customer's Business Identification Number.
+             */
             customerBin: string;
-            /** @description Supplier's Business Identification Number. */
+            /**
+             * supplier_bin
+             * @description Supplier's Business Identification Number.
+             */
             supplierBin: string;
-            /** @description Customer details. */
+            /**
+             * customer
+             * @description Customer details.
+             */
             customer: components["schemas"]["shared.v1.Customer"];
-            /** @description Supplier details. */
+            /**
+             * supplier
+             * @description Supplier details.
+             */
             supplier: components["schemas"]["shared.v1.Supplier"];
             /**
+             * region_id
              * Format: int32
              * @description Region ID where the contract was executed.
              */
             regionId: number;
             /**
+             * year
              * Format: int32
              * @description Financial year of the contract.
              */
             year: number;
             /**
-             * Format: enum
+             * status
              * @description Indicator processing status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL) Reason for status change (required for DONE/CANCELLED).
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
         };
+        /**
+         * DeviationType
+         * @description DeviationType specifies the direction of price deviation.
+         * @enum {string}
+         */
+        "anomalous_prices.v1.DeviationType": "DEVIATION_TYPE_UNSPECIFIED" | "DEVIATION_TYPE_OVERPRICED" | "DEVIATION_TYPE_UNDERPRICED";
+        /** GetAnomalousPricesRequest */
         "anomalous_prices.v1.GetAnomalousPricesRequest": {
-            /** @description Search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Pagination parameters (page and limit). */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit).
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status. If not set, shows only IN_REVIEW items.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
-             * Format: enum
-             * @description Filter by deviation type (overpriced, underpriced, or all).
-             * @enum {string}
+             * deviation_type
+             * @description (OPTIONAL) Filter by deviation type (overpriced, underpriced, or all).
              */
-            deviationType?: "DEVIATION_TYPE_UNSPECIFIED" | "DEVIATION_TYPE_OVERPRICED" | "DEVIATION_TYPE_UNDERPRICED";
-            /** @description Filter by TRU code (goods/works/services code). */
+            deviationType?: components["schemas"]["anomalous_prices.v1.DeviationType"];
+            /**
+             * tru_code
+             * @description (OPTIONAL) Filter by TRU code (goods/works/services code).
+             */
             truCode?: string;
             /**
-             * @description Filter by region IDs. If not set, uses user's allowed regions.
+             * regions
+             * @description (OPTIONAL) Filter by region IDs. If not set, uses user's allowed regions.
              *      User can only filter by regions they have access to.
              */
             regions?: number[];
         };
+        /** GetAnomalousPricesResponse */
         "anomalous_prices.v1.GetAnomalousPricesResponse": {
+            /** anomalous_prices */
             anomalousPrices: components["schemas"]["anomalous_prices.v1.AnomalousPrice"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetAnomalousPricesYearsRequest */
+        "anomalous_prices.v1.GetAnomalousPricesYearsRequest": Record<string, never>;
+        /** GetAnomalousPricesYearsResponse */
         "anomalous_prices.v1.GetAnomalousPricesYearsResponse": {
+            /** years */
             years?: number[];
         };
+        /** UpdateAnomalousPriceRequest */
         "anomalous_prices.v1.UpdateAnomalousPriceRequest": {
-            id: string;
             /**
-             * Format: enum
-             * @enum {string}
+             * id
+             * Format: int64
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
         };
+        /** UpdateAnomalousPriceResponse */
         "anomalous_prices.v1.UpdateAnomalousPriceResponse": Record<string, never>;
-        /** @description AdminChangePasswordRequest contains information for admin password change. */
+        /**
+         * AdminChangePasswordRequest
+         * @description AdminChangePasswordRequest contains information for admin password change.
+         */
         "auth.v1.AdminChangePasswordRequest": {
-            /** @description Username of the user whose password is being changed. */
+            /**
+             * username
+             * @description Username of the user whose password is being changed.
+             */
             username: string;
-            /** @description New password (minimum 8 characters, will be securely hashed). */
+            /**
+             * new_password
+             * @description New password (minimum 8 characters, will be securely hashed).
+             */
             newPassword: string;
         };
-        /** @description AdminChangePasswordResponse contains the result of admin password change. */
+        /**
+         * AdminChangePasswordResponse
+         * @description AdminChangePasswordResponse contains the result of admin password change.
+         */
         "auth.v1.AdminChangePasswordResponse": {
-            /** @description Confirmation message of successful password change. */
+            /**
+             * message
+             * @description Confirmation message of successful password change.
+             */
             message: string;
         };
-        /** @description ChangePasswordRequest contains information for changing a user password. */
+        /**
+         * ChangePasswordRequest
+         * @description ChangePasswordRequest contains information for changing a user password.
+         */
         "auth.v1.ChangePasswordRequest": {
             /**
-             * @description Username whose password is being changed.
+             * username
+             * @description (OPTIONAL) Username whose password is being changed.
              *      If empty, changes the authenticated user's own password.
              */
             username?: string;
-            /** @description Current password (required for own password changes, optional for admin). */
+            /**
+             * current_password
+             * @description (OPTIONAL) Current password (required for own password changes, optional for admin).
+             */
             currentPassword?: string;
-            /** @description New password (minimum 8 characters, will be securely hashed). */
+            /**
+             * new_password
+             * @description New password (minimum 8 characters, will be securely hashed).
+             */
             newPassword: string;
         };
-        /** @description ChangePasswordResponse contains the result of password change. */
+        /**
+         * ChangePasswordResponse
+         * @description ChangePasswordResponse contains the result of password change.
+         */
         "auth.v1.ChangePasswordResponse": {
-            /** @description Confirmation message of successful password change. */
+            /**
+             * message
+             * @description Confirmation message of successful password change.
+             */
             message: string;
         };
-        /** @description DeleteUserResponse contains the result of user deletion. */
+        /**
+         * DeleteUserRequest
+         * @description DeleteUserRequest contains information for deleting a user.
+         */
+        "auth.v1.DeleteUserRequest": {
+            /**
+             * username
+             * @description Username of the user to delete.
+             */
+            username: string;
+        };
+        /**
+         * DeleteUserResponse
+         * @description DeleteUserResponse contains the result of user deletion.
+         */
         "auth.v1.DeleteUserResponse": {
-            /** @description Confirmation message of successful user deletion. */
+            /**
+             * message
+             * @description Confirmation message of successful user deletion.
+             */
             message: string;
         };
-        /** @description GetUsersResponse contains the list of all users. */
+        /**
+         * GetUsersRequest
+         * @description GetUsersRequest is the request message for getting all users.
+         */
+        "auth.v1.GetUsersRequest": Record<string, never>;
+        /**
+         * GetUsersResponse
+         * @description GetUsersResponse contains the list of all users.
+         */
         "auth.v1.GetUsersResponse": {
-            /** @description List of all users in the system. */
+            /**
+             * users
+             * @description List of all users in the system.
+             */
             users: components["schemas"]["auth.v1.User"][];
         };
-        /** @description LoginRequest contains credentials for user authentication. */
+        /**
+         * LoginRequest
+         * @description LoginRequest contains credentials for user authentication.
+         */
         "auth.v1.LoginRequest": {
-            /** @description Username for authentication (case-sensitive). */
+            /**
+             * username
+             * @description Username for authentication (case-sensitive).
+             */
             username: string;
-            /** @description User password (minimum 8 characters, will be hashed). */
+            /**
+             * password
+             * @description User password (minimum 8 characters, will be hashed).
+             */
             password: string;
-            /** @description Remember me - extends refresh token lifetime to 1 week instead of 8 hours. */
+            /**
+             * remember_me
+             * @description (OPTIONAL) Remember me - extends refresh token lifetime to 1 week instead of 8 hours.
+             */
             rememberMe?: boolean;
         };
-        /** @description LoginResponse contains authentication tokens and user information. */
+        /**
+         * LoginResponse
+         * @description LoginResponse contains authentication tokens and user information.
+         */
         "auth.v1.LoginResponse": {
-            /** @description JWT access token for API authentication (expires in 5 minutes). */
+            /**
+             * access_token
+             * @description JWT access token for API authentication (expires in 5 minutes).
+             */
             accessToken: string;
             /**
+             * refresh_token
              * @description Refresh token for obtaining new access tokens.
              *      Lifetime is 8 hours by default or 1 week when remember_me is true.
              */
             refreshToken: string;
-            /** @description Access token expiration time in seconds from now. */
-            expiresIn: string;
-            /** @description Authenticated user details and permissions. */
+            /**
+             * expires_in
+             * Format: int64
+             * @description Access token expiration time in seconds from now.
+             */
+            expiresIn: number | string;
+            /**
+             * user
+             * @description Authenticated user details and permissions.
+             */
             user: components["schemas"]["auth.v1.User"];
         };
         /**
+         * RefreshTokenRequest
          * @description RefreshTokenRequest contains the refresh token for obtaining new access
          *      tokens.
          */
         "auth.v1.RefreshTokenRequest": {
-            /** @description Valid refresh token obtained from login or previous refresh. */
+            /**
+             * refresh_token
+             * @description Valid refresh token obtained from login or previous refresh.
+             */
             refreshToken: string;
         };
-        /** @description RefreshTokenResponse contains new authentication tokens. */
+        /**
+         * RefreshTokenResponse
+         * @description RefreshTokenResponse contains new authentication tokens.
+         */
         "auth.v1.RefreshTokenResponse": {
-            /** @description New JWT access token (previous token is invalidated). */
+            /**
+             * access_token
+             * @description New JWT access token (previous token is invalidated).
+             */
             accessToken: string;
-            /** @description New refresh token (previous refresh token is invalidated). */
+            /**
+             * refresh_token
+             * @description New refresh token (previous refresh token is invalidated).
+             */
             refreshToken: string;
-            /** @description New access token expiration time in seconds from now. */
-            expiresIn: string;
-            /** @description Current user details and permissions. */
+            /**
+             * expires_in
+             * Format: int64
+             * @description New access token expiration time in seconds from now.
+             */
+            expiresIn: number | string;
+            /**
+             * user
+             * @description Current user details and permissions.
+             */
             user: components["schemas"]["auth.v1.User"];
         };
-        /** @description RegisterRequest contains information for creating a new user account. */
+        /**
+         * RegisterRequest
+         * @description RegisterRequest contains information for creating a new user account.
+         */
         "auth.v1.RegisterRequest": {
-            /** @description Unique username (3-50 alphanumeric characters, case-sensitive). */
+            /**
+             * username
+             * @description Unique username (3-50 alphanumeric characters, case-sensitive).
+             */
             username: string;
-            /** @description User password (minimum 8 characters, will be securely hashed). */
+            /**
+             * password
+             * @description User password (minimum 8 characters, will be securely hashed).
+             */
             password: string;
-            /** @description Authorized regions for data access (must be valid regions). */
-            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
-            /** @description Full display name of the user. */
+            /**
+             * regions
+             * @description Authorized regions for data access (must be valid regions).
+             */
+            regions: components["schemas"]["shared.v1.Region"][];
+            /**
+             * name
+             * @description Full display name of the user.
+             */
             name: string;
             /**
+             * roles
              * @description User roles (defaults to USER role if not specified, admin required for
              *      other roles).
              */
-            roles?: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
+            roles?: components["schemas"]["shared.v1.UserRole"][];
         };
-        /** @description RegisterResponse contains authentication tokens for the newly created user. */
+        /**
+         * RegisterResponse
+         * @description RegisterResponse contains authentication tokens for the newly created user.
+         */
         "auth.v1.RegisterResponse": {
-            /** @description JWT access token for immediate API access. */
+            /**
+             * access_token
+             * @description JWT access token for immediate API access.
+             */
             accessToken: string;
-            /** @description Refresh token for obtaining new access tokens. */
+            /**
+             * refresh_token
+             * @description Refresh token for obtaining new access tokens.
+             */
             refreshToken: string;
-            /** @description Access token expiration time in seconds from now. */
-            expiresIn: string;
-            /** @description Created user details and assigned permissions. */
+            /**
+             * expires_in
+             * Format: int64
+             * @description Access token expiration time in seconds from now.
+             */
+            expiresIn: number | string;
+            /**
+             * user
+             * @description Created user details and assigned permissions.
+             */
             user: components["schemas"]["auth.v1.User"];
         };
-        /** @description SearchUsersResponse contains the filtered list of users. */
+        /**
+         * SearchUsersRequest
+         * @description SearchUsersRequest contains filters for searching users.
+         */
+        "auth.v1.SearchUsersRequest": {
+            /**
+             * search
+             * @description (OPTIONAL) Search text for filtering by username or name (case-insensitive).
+             */
+            search?: string;
+            /**
+             * role
+             * @description (OPTIONAL) Filter by user role (optional, returns all if not specified).
+             */
+            role?: components["schemas"]["shared.v1.UserRole"];
+        };
+        /**
+         * SearchUsersResponse
+         * @description SearchUsersResponse contains the filtered list of users.
+         */
         "auth.v1.SearchUsersResponse": {
-            /** @description List of users matching the search criteria. */
+            /**
+             * users
+             * @description List of users matching the search criteria.
+             */
             users: components["schemas"]["auth.v1.User"][];
         };
-        /** @description SetUserRolesRequest contains information for updating user roles. */
+        /**
+         * SetUserRolesRequest
+         * @description SetUserRolesRequest contains information for updating user roles.
+         */
         "auth.v1.SetUserRolesRequest": {
-            /** @description Username of the user whose roles are being updated. */
-            username: string;
-            /** @description New roles to assign to the user (replaces existing roles). */
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
-        };
-        /** @description SetUserRolesResponse contains the result of role assignment. */
-        "auth.v1.SetUserRolesResponse": {
-            /** @description The updated roles now assigned to the user. */
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
-        };
-        /** @description UpdateUserNameRequest contains information for updating user display name. */
-        "auth.v1.UpdateUserNameRequest": {
-            /** @description Username of the user whose name is being updated. */
-            username: string;
-            /** @description New display name for the user. */
-            name: string;
-        };
-        /** @description UpdateUserNameResponse contains the result of name update. */
-        "auth.v1.UpdateUserNameResponse": {
-            /** @description The updated display name. */
-            name: string;
-        };
-        /** @description UpdateUserRegionsRequest contains information for updating user regions. */
-        "auth.v1.UpdateUserRegionsRequest": {
-            /** @description Username of the user whose regions are being updated. */
+            /**
+             * username
+             * @description Username of the user whose roles are being updated.
+             */
             username: string;
             /**
+             * roles
+             * @description New roles to assign to the user (replaces existing roles).
+             */
+            roles: components["schemas"]["shared.v1.UserRole"][];
+        };
+        /**
+         * SetUserRolesResponse
+         * @description SetUserRolesResponse contains the result of role assignment.
+         */
+        "auth.v1.SetUserRolesResponse": {
+            /**
+             * roles
+             * @description The updated roles now assigned to the user.
+             */
+            roles: components["schemas"]["shared.v1.UserRole"][];
+        };
+        /**
+         * UpdateUserNameRequest
+         * @description UpdateUserNameRequest contains information for updating user display name.
+         */
+        "auth.v1.UpdateUserNameRequest": {
+            /**
+             * username
+             * @description Username of the user whose name is being updated.
+             */
+            username: string;
+            /**
+             * name
+             * @description New display name for the user.
+             */
+            name: string;
+        };
+        /**
+         * UpdateUserNameResponse
+         * @description UpdateUserNameResponse contains the result of name update.
+         */
+        "auth.v1.UpdateUserNameResponse": {
+            /**
+             * name
+             * @description The updated display name.
+             */
+            name: string;
+        };
+        /**
+         * UpdateUserRegionsRequest
+         * @description UpdateUserRegionsRequest contains information for updating user regions.
+         */
+        "auth.v1.UpdateUserRegionsRequest": {
+            /**
+             * username
+             * @description Username of the user whose regions are being updated.
+             */
+            username: string;
+            /**
+             * regions
              * @description New regions to assign to the user (replaces existing regions).
              *      Must contain valid Region enum values, no duplicates allowed.
              */
-            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
+            regions: components["schemas"]["shared.v1.Region"][];
         };
-        /** @description UpdateUserRegionsResponse contains the result of region assignment. */
+        /**
+         * UpdateUserRegionsResponse
+         * @description UpdateUserRegionsResponse contains the result of region assignment.
+         */
         "auth.v1.UpdateUserRegionsResponse": {
-            /** @description The updated regions now assigned to the user. */
-            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
+            /**
+             * regions
+             * @description The updated regions now assigned to the user.
+             */
+            regions: components["schemas"]["shared.v1.Region"][];
         };
-        /** @description User represents a system user with authentication and authorization details. */
+        /**
+         * User
+         * @description User represents a system user with authentication and authorization details.
+         */
         "auth.v1.User": {
-            /** @description Unique username for login (alphanumeric, 3-50 characters). */
+            /**
+             * username
+             * @description Unique username for login (alphanumeric, 3-50 characters).
+             */
             username: string;
-            /** @description Full display name of the user. */
+            /**
+             * name
+             * @description Full display name of the user.
+             */
             name: string;
-            /** @description User roles determining system permissions and access levels. */
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
-            /** @description Authorized regions for data access. */
-            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
-            /** @description Whether user has connected their Telegram account for notifications. */
+            /**
+             * roles
+             * @description User roles determining system permissions and access levels.
+             */
+            roles: components["schemas"]["shared.v1.UserRole"][];
+            /**
+             * regions
+             * @description Authorized regions for data access.
+             */
+            regions: components["schemas"]["shared.v1.Region"][];
+            /**
+             * telegram_connected
+             * @description (IMMUTABLE) (OPTIONAL) Whether user has connected their Telegram account for notifications.
+             */
             telegramConnected?: boolean;
         };
-        /** @description ValidateTokenRequest contains the access token to be validated. */
+        /**
+         * ValidateTokenRequest
+         * @description ValidateTokenRequest contains the access token to be validated.
+         */
         "auth.v1.ValidateTokenRequest": {
-            /** @description JWT access token to validate (without 'Bearer ' prefix). */
+            /**
+             * access_token
+             * @description JWT access token to validate (without 'Bearer ' prefix).
+             */
             accessToken: string;
         };
-        /** @description ValidateTokenResponse contains token validation results. */
+        /**
+         * ValidateTokenResponse
+         * @description ValidateTokenResponse contains token validation results.
+         */
         "auth.v1.ValidateTokenResponse": {
-            /** @description Whether the token is valid and not expired. */
+            /**
+             * valid
+             * @description Whether the token is valid and not expired.
+             */
             valid: boolean;
-            /** @description Username extracted from the token (if valid). */
+            /**
+             * username
+             * @description Username extracted from the token (if valid).
+             */
             username: string;
-            /** @description Token expiration timestamp (Unix epoch seconds). */
-            expiresAt: string;
-            /** @description User details and current permissions (if token is valid). */
+            /**
+             * expires_at
+             * Format: int64
+             * @description Token expiration timestamp (Unix epoch seconds).
+             */
+            expiresAt: number | string;
+            /**
+             * user
+             * @description User details and current permissions (if token is valid).
+             */
             user: components["schemas"]["auth.v1.User"];
         };
+        /** AnomalousPricesDetails */
         "company_indicators.v1.AnomalousPricesDetails": {
-            /** @description Contract ID containing the anomalous price. */
-            contractId: string;
-            /** @description TRU code (goods/works/services code). */
+            /**
+             * contract_id
+             * Format: int64
+             * @description Contract ID containing the anomalous price.
+             */
+            contractId: number | string;
+            /**
+             * ref_enstru_code
+             * @description TRU code (goods/works/services code).
+             */
             refEnstruCode: string;
             /**
+             * actual_price
              * Format: double
              * @description Actual price in the contract.
              */
             actualPrice: number;
             /**
+             * enstru_deviation_percentage
              * Format: double
              * @description Percentage deviation from ENS-TRU median (optional).
              */
-            enstruDeviationPercentage?: number;
+            enstruDeviationPercentage?: number | null;
             /**
+             * goszakup_deviation_percentage
              * Format: double
              * @description Percentage deviation from Goszakup median (optional).
              */
-            goszakupDeviationPercentage?: number;
+            goszakupDeviationPercentage?: number | null;
         };
-        /** @description CompanyInfo contains basic information about the company. */
+        /**
+         * CompanyInfo
+         * @description CompanyInfo contains basic information about the company.
+         */
         "company_indicators.v1.CompanyInfo": {
-            /** @description Business Identification Number (BIN). */
+            /**
+             * bin
+             * @description Business Identification Number (BIN).
+             */
             bin: string;
-            /** @description Company name. */
+            /**
+             * name
+             * @description Company name.
+             */
             name: string;
-            /** @description Full legal name. */
+            /**
+             * full_name
+             * @description Full legal name.
+             */
             fullName: string;
-            /** @description Unique participant identifier (for goszakup.gov.kz links). */
-            pid: string;
+            /**
+             * pid
+             * Format: int64
+             * @description Unique participant identifier (for goszakup.gov.kz links).
+             */
+            pid: number | string;
         };
-        /** @description CompanyWithIndicators represents a company with its indicator counts. */
+        /**
+         * CompanyRole
+         * @description CompanyRole defines the role of the company in an indicator.
+         * @enum {string}
+         */
+        "company_indicators.v1.CompanyRole": "COMPANY_ROLE_UNSPECIFIED" | "COMPANY_ROLE_CUSTOMER" | "COMPANY_ROLE_SUPPLIER" | "COMPANY_ROLE_TENDER_PARTICIPANT";
+        /**
+         * CompanyWithIndicators
+         * @description CompanyWithIndicators represents a company with its indicator counts.
+         */
         "company_indicators.v1.CompanyWithIndicators": {
-            /** @description Company information. */
+            /**
+             * company
+             * @description Company information.
+             */
             company: components["schemas"]["company_indicators.v1.CompanyInfo"];
             /**
+             * total_indicator_count
              * Format: int32
              * @description Total count across all (non-excluded) indicators.
              */
             totalIndicatorCount: number;
-            /** @description Breakdown of counts by indicator type. */
+            /**
+             * indicator_counts
+             * @description Breakdown of counts by indicator type.
+             */
             indicatorCounts: components["schemas"]["company_indicators.v1.IndicatorCounts"];
         };
+        /** ContractDiffDetails */
         "company_indicators.v1.ContractDiffDetails": {
             /**
+             * contract_sum_diff_percent
              * Format: double
              * @description Contract sum difference percentage.
              */
             contractSumDiffPercent: number;
             /**
+             * contract_count
              * Format: int32
              * @description Number of contracts in the chain.
              */
             contractCount: number;
-            /** @description Actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description Actual trade method.
+             */
             faktTradeMethod: string;
         };
+        /** ContractFragmentationDetails */
         "company_indicators.v1.ContractFragmentationDetails": {
-            /** @description TRU code (goods/works/services code). */
+            /**
+             * ref_enstru_code
+             * @description TRU code (goods/works/services code).
+             */
             refEnstruCode: string;
-            /** @description Actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description Actual trade method.
+             */
             faktTradeMethod: string;
             /**
+             * month_start
              * Format: int32
              * @description Month range start (1-12).
              */
             monthStart: number;
             /**
+             * month_end
              * Format: int32
              * @description Month range end (1-12).
              */
             monthEnd: number;
             /**
+             * total_sum
              * Format: double
              * @description Total sum across the range.
              */
             totalSum: number;
             /**
+             * avg_month_sum
              * Format: double
              * @description Average monthly sum across the range.
              */
             avgMonthSum: number;
             /**
+             * months_count
              * Format: int32
              * @description Number of months in range.
              */
             monthsCount: number;
             /**
+             * contract_count
              * Format: int32
              * @description Count of contracts in the group.
              */
             contractCount: number;
         };
-        /** @description Counterparty represents the other party in a transaction. */
+        /**
+         * Counterparty
+         * @description Counterparty represents the other party in a transaction.
+         */
         "company_indicators.v1.Counterparty": {
-            /** @description Business Identification Number (BIN). */
+            /**
+             * bin
+             * @description Business Identification Number (BIN).
+             */
             bin: string;
-            /** @description Company name. */
+            /**
+             * name
+             * @description Company name.
+             */
             name: string;
         };
+        /** CustomerSupplierPairDetails */
         "company_indicators.v1.CustomerSupplierPairDetails": {
             /**
+             * count
              * Format: int32
              * @description Number of contracts between the pair.
              */
             count: number;
             /**
+             * customer_percentage
              * Format: double
              * @description Percentage for the customer.
              */
             customerPercentage: number;
             /**
+             * supplier_percentage
              * Format: double
              * @description Percentage for the supplier.
              */
             supplierPercentage: number;
         };
+        /** DumpingContractDetails */
         "company_indicators.v1.DumpingContractDetails": {
             /**
+             * dumping_percentage
              * Format: double
              * @description Dumping percentage.
              */
             dumpingPercentage: number;
             /**
+             * total_planned_sum
              * Format: double
              * @description Total planned sum.
              */
             totalPlannedSum: number;
             /**
+             * total_contract_sum
              * Format: double
              * @description Total contract sum.
              */
             totalContractSum: number;
-            /** @description Actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description Actual trade method.
+             */
             faktTradeMethod: string;
         };
+        /** FrequentCobiddersDetails */
         "company_indicators.v1.FrequentCobiddersDetails": {
             /**
+             * joint_tender_count
              * Format: int32
              * @description Number of tenders where both participants appeared together.
              */
             jointTenderCount: number;
             /**
+             * participant_total
              * Format: int32
              * @description Total tenders where participant 1 (the searched company) appeared.
              */
             participantTotal: number;
             /**
+             * participant_percentage
              * Format: double
              * @description Percentage of participant's tenders that include the counterparty.
              */
             participantPercentage: number;
             /**
+             * counterparty_percentage
              * Format: double
              * @description Percentage of counterparty's tenders that include the participant.
              */
             counterpartyPercentage: number;
             /**
+             * max_percentage
              * Format: double
              * @description Maximum percentage between the two.
              */
             maxPercentage: number;
         };
+        /** GenerateCompanyReportBody */
         "company_indicators.v1.GenerateCompanyReportBody": {
             /**
-             * @description Optional indicator filter for report content.
+             * indicators
+             * @description (OPTIONAL) Optional indicator filter for report content.
              *      If empty (or contains SORT_INDICATOR_ALL), all indicators are included.
              */
-            indicators?: ("SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL")[];
+            indicators?: components["schemas"]["shared.v1.SortIndicator"][];
         };
+        /** GenerateCompanyReportRequest */
+        "company_indicators.v1.GenerateCompanyReportRequest": {
+            /**
+             * bin
+             * @description Business Identification Number (BIN) of the company.
+             */
+            bin: string;
+            /**
+             * body
+             * @description (OPTIONAL) Report request body.
+             */
+            body?: components["schemas"]["company_indicators.v1.GenerateCompanyReportBody"];
+        };
+        /** GenerateCompanyReportResponse */
         "company_indicators.v1.GenerateCompanyReportResponse": {
-            /** @description Permanent URL to the generated PDF report in object storage. */
+            /**
+             * url
+             * @description Permanent URL to the generated PDF report in object storage.
+             */
             url: string;
         };
-        "company_indicators.v1.GetCompanyIndicatorsResponse": {
-            /** @description Company information. */
-            company: components["schemas"]["company_indicators.v1.CompanyInfo"];
-            /** @description All indicators where the company appears. */
-            appearances: components["schemas"]["company_indicators.v1.IndicatorAppearance"][];
-            /** @description Pagination metadata. */
-            page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+        /** GetCompanyIndicatorsRequest */
+        "company_indicators.v1.GetCompanyIndicatorsRequest": {
+            /**
+             * bin
+             * @description Business Identification Number (BIN) of the company.
+             */
+            bin: string;
+            /**
+             * year
+             * Format: int32
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
+             */
+            year?: number | null;
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit).
+             */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * indicator_type
+             * @description (OPTIONAL) Filter by specific indicator type.
+             */
+            indicatorType?: components["schemas"]["shared.v1.SortIndicator"] | null;
         };
-        "company_indicators.v1.GetCompanyIndicatorsSummaryResponse": {
-            /** @description Company information. */
+        /** GetCompanyIndicatorsResponse */
+        "company_indicators.v1.GetCompanyIndicatorsResponse": {
+            /**
+             * company
+             * @description Company information.
+             */
             company: components["schemas"]["company_indicators.v1.CompanyInfo"];
-            /** @description Summary of appearances by indicator type. */
+            /**
+             * appearances
+             * @description All indicators where the company appears.
+             */
+            appearances: components["schemas"]["company_indicators.v1.IndicatorAppearance"][];
+            /**
+             * page
+             * @description Pagination metadata.
+             */
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
+        };
+        /** GetCompanyIndicatorsSummaryRequest */
+        "company_indicators.v1.GetCompanyIndicatorsSummaryRequest": {
+            /**
+             * bin
+             * @description Business Identification Number (BIN) of the company.
+             */
+            bin: string;
+            /**
+             * year
+             * Format: int32
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
+             */
+            year?: number | null;
+        };
+        /** GetCompanyIndicatorsSummaryResponse */
+        "company_indicators.v1.GetCompanyIndicatorsSummaryResponse": {
+            /**
+             * company
+             * @description Company information.
+             */
+            company: components["schemas"]["company_indicators.v1.CompanyInfo"];
+            /**
+             * summary
+             * @description Summary of appearances by indicator type.
+             */
             summary: components["schemas"]["company_indicators.v1.IndicatorSummary"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
         /**
+         * IndicatorAppearance
          * @description IndicatorAppearance represents a single appearance of the company
          *      in an indicator.
          */
         "company_indicators.v1.IndicatorAppearance": {
-            /** @description Unique identifier of the indicator record. */
-            id: string;
             /**
-             * Format: enum
+             * id
+             * Format: int64
+             * @description Unique identifier of the indicator record.
+             */
+            id: number | string;
+            /**
+             * indicator_type
              * @description Type of indicator.
-             * @enum {string}
              */
-            indicatorType: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
+            indicatorType: components["schemas"]["shared.v1.SortIndicator"];
             /**
-             * Format: enum
+             * role
              * @description Role of the company in this indicator (customer or supplier).
-             * @enum {string}
              */
-            role: "COMPANY_ROLE_UNSPECIFIED" | "COMPANY_ROLE_CUSTOMER" | "COMPANY_ROLE_SUPPLIER" | "COMPANY_ROLE_TENDER_PARTICIPANT";
-            /** @description Counterparty information (the other party in the transaction). */
+            role: components["schemas"]["company_indicators.v1.CompanyRole"];
+            /**
+             * counterparty
+             * @description Counterparty information (the other party in the transaction).
+             */
             counterparty: components["schemas"]["company_indicators.v1.Counterparty"];
             /**
+             * year
              * Format: int32
              * @description Financial year of the indicator.
              */
             year: number;
-            /** @description Indicator-specific details (JSON format for flexibility). */
+            /**
+             * details
+             * @description Indicator-specific details (JSON format for flexibility).
+             */
             details: components["schemas"]["company_indicators.v1.IndicatorDetails"];
-            /** @description Creation date of the indicator record. */
+            /**
+             * created_at
+             * @description Creation date of the indicator record.
+             */
             createdAt: string;
         };
-        /** @description IndicatorCounts contains the count breakdown by indicator type. */
+        /**
+         * IndicatorCounts
+         * @description IndicatorCounts contains the count breakdown by indicator type.
+         */
         "company_indicators.v1.IndicatorCounts": {
             /**
+             * contract_sum_increase
              * Format: int32
              * @description Count in contract sum increase (contract_diffs) indicator.
              */
             contractSumIncrease: number;
             /**
+             * partnership_intensity
              * Format: int32
              * @description Count in partnership intensity (customer_supplier_pairs) indicator.
              */
             partnershipIntensity: number;
             /**
+             * accelerated_payments
              * Format: int32
              * @description Count in accelerated payments (problematic_contracts) indicator.
              */
             acceleratedPayments: number;
             /**
+             * super_dumping
              * Format: int32
              * @description Count in super dumping (dumping_contracts) indicator.
              */
             superDumping: number;
             /**
+             * minimal_dumping
              * Format: int32
              * @description Count in minimal dumping indicator.
              */
             minimalDumping: number;
             /**
+             * joint_bidders
              * Format: int32
              * @description Count in joint bidders (frequent_cobidders) indicator.
              */
             jointBidders: number;
             /**
+             * anomalous_prices
              * Format: int32
              * @description Count in anomalous prices indicator.
              */
             anomalousPrices: number;
             /**
+             * contract_fragmentation
              * Format: int32
              * @description Count in contract fragmentation indicator.
              */
             contractFragmentation: number;
         };
-        /** @description IndicatorDetails contains indicator-specific information. */
+        /**
+         * IndicatorDetails
+         * @description IndicatorDetails contains indicator-specific information.
+         */
         "company_indicators.v1.IndicatorDetails": {
-            /** @description For dumping contracts and minimal dumping contracts. */
-            dumpingContract?: components["schemas"]["company_indicators.v1.DumpingContractDetails"];
-            /** @description For contract differences. */
-            contractDiff?: components["schemas"]["company_indicators.v1.ContractDiffDetails"];
-            /** @description For contract fragmentation. */
-            contractFragmentation?: components["schemas"]["company_indicators.v1.ContractFragmentationDetails"];
-            /** @description For customer-supplier pairs. */
-            customerSupplierPair?: components["schemas"]["company_indicators.v1.CustomerSupplierPairDetails"];
-            /** @description For problematic contracts. */
-            problematicContract?: components["schemas"]["company_indicators.v1.ProblematicContractDetails"];
-            /** @description For frequent co-bidders. */
-            frequentCobidders?: components["schemas"]["company_indicators.v1.FrequentCobiddersDetails"];
-            /** @description For anomalous prices. */
-            anomalousPrices?: components["schemas"]["company_indicators.v1.AnomalousPricesDetails"];
+            /**
+             * dumping_contract
+             * @description For dumping contracts and minimal dumping contracts.
+             */
+            dumpingContract?: components["schemas"]["company_indicators.v1.DumpingContractDetails"] | null;
+            /**
+             * contract_diff
+             * @description For contract differences.
+             */
+            contractDiff?: components["schemas"]["company_indicators.v1.ContractDiffDetails"] | null;
+            /**
+             * contract_fragmentation
+             * @description For contract fragmentation.
+             */
+            contractFragmentation?: components["schemas"]["company_indicators.v1.ContractFragmentationDetails"] | null;
+            /**
+             * customer_supplier_pair
+             * @description For customer-supplier pairs.
+             */
+            customerSupplierPair?: components["schemas"]["company_indicators.v1.CustomerSupplierPairDetails"] | null;
+            /**
+             * problematic_contract
+             * @description For problematic contracts.
+             */
+            problematicContract?: components["schemas"]["company_indicators.v1.ProblematicContractDetails"] | null;
+            /**
+             * frequent_cobidders
+             * @description For frequent co-bidders.
+             */
+            frequentCobidders?: components["schemas"]["company_indicators.v1.FrequentCobiddersDetails"] | null;
+            /**
+             * anomalous_prices
+             * @description For anomalous prices.
+             */
+            anomalousPrices?: components["schemas"]["company_indicators.v1.AnomalousPricesDetails"] | null;
         };
-        /** @description IndicatorSummary provides count statistics by indicator type. */
+        /**
+         * IndicatorSummary
+         * @description IndicatorSummary provides count statistics by indicator type.
+         */
         "company_indicators.v1.IndicatorSummary": {
             /**
+             * total_count
              * Format: int32
              * @description Total count across all indicators.
              */
             totalCount: number;
             /**
+             * dumping_contracts_count
              * Format: int32
              * @description Count in dumping contracts indicator.
              */
             dumpingContractsCount: number;
             /**
+             * minimal_dumping_contracts_count
              * Format: int32
              * @description Count in minimal dumping contracts indicator.
              */
             minimalDumpingContractsCount: number;
             /**
+             * contract_diff_count
              * Format: int32
              * @description Count in contract differences indicator.
              */
             contractDiffCount: number;
             /**
+             * customer_supplier_pair_count
              * Format: int32
              * @description Count in customer-supplier pairs indicator (all-time total).
              */
             customerSupplierPairCount: number;
             /**
+             * problematic_contracts_count
              * Format: int32
              * @description Count in problematic contracts indicator.
              */
             problematicContractsCount: number;
             /**
+             * frequent_cobidders_count
              * Format: int32
              * @description Count in frequent co-bidders indicator (sum of pairs+triples).
              */
             frequentCobiddersCount: number;
             /**
+             * anomalous_prices_count
              * Format: int32
              * @description Count in anomalous prices indicator.
              */
             anomalousPricesCount: number;
             /**
+             * customer_supplier_pair_yearly_count
              * Format: int32
              * @description Yearly customer-supplier pairs count (partnership_intensity_years).
              */
             customerSupplierPairYearlyCount: number;
             /**
+             * frequent_cobidders_pairs_count
              * Format: int32
              * @description Breakdown of frequent co-bidders by group size (all-time).
              */
             frequentCobiddersPairsCount: number;
-            /** Format: int32 */
+            /**
+             * frequent_cobidders_triples_count
+             * Format: int32
+             */
             frequentCobiddersTriplesCount: number;
             /**
+             * frequent_cobidders_pairs_yearly_count
              * Format: int32
              * @description Breakdown of frequent co-bidders by group size (yearly).
              */
             frequentCobiddersPairsYearlyCount: number;
-            /** Format: int32 */
+            /**
+             * frequent_cobidders_triples_yearly_count
+             * Format: int32
+             */
             frequentCobiddersTriplesYearlyCount: number;
             /**
+             * contract_fragmentation_count
              * Format: int32
              * @description Count in contract fragmentation indicator.
              */
             contractFragmentationCount: number;
         };
-        /** @description ListMyCompanyReportsResponse is the response for ListMyCompanyReports. */
+        /**
+         * ListMyCompanyReportsRequest
+         * @description ListMyCompanyReportsRequest is the request for ListMyCompanyReports.
+         *      No parameters — the server identifies the user from the auth context.
+         */
+        "company_indicators.v1.ListMyCompanyReportsRequest": Record<string, never>;
+        /**
+         * ListMyCompanyReportsResponse
+         * @description ListMyCompanyReportsResponse is the response for ListMyCompanyReports.
+         */
         "company_indicators.v1.ListMyCompanyReportsResponse": {
-            /** @description Reports generated by the authenticated user, newest first. */
+            /**
+             * reports
+             * @description Reports generated by the authenticated user, newest first.
+             */
             reports: components["schemas"]["company_indicators.v1.MyCompanyReport"][];
         };
-        /** @description MyCompanyReport represents a single company report generated by the user. */
+        /**
+         * MyCompanyReport
+         * @description MyCompanyReport represents a single company report generated by the user.
+         */
         "company_indicators.v1.MyCompanyReport": {
-            /** @description Database row id. */
-            id: string;
-            /** @description Business Identification Number (BIN) of the reported company. */
+            /**
+             * id
+             * Format: int64
+             * @description Database row id.
+             */
+            id: number | string;
+            /**
+             * bin
+             * @description Business Identification Number (BIN) of the reported company.
+             */
             bin: string;
             /**
-             * Format: date-time
+             * report_date
              * @description Date the report covers (UTC date only).
              */
-            reportDate: string;
-            /** @description Encoded indicators scope (e.g. "all" or comma-separated indicator IDs). */
+            reportDate: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * indicators_scope
+             * @description Encoded indicators scope (e.g. "all" or comma-separated indicator IDs).
+             */
             indicatorsScope: string;
-            /** @description Permanent download URL for the report file. */
+            /**
+             * url
+             * @description Permanent download URL for the report file.
+             */
             url: string;
             /**
-             * Format: date-time
+             * created_at
              * @description Timestamp when the report was created.
              */
-            createdAt: string;
-            /** @description Company short name. */
+            createdAt: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * company_name
+             * @description (OPTIONAL) Company short name.
+             */
             companyName?: string;
-            /** @description Indicator counts for this company. */
+            /**
+             * indicator_counts
+             * @description (OPTIONAL) Indicator counts for this company.
+             */
             indicatorCounts?: components["schemas"]["company_indicators.v1.IndicatorCounts"];
         };
+        /** ProblematicContractDetails */
         "company_indicators.v1.ProblematicContractDetails": {
-            /** @description Contract number in the system. */
+            /**
+             * contract_number_sys
+             * @description Contract number in the system.
+             */
             contractNumberSys: string;
-            /** @description Contract creation date. */
+            /**
+             * crdate
+             * @description Contract creation date.
+             */
             crdate: string;
-            /** @description Payment date. */
+            /**
+             * pay_date
+             * @description Payment date.
+             */
             payDate: string;
-            /** @description Act types. */
+            /**
+             * act_types
+             * @description Act types.
+             */
             actTypes: string[];
             /**
+             * pay_sum
              * Format: double
              * @description Payment sum.
              */
             paySum: number;
-            /** @description Actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description Actual trade method.
+             */
             faktTradeMethod: string;
         };
-        /** @description SearchCompaniesResponse is the response message for SearchCompanies. */
+        /**
+         * SearchCompaniesRequest
+         * @description SearchCompaniesRequest is the request message for SearchCompanies.
+         */
+        "company_indicators.v1.SearchCompaniesRequest": {
+            /**
+             * query
+             * @description (OPTIONAL) Search query - BIN prefix (numeric) or company name (fuzzy).
+             *      Empty returns top companies sorted by indicator count.
+             *      BIN search: prefix matching (e.g., "06014" matches "060140000456").
+             *      Name search: fuzzy matching (e.g., "Управление образования").
+             */
+            query?: string;
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit).
+             */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * excluded_indicators
+             * @description (OPTIONAL) Indicators to exclude from the count calculation.
+             *      By default all indicators are included. Use to filter specific ones.
+             */
+            excludedIndicators?: components["schemas"]["shared.v1.SortIndicator"][];
+        };
+        /**
+         * SearchCompaniesResponse
+         * @description SearchCompaniesResponse is the response message for SearchCompanies.
+         */
         "company_indicators.v1.SearchCompaniesResponse": {
-            /** @description List of companies matching the search query, sorted by indicator count. */
+            /**
+             * companies
+             * @description List of companies matching the search query, sorted by indicator count.
+             */
             companies: components["schemas"]["company_indicators.v1.CompanyWithIndicators"][];
-            /** @description Pagination metadata. */
+            /**
+             * page
+             * @description Pagination metadata.
+             */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** ContractFragmentation */
         "contract_fragmentation.v1.ContractFragmentation": {
-            id: string;
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /** customer */
             customer: components["schemas"]["shared.v1.Customer"];
+            /** supplier */
             supplier: components["schemas"]["shared.v1.Supplier"];
+            /** ref_enstru_code */
             refEnstruCode: string;
-            refEnstruName?: string;
-            /** @description TRU description (desc_ru). */
-            refEnstruDesc?: string;
-            /** @description TRU extra description (extra_desc_ru). */
-            refEnstruExtraDesc?: string;
+            /**
+             * ref_enstru_name
+             * @description (OPTIONAL)
+             */
+            refEnstruName?: string | null;
+            /**
+             * ref_enstru_desc
+             * @description (OPTIONAL) TRU description (desc_ru).
+             */
+            refEnstruDesc?: string | null;
+            /**
+             * ref_enstru_extra_desc
+             * @description (OPTIONAL) TRU extra description (extra_desc_ru).
+             */
+            refEnstruExtraDesc?: string | null;
+            /** fakt_trade_method */
             faktTradeMethod: string;
-            /** Format: int32 */
+            /**
+             * region_id
+             * Format: int32
+             */
             regionId: number;
-            /** Format: int32 */
+            /**
+             * year
+             * Format: int32
+             */
             year: number;
-            /** Format: int32 */
+            /**
+             * month_start
+             * Format: int32
+             */
             monthStart: number;
-            /** Format: int32 */
+            /**
+             * month_end
+             * Format: int32
+             */
             monthEnd: number;
-            /** Format: double */
+            /**
+             * total_sum
+             * Format: double
+             */
             totalSum: number;
-            /** Format: double */
+            /**
+             * avg_month_sum
+             * Format: double
+             */
             avgMonthSum: number;
-            /** Format: int32 */
+            /**
+             * months_count
+             * Format: int32
+             */
             monthsCount: number;
-            /** Format: int32 */
+            /**
+             * contract_count
+             * Format: int32
+             */
             contractCount: number;
+            /** month_sums */
             monthSums: {
                 [key: string]: number;
             };
             /**
-             * Format: enum
+             * status
              * @description Indicator processing status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
-             * Format: date-time
-             * @description Timestamp when the indicator was taken in progress.
+             * reason
+             * @description (OPTIONAL) Reason for status change (required for DONE/CANCELLED).
              */
-            assignedAt?: string;
-            /** @description List of contracts included in this fragmentation record. */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
+            /**
+             * assigned_at
+             * @description (OPTIONAL) Timestamp when the indicator was taken in progress.
+             */
+            assignedAt?: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * contracts
+             * @description (OPTIONAL) List of contracts included in this fragmentation record.
+             */
             contracts?: components["schemas"]["contract_fragmentation.v1.ContractFragmentationContract"][];
         };
+        /** MonthSumsEntry */
+        "contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry": {
+            /**
+             * key
+             * Format: int32
+             */
+            key?: number;
+            /**
+             * value
+             * Format: double
+             */
+            value?: number;
+        };
+        /** ContractFragmentationContract */
         "contract_fragmentation.v1.ContractFragmentationContract": {
-            id: string;
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /** contract_number_sys */
             contractNumberSys: string;
+            /** contract_date */
             contractDate: string;
-            /** Format: double */
+            /**
+             * contract_sum
+             * Format: double
+             */
             contractSum: number;
-            /** Format: double */
+            /**
+             * fakt_sum
+             * Format: double
+             */
             faktSum: number;
-            /** Format: double */
+            /**
+             * pay_sum
+             * Format: double
+             */
             paySum: number;
+            /** pay_date */
             payDate: string;
+            /** payments */
             payments: components["schemas"]["contract_fragmentation.v1.ContractFragmentationPayment"][];
         };
+        /** ContractFragmentationPayment */
         "contract_fragmentation.v1.ContractFragmentationPayment": {
+            /** pay_date */
             payDate: string;
-            /** Format: double */
+            /**
+             * pay_sum
+             * Format: double
+             */
             paySum: number;
         };
+        /** GetContractFragmentationFaktTradeMethodsRequest */
+        "contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest": Record<string, never>;
+        /** GetContractFragmentationFaktTradeMethodsResponse */
         "contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse": {
+            /** fakt_trade_methods */
             faktTradeMethods?: string[];
         };
+        /** GetContractFragmentationYearsRequest */
+        "contract_fragmentation.v1.GetContractFragmentationYearsRequest": Record<string, never>;
+        /** GetContractFragmentationYearsResponse */
         "contract_fragmentation.v1.GetContractFragmentationYearsResponse": {
+            /** years */
             years?: number[];
         };
+        /** GetContractFragmentationsRequest */
         "contract_fragmentation.v1.GetContractFragmentationsRequest": {
             /**
+             * page
              * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.page instead. Will be removed in v2.
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.limit instead. Will be removed in v2.
              */
             limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Filter by actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description (OPTIONAL) Filter by actual trade method.
+             */
             faktTradeMethod?: string;
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit). Preferred over deprecated fields.
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status. If not set, shows only IN_REVIEW items.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Filter by TRU code (goods/works/services code). */
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * tru_code
+             * @description (OPTIONAL) Filter by TRU code (goods/works/services code).
+             */
             truCode?: string;
         };
+        /** GetContractFragmentationsResponse */
         "contract_fragmentation.v1.GetContractFragmentationsResponse": {
+            /** contract_fragmentations */
             contractFragmentations: components["schemas"]["contract_fragmentation.v1.ContractFragmentation"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** UpdateContractFragmentationRequest */
         "contract_fragmentation.v1.UpdateContractFragmentationRequest": {
-            id: string;
             /**
-             * Format: enum
-             * @enum {string}
+             * id
+             * Format: int64
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
         };
+        /** UpdateContractFragmentationResponse */
         "contract_fragmentation.v1.UpdateContractFragmentationResponse": Record<string, never>;
+        /** ContractSumIncrease */
         "contract_sum_increase.v1.ContractSumIncrease": {
-            id: string;
-            lastId: string;
-            firstId: string;
-            /** Format: double */
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /**
+             * last_id
+             * Format: int64
+             */
+            lastId: number | string;
+            /**
+             * first_id
+             * Format: int64
+             */
+            firstId: number | string;
+            /**
+             * contract_sum_diff_percent
+             * Format: double
+             */
             contractSumDiffPercent: number;
+            /** customer */
             customer: components["schemas"]["shared.v1.Customer"];
+            /** supplier */
             supplier: components["schemas"]["shared.v1.Supplier"];
-            /** Format: int32 */
+            /**
+             * contract_count
+             * Format: int32
+             */
             contractCount: number;
-            /** Format: int32 */
+            /**
+             * region_id
+             * Format: int32
+             */
             regionId: number;
+            /** fakt_trade_method */
             faktTradeMethod: string;
             /**
-             * Format: enum
+             * status
              * @description Indicator processing status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL) Reason for status change (required for DONE/CANCELLED).
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
         };
+        /** ContractSumIncreasesByRootContractIdResponse */
         "contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse": {
-            rootContractId: string;
+            /**
+             * root_contract_id
+             * Format: int64
+             */
+            rootContractId: number | string;
+            /** contract_sum_increases */
             contractSumIncreases: components["schemas"]["contract_sum_increase.v1.ContractSumIncrease"][];
+            /** contracts */
             contracts: components["schemas"]["shared.v1.Contract"][];
         };
+        /** GetContractSumIncreaseFaktTradeMethodsRequest */
+        "contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsRequest": Record<string, never>;
+        /** GetContractSumIncreaseFaktTradeMethodsResponse */
         "contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse": {
+            /** fakt_trade_methods */
             faktTradeMethods?: string[];
         };
+        /** GetContractSumIncreaseResponse */
+        "contract_sum_increase.v1.GetContractSumIncreaseResponse": {
+            /** contract_sum_increase */
+            contractSumIncrease: components["schemas"]["contract_sum_increase.v1.ContractSumIncrease"];
+        };
+        /** GetContractSumIncreaseYearsRequest */
+        "contract_sum_increase.v1.GetContractSumIncreaseYearsRequest": Record<string, never>;
+        /** GetContractSumIncreaseYearsResponse */
         "contract_sum_increase.v1.GetContractSumIncreaseYearsResponse": {
+            /** years */
             years?: number[];
         };
-        "contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse": {
-            contracts: components["schemas"]["contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse"][];
-            /** Format: date-time */
-            lastUpdated?: string;
+        /** GetContractSumIncreasesByRootContractIdsRequest */
+        "contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsRequest": {
+            /** root_contract_ids */
+            rootContractIds: (number | string)[];
         };
+        /** GetContractSumIncreasesByRootContractIdsResponse */
+        "contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse": {
+            /** contracts */
+            contracts: components["schemas"]["contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse"][];
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
+        };
+        /** GetContractSumIncreasesRequest */
         "contract_sum_increase.v1.GetContractSumIncreasesRequest": {
             /**
+             * page
              * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.page instead. Will be removed in v2.
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.limit instead. Will be removed in v2.
              */
             limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Filter by actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description (OPTIONAL) Filter by actual trade method.
+             */
             faktTradeMethod?: string;
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit). Preferred over deprecated fields.
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status. If not set, shows only IN_REVIEW items.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
         };
+        /** GetContractSumIncreasesResponse */
         "contract_sum_increase.v1.GetContractSumIncreasesResponse": {
+            /** contract_sum_increases */
             contractSumIncreases: components["schemas"]["contract_sum_increase.v1.ContractSumIncrease"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** UpdateContractSumIncreaseRequest */
         "contract_sum_increase.v1.UpdateContractSumIncreaseRequest": {
-            id: string;
             /**
-             * Format: enum
-             * @enum {string}
+             * id
+             * Format: int64
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
-        };
-        "contract_sum_increase.v1.UpdateContractSumIncreaseResponse": Record<string, never>;
-        "home.v1.ActivityItem": {
-            /** @description Unique activity record ID. */
-            id?: string;
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
-             * Format: date-time
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
+        };
+        /** UpdateContractSumIncreaseResponse */
+        "contract_sum_increase.v1.UpdateContractSumIncreaseResponse": Record<string, never>;
+        /**
+         * Format: date-time
+         * @description A Timestamp represents a point in time independent of any time zone or local
+         *      calendar, encoded as a count of seconds and fractions of seconds at
+         *      nanosecond resolution. The count is relative to an epoch at UTC midnight on
+         *      January 1, 1970, in the proleptic Gregorian calendar which extends the
+         *      Gregorian calendar backwards to year one.
+         *
+         *      All minutes are 60 seconds long. Leap seconds are "smeared" so that no leap
+         *      second table is needed for interpretation, using a [24-hour linear
+         *      smear](https://developers.google.com/time/smear).
+         *
+         *      The range is from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z. By
+         *      restricting to that range, we ensure that we can convert to and from [RFC
+         *      3339](https://www.ietf.org/rfc/rfc3339.txt) date strings.
+         *
+         *      # Examples
+         *
+         *      Example 1: Compute Timestamp from POSIX `time()`.
+         *
+         *          Timestamp timestamp;
+         *          timestamp.set_seconds(time(NULL));
+         *          timestamp.set_nanos(0);
+         *
+         *      Example 2: Compute Timestamp from POSIX `gettimeofday()`.
+         *
+         *          struct timeval tv;
+         *          gettimeofday(&tv, NULL);
+         *
+         *          Timestamp timestamp;
+         *          timestamp.set_seconds(tv.tv_sec);
+         *          timestamp.set_nanos(tv.tv_usec * 1000);
+         *
+         *      Example 3: Compute Timestamp from Win32 `GetSystemTimeAsFileTime()`.
+         *
+         *          FILETIME ft;
+         *          GetSystemTimeAsFileTime(&ft);
+         *          UINT64 ticks = (((UINT64)ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+         *
+         *          // A Windows tick is 100 nanoseconds. Windows epoch 1601-01-01T00:00:00Z
+         *          // is 11644473600 seconds before Unix epoch 1970-01-01T00:00:00Z.
+         *          Timestamp timestamp;
+         *          timestamp.set_seconds((INT64) ((ticks / 10000000) - 11644473600LL));
+         *          timestamp.set_nanos((INT32) ((ticks % 10000000) * 100));
+         *
+         *      Example 4: Compute Timestamp from Java `System.currentTimeMillis()`.
+         *
+         *          long millis = System.currentTimeMillis();
+         *
+         *          Timestamp timestamp = Timestamp.newBuilder().setSeconds(millis / 1000)
+         *              .setNanos((int) ((millis % 1000) * 1000000)).build();
+         *
+         *      Example 5: Compute Timestamp from Java `Instant.now()`.
+         *
+         *          Instant now = Instant.now();
+         *
+         *          Timestamp timestamp =
+         *              Timestamp.newBuilder().setSeconds(now.getEpochSecond())
+         *                  .setNanos(now.getNano()).build();
+         *
+         *      Example 6: Compute Timestamp from current time in Python.
+         *
+         *          timestamp = Timestamp()
+         *          timestamp.GetCurrentTime()
+         *
+         *      # JSON Mapping
+         *
+         *      In JSON format, the Timestamp type is encoded as a string in the
+         *      [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format. That is, the
+         *      format is "{year}-{month}-{day}T{hour}:{min}:{sec}[.{frac_sec}]Z"
+         *      where {year} is always expressed using four digits while {month}, {day},
+         *      {hour}, {min}, and {sec} are zero-padded to two digits each. The fractional
+         *      seconds, which can go up to 9 digits (i.e. up to 1 nanosecond resolution),
+         *      are optional. The "Z" suffix indicates the timezone ("UTC"); the timezone
+         *      is required. A proto3 JSON serializer should always use UTC (as indicated by
+         *      "Z") when printing the Timestamp type and a proto3 JSON parser should be
+         *      able to accept both UTC and other timezones (as indicated by an offset).
+         *
+         *      For example, "2017-01-15T01:30:15.01Z" encodes 15.01 seconds past
+         *      01:30 UTC on January 15, 2017.
+         *
+         *      In JavaScript, one can convert a Date object to this format using the
+         *      standard
+         *      [toISOString()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString)
+         *      method. In Python, a standard `datetime.datetime` object can be converted
+         *      to this format using
+         *      [`strftime`](https://docs.python.org/2/library/time.html#time.strftime) with
+         *      the time format spec '%Y-%m-%dT%H:%M:%S.%fZ'. Likewise, in Java, one can use
+         *      the Joda Time's [`ISODateTimeFormat.dateTime()`](
+         *      http://joda-time.sourceforge.net/apidocs/org/joda/time/format/ISODateTimeFormat.html#dateTime()
+         *      ) to obtain a formatter capable of generating timestamps in this format.
+         * @example 2023-01-15T01:30:15.01Z
+         * @example 2024-12-25T12:00:00Z
+         */
+        "google.protobuf.Timestamp": string;
+        /** ActivityItem */
+        "home.v1.ActivityItem": {
+            /**
+             * id
+             * Format: int64
+             * @description Unique activity record ID.
+             */
+            id?: number | string;
+            /**
+             * timestamp
              * @description When the action occurred.
              */
-            timestamp?: string;
-            /** @description Action type: "resolved", "rejected", "took_in_progress", "exported". */
+            timestamp?: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * action
+             * @description Action type: "resolved", "rejected", "took_in_progress", "exported".
+             */
             action?: string;
-            /** @description Human-readable action label: "Решил", "Отклонил", "Взял в работу". */
+            /**
+             * action_label
+             * @description Human-readable action label: "Решил", "Отклонил", "Взял в работу".
+             */
             actionLabel?: string;
-            /** @description Indicator type (empty for non-indicator actions like exports). */
+            /**
+             * indicator
+             * @description Indicator type (empty for non-indicator actions like exports).
+             */
             indicator?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Formatted entity label: "Contract Diff #12345". */
+            /**
+             * entity_id
+             * Format: int64
+             * @description Record ID within the indicator.
+             */
+            entityId?: number | string;
+            /**
+             * entity_label
+             * @description Formatted entity label: "Contract Diff #12345".
+             */
             entityLabel?: string;
-            /** @description Comment provided with the action (for resolved/rejected). */
-            comment?: string;
+            /**
+             * comment
+             * @description Comment provided with the action (for resolved/rejected).
+             */
+            comment?: string | null;
         };
+        /** DecisionItem */
         "home.v1.DecisionItem": {
-            /** @description Indicator type identifier. */
+            /**
+             * indicator
+             * @description Indicator type identifier.
+             */
             indicator?: string;
-            /** @description Human-readable indicator label. */
+            /**
+             * indicator_label
+             * @description Human-readable indicator label.
+             */
             indicatorLabel?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Status: "RESOLVED" or "REJECTED". */
+            /**
+             * entity_id
+             * Format: int64
+             * @description Record ID within the indicator.
+             */
+            entityId?: number | string;
+            /**
+             * status
+             * @description Status: "RESOLVED" or "REJECTED".
+             */
             status?: string;
-            /** @description Login of user who made the decision. */
+            /**
+             * resolved_by
+             * @description Login of user who made the decision.
+             */
             resolvedBy?: string;
             /**
-             * Format: date-time
+             * resolved_at
              * @description When the decision was made.
              */
-            resolvedAt?: string;
-            /** @description Comment explaining the decision. */
-            comment?: string;
-            /** @description Region name (shown for admins viewing all regions). */
-            regionName?: string;
+            resolvedAt?: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * comment
+             * @description Comment explaining the decision.
+             */
+            comment?: string | null;
+            /**
+             * region_name
+             * @description Region name (shown for admins viewing all regions).
+             */
+            regionName?: string | null;
         };
+        /** GetAllTasksRequest */
+        "home.v1.GetAllTasksRequest": {
+            /**
+             * limit
+             * Format: int32
+             * @description (OPTIONAL) Maximum number of tasks to return. Default: 50, Max: 200.
+             */
+            limit?: number;
+            /**
+             * region_ids
+             * @description (OPTIONAL) Filter by region IDs. Empty means all accessible regions.
+             */
+            regionIds?: number[];
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Filter by assigned user login.
+             */
+            assignedTo?: string | null;
+        };
+        /** GetAllTasksResponse */
         "home.v1.GetAllTasksResponse": {
-            /** @description List of all in-progress tasks across team. */
+            /**
+             * tasks
+             * @description List of all in-progress tasks across team.
+             */
             tasks?: components["schemas"]["home.v1.TeamTask"][];
-            /** @description Total count of tasks (may exceed returned limit). */
-            total?: string;
+            /**
+             * total
+             * Format: int64
+             * @description Total count of tasks (may exceed returned limit).
+             */
+            total?: number | string;
         };
+        /** GetIndicatorsSummaryRequest */
+        "home.v1.GetIndicatorsSummaryRequest": {
+            /**
+             * year
+             * Format: int32
+             * @description (OPTIONAL) Filter by financial year. Defaults to current year if not specified.
+             */
+            year?: number | null;
+        };
+        /** GetIndicatorsSummaryResponse */
         "home.v1.GetIndicatorsSummaryResponse": {
-            /** @description Summary statistics for each indicator type. */
+            /**
+             * indicators
+             * @description Summary statistics for each indicator type.
+             */
             indicators?: components["schemas"]["home.v1.IndicatorSummary"][];
-            /** @description Available financial years for filtering. */
+            /**
+             * available_years
+             * @description Available financial years for filtering.
+             */
             availableYears?: number[];
         };
+        /** GetMyActivityRequest */
+        "home.v1.GetMyActivityRequest": {
+            /**
+             * limit
+             * Format: int32
+             * @description (OPTIONAL) Maximum number of activity items to return. Default: 20, Max: 100.
+             */
+            limit?: number;
+        };
+        /** GetMyActivityResponse */
         "home.v1.GetMyActivityResponse": {
-            /** @description List of user's activity items. */
+            /**
+             * items
+             * @description List of user's activity items.
+             */
             items?: components["schemas"]["home.v1.ActivityItem"][];
         };
-        "home.v1.GetMyTasksResponse": {
-            /** @description List of tasks currently in progress by user. */
-            tasks?: components["schemas"]["home.v1.MyTask"][];
-            /** @description Total count of user's tasks (may exceed returned limit). */
-            total?: string;
+        /** GetMyTasksRequest */
+        "home.v1.GetMyTasksRequest": {
+            /**
+             * limit
+             * Format: int32
+             * @description (OPTIONAL) Maximum number of tasks to return. Default: 10, Max: 100.
+             */
+            limit?: number;
         };
+        /** GetMyTasksResponse */
+        "home.v1.GetMyTasksResponse": {
+            /**
+             * tasks
+             * @description List of tasks currently in progress by user.
+             */
+            tasks?: components["schemas"]["home.v1.MyTask"][];
+            /**
+             * total
+             * Format: int64
+             * @description Total count of user's tasks (may exceed returned limit).
+             */
+            total?: number | string;
+        };
+        /** GetRecentDecisionsRequest */
+        "home.v1.GetRecentDecisionsRequest": {
+            /**
+             * limit
+             * Format: int32
+             * @description (OPTIONAL) Maximum number of decisions to return. Default: 10, Max: 50.
+             */
+            limit?: number;
+        };
+        /** GetRecentDecisionsResponse */
         "home.v1.GetRecentDecisionsResponse": {
-            /** @description List of recent resolved/rejected decisions. */
+            /**
+             * items
+             * @description List of recent resolved/rejected decisions.
+             */
             items?: components["schemas"]["home.v1.DecisionItem"][];
         };
+        /** GetTeamActivityRequest */
+        "home.v1.GetTeamActivityRequest": {
+            /**
+             * limit
+             * Format: int32
+             * @description (OPTIONAL) Maximum number of activity items to return. Default: 50, Max: 200.
+             */
+            limit?: number;
+            /**
+             * region_ids
+             * @description (OPTIONAL) Filter by region IDs. Empty means all accessible regions.
+             */
+            regionIds?: number[];
+            /**
+             * username
+             * @description (OPTIONAL) Filter by username.
+             */
+            username?: string | null;
+        };
+        /** GetTeamActivityResponse */
         "home.v1.GetTeamActivityResponse": {
-            /** @description List of team activity items. */
+            /**
+             * items
+             * @description List of team activity items.
+             */
             items?: components["schemas"]["home.v1.TeamActivityItem"][];
         };
+        /** IndicatorSummary */
         "home.v1.IndicatorSummary": {
-            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
-            indicator?: string;
-            /** @description Human-readable label in Russian. */
-            label?: string;
-            /** @description Count of records with PENDING status (awaiting review). */
-            pending?: string;
-            /** @description Count of records with IN_PROGRESS status (being worked on). */
-            inProgress?: string;
-            /** @description Count of records with RESOLVED status (confirmed). */
-            resolved?: string;
-            /** @description Count of records with REJECTED status (false positive). */
-            rejected?: string;
             /**
-             * Format: date-time
+             * indicator
+             * @description Indicator type identifier (e.g., "CONTRACT_DIFF").
+             */
+            indicator?: string;
+            /**
+             * label
+             * @description Human-readable label in Russian.
+             */
+            label?: string;
+            /**
+             * pending
+             * Format: int64
+             * @description Count of records with PENDING status (awaiting review).
+             */
+            pending?: number | string;
+            /**
+             * in_progress
+             * Format: int64
+             * @description Count of records with IN_PROGRESS status (being worked on).
+             */
+            inProgress?: number | string;
+            /**
+             * resolved
+             * Format: int64
+             * @description Count of records with RESOLVED status (confirmed).
+             */
+            resolved?: number | string;
+            /**
+             * rejected
+             * Format: int64
+             * @description Count of records with REJECTED status (false positive).
+             */
+            rejected?: number | string;
+            /**
+             * last_updated
              * @description Timestamp of last data update from job_telemetry.
              */
-            lastUpdated?: string;
-            /** @description Route path for navigation to indicator page. */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * route
+             * @description Route path for navigation to indicator page.
+             */
             route?: string;
         };
+        /** MyTask */
         "home.v1.MyTask": {
-            /** @description Indicator type identifier. */
+            /**
+             * indicator
+             * @description Indicator type identifier.
+             */
             indicator?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Short description (e.g., company name, product name). */
+            /**
+             * entity_id
+             * Format: int64
+             * @description Record ID within the indicator.
+             */
+            entityId?: number | string;
+            /**
+             * description
+             * @description Short description (e.g., company name, product name).
+             */
             description?: string;
-            /** @description Key metric value (e.g., "+45.2%", "-78.3%"). */
+            /**
+             * main_value
+             * @description Key metric value (e.g., "+45.2%", "-78.3%").
+             */
             mainValue?: string;
             /**
-             * Format: date-time
+             * assigned_at
              * @description When the user took this task in progress.
              */
-            assignedAt?: string;
-            /** @description Region name for this record. */
+            assignedAt?: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * region_name
+             * @description Region name for this record.
+             */
             regionName?: string;
         };
+        /** TeamActivityItem */
         "home.v1.TeamActivityItem": {
-            /** @description Unique activity record ID. */
-            id?: string;
             /**
-             * Format: date-time
+             * id
+             * Format: int64
+             * @description Unique activity record ID.
+             */
+            id?: number | string;
+            /**
+             * timestamp
              * @description When the action occurred.
              */
-            timestamp?: string;
-            /** @description Login of user who performed the action. */
+            timestamp?: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * username
+             * @description Login of user who performed the action.
+             */
             username?: string;
-            /** @description Display name of the user. */
+            /**
+             * user_display_name
+             * @description Display name of the user.
+             */
             userDisplayName?: string;
-            /** @description Action type. */
+            /**
+             * action
+             * @description Action type.
+             */
             action?: string;
-            /** @description Human-readable action label. */
+            /**
+             * action_label
+             * @description Human-readable action label.
+             */
             actionLabel?: string;
-            /** @description Indicator type. */
+            /**
+             * indicator
+             * @description Indicator type.
+             */
             indicator?: string;
-            /** @description Record ID. */
-            entityId?: string;
-            /** @description Formatted entity label. */
+            /**
+             * entity_id
+             * Format: int64
+             * @description Record ID.
+             */
+            entityId?: number | string;
+            /**
+             * entity_label
+             * @description Formatted entity label.
+             */
             entityLabel?: string;
-            /** @description Comment (for resolved/rejected). */
-            comment?: string;
-            /** @description Region name. */
+            /**
+             * comment
+             * @description Comment (for resolved/rejected).
+             */
+            comment?: string | null;
+            /**
+             * region_name
+             * @description Region name.
+             */
             regionName?: string;
         };
+        /** TeamTask */
         "home.v1.TeamTask": {
-            /** @description Login of user assigned to this task. */
+            /**
+             * assigned_to
+             * @description Login of user assigned to this task.
+             */
             assignedTo?: string;
-            /** @description Display name of assigned user. */
+            /**
+             * assigned_to_name
+             * @description Display name of assigned user.
+             */
             assignedToName?: string;
-            /** @description Indicator type identifier. */
+            /**
+             * indicator
+             * @description Indicator type identifier.
+             */
             indicator?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Short description. */
+            /**
+             * entity_id
+             * Format: int64
+             * @description Record ID within the indicator.
+             */
+            entityId?: number | string;
+            /**
+             * description
+             * @description Short description.
+             */
             description?: string;
-            /** @description Key metric value. */
+            /**
+             * main_value
+             * @description Key metric value.
+             */
             mainValue?: string;
-            /** @description Region name for this record. */
+            /**
+             * region_name
+             * @description Region name for this record.
+             */
             regionName?: string;
             /**
-             * Format: date-time
+             * assigned_at
              * @description When the user took this task.
              */
-            assignedAt?: string;
+            assignedAt?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetAvailableYearsRequest */
+        "joint_bidders.v1.GetAvailableYearsRequest": Record<string, never>;
+        /** GetAvailableYearsResponse */
         "joint_bidders.v1.GetAvailableYearsResponse": {
+            /** years */
             years: number[];
         };
+        /** GetJointBiddersRequest */
         "joint_bidders.v1.GetJointBiddersRequest": {
-            /** @description Pagination parameters. */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters.
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
-            /** @description Search filters for participant BINs and names. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for participant BINs and names.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Filter by region IDs. */
+            /**
+             * regions
+             * @description (OPTIONAL) Filter by region IDs.
+             */
             regions?: number[];
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
             /**
-             * Format: enum
-             * @description Filter by indicator status.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
-             * @description Filter by specific participant BINs (1-4 BINs).
+             * filter_bins
+             * @description (OPTIONAL) Filter by specific participant BINs (1-4 BINs).
              *      When provided, returns only pairs containing these BINs.
              */
             filterBins?: string[];
             /**
+             * participant_count
              * Format: int32
-             * @description Number of participants (2, 3, or 4). Determines which table to query.
+             * @description (OPTIONAL) Number of participants (2, 3, or 4). Determines which table to query.
              *      Default: 2 (pairs).
              */
             participantCount?: number;
         };
+        /** GetJointBiddersResponse */
         "joint_bidders.v1.GetJointBiddersResponse": {
+            /** joint_bidders */
             jointBidders: components["schemas"]["joint_bidders.v1.JointBidder"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
-        /** @description JointBidder represents a pair of companies that frequently bid together. */
+        /**
+         * JointBidder
+         * @description JointBidder represents a pair of companies that frequently bid together.
+         */
         "joint_bidders.v1.JointBidder": {
-            id: string;
-            /** @description First participant (alphabetically sorted BIN). */
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /**
+             * participant_bin_1
+             * @description First participant (alphabetically sorted BIN).
+             */
             participantBin1: string;
-            /** @description Second participant (alphabetically sorted BIN). */
+            /**
+             * participant_bin_2
+             * @description Second participant (alphabetically sorted BIN).
+             */
             participantBin2: string;
             /**
+             * joint_tender_count
              * Format: int32
              * @description Number of tenders where both participants appeared together.
              */
             jointTenderCount: number;
             /**
+             * participant_1_total
              * Format: int32
              * @description Total tenders where participant 1 appeared.
              */
             participant1Total: number;
             /**
+             * participant_2_total
              * Format: int32
              * @description Total tenders where participant 2 appeared.
              */
             participant2Total: number;
             /**
+             * participant_1_percentage
              * Format: double
              * @description Percentage of participant 1's tenders that include participant 2.
              */
             participant1Percentage: number;
             /**
+             * participant_2_percentage
              * Format: double
              * @description Percentage of participant 2's tenders that include participant 1.
              */
             participant2Percentage: number;
             /**
+             * max_percentage
              * Format: double
              * @description Maximum percentage between the two (used for filtering).
              */
             maxPercentage: number;
             /**
+             * region_id
              * Format: int32
              * @description Region ID.
              */
             regionId: number;
             /**
+             * year
              * Format: int32
              * @description Year of analysis.
              */
             year: number;
-            /** @description Enriched company data for participant 1. */
+            /**
+             * participant_1
+             * @description Enriched company data for participant 1.
+             */
             participant1: components["schemas"]["shared.v1.Supplier"];
-            /** @description Enriched company data for participant 2. */
+            /**
+             * participant_2
+             * @description Enriched company data for participant 2.
+             */
             participant2: components["schemas"]["shared.v1.Supplier"];
-            /** @description Optional third participant BIN (for 3-4 BIN filter). */
-            participantBin3?: string;
-            /** @description Optional fourth participant BIN (for 4 BIN filter). */
-            participantBin4?: string;
-            /** @description Enriched company data for participant 3. */
-            participant3?: components["schemas"]["shared.v1.Supplier"];
-            /** @description Enriched company data for participant 4. */
-            participant4?: components["schemas"]["shared.v1.Supplier"];
             /**
+             * participant_bin_3
+             * @description (OPTIONAL) Optional third participant BIN (for 3-4 BIN filter).
+             */
+            participantBin3?: string | null;
+            /**
+             * participant_bin_4
+             * @description (OPTIONAL) Optional fourth participant BIN (for 4 BIN filter).
+             */
+            participantBin4?: string | null;
+            /**
+             * participant_3
+             * @description (OPTIONAL) Enriched company data for participant 3.
+             */
+            participant3?: components["schemas"]["shared.v1.Supplier"] | null;
+            /**
+             * participant_4
+             * @description (OPTIONAL) Enriched company data for participant 4.
+             */
+            participant4?: components["schemas"]["shared.v1.Supplier"] | null;
+            /**
+             * participant_3_total
              * Format: int32
-             * @description Total tenders where participant 3 appeared.
+             * @description (OPTIONAL) Total tenders where participant 3 appeared.
              */
-            participant3Total?: number;
+            participant3Total?: number | null;
             /**
+             * participant_4_total
              * Format: int32
-             * @description Total tenders where participant 4 appeared.
+             * @description (OPTIONAL) Total tenders where participant 4 appeared.
              */
-            participant4Total?: number;
+            participant4Total?: number | null;
             /**
+             * participant_3_percentage
              * Format: double
-             * @description Percentage of participant 3's tenders that are joint.
+             * @description (OPTIONAL) Percentage of participant 3's tenders that are joint.
              */
-            participant3Percentage?: number;
+            participant3Percentage?: number | null;
             /**
+             * participant_4_percentage
              * Format: double
-             * @description Percentage of participant 4's tenders that are joint.
+             * @description (OPTIONAL) Percentage of participant 4's tenders that are joint.
              */
-            participant4Percentage?: number;
+            participant4Percentage?: number | null;
             /**
-             * Format: enum
+             * status
              * @description Indicator status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for closing the indicator (if closed). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL) Reason for closing the indicator (if closed).
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
         };
+        /** UpdateJointBidderRequest */
         "joint_bidders.v1.UpdateJointBidderRequest": {
-            id: string;
             /**
-             * Format: enum
-             * @enum {string}
+             * id
+             * Format: int64
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
+            /**
+             * participant_count
              * Format: int32
-             * @description Number of participants (2, 3, or 4). Determines which table to update.
+             * @description (OPTIONAL) Number of participants (2, 3, or 4). Determines which table to update.
              *      Default: 2 (pairs).
              */
             participantCount?: number;
         };
+        /** UpdateJointBidderResponse */
         "joint_bidders.v1.UpdateJointBidderResponse": Record<string, never>;
+        /** GetMinimalDumpingContractResponse */
+        "minimal_dumping.v1.GetMinimalDumpingContractResponse": {
+            /** contract */
+            contract: components["schemas"]["minimal_dumping.v1.MinimalDumpingContract"];
+        };
+        /** GetMinimalDumpingContractsRequest */
         "minimal_dumping.v1.GetMinimalDumpingContractsRequest": {
             /**
+             * page
              * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.page instead. Will be removed in v2.
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.limit instead. Will be removed in v2.
              */
             limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Filter by actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description (OPTIONAL) Filter by actual trade method.
+             */
             faktTradeMethod?: string;
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit). Preferred over deprecated fields.
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status. If not set, shows only IN_REVIEW items.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
         };
+        /** GetMinimalDumpingContractsResponse */
         "minimal_dumping.v1.GetMinimalDumpingContractsResponse": {
+            /** contracts */
             contracts: components["schemas"]["minimal_dumping.v1.MinimalDumpingContract"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetMinimalDumpingFaktTradeMethodsRequest */
+        "minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsRequest": Record<string, never>;
+        /** GetMinimalDumpingFaktTradeMethodsResponse */
         "minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse": {
+            /** fakt_trade_methods */
             faktTradeMethods?: string[];
         };
+        /** GetMinimalDumpingYearsRequest */
+        "minimal_dumping.v1.GetMinimalDumpingYearsRequest": Record<string, never>;
+        /** GetMinimalDumpingYearsResponse */
         "minimal_dumping.v1.GetMinimalDumpingYearsResponse": {
+            /** years */
             years?: number[];
         };
+        /** MinimalDumpingContract */
         "minimal_dumping.v1.MinimalDumpingContract": {
-            id: string;
             /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /**
+             * dumping_percentage
              * Format: double
              * @description Dumping percentage (0% - 5%)
              */
             dumpingPercentage: number;
-            /** Format: double */
+            /**
+             * total_planned_sum
+             * Format: double
+             */
             totalPlannedSum: number;
-            /** Format: double */
+            /**
+             * total_contract_sum
+             * Format: double
+             */
             totalContractSum: number;
+            /** fakt_trade_method */
             faktTradeMethod: string;
+            /** customer */
             customer: components["schemas"]["shared.v1.Customer"];
+            /** supplier */
             supplier: components["schemas"]["shared.v1.Supplier"];
             /**
-             * Format: enum
+             * status
              * @description Indicator processing status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
-        };
-        "minimal_dumping.v1.UpdateMinimalDumpingRequest": {
-            id: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
-             * Format: enum
-             * @enum {string}
+             * reason
+             * @description (OPTIONAL) Reason for status change (required for DONE/CANCELLED).
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
         };
+        /** UpdateMinimalDumpingRequest */
+        "minimal_dumping.v1.UpdateMinimalDumpingRequest": {
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
+        };
+        /** UpdateMinimalDumpingResponse */
         "minimal_dumping.v1.UpdateMinimalDumpingResponse": Record<string, never>;
+        /** GetPartnershipIntensitiesRequest */
         "partnership_intensity.v1.GetPartnershipIntensitiesRequest": {
             /**
+             * page
              * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.page instead. Will be removed in v2.
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.limit instead. Will be removed in v2.
              */
             limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit). Preferred over deprecated fields.
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status. If not set, shows only IN_REVIEW items.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
         };
+        /** GetPartnershipIntensitiesResponse */
         "partnership_intensity.v1.GetPartnershipIntensitiesResponse": {
+            /** pairs */
             pairs: components["schemas"]["partnership_intensity.v1.PartnershipIntensity"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetPartnershipIntensityResponse */
+        "partnership_intensity.v1.GetPartnershipIntensityResponse": {
+            /** pair */
+            pair: components["schemas"]["partnership_intensity.v1.PartnershipIntensity"];
+        };
+        /** PartnershipIntensity */
         "partnership_intensity.v1.PartnershipIntensity": {
-            id: string;
-            /** Format: int32 */
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /**
+             * count
+             * Format: int32
+             */
             count: number;
-            /** Format: double */
+            /**
+             * customer_percentage
+             * Format: double
+             */
             customerPercentage: number;
-            /** Format: double */
+            /**
+             * supplier_percentage
+             * Format: double
+             */
             supplierPercentage: number;
+            /** customer */
             customer: components["schemas"]["shared.v1.Customer"];
+            /** supplier */
             supplier: components["schemas"]["shared.v1.Supplier"];
             /**
-             * Format: enum
+             * status
              * @description Indicator processing status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL) Reason for status change (required for DONE/CANCELLED).
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
         };
+        /** UpdatePartnershipIntensityRequest */
         "partnership_intensity.v1.UpdatePartnershipIntensityRequest": {
-            id: string;
             /**
-             * Format: enum
-             * @enum {string}
+             * id
+             * Format: int64
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
-        };
-        "partnership_intensity.v1.UpdatePartnershipIntensityResponse": Record<string, never>;
-        /** @description Contract represents a procurement contract in the system. */
-        "shared.v1.Contract": {
-            /** @description Unique contract identifier. */
-            id: string;
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
+        };
+        /** UpdatePartnershipIntensityResponse */
+        "partnership_intensity.v1.UpdatePartnershipIntensityResponse": Record<string, never>;
+        /**
+         * Contract
+         * @description Contract represents a procurement contract in the system.
+         */
+        "shared.v1.Contract": {
+            /**
+             * id
+             * Format: int64
+             * @description Unique contract identifier.
+             */
+            id: number | string;
+            /**
+             * contract_sum
              * Format: double
              * @description Original contract amount.
              */
             contractSum: number;
             /**
+             * fakt_sum
              * Format: double
              * @description Actual executed amount.
              */
             faktSum: number;
-            /** @description Root contract ID for contract chains. */
-            rootId: string;
-            /** @description Parent contract ID for amendments. */
-            parentId: string;
-            /** @description Customer's Business Identification Number. */
+            /**
+             * root_id
+             * Format: int64
+             * @description Root contract ID for contract chains.
+             */
+            rootId: number | string;
+            /**
+             * parent_id
+             * Format: int64
+             * @description Parent contract ID for amendments.
+             */
+            parentId: number | string;
+            /**
+             * customer_bin
+             * @description Customer's Business Identification Number.
+             */
             customerBin: string;
-            /** @description Supplier's Business Identification Number. */
+            /**
+             * supplier_bin
+             * @description Supplier's Business Identification Number.
+             */
             supplierBin: string;
-            /** @description Contract creation date (YYYY-MM-DD format). */
+            /**
+             * crdate
+             * @description Contract creation date (YYYY-MM-DD format).
+             */
             crdate: string;
-            /** @description Last modification date (YYYY-MM-DD format). */
+            /**
+             * last_update_date
+             * @description Last modification date (YYYY-MM-DD format).
+             */
             lastUpdateDate: string;
             /**
+             * fin_year
              * Format: int32
              * @description Financial year of the contract.
              */
             finYear: number;
-            /** @description Actual trade method used. */
+            /**
+             * fakt_trade_method
+             * @description Actual trade method used.
+             */
             faktTradeMethod: string;
         };
-        /** @description Customer represents a contract customer entity. */
+        /**
+         * Customer
+         * @description Customer represents a contract customer entity.
+         */
         "shared.v1.Customer": {
-            /** @description Unique customer identifier. */
-            pid: string;
-            /** @description Business Identification Number (BIN) of the customer. */
+            /**
+             * pid
+             * Format: int64
+             * @description Unique customer identifier.
+             */
+            pid: number | string;
+            /**
+             * bin
+             * @description Business Identification Number (BIN) of the customer.
+             */
             bin: string;
-            /** @description Short name of the customer. */
+            /**
+             * name
+             * @description Short name of the customer.
+             */
             name: string;
-            /** @description Full legal name of the customer. */
+            /**
+             * full_name
+             * @description Full legal name of the customer.
+             */
             fullName: string;
         };
-        /** @description PageDescriptor provides pagination metadata for list responses. */
+        /**
+         * FaktTradeMethods
+         * @description FaktTradeMethods contains available trade methods.
+         */
+        "shared.v1.FaktTradeMethods": {
+            /**
+             * fakt_trade_methods
+             * @description List of actual trade methods used in contracts.
+             */
+            faktTradeMethods: string[];
+        };
+        /**
+         * IndicatorStatus
+         * @description IndicatorStatus tracks the processing status of analysis indicators.
+         * @enum {string}
+         */
+        "shared.v1.IndicatorStatus": "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+        /**
+         * PageDescriptor
+         * @description PageDescriptor provides pagination metadata for list responses.
+         */
         "shared.v1.PageDescriptor": {
             /**
+             * current_page
              * Format: int32
              * @description The current page number (1-based).
              */
             currentPage: number;
             /**
+             * total_pages
              * Format: int32
              * @description The total number of pages available.
              */
             totalPages: number;
             /**
+             * total_count
              * Format: int32
              * @description The total number of items across all pages.
              */
             totalCount: number;
             /**
+             * current_limit
              * Format: int32
              * @description The maximum number of items per page.
              */
             currentLimit: number;
         };
         /**
+         * PaginationRequest
          * @description PaginationRequest provides standardized pagination
          *      parameters for list operations.
          *      Enforces consistent pagination behavior across all services.
@@ -3309,666 +5240,1584 @@ export interface components {
          */
         "shared.v1.PaginationRequest": {
             /**
+             * page
              * Format: int32
-             * @description Page number to retrieve (1-based).
+             * @description (OPTIONAL) Page number to retrieve (1-based).
              *      Default: 1. Minimum: 1. Maximum: unlimited
              *      (but results are bounded by database limits).
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Number of items per page.
+             * @description (OPTIONAL) Number of items per page.
              *      Default: 20. Minimum: 1. Maximum: 1000
              *      (enforced to protect database performance).
              */
             limit?: number;
         };
-        /** @description SortCriteria defines how to sort a specific field. */
+        /**
+         * Region
+         * @description Region defines the Kazakhstan regions and cities for data access control.
+         * @enum {string}
+         */
+        "shared.v1.Region": "REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU";
+        /**
+         * SortCriteria
+         * @description SortCriteria defines how to sort a specific field.
+         */
         "shared.v1.SortCriteria": {
-            /** @description The field name to sort by (e.g., "customer_name", "contract_sum"). */
+            /**
+             * sort_field
+             * @description The field name to sort by (e.g., "customer_name", "contract_sum").
+             */
             sortField: string;
             /**
-             * Format: enum
+             * indicator
              * @description The analysis indicator this sort applies to.
-             * @enum {string}
              */
-            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
+            indicator: components["schemas"]["shared.v1.SortIndicator"];
             /**
-             * Format: enum
+             * sort_order
              * @description The sort direction (ascending or descending).
-             * @enum {string}
              */
-            sortOrder: "SORT_ORDER_UNSPECIFIED" | "SORT_ORDER_ASC" | "SORT_ORDER_DESC";
+            sortOrder: components["schemas"]["shared.v1.SortOrder"];
         };
-        /** @description SortOptions defines search filters for entities. */
+        /**
+         * SortIndicator
+         * @description SortIndicator specifies which analysis indicator to sort by.
+         * @enum {string}
+         */
+        "shared.v1.SortIndicator": "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
+        /**
+         * SortOptions
+         * @description SortOptions defines search filters for entities.
+         */
         "shared.v1.SortOptions": {
-            /** @description Filter by customer name or identifier. */
+            /**
+             * customer
+             * @description (OPTIONAL) Filter by customer name or identifier.
+             */
             customer?: string;
-            /** @description Filter by supplier name or identifier. */
+            /**
+             * supplier
+             * @description (OPTIONAL) Filter by supplier name or identifier.
+             */
             supplier?: string;
-            /** @description Filter by entity ID. */
+            /**
+             * id
+             * @description (OPTIONAL) Filter by entity ID.
+             */
             id?: string;
         };
-        /** @description Supplier represents a contract supplier entity. */
+        /**
+         * SortOrder
+         * @description SortOrder defines the direction for sorting operations.
+         * @enum {string}
+         */
+        "shared.v1.SortOrder": "SORT_ORDER_UNSPECIFIED" | "SORT_ORDER_ASC" | "SORT_ORDER_DESC";
+        /**
+         * Supplier
+         * @description Supplier represents a contract supplier entity.
+         */
         "shared.v1.Supplier": {
-            /** @description Unique supplier identifier. */
-            pid: string;
-            /** @description Business Identification Number (BIN) of the supplier. */
+            /**
+             * pid
+             * Format: int64
+             * @description Unique supplier identifier.
+             */
+            pid: number | string;
+            /**
+             * bin
+             * @description Business Identification Number (BIN) of the supplier.
+             */
             bin: string;
-            /** @description Short name of the supplier. */
+            /**
+             * name
+             * @description Short name of the supplier.
+             */
             name: string;
-            /** @description Full legal name of the supplier. */
+            /**
+             * full_name
+             * @description Full legal name of the supplier.
+             */
             fullName: string;
         };
+        /**
+         * UserRole
+         * @description UserRole defines the access level and permissions for users.
+         * @enum {string}
+         */
+        "shared.v1.UserRole": "USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER";
+        /**
+         * Years
+         * @description Years contains a list of available financial years.
+         */
+        "shared.v1.Years": {
+            /**
+             * years
+             * @description List of available financial years for filtering.
+             */
+            years: number[];
+        };
+        /** GetSuperDumpingContractResponse */
+        "super_dumping.v1.GetSuperDumpingContractResponse": {
+            /** contract */
+            contract: components["schemas"]["super_dumping.v1.SuperDumpingContract"];
+        };
+        /** GetSuperDumpingContractsRequest */
         "super_dumping.v1.GetSuperDumpingContractsRequest": {
             /**
+             * page
              * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.page instead. Will be removed in v2.
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             * @deprecated
+             * @description (OPTIONAL) Deprecated: Use pagination.limit instead. Will be removed in v2.
              */
             limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
+             * year
              * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
+             * @description (OPTIONAL) Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
-            /** @description Sorting criteria for result ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for result ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Filter by actual trade method. */
+            /**
+             * fakt_trade_method
+             * @description (OPTIONAL) Filter by actual trade method.
+             */
             faktTradeMethod?: string;
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            /**
+             * pagination
+             * @description (OPTIONAL) Pagination parameters (page and limit). Preferred over deprecated fields.
+             */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
+             * status
+             * @description (OPTIONAL) Filter by indicator status. If not set, shows only IN_REVIEW items.
              */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            status?: components["schemas"]["shared.v1.IndicatorStatus"];
         };
+        /** GetSuperDumpingContractsResponse */
         "super_dumping.v1.GetSuperDumpingContractsResponse": {
+            /** contracts */
             contracts: components["schemas"]["super_dumping.v1.SuperDumpingContract"][];
+            /** page */
             page: components["schemas"]["shared.v1.PageDescriptor"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetSuperDumpingFaktTradeMethodsRequest */
+        "super_dumping.v1.GetSuperDumpingFaktTradeMethodsRequest": Record<string, never>;
+        /** GetSuperDumpingFaktTradeMethodsResponse */
         "super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse": {
+            /** fakt_trade_methods */
             faktTradeMethods?: string[];
         };
+        /** GetSuperDumpingYearsRequest */
+        "super_dumping.v1.GetSuperDumpingYearsRequest": Record<string, never>;
+        /** GetSuperDumpingYearsResponse */
         "super_dumping.v1.GetSuperDumpingYearsResponse": {
+            /** years */
             years?: number[];
         };
+        /** SuperDumpingContract */
         "super_dumping.v1.SuperDumpingContract": {
-            id: string;
-            /** Format: double */
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /**
+             * dumping_percentage
+             * Format: double
+             */
             dumpingPercentage: number;
-            /** Format: double */
+            /**
+             * total_planned_sum
+             * Format: double
+             */
             totalPlannedSum: number;
-            /** Format: double */
+            /**
+             * total_contract_sum
+             * Format: double
+             */
             totalContractSum: number;
+            /** fakt_trade_method */
             faktTradeMethod: string;
+            /** customer */
             customer: components["schemas"]["shared.v1.Customer"];
+            /** supplier */
             supplier: components["schemas"]["shared.v1.Supplier"];
             /**
-             * Format: enum
+             * status
              * @description Indicator processing status.
-             * @enum {string}
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
-        };
-        "super_dumping.v1.UpdateSuperDumpingRequest": {
-            id: string;
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
             /**
-             * Format: enum
-             * @enum {string}
+             * reason
+             * @description (OPTIONAL) Reason for status change (required for DONE/CANCELLED).
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user who took this indicator in progress.
+             */
+            assignedTo?: string | null;
+            /**
+             * assigned_to_name
+             * @description (OPTIONAL) Display name of assigned user.
+             */
+            assignedToName?: string | null;
         };
+        /** UpdateSuperDumpingRequest */
+        "super_dumping.v1.UpdateSuperDumpingRequest": {
+            /**
+             * id
+             * Format: int64
+             */
+            id: number | string;
+            /** status */
+            status: components["schemas"]["shared.v1.IndicatorStatus"];
+            /**
+             * reason
+             * @description (OPTIONAL)
+             */
+            reason?: string | null;
+            /**
+             * assigned_to
+             * @description (OPTIONAL) Login of user to assign this indicator to (for IN_PROGRESS status).
+             */
+            assignedTo?: string | null;
+        };
+        /** UpdateSuperDumpingResponse */
         "super_dumping.v1.UpdateSuperDumpingResponse": Record<string, never>;
+        /** FactorBreakdown */
         "suspicious_contracts.v1.FactorBreakdown": {
+            /** factor */
             factor: string;
-            /** Format: double */
+            /**
+             * weight
+             * Format: double
+             */
             weight: number;
-            /** Format: int32 */
+            /**
+             * value
+             * Format: int32
+             */
             value: number;
-            /** Format: double */
+            /**
+             * contribution
+             * Format: double
+             */
             contribution: number;
         };
+        /** GetSuspiciousContractScoreHistoryRequest */
+        "suspicious_contracts.v1.GetSuspiciousContractScoreHistoryRequest": {
+            /**
+             * contract_id
+             * Format: int64
+             */
+            contractId: number | string;
+            /**
+             * from_date
+             * @description (OPTIONAL)
+             */
+            fromDate?: string;
+            /**
+             * to_date
+             * @description (OPTIONAL)
+             */
+            toDate?: string;
+            /**
+             * limit
+             * Format: int32
+             * @description (OPTIONAL)
+             */
+            limit?: number;
+        };
+        /** GetSuspiciousContractScoreHistoryResponse */
         "suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse": {
+            /** items */
             items: components["schemas"]["suspicious_contracts.v1.SuspiciousContractScoreHistoryItem"][];
         };
+        /** GetSuspiciousContractsRequest */
+        "suspicious_contracts.v1.GetSuspiciousContractsRequest": {
+            /**
+             * page
+             * Format: int32
+             * @description (OPTIONAL)
+             */
+            page?: number;
+            /**
+             * page_size
+             * Format: int32
+             * @description (OPTIONAL)
+             */
+            pageSize?: number;
+            /**
+             * region_id
+             * Format: int32
+             * @description (OPTIONAL)
+             */
+            regionId?: number | null;
+            /**
+             * from_date
+             * @description (OPTIONAL)
+             */
+            fromDate?: string;
+            /**
+             * to_date
+             * @description (OPTIONAL)
+             */
+            toDate?: string;
+            /**
+             * min_score
+             * Format: int32
+             * @description (OPTIONAL)
+             */
+            minScore?: number | null;
+            /**
+             * risk_level
+             * @description (OPTIONAL)
+             */
+            riskLevel?: string;
+            /**
+             * customer_bin
+             * @description (OPTIONAL)
+             */
+            customerBin?: string;
+            /**
+             * supplier_bin
+             * @description (OPTIONAL)
+             */
+            supplierBin?: string;
+            /**
+             * sort_by
+             * @description (OPTIONAL)
+             */
+            sortBy?: string;
+            /**
+             * sort_order
+             * @description (OPTIONAL)
+             */
+            sortOrder?: string;
+            /**
+             * fakt_trade_method
+             * @description (OPTIONAL)
+             */
+            faktTradeMethod?: string;
+            /**
+             * status_ids
+             * @description (OPTIONAL)
+             */
+            statusIds?: number[];
+        };
+        /** GetSuspiciousContractsResponse */
         "suspicious_contracts.v1.GetSuspiciousContractsResponse": {
+            /** items */
             items: components["schemas"]["suspicious_contracts.v1.SuspiciousContract"][];
+            /** meta */
             meta: components["schemas"]["suspicious_contracts.v1.SuspiciousContractsMeta"];
         };
+        /** SuspiciousContract */
         "suspicious_contracts.v1.SuspiciousContract": {
-            contractId: string;
+            /**
+             * contract_id
+             * Format: int64
+             */
+            contractId: number | string;
+            /** contract_number */
             contractNumber: string;
-            trdBuyId: string;
+            /**
+             * trd_buy_id
+             * Format: int64
+             */
+            trdBuyId: number | string;
+            /** customer_bin */
             customerBin: string;
+            /** supplier_bin */
             supplierBin: string;
-            /** Format: double */
+            /**
+             * contract_sum
+             * Format: double
+             */
             contractSum: number;
-            statusId: string;
-            /** Format: date-time */
-            lastUpdateDate: string;
-            /** Format: int32 */
+            /**
+             * status_id
+             * Format: int64
+             */
+            statusId: number | string;
+            /** last_update_date */
+            lastUpdateDate: components["schemas"]["google.protobuf.Timestamp"];
+            /**
+             * score
+             * Format: int32
+             */
             score: number;
+            /** risk_level */
             riskLevel: string;
+            /** top_reasons */
             topReasons: string[];
+            /** factor_breakdowns */
             factorBreakdowns: components["schemas"]["suspicious_contracts.v1.FactorBreakdown"][];
+            /** customer_name */
             customerName: string;
-            customerPid: string;
+            /**
+             * customer_pid
+             * Format: int64
+             */
+            customerPid: number | string;
+            /** supplier_name */
             supplierName: string;
-            supplierPid: string;
+            /**
+             * supplier_pid
+             * Format: int64
+             */
+            supplierPid: number | string;
+            /** participants */
             participants: components["schemas"]["suspicious_contracts.v1.SuspiciousContractParticipant"][];
         };
+        /** SuspiciousContractParticipant */
         "suspicious_contracts.v1.SuspiciousContractParticipant": {
+            /** supplier_bin */
             supplierBin: string;
+            /** supplier_name */
             supplierName: string;
-            supplierPid: string;
+            /**
+             * supplier_pid
+             * Format: int64
+             */
+            supplierPid: number | string;
         };
+        /** SuspiciousContractScoreHistoryItem */
         "suspicious_contracts.v1.SuspiciousContractScoreHistoryItem": {
-            /** Format: int32 */
+            /**
+             * score
+             * Format: int32
+             */
             score: number;
+            /** risk_level */
             riskLevel: string;
-            /** Format: date-time */
-            calculatedAt: string;
+            /** calculated_at */
+            calculatedAt: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** SuspiciousContractsMeta */
         "suspicious_contracts.v1.SuspiciousContractsMeta": {
-            total: string;
-            /** Format: int32 */
+            /**
+             * total
+             * Format: int64
+             */
+            total: number | string;
+            /**
+             * page
+             * Format: int32
+             */
             page: number;
-            /** Format: int32 */
+            /**
+             * page_size
+             * Format: int32
+             */
             pageSize: number;
-            /** Format: date-time */
-            dataFreshness?: string;
+            /** data_freshness */
+            dataFreshness?: components["schemas"]["google.protobuf.Timestamp"] | null;
+            /** stale */
             stale: boolean;
         };
-        /** @description ConnectRequest contains the temporary code for Telegram account linking. */
+        /**
+         * ConnectRequest
+         * @description ConnectRequest contains the temporary code for Telegram account linking.
+         */
         "telegram.v1.ConnectRequest": {
             /**
+             * code
              * @description 6-digit verification code obtained from Telegram bot (expires in 5
              *      minutes).
              */
             code: string;
         };
-        /** @description ConnectResponse confirms the result of Telegram account linking. */
+        /**
+         * ConnectResponse
+         * @description ConnectResponse confirms the result of Telegram account linking.
+         */
         "telegram.v1.ConnectResponse": {
-            /** @description Whether the Telegram account was successfully linked to DACA user. */
+            /**
+             * success
+             * @description Whether the Telegram account was successfully linked to DACA user.
+             */
             success: boolean;
-            /** @description Success confirmation or error details for display to user. */
+            /**
+             * message
+             * @description Success confirmation or error details for display to user.
+             */
             message: string;
         };
-        /** @description CancelUnloadRequest specifies which export to cancel. */
+        /**
+         * CancelUnloadRequest
+         * @description CancelUnloadRequest specifies which export to cancel.
+         */
         "unload_excel.v1.CancelUnloadRequest": {
-            /** @description Unique identifier of the export request to cancel. */
-            unloadId: string;
+            /**
+             * unload_id
+             * Format: int64
+             * @description Unique identifier of the export request to cancel.
+             */
+            unloadId: number | string;
         };
-        /** @description CancelUnloadResponse confirms cancellation (empty response). */
+        /**
+         * CancelUnloadResponse
+         * @description CancelUnloadResponse confirms cancellation (empty response).
+         */
         "unload_excel.v1.CancelUnloadResponse": Record<string, never>;
-        /** @description CreateUnloadRequest contains parameters for initiating an Excel export. */
+        /**
+         * CreateUnloadRequest
+         * @description CreateUnloadRequest contains parameters for initiating an Excel export.
+         */
         "unload_excel.v1.CreateUnloadRequest": {
             /**
-             * Format: enum
+             * priority
              * @description Export processing priority (HIGH processes before LOW).
-             * @enum {string}
              */
-            priority: "PRIORITY_UNSPECIFIED" | "PRIORITY_LOW" | "PRIORITY_MEDIUM" | "PRIORITY_HIGH";
-            /** @description Data filtering and pagination parameters for the export. */
+            priority: components["schemas"]["unload_excel.v1.Priority"];
+            /**
+             * request
+             * @description Data filtering and pagination parameters for the export.
+             */
             request: components["schemas"]["unload_excel.v1.Request"];
-            /** @description Username of the user requesting the export. */
+            /**
+             * author
+             * @description Username of the user requesting the export.
+             */
             author: string;
             /**
-             * Format: enum
+             * indicator
              * @description Type of analysis data to export (contracts, indicators, etc.).
-             * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION" | "INDICATOR_SUSPICIOUS_CONTRACTS";
+            indicator: components["schemas"]["unload_excel.v1.Indicator"];
         };
-        /** @description CreateUnloadResponse contains the unique identifier for the export request. */
+        /**
+         * CreateUnloadResponse
+         * @description CreateUnloadResponse contains the unique identifier for the export request.
+         */
         "unload_excel.v1.CreateUnloadResponse": {
-            /** @description Unique export request ID for tracking and downloading. */
-            unloadId: string;
+            /**
+             * unload_id
+             * Format: int64
+             * @description Unique export request ID for tracking and downloading.
+             */
+            unloadId: number | string;
         };
-        /** @description DownloadUnloadResponse provides the secure download URL. */
+        /**
+         * DownloadUnloadRequest
+         * @description DownloadUnloadRequest specifies which export to download.
+         */
+        "unload_excel.v1.DownloadUnloadRequest": {
+            /**
+             * unload_id
+             * Format: int64
+             * @description Unique identifier of the completed export request.
+             */
+            unloadId: number | string;
+        };
+        /**
+         * DownloadUnloadResponse
+         * @description DownloadUnloadResponse provides the secure download URL.
+         */
         "unload_excel.v1.DownloadUnloadResponse": {
-            /** @description Time-limited pre-signed URL for downloading the Excel file. */
+            /**
+             * url
+             * @description Time-limited pre-signed URL for downloading the Excel file.
+             */
             url: string;
         };
-        /** @description GetAllUnloadListResponse contains all system export requests. */
+        /**
+         * GetAllUnloadListRequest
+         * @description GetAllUnloadListRequest requires no parameters (admin endpoint).
+         */
+        "unload_excel.v1.GetAllUnloadListRequest": Record<string, never>;
+        /**
+         * GetAllUnloadListResponse
+         * @description GetAllUnloadListResponse contains all system export requests.
+         */
         "unload_excel.v1.GetAllUnloadListResponse": {
-            /** @description Complete list of export requests across all users (admin view). */
+            /**
+             * unloads
+             * @description Complete list of export requests across all users (admin view).
+             */
             unloads: components["schemas"]["unload_excel.v1.UnloadInfo"][];
         };
-        /** @description GetUnloadListResponse contains the user's export request history. */
+        /**
+         * GetUnloadListRequest
+         * @description GetUnloadListRequest specifies the user for export history retrieval.
+         */
+        "unload_excel.v1.GetUnloadListRequest": {
+            /**
+             * login
+             * @description Username whose export requests should be retrieved.
+             */
+            login: string;
+        };
+        /**
+         * GetUnloadListResponse
+         * @description GetUnloadListResponse contains the user's export request history.
+         */
         "unload_excel.v1.GetUnloadListResponse": {
-            /** @description List of export requests ordered by creation date (newest first). */
+            /**
+             * unloads
+             * @description List of export requests ordered by creation date (newest first).
+             */
             unloads: components["schemas"]["unload_excel.v1.UnloadInfo"][];
-            /** @description Company reports generated by the user (newest first). */
+            /**
+             * reports
+             * @description (OPTIONAL) Company reports generated by the user (newest first).
+             */
             reports?: components["schemas"]["company_indicators.v1.MyCompanyReport"][];
         };
-        /** @description Request defines data filtering and export parameters. */
+        /**
+         * Indicator
+         * @description Indicator specifies the type of analysis data to export.
+         * @enum {string}
+         */
+        "unload_excel.v1.Indicator": "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION" | "INDICATOR_SUSPICIOUS_CONTRACTS";
+        /**
+         * Priority
+         * @description Priority determines processing order for export requests.
+         * @enum {string}
+         */
+        "unload_excel.v1.Priority": "PRIORITY_UNSPECIFIED" | "PRIORITY_LOW" | "PRIORITY_MEDIUM" | "PRIORITY_HIGH";
+        /**
+         * Request
+         * @description Request defines data filtering and export parameters.
+         */
         "unload_excel.v1.Request": {
             /**
+             * page
              * Format: int32
-             * @description Page number for paginated exports (1-based, ignored if is_fetch_all=true).
+             * @description (OPTIONAL) Page number for paginated exports (1-based, ignored if is_fetch_all=true).
              */
             page?: number;
             /**
+             * limit
              * Format: int32
-             * @description Maximum records per page (ignored if is_fetch_all=true).
+             * @description (OPTIONAL) Maximum records per page (ignored if is_fetch_all=true).
              */
             limit?: number;
-            /** @description Export all matching records (ignores page/limit when true). */
+            /**
+             * is_fetch_all
+             * @description (OPTIONAL) Export all matching records (ignores page/limit when true).
+             */
             isFetchAll?: boolean;
-            /** @description Text-based search filters for customers, suppliers, and IDs. */
+            /**
+             * search_text
+             * @description (OPTIONAL) Text-based search filters for customers, suppliers, and IDs.
+             */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /** @description Sorting criteria for export data ordering. */
+            /**
+             * sort_criteria
+             * @description (OPTIONAL) Sorting criteria for export data ordering.
+             */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
             /**
+             * year
              * Format: int32
-             * @description Financial year filter (e.g., 2023, 2024).
+             * @description (OPTIONAL) Financial year filter (e.g., 2023, 2024).
              */
             year?: number;
         };
-        /** @description UnloadInfo contains comprehensive details about an export request. */
+        /**
+         * UnloadInfo
+         * @description UnloadInfo contains comprehensive details about an export request.
+         */
         "unload_excel.v1.UnloadInfo": {
-            /** @description Unique identifier for this export request. */
-            unloadId: string;
-            /** @description Username who requested the export. */
+            /**
+             * unload_id
+             * Format: int64
+             * @description Unique identifier for this export request.
+             */
+            unloadId: number | string;
+            /**
+             * author
+             * @description Username who requested the export.
+             */
             author: string;
             /**
-             * Format: enum
+             * priority
              * @description Processing priority assigned to this export.
-             * @enum {string}
              */
-            priority: "PRIORITY_UNSPECIFIED" | "PRIORITY_LOW" | "PRIORITY_MEDIUM" | "PRIORITY_HIGH";
-            /** @description Original request parameters (filters, pagination, etc.). */
+            priority: components["schemas"]["unload_excel.v1.Priority"];
+            /**
+             * request
+             * @description Original request parameters (filters, pagination, etc.).
+             */
             request: components["schemas"]["unload_excel.v1.Request"];
             /**
-             * Format: enum
+             * status
              * @description Current processing status of the export.
-             * @enum {string}
              */
-            status: "UNLOAD_STATUS_UNSPECIFIED" | "UNLOAD_STATUS_PENDING" | "UNLOAD_STATUS_PROCESSING" | "UNLOAD_STATUS_COMPLETED" | "UNLOAD_STATUS_FAILED" | "UNLOAD_STATUS_CANCELLED";
+            status: components["schemas"]["unload_excel.v1.UnloadStatus"];
             /**
-             * Format: date-time
+             * created_at
              * @description When the export request was initially created.
              */
-            createdAt: string;
+            createdAt: components["schemas"]["google.protobuf.Timestamp"];
             /**
-             * Format: date-time
+             * updated_at
              * @description Last status update timestamp (processing, completion, etc.).
              */
-            updatedAt: string;
+            updatedAt: components["schemas"]["google.protobuf.Timestamp"];
             /**
-             * Format: enum
+             * indicator
              * @description Type of analysis data being exported.
-             * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION" | "INDICATOR_SUSPICIOUS_CONTRACTS";
+            indicator: components["schemas"]["unload_excel.v1.Indicator"];
         };
+        /**
+         * UnloadStatus
+         * @description UnloadStatus tracks the current state of an export request.
+         * @enum {string}
+         */
+        "unload_excel.v1.UnloadStatus": "UNLOAD_STATUS_UNSPECIFIED" | "UNLOAD_STATUS_PENDING" | "UNLOAD_STATUS_PROCESSING" | "UNLOAD_STATUS_COMPLETED" | "UNLOAD_STATUS_FAILED" | "UNLOAD_STATUS_CANCELLED";
+        /** EdgeMetadata */
         "visualization.v1.EdgeMetadata": {
-            /** @description Indicator ID for this edge (from source table). */
-            indicatorId?: string;
-            /** @description Status of the indicator. */
+            /**
+             * indicator_id
+             * Format: int64
+             * @description Indicator ID for this edge (from source table).
+             */
+            indicatorId?: number | string;
+            /**
+             * status
+             * @description Status of the indicator.
+             */
             status?: string;
-            /** @description Risk level: "low", "medium", "high". */
+            /**
+             * risk_level
+             * @description Risk level: "low", "medium", "high".
+             */
             riskLevel?: string;
             /**
+             * customer_percentage
              * Format: double
              * @description Customer percentage (for partnership intensity).
              */
             customerPercentage?: number;
             /**
+             * supplier_percentage
              * Format: double
              * @description Supplier percentage (for partnership intensity).
              */
             supplierPercentage?: number;
         };
+        /** GetCompanyGraphRequest */
         "visualization.v1.GetCompanyGraphRequest": {
             /**
-             * Format: enum
+             * graph_type
              * @description Type of graph to generate.
-             * @enum {string}
              */
-            graphType: "GRAPH_TYPE_UNSPECIFIED" | "GRAPH_TYPE_PARTNERSHIP" | "GRAPH_TYPE_JOINT_BIDDERS";
+            graphType: components["schemas"]["visualization.v1.GraphType"];
             /**
+             * year
              * Format: int32
-             * @description Filter by specific year. If not set, aggregates all years.
+             * @description (OPTIONAL) Filter by specific year. If not set, aggregates all years.
              */
-            year?: number;
+            year?: number | null;
             /**
+             * min_edge_weight
              * Format: int32
-             * @description Minimum number of contracts/joint tenders for an edge.
+             * @description (OPTIONAL) Minimum number of contracts/joint tenders for an edge.
              *      Default: 5 for single year, 20 for all years.
              */
             minEdgeWeight?: number;
             /**
+             * min_percentage
              * Format: double
-             * @description Minimum percentage for joint bidders. Default: 50.
+             * @description (OPTIONAL) Minimum percentage for joint bidders. Default: 50.
              */
             minPercentage?: number;
             /**
+             * participant_count
              * Format: int32
-             * @description Participant count for joint bidders: 2=pairs, 3=triples. Default: 2.
+             * @description (OPTIONAL) Participant count for joint bidders: 2=pairs, 3=triples. Default: 2.
              */
             participantCount?: number;
             /**
+             * max_edges
              * Format: int32
-             * @description Maximum number of edges to return. Default: 3000.
+             * @description (OPTIONAL) Maximum number of edges to return. Default: 3000.
              */
             maxEdges?: number;
-            /** @description BINs to focus on (ego network). If set, only shows their connections. */
+            /**
+             * focus_bins
+             * @description (OPTIONAL) BINs to focus on (ego network). If set, only shows their connections.
+             */
             focusBins?: string[];
         };
+        /** GetCompanyGraphResponse */
         "visualization.v1.GetCompanyGraphResponse": {
-            /** @description Graph nodes (companies). */
+            /**
+             * nodes
+             * @description Graph nodes (companies).
+             */
             nodes?: components["schemas"]["visualization.v1.GraphNode"][];
-            /** @description Graph edges (relationships). */
+            /**
+             * edges
+             * @description Graph edges (relationships).
+             */
             edges?: components["schemas"]["visualization.v1.GraphEdge"][];
-            /** @description Graph metadata (truncation info, stats). */
+            /**
+             * metadata
+             * @description Graph metadata (truncation info, stats).
+             */
             metadata?: components["schemas"]["visualization.v1.GraphMetadata"];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetHighRiskCobiddersRequest */
+        "visualization.v1.GetHighRiskCobiddersRequest": {
+            /**
+             * from_year
+             * Format: int32
+             * @description (OPTIONAL) Start year for data range. Default: 2016.
+             */
+            fromYear?: number;
+            /**
+             * to_year
+             * Format: int32
+             * @description (OPTIONAL) End year for data range. Default: current year.
+             */
+            toYear?: number;
+            /**
+             * threshold
+             * Format: double
+             * @description (OPTIONAL) Minimum percentage threshold for "high-risk". Default: 70.
+             */
+            threshold?: number;
+            /**
+             * participant_count
+             * Format: int32
+             * @description (OPTIONAL) Participant count: 2=pairs, 3=triples, 4=quads. Default: 2.
+             */
+            participantCount?: number;
+        };
+        /** GetHighRiskCobiddersResponse */
         "visualization.v1.GetHighRiskCobiddersResponse": {
-            /** @description Counts broken down by year. */
+            /**
+             * years
+             * @description Counts broken down by year.
+             */
             years?: components["schemas"]["visualization.v1.HighRiskYearStats"][];
             /**
+             * participant_count
              * Format: int32
              * @description Participant count used in query.
              */
             participantCount?: number;
             /**
+             * threshold
              * Format: double
              * @description Threshold used in query.
              */
             threshold?: number;
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetIndicatorStatusDistributionRequest */
+        "visualization.v1.GetIndicatorStatusDistributionRequest": {
+            /**
+             * year
+             * Format: int32
+             * @description (OPTIONAL) Filter by specific year. If not set, returns all-time.
+             */
+            year?: number | null;
+        };
+        /** GetIndicatorStatusDistributionResponse */
         "visualization.v1.GetIndicatorStatusDistributionResponse": {
-            /** @description Total count of pending records. */
-            pending?: string;
-            /** @description Total count of in_progress records. */
-            inProgress?: string;
-            /** @description Total count of resolved records. */
-            resolved?: string;
-            /** @description Total count of rejected records. */
-            rejected?: string;
-            /** @description Breakdown by indicator type. */
+            /**
+             * pending
+             * Format: int64
+             * @description Total count of pending records.
+             */
+            pending?: number | string;
+            /**
+             * in_progress
+             * Format: int64
+             * @description Total count of in_progress records.
+             */
+            inProgress?: number | string;
+            /**
+             * resolved
+             * Format: int64
+             * @description Total count of resolved records.
+             */
+            resolved?: number | string;
+            /**
+             * rejected
+             * Format: int64
+             * @description Total count of rejected records.
+             */
+            rejected?: number | string;
+            /**
+             * by_indicators
+             * @description Breakdown by indicator type.
+             */
             byIndicators?: components["schemas"]["visualization.v1.IndicatorStatusCounts"][];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetIndicatorsByRegionRequest */
+        "visualization.v1.GetIndicatorsByRegionRequest": {
+            /**
+             * year
+             * Format: int32
+             * @description (OPTIONAL) Filter by specific year. If not set, returns all-time data.
+             */
+            year?: number | null;
+        };
+        /** GetIndicatorsByRegionResponse */
         "visualization.v1.GetIndicatorsByRegionResponse": {
-            /** @description Data for each region. */
+            /**
+             * regions
+             * @description Data for each region.
+             */
             regions?: components["schemas"]["visualization.v1.RegionIndicatorData"][];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetIndicatorsByYearRequest */
+        "visualization.v1.GetIndicatorsByYearRequest": {
+            /**
+             * from_year
+             * Format: int32
+             * @description (OPTIONAL) Start year for data range. Default: 2016.
+             */
+            fromYear?: number;
+            /**
+             * to_year
+             * Format: int32
+             * @description (OPTIONAL) End year for data range. Default: current year.
+             */
+            toYear?: number;
+        };
+        /** GetIndicatorsByYearResponse */
         "visualization.v1.GetIndicatorsByYearResponse": {
-            /** @description Data for each indicator type. */
+            /**
+             * indicators
+             * @description Data for each indicator type.
+             */
             indicators?: components["schemas"]["visualization.v1.IndicatorYearData"][];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetMarketStatsRequest */
+        "visualization.v1.GetMarketStatsRequest": {
+            /**
+             * from_year
+             * Format: int32
+             * @description (OPTIONAL) Start year for data range. Default: 2016.
+             */
+            fromYear?: number;
+            /**
+             * to_year
+             * Format: int32
+             * @description (OPTIONAL) End year for data range. Default: current year.
+             */
+            toYear?: number;
+        };
+        /** GetMarketStatsResponse */
         "visualization.v1.GetMarketStatsResponse": {
-            /** @description Statistics broken down by year. */
+            /**
+             * years
+             * @description Statistics broken down by year.
+             */
             years?: components["schemas"]["visualization.v1.MarketYearStats"][];
-            /** @description Total contracts across all years in range. */
-            totalContracts?: string;
-            /** @description Total unique customers across all years. */
-            totalCustomers?: string;
-            /** @description Total unique suppliers across all years. */
-            totalSuppliers?: string;
-            /** Format: date-time */
-            lastUpdated?: string;
+            /**
+             * total_contracts
+             * Format: int64
+             * @description Total contracts across all years in range.
+             */
+            totalContracts?: number | string;
+            /**
+             * total_customers
+             * Format: int64
+             * @description Total unique customers across all years.
+             */
+            totalCustomers?: number | string;
+            /**
+             * total_suppliers
+             * Format: int64
+             * @description Total unique suppliers across all years.
+             */
+            totalSuppliers?: number | string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetProcurementByTradeMethodRequest */
+        "visualization.v1.GetProcurementByTradeMethodRequest": {
+            /**
+             * from_year
+             * Format: int32
+             * @description (OPTIONAL) Start year for data range. Default: 2016.
+             */
+            fromYear?: number;
+            /**
+             * to_year
+             * Format: int32
+             * @description (OPTIONAL) End year for data range. Default: current year.
+             */
+            toYear?: number;
+        };
+        /** GetProcurementByTradeMethodResponse */
         "visualization.v1.GetProcurementByTradeMethodResponse": {
-            /** @description Data for each trade method. */
+            /**
+             * trade_methods
+             * @description Data for each trade method.
+             */
             tradeMethods?: components["schemas"]["visualization.v1.TradeMethodData"][];
-            /** @description List of all available trade method names. */
+            /**
+             * available_trade_methods
+             * @description List of all available trade method names.
+             */
             availableTradeMethods?: string[];
-            /** Format: date-time */
-            lastUpdated?: string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
         };
+        /** GetRegionalTrendsRequest */
+        "visualization.v1.GetRegionalTrendsRequest": {
+            /**
+             * region_id
+             * Format: int32
+             * @description Region ID to get trends for. Required.
+             */
+            regionId: number;
+            /**
+             * from_year
+             * Format: int32
+             * @description (OPTIONAL) Start year for data range. Default: 2016.
+             */
+            fromYear?: number;
+            /**
+             * to_year
+             * Format: int32
+             * @description (OPTIONAL) End year for data range. Default: current year.
+             */
+            toYear?: number;
+        };
+        /** GetRegionalTrendsResponse */
         "visualization.v1.GetRegionalTrendsResponse": {
             /**
+             * region_id
              * Format: int32
              * @description Region ID.
              */
             regionId?: number;
-            /** @description Region name in Russian. */
+            /**
+             * region_name
+             * @description Region name in Russian.
+             */
             regionName?: string;
-            /** @description Indicator trends for this region. */
+            /**
+             * indicators
+             * @description Indicator trends for this region.
+             */
             indicators?: components["schemas"]["visualization.v1.IndicatorYearData"][];
-            /** @description Contract counts by year for normalization. */
+            /**
+             * contracts_by_years
+             * @description Contract counts by year for normalization.
+             */
             contractsByYears?: components["schemas"]["visualization.v1.YearCount"][];
             /**
+             * contracts_10m_by_years
              * @description Normalization bases by year for fair indicator comparison.
              *      Contracts with sum >= 10M tenge by year.
              */
             contracts10mByYears?: components["schemas"]["visualization.v1.YearCount"][];
-            /** @description Direct procurement contracts by year. */
-            directContractsByYears?: components["schemas"]["visualization.v1.YearCount"][];
-            /** @description Contract items with price >= 100K tenge by year. */
-            items100kByYears?: components["schemas"]["visualization.v1.YearCount"][];
-            /** @description Unique customer-supplier pairs by year. */
-            uniquePairsByYears?: components["schemas"]["visualization.v1.YearCount"][];
-            /** Format: date-time */
-            lastUpdated?: string;
-        };
-        "visualization.v1.GetTenderCompetitionResponse": {
-            /** @description Competition stats broken down by year. */
-            years?: components["schemas"]["visualization.v1.TenderCompetitionYearStats"][];
-            /** Format: date-time */
-            lastUpdated?: string;
-        };
-        "visualization.v1.GetTenderDistributionResponse": {
-            /** @description Distribution buckets. */
-            buckets?: components["schemas"]["visualization.v1.ParticipantCountBucket"][];
-            /** @description Total tenders in distribution. */
-            totalTenders?: string;
-            /** Format: date-time */
-            lastUpdated?: string;
-        };
-        "visualization.v1.GraphEdge": {
-            /** @description Source company BIN. */
-            source?: string;
-            /** @description Target company BIN. */
-            target?: string;
-            /** @description Number of contracts/joint tenders. */
-            weight?: string;
             /**
+             * direct_contracts_by_years
+             * @description Direct procurement contracts by year.
+             */
+            directContractsByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /**
+             * items_100k_by_years
+             * @description Contract items with price >= 100K tenge by year.
+             */
+            items100kByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /**
+             * unique_pairs_by_years
+             * @description Unique customer-supplier pairs by year.
+             */
+            uniquePairsByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
+        };
+        /** GetTenderCompetitionRequest */
+        "visualization.v1.GetTenderCompetitionRequest": {
+            /**
+             * from_year
+             * Format: int32
+             * @description (OPTIONAL) Start year for data range. Default: 2016.
+             */
+            fromYear?: number;
+            /**
+             * to_year
+             * Format: int32
+             * @description (OPTIONAL) End year for data range. Default: current year.
+             */
+            toYear?: number;
+            /**
+             * exclude_direct_procurement
+             * @description (OPTIONAL) If true, excludes direct procurement methods.
+             */
+            excludeDirectProcurement?: boolean;
+        };
+        /** GetTenderCompetitionResponse */
+        "visualization.v1.GetTenderCompetitionResponse": {
+            /**
+             * years
+             * @description Competition stats broken down by year.
+             */
+            years?: components["schemas"]["visualization.v1.TenderCompetitionYearStats"][];
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
+        };
+        /** GetTenderDistributionRequest */
+        "visualization.v1.GetTenderDistributionRequest": {
+            /**
+             * year
+             * Format: int32
+             * @description (OPTIONAL) Filter by specific year. If not set, returns all-time.
+             */
+            year?: number | null;
+            /**
+             * max_participants
+             * Format: int32
+             * @description (OPTIONAL) Maximum participant count bucket. Default: 10.
+             */
+            maxParticipants?: number;
+            /**
+             * exclude_direct_procurement
+             * @description (OPTIONAL) If true, excludes direct procurement methods.
+             */
+            excludeDirectProcurement?: boolean;
+        };
+        /** GetTenderDistributionResponse */
+        "visualization.v1.GetTenderDistributionResponse": {
+            /**
+             * buckets
+             * @description Distribution buckets.
+             */
+            buckets?: components["schemas"]["visualization.v1.ParticipantCountBucket"][];
+            /**
+             * total_tenders
+             * Format: int64
+             * @description Total tenders in distribution.
+             */
+            totalTenders?: number | string;
+            /** last_updated */
+            lastUpdated?: components["schemas"]["google.protobuf.Timestamp"];
+        };
+        /** GraphEdge */
+        "visualization.v1.GraphEdge": {
+            /**
+             * source
+             * @description Source company BIN.
+             */
+            source?: string;
+            /**
+             * target
+             * @description Target company BIN.
+             */
+            target?: string;
+            /**
+             * weight
+             * Format: int64
+             * @description Number of contracts/joint tenders.
+             */
+            weight?: number | string;
+            /**
+             * percentage
              * Format: double
              * @description Percentage (for joint bidders).
              */
             percentage?: number;
-            /** @description Additional metadata. */
+            /**
+             * metadata
+             * @description Additional metadata.
+             */
             metadata?: components["schemas"]["visualization.v1.EdgeMetadata"];
         };
+        /** GraphMetadata */
         "visualization.v1.GraphMetadata": {
-            /** @description Total edges before truncation. */
-            totalEdges?: string;
-            /** @description Returned edges count. */
-            returnedEdges?: string;
-            /** @description Total nodes before truncation. */
-            totalNodes?: string;
-            /** @description Returned nodes count. */
-            returnedNodes?: string;
-            /** @description Whether the graph was truncated. */
+            /**
+             * total_edges
+             * Format: int64
+             * @description Total edges before truncation.
+             */
+            totalEdges?: number | string;
+            /**
+             * returned_edges
+             * Format: int64
+             * @description Returned edges count.
+             */
+            returnedEdges?: number | string;
+            /**
+             * total_nodes
+             * Format: int64
+             * @description Total nodes before truncation.
+             */
+            totalNodes?: number | string;
+            /**
+             * returned_nodes
+             * Format: int64
+             * @description Returned nodes count.
+             */
+            returnedNodes?: number | string;
+            /**
+             * truncated
+             * @description Whether the graph was truncated.
+             */
             truncated?: boolean;
-            /** @description User's region IDs (for display). */
+            /**
+             * user_region_ids
+             * @description User's region IDs (for display).
+             */
             userRegionIds?: number[];
         };
+        /** GraphNode */
         "visualization.v1.GraphNode": {
-            /** @description Company BIN. */
-            id?: string;
-            /** @description Company name. */
-            name?: string;
-            /** @description Node type: "customer", "supplier", "both". */
-            nodeType?: string;
-            /** @description Total contract count (for sizing). */
-            value?: string;
             /**
+             * id
+             * @description Company BIN.
+             */
+            id?: string;
+            /**
+             * name
+             * @description Company name.
+             */
+            name?: string;
+            /**
+             * node_type
+             * @description Node type: "customer", "supplier", "both".
+             */
+            nodeType?: string;
+            /**
+             * value
+             * Format: int64
+             * @description Total contract count (for sizing).
+             */
+            value?: number | string;
+            /**
+             * region_id
              * Format: int32
              * @description Region ID.
              */
             regionId?: number;
-            /** @description Additional metadata. */
+            /**
+             * metadata
+             * @description Additional metadata.
+             */
             metadata?: components["schemas"]["visualization.v1.NodeMetadata"];
         };
+        /**
+         * GraphType
+         * @description GraphType determines which relationship data to visualize.
+         * @enum {string}
+         */
+        "visualization.v1.GraphType": "GRAPH_TYPE_UNSPECIFIED" | "GRAPH_TYPE_PARTNERSHIP" | "GRAPH_TYPE_JOINT_BIDDERS";
+        /** HighRiskYearStats */
         "visualization.v1.HighRiskYearStats": {
             /**
+             * year
              * Format: int32
              * @description Financial year.
              */
             year?: number;
-            /** @description Number of high-risk groups in this year. */
-            pairCount?: string;
+            /**
+             * pair_count
+             * Format: int64
+             * @description Number of high-risk groups in this year.
+             */
+            pairCount?: number | string;
         };
+        /** IndicatorCount */
         "visualization.v1.IndicatorCount": {
-            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
+            /**
+             * indicator
+             * @description Indicator type identifier (e.g., "CONTRACT_DIFF").
+             */
             indicator?: string;
-            /** @description Human-readable label in Russian. */
+            /**
+             * label
+             * @description Human-readable label in Russian.
+             */
             label?: string;
-            /** @description Count of records with PENDING status. */
-            count?: string;
+            /**
+             * count
+             * Format: int64
+             * @description Count of records with PENDING status.
+             */
+            count?: number | string;
         };
+        /** IndicatorStatusCounts */
         "visualization.v1.IndicatorStatusCounts": {
-            /** @description Indicator type identifier. */
+            /**
+             * indicator
+             * @description Indicator type identifier.
+             */
             indicator?: string;
-            /** @description Human-readable label in Russian. */
+            /**
+             * label
+             * @description Human-readable label in Russian.
+             */
             label?: string;
-            /** @description Count of pending records. */
-            pending?: string;
-            /** @description Count of in_progress records. */
-            inProgress?: string;
-            /** @description Count of resolved records. */
-            resolved?: string;
-            /** @description Count of rejected records. */
-            rejected?: string;
+            /**
+             * pending
+             * Format: int64
+             * @description Count of pending records.
+             */
+            pending?: number | string;
+            /**
+             * in_progress
+             * Format: int64
+             * @description Count of in_progress records.
+             */
+            inProgress?: number | string;
+            /**
+             * resolved
+             * Format: int64
+             * @description Count of resolved records.
+             */
+            resolved?: number | string;
+            /**
+             * rejected
+             * Format: int64
+             * @description Count of rejected records.
+             */
+            rejected?: number | string;
         };
+        /** IndicatorYearData */
         "visualization.v1.IndicatorYearData": {
-            /** @description Indicator type identifier. */
+            /**
+             * indicator
+             * @description Indicator type identifier.
+             */
             indicator?: string;
-            /** @description Human-readable label in Russian. */
+            /**
+             * label
+             * @description Human-readable label in Russian.
+             */
             label?: string;
-            /** @description Counts broken down by year. */
+            /**
+             * years
+             * @description Counts broken down by year.
+             */
             years?: components["schemas"]["visualization.v1.YearCount"][];
         };
+        /** MarketYearStats */
         "visualization.v1.MarketYearStats": {
             /**
+             * year
              * Format: int32
              * @description Financial year.
              */
             year?: number;
-            /** @description Number of contracts in this year. */
-            contractCount?: string;
-            /** @description Number of unique suppliers in this year. */
-            uniqueSuppliers?: string;
-            /** @description Number of unique customers in this year. */
-            uniqueCustomers?: string;
             /**
+             * contract_count
+             * Format: int64
+             * @description Number of contracts in this year.
+             */
+            contractCount?: number | string;
+            /**
+             * unique_suppliers
+             * Format: int64
+             * @description Number of unique suppliers in this year.
+             */
+            uniqueSuppliers?: number | string;
+            /**
+             * unique_customers
+             * Format: int64
+             * @description Number of unique customers in this year.
+             */
+            uniqueCustomers?: number | string;
+            /**
+             * contracts_10m_count
+             * Format: int64
              * @description Normalization bases for fair indicator comparison.
              *      Contracts with sum >= 10M tenge (for main indicators).
              */
-            contracts10mCount?: string;
-            /** @description Direct procurement contracts (for CONTRACT_FRAGMENTATION). */
-            directContractsCount?: string;
-            /** @description Contract items with price >= 100K tenge (for ANOMALOUS_PRICES). */
-            items100kCount?: string;
-            /** @description Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY). */
-            uniquePairsCount?: string;
+            contracts10mCount?: number | string;
+            /**
+             * direct_contracts_count
+             * Format: int64
+             * @description Direct procurement contracts (for CONTRACT_FRAGMENTATION).
+             */
+            directContractsCount?: number | string;
+            /**
+             * items_100k_count
+             * Format: int64
+             * @description Contract items with price >= 100K tenge (for ANOMALOUS_PRICES).
+             */
+            items100kCount?: number | string;
+            /**
+             * unique_pairs_count
+             * Format: int64
+             * @description Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY).
+             */
+            uniquePairsCount?: number | string;
         };
+        /** NodeMetadata */
         "visualization.v1.NodeMetadata": {
-            /** @description Contracts count as customer. */
-            customerContracts?: string;
-            /** @description Contracts count as supplier. */
-            supplierContracts?: string;
-            /** @description Unique partners count. */
-            uniquePartners?: string;
+            /**
+             * customer_contracts
+             * Format: int64
+             * @description Contracts count as customer.
+             */
+            customerContracts?: number | string;
+            /**
+             * supplier_contracts
+             * Format: int64
+             * @description Contracts count as supplier.
+             */
+            supplierContracts?: number | string;
+            /**
+             * unique_partners
+             * Format: int64
+             * @description Unique partners count.
+             */
+            uniquePartners?: number | string;
         };
+        /** ParticipantCountBucket */
         "visualization.v1.ParticipantCountBucket": {
             /**
+             * participant_count
              * Format: int32
              * @description Number of participants (or max value for "N+" bucket).
              */
             participantCount?: number;
-            /** @description Number of tenders with this participant count. */
-            tenderCount?: string;
-            /** @description Display label (e.g., "1", "2", "10+"). */
+            /**
+             * tender_count
+             * Format: int64
+             * @description Number of tenders with this participant count.
+             */
+            tenderCount?: number | string;
+            /**
+             * label
+             * @description Display label (e.g., "1", "2", "10+").
+             */
             label?: string;
         };
+        /** RegionIndicatorData */
         "visualization.v1.RegionIndicatorData": {
             /**
+             * region_id
              * Format: int32
              * @description Region ID.
              */
             regionId?: number;
-            /** @description Region name in Russian. */
-            regionName?: string;
-            /** @description Indicator counts for this region. */
-            indicators?: components["schemas"]["visualization.v1.IndicatorCount"][];
-            /** @description Total contracts in this region (for normalization). */
-            totalContracts?: string;
             /**
+             * region_name
+             * @description Region name in Russian.
+             */
+            regionName?: string;
+            /**
+             * indicators
+             * @description Indicator counts for this region.
+             */
+            indicators?: components["schemas"]["visualization.v1.IndicatorCount"][];
+            /**
+             * total_contracts
+             * Format: int64
+             * @description Total contracts in this region (for normalization).
+             */
+            totalContracts?: number | string;
+            /**
+             * contracts_10m_count
+             * Format: int64
              * @description Normalization bases for fair indicator comparison.
              *      Contracts with sum >= 10M tenge (for main indicators).
              */
-            contracts10mCount?: string;
-            /** @description Direct procurement contracts (for CONTRACT_FRAGMENTATION). */
-            directContractsCount?: string;
-            /** @description Contract items with price >= 100K tenge (for ANOMALOUS_PRICES). */
-            items100kCount?: string;
-            /** @description Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY). */
-            uniquePairsCount?: string;
+            contracts10mCount?: number | string;
+            /**
+             * direct_contracts_count
+             * Format: int64
+             * @description Direct procurement contracts (for CONTRACT_FRAGMENTATION).
+             */
+            directContractsCount?: number | string;
+            /**
+             * items_100k_count
+             * Format: int64
+             * @description Contract items with price >= 100K tenge (for ANOMALOUS_PRICES).
+             */
+            items100kCount?: number | string;
+            /**
+             * unique_pairs_count
+             * Format: int64
+             * @description Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY).
+             */
+            uniquePairsCount?: number | string;
         };
+        /** TenderCompetitionYearStats */
         "visualization.v1.TenderCompetitionYearStats": {
             /**
+             * year
              * Format: int32
              * @description Financial year.
              */
             year?: number;
             /**
+             * avg_participants
              * Format: double
              * @description Average number of participants per tender.
              */
             avgParticipants?: number;
-            /** @description Total number of tenders in this year. */
-            totalTenders?: string;
+            /**
+             * total_tenders
+             * Format: int64
+             * @description Total number of tenders in this year.
+             */
+            totalTenders?: number | string;
         };
+        /** TradeMethodData */
         "visualization.v1.TradeMethodData": {
-            /** @description Trade method name in Russian. */
+            /**
+             * trade_method
+             * @description Trade method name in Russian.
+             */
             tradeMethod?: string;
-            /** @description Counts broken down by year. */
+            /**
+             * years
+             * @description Counts broken down by year.
+             */
             years?: components["schemas"]["visualization.v1.YearCount"][];
         };
+        /** YearCount */
         "visualization.v1.YearCount": {
             /**
+             * year
              * Format: int32
              * @description Financial year.
              */
             year?: number;
-            /** @description Count of records in this year. */
-            count?: string;
+            /**
+             * count
+             * Format: int64
+             * @description Count of records in this year.
+             */
+            count?: number | string;
         };
     };
     responses: never;
@@ -3979,7 +6828,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    SuspiciousContractsService_GetSuspiciousContracts: {
+    "suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContracts": {
         parameters: {
             query?: {
                 page?: number;
@@ -4002,7 +6851,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4013,7 +6862,7 @@ export interface operations {
             };
         };
     };
-    SuspiciousContractsService_GetSuspiciousContractScoreHistory: {
+    "suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContractScoreHistory": {
         parameters: {
             query?: {
                 fromDate?: string;
@@ -4022,13 +6871,13 @@ export interface operations {
             };
             header?: never;
             path: {
-                contractId: string;
+                contract_id: number | string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4039,7 +6888,7 @@ export interface operations {
             };
         };
     };
-    AcceleratedPaymentsService_GetAcceleratedPayments: {
+    "accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPayments": {
         parameters: {
             query?: never;
             header?: never;
@@ -4052,7 +6901,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4063,7 +6912,7 @@ export interface operations {
             };
         };
     };
-    AcceleratedPaymentsService_GetAcceleratedPaymentsFaktTradeMethods: {
+    "accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPaymentsFaktTradeMethods": {
         parameters: {
             query?: never;
             header?: never;
@@ -4072,7 +6921,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4083,7 +6932,7 @@ export interface operations {
             };
         };
     };
-    AcceleratedPaymentsService_UpdateAcceleratedPayment: {
+    "accelerated_payments.v1.AcceleratedPaymentsService.UpdateAcceleratedPayment": {
         parameters: {
             query?: never;
             header?: never;
@@ -4096,7 +6945,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4107,7 +6956,7 @@ export interface operations {
             };
         };
     };
-    AcceleratedPaymentsService_GetAcceleratedPaymentsYears: {
+    "accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPaymentsYears": {
         parameters: {
             query?: never;
             header?: never;
@@ -4116,7 +6965,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4127,20 +6976,16 @@ export interface operations {
             };
         };
     };
-    AdminService_GetCompanyReports: {
+    "admin.v1.AdminService.GetCompanyReports": {
         parameters: {
             query?: {
-                /**
-                 * @description Page number to retrieve (1-based).
+                /** @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits).
-                 */
+                 *      (but results are bounded by database limits). */
                 "pagination.page"?: number;
-                /**
-                 * @description Number of items per page.
+                /** @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance).
-                 */
+                 *      (enforced to protect database performance). */
                 "pagination.limit"?: number;
                 /** @description Optional BIN filter (partial match). */
                 bin?: string;
@@ -4153,7 +6998,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4164,19 +7009,19 @@ export interface operations {
             };
         };
     };
-    AdminService_DeleteCompanyReport: {
+    "admin.v1.AdminService.DeleteCompanyReport": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description Report identifier in company_reports table. */
-                id: string;
+                id: number | string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4187,7 +7032,7 @@ export interface operations {
             };
         };
     };
-    AdminService_ClearAllExports: {
+    "admin.v1.AdminService.ClearAllExports": {
         parameters: {
             query?: never;
             header?: never;
@@ -4200,7 +7045,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4211,7 +7056,7 @@ export interface operations {
             };
         };
     };
-    AdminService_GetRefreshStatuses: {
+    "admin.v1.AdminService.GetRefreshStatuses": {
         parameters: {
             query?: never;
             header?: never;
@@ -4220,7 +7065,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4231,23 +7076,19 @@ export interface operations {
             };
         };
     };
-    AdminService_TriggerRefresh: {
+    "admin.v1.AdminService.TriggerRefresh": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description Target to refresh. */
-                target: "REFRESH_TARGET_UNSPECIFIED" | "REFRESH_TARGET_CONTRACT_SUM_INCREASE" | "REFRESH_TARGET_CONTRACT_FRAGMENTATION" | "REFRESH_TARGET_PARTNERSHIP_INTENSITY" | "REFRESH_TARGET_ACCELERATED_PAYMENTS" | "REFRESH_TARGET_SUPER_DUMPING" | "REFRESH_TARGET_MINIMAL_DUMPING" | "REFRESH_TARGET_JOINT_BIDDERS" | "REFRESH_TARGET_ANOMALOUS_PRICES" | "REFRESH_TARGET_VISUALIZATION" | "REFRESH_TARGET_SUSPICIOUS_CONTRACTS";
+                target: components["schemas"]["admin.v1.RefreshTarget"];
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["admin.v1.TriggerRefreshRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4258,7 +7099,7 @@ export interface operations {
             };
         };
     };
-    AdminService_GetTableStats: {
+    "admin.v1.AdminService.GetTableStats": {
         parameters: {
             query?: never;
             header?: never;
@@ -4267,7 +7108,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4278,20 +7119,16 @@ export interface operations {
             };
         };
     };
-    AdminService_GetUnloads: {
+    "admin.v1.AdminService.GetUnloads": {
         parameters: {
             query?: {
-                /**
-                 * @description Page number to retrieve (1-based).
+                /** @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits).
-                 */
+                 *      (but results are bounded by database limits). */
                 "pagination.page"?: number;
-                /**
-                 * @description Number of items per page.
+                /** @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance).
-                 */
+                 *      (enforced to protect database performance). */
                 "pagination.limit"?: number;
                 /** @description Optional filter by author login (partial match). */
                 author?: string;
@@ -4302,7 +7139,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4313,19 +7150,19 @@ export interface operations {
             };
         };
     };
-    AdminService_DeleteUnload: {
+    "admin.v1.AdminService.DeleteUnload": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description Unload identifier in unload_requests table. */
-                id: string;
+                id: number | string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4336,20 +7173,16 @@ export interface operations {
             };
         };
     };
-    AdminService_GetRecentUserActions: {
+    "admin.v1.AdminService.GetRecentUserActions": {
         parameters: {
             query?: {
-                /**
-                 * @description Page number to retrieve (1-based).
+                /** @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits).
-                 */
+                 *      (but results are bounded by database limits). */
                 "pagination.page"?: number;
-                /**
-                 * @description Number of items per page.
+                /** @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance).
-                 */
+                 *      (enforced to protect database performance). */
                 "pagination.limit"?: number;
                 /** @description Optional filter by login (case-insensitive partial match). */
                 login?: string;
@@ -4360,7 +7193,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4371,7 +7204,7 @@ export interface operations {
             };
         };
     };
-    AnomalousPricesService_GetAnomalousPrices: {
+    "anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices": {
         parameters: {
             query?: never;
             header?: never;
@@ -4384,7 +7217,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4395,7 +7228,7 @@ export interface operations {
             };
         };
     };
-    AnomalousPricesService_UpdateAnomalousPrice: {
+    "anomalous_prices.v1.AnomalousPricesService.UpdateAnomalousPrice": {
         parameters: {
             query?: never;
             header?: never;
@@ -4408,7 +7241,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4419,7 +7252,7 @@ export interface operations {
             };
         };
     };
-    AnomalousPricesService_GetAnomalousPricesYears: {
+    "anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears": {
         parameters: {
             query?: never;
             header?: never;
@@ -4428,7 +7261,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4439,7 +7272,7 @@ export interface operations {
             };
         };
     };
-    AuthService_ChangePassword: {
+    "auth.v1.AuthService.ChangePassword": {
         parameters: {
             query?: never;
             header?: never;
@@ -4452,7 +7285,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4463,7 +7296,7 @@ export interface operations {
             };
         };
     };
-    AuthService_Login: {
+    "auth.v1.AuthService.Login": {
         parameters: {
             query?: never;
             header?: never;
@@ -4476,7 +7309,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4487,7 +7320,7 @@ export interface operations {
             };
         };
     };
-    AuthService_RefreshToken: {
+    "auth.v1.AuthService.RefreshToken": {
         parameters: {
             query?: never;
             header?: never;
@@ -4500,7 +7333,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4511,7 +7344,7 @@ export interface operations {
             };
         };
     };
-    AuthService_Register: {
+    "auth.v1.AuthService.Register": {
         parameters: {
             query?: never;
             header?: never;
@@ -4524,7 +7357,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4535,7 +7368,7 @@ export interface operations {
             };
         };
     };
-    AuthService_GetUsers: {
+    "auth.v1.AuthService.GetUsers": {
         parameters: {
             query?: never;
             header?: never;
@@ -4544,7 +7377,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4555,13 +7388,13 @@ export interface operations {
             };
         };
     };
-    AuthService_SearchUsers: {
+    "auth.v1.AuthService.SearchUsers": {
         parameters: {
             query?: {
                 /** @description Search text for filtering by username or name (case-insensitive). */
                 search?: string;
                 /** @description Filter by user role (optional, returns all if not specified). */
-                role?: "USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER";
+                role?: components["schemas"]["shared.v1.UserRole"];
             };
             header?: never;
             path?: never;
@@ -4569,7 +7402,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4580,7 +7413,7 @@ export interface operations {
             };
         };
     };
-    AuthService_DeleteUser: {
+    "auth.v1.AuthService.DeleteUser": {
         parameters: {
             query?: never;
             header?: never;
@@ -4592,7 +7425,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4603,7 +7436,7 @@ export interface operations {
             };
         };
     };
-    AuthService_UpdateUserName: {
+    "auth.v1.AuthService.UpdateUserName": {
         parameters: {
             query?: never;
             header?: never;
@@ -4615,11 +7448,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["auth.v1.UpdateUserNameRequest"];
+                "application/json": {
+                    /**
+                     * name
+                     * @description New display name for the user.
+                     */
+                    name: string;
+                };
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4630,7 +7469,7 @@ export interface operations {
             };
         };
     };
-    AuthService_AdminChangePassword: {
+    "auth.v1.AuthService.AdminChangePassword": {
         parameters: {
             query?: never;
             header?: never;
@@ -4642,11 +7481,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["auth.v1.AdminChangePasswordRequest"];
+                "application/json": {
+                    /**
+                     * new_password
+                     * @description New password (minimum 8 characters, will be securely hashed).
+                     */
+                    newPassword: string;
+                };
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4657,7 +7502,7 @@ export interface operations {
             };
         };
     };
-    AuthService_UpdateUserRegions: {
+    "auth.v1.AuthService.UpdateUserRegions": {
         parameters: {
             query?: never;
             header?: never;
@@ -4669,11 +7514,18 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["auth.v1.UpdateUserRegionsRequest"];
+                "application/json": {
+                    /**
+                     * regions
+                     * @description New regions to assign to the user (replaces existing regions).
+                     *      Must contain valid Region enum values, no duplicates allowed.
+                     */
+                    regions: components["schemas"]["shared.v1.Region"][];
+                };
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4684,7 +7536,7 @@ export interface operations {
             };
         };
     };
-    AuthService_SetUserRoles: {
+    "auth.v1.AuthService.SetUserRoles": {
         parameters: {
             query?: never;
             header?: never;
@@ -4696,11 +7548,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["auth.v1.SetUserRolesRequest"];
+                "application/json": {
+                    /**
+                     * roles
+                     * @description New roles to assign to the user (replaces existing roles).
+                     */
+                    roles: components["schemas"]["shared.v1.UserRole"][];
+                };
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4711,7 +7569,7 @@ export interface operations {
             };
         };
     };
-    AuthService_ValidateToken: {
+    "auth.v1.AuthService.ValidateToken": {
         parameters: {
             query?: never;
             header?: never;
@@ -4724,7 +7582,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4735,7 +7593,7 @@ export interface operations {
             };
         };
     };
-    CompanyIndicatorsService_ListMyCompanyReports: {
+    "company_indicators.v1.CompanyIndicatorsService.ListMyCompanyReports": {
         parameters: {
             query?: never;
             header?: never;
@@ -4744,7 +7602,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4755,33 +7613,25 @@ export interface operations {
             };
         };
     };
-    CompanyIndicatorsService_SearchCompanies: {
+    "company_indicators.v1.CompanyIndicatorsService.SearchCompanies": {
         parameters: {
             query?: {
-                /**
-                 * @description Search query - BIN prefix (numeric) or company name (fuzzy).
+                /** @description Search query - BIN prefix (numeric) or company name (fuzzy).
                  *      Empty returns top companies sorted by indicator count.
                  *      BIN search: prefix matching (e.g., "06014" matches "060140000456").
-                 *      Name search: fuzzy matching (e.g., "Управление образования").
-                 */
+                 *      Name search: fuzzy matching (e.g., "Управление образования"). */
                 query?: string;
-                /**
-                 * @description Page number to retrieve (1-based).
+                /** @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits).
-                 */
+                 *      (but results are bounded by database limits). */
                 "pagination.page"?: number;
-                /**
-                 * @description Number of items per page.
+                /** @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance).
-                 */
+                 *      (enforced to protect database performance). */
                 "pagination.limit"?: number;
-                /**
-                 * @description Indicators to exclude from the count calculation.
-                 *      By default all indicators are included. Use to filter specific ones.
-                 */
-                excludedIndicators?: ("SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL")[];
+                /** @description Indicators to exclude from the count calculation.
+                 *      By default all indicators are included. Use to filter specific ones. */
+                excludedIndicators?: components["schemas"]["shared.v1.SortIndicator"][];
             };
             header?: never;
             path?: never;
@@ -4789,7 +7639,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4800,25 +7650,21 @@ export interface operations {
             };
         };
     };
-    CompanyIndicatorsService_GetCompanyIndicators: {
+    "company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators": {
         parameters: {
             query?: {
                 /** @description Filter by financial year (e.g., 2023, 2024). */
                 year?: number;
-                /**
-                 * @description Page number to retrieve (1-based).
+                /** @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits).
-                 */
+                 *      (but results are bounded by database limits). */
                 "pagination.page"?: number;
-                /**
-                 * @description Number of items per page.
+                /** @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance).
-                 */
+                 *      (enforced to protect database performance). */
                 "pagination.limit"?: number;
                 /** @description Filter by specific indicator type. */
-                indicatorType?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
+                indicatorType?: components["schemas"]["shared.v1.SortIndicator"] | null;
             };
             header?: never;
             path: {
@@ -4829,7 +7675,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4840,7 +7686,7 @@ export interface operations {
             };
         };
     };
-    CompanyIndicatorsService_GenerateCompanyReport: {
+    "company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport": {
         parameters: {
             query?: never;
             header?: never;
@@ -4850,13 +7696,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        /** @description Report request body. */
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["company_indicators.v1.GenerateCompanyReportBody"];
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4867,7 +7714,7 @@ export interface operations {
             };
         };
     };
-    CompanyIndicatorsService_GetCompanyIndicatorsSummary: {
+    "company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary": {
         parameters: {
             query?: {
                 /** @description Filter by financial year (e.g., 2023, 2024). */
@@ -4882,7 +7729,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4893,7 +7740,7 @@ export interface operations {
             };
         };
     };
-    ContractFragmentationService_GetContractFragmentations: {
+    "contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations": {
         parameters: {
             query?: never;
             header?: never;
@@ -4906,7 +7753,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4917,7 +7764,7 @@ export interface operations {
             };
         };
     };
-    ContractFragmentationService_GetContractFragmentationFaktTradeMethods: {
+    "contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods": {
         parameters: {
             query?: never;
             header?: never;
@@ -4926,7 +7773,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4937,7 +7784,7 @@ export interface operations {
             };
         };
     };
-    ContractFragmentationService_UpdateContractFragmentation: {
+    "contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation": {
         parameters: {
             query?: never;
             header?: never;
@@ -4950,7 +7797,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4961,7 +7808,7 @@ export interface operations {
             };
         };
     };
-    ContractFragmentationService_GetContractFragmentationYears: {
+    "contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears": {
         parameters: {
             query?: never;
             header?: never;
@@ -4970,7 +7817,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4981,7 +7828,7 @@ export interface operations {
             };
         };
     };
-    ContractSumIncreaseService_GetContractSumIncreases: {
+    "contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreases": {
         parameters: {
             query?: never;
             header?: never;
@@ -4994,7 +7841,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5005,7 +7852,7 @@ export interface operations {
             };
         };
     };
-    ContractSumIncreaseService_GetContractSumIncreaseFaktTradeMethods: {
+    "contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreaseFaktTradeMethods": {
         parameters: {
             query?: never;
             header?: never;
@@ -5014,7 +7861,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5025,10 +7872,10 @@ export interface operations {
             };
         };
     };
-    ContractSumIncreaseService_GetContractSumIncreasesByRootContractIds: {
+    "contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreasesByRootContractIds": {
         parameters: {
-            query?: {
-                rootContractIds?: string[];
+            query: {
+                rootContractIds: (number | string)[];
             };
             header?: never;
             path?: never;
@@ -5036,7 +7883,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5047,7 +7894,7 @@ export interface operations {
             };
         };
     };
-    ContractSumIncreaseService_UpdateContractSumIncrease: {
+    "contract_sum_increase.v1.ContractSumIncreaseService.UpdateContractSumIncrease": {
         parameters: {
             query?: never;
             header?: never;
@@ -5060,7 +7907,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5071,7 +7918,7 @@ export interface operations {
             };
         };
     };
-    ContractSumIncreaseService_GetContractSumIncreaseYears: {
+    "contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreaseYears": {
         parameters: {
             query?: never;
             header?: never;
@@ -5080,7 +7927,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5091,7 +7938,7 @@ export interface operations {
             };
         };
     };
-    HomeService_GetAllTasks: {
+    "home.v1.HomeService.GetAllTasks": {
         parameters: {
             query?: {
                 /** @description Maximum number of tasks to return. Default: 50, Max: 200. */
@@ -5107,7 +7954,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5118,7 +7965,7 @@ export interface operations {
             };
         };
     };
-    HomeService_GetIndicatorsSummary: {
+    "home.v1.HomeService.GetIndicatorsSummary": {
         parameters: {
             query?: {
                 /** @description Filter by financial year. Defaults to current year if not specified. */
@@ -5130,7 +7977,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5141,7 +7988,7 @@ export interface operations {
             };
         };
     };
-    HomeService_GetMyActivity: {
+    "home.v1.HomeService.GetMyActivity": {
         parameters: {
             query?: {
                 /** @description Maximum number of activity items to return. Default: 20, Max: 100. */
@@ -5153,7 +8000,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5164,7 +8011,7 @@ export interface operations {
             };
         };
     };
-    HomeService_GetMyTasks: {
+    "home.v1.HomeService.GetMyTasks": {
         parameters: {
             query?: {
                 /** @description Maximum number of tasks to return. Default: 10, Max: 100. */
@@ -5176,7 +8023,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5187,7 +8034,7 @@ export interface operations {
             };
         };
     };
-    HomeService_GetRecentDecisions: {
+    "home.v1.HomeService.GetRecentDecisions": {
         parameters: {
             query?: {
                 /** @description Maximum number of decisions to return. Default: 10, Max: 50. */
@@ -5199,7 +8046,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5210,7 +8057,7 @@ export interface operations {
             };
         };
     };
-    HomeService_GetTeamActivity: {
+    "home.v1.HomeService.GetTeamActivity": {
         parameters: {
             query?: {
                 /** @description Maximum number of activity items to return. Default: 50, Max: 200. */
@@ -5226,7 +8073,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5237,7 +8084,7 @@ export interface operations {
             };
         };
     };
-    JointBiddersService_GetJointBidders: {
+    "joint_bidders.v1.JointBiddersService.GetJointBidders": {
         parameters: {
             query?: never;
             header?: never;
@@ -5250,7 +8097,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5261,7 +8108,7 @@ export interface operations {
             };
         };
     };
-    JointBiddersService_UpdateJointBidder: {
+    "joint_bidders.v1.JointBiddersService.UpdateJointBidder": {
         parameters: {
             query?: never;
             header?: never;
@@ -5274,7 +8121,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5285,7 +8132,7 @@ export interface operations {
             };
         };
     };
-    JointBiddersService_GetAvailableYears: {
+    "joint_bidders.v1.JointBiddersService.GetAvailableYears": {
         parameters: {
             query?: never;
             header?: never;
@@ -5294,7 +8141,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5305,7 +8152,7 @@ export interface operations {
             };
         };
     };
-    MinimalDumpingService_GetMinimalDumpingContracts: {
+    "minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingContracts": {
         parameters: {
             query?: never;
             header?: never;
@@ -5318,7 +8165,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5329,7 +8176,7 @@ export interface operations {
             };
         };
     };
-    MinimalDumpingService_GetMinimalDumpingFaktTradeMethods: {
+    "minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingFaktTradeMethods": {
         parameters: {
             query?: never;
             header?: never;
@@ -5338,7 +8185,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5349,7 +8196,7 @@ export interface operations {
             };
         };
     };
-    MinimalDumpingService_UpdateMinimalDumping: {
+    "minimal_dumping.v1.MinimalDumpingService.UpdateMinimalDumping": {
         parameters: {
             query?: never;
             header?: never;
@@ -5362,7 +8209,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5373,7 +8220,7 @@ export interface operations {
             };
         };
     };
-    MinimalDumpingService_GetMinimalDumpingYears: {
+    "minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingYears": {
         parameters: {
             query?: never;
             header?: never;
@@ -5382,7 +8229,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5393,7 +8240,7 @@ export interface operations {
             };
         };
     };
-    PartnershipIntensityService_GetPartnershipIntensities: {
+    "partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities": {
         parameters: {
             query?: never;
             header?: never;
@@ -5406,7 +8253,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5417,7 +8264,7 @@ export interface operations {
             };
         };
     };
-    PartnershipIntensityService_UpdatePartnershipIntensity: {
+    "partnership_intensity.v1.PartnershipIntensityService.UpdatePartnershipIntensity": {
         parameters: {
             query?: never;
             header?: never;
@@ -5430,7 +8277,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5441,7 +8288,7 @@ export interface operations {
             };
         };
     };
-    SuperDumpingService_GetSuperDumpingContracts: {
+    "super_dumping.v1.SuperDumpingService.GetSuperDumpingContracts": {
         parameters: {
             query?: never;
             header?: never;
@@ -5454,7 +8301,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5465,7 +8312,7 @@ export interface operations {
             };
         };
     };
-    SuperDumpingService_GetSuperDumpingFaktTradeMethods: {
+    "super_dumping.v1.SuperDumpingService.GetSuperDumpingFaktTradeMethods": {
         parameters: {
             query?: never;
             header?: never;
@@ -5474,7 +8321,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5485,7 +8332,7 @@ export interface operations {
             };
         };
     };
-    SuperDumpingService_UpdateSuperDumping: {
+    "super_dumping.v1.SuperDumpingService.UpdateSuperDumping": {
         parameters: {
             query?: never;
             header?: never;
@@ -5498,7 +8345,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5509,7 +8356,7 @@ export interface operations {
             };
         };
     };
-    SuperDumpingService_GetSuperDumpingYears: {
+    "super_dumping.v1.SuperDumpingService.GetSuperDumpingYears": {
         parameters: {
             query?: never;
             header?: never;
@@ -5518,7 +8365,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5529,7 +8376,7 @@ export interface operations {
             };
         };
     };
-    TelegramService_Connect: {
+    "telegram.v1.TelegramService.Connect": {
         parameters: {
             query?: never;
             header?: never;
@@ -5542,7 +8389,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5553,7 +8400,7 @@ export interface operations {
             };
         };
     };
-    UnloadExcelService_CreateUnload: {
+    "unload_excel.v1.UnloadExcelService.CreateUnload": {
         parameters: {
             query?: never;
             header?: never;
@@ -5566,7 +8413,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5577,7 +8424,7 @@ export interface operations {
             };
         };
     };
-    UnloadExcelService_GetAllUnloadList: {
+    "unload_excel.v1.UnloadExcelService.GetAllUnloadList": {
         parameters: {
             query?: never;
             header?: never;
@@ -5586,7 +8433,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5597,19 +8444,19 @@ export interface operations {
             };
         };
     };
-    UnloadExcelService_DownloadUnload: {
+    "unload_excel.v1.UnloadExcelService.DownloadUnload": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description Unique identifier of the completed export request. */
-                unloadId: string;
+                unload_id: number | string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5620,7 +8467,7 @@ export interface operations {
             };
         };
     };
-    UnloadExcelService_GetUnloadList: {
+    "unload_excel.v1.UnloadExcelService.GetUnloadList": {
         parameters: {
             query?: never;
             header?: never;
@@ -5632,7 +8479,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5643,23 +8490,19 @@ export interface operations {
             };
         };
     };
-    UnloadExcelService_CancelUnload: {
+    "unload_excel.v1.UnloadExcelService.CancelUnload": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description Unique identifier of the export request to cancel. */
-                unloadId: string;
+                unload_id: number | string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["unload_excel.v1.CancelUnloadRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5670,7 +8513,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetCompanyGraph: {
+    "visualization.v1.VisualizationService.GetCompanyGraph": {
         parameters: {
             query?: never;
             header?: never;
@@ -5683,7 +8526,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5694,7 +8537,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetHighRiskCobidders: {
+    "visualization.v1.VisualizationService.GetHighRiskCobidders": {
         parameters: {
             query?: {
                 /** @description Start year for data range. Default: 2016. */
@@ -5712,7 +8555,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5723,7 +8566,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetIndicatorStatusDistribution: {
+    "visualization.v1.VisualizationService.GetIndicatorStatusDistribution": {
         parameters: {
             query?: {
                 /** @description Filter by specific year. If not set, returns all-time. */
@@ -5735,7 +8578,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5746,7 +8589,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetIndicatorsByRegion: {
+    "visualization.v1.VisualizationService.GetIndicatorsByRegion": {
         parameters: {
             query?: {
                 /** @description Filter by specific year. If not set, returns all-time data. */
@@ -5758,7 +8601,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5769,7 +8612,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetIndicatorsByYear: {
+    "visualization.v1.VisualizationService.GetIndicatorsByYear": {
         parameters: {
             query?: {
                 /** @description Start year for data range. Default: 2016. */
@@ -5783,7 +8626,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5794,7 +8637,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetMarketStats: {
+    "visualization.v1.VisualizationService.GetMarketStats": {
         parameters: {
             query?: {
                 /** @description Start year for data range. Default: 2016. */
@@ -5808,7 +8651,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5819,7 +8662,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetProcurementByTradeMethod: {
+    "visualization.v1.VisualizationService.GetProcurementByTradeMethod": {
         parameters: {
             query?: {
                 /** @description Start year for data range. Default: 2016. */
@@ -5833,7 +8676,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5844,11 +8687,11 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetRegionalTrends: {
+    "visualization.v1.VisualizationService.GetRegionalTrends": {
         parameters: {
-            query?: {
+            query: {
                 /** @description Region ID to get trends for. Required. */
-                regionId?: number;
+                regionId: number;
                 /** @description Start year for data range. Default: 2016. */
                 fromYear?: number;
                 /** @description End year for data range. Default: current year. */
@@ -5860,7 +8703,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5871,7 +8714,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetTenderCompetition: {
+    "visualization.v1.VisualizationService.GetTenderCompetition": {
         parameters: {
             query?: {
                 /** @description Start year for data range. Default: 2016. */
@@ -5887,7 +8730,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5898,7 +8741,7 @@ export interface operations {
             };
         };
     };
-    VisualizationService_GetTenderDistribution: {
+    "visualization.v1.VisualizationService.GetTenderDistribution": {
         parameters: {
             query?: {
                 /** @description Filter by specific year. If not set, returns all-time. */
@@ -5914,7 +8757,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;

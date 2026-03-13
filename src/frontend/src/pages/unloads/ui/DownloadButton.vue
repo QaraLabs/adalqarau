@@ -11,7 +11,7 @@ const props = defineProps<{
 const { toast } = useToast();
 
 const { mutate: download, isPending: isDownloading } = useMutation({
-  mutationFn: () => api.downloadUnload({ unloadId: props.unloadId }),
+  mutationFn: () => api.downloadUnload({ unload_id: props.unloadId }),
   onSuccess: (data) => {
     const newWindow = window.open(data.url, "_blank", "noopener,noreferrer");
     if (newWindow) {

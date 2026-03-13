@@ -89,7 +89,7 @@ const { data, isFetching, isPending, refetch } = useQuery({
 
 const { mutate: updateStatus } = useMutation({
   mutationFn: async (event: {
-    id: string;
+    id: string | number;
     status: IndicatorStatus;
     reason?: string;
   }) => {
@@ -272,8 +272,8 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
     cell: ({ row }) =>
       h(StatusBadge, {
         status: row.original.status,
-        reason: row.original.reason,
-        assignedToName: row.original.assignedToName,
+        reason: row.original.reason ?? undefined,
+        assignedToName: row.original.assignedToName ?? undefined,
       }),
   },
   {
@@ -377,7 +377,7 @@ const tableData = computed(() => data.value?.contractFragmentations ?? []);
               <TableCell>
                 <Link
                   v-if="contract.id"
-                  :to="createContractURL(contract.id)"
+                  :to="createContractURL(String(contract.id))"
                   hover
                 >
                   {{ contract.id }}
@@ -387,7 +387,7 @@ const tableData = computed(() => data.value?.contractFragmentations ?? []);
               <TableCell>
                 <Link
                   v-if="contract.contractNumberSys && contract.id"
-                  :to="createContractURL(contract.id)"
+                  :to="createContractURL(String(contract.id))"
                   hover
                 >
                   {{ contract.contractNumberSys }}

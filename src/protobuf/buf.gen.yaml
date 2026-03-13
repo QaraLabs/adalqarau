@@ -1,0 +1,42 @@
+version: v1
+managed:
+  enabled: true
+  go_package_prefix:
+    default: github.com/DACA-Project/daca/src/backend/internal/pb
+    override:
+      buf.build/vendor/protogen: google.golang.org/genproto/googleapis
+plugins:
+  - name: go
+    out: src/backend/internal/pb
+    opt: paths=source_relative
+    path: src/backend/bin/protoc-gen-go
+    strategy: directory
+  - name: grpc-gateway
+    out: src/backend/internal/pb
+    opt: [logtostderr=true, paths=source_relative]
+    path: src/backend/bin/protoc-gen-grpc-gateway
+    strategy: directory
+  - name: gen-validate
+    out: src/backend/internal/pb
+    opt: [lang=go, paths=source_relative]
+    path: src/backend/bin/protoc-gen-validate
+    strategy: directory
+  - name: openapi
+    out: src/backend/api/swagger
+    path: src/backend/bin/protoc-gen-connect-openapi
+    strategy: all
+    opt:
+      - path=openapi.yaml
+      - format=yaml
+      - features=connectrpc;google.api.http;protovalidate
+      - short-service-tags
+  - name: go-vtproto
+    out: src/backend/internal/pb
+    opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]
+    path: src/backend/bin/protoc-gen-go-vtproto
+    strategy: directory
+  - name: connect-go
+    out: src/backend/internal/pb
+    opt: paths=source_relative
+    path: src/backend/bin/protoc-gen-connect-go
+    strategy: directory

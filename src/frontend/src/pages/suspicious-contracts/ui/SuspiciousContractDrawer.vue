@@ -54,7 +54,7 @@ const historyQuery = useQuery({
   queryFn: async () => {
     if (!props.contract?.contractId) return null;
     return api.getSuspiciousContractScoreHistory(
-      { contractId: props.contract.contractId },
+      { contract_id: props.contract.contractId },
       { limit: 10 },
     );
   },
@@ -233,7 +233,7 @@ function exportCaseAsText() {
               <dt class="text-xs text-muted-foreground">Номер договора</dt>
               <dd class="mt-0.5">
                 <a
-                  :href="createContractURL(contract.contractId)"
+                  :href="createContractURL(String(contract.contractId))"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="text-primary underline-offset-4 hover:underline"
@@ -406,7 +406,7 @@ function exportCaseAsText() {
           <h3 class="mb-3 text-sm font-semibold">Связанные ссылки</h3>
           <div class="flex flex-wrap gap-2">
             <a
-              :href="createContractURL(contract.contractId)"
+              :href="createContractURL(String(contract.contractId))"
               target="_blank"
               rel="noopener noreferrer"
               class="text-sm text-primary underline-offset-4 hover:underline"

@@ -15,7 +15,7 @@ const emit = defineEmits<{
 const { toast } = useToast();
 
 const { mutate: cancel, isPending: isCancelling } = useMutation({
-  mutationFn: (unloadId: string) => api.cancelUnload({ unloadId }),
+  mutationFn: (unloadId: string) => api.cancelUnload({ unload_id: unloadId }),
   onSuccess: () => {
     emit("refetch");
   },

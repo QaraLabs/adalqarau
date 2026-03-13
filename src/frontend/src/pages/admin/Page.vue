@@ -376,9 +376,9 @@ const { mutate: triggerRefresh, isPending: isRefreshPending } = useMutation({
   },
 });
 
-const formatRowCount = (count: string | undefined) => {
+const formatRowCount = (count: string | number | undefined) => {
   if (!count) return "0";
-  const num = parseInt(count, 10);
+  const num = parseInt(String(count), 10);
   if (isNaN(num)) return "0";
   return num.toLocaleString("ru-RU");
 };

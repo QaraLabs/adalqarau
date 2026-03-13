@@ -98,7 +98,7 @@ release-please only includes commits that follow Conventional Commits.
 
 ### Backend OpenAPI Version Tagging
 
-- `just backend-generate` writes OpenAPI version into `src/backend/buf.gen.yaml` and `src/backend/api/swagger/openapi.yaml`
+- `just backend-generate` writes OpenAPI version into `src/protobuf/buf.gen.yaml` and `src/backend/api/swagger/openapi.yaml`
 - The version must come from backend tags (`backend-v*`), not frontend tags
 - Do not edit these generated version values manually; regenerate with `just backend-generate`
 

@@ -345,22 +345,22 @@ const trendsNormalizationBases = computed(() => {
   const uniquePairs = new Map<number, number>();
 
   trendsData.value?.contracts10mByYears?.forEach(
-    (y: { year?: number; count?: string }) => {
+    (y: { year?: number; count?: string | number }) => {
       if (y.year) contracts10m.set(y.year, Number(y.count || 0));
     },
   );
   trendsData.value?.directContractsByYears?.forEach(
-    (y: { year?: number; count?: string }) => {
+    (y: { year?: number; count?: string | number }) => {
       if (y.year) direct.set(y.year, Number(y.count || 0));
     },
   );
   trendsData.value?.items100kByYears?.forEach(
-    (y: { year?: number; count?: string }) => {
+    (y: { year?: number; count?: string | number }) => {
       if (y.year) items100k.set(y.year, Number(y.count || 0));
     },
   );
   trendsData.value?.uniquePairsByYears?.forEach(
-    (y: { year?: number; count?: string }) => {
+    (y: { year?: number; count?: string | number }) => {
       if (y.year) uniquePairs.set(y.year, Number(y.count || 0));
     },
   );

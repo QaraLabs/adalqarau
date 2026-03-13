@@ -195,11 +195,9 @@ class APIClient {
     );
   }
 
-  downloadUnload(
-    params: paths["/v1/unload/download/{unloadId}"]["get"]["parameters"]["path"],
-  ) {
+  downloadUnload(params: { unload_id: string | number }) {
     return this.request(
-      this.client.GET("/v1/unload/download/{unloadId}", {
+      this.client.GET("/v1/unload/download/{unload_id}", {
         params: { path: params },
       }),
     );
@@ -211,13 +209,10 @@ class APIClient {
     return this.request(this.client.POST("/v1/unload", { body }));
   }
 
-  cancelUnload(
-    params: paths["/v1/unload/{unloadId}/cancel"]["post"]["parameters"]["path"],
-  ) {
+  cancelUnload(params: { unload_id: string | number }) {
     return this.request(
-      this.client.POST("/v1/unload/{unloadId}/cancel", {
+      this.client.POST("/v1/unload/{unload_id}/cancel", {
         params: { path: params },
-        body: params,
       }),
     );
   }
@@ -555,7 +550,6 @@ class APIClient {
     return this.request(
       this.client.POST("/v1/admin/refresh/{target}", {
         params: { path: { target } },
-        body: { target },
       }),
     );
   }
@@ -729,12 +723,12 @@ class APIClient {
   }
 
   getSuspiciousContractScoreHistory(
-    path: paths["/private/suspicious-contracts/{contractId}/score-history"]["get"]["parameters"]["path"],
-    query?: paths["/private/suspicious-contracts/{contractId}/score-history"]["get"]["parameters"]["query"],
+    path: paths["/private/suspicious-contracts/{contract_id}/score-history"]["get"]["parameters"]["path"],
+    query?: paths["/private/suspicious-contracts/{contract_id}/score-history"]["get"]["parameters"]["query"],
   ) {
     return this.request(
       this.client.GET(
-        "/private/suspicious-contracts/{contractId}/score-history",
+        "/private/suspicious-contracts/{contract_id}/score-history",
         {
           params: { path, query: query || {} },
         },

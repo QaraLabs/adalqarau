@@ -14,7 +14,11 @@ defineProps<{
 <template>
   <div class="space-y-2">
     <div class="flex items-center justify-between">
-      <Link :to="createContractURL(contract.id)" class="font-medium" hover>
+      <Link
+        :to="createContractURL(String(contract.id))"
+        class="font-medium"
+        hover
+      >
         #{{ contract.id }}
       </Link>
       <span class="text-sm text-muted-foreground">

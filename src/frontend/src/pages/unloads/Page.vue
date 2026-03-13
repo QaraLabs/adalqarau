@@ -51,7 +51,7 @@ type UnloadBundleResponse = Awaited<
 };
 
 type CompanyReport = {
-  id: string;
+  id: string | number;
   bin: string;
   name?: string;
   companyName?: string;
@@ -588,7 +588,7 @@ function openReport(url: string) {
                               "
                             >
                               <CancelButton
-                                :unload-id="unload.unloadId"
+                                :unload-id="String(unload.unloadId)"
                                 @refetch="refetchUnloads"
                               />
                             </template>
@@ -599,7 +599,7 @@ function openReport(url: string) {
                             >
                               <DownloadButton
                                 v-if="canExport"
-                                :unload-id="unload.unloadId"
+                                :unload-id="String(unload.unloadId)"
                               />
                             </template>
                           </TableCell>

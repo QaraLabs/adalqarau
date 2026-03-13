@@ -1,0 +1,232 @@
+syntax = "proto3";
+
+package shared.v1;
+
+import "google/api/field_behavior.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "shared/v1";
+
+// Shared types and enums used across all DACA API services.
+// This package contains common data structures for pagination,
+// sorting, user management, and core business entities.
+
+// SortOrder defines the direction for sorting operations.
+enum SortOrder {
+  // Default value, should not be used.
+  SORT_ORDER_UNSPECIFIED = 0;
+  // Sort in ascending order (A-Z, 0-9).
+  SORT_ORDER_ASC = 1;
+  // Sort in descending order (Z-A, 9-0).
+  SORT_ORDER_DESC = 2;
+}
+
+// SortIndicator specifies which analysis indicator to sort by.
+enum SortIndicator {
+  // Default value, should not be used.
+  SORT_INDICATOR_UNSPECIFIED = 0;
+  // Sort by contract sum increase indicators.
+  SORT_INDICATOR_CONTRACT_SUM_INCREASE = 1;
+  // Sort by partnership intensity analysis.
+  SORT_INDICATOR_PARTNERSHIP_INTENSITY = 2;
+  // Sort by accelerated payments indicators.
+  SORT_INDICATOR_ACCELERATED_PAYMENTS = 3;
+  // Sort by super dumping indicators.
+  SORT_INDICATOR_SUPER_DUMPING = 4;
+  // Sort by minimal dumping indicators.
+  SORT_INDICATOR_MINIMAL_DUMPING = 5;
+  // Sort by joint bidders analysis.
+  SORT_INDICATOR_JOINT_BIDDERS = 6;
+  // Sort by anomalous prices.
+  SORT_INDICATOR_ANOMALOUS_PRICES = 7;
+  // Sort by contract fragmentation.
+  SORT_INDICATOR_CONTRACT_FRAGMENTATION = 8;
+  // Sort by all indicators combined.
+  SORT_INDICATOR_ALL = 99;
+}
+
+// UserRole defines the access level and permissions for users.
+enum UserRole {
+  // Default value, should not be used.
+  USER_ROLE_UNSPECIFIED = 0;
+  // Standard user with read access to assigned regions.
+  USER_ROLE_USER = 1;
+  // Administrator with full system access and user management.
+  USER_ROLE_ADMIN = 2;
+  // Viewer with only-read access
+  USER_ROLE_VIEWER = 3;
+}
+
+// Region defines the Kazakhstan regions and cities for data access control.
+enum Region {
+  // Default value, should not be used.
+  REGION_UNSPECIFIED = 0;
+  // Capital city Astana (Nur-Sultan).
+  REGION_ASTANA = 1;
+  // Largest city Almaty.
+  REGION_ALMATY = 2;
+  // City of Shymkent.
+  REGION_SHYMKENT = 3;
+  // Abai Region.
+  REGION_ABAI = 4;
+  // Akmola Region.
+  REGION_AKMOLA = 5;
+  // Aktobe Region.
+  REGION_AKTOBE = 6;
+  // Almaty Region.
+  REGION_ALMATY_REGION = 7;
+  // Atyrau Region.
+  REGION_ATYRAU = 8;
+  // East Kazakhstan Region.
+  REGION_EAST_KAZAKHSTAN = 9;
+  // Zhambyl Region.
+  REGION_ZHAMBYL = 10;
+  // Jetisu Region.
+  REGION_JETISU = 11;
+  // West Kazakhstan Region.
+  REGION_WEST_KAZAKHSTAN = 12;
+  // Karaganda Region.
+  REGION_KARAGANDA = 13;
+  // Kostanay Region.
+  REGION_KOSTANAY = 14;
+  // Kyzylorda Region.
+  REGION_KYZYLORDA = 15;
+  // Mangystau Region.
+  REGION_MANGYSTAU = 16;
+  // Pavlodar Region.
+  REGION_PAVLODAR = 17;
+  // North Kazakhstan Region.
+  REGION_NORTH_KAZAKHSTAN = 18;
+  // Turkestan Region.
+  REGION_TURKESTAN = 19;
+  // Ulytau Region.
+  REGION_ULYTAU = 20;
+}
+
+// SortCriteria defines how to sort a specific field.
+message SortCriteria {
+  // The field name to sort by (e.g., "customer_name", "contract_sum").
+  string sort_field = 1 [(google.api.field_behavior) = REQUIRED];
+  // The analysis indicator this sort applies to.
+  SortIndicator indicator = 2 [(google.api.field_behavior) = REQUIRED];
+  // The sort direction (ascending or descending).
+  SortOrder sort_order = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PaginationRequest provides standardized pagination
+// parameters for list operations.
+// Enforces consistent pagination behavior across all services.
+//
+// Migration Timeline:
+// - v1.1: Introduced alongside deprecated individual page/limit fields
+// - v1.2: Individual page/limit fields will show deprecation warnings
+// - v2.0: Individual page/limit fields will be removed (breaking change)
+message PaginationRequest {
+  // Page number to retrieve (1-based).
+  // Default: 1. Minimum: 1. Maximum: unlimited
+  // (but results are bounded by database limits).
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Number of items per page.
+  // Default: 20. Minimum: 1. Maximum: 1000
+  // (enforced to protect database performance).
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// PageDescriptor provides pagination metadata for list responses.
+message PageDescriptor {
+  // The current page number (1-based).
+  int32 current_page = 1 [(google.api.field_behavior) = REQUIRED];
+  // The total number of pages available.
+  int32 total_pages = 2 [(google.api.field_behavior) = REQUIRED];
+  // The total number of items across all pages.
+  int32 total_count = 3 [(google.api.field_behavior) = REQUIRED];
+  // The maximum number of items per page.
+  int32 current_limit = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Supplier represents a contract supplier entity.
+message Supplier {
+  // Unique supplier identifier.
+  int64 pid = 1 [(google.api.field_behavior) = REQUIRED];
+  // Business Identification Number (BIN) of the supplier.
+  string bin = 2 [(google.api.field_behavior) = REQUIRED];
+  // Short name of the supplier.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+  // Full legal name of the supplier.
+  string full_name = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Customer represents a contract customer entity.
+message Customer {
+  // Unique customer identifier.
+  int64 pid = 1 [(google.api.field_behavior) = REQUIRED];
+  // Business Identification Number (BIN) of the customer.
+  string bin = 2 [(google.api.field_behavior) = REQUIRED];
+  // Short name of the customer.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+  // Full legal name of the customer.
+  string full_name = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SortOptions defines search filters for entities.
+message SortOptions {
+  // Filter by customer name or identifier.
+  string customer = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by supplier name or identifier.
+  string supplier = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by entity ID.
+  string id = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Contract represents a procurement contract in the system.
+message Contract {
+  // Unique contract identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Original contract amount.
+  double contract_sum = 2 [(google.api.field_behavior) = REQUIRED];
+  // Actual executed amount.
+  double fakt_sum = 3 [(google.api.field_behavior) = REQUIRED];
+  // Root contract ID for contract chains.
+  int64 root_id = 4 [(google.api.field_behavior) = REQUIRED];
+  // Parent contract ID for amendments.
+  int64 parent_id = 5 [(google.api.field_behavior) = REQUIRED];
+  // Customer's Business Identification Number.
+  string customer_bin = 6 [(google.api.field_behavior) = REQUIRED];
+  // Supplier's Business Identification Number.
+  string supplier_bin = 7 [(google.api.field_behavior) = REQUIRED];
+  // Contract creation date (YYYY-MM-DD format).
+  string crdate = 8 [(google.api.field_behavior) = REQUIRED];
+  // Last modification date (YYYY-MM-DD format).
+  string last_update_date = 9 [(google.api.field_behavior) = REQUIRED];
+  // Financial year of the contract.
+  int32 fin_year = 10 [(google.api.field_behavior) = REQUIRED];
+  // Actual trade method used.
+  string fakt_trade_method = 11 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Years contains a list of available financial years.
+message Years {
+  // List of available financial years for filtering.
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// FaktTradeMethods contains available trade methods.
+message FaktTradeMethods {
+  // List of actual trade methods used in contracts.
+  repeated string fakt_trade_methods = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// IndicatorStatus tracks the processing status of analysis indicators.
+enum IndicatorStatus {
+  // Default value, should not be used.
+  INDICATOR_STATUS_UNSPECIFIED = 0;
+  // Analysis is queued for review.
+  INDICATOR_STATUS_IN_REVIEW = 1;
+  // Analysis is currently being processed.
+  INDICATOR_STATUS_IN_PROGRESS = 2;
+  // Analysis has been completed successfully.
+  INDICATOR_STATUS_DONE = 3;
+  // Analysis was cancelled before completion.
+  INDICATOR_STATUS_CANCELLED = 4;
+}

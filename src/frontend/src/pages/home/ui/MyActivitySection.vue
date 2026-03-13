@@ -143,7 +143,7 @@ function getIndicatorRoute(
               item.indicator
                 ? getIndicatorRoute(
                     item.indicator,
-                    item.entityId || '',
+                    String(item.entityId ?? ''),
                     item.action || '',
                   )
                 : undefined

@@ -55,15 +55,15 @@ export type ContractFragmentationRequest = {
 };
 
 export type ContractFragmentation = {
-  id: string;
+  id: string | number;
   customerBin?: string;
   supplierBin?: string;
   customer?: Company;
   supplier?: Company;
   refEnstruCode?: string;
-  refEnstruName?: string;
-  refEnstruDesc?: string;
-  refEnstruExtraDesc?: string;
+  refEnstruName?: string | null;
+  refEnstruDesc?: string | null;
+  refEnstruExtraDesc?: string | null;
   faktTradeMethod?: string;
   regionId?: number;
   year?: number;
@@ -75,13 +75,13 @@ export type ContractFragmentation = {
   contractCount?: number;
   monthSums?: Record<string, number>;
   status: IndicatorStatus;
-  reason?: string;
-  assignedToName?: string;
+  reason?: string | null;
+  assignedToName?: string | null;
   contracts?: ContractFragmentationContract[];
 };
 
 export type ContractFragmentationContract = {
-  id: string;
+  id: string | number;
   contractNumberSys?: string;
   contractDate?: string;
   contractSum?: number;
@@ -112,7 +112,7 @@ export type ContractFragmentationYearsResponse = {
 };
 
 export type UpdateContractFragmentationRequest = {
-  id: string;
+  id: string | number;
   status: IndicatorStatus;
   reason?: string;
   assignedTo?: string;

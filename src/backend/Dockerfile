@@ -48,7 +48,7 @@ COPY --from=builder /app/daca-sync-contracts .
 # Copy configuration files
 COPY --from=builder /app/config ./config
 COPY --from=builder /app/migrations ./migrations
-COPY --from=builder /app/api/swagger ./api/swagger
+COPY --from=builder /app/src/backend/api/swagger ./api/swagger
 
 # Create non-root user
 RUN addgroup -g 1001 -S appgroup && \

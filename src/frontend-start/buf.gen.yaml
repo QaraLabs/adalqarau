@@ -1,6 +1,6 @@
 version: v2
 inputs:
-  - directory: ../backend/api
+  - directory: ../protobuf
   - module: buf.build/googleapis/googleapis
 plugins:
   - local: protoc-gen-es

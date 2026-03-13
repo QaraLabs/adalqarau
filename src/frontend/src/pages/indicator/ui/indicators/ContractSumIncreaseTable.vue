@@ -53,7 +53,7 @@ const { data, isFetching, isPending, refetch } = useQuery({
 
 const { mutate: updateStatus } = useMutation({
   mutationFn: async (event: {
-    id: string;
+    id: string | number;
     status: IndicatorStatus;
     reason?: string;
   }) => {
@@ -101,7 +101,7 @@ const columns = computed<ColumnDef<ContractSumIncrease>[]>(() => [
       h(
         Link,
         {
-          to: createContractURL(row.original.firstId),
+          to: createContractURL(String(row.original.firstId)),
           hover: true,
           multiline: true,
         },
@@ -125,7 +125,7 @@ const columns = computed<ColumnDef<ContractSumIncrease>[]>(() => [
       h(
         Link,
         {
-          to: createContractURL(row.original.lastId),
+          to: createContractURL(String(row.original.lastId)),
           hover: true,
           multiline: true,
         },
@@ -183,8 +183,8 @@ const columns = computed<ColumnDef<ContractSumIncrease>[]>(() => [
     cell: ({ row }) =>
       h(StatusBadge, {
         status: row.original.status,
-        reason: row.original.reason,
-        assignedToName: row.original.assignedToName,
+        reason: row.original.reason ?? undefined,
+        assignedToName: row.original.assignedToName ?? undefined,
       }),
   },
   {
@@ -193,7 +193,7 @@ const columns = computed<ColumnDef<ContractSumIncrease>[]>(() => [
     header: () => null,
     cell: ({ row }) =>
       h("div", { class: "flex items-center justify-end gap-2" }, [
-        h(ContractSumIncreaseLabel, { id: row.original.firstId }),
+        h(ContractSumIncreaseLabel, { id: String(row.original.firstId) }),
         h(IndicatorActionMenu, {
           currentStatus: row.original.status,
           onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>

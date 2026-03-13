@@ -52,7 +52,7 @@ const { data, isFetching, isPending, refetch } = useQuery({
 
 const { mutate: updateStatus } = useMutation({
   mutationFn: async (event: {
-    id: string;
+    id: string | number;
     status: IndicatorStatus;
     reason?: string;
   }) => {
@@ -85,7 +85,7 @@ const columns = computed<ColumnDef<SuperDumpingContract>[]>(() => [
       h(
         Link,
         {
-          to: createContractURL(row.original.id),
+          to: createContractURL(String(row.original.id)),
           hover: true,
           multiline: true,
         },
@@ -164,8 +164,8 @@ const columns = computed<ColumnDef<SuperDumpingContract>[]>(() => [
     cell: ({ row }) =>
       h(StatusBadge, {
         status: row.original.status,
-        reason: row.original.reason,
-        assignedToName: row.original.assignedToName,
+        reason: row.original.reason ?? undefined,
+        assignedToName: row.original.assignedToName ?? undefined,
       }),
   },
   {

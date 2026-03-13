@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package telegram.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "telegram/v1";
+
+// TelegramService manages integration between DACA users and Telegram bot.
+// Enables secure account linking using temporary codes and provides
+// real-time notifications for export completions and system events.
+
+service TelegramService {
+  // Connect securely links a Telegram account to a DACA user account.
+  // Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
+  // Once linked, users receive automatic notifications for export completions.
+  rpc Connect(ConnectRequest) returns (ConnectResponse) {
+    option (google.api.http) = {
+      post: "/v1/telegram/auth/connect"
+      body: "*"
+    };
+  }
+}
+
+// ConnectRequest contains the temporary code for Telegram account linking.
+message ConnectRequest {
+  // 6-digit verification code obtained from Telegram bot (expires in 5
+  // minutes).
+  string code = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ConnectResponse confirms the result of Telegram account linking.
+message ConnectResponse {
+  // Whether the Telegram account was successfully linked to DACA user.
+  bool success = 1 [(google.api.field_behavior) = REQUIRED];
+  // Success confirmation or error details for display to user.
+  string message = 2 [(google.api.field_behavior) = REQUIRED];
+}

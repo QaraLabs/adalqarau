@@ -11,10 +11,11 @@ PROJECT_MODULE := "github.com/DACA-Project/daca/src/backend"
 MAIN_BRANCH := "main"
 
 # Directories
-BACKEND_DIR := justfile_directory() / "src/backend"
-FRONTEND_DIR := justfile_directory() / "src/frontend"
+ROOT_DIR := justfile_directory()
+BACKEND_DIR := ROOT_DIR / "src/backend"
+FRONTEND_DIR := ROOT_DIR / "src/frontend"
 BIN_DIR := BACKEND_DIR / "bin"
-PROTO_DIR := BACKEND_DIR / "api"
+PROTO_DIR := ROOT_DIR / "src/protobuf"
 VENDOR_PROTO := BACKEND_DIR / "vendor.protogen"
 COVERAGE_DIR := BACKEND_DIR / "coverage"
 
@@ -23,6 +24,13 @@ BUF_VERSION := "v1.50.0"
 GOLANGCI_LINT_VERSION := "v1.64.8"
 PROTOLINT_VERSION := "v0.55.6"
 SQUAWK_VERSION := "v2.34.0"
+MINIMOCK_VERSION := "v3.4.7"
+PROTOC_GEN_GO_VERSION := "v1.36.10"
+PROTOC_GATEWAY_VERSION := "v2.28.0"
+PROTOC_VALIDATE_VERSION := "v1.2.1"
+PROTOC_OPENAPI_VERSION := "latest"
+PROTOC_VTPROTO_VERSION := "v0.6.1-0.20240319094008-0393e58bdf10"
+PROTOC_CONNECT_VERSION := "v1.19.1"
 
 # Test configuration
 TEST_EXCLUDE := "vendor.protogen|scripts|config|cmd|internal/pb|internal/app|internal/adapter|internal/middleware|internal/repository|mocks|tests"
@@ -87,6 +95,21 @@ release: generate format lint test
 backend-generate: _buf-gen _fix-imports _gen-stubs _gen-config _go-generate
     @echo "✓ Backend code generation complete"
 
+# Install backend generation tools locally into src/backend/bin
+[group('backend')]
+backend-install-tools:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p "{{BIN_DIR}}"
+    GOBIN="{{BIN_DIR}}" go install google.golang.org/protobuf/cmd/protoc-gen-go@{{PROTOC_GEN_GO_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@{{PROTOC_GATEWAY_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install github.com/envoyproxy/protoc-gen-validate@{{PROTOC_VALIDATE_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install github.com/sudorandom/protoc-gen-connect-openapi@{{PROTOC_OPENAPI_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@{{PROTOC_VTPROTO_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install connectrpc.com/connect/cmd/protoc-gen-connect-go@{{PROTOC_CONNECT_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install github.com/gojuno/minimock/v3/cmd/minimock@{{MINIMOCK_VERSION}}
+    echo "✓ Backend generation tools installed to {{BIN_DIR}}"
+
 # Build backend binaries
 [group('backend')]
 backend-build:
@@ -147,19 +170,21 @@ backend-test-contract-sync from='' to='' limit='200' timeout='5m':
 backend-lint:
     #!/usr/bin/env bash
     set -euo pipefail
+    cd "{{ROOT_DIR}}"
+    BUF=$(command -v buf 2>/dev/null || echo "src/backend/bin/buf")
+    GOLANGCI_LINT=$(command -v golangci-lint 2>/dev/null || echo "src/backend/bin/golangci-lint")
+    PROTOLINT=$(command -v protolint 2>/dev/null || echo "src/backend/bin/protolint")
+    SQUAWK=$(command -v squawk 2>/dev/null || echo "src/backend/bin/squawk")
     cd "{{BACKEND_DIR}}"
-    BUF=$(command -v buf 2>/dev/null || echo "bin/buf")
-    GOLANGCI_LINT=$(command -v golangci-lint 2>/dev/null || echo "bin/golangci-lint")
-    PROTOLINT=$(command -v protolint 2>/dev/null || echo "bin/protolint")
-    SQUAWK=$(command -v squawk 2>/dev/null || echo "bin/squawk")
     $GOLANGCI_LINT run --config=.golangci.pipeline.yaml ./...
     if [ -f .squawk.toml ]; then
     $SQUAWK --config=.squawk.toml ./migrations/*.sql
     else
     $SQUAWK --exclude=ban-drop-table ./migrations/*.sql
     fi
-    $BUF lint api
-    $PROTOLINT lint api
+    cd "{{ROOT_DIR}}"
+    $BUF lint "{{PROTO_DIR}}"
+    $PROTOLINT lint "{{PROTO_DIR}}/api"
 
 # Format backend code
 [group('backend')]
@@ -235,14 +260,14 @@ frontend-preview:
 _buf-gen:
     #!/usr/bin/env bash
     set -euo pipefail
-    cd "{{BACKEND_DIR}}"
-    BUF=$(command -v buf 2>/dev/null || echo "bin/buf")
-    PROTOC_GO=$(command -v protoc-gen-go 2>/dev/null || echo "bin/protoc-gen-go")
-    PROTOC_GATEWAY=$(command -v protoc-gen-grpc-gateway 2>/dev/null || echo "bin/protoc-gen-grpc-gateway")
-    PROTOC_VALIDATE=$(command -v protoc-gen-validate 2>/dev/null || echo "bin/protoc-gen-validate")
-    PROTOC_OPENAPI=$(command -v protoc-gen-openapi 2>/dev/null || echo "bin/protoc-gen-openapi")
-    PROTOC_VTPROTO=$(command -v protoc-gen-go-vtproto 2>/dev/null || echo "bin/protoc-gen-go-vtproto")
-    PROTOC_CONNECT=$(command -v protoc-gen-connect-go 2>/dev/null || echo "bin/protoc-gen-connect-go")
+    cd "{{ROOT_DIR}}"
+    BUF=$(command -v buf 2>/dev/null || echo "src/backend/bin/buf")
+    PROTOC_GO=$(command -v protoc-gen-go 2>/dev/null || echo "src/backend/bin/protoc-gen-go")
+    PROTOC_GATEWAY=$(command -v protoc-gen-grpc-gateway 2>/dev/null || echo "src/backend/bin/protoc-gen-grpc-gateway")
+    PROTOC_VALIDATE=$(command -v protoc-gen-validate 2>/dev/null || echo "src/backend/bin/protoc-gen-validate")
+    PROTOC_OPENAPI=$(command -v protoc-gen-connect-openapi 2>/dev/null || echo "src/backend/bin/protoc-gen-connect-openapi")
+    PROTOC_VTPROTO=$(command -v protoc-gen-go-vtproto 2>/dev/null || echo "src/backend/bin/protoc-gen-go-vtproto")
+    PROTOC_CONNECT=$(command -v protoc-gen-connect-go 2>/dev/null || echo "src/backend/bin/protoc-gen-connect-go")
     VERSION=$(git describe --tags --match 'backend-v*' --always 2>/dev/null || git describe --tags --always 2>/dev/null || echo "dev")
     printf '%s\n' \
     "version: v1" \
@@ -254,45 +279,41 @@ _buf-gen:
     "      buf.build/vendor/protogen: google.golang.org/genproto/googleapis" \
     "plugins:" \
     "  - name: go" \
-    "    out: internal/pb" \
+    "    out: src/backend/internal/pb" \
     "    opt: paths=source_relative" \
     "    path: $PROTOC_GO" \
     "    strategy: directory" \
     "  - name: grpc-gateway" \
-    "    out: internal/pb" \
+    "    out: src/backend/internal/pb" \
     "    opt: [logtostderr=true, paths=source_relative]" \
     "    path: $PROTOC_GATEWAY" \
     "    strategy: directory" \
     "  - name: gen-validate" \
-    "    out: internal/pb" \
+    "    out: src/backend/internal/pb" \
     "    opt: [lang=go, paths=source_relative]" \
     "    path: $PROTOC_VALIDATE" \
     "    strategy: directory" \
     "  - name: openapi" \
-    "    out: api/swagger" \
+    "    out: src/backend/api/swagger" \
     "    path: $PROTOC_OPENAPI" \
     "    strategy: all" \
     "    opt:" \
-    "      - version=$VERSION" \
-    "      - title=DACA API" \
-    "      - description=Digital Anti-Corruption Analysis API" \
-    "      - naming=json" \
-    "      - enum_type=string" \
-    "      - fq_schema_naming=true" \
-    "      - default_response=false" \
-    "      - depth=2" \
+    "      - path=openapi.yaml" \
+    "      - format=yaml" \
+    "      - features=connectrpc;google.api.http;protovalidate" \
+    "      - short-service-tags" \
     "  - name: go-vtproto" \
-    "    out: internal/pb" \
+    "    out: src/backend/internal/pb" \
     "    opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]" \
     "    path: $PROTOC_VTPROTO" \
     "    strategy: directory" \
     "  - name: connect-go" \
-    "    out: internal/pb" \
+    "    out: src/backend/internal/pb" \
     "    opt: paths=source_relative" \
     "    path: $PROTOC_CONNECT" \
     "    strategy: directory" \
-    > buf.gen.yaml
-    $BUF generate api
+    > "{{PROTO_DIR}}/buf.gen.yaml"
+    $BUF generate --template "{{PROTO_DIR}}/buf.gen.yaml" "{{PROTO_DIR}}"
 
 # Fix proto import paths
 [private]
@@ -300,7 +321,11 @@ _fix-imports:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    find internal/pb -name "*.pb.go" -exec sed -i \
+    SED_INPLACE=(-i)
+    if [ "$(uname)" = "Darwin" ]; then
+    SED_INPLACE=(-i '')
+    fi
+    find internal/pb -name "*.pb.go" -exec sed "${SED_INPLACE[@]}" \
     -e 's|github.com/DACA-Project/daca/src/backend/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
     -e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
     -e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \

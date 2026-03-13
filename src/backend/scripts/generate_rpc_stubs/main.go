@@ -48,7 +48,7 @@ func generateRPCStubs() error {
 	fmt.Fprintf(os.Stderr, "INFO: 🔧 Analyzing protobuf files for RPC services...\n")
 
 	// Find all protobuf files
-	protoFiles, err := findProtoFiles("api")
+	protoFiles, err := findProtoFiles("../protobuf/api")
 	if err != nil {
 		return fmt.Errorf("failed to find proto files: %w", err)
 	}
