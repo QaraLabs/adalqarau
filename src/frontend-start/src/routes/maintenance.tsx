@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { RefreshCw, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { API_HEALTH_URL } from "@/shared/config";
 
 export const Route = createFileRoute("/maintenance")({
   component: MaintenancePage,
@@ -14,7 +15,7 @@ function MaintenancePage() {
   const checkHealth = useCallback(async () => {
     setIsFetching(true);
     try {
-      const res = await fetch("https://api.adalqarau.kz/health");
+      const res = await fetch(API_HEALTH_URL);
       const data = await res.json();
       if (data?.status !== "DOWN") {
         void router.navigate({ to: "/" });

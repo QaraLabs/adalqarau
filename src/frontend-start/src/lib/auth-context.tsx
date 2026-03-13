@@ -11,6 +11,7 @@ import {
 import { hasValidJwtTtl } from "@/lib/auth";
 import { AuthService } from "@/shared/api/proto";
 import type { User } from "@/shared/api/proto";
+import { API_BASE_URL } from "@/shared/config";
 
 interface AuthState {
   user: User | null;
@@ -26,7 +27,6 @@ interface AuthState {
 }
 
 const STORAGE_KEY = "adalq-auth";
-const API_BASE_URL = "https://api.adalqarau.kz";
 const publicTransport = createConnectTransport({ baseUrl: API_BASE_URL });
 const publicAuth = createClient(AuthService, publicTransport);
 
@@ -91,12 +91,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isReady, setIsReady] = useState(false);
 
   const login = useCallback((at: string, rt: string, u: User) => {
+    // Sync authRef immediately so the transport interceptor sees fresh tokens
+    // before React commits — prevents stale-token 401 after bootstrap refresh.
+    authRef.accessToken = at;
+    authRef.refreshToken = rt;
     setAccessToken(at);
     setRefreshToken(rt);
     setUser(u);
   }, []);
 
   const logout = useCallback(() => {
+    authRef.accessToken = null;
+    authRef.refreshToken = null;
     setAccessToken(null);
     setRefreshToken(null);
     setUser(null);
@@ -107,11 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, accessToken, refreshToken]);
 
   useEffect(() => {
-    authRef.accessToken = accessToken;
-    authRef.refreshToken = refreshToken;
     authRef.setTokens = login;
     authRef.logout = logout;
-  }, [accessToken, refreshToken, login, logout]);
+  }, [login, logout]);
 
   useEffect(() => {
     let cancelled = false;

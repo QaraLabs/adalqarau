@@ -2,40 +2,44 @@ import type { Interceptor } from "@connectrpc/connect";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { authRef } from "@/lib/auth-context";
+import { API_BASE_URL } from "@/shared/config";
 import { AuthService } from "./proto";
-
-const API_BASE_URL = "https://api.adalqarau.kz";
 
 export const publicTransport = createConnectTransport({
   baseUrl: API_BASE_URL,
 });
 
+// Deduplicate concurrent refresh calls — only one in-flight at a time.
+let refreshPromise: Promise<void> | null = null;
+
 const authInterceptor: Interceptor = (next) => async (req) => {
-  const {
-    accessToken,
-    refreshToken: storedRefresh,
-    setTokens,
-    logout,
-  } = authRef;
-  if (accessToken) req.header.set("Authorization", `Bearer ${accessToken}`);
+  if (authRef.accessToken)
+    req.header.set("Authorization", `Bearer ${authRef.accessToken}`);
   try {
     return await next(req);
   } catch (err) {
     if (
       err instanceof ConnectError &&
       err.code === Code.Unauthenticated &&
-      storedRefresh
+      authRef.refreshToken
     ) {
       try {
-        const res = await createClient(
-          AuthService,
-          publicTransport,
-        ).refreshToken({ refreshToken: storedRefresh });
-        setTokens(res.accessToken, res.refreshToken, res.user!);
-        req.header.set("Authorization", `Bearer ${res.accessToken}`);
+        if (!refreshPromise) {
+          const rt = authRef.refreshToken;
+          refreshPromise = createClient(AuthService, publicTransport)
+            .refreshToken({ refreshToken: rt })
+            .then((res) => {
+              authRef.setTokens(res.accessToken, res.refreshToken, res.user!);
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+        await refreshPromise;
+        req.header.set("Authorization", `Bearer ${authRef.accessToken!}`);
         return await next(req);
       } catch {
-        logout();
+        authRef.logout();
       }
     }
     throw err;
