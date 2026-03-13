@@ -876,30 +876,16 @@ function buildMarketGrowthChart(
       },
       {
         name: "Поставщики",
-        type: "line",
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 8,
-        lineStyle: { width: 3, color: SEMANTIC_COLORS.suppliers },
-        itemStyle: {
-          color: "#f8fafc",
-          borderColor: SEMANTIC_COLORS.suppliers,
-          borderWidth: 3,
-        },
+        type: "bar",
+        barMaxWidth: 18,
+        itemStyle: { color: SEMANTIC_COLORS.suppliers },
         data: sorted.map((item) => Number(item.uniqueSuppliers)),
       },
       {
         name: "Заказчики",
-        type: "line",
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 8,
-        lineStyle: { width: 3, color: SEMANTIC_COLORS.customers },
-        itemStyle: {
-          color: "#f8fafc",
-          borderColor: SEMANTIC_COLORS.customers,
-          borderWidth: 3,
-        },
+        type: "bar",
+        barMaxWidth: 18,
+        itemStyle: { color: SEMANTIC_COLORS.customers },
         data: sorted.map((item) => Number(item.uniqueCustomers)),
       },
     ],
@@ -1387,6 +1373,9 @@ function buildTradeMethodStackedBarChart(
       ...getChartBaseOption().tooltip,
       trigger: "axis",
       axisPointer: { type: "shadow" },
+      confine: true,
+      appendToBody: true,
+      formatter: (params: unknown) => formatTradeMethodTooltip(params, false),
     },
     legend: {
       ...getChartBaseOption().legend,
@@ -1440,6 +1429,9 @@ function buildTradeMethodAreaChart(
       ...getChartBaseOption().tooltip,
       trigger: "axis",
       axisPointer: { type: "cross" },
+      confine: true,
+      appendToBody: true,
+      formatter: (params: unknown) => formatTradeMethodTooltip(params, true),
     },
     legend: {
       ...getChartBaseOption().legend,
@@ -1742,4 +1734,42 @@ function formatCompactAxis(value: number) {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
   if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
   return String(value);
+}
+
+function formatTradeMethodTooltip(params: unknown, isPercent: boolean) {
+  if (!Array.isArray(params)) return "";
+
+  const items = params as Array<{
+    axisValue?: string | number;
+    marker?: string;
+    seriesName?: string;
+    value?: number | string | null;
+  }>;
+
+  const visibleItems = items
+    .map((item) => ({
+      axisValue: item.axisValue,
+      marker: item.marker ?? "",
+      seriesName: item.seriesName ?? "",
+      value: Number(item.value ?? 0),
+    }))
+    .filter((item) => item.value > 0)
+    .sort((left, right) => right.value - left.value)
+    .slice(0, 8);
+
+  const year = String(items[0]?.axisValue ?? "");
+  let html = `<strong>${year}</strong><br/>`;
+
+  visibleItems.forEach((item) => {
+    const formattedValue = isPercent
+      ? `${item.value.toFixed(2)}%`
+      : formatNumber(item.value);
+    html += `${item.marker} ${item.seriesName}: ${formattedValue}<br/>`;
+  });
+
+  if (items.length > visibleItems.length) {
+    html += `<span style="color:${AXIS_COLOR}">Еще ${items.length - visibleItems.length}</span>`;
+  }
+
+  return html;
 }
