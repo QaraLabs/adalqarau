@@ -9,6 +9,7 @@ import {
 import type { Request as UnloadRequest } from "@/gen/unload_excel/v1/unload_excel_pb";
 import type { SortCriteriaInput, SortOptionsInput } from "./proto";
 import { getErrorMessage } from "./errors";
+import { privateKey } from "./query-keys";
 import { transport } from "./transport";
 
 const client = createClient(UnloadExcelService, transport);
@@ -33,7 +34,7 @@ export type CreateUnloadParams = {
 
 export function useUnloadList(login: string, refetchInterval?: number | false) {
   return useQuery({
-    queryKey: ["unloads", login],
+    queryKey: privateKey("unloads", login),
     queryFn: () => client.getUnloadList({ login }),
     enabled: !!login,
     refetchInterval,
@@ -50,7 +51,8 @@ export function useCreateUnload(opts?: { onSuccess?: () => void }) {
       }),
     onSuccess: () => {
       toast.success("Выгрузка создана");
-      qc.invalidateQueries({ queryKey: ["unloads"] });
+      qc.invalidateQueries({ queryKey: privateKey("unloads") });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -63,7 +65,8 @@ export function useCancelUnload() {
     mutationFn: (unloadId: bigint) => client.cancelUnload({ unloadId }),
     onSuccess: () => {
       toast.success("Выгрузка отменена");
-      qc.invalidateQueries({ queryKey: ["unloads"] });
+      qc.invalidateQueries({ queryKey: privateKey("unloads") });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

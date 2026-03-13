@@ -1,6 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { X } from "lucide-react";
 import { useState } from "react";
+import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -31,6 +33,18 @@ import { SortIndicator } from "@/shared/api/proto";
 import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
+  validateSearch: zodValidator(
+    z.object({
+      page: z.number().optional().catch(undefined),
+      searchText: z.string().optional(),
+      searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
+      year: z.number().optional().catch(undefined),
+      status: z.number().optional().catch(undefined),
+      sort: z.string().optional(),
+      filterBins: z.string().optional(),
+      participantCount: z.number().optional().catch(undefined),
+    }),
+  ),
   component: JointBiddersPage,
 });
 
@@ -99,15 +113,30 @@ function BinFilter({
 
 function JointBiddersPage() {
   const isViewer = useAuth().isViewer;
-  const [page, setPage] = useState(1);
-  const [searchText, setSearchText] = useState("");
-  const [searchVariant, setSearchVariant] = useState<
-    "id" | "customer" | "supplier"
-  >("customer");
-  const [year, setYear] = useState<number | undefined>();
-  const [status, setStatus] = useState<number | undefined>();
-  const [filterBins, setFilterBins] = useState<string[]>([]);
-  const [participantCount, setParticipantCount] = useState(2);
+  const navigate = useNavigate({ from: Route.fullPath });
+  const {
+    page = 1,
+    searchText = "",
+    searchVariant = "customer",
+    year,
+    status,
+    sort = "",
+    filterBins: filterBinsParam = "",
+    participantCount = 2,
+  } = Route.useSearch();
+  const filterBins = filterBinsParam
+    ? filterBinsParam.split(",").filter(Boolean)
+    : [];
+
+  function update(updates: Record<string, unknown>, resetPage = true) {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        ...updates,
+        ...(resetPage ? { page: undefined } : {}),
+      }),
+    });
+  }
 
   const searchOptions: JointBiddersFilters["searchText"] = searchText
     ? {
@@ -116,8 +145,6 @@ function JointBiddersPage() {
         supplier: searchVariant === "supplier" ? searchText : "",
       }
     : undefined;
-
-  const [sort, setSort] = useState("");
 
   const { data, isLoading } = useJointBidders({
     pagination: { page, limit: PAGE_SIZE },
@@ -145,10 +172,7 @@ function JointBiddersPage() {
             size="sm"
             variant={participantCount === n ? "default" : "outline"}
             className="h-7 w-8 text-xs"
-            onClick={() => {
-              setParticipantCount(n);
-              setPage(1);
-            }}
+            onClick={() => update({ participantCount: n })}
           >
             {n}
           </Button>
@@ -162,10 +186,7 @@ function JointBiddersPage() {
       <p className="text-xs text-muted-foreground">Фильтр по БИН (до 4)</p>
       <BinFilter
         bins={filterBins}
-        onChange={(bins) => {
-          setFilterBins(bins);
-          setPage(1);
-        }}
+        onChange={(bins) => update({ filterBins: bins.join(",") || undefined })}
       />
     </div>
   );
@@ -176,13 +197,14 @@ function JointBiddersPage() {
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
-      onSearchVariantChange={setSearchVariant}
-      onSearchTextChange={setSearchText}
+      onSearchVariantChange={(v) => update({ searchVariant: v })}
+      onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={yearsData?.years}
       year={year}
-      onYearChange={setYear}
+      onYearChange={(v) => update({ year: v || undefined })}
       status={status}
-      onStatusChange={setStatus}
+      onStatusChange={(v) => update({ status: v || undefined })}
+      extraFiltersBelow
       extraFilters={
         <div className="flex flex-wrap gap-4">
           {countToggle}
@@ -191,7 +213,7 @@ function JointBiddersPage() {
       }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
-      onPageChange={setPage}
+      onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
       unloadIndicator={Indicator.JOINT_BIDDERS}
     >
@@ -200,7 +222,7 @@ function JointBiddersPage() {
           Нет данных по заданным фильтрам
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-w-full">
           <Table>
             <TableHeader>
               <TableRow>
@@ -208,10 +230,7 @@ function JointBiddersPage() {
                   <SortableHeader
                     field="ID"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                   >
                     ID
                   </SortableHeader>
@@ -224,10 +243,7 @@ function JointBiddersPage() {
                   <SortableHeader
                     field="JOINT_TENDER_COUNT"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     Совм. тендеров
@@ -237,10 +253,7 @@ function JointBiddersPage() {
                   <SortableHeader
                     field="PARTICIPANT_1_PERCENTAGE"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     % уч.1
@@ -250,17 +263,20 @@ function JointBiddersPage() {
                   <SortableHeader
                     field="PARTICIPANT_2_PERCENTAGE"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     % уч.2
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Статус</TableHead>
-                {!isViewer && <TableHead>Действие</TableHead>}
+                <TableHead className="w-[140px] whitespace-nowrap">
+                  Статус
+                </TableHead>
+                {!isViewer && (
+                  <TableHead className="w-[160px] whitespace-nowrap">
+                    Действие
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -270,7 +286,7 @@ function JointBiddersPage() {
                     {String(item.id)}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm">
+                    <p className="text-sm leading-5 break-words">
                       {item.participant1?.name ?? item.participantBin1}
                     </p>
                     {item.participantBin1 && (
@@ -282,7 +298,7 @@ function JointBiddersPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm">
+                    <p className="text-sm leading-5 break-words">
                       {item.participant2?.name ?? item.participantBin2}
                     </p>
                     {item.participantBin2 && (
@@ -297,7 +313,7 @@ function JointBiddersPage() {
                     <TableCell>
                       {item.participantBin3 ? (
                         <>
-                          <p className="line-clamp-1 text-sm">
+                          <p className="text-sm leading-5 break-words">
                             {item.participant3?.name ?? item.participantBin3}
                           </p>
                           <BinLabel
@@ -315,7 +331,7 @@ function JointBiddersPage() {
                     <TableCell>
                       {item.participantBin4 ? (
                         <>
-                          <p className="line-clamp-1 text-sm">
+                          <p className="text-sm leading-5 break-words">
                             {item.participant4?.name ?? item.participantBin4}
                           </p>
                           <BinLabel
@@ -348,7 +364,7 @@ function JointBiddersPage() {
                         : "—"}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <StatusBadge
                       status={item.status ?? 1}
                       reason={item.reason}
@@ -356,7 +372,7 @@ function JointBiddersPage() {
                     />
                   </TableCell>
                   {!isViewer && (
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <StatusActions
                         currentStatus={item.status ?? 1}
                         onStatusChange={(s, r) =>

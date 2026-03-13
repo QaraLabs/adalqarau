@@ -11,6 +11,7 @@ import type {
   SortOptionsInput,
 } from "../proto";
 import { getErrorMessage } from "../errors";
+import { privateKey } from "../query-keys";
 import { transport } from "../transport";
 
 const client = createClient(AnomalousPricesService, transport);
@@ -29,7 +30,7 @@ export type AnomalousPricesFilters = {
 
 export function useAnomalousPrices(req: AnomalousPricesFilters) {
   return useQuery({
-    queryKey: [QK, req],
+    queryKey: privateKey(QK, req),
     queryFn: () => client.getAnomalousPrices(req),
     placeholderData: (prev) => prev,
   });
@@ -37,7 +38,7 @@ export function useAnomalousPrices(req: AnomalousPricesFilters) {
 
 export function useAnomalousPricesYears() {
   return useQuery({
-    queryKey: [QK, "years"],
+    queryKey: privateKey(QK, "years"),
     queryFn: () => client.getAnomalousPricesYears({}),
     staleTime: Infinity,
   });
@@ -53,7 +54,7 @@ export function useUpdateAnomalousPrice() {
         reason: vars.reason,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [QK] });
+      qc.invalidateQueries({ queryKey: privateKey(QK) });
       toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),

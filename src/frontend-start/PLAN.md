@@ -18,7 +18,7 @@ As of March 13, 2026:
   - visualization was incorrectly admin-gated
   - visualization charts had protobuf field mismatches
   - navigation and route access rules were inconsistent
-  - goszakup contract URLs used `/ru/contract/info/` (404) instead of `/ru/egzcontract/cpublic/show/` — fixed, shared utility at `src/shared/lib/goszakup.ts`
+  - goszakup contract URLs used `/ru/contract/info/` (404) instead of `/ru/egzcontract/cpublic/show/` — fixed, utility at `src/lib/goszakup.ts`
 
 The previous “100% feature parity” claim was inaccurate and should not be used as planning truth.
 

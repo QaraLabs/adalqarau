@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { zodValidator } from "@tanstack/zod-adapter";
 import {
   AlertTriangle,
   ArrowDownUp,
@@ -13,12 +14,13 @@ import {
   FileWarning,
   Scissors,
   ShieldAlert,
+  Sparkles,
   TrendingDown,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,6 +56,8 @@ import {
   formatPercent,
   timestampToDate,
 } from "@/lib/formatters";
+import { createContractURL } from "@/lib/goszakup";
+import { cn } from "@/lib/utils";
 import {
   CompanyRole,
   useCompanyIndicators,
@@ -65,13 +69,15 @@ import type { IndicatorDetails } from "@/shared/api/company-indicators";
 import { SortIndicator } from "@/shared/api/proto";
 import { useSuspiciousContracts } from "@/shared/api/suspicious-contracts";
 import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
-import { createContractURL } from "@/shared/lib/goszakup";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
-  validateSearch: z.object({
-    bin: z.string().optional(),
-    tab: z.string().optional(),
-  }),
+  validateSearch: zodValidator(
+    z.object({
+      bin: z.string().optional(),
+      tab: z.string().optional(),
+      query: z.string().optional(),
+    }),
+  ),
   component: CompanySearchPage,
 });
 
@@ -81,7 +87,7 @@ const INDICATOR_CONFIG = [
   {
     key: "contractSumIncrease" as const,
     sortIndicator: SortIndicator.CONTRACT_SUM_INCREASE,
-    label: "Увеличение суммы",
+    label: "Увеличение суммы договора",
     icon: ArrowDownUp,
     color: "text-blue-500",
     bgColor: "bg-blue-500/10",
@@ -90,7 +96,7 @@ const INDICATOR_CONFIG = [
   {
     key: "partnershipIntensity" as const,
     sortIndicator: SortIndicator.PARTNERSHIP_INTENSITY,
-    label: "Интенс. партнерства",
+    label: "Интенсивность партнёрства",
     icon: Users,
     color: "text-purple-500",
     bgColor: "bg-purple-500/10",
@@ -99,7 +105,7 @@ const INDICATOR_CONFIG = [
   {
     key: "acceleratedPayments" as const,
     sortIndicator: SortIndicator.ACCELERATED_PAYMENTS,
-    label: "Ускор. согласование",
+    label: "Согласование оплаты",
     icon: AlertTriangle,
     color: "text-amber-500",
     bgColor: "bg-amber-500/10",
@@ -108,7 +114,7 @@ const INDICATOR_CONFIG = [
   {
     key: "superDumping" as const,
     sortIndicator: SortIndicator.SUPER_DUMPING,
-    label: "Сверх демпинг",
+    label: "Сверхдемпинг",
     icon: TrendingDown,
     color: "text-red-500",
     bgColor: "bg-red-500/10",
@@ -135,7 +141,7 @@ const INDICATOR_CONFIG = [
   {
     key: "anomalousPrices" as const,
     sortIndicator: SortIndicator.ANOMALOUS_PRICES,
-    label: "Аномальные суммы",
+    label: "Аномальные цены",
     icon: CircleDollarSign,
     color: "text-pink-500",
     bgColor: "bg-pink-500/10",
@@ -153,15 +159,16 @@ const INDICATOR_CONFIG = [
 ] as const;
 
 type IndicatorKey = (typeof INDICATOR_CONFIG)[number]["key"];
+type CompanySearchTabValue = "search" | "indicators";
 
 const SORT_INDICATOR_LABEL: Record<number, string> = {
-  [SortIndicator.CONTRACT_SUM_INCREASE]: "Увеличение суммы",
-  [SortIndicator.PARTNERSHIP_INTENSITY]: "Интенс. партнерства",
-  [SortIndicator.ACCELERATED_PAYMENTS]: "Ускор. согласование",
-  [SortIndicator.SUPER_DUMPING]: "Сверх демпинг",
+  [SortIndicator.CONTRACT_SUM_INCREASE]: "Увеличение суммы договора",
+  [SortIndicator.PARTNERSHIP_INTENSITY]: "Интенсивность партнёрства",
+  [SortIndicator.ACCELERATED_PAYMENTS]: "Согласование оплаты",
+  [SortIndicator.SUPER_DUMPING]: "Сверхдемпинг",
   [SortIndicator.MINIMAL_DUMPING]: "Мин. демпинг",
   [SortIndicator.JOINT_BIDDERS]: "Совм. участие",
-  [SortIndicator.ANOMALOUS_PRICES]: "Аномальные суммы",
+  [SortIndicator.ANOMALOUS_PRICES]: "Аномальные цены",
   [SortIndicator.CONTRACT_FRAGMENTATION]: "Фрагментация",
 };
 
@@ -176,41 +183,96 @@ const ROLE_LABEL: Record<number, string> = {
 // ─────────────────────────────────────────────────────────
 
 function CompanySearchPage() {
-  const { bin: initialBin, tab: initialTab } = Route.useSearch();
+  const {
+    bin: initialBin,
+    tab: initialTab,
+    query: initialQuery,
+  } = Route.useSearch();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(
-    initialTab === "indicators" ? "indicators" : "search",
-  );
-  const [activeBin, setActiveBin] = useState(initialBin ?? "");
 
-  function openCompanyIndicators(bin: string) {
-    setActiveBin(bin);
-    setActiveTab("indicators");
+  const activeTab: CompanySearchTabValue =
+    initialTab === "search"
+      ? "search"
+      : initialTab === "indicators" || !!initialBin
+        ? "indicators"
+        : "search";
+
+  function handleTabChange(nextTab: string) {
+    if (nextTab !== "search" && nextTab !== "indicators") return;
+
     void navigate({
       to: "/indicators/company-search",
-      search: { bin, tab: "indicators" },
+      search: {
+        bin: initialBin,
+        tab: nextTab,
+        query: initialQuery,
+      },
+    });
+  }
+
+  function openCompanyIndicators(bin: string) {
+    void navigate({
+      to: "/indicators/company-search",
+      search: {
+        bin,
+        tab: "indicators",
+        query: initialQuery,
+      },
     });
   }
 
   return (
-    <div className="space-y-4 p-6">
-      <div>
-        <h2 className="text-xl font-semibold">Поиск компании</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Анализ компаний по коррупционным индикаторам
-        </p>
+    <div className="space-y-6 p-6">
+      <div className="overflow-hidden rounded-[1.75rem] border bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.12),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.10),transparent_18%)] p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
+              <Sparkles className="h-3.5 w-3.5" />
+              Исследование компаний
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl font-semibold tracking-tight">
+                Поиск компаний
+              </h2>
+              <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                Профиль компании, её риск-индикаторы, история появлений и
+                связанные подозрительные договоры в одном рабочем экране.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: "Индикаторы", value: "8" },
+              { label: "Поиск по БИН", value: "12" },
+              { label: "Роли", value: "2" },
+              { label: "Форматы", value: "DOCX" },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border bg-card/75 px-4 py-3"
+              >
+                <p className="text-lg font-semibold">{item.value}</p>
+                <p className="text-xs text-muted-foreground">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
+        <TabsList className="h-auto rounded-2xl border bg-card/80 p-1.5">
           <TabsTrigger value="search">Топ компаний</TabsTrigger>
           <TabsTrigger value="indicators">По компании (БИН)</TabsTrigger>
         </TabsList>
         <TabsContent value="search" className="mt-4">
-          <CompanySearchTab onOpenIndicators={openCompanyIndicators} />
+          <CompanySearchTab
+            onOpenIndicators={openCompanyIndicators}
+            initialQuery={initialQuery}
+          />
         </TabsContent>
         <TabsContent value="indicators" className="mt-4">
-          <CompanyIndicatorsTab initialBin={activeBin} />
+          <CompanyIndicatorsTab initialBin={initialBin ?? ""} />
         </TabsContent>
       </Tabs>
     </div>
@@ -223,11 +285,13 @@ function CompanySearchPage() {
 
 function CompanySearchTab({
   onOpenIndicators,
+  initialQuery,
 }: {
   onOpenIndicators: (bin: string) => void;
+  initialQuery?: string;
 }) {
   const { isViewer } = useAuth();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery ?? "");
   const [page, setPage] = useState(1);
   const [enabled, setEnabled] = useState<Set<IndicatorKey>>(
     new Set(INDICATOR_CONFIG.map((c) => c.key)),
@@ -235,7 +299,9 @@ function CompanySearchTab({
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState(
+    initialQuery?.trim() ?? "",
+  );
 
   function handleQueryChange(v: string) {
     setQuery(v);
@@ -291,303 +357,357 @@ function CompanySearchTab({
   const pageInfo = data?.page;
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardContent className="py-3">
-          <p className="text-sm text-muted-foreground">
-            Топ компаний по количеству индикаторов. Используйте поиск по БИН
-            (префикс) или наименованию для фильтрации.
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Indicator filter */}
-      <Card>
-        <CardHeader className="py-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-medium">
-              Фильтр по индикаторам
-            </CardTitle>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setEnabled(new Set(INDICATOR_CONFIG.map((c) => c.key)));
-                  setPage(1);
-                }}
-              >
-                Выбрать все
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setEnabled(new Set());
-                  setPage(1);
-                }}
-              >
-                Снять все
-              </Button>
+    <div className="space-y-5">
+      <Card className="rounded-[1.5rem] border bg-card/80 shadow-sm">
+        <CardHeader className="pb-3">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                Топ компаний по индикаторам
+              </CardTitle>
+              <p className="text-sm leading-6 text-muted-foreground">
+                Используйте поиск по БИН или наименованию, а затем сузьте выдачу
+                по нужным индикаторам риска.
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-2xl border bg-background/70 px-3 py-2">
+                <p className="text-sm font-semibold">
+                  {companies.length || "—"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">В выдаче</p>
+              </div>
+              <div className="rounded-2xl border bg-background/70 px-3 py-2">
+                <p className="text-sm font-semibold">{enabled.size}</p>
+                <p className="text-[11px] text-muted-foreground">Активно</p>
+              </div>
+              <div className="rounded-2xl border bg-background/70 px-3 py-2">
+                <p className="text-sm font-semibold">
+                  {pageInfo?.totalPages ?? 1}
+                </p>
+                <p className="text-[11px] text-muted-foreground">Страниц</p>
+              </div>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="pb-3">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {INDICATOR_CONFIG.map((config) => {
-              const isEnabled = enabled.has(config.key);
-              return (
-                <TooltipProvider key={config.key}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors ${isEnabled ? `${config.bgColor} border-transparent` : "border-muted bg-muted/30 opacity-50"}`}
-                        onClick={() => toggleIndicator(config.key)}
-                      >
-                        <div
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${isEnabled ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
+        <CardContent className="space-y-5">
+          <div className="rounded-[1.25rem] border bg-background/60 p-4">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle className="text-sm font-medium">
+                Фильтр по индикаторам
+              </CardTitle>
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setEnabled(new Set(INDICATOR_CONFIG.map((c) => c.key)));
+                    setPage(1);
+                  }}
+                >
+                  Выбрать все
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setEnabled(new Set());
+                    setPage(1);
+                  }}
+                >
+                  Снять все
+                </Button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 2xl:grid-cols-4">
+              {INDICATOR_CONFIG.map((config) => {
+                const isEnabled = enabled.has(config.key);
+                return (
+                  <TooltipProvider key={config.key}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          className={cn(
+                            "flex items-center gap-2 rounded-2xl border px-3 py-3 text-sm transition-all",
+                            isEnabled
+                              ? `${config.bgColor} border-transparent shadow-sm`
+                              : "border-border/70 bg-muted/20 opacity-60 hover:opacity-100",
+                          )}
+                          onClick={() => toggleIndicator(config.key)}
                         >
-                          {isEnabled && <Check className="h-3 w-3" />}
-                        </div>
-                        <config.icon className={`h-4 w-4 ${config.color}`} />
-                        <span className="truncate">{config.label}</span>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{config.label}</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              );
-            })}
+                          <div
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${isEnabled ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
+                          >
+                            {isEnabled && <Check className="h-3 w-3" />}
+                          </div>
+                          <config.icon className={`h-4 w-4 ${config.color}`} />
+                          <span className="truncate">{config.label}</span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{config.label}</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Input
+                className="h-11 w-full rounded-2xl border-border/70 bg-background/70 text-sm sm:w-[26rem]"
+                placeholder="БИН или наименование компании..."
+                value={query}
+                onChange={(e) => handleQueryChange(e.target.value)}
+                autoComplete="off"
+              />
+              {isFetching && !isPending && (
+                <span className="text-xs text-muted-foreground">
+                  Загрузка...
+                </span>
+              )}
+              {hasInput && !isQueryValid && (
+                <span className="text-xs text-muted-foreground">
+                  Введите минимум 2 символа
+                </span>
+              )}
+            </div>
+
+            {!queryEnabled && enabled.size === 0 ? (
+              <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
+                <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
+                <p>Выберите хотя бы один индикатор</p>
+              </div>
+            ) : hasInput && !isQueryValid ? (
+              <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
+                <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
+                <p>Введите минимум 2 символа для поиска</p>
+              </div>
+            ) : queryEnabled && isPending ? (
+              <div className="space-y-2 rounded-[1.25rem] border bg-background/50 p-4">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : companies.length === 0 ? (
+              <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
+                <Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" />
+                <p>Компании не найдены</p>
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-[1.25rem] border bg-background/50">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12" />
+                      <TableHead>Компания</TableHead>
+                      <TableHead className="w-32 text-center">БИН</TableHead>
+                      <TableHead className="w-24 text-center">Всего</TableHead>
+                      <TableHead className="w-24 text-center">
+                        Действия
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {companies.map((company, index) => {
+                      const bin = company.company?.bin ?? "";
+                      const isExpanded = expandedRows.has(index);
+                      return (
+                        <>
+                          <TableRow
+                            key={index}
+                            className="cursor-pointer hover:bg-muted/40"
+                            onClick={() => toggleRow(index)}
+                          >
+                            <TableCell className="w-12">
+                              <ChevronRight
+                                className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-90" : ""}`}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col gap-0.5">
+                                <span className="font-medium">
+                                  {company.company?.name}
+                                </span>
+                                {company.company?.fullName &&
+                                  company.company.fullName !==
+                                    company.company.name && (
+                                    <span className="text-sm text-muted-foreground">
+                                      {company.company.fullName}
+                                    </span>
+                                  )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center font-mono text-sm">
+                              {bin}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge
+                                variant="secondary"
+                                className="text-base font-semibold"
+                              >
+                                {company.totalIndicatorCount}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <div className="flex items-center justify-center gap-1">
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onOpenIndicators(bin);
+                                        }}
+                                      >
+                                        <Eye className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      Подробнее об индикаторах
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                                {!isViewer && (
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          disabled={
+                                            !bin || reportMutation.isPending
+                                          }
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (bin)
+                                              reportMutation.mutate({ bin });
+                                          }}
+                                        >
+                                          <FileText className="h-4 w-4" />
+                                        </Button>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        Сформировать DOCX-отчет
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
+                                )}
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void navigator.clipboard.writeText(
+                                            bin,
+                                          );
+                                        }}
+                                      >
+                                        <Copy className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      Скопировать БИН
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                          {isExpanded && (
+                            <TableRow key={`${index}-expanded`}>
+                              <TableCell
+                                colSpan={5}
+                                className="bg-muted/20 p-4"
+                              >
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                  {INDICATOR_CONFIG.filter((c) =>
+                                    enabled.has(c.key),
+                                  ).map((config) => {
+                                    const count =
+                                      company.indicatorCounts?.[
+                                        config.key as keyof typeof company.indicatorCounts
+                                      ] ?? 0;
+                                    const numericCount = Number(count);
+                                    return (
+                                      <div
+                                        key={config.key}
+                                        className="flex items-center gap-3 rounded-2xl border bg-card/80 px-4 py-3"
+                                      >
+                                        <div
+                                          className={cn(
+                                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-background",
+                                            config.color,
+                                          )}
+                                        >
+                                          <config.icon className="h-5 w-5" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-sm leading-5 font-medium">
+                                            {config.label}
+                                          </p>
+                                        </div>
+                                        <div className="text-right">
+                                          <div
+                                            className={cn(
+                                              "rounded-xl px-3 py-1.5 text-lg font-semibold",
+                                              numericCount > 0
+                                                ? "bg-primary text-primary-foreground"
+                                                : "bg-muted text-muted-foreground",
+                                            )}
+                                          >
+                                            {numericCount}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+
+            {(pageInfo?.totalPages ?? 0) > 1 && (
+              <div className="flex items-center justify-center gap-2 pt-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  Назад
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  {page} / {pageInfo?.totalPages ?? 1}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= (pageInfo?.totalPages ?? 1)}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Вперед
+                </Button>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
-
-      {/* Search + table */}
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            className="h-9 w-full min-w-40 flex-1 sm:w-80"
-            placeholder="БИН или наименование компании..."
-            value={query}
-            onChange={(e) => handleQueryChange(e.target.value)}
-            autoComplete="off"
-          />
-          {isFetching && !isPending && (
-            <span className="text-xs text-muted-foreground">Загрузка...</span>
-          )}
-          {hasInput && !isQueryValid && (
-            <span className="text-xs text-muted-foreground">
-              Введите минимум 2 символа
-            </span>
-          )}
-        </div>
-
-        {!queryEnabled && enabled.size === 0 ? (
-          <div className="py-12 text-center text-muted-foreground">
-            <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
-            <p>Выберите хотя бы один индикатор</p>
-          </div>
-        ) : hasInput && !isQueryValid ? (
-          <div className="py-12 text-center text-muted-foreground">
-            <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
-            <p>Введите минимум 2 символа для поиска</p>
-          </div>
-        ) : queryEnabled && isPending ? (
-          <div className="space-y-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : companies.length === 0 ? (
-          <div className="py-12 text-center text-muted-foreground">
-            <Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" />
-            <p>Компании не найдены</p>
-          </div>
-        ) : (
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12" />
-                  <TableHead>Компания</TableHead>
-                  <TableHead className="w-32 text-center">БИН</TableHead>
-                  <TableHead className="w-24 text-center">Всего</TableHead>
-                  <TableHead className="w-24 text-center">Действия</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {companies.map((company, index) => {
-                  const bin = company.company?.bin ?? "";
-                  const isExpanded = expandedRows.has(index);
-                  return (
-                    <>
-                      <TableRow
-                        key={index}
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => toggleRow(index)}
-                      >
-                        <TableCell className="w-12">
-                          <ChevronRight
-                            className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-90" : ""}`}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-0.5">
-                            <span className="font-medium">
-                              {company.company?.name}
-                            </span>
-                            {company.company?.fullName &&
-                              company.company.fullName !==
-                                company.company.name && (
-                                <span className="text-sm text-muted-foreground">
-                                  {company.company.fullName}
-                                </span>
-                              )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono text-sm">
-                          {bin}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Badge
-                            variant="secondary"
-                            className="text-base font-semibold"
-                          >
-                            {company.totalIndicatorCount}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onOpenIndicators(bin);
-                                    }}
-                                  >
-                                    <Eye className="h-4 w-4" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  Подробнее об индикаторах
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                            {!isViewer && (
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      disabled={
-                                        !bin || reportMutation.isPending
-                                      }
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (bin) reportMutation.mutate({ bin });
-                                      }}
-                                    >
-                                      <FileText className="h-4 w-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    Сформировать DOCX-отчет
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      void navigator.clipboard.writeText(bin);
-                                    }}
-                                  >
-                                    <Copy className="h-4 w-4" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Скопировать БИН</TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                      {isExpanded && (
-                        <TableRow key={`${index}-expanded`}>
-                          <TableCell colSpan={5} className="bg-muted/30 p-4">
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                              {INDICATOR_CONFIG.filter((c) =>
-                                enabled.has(c.key),
-                              ).map((config) => {
-                                const count =
-                                  company.indicatorCounts?.[
-                                    config.key as keyof typeof company.indicatorCounts
-                                  ] ?? 0;
-                                return (
-                                  <div
-                                    key={config.key}
-                                    className={`flex items-center gap-2 rounded-md px-3 py-2 ${config.bgColor}`}
-                                  >
-                                    <config.icon
-                                      className={`h-4 w-4 ${config.color}`}
-                                    />
-                                    <span className="text-sm">
-                                      {config.label}
-                                    </span>
-                                    <Badge
-                                      variant="secondary"
-                                      className="ml-auto"
-                                    >
-                                      {Number(count)}
-                                    </Badge>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-
-        {(pageInfo?.totalPages ?? 0) > 1 && (
-          <div className="flex items-center justify-center gap-2 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              Назад
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {page} / {pageInfo?.totalPages ?? 1}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= (pageInfo?.totalPages ?? 1)}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Вперед
-            </Button>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
@@ -607,15 +727,52 @@ const CARD_KEY_TO_SORT_INDICATOR: Record<string, number> = {
   contract_fragmentation: SortIndicator.CONTRACT_FRAGMENTATION,
 };
 
-const INDICATOR_ROUTE_MAP: Record<number, { route: string }> = {
-  [SortIndicator.CONTRACT_SUM_INCREASE]: { route: "contract_sum_increase" },
-  [SortIndicator.SUPER_DUMPING]: { route: "super_dumping" },
-  [SortIndicator.MINIMAL_DUMPING]: { route: "minimal_dumping" },
-  [SortIndicator.PARTNERSHIP_INTENSITY]: { route: "partnership_intensity" },
-  [SortIndicator.ACCELERATED_PAYMENTS]: { route: "accelerated_payments" },
-  [SortIndicator.JOINT_BIDDERS]: { route: "joint_bidders" },
-  [SortIndicator.ANOMALOUS_PRICES]: { route: "anomalous_prices" },
-  [SortIndicator.CONTRACT_FRAGMENTATION]: { route: "contract_fragmentation" },
+type IndicatorRoutePath =
+  | "/indicators/accelerated-payments"
+  | "/indicators/anomalous-prices"
+  | "/indicators/contract-fragmentation"
+  | "/indicators/contract-sum-increase"
+  | "/indicators/joint-bidders"
+  | "/indicators/minimal-dumping"
+  | "/indicators/partnership-intensity"
+  | "/indicators/super-dumping";
+
+const INDICATOR_ROUTE_MAP: Record<
+  number,
+  { to: IndicatorRoutePath; supportsSearchLink: boolean }
+> = {
+  [SortIndicator.CONTRACT_SUM_INCREASE]: {
+    to: "/indicators/contract-sum-increase",
+    supportsSearchLink: true,
+  },
+  [SortIndicator.SUPER_DUMPING]: {
+    to: "/indicators/super-dumping",
+    supportsSearchLink: false,
+  },
+  [SortIndicator.MINIMAL_DUMPING]: {
+    to: "/indicators/minimal-dumping",
+    supportsSearchLink: false,
+  },
+  [SortIndicator.PARTNERSHIP_INTENSITY]: {
+    to: "/indicators/partnership-intensity",
+    supportsSearchLink: false,
+  },
+  [SortIndicator.ACCELERATED_PAYMENTS]: {
+    to: "/indicators/accelerated-payments",
+    supportsSearchLink: false,
+  },
+  [SortIndicator.JOINT_BIDDERS]: {
+    to: "/indicators/joint-bidders",
+    supportsSearchLink: false,
+  },
+  [SortIndicator.ANOMALOUS_PRICES]: {
+    to: "/indicators/anomalous-prices",
+    supportsSearchLink: false,
+  },
+  [SortIndicator.CONTRACT_FRAGMENTATION]: {
+    to: "/indicators/contract-fragmentation",
+    supportsSearchLink: true,
+  },
 };
 
 const YEARS = Array.from({ length: 8 }, (_, i) =>
@@ -631,6 +788,13 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [debouncedBin, setDebouncedBin] = useState(initialBin);
+
+  useEffect(() => {
+    setBin(initialBin);
+    setDebouncedBin(initialBin);
+    setPage(1);
+    setSelectedCardKey(null);
+  }, [initialBin]);
 
   function handleBinChange(v: string) {
     setBin(v);
@@ -1022,15 +1186,22 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   >
                     <TableCell>
                       {route ? (
-                        <a
-                          href={`/indicators/${route.route}?search=${idStr}&searchType=id`}
+                        <Link
+                          to={route.to}
+                          search={
+                            route.supportsSearchLink
+                              ? {
+                                  searchText: idStr,
+                                  searchVariant: "id",
+                                }
+                              : undefined
+                          }
                           className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                           target="_blank"
-                          rel="noopener noreferrer"
                         >
                           {idStr}
                           <ExternalLink className="h-3 w-3" />
-                        </a>
+                        </Link>
                       ) : (
                         idStr
                       )}

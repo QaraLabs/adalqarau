@@ -16,6 +16,7 @@ import {
   Network,
   RotateCcw,
   Search,
+  ZoomOut,
   ZoomIn,
 } from "lucide-react";
 import {
@@ -79,6 +80,9 @@ interface TooltipState {
 interface GraphCanvasHandle {
   fit: () => void;
   focusNode: (id: string) => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetView: () => void;
 }
 
 const NODE_COLORS: Record<string, string> = {
@@ -385,6 +389,30 @@ export function CompanyGraphSection() {
                 <ZoomIn className="mr-1.5 h-3.5 w-3.5" />
                 Вписать в экран
               </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => graphRef.current?.zoomIn()}
+                title="Приблизить"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => graphRef.current?.zoomOut()}
+                title="Отдалить"
+              >
+                <ZoomOut className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => graphRef.current?.resetView()}
+                title="Сбросить вид"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
             </div>
           </div>
 
@@ -530,6 +558,17 @@ const GraphCanvas = forwardRef<
   const transformRef = useRef({ x: 0, y: 0, scale: 1 });
   const [dimensions, setDimensions] = useState({ width: 800, height: 700 });
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+  }>({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+  });
 
   const toScreen = useCallback((x: number, y: number) => {
     const transform = transformRef.current;
@@ -552,9 +591,7 @@ const GraphCanvas = forwardRef<
     ctx.fillStyle = "#020817";
     ctx.fillRect(0, 0, dimensions.width, dimensions.height);
 
-    ctx.globalAlpha = 0.28;
-    ctx.strokeStyle = "rgba(255,255,255,0.28)";
-    ctx.lineWidth = 0.8;
+    ctx.globalAlpha = 1;
     for (const link of linksRef.current) {
       const source = link.source as NodeDatum;
       const target = link.target as NodeDatum;
@@ -568,7 +605,14 @@ const GraphCanvas = forwardRef<
       }
       const start = toScreen(source.x, source.y);
       const end = toScreen(target.x, target.y);
+      const normalizedWeight = Math.min(Math.max(link.weight / 12, 0.8), 3.8);
+      const normalizedOpacity = Math.min(
+        Math.max(0.3 + link.percentage / 180, 0.38),
+        0.85,
+      );
       ctx.beginPath();
+      ctx.strokeStyle = `rgba(241, 245, 249, ${normalizedOpacity})`;
+      ctx.lineWidth = normalizedWeight;
       ctx.moveTo(start.x, start.y);
       ctx.lineTo(end.x, end.y);
       ctx.stroke();
@@ -630,7 +674,43 @@ const GraphCanvas = forwardRef<
     [dimensions, draw],
   );
 
-  useImperativeHandle(ref, () => ({ fit, focusNode }), [fit, focusNode]);
+  const zoomAtPoint = useCallback(
+    (
+      factor: number,
+      centerX = dimensions.width / 2,
+      centerY = dimensions.height / 2,
+    ) => {
+      const prev = transformRef.current;
+      const nextScale = Math.min(Math.max(prev.scale * factor, 0.45), 8);
+      const scaleRatio = nextScale / prev.scale;
+      transformRef.current = {
+        scale: nextScale,
+        x: centerX - (centerX - prev.x) * scaleRatio,
+        y: centerY - (centerY - prev.y) * scaleRatio,
+      };
+      draw();
+    },
+    [dimensions, draw],
+  );
+
+  const zoomIn = useCallback(() => {
+    zoomAtPoint(1.2);
+  }, [zoomAtPoint]);
+
+  const zoomOut = useCallback(() => {
+    zoomAtPoint(1 / 1.2);
+  }, [zoomAtPoint]);
+
+  const resetView = useCallback(() => {
+    fit();
+    setTooltip(null);
+  }, [fit]);
+
+  useImperativeHandle(
+    ref,
+    () => ({ fit, focusNode, zoomIn, zoomOut, resetView }),
+    [fit, focusNode, resetView, zoomIn, zoomOut],
+  );
 
   useEffect(() => {
     const degreeMap: Record<string, number> = {};
@@ -766,7 +846,7 @@ const GraphCanvas = forwardRef<
         className="absolute top-4 right-4 z-10 rounded border bg-background/80 p-1 text-muted-foreground hover:bg-background hover:text-foreground"
         onClick={() => {
           simRef.current?.alpha(1).restart();
-          setTooltip(null);
+          resetView();
         }}
       >
         <RotateCcw className="h-3 w-3" />
@@ -774,10 +854,38 @@ const GraphCanvas = forwardRef<
 
       <canvas
         ref={canvasRef}
-        className="block w-full cursor-crosshair rounded-xl"
+        className="block w-full cursor-grab rounded-xl active:cursor-grabbing"
         style={{ height: dimensions.height }}
-        onMouseLeave={() => setTooltip(null)}
+        onMouseDown={(event) => {
+          dragStateRef.current = {
+            active: true,
+            moved: false,
+            startX: event.clientX,
+            startY: event.clientY,
+          };
+          setTooltip(null);
+        }}
+        onMouseLeave={() => {
+          dragStateRef.current.active = false;
+          setTooltip(null);
+        }}
         onMouseMove={(event) => {
+          if (dragStateRef.current.active) {
+            const dx = event.clientX - dragStateRef.current.startX;
+            const dy = event.clientY - dragStateRef.current.startY;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              dragStateRef.current.moved = true;
+            }
+            transformRef.current = {
+              ...transformRef.current,
+              x: transformRef.current.x + dx,
+              y: transformRef.current.y + dy,
+            };
+            dragStateRef.current.startX = event.clientX;
+            dragStateRef.current.startY = event.clientY;
+            draw();
+            return;
+          }
           const node = findNodeAtPoint(event.clientX, event.clientY);
           setTooltip(
             node
@@ -789,7 +897,24 @@ const GraphCanvas = forwardRef<
               : null,
           );
         }}
+        onMouseUp={() => {
+          dragStateRef.current.active = false;
+        }}
+        onWheel={(event) => {
+          event.preventDefault();
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const rect = canvas.getBoundingClientRect();
+          const centerX = event.clientX - rect.left;
+          const centerY = event.clientY - rect.top;
+          zoomAtPoint(event.deltaY > 0 ? 1 / 1.12 : 1.12, centerX, centerY);
+          setTooltip(null);
+        }}
         onClick={(event) => {
+          if (dragStateRef.current.moved) {
+            dragStateRef.current.moved = false;
+            return;
+          }
           const node = findNodeAtPoint(event.clientX, event.clientY);
           if (node && onNodeClick) onNodeClick(node);
         }}

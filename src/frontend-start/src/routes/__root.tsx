@@ -8,6 +8,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { CommandPalette } from "@/components/command-palette";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
 import { SettingsProvider, useSettings } from "@/lib/settings-context";
 import appCss from "../styles.css?url";
@@ -42,7 +43,19 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Адал Қарау — Анализ госзакупок" },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      {
+        rel: "preconnect",
+        href: "https://fonts.gstatic.com",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Mono:ital,wght@0,400;0,700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Barlow+Condensed:wght@700;800;900&display=swap",
+      },
+      { rel: "stylesheet", href: appCss },
+    ],
   }),
   shellComponent: RootDocument,
 });
@@ -75,38 +88,40 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {mounted ? (
-          <AuthProvider>
-            <SettingsProvider>
-              <PersistQueryClientProvider
-                client={queryClient}
-                persistOptions={{
-                  persister,
-                  maxAge: 24 * 60 * 60 * 1000,
-                  buster: "v1",
-                  dehydrateOptions: {
-                    shouldDehydrateQuery: (query) => !!query.meta?.persist,
-                  },
-                }}
-              >
+        <AuthProvider>
+          <SettingsProvider>
+            <PersistQueryClientProvider
+              client={queryClient}
+              persistOptions={{
+                persister,
+                maxAge: 24 * 60 * 60 * 1000,
+                buster: "v1",
+                dehydrateOptions: {
+                  shouldDehydrateQuery: (query) => !!query.meta?.persist,
+                },
+              }}
+            >
+              <TooltipProvider>
                 <ThemeApplier>
                   {children}
-                  <CommandPalette />
+                  {mounted && <CommandPalette />}
                   <Toaster richColors position="top-right" />
                 </ThemeApplier>
-              </PersistQueryClientProvider>
-            </SettingsProvider>
-          </AuthProvider>
-        ) : null}
-        <TanStackDevtools
-          config={{ position: "bottom-right" }}
-          plugins={[
-            {
-              name: "Tanstack Router",
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-          ]}
-        />
+              </TooltipProvider>
+            </PersistQueryClientProvider>
+          </SettingsProvider>
+        </AuthProvider>
+        {mounted && (
+          <TanStackDevtools
+            config={{ position: "bottom-right" }}
+            plugins={[
+              {
+                name: "Tanstack Router",
+                render: <TanStackRouterDevtoolsPanel />,
+              },
+            ]}
+          />
+        )}
         <Scripts />
       </body>
     </html>

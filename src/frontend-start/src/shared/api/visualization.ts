@@ -12,6 +12,7 @@ import type {
   TradeMethodData,
   YearCount,
 } from "@/gen/visualization/v1/visualization_pb";
+import { privateKey } from "./query-keys";
 import { transport } from "./transport";
 
 const client = createClient(VisualizationService, transport);
@@ -32,7 +33,7 @@ export type {
 
 export function useMarketStats() {
   return useQuery({
-    queryKey: ["viz", "market-stats"],
+    queryKey: privateKey("viz", "market-stats"),
     queryFn: () => client.getMarketStats({}),
     staleTime: STALE,
   });
@@ -40,7 +41,7 @@ export function useMarketStats() {
 
 export function useTenderCompetition(excludeDirectProcurement = false) {
   return useQuery({
-    queryKey: ["viz", "tender-competition", excludeDirectProcurement],
+    queryKey: privateKey("viz", "tender-competition", excludeDirectProcurement),
     queryFn: () => client.getTenderCompetition({ excludeDirectProcurement }),
     staleTime: STALE,
   });
@@ -48,7 +49,7 @@ export function useTenderCompetition(excludeDirectProcurement = false) {
 
 export function useIndicatorsByRegion() {
   return useQuery({
-    queryKey: ["viz", "indicators-by-region"],
+    queryKey: privateKey("viz", "indicators-by-region"),
     queryFn: () => client.getIndicatorsByRegion({}),
     staleTime: STALE,
   });
@@ -56,7 +57,7 @@ export function useIndicatorsByRegion() {
 
 export function useIndicatorsByYear() {
   return useQuery({
-    queryKey: ["viz", "indicators-by-year"],
+    queryKey: privateKey("viz", "indicators-by-year"),
     queryFn: () => client.getIndicatorsByYear({}),
     staleTime: STALE,
   });
@@ -64,7 +65,7 @@ export function useIndicatorsByYear() {
 
 export function useProcurementByTradeMethod() {
   return useQuery({
-    queryKey: ["viz", "procurement-by-trade-method"],
+    queryKey: privateKey("viz", "procurement-by-trade-method"),
     queryFn: () => client.getProcurementByTradeMethod({}),
     staleTime: STALE,
   });
@@ -72,7 +73,11 @@ export function useProcurementByTradeMethod() {
 
 export function useTenderDistribution(excludeDirectProcurement = false) {
   return useQuery({
-    queryKey: ["viz", "tender-distribution", excludeDirectProcurement],
+    queryKey: privateKey(
+      "viz",
+      "tender-distribution",
+      excludeDirectProcurement,
+    ),
     queryFn: () => client.getTenderDistribution({ excludeDirectProcurement }),
     staleTime: STALE,
   });
@@ -80,7 +85,7 @@ export function useTenderDistribution(excludeDirectProcurement = false) {
 
 export function useRegionalTrends(regionId: number | undefined) {
   return useQuery({
-    queryKey: ["viz", "regional-trends", regionId],
+    queryKey: privateKey("viz", "regional-trends", regionId),
     queryFn: () => client.getRegionalTrends({ regionId: regionId! }),
     enabled: !!regionId,
     staleTime: STALE,
@@ -89,7 +94,7 @@ export function useRegionalTrends(regionId: number | undefined) {
 
 export function useHighRiskCobidders() {
   return useQuery({
-    queryKey: ["viz", "high-risk-cobidders"],
+    queryKey: privateKey("viz", "high-risk-cobidders"),
     queryFn: () => client.getHighRiskCobidders({}),
     staleTime: STALE,
   });
@@ -97,7 +102,7 @@ export function useHighRiskCobidders() {
 
 export function useIndicatorStatusDistribution() {
   return useQuery({
-    queryKey: ["viz", "indicator-status-distribution"],
+    queryKey: privateKey("viz", "indicator-status-distribution"),
     queryFn: () => client.getIndicatorStatusDistribution({}),
     staleTime: STALE,
   });
@@ -112,7 +117,7 @@ export function useCompanyGraph(params: {
   focusBins?: string[];
 }) {
   return useQuery({
-    queryKey: ["viz", "company-graph", params],
+    queryKey: privateKey("viz", "company-graph", params),
     queryFn: () =>
       client.getCompanyGraph({
         graphType: params.graphType ?? 0,

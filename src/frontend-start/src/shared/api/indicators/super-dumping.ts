@@ -8,6 +8,7 @@ import type {
   SortOptionsInput,
 } from "../proto";
 import { getErrorMessage } from "../errors";
+import { privateKey } from "../query-keys";
 import { transport } from "../transport";
 
 const client = createClient(SuperDumpingService, transport);
@@ -24,7 +25,7 @@ export type SuperDumpingFilters = {
 
 export function useSuperDumpingContracts(req: SuperDumpingFilters) {
   return useQuery({
-    queryKey: [QK, req],
+    queryKey: privateKey(QK, req),
     queryFn: () => client.getSuperDumpingContracts(req),
     placeholderData: (prev) => prev,
   });
@@ -32,7 +33,7 @@ export function useSuperDumpingContracts(req: SuperDumpingFilters) {
 
 export function useSuperDumpingFaktTradeMethods() {
   return useQuery({
-    queryKey: [QK, "fakt-trade-methods"],
+    queryKey: privateKey(QK, "fakt-trade-methods"),
     queryFn: () => client.getSuperDumpingFaktTradeMethods({}),
     staleTime: Infinity,
   });
@@ -40,7 +41,7 @@ export function useSuperDumpingFaktTradeMethods() {
 
 export function useSuperDumpingYears() {
   return useQuery({
-    queryKey: [QK, "years"],
+    queryKey: privateKey(QK, "years"),
     queryFn: () => client.getSuperDumpingYears({}),
     staleTime: Infinity,
   });
@@ -56,7 +57,7 @@ export function useUpdateSuperDumping() {
         reason: vars.reason,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [QK] });
+      qc.invalidateQueries({ queryKey: privateKey(QK) });
       toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),

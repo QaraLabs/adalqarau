@@ -8,6 +8,7 @@ import type {
   SortOptionsInput,
 } from "../proto";
 import { getErrorMessage } from "../errors";
+import { privateKey } from "../query-keys";
 import { transport } from "../transport";
 
 const client = createClient(PartnershipIntensityService, transport);
@@ -23,7 +24,7 @@ export type PartnershipIntensityFilters = {
 
 export function usePartnershipIntensities(req: PartnershipIntensityFilters) {
   return useQuery({
-    queryKey: [QK, req],
+    queryKey: privateKey(QK, req),
     queryFn: () => client.getPartnershipIntensities(req),
     placeholderData: (prev) => prev,
   });
@@ -39,7 +40,7 @@ export function useUpdatePartnershipIntensity() {
         reason: vars.reason,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [QK] });
+      qc.invalidateQueries({ queryKey: privateKey(QK) });
       toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),

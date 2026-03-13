@@ -8,6 +8,7 @@ import type {
   SortOptionsInput,
 } from "../proto";
 import { getErrorMessage } from "../errors";
+import { privateKey } from "../query-keys";
 import { transport } from "../transport";
 
 const client = createClient(ContractFragmentationService, transport);
@@ -25,7 +26,7 @@ export type ContractFragmentationFilters = {
 
 export function useContractFragmentations(req: ContractFragmentationFilters) {
   return useQuery({
-    queryKey: [QK, req],
+    queryKey: privateKey(QK, req),
     queryFn: () => client.getContractFragmentations(req),
     placeholderData: (prev) => prev,
   });
@@ -33,7 +34,7 @@ export function useContractFragmentations(req: ContractFragmentationFilters) {
 
 export function useContractFragmentationYears() {
   return useQuery({
-    queryKey: [QK, "years"],
+    queryKey: privateKey(QK, "years"),
     queryFn: () => client.getContractFragmentationYears({}),
     staleTime: Infinity,
   });
@@ -41,7 +42,7 @@ export function useContractFragmentationYears() {
 
 export function useContractFragmentationFaktTradeMethods() {
   return useQuery({
-    queryKey: [QK, "fakt-trade-methods"],
+    queryKey: privateKey(QK, "fakt-trade-methods"),
     queryFn: () => client.getContractFragmentationFaktTradeMethods({}),
     staleTime: Infinity,
   });
@@ -57,7 +58,7 @@ export function useUpdateContractFragmentation() {
         reason: vars.reason,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [QK] });
+      qc.invalidateQueries({ queryKey: privateKey(QK) });
       toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),

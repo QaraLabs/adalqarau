@@ -1,5 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { zodValidator } from "@tanstack/zod-adapter";
+import { FileText } from "lucide-react";
 import { useState } from "react";
+import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -9,6 +12,18 @@ import {
 } from "@/components/indicators/status-actions";
 import { Input } from "@/components/ui/input";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -16,12 +31,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import { buildSortCriteria } from "@/lib/sort";
@@ -36,26 +45,83 @@ import { SortIndicator } from "@/shared/api/proto";
 import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
+  validateSearch: zodValidator(
+    z.object({
+      page: z.number().optional().catch(undefined),
+      searchText: z.string().optional(),
+      searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
+      year: z.number().optional().catch(undefined),
+      status: z.number().optional().catch(undefined),
+      sort: z.string().optional(),
+      truCode: z.string().optional(),
+      deviationType: z.number().optional().catch(undefined),
+    }),
+  ),
   component: AnomalousPricesPage,
 });
 
 const PAGE_SIZE = 20;
 
+function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className="cursor-help text-left font-mono text-xs break-all underline decoration-dotted underline-offset-4"
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          onClick={() => setOpen(true)}
+        >
+          {code}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-80 p-3"
+        side="top"
+        align="start"
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+      >
+        <div className="flex items-start gap-2">
+          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <p className="text-sm leading-tight font-medium">{name || code}</p>
+            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+              Код ТРУ: {code}
+            </p>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function AnomalousPricesPage() {
   const isViewer = useAuth().isViewer;
-  const [page, setPage] = useState(1);
-  const [searchText, setSearchText] = useState("");
-  const [searchVariant, setSearchVariant] = useState<
-    "id" | "customer" | "supplier"
-  >("customer");
-  const [year, setYear] = useState<number | undefined>();
-  const [status, setStatus] = useState<number | undefined>();
-  const [truCode, setTruCode] = useState("");
-  const [truCodeInput, setTruCodeInput] = useState("");
-  const [deviationType, setDeviationType] = useState<number>(
-    DeviationType.UNSPECIFIED,
-  );
-  const [sort, setSort] = useState("");
+  const navigate = useNavigate({ from: Route.fullPath });
+  const {
+    page = 1,
+    searchText = "",
+    searchVariant = "customer",
+    year,
+    status,
+    sort = "",
+    truCode = "",
+    deviationType = DeviationType.UNSPECIFIED,
+  } = Route.useSearch();
+  const [truCodeInput, setTruCodeInput] = useState(truCode);
+
+  function update(updates: Record<string, unknown>, resetPage = true) {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        ...updates,
+        ...(resetPage ? { page: undefined } : {}),
+      }),
+    });
+  }
 
   const searchOptions: AnomalousPricesFilters["searchText"] = searchText
     ? {
@@ -82,37 +148,25 @@ function AnomalousPricesPage() {
 
   const truFilter = (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground">Код ТРУ</p>
       <div className="flex gap-1">
         <Input
-          className="h-7 w-36 font-mono text-xs"
+          className="h-9 w-52 rounded-full font-mono text-sm"
           placeholder="Код ТРУ..."
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              setTruCode(truCodeInput.trim());
-              setPage(1);
+              update({ truCode: truCodeInput.trim() || undefined });
             }
           }}
         />
-        <button
-          className="h-7 rounded border px-2 text-xs hover:bg-muted"
-          onClick={() => {
-            setTruCode(truCodeInput.trim());
-            setPage(1);
-          }}
-        >
-          →
-        </button>
         {truCode && (
           <button
-            className="h-7 rounded border px-1.5 text-xs text-muted-foreground hover:bg-muted"
+            className="h-9 rounded-full border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
-              setTruCode("");
               setTruCodeInput("");
-              setPage(1);
+              update({ truCode: undefined });
             }}
           >
             ×
@@ -128,46 +182,47 @@ function AnomalousPricesPage() {
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
-      onSearchVariantChange={setSearchVariant}
-      onSearchTextChange={setSearchText}
+      onSearchVariantChange={(v) => update({ searchVariant: v })}
+      onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={yearsData?.years}
       year={year}
-      onYearChange={setYear}
+      onYearChange={(v) => update({ year: v || undefined })}
       status={status}
-      onStatusChange={setStatus}
+      onStatusChange={(v) => update({ status: v || undefined })}
       extraFilters={
         <div className="flex flex-wrap gap-3">
-          <div className="flex flex-col gap-1">
-            <p className="text-xs text-muted-foreground">Тип отклонения</p>
-            <div className="flex gap-1">
-              {[
-                { value: DeviationType.UNSPECIFIED, label: "Все" },
-                { value: DeviationType.OVERPRICED, label: "Завышена" },
-                { value: DeviationType.UNDERPRICED, label: "Занижена" },
-              ].map(({ value, label }) => (
-                <button
-                  key={value}
-                  className={`h-7 rounded border px-2.5 text-xs transition-colors ${
-                    deviationType === value
-                      ? "border-foreground bg-foreground text-background"
-                      : "hover:bg-muted"
-                  }`}
-                  onClick={() => {
-                    setDeviationType(value);
-                    setPage(1);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Select
+            value={deviationType.toString()}
+            onValueChange={(v) =>
+              update({
+                deviationType:
+                  v === DeviationType.UNSPECIFIED.toString()
+                    ? undefined
+                    : Number(v),
+              })
+            }
+          >
+            <SelectTrigger className="h-9 w-52 rounded-full text-sm">
+              <SelectValue placeholder="Тип отклонения" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={DeviationType.UNSPECIFIED.toString()}>
+                Все
+              </SelectItem>
+              <SelectItem value={DeviationType.OVERPRICED.toString()}>
+                Завышена
+              </SelectItem>
+              <SelectItem value={DeviationType.UNDERPRICED.toString()}>
+                Занижена
+              </SelectItem>
+            </SelectContent>
+          </Select>
           {truFilter}
         </div>
       }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
-      onPageChange={setPage}
+      onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
       unloadIndicator={Indicator.ANOMALOUS_PRICES}
     >
@@ -176,7 +231,7 @@ function AnomalousPricesPage() {
           Нет данных по заданным фильтрам
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-w-full">
           <Table>
             <TableHeader>
               <TableRow>
@@ -184,10 +239,7 @@ function AnomalousPricesPage() {
                   <SortableHeader
                     field="ID"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                   >
                     ID
                   </SortableHeader>
@@ -199,10 +251,7 @@ function AnomalousPricesPage() {
                   <SortableHeader
                     field="ACTUAL_PRICE"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     Сумма
@@ -210,8 +259,14 @@ function AnomalousPricesPage() {
                 </TableHead>
                 <TableHead className="text-right">Отклонение</TableHead>
                 <TableHead>Тип</TableHead>
-                <TableHead>Статус</TableHead>
-                {!isViewer && <TableHead>Действие</TableHead>}
+                <TableHead className="w-[140px] whitespace-nowrap">
+                  Статус
+                </TableHead>
+                {!isViewer && (
+                  <TableHead className="w-[160px] whitespace-nowrap">
+                    Действие
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -226,7 +281,7 @@ function AnomalousPricesPage() {
                       {String(item.id)}
                     </TableCell>
                     <TableCell>
-                      <p className="line-clamp-1 text-sm font-medium">
+                      <p className="text-sm leading-5 break-words">
                         {item.customer?.name ?? item.customerBin ?? "—"}
                       </p>
                       {item.customerBin && (
@@ -238,7 +293,7 @@ function AnomalousPricesPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <p className="line-clamp-1 text-sm">
+                      <p className="text-sm leading-5 break-words">
                         {item.supplier?.name ?? item.supplierBin ?? "—"}
                       </p>
                       {item.supplierBin && (
@@ -251,20 +306,10 @@ function AnomalousPricesPage() {
                     </TableCell>
                     <TableCell>
                       {item.refEnstruCode ? (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="cursor-help font-mono text-xs underline decoration-dotted">
-                                {item.refEnstruCode}
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="max-w-xs text-xs">
-                                {item.refEnstruName ?? item.refEnstruCode}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
+                        <TruCodeLabel
+                          code={item.refEnstruCode}
+                          name={item.refEnstruName}
+                        />
                       ) : (
                         "—"
                       )}
@@ -294,14 +339,14 @@ function AnomalousPricesPage() {
                             0) > 0;
                         return (
                           <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${inflated ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
+                            className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${inflated ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
                           >
                             {inflated ? "Завышена" : "Занижена"}
                           </span>
                         );
                       })()}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <StatusBadge
                         status={item.status ?? 1}
                         reason={item.reason}
@@ -309,7 +354,7 @@ function AnomalousPricesPage() {
                       />
                     </TableCell>
                     {!isViewer && (
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
                         <StatusActions
                           currentStatus={item.status ?? 1}
                           onStatusChange={(s, r) =>

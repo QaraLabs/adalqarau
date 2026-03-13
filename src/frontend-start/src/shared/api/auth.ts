@@ -4,13 +4,14 @@ import { toast } from "sonner";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import type { UserRole, Region } from "@/gen/shared/v1/shared_pb";
 import { getErrorMessage } from "./errors";
+import { privateKey } from "./query-keys";
 import { transport } from "./transport";
 
 const client = createClient(AuthService, transport);
 
 export function useGetUsers() {
   return useQuery({
-    queryKey: ["admin", "users"],
+    queryKey: privateKey("admin", "users"),
     queryFn: () => client.getUsers({}),
   });
 }
@@ -21,7 +22,7 @@ export function useDeleteUser() {
     mutationFn: (username: string) => client.deleteUser({ username }),
     onSuccess: () => {
       toast.success("Пользователь удалён");
-      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -46,7 +47,7 @@ export function useRegisterUser(opts?: { onSuccess?: () => void }) {
       }),
     onSuccess: () => {
       toast.success("Пользователь создан");
-      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -75,7 +76,7 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
       }),
     onSuccess: () => {
       toast.success("Роли обновлены");
-      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -92,7 +93,7 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
       }),
     onSuccess: () => {
       toast.success("Регионы обновлены");
-      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -118,7 +119,7 @@ export function useUpdateUserName(opts?: { onSuccess?: () => void }) {
       client.updateUserName(data),
     onSuccess: () => {
       toast.success("Имя обновлено");
-      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),

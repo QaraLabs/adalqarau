@@ -30,6 +30,7 @@ interface IndicatorLayoutProps {
   onPageChange: (p: number) => void;
   isLoading: boolean;
   extraFilters?: React.ReactNode;
+  extraFiltersBelow?: boolean;
   unloadIndicator?: number;
   children: React.ReactNode;
 }
@@ -51,19 +52,15 @@ export function IndicatorLayout({
   onPageChange,
   isLoading,
   extraFilters,
+  extraFiltersBelow = false,
   unloadIndicator,
   children,
 }: IndicatorLayoutProps) {
   return (
-    <div className="space-y-4 p-6">
+    <div className="min-w-0 space-y-4 overflow-x-hidden p-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold">{label}</h2>
-          {totalCount != null && (
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {totalCount.toString()} записей
-            </p>
-          )}
         </div>
         {unloadIndicator != null && (
           <CreateUnloadButton
@@ -156,11 +153,15 @@ export function IndicatorLayout({
           </Select>
         )}
 
-        {extraFilters}
+        {!extraFiltersBelow && extraFilters}
       </div>
 
-      <Card>
-        <CardContent className="p-0">
+      {extraFiltersBelow && extraFilters && (
+        <div className="flex flex-wrap gap-4">{extraFilters}</div>
+      )}
+
+      <Card className="max-w-full min-w-0 overflow-hidden">
+        <CardContent className="max-w-full min-w-0 p-0">
           {isLoading ? (
             <div className="space-y-2 p-4">
               {Array.from({ length: 5 }).map((_, i) => (
@@ -177,6 +178,7 @@ export function IndicatorLayout({
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted-foreground">
             Страница {page} из {totalPages}
+            {totalCount != null ? ` · ${totalCount.toString()} записей` : ""}
           </p>
           <div className="flex items-center gap-1">
             <Button

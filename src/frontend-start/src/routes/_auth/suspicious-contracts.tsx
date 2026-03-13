@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { zodValidator } from "@tanstack/zod-adapter";
 import {
   AlertCircle,
   AlertTriangle,
@@ -14,8 +15,10 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useState } from "react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -54,14 +57,43 @@ import {
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
+import { createContractURL } from "@/lib/goszakup";
+import { useContractSumIncreaseFaktTradeMethods } from "@/shared/api/indicators/contract-sum-increase";
 import {
   useSuspiciousContracts,
   useSuspiciousContractHistory,
 } from "@/shared/api/suspicious-contracts";
 import { useCreateUnload } from "@/shared/api/unloads";
-import { createContractURL } from "@/shared/lib/goszakup";
+
+const CONTRACT_STATUS_OPTIONS = [
+  { value: "active", label: "Действует", statusIds: [190, 290, 310] },
+  { value: "changed", label: "Изменён", statusIds: [455] },
+  { value: "extra_agreement", label: "Доп. соглашение", statusIds: [450] },
+  {
+    value: "termination_pending",
+    label: "Ожид. расторжения",
+    statusIds: [345],
+  },
+] as const;
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
+  validateSearch: zodValidator(
+    z.object({
+      page: z.number().optional().catch(undefined),
+      pageSize: z.number().optional().catch(undefined),
+      regionId: z.number().optional().catch(undefined),
+      riskLevel: z.string().optional(),
+      minScore: z.string().optional(),
+      fromDate: z.string().optional(),
+      toDate: z.string().optional(),
+      customerBin: z.string().optional(),
+      supplierBin: z.string().optional(),
+      sortBy: z.string().optional(),
+      sortOrder: z.enum(["asc", "desc"]).optional(),
+      contractStatus: z.string().optional(),
+      faktTradeMethod: z.string().optional(),
+    }),
+  ),
   component: SuspiciousContractsPage,
 });
 
@@ -111,32 +143,51 @@ function riskBadgeClass(score: number) {
 
 function SuspiciousContractsPage() {
   const { user, isViewer } = useAuth();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const filterControlClassName = "h-9 w-full text-sm";
+  const {
+    page = 1,
+    pageSize = 50,
+    regionId,
+    riskLevel,
+    minScore = "",
+    fromDate = "",
+    toDate = "",
+    customerBin = "",
+    supplierBin = "",
+    sortBy = "score",
+    sortOrder = "desc",
+    contractStatus = "",
+    faktTradeMethod,
+  } = Route.useSearch();
 
-  // Filters
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(50);
-  const [regionId, setRegionId] = useState<number | undefined>();
-  const [riskLevel, setRiskLevel] = useState<string | undefined>();
-  const [minScore, setMinScore] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const [customerBin, setCustomerBin] = useState("");
-  const [supplierBin, setSupplierBin] = useState("");
-  const [sortBy, setSortBy] = useState("score");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
-
-  // UI state
+  // UI state (not in URL)
   const [selectedId, setSelectedId] = useState<bigint | null>(null);
   const [copied, setCopied] = useState(false);
 
+  function update(updates: Record<string, unknown>, resetPage = true) {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        ...updates,
+        ...(resetPage ? { page: undefined } : {}),
+      }),
+    });
+  }
+
   // User region access
-  const userRegions = user?.regions as number[] | undefined;
-  const hasAllRegions = !userRegions?.length || userRegions.includes(0);
+  const userRegions: number[] = user?.regions ?? [];
+  const hasAllRegions = !userRegions.length || userRegions.includes(0);
   const accessibleRegions: number[] = hasAllRegions
     ? ALL_REGIONS
-    : (userRegions ?? []).filter((r) => r !== 0);
+    : userRegions.filter((r) => r !== 0);
 
-  const resetPage = () => setPage(1);
+  const selectedStatusIds = contractStatus
+    ? (CONTRACT_STATUS_OPTIONS.find((o) => o.value === contractStatus)
+        ?.statusIds ?? [])
+    : [];
+
+  const { data: methodsData } = useContractSumIncreaseFaktTradeMethods();
 
   const { data, isLoading, isFetching } = useSuspiciousContracts({
     page,
@@ -150,6 +201,8 @@ function SuspiciousContractsPage() {
     supplierBin: supplierBin || undefined,
     sortBy,
     sortOrder,
+    statusIds: selectedStatusIds.length ? [...selectedStatusIds] : undefined,
+    faktTradeMethod: faktTradeMethod || undefined,
   });
 
   const { data: historyData } = useSuspiciousContractHistory(selectedId);
@@ -189,49 +242,38 @@ function SuspiciousContractsPage() {
     !!minScore ||
     !!riskLevel ||
     !!customerBin ||
-    !!supplierBin;
+    !!supplierBin ||
+    !!contractStatus ||
+    !!faktTradeMethod;
 
   function applyPreset(type: "high" | "score80" | "new24") {
-    resetPage();
-    if (type === "high") setRiskLevel(highPresetActive ? undefined : "high");
-    else if (type === "score80") setMinScore(score80PresetActive ? "" : "80");
-    else setFromDate(new24PresetActive ? "" : yesterdayStr);
+    if (type === "high")
+      update({ riskLevel: highPresetActive ? undefined : "high" });
+    else if (type === "score80")
+      update({ minScore: score80PresetActive ? undefined : "80" });
+    else update({ fromDate: new24PresetActive ? undefined : yesterdayStr });
   }
 
   function clearFilters() {
-    setPage(1);
-    setPageSize(50);
-    setRegionId(undefined);
-    setRiskLevel(undefined);
-    setMinScore("");
-    setFromDate("");
-    setToDate("");
-    setCustomerBin("");
-    setSupplierBin("");
-    setSortBy("score");
-    setSortOrder("desc");
+    void navigate({
+      search: () => ({
+        sortBy: "score",
+        sortOrder: "desc",
+        pageSize: 50,
+      }),
+    });
   }
 
   function toggleSort(field: string) {
-    resetPage();
-    if (sortBy === field) setSortOrder(sortOrder === "desc" ? "asc" : "desc");
-    else {
-      setSortBy(field);
-      setSortOrder("desc");
+    if (sortBy === field) {
+      update({ sortOrder: sortOrder === "desc" ? "asc" : "desc" });
+    } else {
+      update({ sortBy: field, sortOrder: "desc" });
     }
   }
 
   async function copyLink() {
-    const params = new URLSearchParams();
-    if (regionId) params.set("regionId", String(regionId));
-    if (riskLevel) params.set("riskLevel", riskLevel);
-    if (minScore) params.set("minScore", minScore);
-    if (fromDate) params.set("fromDate", fromDate);
-    if (toDate) params.set("toDate", toDate);
-    if (customerBin) params.set("customerBin", customerBin);
-    if (supplierBin) params.set("supplierBin", supplierBin);
-    const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(window.location.href);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
@@ -244,7 +286,7 @@ function SuspiciousContractsPage() {
   };
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="min-w-0 space-y-4 p-6">
       <div className="flex items-start justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-semibold">
@@ -322,23 +364,22 @@ function SuspiciousContractsPage() {
       )}
 
       {/* Filters */}
-      <div className="rounded-lg border bg-card/50 p-4">
+      <div className="min-w-0 rounded-lg border bg-card/50 p-4">
         <p className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Фильтры
         </p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
           {/* Region */}
           {accessibleRegions.length > 1 && (
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-0 flex-col gap-1">
               <Label className="text-xs">Регион</Label>
               <Select
                 value={regionId ? String(regionId) : "all"}
-                onValueChange={(v) => {
-                  setRegionId(v === "all" ? undefined : Number(v));
-                  resetPage();
-                }}
+                onValueChange={(v) =>
+                  update({ regionId: v === "all" ? undefined : Number(v) })
+                }
               >
-                <SelectTrigger className="h-9 text-sm">
+                <SelectTrigger className={filterControlClassName}>
                   <SelectValue placeholder="Все регионы" />
                 </SelectTrigger>
                 <SelectContent>
@@ -354,16 +395,15 @@ function SuspiciousContractsPage() {
           )}
 
           {/* Risk level */}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <Label className="text-xs">Уровень риска</Label>
             <Select
               value={riskLevel ?? "any"}
-              onValueChange={(v) => {
-                setRiskLevel(v === "any" ? undefined : v);
-                resetPage();
-              }}
+              onValueChange={(v) =>
+                update({ riskLevel: v === "any" ? undefined : v })
+              }
             >
-              <SelectTrigger className="h-9 text-sm">
+              <SelectTrigger className={filterControlClassName}>
                 <SelectValue placeholder="Любой" />
               </SelectTrigger>
               <SelectContent>
@@ -376,91 +416,126 @@ function SuspiciousContractsPage() {
           </div>
 
           {/* Min score */}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <Label className="text-xs">Минимальный балл</Label>
             <Input
-              className="h-9 text-sm"
+              className={filterControlClassName}
               type="number"
               min="0"
               max="100"
               placeholder="0–100"
               value={minScore}
-              onChange={(e) => {
-                setMinScore(e.target.value);
-                resetPage();
-              }}
+              onChange={(e) =>
+                update({ minScore: e.target.value || undefined })
+              }
             />
           </div>
 
           {/* Date from */}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <Label className="text-xs">Обновлено с</Label>
-            <Input
-              className="h-9 text-sm"
-              type="date"
+            <DatePicker
+              className={filterControlClassName}
               value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                resetPage();
-              }}
+              onChange={(value) => update({ fromDate: value || undefined })}
             />
           </div>
 
           {/* Date to */}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <Label className="text-xs">Обновлено по</Label>
-            <Input
-              className="h-9 text-sm"
-              type="date"
+            <DatePicker
+              className={filterControlClassName}
               value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                resetPage();
-              }}
+              onChange={(value) => update({ toDate: value || undefined })}
             />
           </div>
 
           {/* Customer BIN */}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <Label className="text-xs">БИН заказчика</Label>
             <Input
-              className="h-9 text-sm"
+              className={filterControlClassName}
               placeholder="Введите БИН"
               maxLength={12}
               value={customerBin}
-              onChange={(e) => {
-                setCustomerBin(e.target.value);
-                resetPage();
-              }}
+              onChange={(e) =>
+                update({ customerBin: e.target.value || undefined })
+              }
             />
           </div>
 
           {/* Supplier BIN */}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <Label className="text-xs">БИН поставщика</Label>
             <Input
-              className="h-9 text-sm"
+              className={filterControlClassName}
               placeholder="Введите БИН"
               maxLength={12}
               value={supplierBin}
-              onChange={(e) => {
-                setSupplierBin(e.target.value);
-                resetPage();
-              }}
+              onChange={(e) =>
+                update({ supplierBin: e.target.value || undefined })
+              }
             />
           </div>
 
+          {/* Contract status */}
+          <div className="flex min-w-0 flex-col gap-1">
+            <Label className="text-xs">Статус договора</Label>
+            <Select
+              value={contractStatus || "all"}
+              onValueChange={(v) =>
+                update({ contractStatus: v === "all" ? undefined : v })
+              }
+            >
+              <SelectTrigger className={filterControlClassName}>
+                <SelectValue placeholder="Все статусы" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Все статусы</SelectItem>
+                {CONTRACT_STATUS_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Trade method */}
+          {methodsData?.faktTradeMethods &&
+            methodsData.faktTradeMethods.length > 0 && (
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label className="text-xs">Тип закупки</Label>
+                <Select
+                  value={faktTradeMethod ?? "all"}
+                  onValueChange={(v) =>
+                    update({ faktTradeMethod: v === "all" ? undefined : v })
+                  }
+                >
+                  <SelectTrigger className={filterControlClassName}>
+                    <SelectValue placeholder="Все типы" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Все типы</SelectItem>
+                    {methodsData.faktTradeMethods.map((m) => (
+                      <SelectItem key={m} value={m}>
+                        {m}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
           {/* Page size */}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <Label className="text-xs">Записей на странице</Label>
             <Select
               value={String(pageSize)}
-              onValueChange={(v) => {
-                setPageSize(Number(v));
-                resetPage();
-              }}
+              onValueChange={(v) => update({ pageSize: Number(v) })}
             >
-              <SelectTrigger className="h-9 text-sm">
+              <SelectTrigger className={filterControlClassName}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -541,8 +616,8 @@ function SuspiciousContractsPage() {
       </div>
 
       {/* Table */}
-      <Card>
-        <CardContent className="p-0">
+      <Card className="min-w-0 overflow-hidden">
+        <CardContent className="min-w-0 p-0">
           {isLoading ? (
             <div className="space-y-2 p-4">
               {Array.from({ length: 5 }).map((_, i) => (
@@ -554,8 +629,8 @@ function SuspiciousContractsPage() {
               По текущим фильтрам договоров не найдено
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div className="max-w-full min-w-0 overflow-x-auto">
+              <Table className="min-w-[1180px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="min-w-[180px]">
@@ -642,10 +717,14 @@ function SuspiciousContractsPage() {
                               to="/indicators/company-search"
                               search={{ bin: contract.customerBin }}
                               className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
-                              title={contract.customerBin}
+                              title={
+                                contract.customerName || contract.customerBin
+                              }
                               onClick={(e) => e.stopPropagation()}
                             >
-                              {contract.customerBin}
+                              {contract.customerName
+                                ? `${contract.customerName} (${contract.customerBin})`
+                                : contract.customerBin}
                             </Link>
                           ) : (
                             <span className="text-sm text-muted-foreground">
@@ -661,10 +740,14 @@ function SuspiciousContractsPage() {
                               to="/indicators/company-search"
                               search={{ bin: contract.supplierBin }}
                               className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
-                              title={contract.supplierBin}
+                              title={
+                                contract.supplierName || contract.supplierBin
+                              }
                               onClick={(e) => e.stopPropagation()}
                             >
-                              {contract.supplierBin}
+                              {contract.supplierName
+                                ? `${contract.supplierName} (${contract.supplierBin})`
+                                : contract.supplierBin}
                             </Link>
                           ) : (
                             <span className="text-sm text-muted-foreground">
@@ -765,7 +848,7 @@ function SuspiciousContractsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => update({ page: Math.max(1, page - 1) }, false)}
             disabled={page <= 1}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -773,7 +856,9 @@ function SuspiciousContractsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onClick={() =>
+              update({ page: Math.min(totalPages, page + 1) }, false)
+            }
             disabled={page >= totalPages}
           >
             <ChevronRight className="h-4 w-4" />
@@ -828,7 +913,7 @@ function SuspiciousContractsPage() {
                   }
                 />
                 <InfoItem
-                  label="Заказчик (БИН)"
+                  label="Заказчик"
                   value={
                     selectedContract.customerBin ? (
                       <Link
@@ -836,7 +921,9 @@ function SuspiciousContractsPage() {
                         search={{ bin: selectedContract.customerBin }}
                         className="text-sm text-primary underline-offset-4 hover:underline"
                       >
-                        {selectedContract.customerBin}
+                        {selectedContract.customerName
+                          ? `${selectedContract.customerName} (${selectedContract.customerBin})`
+                          : selectedContract.customerBin}
                       </Link>
                     ) : (
                       "—"
@@ -844,7 +931,7 @@ function SuspiciousContractsPage() {
                   }
                 />
                 <InfoItem
-                  label="Поставщик (БИН)"
+                  label="Поставщик"
                   value={
                     selectedContract.supplierBin ? (
                       <Link
@@ -852,7 +939,9 @@ function SuspiciousContractsPage() {
                         search={{ bin: selectedContract.supplierBin }}
                         className="text-sm text-primary underline-offset-4 hover:underline"
                       >
-                        {selectedContract.supplierBin}
+                        {selectedContract.supplierName
+                          ? `${selectedContract.supplierName} (${selectedContract.supplierBin})`
+                          : selectedContract.supplierBin}
                       </Link>
                     ) : (
                       "—"

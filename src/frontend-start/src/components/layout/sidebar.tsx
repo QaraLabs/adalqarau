@@ -9,22 +9,25 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  UserCog,
   Users,
 } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  SidebarSeparator,
+} from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
-import { cn } from "@/lib/utils";
-
-const INDICATOR_ITEMS = [
-  { label: "Изменение суммы", to: "/indicators/contract-sum-increase" },
-  { label: "Дробление", to: "/indicators/contract-fragmentation" },
-  { label: "Супер-демпинг", to: "/indicators/super-dumping" },
-  { label: "Мин. демпинг", to: "/indicators/minimal-dumping" },
-  { label: "Уск. платежи", to: "/indicators/accelerated-payments" },
-  { label: "Аном. цены", to: "/indicators/anomalous-prices" },
-  { label: "Партнёрство", to: "/indicators/partnership-intensity" },
-  { label: "Совм. участники", to: "/indicators/joint-bidders" },
-];
+import { INDICATOR_NAV } from "@/lib/bindings";
 
 export function AppSidebar() {
   const { isAdmin } = useAuth();
@@ -36,108 +39,131 @@ export function AppSidebar() {
   };
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 flex w-60 flex-col border-r bg-sidebar">
-      {/* Logo */}
-      <div className="flex h-14 items-center gap-2 border-b px-4">
-        <ShieldAlert className="h-5 w-5 text-sidebar-primary" />
-        <div>
-          <p className="text-sm leading-none font-semibold">Адал Қарау</p>
-          <p className="text-[10px] text-muted-foreground">Госзакупки КЗ</p>
-        </div>
-      </div>
-
-      <ScrollArea className="flex-1">
-        <nav className="flex flex-col gap-0.5 p-2">
-          {/* Home */}
-          <NavLink
-            to="/home"
-            icon={<Home className="h-4 w-4" />}
-            label="Главная"
-            active={isActive("/home", true)}
-          />
-
-          {/* Indicators group - always open */}
-          <div>
-            <div
-              className={cn(
-                "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium",
-                isActive("/indicators") && "text-sidebar-accent-foreground",
-              )}
-            >
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span className="flex-1 text-left">Индикаторы</span>
-            </div>
-            <div className="mt-0.5 ml-4 flex flex-col gap-0.5 border-l pl-3">
-              {INDICATOR_ITEMS.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={cn(
-                    "rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                    pathname === item.to
-                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="h-14 border-b border-sidebar-border px-3 py-0">
+        <div className="flex h-full items-center gap-3 rounded-2xl px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary/12 text-sidebar-primary">
+            <ShieldAlert className="size-5" />
           </div>
+          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+            <p className="truncate text-sm leading-none font-semibold">
+              AdalQarau
+            </p>
+            <p className="truncate pt-1 text-[10px] text-sidebar-foreground/60">
+              Госзакупки Казахстана
+            </p>
+          </div>
+        </div>
+      </SidebarHeader>
 
-          <NavLink
-            to="/indicators/company-search"
-            icon={<Search className="h-4 w-4" />}
-            label="Поиск компании"
-            active={isActive("/indicators/company-search")}
-          />
+      <SidebarContent className="py-2">
+        <SidebarGroup>
+          <SidebarGroupLabel>Навигация</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <NavLink
+                to="/home"
+                icon={<Home className="size-4" />}
+                label="Главная"
+                active={isActive("/home", true)}
+              />
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={isActive("/indicators")}
+                  tooltip="Индикаторы"
+                  className="cursor-default"
+                >
+                  <AlertTriangle className="size-4" />
+                  <span>Индикаторы</span>
+                </SidebarMenuButton>
+                <div className="ml-4 border-l border-sidebar-border pl-3 group-data-[collapsible=icon]:hidden">
+                  {INDICATOR_NAV.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={
+                        pathname === item.to
+                          ? "mt-1 block rounded-md bg-sidebar-accent px-2 py-1.5 text-xs font-medium text-sidebar-accent-foreground"
+                          : "mt-1 block rounded-md px-2 py-1.5 text-xs text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      }
+                    >
+                      {item.shortLabel}
+                    </Link>
+                  ))}
+                </div>
+              </SidebarMenuItem>
+              <NavLink
+                to="/indicators/company-search"
+                icon={<Search className="size-4" />}
+                label="Поиск компаний"
+                active={isActive("/indicators/company-search")}
+              />
+              <NavLink
+                to="/suspicious-contracts"
+                icon={<Eye className="size-4" />}
+                label="Подозрительные договоры"
+                active={isActive("/suspicious-contracts")}
+              />
+              <NavLink
+                to="/unloads"
+                icon={<Download className="size-4" />}
+                label="Выгрузки"
+                active={isActive("/unloads")}
+              />
+              <NavLink
+                to="/visualization"
+                icon={<BarChart3 className="size-4" />}
+                label="Визуализация"
+                active={isActive("/visualization")}
+              />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
-          <NavLink
-            to="/suspicious-contracts"
-            icon={<Eye className="h-4 w-4" />}
-            label="Подозрительные"
-            active={isActive("/suspicious-contracts")}
-          />
-          <NavLink
-            to="/unloads"
-            icon={<Download className="h-4 w-4" />}
-            label="Выгрузки"
-            active={isActive("/unloads")}
-          />
-          <NavLink
-            to="/visualization"
-            icon={<BarChart3 className="h-4 w-4" />}
-            label="Аналитика"
-            active={isActive("/visualization")}
-          />
+        <SidebarSeparator />
 
-          <div className="my-1.5 border-t" />
+        <SidebarGroup>
+          <SidebarGroupLabel>Система</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <NavLink
+                to="/faq"
+                icon={<HelpCircle className="size-4" />}
+                label="Справка"
+                active={isActive("/faq")}
+              />
+              {isAdmin ? (
+                <NavLink
+                  to="/admin"
+                  icon={<Users className="size-4" />}
+                  label="Администрация"
+                  active={isActive("/admin")}
+                />
+              ) : null}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
-          <NavLink
-            to="/faq"
-            icon={<HelpCircle className="h-4 w-4" />}
-            label="Помощь"
-            active={isActive("/faq")}
-          />
-
-          {isAdmin && (
-            <NavLink
-              to="/admin"
-              icon={<Users className="h-4 w-4" />}
-              label="Администрация"
-              active={isActive("/admin")}
-            />
-          )}
-
+      <SidebarFooter className="border-t border-sidebar-border p-2">
+        <SidebarMenu>
           <NavLink
             to="/account"
-            icon={<Settings className="h-4 w-4" />}
+            icon={
+              isAdmin ? (
+                <UserCog className="size-4" />
+              ) : (
+                <Settings className="size-4" />
+              )
+            }
             label="Аккаунт"
             active={isActive("/account")}
           />
-        </nav>
-      </ScrollArea>
-    </aside>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
   );
 }
 
@@ -146,29 +172,20 @@ function NavLink({
   icon,
   label,
   active,
-  adminOnly,
-  isAdmin,
 }: {
   to: string;
   icon: React.ReactNode;
   label: string;
   active: boolean;
-  adminOnly?: boolean;
-  isAdmin?: boolean;
 }) {
-  if (adminOnly && !isAdmin) return null;
   return (
-    <Link
-      to={to}
-      className={cn(
-        "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-          : "text-muted-foreground",
-      )}
-    >
-      {icon}
-      {label}
-    </Link>
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+        <Link to={to}>
+          {icon}
+          <span>{label}</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

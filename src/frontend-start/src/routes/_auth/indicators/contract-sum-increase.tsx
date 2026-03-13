@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { MethodPicker } from "@/components/indicators/method-picker";
@@ -18,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
+import { createContractURL } from "@/lib/goszakup";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   useContractSumIncreases,
@@ -28,10 +30,20 @@ import {
 import type { ContractSumIncreaseFilters } from "@/shared/api/indicators/contract-sum-increase";
 import { SortIndicator } from "@/shared/api/proto";
 import { Indicator } from "@/shared/api/unloads";
-import { createContractURL } from "@/shared/lib/goszakup";
 
 export const Route = createFileRoute("/_auth/indicators/contract-sum-increase")(
   {
+    validateSearch: zodValidator(
+      z.object({
+        page: z.number().optional().catch(undefined),
+        searchText: z.string().optional(),
+        searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
+        year: z.number().optional().catch(undefined),
+        status: z.number().optional().catch(undefined),
+        sort: z.string().optional(),
+        faktTradeMethod: z.string().optional(),
+      }),
+    ),
     component: ContractSumIncreasePage,
   },
 );
@@ -40,15 +52,26 @@ const PAGE_SIZE = 20;
 
 function ContractSumIncreasePage() {
   const isViewer = useAuth().isViewer;
-  const [page, setPage] = useState(1);
-  const [searchText, setSearchText] = useState("");
-  const [searchVariant, setSearchVariant] = useState<
-    "id" | "customer" | "supplier"
-  >("customer");
-  const [year, setYear] = useState<number | undefined>();
-  const [status, setStatus] = useState<number | undefined>();
-  const [sort, setSort] = useState("");
-  const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const {
+    page = 1,
+    searchText = "",
+    searchVariant = "customer",
+    year,
+    status,
+    sort = "",
+    faktTradeMethod,
+  } = Route.useSearch();
+
+  function update(updates: Record<string, unknown>, resetPage = true) {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        ...updates,
+        ...(resetPage ? { page: undefined } : {}),
+      }),
+    });
+  }
 
   const { data: methodsData } = useContractSumIncreaseFaktTradeMethods();
 
@@ -80,25 +103,22 @@ function ContractSumIncreasePage() {
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
-      onSearchVariantChange={setSearchVariant}
-      onSearchTextChange={setSearchText}
+      onSearchVariantChange={(v) => update({ searchVariant: v })}
+      onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={yearsData?.years}
       year={year}
-      onYearChange={setYear}
+      onYearChange={(v) => update({ year: v || undefined })}
       status={status}
-      onStatusChange={setStatus}
+      onStatusChange={(v) => update({ status: v || undefined })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
-      onPageChange={setPage}
+      onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
       unloadIndicator={Indicator.CONTRACT_SUM_INCREASE}
       extraFilters={
         <MethodPicker
           value={faktTradeMethod}
-          onChange={(v) => {
-            setFaktTradeMethod(v);
-            setPage(1);
-          }}
+          onChange={(v) => update({ faktTradeMethod: v || undefined })}
           methods={methodsData?.faktTradeMethods}
         />
       }
@@ -108,7 +128,7 @@ function ContractSumIncreasePage() {
           Нет данных по заданным фильтрам
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-w-full">
           <Table>
             <TableHeader>
               <TableRow>
@@ -116,10 +136,7 @@ function ContractSumIncreasePage() {
                   <SortableHeader
                     field="ID"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                   >
                     ID
                   </SortableHeader>
@@ -128,10 +145,7 @@ function ContractSumIncreasePage() {
                   <SortableHeader
                     field="FIRST_ID"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                   >
                     Осн. договор
                   </SortableHeader>
@@ -140,10 +154,7 @@ function ContractSumIncreasePage() {
                   <SortableHeader
                     field="LAST_ID"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                   >
                     Доп. соглашение
                   </SortableHeader>
@@ -154,18 +165,21 @@ function ContractSumIncreasePage() {
                   <SortableHeader
                     field="CONTRACT_SUM_DIFF_PERCENT"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     Изм. суммы
                   </SortableHeader>
                 </TableHead>
                 <TableHead>Способ закупки</TableHead>
-                <TableHead>Статус</TableHead>
-                {!isViewer && <TableHead>Действие</TableHead>}
+                <TableHead className="w-[140px] whitespace-nowrap">
+                  Статус
+                </TableHead>
+                {!isViewer && (
+                  <TableHead className="w-[160px] whitespace-nowrap">
+                    Действие
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -205,7 +219,7 @@ function ContractSumIncreasePage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm font-medium">
+                    <p className="text-sm leading-5 break-words">
                       {item.customer?.name ?? "—"}
                     </p>
                     {item.customer?.bin && (
@@ -217,7 +231,7 @@ function ContractSumIncreasePage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm">
+                    <p className="text-sm leading-5 break-words">
                       {item.supplier?.name ?? "—"}
                     </p>
                     {item.supplier?.bin && (
@@ -233,10 +247,10 @@ function ContractSumIncreasePage() {
                       ? `+${item.contractSumDiffPercent.toFixed(1)}%`
                       : "—"}
                   </TableCell>
-                  <TableCell className="max-w-32 truncate text-xs text-muted-foreground">
+                  <TableCell className="text-xs leading-5 break-words text-muted-foreground">
                     {item.faktTradeMethod || "—"}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <StatusBadge
                       status={item.status ?? 1}
                       reason={item.reason}
@@ -244,7 +258,7 @@ function ContractSumIncreasePage() {
                     />
                   </TableCell>
                   {!isViewer && (
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <StatusActions
                         currentStatus={item.status ?? 1}
                         onStatusChange={(s, r) =>

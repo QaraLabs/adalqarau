@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { zodValidator } from "@tanstack/zod-adapter";
+import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -27,6 +28,16 @@ import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
   {
+    validateSearch: zodValidator(
+      z.object({
+        page: z.number().optional().catch(undefined),
+        searchText: z.string().optional(),
+        searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
+        year: z.number().optional().catch(undefined),
+        status: z.number().optional().catch(undefined),
+        sort: z.string().optional(),
+      }),
+    ),
     component: PartnershipIntensityPage,
   },
 );
@@ -40,14 +51,25 @@ const YEARS = Array.from(
 
 function PartnershipIntensityPage() {
   const isViewer = useAuth().isViewer;
-  const [page, setPage] = useState(1);
-  const [searchText, setSearchText] = useState("");
-  const [searchVariant, setSearchVariant] = useState<
-    "id" | "customer" | "supplier"
-  >("customer");
-  const [year, setYear] = useState<number | undefined>();
-  const [status, setStatus] = useState<number | undefined>();
-  const [sort, setSort] = useState("");
+  const navigate = useNavigate({ from: Route.fullPath });
+  const {
+    page = 1,
+    searchText = "",
+    searchVariant = "customer",
+    year,
+    status,
+    sort = "",
+  } = Route.useSearch();
+
+  function update(updates: Record<string, unknown>, resetPage = true) {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        ...updates,
+        ...(resetPage ? { page: undefined } : {}),
+      }),
+    });
+  }
 
   const searchOptions: PartnershipIntensityFilters["searchText"] = searchText
     ? {
@@ -75,16 +97,16 @@ function PartnershipIntensityPage() {
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
-      onSearchVariantChange={setSearchVariant}
-      onSearchTextChange={setSearchText}
+      onSearchVariantChange={(v) => update({ searchVariant: v })}
+      onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={YEARS}
       year={year}
-      onYearChange={setYear}
+      onYearChange={(v) => update({ year: v || undefined })}
       status={status}
-      onStatusChange={setStatus}
+      onStatusChange={(v) => update({ status: v || undefined })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
-      onPageChange={setPage}
+      onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
       unloadIndicator={Indicator.PARTNERSHIP_INTENSITY}
     >
@@ -93,7 +115,7 @@ function PartnershipIntensityPage() {
           Нет данных по заданным фильтрам
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-w-full">
           <Table>
             <TableHeader>
               <TableRow>
@@ -101,10 +123,7 @@ function PartnershipIntensityPage() {
                   <SortableHeader
                     field="ID"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                   >
                     ID
                   </SortableHeader>
@@ -115,10 +134,7 @@ function PartnershipIntensityPage() {
                   <SortableHeader
                     field="CUSTOMER_PERCENTAGE"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     Заказчик, %
@@ -128,10 +144,7 @@ function PartnershipIntensityPage() {
                   <SortableHeader
                     field="SUPPLIER_PERCENTAGE"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     Исполнитель, %
@@ -141,17 +154,20 @@ function PartnershipIntensityPage() {
                   <SortableHeader
                     field="COUNT"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     Контрактов
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Статус</TableHead>
-                {!isViewer && <TableHead>Действие</TableHead>}
+                <TableHead className="w-[140px] whitespace-nowrap">
+                  Статус
+                </TableHead>
+                {!isViewer && (
+                  <TableHead className="w-[160px] whitespace-nowrap">
+                    Действие
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -161,7 +177,7 @@ function PartnershipIntensityPage() {
                     {String(item.id)}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm">
+                    <p className="text-sm leading-5 break-words">
                       {item.customer?.name ?? "—"}
                     </p>
                     {item.customer?.bin && (
@@ -173,7 +189,7 @@ function PartnershipIntensityPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm">
+                    <p className="text-sm leading-5 break-words">
                       {item.supplier?.name ?? "—"}
                     </p>
                     {item.supplier?.bin && (
@@ -203,7 +219,7 @@ function PartnershipIntensityPage() {
                       {item.count ?? "—"}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <StatusBadge
                       status={item.status ?? 1}
                       reason={item.reason}
@@ -211,7 +227,7 @@ function PartnershipIntensityPage() {
                     />
                   </TableCell>
                   {!isViewer && (
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <StatusActions
                         currentStatus={item.status ?? 1}
                         onStatusChange={(s, r) =>

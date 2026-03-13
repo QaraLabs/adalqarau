@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, Download, List, Loader2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -170,6 +170,8 @@ function UnloadsPage() {
   const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
     null,
   );
+  const unloadPollStep = useRef(0);
+  const reportPollStep = useRef(0);
   const [unloadRefetch, setUnloadRefetch] = useState<number | false>(false);
   const [reportRefetch, setReportRefetch] = useState<number | false>(false);
 
@@ -192,15 +194,27 @@ function UnloadsPage() {
   );
   const hasGeneratingReports = reports.some((r) => !r.url);
 
-  // Poll while unloads are processing
+  // Adaptive poll while unloads are processing: 1s → 2s → 3s back-off
   useEffect(() => {
-    setUnloadRefetch(hasPendingUnloads ? 2000 : false);
-  }, [hasPendingUnloads]);
+    if (!hasPendingUnloads) {
+      unloadPollStep.current = 0;
+      setUnloadRefetch(false);
+    } else {
+      unloadPollStep.current = Math.min(unloadPollStep.current + 1, 3);
+      setUnloadRefetch(unloadPollStep.current * 1000);
+    }
+  }, [hasPendingUnloads, unloadData]);
 
-  // Poll while reports are generating (url is empty)
+  // Adaptive poll while reports are generating
   useEffect(() => {
-    setReportRefetch(hasGeneratingReports ? 2000 : false);
-  }, [hasGeneratingReports]);
+    if (!hasGeneratingReports) {
+      reportPollStep.current = 0;
+      setReportRefetch(false);
+    } else {
+      reportPollStep.current = Math.min(reportPollStep.current + 1, 3);
+      setReportRefetch(reportPollStep.current * 1000);
+    }
+  }, [hasGeneratingReports, reportsData]);
 
   const isEmpty =
     !unloads.length && !reports.length && !unloadsLoading && !reportsLoading;

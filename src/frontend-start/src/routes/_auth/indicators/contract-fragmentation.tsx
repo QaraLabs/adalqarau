@@ -1,5 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
+import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { MethodPicker } from "@/components/indicators/method-picker";
@@ -38,6 +40,18 @@ import { Indicator } from "@/shared/api/unloads";
 export const Route = createFileRoute(
   "/_auth/indicators/contract-fragmentation",
 )({
+  validateSearch: zodValidator(
+    z.object({
+      page: z.number().optional().catch(undefined),
+      searchText: z.string().optional(),
+      searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
+      year: z.number().optional().catch(undefined),
+      status: z.number().optional().catch(undefined),
+      sort: z.string().optional(),
+      faktTradeMethod: z.string().optional(),
+      truCode: z.string().optional(),
+    }),
+  ),
   component: ContractFragmentationPage,
 });
 
@@ -45,17 +59,28 @@ const PAGE_SIZE = 20;
 
 function ContractFragmentationPage() {
   const isViewer = useAuth().isViewer;
-  const [page, setPage] = useState(1);
-  const [searchText, setSearchText] = useState("");
-  const [searchVariant, setSearchVariant] = useState<
-    "id" | "customer" | "supplier"
-  >("customer");
-  const [year, setYear] = useState<number | undefined>();
-  const [status, setStatus] = useState<number | undefined>();
-  const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
-  const [truCodeInput, setTruCodeInput] = useState("");
-  const [truCode, setTruCode] = useState("");
-  const [sort, setSort] = useState("");
+  const navigate = useNavigate({ from: Route.fullPath });
+  const {
+    page = 1,
+    searchText = "",
+    searchVariant = "customer",
+    year,
+    status,
+    sort = "",
+    faktTradeMethod,
+    truCode = "",
+  } = Route.useSearch();
+  const [truCodeInput, setTruCodeInput] = useState(truCode);
+
+  function update(updates: Record<string, unknown>, resetPage = true) {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        ...updates,
+        ...(resetPage ? { page: undefined } : {}),
+      }),
+    });
+  }
 
   const searchOptions: ContractFragmentationFilters["searchText"] = searchText
     ? {
@@ -82,37 +107,25 @@ function ContractFragmentationPage() {
 
   const truFilter = (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground">Код ТРУ</p>
       <div className="flex gap-1">
         <Input
-          className="h-7 w-36 font-mono text-xs"
+          className="h-9 w-32 font-mono text-sm"
           placeholder="Код ТРУ..."
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              setTruCode(truCodeInput.trim());
-              setPage(1);
+              update({ truCode: truCodeInput.trim() || undefined });
             }
           }}
         />
-        <button
-          className="h-7 rounded border px-2 text-xs hover:bg-muted"
-          onClick={() => {
-            setTruCode(truCodeInput.trim());
-            setPage(1);
-          }}
-        >
-          →
-        </button>
         {truCode && (
           <button
-            className="h-7 rounded border px-1.5 text-xs text-muted-foreground hover:bg-muted"
+            className="h-9 rounded border px-2 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
-              setTruCode("");
               setTruCodeInput("");
-              setPage(1);
+              update({ truCode: undefined });
             }}
           >
             ×
@@ -128,26 +141,23 @@ function ContractFragmentationPage() {
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
-      onSearchVariantChange={setSearchVariant}
-      onSearchTextChange={setSearchText}
+      onSearchVariantChange={(v) => update({ searchVariant: v })}
+      onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={yearsData?.years}
       year={year}
-      onYearChange={setYear}
+      onYearChange={(v) => update({ year: v || undefined })}
       status={status}
-      onStatusChange={setStatus}
+      onStatusChange={(v) => update({ status: v || undefined })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
-      onPageChange={setPage}
+      onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
       extraFilters={
         <div className="flex flex-wrap gap-3">
           <MethodPicker
             value={faktTradeMethod}
-            onChange={(v) => {
-              setFaktTradeMethod(v);
-              setPage(1);
-            }}
+            onChange={(v) => update({ faktTradeMethod: v || undefined })}
           />
           {truFilter}
         </div>
@@ -158,7 +168,7 @@ function ContractFragmentationPage() {
           Нет данных по заданным фильтрам
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-w-full">
           <Table>
             <TableHeader>
               <TableRow>
@@ -166,10 +176,7 @@ function ContractFragmentationPage() {
                   <SortableHeader
                     field="ID"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                   >
                     ID
                   </SortableHeader>
@@ -182,18 +189,21 @@ function ContractFragmentationPage() {
                   <SortableHeader
                     field="COUNT"
                     sort={sort}
-                    onSort={(s) => {
-                      setSort(s);
-                      setPage(1);
-                    }}
+                    onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
                     Кол-во
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right">Сумма</TableHead>
-                <TableHead>Статус</TableHead>
-                {!isViewer && <TableHead>Действие</TableHead>}
+                <TableHead className="w-[140px] whitespace-nowrap">
+                  Статус
+                </TableHead>
+                {!isViewer && (
+                  <TableHead className="w-[160px] whitespace-nowrap">
+                    Действие
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -203,7 +213,7 @@ function ContractFragmentationPage() {
                     {String(item.id)}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm font-medium">
+                    <p className="text-sm leading-5 break-words">
                       {item.customer?.name ?? "—"}
                     </p>
                     {item.customer?.bin && (
@@ -215,7 +225,7 @@ function ContractFragmentationPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <p className="line-clamp-1 text-sm">
+                    <p className="text-sm leading-5 break-words">
                       {item.supplier?.name ?? "—"}
                     </p>
                     {item.supplier?.bin && (
@@ -246,7 +256,7 @@ function ContractFragmentationPage() {
                       "—"
                     )}
                   </TableCell>
-                  <TableCell className="max-w-32 truncate text-xs text-muted-foreground">
+                  <TableCell className="text-xs leading-5 break-words text-muted-foreground">
                     {item.faktTradeMethod || "—"}
                   </TableCell>
                   <TableCell className="text-right text-sm font-medium">
@@ -257,7 +267,7 @@ function ContractFragmentationPage() {
                       ? formatCurrency(item.totalSum)
                       : "—"}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <StatusBadge
                       status={item.status ?? 1}
                       reason={item.reason}
@@ -265,7 +275,7 @@ function ContractFragmentationPage() {
                     />
                   </TableCell>
                   {!isViewer && (
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <StatusActions
                         currentStatus={item.status ?? 1}
                         onStatusChange={(s, r) =>

@@ -302,6 +302,7 @@ function AdminPageContent() {
     IndicatorStatus.IN_PROGRESS,
   );
   const [statusReason, setStatusReason] = useState("");
+  const [assignedTo, setAssignedTo] = useState<string | undefined>();
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -326,6 +327,7 @@ function AdminPageContent() {
     setSelectedAction(action);
     setNewStatus(IndicatorStatus.IN_PROGRESS);
     setStatusReason(action.reason ?? "");
+    setAssignedTo(undefined);
   };
 
   const handleStatusUpdate = () => {
@@ -336,6 +338,7 @@ function AdminPageContent() {
         id: selectedAction.indicatorId,
         status: newStatus,
         reason: statusReason || undefined,
+        assignedTo: assignedTo || undefined,
       },
       {
         onSuccess: () => {
@@ -903,6 +906,7 @@ function AdminPageContent() {
           if (!open) {
             setSelectedAction(null);
             setStatusReason("");
+            setAssignedTo(undefined);
           }
         }}
       >
@@ -937,6 +941,32 @@ function AdminPageContent() {
             </div>
             <div className="space-y-1.5">
               <Label>
+                Назначить на{" "}
+                <span className="font-normal text-muted-foreground">
+                  (необязательно)
+                </span>
+              </Label>
+              <Select
+                value={assignedTo ?? "none"}
+                onValueChange={(v) =>
+                  setAssignedTo(v === "none" ? undefined : v)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Не назначено" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Не назначено</SelectItem>
+                  {(usersData?.users ?? []).map((u) => (
+                    <SelectItem key={u.username} value={u.username}>
+                      {u.name || u.username}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>
                 Причина{" "}
                 <span className="font-normal text-muted-foreground">
                   (необязательно)
@@ -957,6 +987,7 @@ function AdminPageContent() {
               onClick={() => {
                 setSelectedAction(null);
                 setStatusReason("");
+                setAssignedTo(undefined);
               }}
             >
               Отмена

@@ -43,7 +43,7 @@ export function StatusBadge({
 }: StatusBadgeProps) {
   const badge = (
     <span
-      className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[status] ?? "bg-muted text-muted-foreground"}`}
+      className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_COLORS[status] ?? "bg-muted text-muted-foreground"}`}
     >
       {INDICATOR_STATUS_LABELS[status] ?? String(status)}
     </span>
@@ -97,17 +97,21 @@ export function StatusActions({
   };
 
   if (currentStatus === 3 || currentStatus === 4) {
-    return <span className="text-xs text-muted-foreground">Завершено</span>;
+    return (
+      <span className="text-xs whitespace-nowrap text-muted-foreground">
+        Завершено
+      </span>
+    );
   }
 
   return (
     <>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap">
         {currentStatus === 1 && (
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-xs"
+            className="h-7 text-xs whitespace-nowrap"
             onClick={() => onStatusChange(2)}
             disabled={disabled}
           >
@@ -119,7 +123,7 @@ export function StatusActions({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 border-green-200 text-xs text-green-600 hover:bg-green-50 dark:border-green-800 dark:text-green-400"
+              className="h-7 border-green-200 text-xs whitespace-nowrap text-green-600 hover:bg-green-50 dark:border-green-800 dark:text-green-400"
               onClick={() => setPendingStatus(3)}
               disabled={disabled}
             >
@@ -128,7 +132,7 @@ export function StatusActions({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 border-red-200 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400"
+              className="h-7 border-red-200 text-xs whitespace-nowrap text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400"
               onClick={() => setPendingStatus(4)}
               disabled={disabled}
             >

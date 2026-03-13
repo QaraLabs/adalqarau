@@ -13,6 +13,7 @@ import { PartnershipIntensityService } from "@/gen/partnership_intensity/v1/part
 import { IndicatorStatus, SortIndicator } from "@/gen/shared/v1/shared_pb";
 import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
 import { getErrorMessage } from "./errors";
+import { privateKey } from "./query-keys";
 import { transport } from "./transport";
 
 const client = createClient(AdminService, transport);
@@ -22,7 +23,7 @@ export type { RefreshTarget, UserAction };
 
 export function useTableStats() {
   return useQuery({
-    queryKey: ["admin", "table-stats"],
+    queryKey: privateKey("admin", "table-stats"),
     queryFn: () => client.getTableStats({}),
   });
 }
@@ -31,7 +32,7 @@ export function useRecentUserActions(req?: { page?: number; login?: string }) {
   const page = req?.page ?? 1;
   const login = req?.login ?? "";
   return useQuery({
-    queryKey: ["admin", "user-actions", page, login],
+    queryKey: privateKey("admin", "user-actions", page, login),
     queryFn: () =>
       client.getRecentUserActions({ pagination: { page, limit: 10 }, login }),
     placeholderData: (prev) => prev,
@@ -95,7 +96,7 @@ export function useAdminUpdateIndicatorStatus() {
       }
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "user-actions"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "user-actions") });
       toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -104,7 +105,7 @@ export function useAdminUpdateIndicatorStatus() {
 
 export function useRefreshStatuses() {
   return useQuery({
-    queryKey: ["admin", "refresh-statuses"],
+    queryKey: privateKey("admin", "refresh-statuses"),
     queryFn: () => client.getRefreshStatuses({}),
     refetchInterval: 5000,
   });
@@ -120,14 +121,14 @@ export function useTriggerRefresh() {
 
 export function useAdminUnloads() {
   return useQuery({
-    queryKey: ["admin", "unloads"],
+    queryKey: privateKey("admin", "unloads"),
     queryFn: () => client.getUnloads({ pagination: { page: 1, limit: 100 } }),
   });
 }
 
 export function useAdminCompanyReports() {
   return useQuery({
-    queryKey: ["admin", "company-reports"],
+    queryKey: privateKey("admin", "company-reports"),
     queryFn: () =>
       client.getCompanyReports({ pagination: { page: 1, limit: 100 } }),
   });
@@ -138,7 +139,8 @@ export function useDeleteUnload() {
   return useMutation({
     mutationFn: (id: bigint) => client.deleteUnload({ id }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "unloads"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
+      qc.invalidateQueries({ queryKey: privateKey("unloads") });
       toast.success("Выгрузка удалена");
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -150,7 +152,10 @@ export function useDeleteCompanyReport() {
   return useMutation({
     mutationFn: (id: bigint) => client.deleteCompanyReport({ id }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "company-reports"] });
+      qc.invalidateQueries({
+        queryKey: privateKey("admin", "company-reports"),
+      });
+      qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
       toast.success("Отчёт удалён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -162,8 +167,12 @@ export function useClearAllExports() {
   return useMutation({
     mutationFn: () => client.clearAllExports({}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "unloads"] });
-      qc.invalidateQueries({ queryKey: ["admin", "company-reports"] });
+      qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
+      qc.invalidateQueries({
+        queryKey: privateKey("admin", "company-reports"),
+      });
+      qc.invalidateQueries({ queryKey: privateKey("unloads") });
+      qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
       toast.success("Все экспорты удалены");
     },
     onError: (error) => toast.error(getErrorMessage(error)),

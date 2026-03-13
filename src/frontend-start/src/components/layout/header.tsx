@@ -1,5 +1,5 @@
-import { useRouter } from "@tanstack/react-router";
-import { LogOut, Moon, Sun } from "lucide-react";
+import { Link, useRouter } from "@tanstack/react-router";
+import { Home, LogOut, Moon, Search, Settings, Sun } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
 import { REGION_LABELS, ROLE_LABELS } from "@/lib/bindings";
 import { useSettings } from "@/lib/settings-context";
@@ -41,10 +42,11 @@ export function AppHeader({ title }: { title?: string }) {
     .join(", ");
 
   return (
-    <header className="fixed top-0 right-0 left-60 z-20 flex h-14 items-center border-b bg-background/80 px-6 backdrop-blur">
-      {title && (
+    <header className="sticky top-0 z-20 flex h-14 items-center border-b bg-background/80 px-4 backdrop-blur sm:px-6">
+      <SidebarTrigger className="mr-2" />
+      {title ? (
         <h1 className="text-sm font-semibold text-foreground">{title}</h1>
-      )}
+      ) : null}
       <button
         onClick={() =>
           document.dispatchEvent(
@@ -55,10 +57,13 @@ export function AppHeader({ title }: { title?: string }) {
             }),
           )
         }
-        className="hidden items-center gap-1.5 rounded-md border bg-muted/50 px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted sm:flex"
+        className="ml-6 hidden items-center gap-1.5 rounded-md border bg-muted/50 px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted sm:flex"
       >
-        <span>Поиск...</span>
-        <kbd className="pointer-events-none inline-flex h-5 items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 select-none">
+        <span className="inline-flex items-center gap-2">
+          <Search className="h-3.5 w-3.5" />
+          Быстрый переход по разделам и индикаторам
+        </span>
+        <kbd className="pointer-events-none inline-flex h-5 items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium opacity-100 select-none">
           <span>Ctrl</span>
           <span>K</span>
         </kbd>
@@ -107,6 +112,19 @@ export function AppHeader({ title }: { title?: string }) {
                 )}
               </div>
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/home">
+                <Home className="mr-2 h-4 w-4" />
+                Dashboard
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/account">
+                <Settings className="mr-2 h-4 w-4" />
+                Аккаунт
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={handleLogout}

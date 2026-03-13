@@ -37,20 +37,63 @@ export const INDICATOR_STATUS_LABELS: Record<number, string> = {
 };
 
 export const INDICATOR_LABELS: Record<string, string> = {
-  contract_sum_increase: "Изменение суммы контракта",
-  contract_fragmentation: "Дробление контракта",
-  super_dumping: "Супер-демпинг",
-  minimal_dumping: "Минимальный демпинг",
-  accelerated_payments: "Ускоренные платежи",
+  contract_sum_increase: "Увеличение суммы договора",
+  contract_fragmentation: "Фрагментация договора",
+  super_dumping: "Сверхдемпинговые договоры",
+  minimal_dumping: "Договоры с минимальным демпингом",
+  accelerated_payments: "Ускоренное согласование оплаты",
   anomalous_prices: "Аномальные цены",
-  partnership_intensity: "Интенсивность партнёрства",
-  joint_bidders: "Совместные участники",
-  company_search: "Поиск компании",
+  partnership_intensity: "Анализ интенсивности партнёрства",
+  joint_bidders: "Частые совместные участия в тендерах",
+  company_search: "Поиск компаний",
 };
 
 export const ALL_REGIONS = Object.values(Region).filter(
   (v) => typeof v === "number" && v !== Region.UNSPECIFIED,
 ) as number[];
+
+export const INDICATOR_NAV = [
+  {
+    label: "Увеличение суммы договора",
+    shortLabel: "Изменение суммы",
+    to: "/indicators/contract-sum-increase",
+  },
+  {
+    label: "Фрагментация договора",
+    shortLabel: "Фрагментация",
+    to: "/indicators/contract-fragmentation",
+  },
+  {
+    label: "Сверхдемпинговые договоры",
+    shortLabel: "Сверхдемпинг",
+    to: "/indicators/super-dumping",
+  },
+  {
+    label: "Договоры с минимальным демпингом",
+    shortLabel: "Мин. демпинг",
+    to: "/indicators/minimal-dumping",
+  },
+  {
+    label: "Ускоренное согласование оплаты",
+    shortLabel: "Согласование оплаты",
+    to: "/indicators/accelerated-payments",
+  },
+  {
+    label: "Аномальные цены",
+    shortLabel: "Аном. цены",
+    to: "/indicators/anomalous-prices",
+  },
+  {
+    label: "Анализ интенсивности партнёрства",
+    shortLabel: "Партнёрство",
+    to: "/indicators/partnership-intensity",
+  },
+  {
+    label: "Частые совместные участия в тендерах",
+    shortLabel: "Совм. участия",
+    to: "/indicators/joint-bidders",
+  },
+] as const;
 
 export const ALL_ROLES = [
   UserRole.USER,

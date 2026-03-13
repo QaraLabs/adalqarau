@@ -4,6 +4,7 @@ import {
   HelpCircle,
   Home,
   Settings,
+  ShieldAlert,
   SquareTerminal,
   User,
   Frame,
@@ -19,60 +20,19 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { useAuth } from "@/lib/auth-context";
+import { INDICATOR_NAV } from "@/lib/bindings";
 
 const NAV_ITEMS = [
   { label: "Главная", to: "/home", icon: Home },
+  { label: "Визуализация", to: "/visualization", icon: BarChart3 },
+  {
+    label: "Подозрительные договоры",
+    to: "/suspicious-contracts",
+    icon: ShieldAlert,
+  },
   { label: "Выгрузки и отчеты", to: "/unloads", icon: Frame },
   { label: "Аккаунт", to: "/account", icon: User },
   { label: "Справка", to: "/faq", icon: HelpCircle },
-] as const;
-
-const INDICATOR_ITEMS = [
-  {
-    label: "Поиск компании",
-    to: "/indicators/company-search",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Аномальные цены",
-    to: "/indicators/anomalous-prices",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Интенсивность партнерства",
-    to: "/indicators/partnership-intensity",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Совместные участники",
-    to: "/indicators/joint-bidders",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Ускоренные платежи",
-    to: "/indicators/accelerated-payments",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Фрагментация контракта",
-    to: "/indicators/contract-fragmentation",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Изменение суммы контракта",
-    to: "/indicators/contract-sum-increase",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Минимальный демпинг",
-    to: "/indicators/minimal-dumping",
-    icon: SquareTerminal,
-  },
-  {
-    label: "Супер-демпинг",
-    to: "/indicators/super-dumping",
-    icon: SquareTerminal,
-  },
 ] as const;
 
 export function CommandPalette() {
@@ -98,7 +58,7 @@ export function CommandPalette() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Поиск..." />
+      <CommandInput placeholder="Раздел, индикатор или страница..." />
       <CommandList>
         <CommandEmpty>Ничего не найдено</CommandEmpty>
         <CommandGroup heading="Навигация">
@@ -112,13 +72,6 @@ export function CommandPalette() {
               {item.label}
             </CommandItem>
           ))}
-          <CommandItem
-            value="Визуализация"
-            onSelect={() => go("/visualization")}
-          >
-            <BarChart3 />
-            Визуализация
-          </CommandItem>
           {isAdmin && (
             <CommandItem value="Админ панель" onSelect={() => go("/admin")}>
               <Settings />
@@ -127,20 +80,27 @@ export function CommandPalette() {
           )}
         </CommandGroup>
         <CommandGroup heading="Индикаторы">
-          {INDICATOR_ITEMS.map((item) => (
+          <CommandItem
+            value="Поиск компании"
+            onSelect={() => go("/indicators/company-search")}
+          >
+            <SquareTerminal />
+            Поиск компании
+          </CommandItem>
+          {INDICATOR_NAV.map((item) => (
             <CommandItem
               key={item.to}
               value={item.label}
               onSelect={() => go(item.to)}
             >
-              <item.icon />
+              <SquareTerminal />
               {item.label}
             </CommandItem>
           ))}
         </CommandGroup>
       </CommandList>
-      <div className="flex items-center justify-end border-t px-3 py-2 text-xs text-muted-foreground">
-        <span>Навигация</span>
+      <div className="flex items-center justify-between border-t bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <span>Ctrl+K открывает быстрый переход по системе</span>
         <CommandShortcut>
           <kbd className="ml-2">Ctrl+K</kbd>
         </CommandShortcut>

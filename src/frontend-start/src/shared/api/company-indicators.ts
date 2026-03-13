@@ -1,5 +1,5 @@
 import { createClient } from "@connectrpc/connect";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
@@ -12,6 +12,7 @@ import type {
   MyCompanyReport,
 } from "@/gen/company_indicators/v1/company_indicators_pb";
 import { getErrorMessage } from "./errors";
+import { privateKey } from "./query-keys";
 import { transport } from "./transport";
 
 const client = createClient(CompanyIndicatorsService, transport);
@@ -25,7 +26,7 @@ export function useSearchCompanies(req: {
   excludedIndicators?: number[];
 }) {
   return useQuery({
-    queryKey: ["company-search", req],
+    queryKey: privateKey("company-search", req),
     queryFn: () =>
       client.searchCompanies({
         query: req.query,
@@ -47,7 +48,7 @@ export function useCompanyIndicators(
   } | null,
 ) {
   return useQuery({
-    queryKey: ["company-indicators", req],
+    queryKey: privateKey("company-indicators", req),
     queryFn: () =>
       client.getCompanyIndicators({
         bin: req!.bin,
@@ -65,7 +66,7 @@ export function useCompanyIndicatorsSummary(
   req: { bin: string; year?: number } | null,
 ) {
   return useQuery({
-    queryKey: ["company-indicators-summary", req],
+    queryKey: privateKey("company-indicators-summary", req),
     queryFn: () =>
       client.getCompanyIndicatorsSummary({
         bin: req!.bin,
@@ -78,7 +79,7 @@ export function useCompanyIndicatorsSummary(
 
 export function useListMyCompanyReports(refetchInterval?: number | false) {
   return useQuery({
-    queryKey: ["my-company-reports"],
+    queryKey: privateKey("my-company-reports"),
     queryFn: () => client.listMyCompanyReports({}),
     staleTime: 30 * 1000,
     refetchInterval,
@@ -86,6 +87,7 @@ export function useListMyCompanyReports(refetchInterval?: number | false) {
 }
 
 export function useGenerateCompanyReport() {
+  const qc = useQueryClient();
   const navigate = useNavigate();
   return useMutation({
     mutationFn: (req: { bin: string; indicators?: number[] }) =>
@@ -95,6 +97,10 @@ export function useGenerateCompanyReport() {
       }),
     onSuccess: () => {
       toast.success("Отчёт создаётся, он появится в Выгрузках");
+      qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
+      qc.invalidateQueries({
+        queryKey: privateKey("admin", "company-reports"),
+      });
       void navigate({ to: "/unloads" });
     },
     onError: (error) =>

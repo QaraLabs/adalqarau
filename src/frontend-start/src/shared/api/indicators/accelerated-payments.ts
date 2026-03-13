@@ -8,6 +8,7 @@ import type {
   SortOptionsInput,
 } from "../proto";
 import { getErrorMessage } from "../errors";
+import { privateKey } from "../query-keys";
 import { transport } from "../transport";
 
 const client = createClient(AcceleratedPaymentsService, transport);
@@ -23,7 +24,7 @@ export type AcceleratedPaymentsFilters = {
 
 export function useAcceleratedPayments(req: AcceleratedPaymentsFilters) {
   return useQuery({
-    queryKey: [QK, req],
+    queryKey: privateKey(QK, req),
     queryFn: () => client.getAcceleratedPayments(req),
     placeholderData: (prev) => prev,
   });
@@ -31,7 +32,7 @@ export function useAcceleratedPayments(req: AcceleratedPaymentsFilters) {
 
 export function useAcceleratedPaymentsYears() {
   return useQuery({
-    queryKey: [QK, "years"],
+    queryKey: privateKey(QK, "years"),
     queryFn: () => client.getAcceleratedPaymentsYears({}),
     staleTime: Infinity,
   });
@@ -47,7 +48,7 @@ export function useUpdateAcceleratedPayment() {
         reason: vars.reason,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [QK] });
+      qc.invalidateQueries({ queryKey: privateKey(QK) });
       toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),

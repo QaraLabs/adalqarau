@@ -8,6 +8,7 @@ import type {
   SortOptionsInput,
 } from "../proto";
 import { getErrorMessage } from "../errors";
+import { privateKey } from "../query-keys";
 import { transport } from "../transport";
 
 const client = createClient(ContractSumIncreaseService, transport);
@@ -24,7 +25,7 @@ export type ContractSumIncreaseFilters = {
 
 export function useContractSumIncreases(req: ContractSumIncreaseFilters) {
   return useQuery({
-    queryKey: [QK, req],
+    queryKey: privateKey(QK, req),
     queryFn: () => client.getContractSumIncreases(req),
     placeholderData: (prev) => prev,
   });
@@ -32,7 +33,7 @@ export function useContractSumIncreases(req: ContractSumIncreaseFilters) {
 
 export function useContractSumIncreaseFaktTradeMethods() {
   return useQuery({
-    queryKey: [QK, "fakt-trade-methods"],
+    queryKey: privateKey(QK, "fakt-trade-methods"),
     queryFn: () => client.getContractSumIncreaseFaktTradeMethods({}),
     staleTime: Infinity,
   });
@@ -40,7 +41,7 @@ export function useContractSumIncreaseFaktTradeMethods() {
 
 export function useContractSumIncreaseYears() {
   return useQuery({
-    queryKey: [QK, "years"],
+    queryKey: privateKey(QK, "years"),
     queryFn: () => client.getContractSumIncreaseYears({}),
     staleTime: Infinity,
   });
@@ -56,7 +57,7 @@ export function useUpdateContractSumIncrease() {
         reason: vars.reason,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [QK] });
+      qc.invalidateQueries({ queryKey: privateKey(QK) });
       toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),

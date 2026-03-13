@@ -2,9 +2,9 @@ import { cn } from "@/lib/utils";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div className="relative w-full overflow-auto">
+    <div className="relative w-full max-w-full overflow-x-auto overflow-y-hidden">
       <table
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full table-auto caption-bottom text-sm", className)}
         {...props}
       />
     </div>
