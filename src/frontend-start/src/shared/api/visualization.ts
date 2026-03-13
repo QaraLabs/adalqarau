@@ -38,10 +38,10 @@ export function useMarketStats() {
   });
 }
 
-export function useTenderCompetition() {
+export function useTenderCompetition(excludeDirectProcurement = false) {
   return useQuery({
-    queryKey: ["viz", "tender-competition"],
-    queryFn: () => client.getTenderCompetition({}),
+    queryKey: ["viz", "tender-competition", excludeDirectProcurement],
+    queryFn: () => client.getTenderCompetition({ excludeDirectProcurement }),
     staleTime: STALE,
   });
 }
@@ -70,10 +70,10 @@ export function useProcurementByTradeMethod() {
   });
 }
 
-export function useTenderDistribution() {
+export function useTenderDistribution(excludeDirectProcurement = false) {
   return useQuery({
-    queryKey: ["viz", "tender-distribution"],
-    queryFn: () => client.getTenderDistribution({}),
+    queryKey: ["viz", "tender-distribution", excludeDirectProcurement],
+    queryFn: () => client.getTenderDistribution({ excludeDirectProcurement }),
     staleTime: STALE,
   });
 }

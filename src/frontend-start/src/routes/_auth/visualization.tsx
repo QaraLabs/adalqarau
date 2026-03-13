@@ -1,6 +1,10 @@
+import type { TrendingUp } from "lucide-react";
+import type { CSSProperties } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import * as echarts from "echarts";
-import { useEffect, useState, useRef } from "react";
+import { AlertTriangle, FileText, MapPin, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,7 +13,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -21,18 +31,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
-import { ALL_REGIONS, REGION_LABELS } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
 import {
-  useMarketStats,
-  useTenderCompetition,
-  useTenderDistribution,
+  useHighRiskCobidders,
+  useIndicatorStatusDistribution,
   useIndicatorsByRegion,
   useIndicatorsByYear,
+  useMarketStats,
   useProcurementByTradeMethod,
   useRegionalTrends,
-  useIndicatorStatusDistribution,
-  useHighRiskCobidders,
+  useTenderCompetition,
+  useTenderDistribution,
 } from "@/shared/api/visualization";
 import type {
   HighRiskYearStats,
@@ -41,7 +50,6 @@ import type {
   MarketYearStats,
   ParticipantCountBucket,
   RegionIndicatorData,
-  TenderCompetitionYearStats,
   TradeMethodData,
   YearCount,
 } from "@/shared/api/visualization";
@@ -50,8 +58,71 @@ export const Route = createFileRoute("/_auth/visualization")({
   component: VisualizationPage,
 });
 
+type IndicatorType = "main" | "partnership" | "all";
+
+const CHART_COLORS = {
+  blue: "#3b82f6",
+  green: "#10b981",
+  amber: "#f59e0b",
+  red: "#ef4444",
+  violet: "#8b5cf6",
+  pink: "#ec4899",
+  cyan: "#06b6d4",
+  lime: "#84cc16",
+  orange: "#f97316",
+  indigo: "#6366f1",
+  gray: "#6b7280",
+};
+
+const SEMANTIC_COLORS = {
+  contracts: CHART_COLORS.blue,
+  suppliers: CHART_COLORS.green,
+  customers: CHART_COLORS.amber,
+  allTenders: CHART_COLORS.blue,
+  competitiveTenders: CHART_COLORS.green,
+};
+
+const CATEGORICAL_COLORS = [
+  "#60a5fa",
+  "#a3e635",
+  "#2563eb",
+  "#fb923c",
+  "#22d3ee",
+  "#facc15",
+  "#f87171",
+  "#c084fc",
+  "#4ade80",
+  "#818cf8",
+];
+
+const MAIN_INDICATORS = [
+  "CONTRACT_SUM_INCREASE",
+  "CONTRACT_FRAGMENTATION",
+  "SUPER_DUMPING",
+  "MINIMAL_DUMPING",
+  "ACCELERATED_PAYMENTS",
+  "ANOMALOUS_PRICES",
+];
+
+const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
+
+const INDICATOR_COLORS: Record<string, string> = {
+  CONTRACT_SUM_INCREASE: CHART_COLORS.blue,
+  CONTRACT_FRAGMENTATION: CHART_COLORS.lime,
+  SUPER_DUMPING: CHART_COLORS.red,
+  MINIMAL_DUMPING: CHART_COLORS.orange,
+  ACCELERATED_PAYMENTS: CHART_COLORS.violet,
+  ANOMALOUS_PRICES: CHART_COLORS.pink,
+  PARTNERSHIP_INTENSITY: CHART_COLORS.green,
+  JOINT_BIDDERS: CHART_COLORS.cyan,
+};
+
+const AXIS_COLOR = "#9ca3af";
+const SPLIT_LINE_COLOR = "rgba(255,255,255,0.12)";
+const TOOLTIP_BG = "rgba(17,24,39,0.96)";
+const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
+
 function VisualizationPage() {
-  const [selectedRegion, setSelectedRegion] = useState<number | undefined>();
   const currentYear = new Date().getFullYear();
   const [showCurrentYear, setShowCurrentYear] = useState(false);
   const [selectedIndicatorType, setSelectedIndicatorType] =
@@ -59,22 +130,70 @@ function VisualizationPage() {
   const [showNormalizedIndicators, setShowNormalizedIndicators] =
     useState(false);
   const [showLogScaleIndicators, setShowLogScaleIndicators] = useState(false);
+  const [selectedRegionId, setSelectedRegionId] = useState<string>();
+  const [selectedRegionIndicatorType, setSelectedRegionIndicatorType] =
+    useState<IndicatorType>("main");
+  const [selectedTrendsIndicatorType, setSelectedTrendsIndicatorType] =
+    useState<IndicatorType>("main");
+  const [showNormalizedRegions, setShowNormalizedRegions] = useState(false);
+  const [showLogScaleRegions, setShowLogScaleRegions] = useState(false);
+  const [showNormalizedRegionTrends, setShowNormalizedRegionTrends] =
+    useState(false);
+  const [showLogScaleRegionTrends, setShowLogScaleRegionTrends] =
+    useState(false);
+  const [selectedMethods, setSelectedMethods] = useState<
+    Record<string, boolean>
+  >({});
+  const [initializedMethodSelection, setInitializedMethodSelection] =
+    useState(false);
 
   const { data: marketStats, isLoading: marketLoading } = useMarketStats();
-  const { data: competition, isLoading: competitionLoading } =
-    useTenderCompetition();
-  const { data: tenderDist, isLoading: tenderDistLoading } =
-    useTenderDistribution();
+  const { data: competitionAll, isLoading: competitionAllLoading } =
+    useTenderCompetition(false);
+  const {
+    data: competitionCompetitive,
+    isLoading: competitionCompetitiveLoading,
+  } = useTenderCompetition(true);
+  const { data: tenderDistAll, isLoading: tenderDistAllLoading } =
+    useTenderDistribution(false);
+  const {
+    data: tenderDistCompetitive,
+    isLoading: tenderDistCompetitiveLoading,
+  } = useTenderDistribution(true);
   const { data: byRegion, isLoading: regionLoading } = useIndicatorsByRegion();
   const { data: byYear, isLoading: yearLoading } = useIndicatorsByYear();
   const { data: tradeMethod, isLoading: tradeLoading } =
     useProcurementByTradeMethod();
+  const numericRegionId = selectedRegionId
+    ? Number(selectedRegionId)
+    : undefined;
   const { data: regionalTrends, isLoading: regionalTrendsLoading } =
-    useRegionalTrends(selectedRegion);
+    useRegionalTrends(numericRegionId);
   const { data: statusDist, isLoading: statusLoading } =
     useIndicatorStatusDistribution();
   const { data: cobidders, isLoading: cobiddersLoading } =
     useHighRiskCobidders();
+
+  useEffect(() => {
+    if (byRegion?.regions.length && !selectedRegionId) {
+      setSelectedRegionId(String(byRegion.regions[0]?.regionId));
+    }
+  }, [byRegion, selectedRegionId]);
+
+  useEffect(() => {
+    if (!tradeMethod?.tradeMethods.length || initializedMethodSelection) return;
+    const sorted = [...tradeMethod.tradeMethods].sort(
+      (a, b) =>
+        sumYearCounts(b.years, true, currentYear) -
+        sumYearCounts(a.years, true, currentYear),
+    );
+    const nextSelection: Record<string, boolean> = {};
+    sorted.slice(0, 10).forEach((item) => {
+      if (item.tradeMethod) nextSelection[item.tradeMethod] = true;
+    });
+    setSelectedMethods(nextSelection);
+    setInitializedMethodSelection(true);
+  }, [tradeMethod, initializedMethodSelection, currentYear]);
 
   const summaryStats = marketStats
     ? [
@@ -82,10 +201,41 @@ function VisualizationPage() {
           label: "Всего контрактов",
           value: Number(marketStats.totalContracts),
         },
-        { label: "Заказчики", value: Number(marketStats.totalCustomers) },
-        { label: "Поставщики", value: Number(marketStats.totalSuppliers) },
+        {
+          label: "Заказчики",
+          value: Number(marketStats.totalCustomers),
+        },
+        {
+          label: "Поставщики",
+          value: Number(marketStats.totalSuppliers),
+        },
       ]
     : [];
+
+  const regionOptions = byRegion?.regions ?? [];
+  const allTradeMethods =
+    tradeMethod?.tradeMethods
+      .map((item) => item.tradeMethod)
+      .filter((item): item is string => Boolean(item))
+      .sort() ?? [];
+  const selectedMethodsCount =
+    Object.values(selectedMethods).filter(Boolean).length;
+  const methodBadgeText =
+    selectedMethodsCount === 0
+      ? "0"
+      : selectedMethodsCount === allTradeMethods.length
+        ? "Все"
+        : `${selectedMethodsCount}/${allTradeMethods.length}`;
+  const methodColorMap = new Map(
+    allTradeMethods.map((method, index) => [
+      method,
+      generateDistinctColor(index, allTradeMethods.length),
+    ]),
+  );
+  const filteredTradeMethods =
+    tradeMethod?.tradeMethods.filter(
+      (item) => item.tradeMethod && selectedMethods[item.tradeMethod],
+    ) ?? [];
 
   return (
     <div className="space-y-8 p-6">
@@ -108,18 +258,14 @@ function VisualizationPage() {
         </div>
       </div>
 
-      {/* ── Market Summary ── */}
       <section className="space-y-4">
-        <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Рынок госзакупок
-        </h3>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {marketLoading
-            ? Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-24 rounded-lg" />
+            ? Array.from({ length: 3 }).map((_, index) => (
+                <Skeleton key={index} className="h-24 rounded-lg" />
               ))
-            : summaryStats.map((stat, i) => (
-                <Card key={i}>
+            : summaryStats.map((stat) => (
+                <Card key={stat.label}>
                   <CardContent className="pt-4 pb-3">
                     <p className="text-xs text-muted-foreground">
                       {stat.label}
@@ -132,178 +278,103 @@ function VisualizationPage() {
               ))}
         </div>
 
-        {/* Market stats by year (from marketStats.years) */}
         {marketStats?.years.length ? (
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">
-                  Динамика рынка по годам
-                </CardTitle>
-                <CardDescription>
-                  Общее число контрактов, заказчиков и поставщиков
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <EChart
-                  option={buildMarketGrowthChart(
-                    marketStats.years,
-                    showCurrentYear,
-                    currentYear,
-                  )}
-                  className="h-64 w-full"
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">
-                  Накопительный рост рынка
-                </CardTitle>
-                <CardDescription>Суммарная динамика по годам</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <EChart
-                  option={buildCumulativeMarketChart(
-                    marketStats.years,
-                    showCurrentYear,
-                    currentYear,
-                  )}
-                  className="h-64 w-full"
-                />
-              </CardContent>
-            </Card>
+            <ChartCard
+              title="Динамика рынка по годам"
+              description="Общее число контрактов, заказчиков и поставщиков"
+              option={buildMarketGrowthChart(
+                marketStats.years,
+                showCurrentYear,
+                currentYear,
+              )}
+              height="380px"
+            />
+            <ChartCard
+              title="Накопительный рост рынка"
+              description="Суммарная динамика по годам"
+              option={buildCumulativeMarketChart(
+                marketStats.years,
+                showCurrentYear,
+                currentYear,
+              )}
+              height="380px"
+            />
           </div>
         ) : null}
       </section>
 
-      {/* ── Tender Competition ── */}
       <section className="space-y-4">
-        <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Конкурентность тендеров
-        </h3>
+        <SectionTitle icon={Users} title="Конкуренция в тендерах" />
+        <ChartCard
+          title="Среднее количество участников по годам"
+          description="Сравнение всех тендеров и тендеров без прямых закупок"
+          option={buildCompetitionTrendChart(
+            competitionAll?.years ?? [],
+            competitionCompetitive?.years ?? [],
+            showCurrentYear,
+            currentYear,
+          )}
+          height="420px"
+          loading={competitionAllLoading || competitionCompetitiveLoading}
+        />
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">
-                Среднее число участников
-              </CardTitle>
-              <CardDescription>По годам</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {competitionLoading ? (
-                <Skeleton className="h-56 w-full" />
-              ) : (
-                <EChart
-                  option={buildCompetitionChart(
-                    competition?.years ?? [],
-                    showCurrentYear,
-                    currentYear,
-                  )}
-                  className="h-56 w-full"
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">
-                Распределение тендеров
-              </CardTitle>
-              <CardDescription>По числу участников</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {tenderDistLoading ? (
-                <Skeleton className="h-56 w-full" />
-              ) : (
-                <EChart
-                  option={buildTenderDistChart(tenderDist?.buckets ?? [])}
-                  className="h-56 w-full"
-                />
-              )}
-            </CardContent>
-          </Card>
+          <ChartCard
+            title="Распределение по числу участников"
+            description="Все тендеры"
+            option={buildTenderDistributionPieChart(
+              tenderDistAll?.buckets ?? [],
+            )}
+            height="420px"
+            loading={tenderDistAllLoading}
+          />
+          <ChartCard
+            title="Распределение (без прямых закупок)"
+            description="Тендеры с конкурентными процедурами"
+            option={buildTenderDistributionBarChart(
+              tenderDistCompetitive?.buckets ?? [],
+            )}
+            height="420px"
+            loading={tenderDistCompetitiveLoading}
+          />
         </div>
       </section>
 
-      {/* ── Indicator Trends ── */}
       <section className="space-y-4">
-        <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Динамика индикаторов
-        </h3>
+        <SectionTitle icon={AlertTriangle} title="Тренды индикаторов" />
         <Card>
           <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="text-base">Индикаторы по годам</CardTitle>
-              <CardDescription>Количество выявленных случаев</CardDescription>
+              <CardTitle>Количество индикаторов по годам</CardTitle>
+              <CardDescription>
+                Динамика выявленных индикаторов риска
+              </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <Tabs
+              <IndicatorTabs
                 value={selectedIndicatorType}
-                onValueChange={(value) =>
-                  setSelectedIndicatorType(value as IndicatorType)
-                }
-              >
-                <TabsList className="h-8">
-                  <TabsTrigger value="all" className="px-3 text-xs">
-                    Все
-                  </TabsTrigger>
-                  <TabsTrigger value="main" className="px-3 text-xs">
-                    Количественные
-                  </TabsTrigger>
-                  <TabsTrigger value="partnership" className="px-3 text-xs">
-                    Партнерские
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-              {(showNormalizedIndicators || showLogScaleIndicators) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setShowNormalizedIndicators(false);
-                    setShowLogScaleIndicators(false);
-                  }}
-                >
-                  Сбросить
-                </Button>
-              )}
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="normalized-indicators"
-                  checked={showNormalizedIndicators}
-                  onCheckedChange={setShowNormalizedIndicators}
-                />
-                <Label
-                  htmlFor="normalized-indicators"
-                  className="cursor-pointer text-sm"
-                >
-                  Нормализованные значения
-                </Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="log-scale-indicators"
-                  checked={showLogScaleIndicators}
-                  onCheckedChange={setShowLogScaleIndicators}
-                />
-                <Label
-                  htmlFor="log-scale-indicators"
-                  className="cursor-pointer text-sm"
-                >
-                  Лог. шкала
-                </Label>
-              </div>
+                onChange={setSelectedIndicatorType}
+              />
+              <LabeledSwitch
+                id="normalized-indicators"
+                checked={showNormalizedIndicators}
+                onCheckedChange={setShowNormalizedIndicators}
+                label="Нормализованные значения"
+              />
+              <LabeledSwitch
+                id="log-scale-indicators"
+                checked={showLogScaleIndicators}
+                onCheckedChange={setShowLogScaleIndicators}
+                label="Лог. шкала"
+              />
             </div>
           </CardHeader>
           <CardContent>
             {yearLoading ? (
-              <Skeleton className="h-64 w-full" />
+              <Skeleton className="h-[450px] w-full" />
             ) : (
               <EChart
-                option={buildYearChart(
+                option={buildIndicatorYearChart(
                   byYear?.indicators ?? [],
                   marketStats?.years ?? [],
                   selectedIndicatorType,
@@ -312,222 +383,1231 @@ function VisualizationPage() {
                   showCurrentYear,
                   currentYear,
                 )}
-                className="h-64 w-full"
+                className="h-[450px] w-full"
               />
             )}
           </CardContent>
         </Card>
       </section>
 
-      {/* ── Regional Analysis ── */}
       <section className="space-y-4">
-        <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Региональный анализ
-        </h3>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">По регионам</CardTitle>
-              <CardDescription>Распределение индикаторов</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {regionLoading ? (
-                <Skeleton className="h-56 w-full" />
-              ) : (
-                <EChart
-                  option={buildRegionChart(byRegion?.regions ?? [])}
-                  className="h-56 w-full"
-                />
-              )}
-            </CardContent>
-          </Card>
+        <SectionTitle icon={MapPin} title="Региональный анализ" />
+        <Card>
+          <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Индикаторы по регионам</CardTitle>
+              <CardDescription>
+                {showNormalizedRegions
+                  ? "Нормализованное распределение для сравнения регионов"
+                  : "Общее количество индикаторов в каждом регионе"}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <IndicatorTabs
+                value={selectedRegionIndicatorType}
+                onChange={setSelectedRegionIndicatorType}
+              />
+              <LabeledSwitch
+                id="normalized-regions"
+                checked={showNormalizedRegions}
+                onCheckedChange={setShowNormalizedRegions}
+                label="Нормализованные значения"
+              />
+              <LabeledSwitch
+                id="log-scale-regions"
+                checked={showLogScaleRegions}
+                onCheckedChange={setShowLogScaleRegions}
+                label="Лог. шкала"
+              />
+            </div>
+          </CardHeader>
+          <CardContent>
+            {regionLoading ? (
+              <Skeleton className="h-[450px] w-full" />
+            ) : (
+              <EChart
+                option={buildRegionStackedChart(
+                  byRegion?.regions ?? [],
+                  selectedRegionIndicatorType,
+                  showNormalizedRegions,
+                  showLogScaleRegions,
+                )}
+                className="h-[450px] w-full"
+              />
+            )}
+          </CardContent>
+        </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-base">Тренды по региону</CardTitle>
-                  <CardDescription>Динамика индикаторов</CardDescription>
-                </div>
-                <Select
-                  value={selectedRegion ? String(selectedRegion) : "none"}
-                  onValueChange={(v) =>
-                    setSelectedRegion(v === "none" ? undefined : Number(v))
-                  }
-                >
-                  <SelectTrigger className="h-8 w-44 text-xs">
-                    <SelectValue placeholder="Выбрать регион" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Выбрать регион</SelectItem>
-                    {ALL_REGIONS.map((r) => (
-                      <SelectItem key={r} value={String(r)}>
-                        {REGION_LABELS[r]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <Card>
+          <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Тренды по региону</CardTitle>
+              <CardDescription>
+                {showNormalizedRegionTrends
+                  ? "Нормализованная динамика индикаторов"
+                  : "Динамика индикаторов в выбранном регионе"}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <IndicatorTabs
+                value={selectedTrendsIndicatorType}
+                onChange={setSelectedTrendsIndicatorType}
+              />
+              <LabeledSwitch
+                id="normalized-region-trends"
+                checked={showNormalizedRegionTrends}
+                onCheckedChange={setShowNormalizedRegionTrends}
+                label="Нормализованные значения"
+              />
+              <LabeledSwitch
+                id="log-scale-region-trends"
+                checked={showLogScaleRegionTrends}
+                onCheckedChange={setShowLogScaleRegionTrends}
+                label="Лог. шкала"
+              />
+              <Select
+                value={selectedRegionId ?? ""}
+                onValueChange={setSelectedRegionId}
+              >
+                <SelectTrigger className="h-10 w-[260px]">
+                  <SelectValue placeholder="Выбрать регион" />
+                </SelectTrigger>
+                <SelectContent>
+                  {regionOptions.map((region) => (
+                    <SelectItem
+                      key={region.regionId}
+                      value={String(region.regionId)}
+                    >
+                      {region.regionName || `Регион ${region.regionId}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {!selectedRegionId ? (
+              <div className="flex h-[450px] items-center justify-center rounded-lg bg-slate-950/70 text-lg text-muted-foreground">
+                Выберите регион для отображения трендов
               </div>
-            </CardHeader>
-            <CardContent>
-              {!selectedRegion ? (
-                <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">
-                  Выберите регион для отображения трендов
+            ) : regionalTrendsLoading ? (
+              <Skeleton className="h-[450px] w-full" />
+            ) : (
+              <EChart
+                option={buildRegionalTrendsChart(
+                  regionalTrends?.indicators ?? [],
+                  regionalTrends?.contracts10mByYears ?? [],
+                  regionalTrends?.directContractsByYears ?? [],
+                  regionalTrends?.items100kByYears ?? [],
+                  regionalTrends?.uniquePairsByYears ?? [],
+                  selectedTrendsIndicatorType,
+                  showNormalizedRegionTrends,
+                  showLogScaleRegionTrends,
+                  showCurrentYear,
+                  currentYear,
+                )}
+                className="h-[450px] w-full"
+              />
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <SectionTitle icon={FileText} title="Способы закупки" />
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="h-10">
+                Способы закупки
+                <Badge
+                  variant={
+                    selectedMethodsCount === allTradeMethods.length
+                      ? "default"
+                      : "secondary"
+                  }
+                  className="ml-2"
+                >
+                  {methodBadgeText}
+                </Badge>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0" align="end">
+              <div className="flex items-center justify-between border-b p-3">
+                <span className="text-sm font-medium">Выберите способы</span>
+                <div className="flex gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() =>
+                      setSelectedMethods(
+                        Object.fromEntries(
+                          allTradeMethods.map((method) => [method, true]),
+                        ),
+                      )
+                    }
+                  >
+                    Все
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() =>
+                      setSelectedMethods(
+                        Object.fromEntries(
+                          allTradeMethods.map((method) => [method, false]),
+                        ),
+                      )
+                    }
+                  >
+                    Очистить
+                  </Button>
                 </div>
-              ) : regionalTrendsLoading ? (
-                <Skeleton className="h-56 w-full" />
-              ) : (
-                <EChart
-                  option={buildRegionalTrendsChart(
-                    regionalTrends?.indicators ?? [],
-                    showCurrentYear,
-                    currentYear,
-                  )}
-                  className="h-56 w-full"
-                />
-              )}
-            </CardContent>
-          </Card>
+              </div>
+              <div className="max-h-[300px] overflow-y-auto p-2">
+                {allTradeMethods.map((method) => (
+                  <label
+                    key={method}
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+                  >
+                    <Checkbox
+                      checked={Boolean(selectedMethods[method])}
+                      onCheckedChange={() =>
+                        setSelectedMethods((prev) => ({
+                          ...prev,
+                          [method]: !prev[method],
+                        }))
+                      }
+                    />
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-sm"
+                      style={{
+                        backgroundColor:
+                          methodColorMap.get(method) ?? CHART_COLORS.gray,
+                      }}
+                    />
+                    <span className="truncate text-sm">{method}</span>
+                  </label>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ChartCard
+            title="Партнерства по способам закупки"
+            description="Распределение партнерств по годам и способам"
+            option={buildTradeMethodStackedBarChart(
+              filteredTradeMethods,
+              methodColorMap,
+              showCurrentYear,
+              currentYear,
+            )}
+            height="400px"
+            loading={tradeLoading}
+          />
+          <ChartCard
+            title="Доля способов закупки"
+            description="Процентное соотношение по годам"
+            option={buildTradeMethodAreaChart(
+              filteredTradeMethods,
+              methodColorMap,
+              showCurrentYear,
+              currentYear,
+            )}
+            height="400px"
+            loading={tradeLoading}
+          />
         </div>
       </section>
 
-      {/* ── Procurement Methods ── */}
       <section className="space-y-4">
-        <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Методы закупок
-        </h3>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Доля по методам закупок</CardTitle>
-            <CardDescription>
-              Распределение по объёму контрактов
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {tradeLoading ? (
-              <Skeleton className="h-64 w-full" />
-            ) : (
-              <EChart
-                option={buildPieChart(
-                  tradeMethod?.tradeMethods ?? [],
-                  showCurrentYear,
-                  currentYear,
-                )}
-                className="h-64 w-full"
-              />
-            )}
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* ── Indicator Status Distribution ── */}
-      <section className="space-y-4">
-        <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Статусы индикаторов
         </h3>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              Распределение по статусам
-            </CardTitle>
-            <CardDescription>
-              Текущее состояние обработки индикаторов
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {statusLoading ? (
-              <Skeleton className="h-56 w-full" />
-            ) : (
-              <EChart
-                option={buildStatusDistChart(statusDist?.byIndicators ?? [])}
-                className="h-56 w-full"
-              />
-            )}
-          </CardContent>
-        </Card>
+        <ChartCard
+          title="Распределение по статусам"
+          description="Текущее состояние обработки индикаторов"
+          option={buildStatusDistChart(statusDist?.byIndicators ?? [])}
+          height="360px"
+          loading={statusLoading}
+        />
       </section>
 
-      {/* ── High Risk Cobidders ── */}
-      {cobiddersLoading ? (
-        <section className="space-y-4">
-          <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Совместные участники высокого риска
-          </h3>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Группы по годам</CardTitle>
-              <CardDescription>
-                Число групп совместных участников
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-48 w-full" />
-            </CardContent>
-          </Card>
-        </section>
-      ) : cobidders?.years.length ? (
-        <section className="space-y-4">
-          <h3 className="text-base text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Совместные участники высокого риска
-          </h3>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Группы по годам</CardTitle>
-              <CardDescription>
-                Число групп совместных участников
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <EChart
-                option={buildCobiddersChart(
-                  cobidders.years,
-                  showCurrentYear,
-                  currentYear,
-                )}
-                className="h-48 w-full"
-              />
-            </CardContent>
-          </Card>
-        </section>
-      ) : null}
+      <section className="space-y-4">
+        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Совместные участники высокого риска
+        </h3>
+        <ChartCard
+          title="Группы по годам"
+          description="Число групп совместных участников"
+          option={buildCobiddersChart(
+            cobidders?.years ?? [],
+            showCurrentYear,
+            currentYear,
+          )}
+          height="320px"
+          loading={cobiddersLoading}
+        />
+      </section>
 
-      {/* ── Company Graph ── */}
       <CompanyGraphSection />
     </div>
   );
 }
 
-// ── Chart component ──
+function SectionTitle({
+  icon: Icon,
+  title,
+}: {
+  icon: typeof TrendingUp;
+  title: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Icon className="h-5 w-5 text-primary" />
+      <h2 className="text-lg font-semibold">{title}</h2>
+    </div>
+  );
+}
 
-type IndicatorType = "main" | "partnership" | "all";
+function IndicatorTabs({
+  value,
+  onChange,
+}: {
+  value: IndicatorType;
+  onChange: (value: IndicatorType) => void;
+}) {
+  return (
+    <Tabs
+      value={value}
+      onValueChange={(next) => onChange(next as IndicatorType)}
+    >
+      <TabsList className="h-9">
+        <TabsTrigger value="all" className="px-3 text-xs">
+          Все
+        </TabsTrigger>
+        <TabsTrigger value="main" className="px-3 text-xs">
+          Количественные
+        </TabsTrigger>
+        <TabsTrigger value="partnership" className="px-3 text-xs">
+          Партнерские
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+}
 
-const MAIN_INDICATORS: string[] = [
-  "CONTRACT_SUM_INCREASE",
-  "CONTRACT_FRAGMENTATION",
-  "SUPER_DUMPING",
-  "MINIMAL_DUMPING",
-  "ACCELERATED_PAYMENTS",
-  "ANOMALOUS_PRICES",
-];
+function LabeledSwitch({
+  id,
+  checked,
+  onCheckedChange,
+  label,
+}: {
+  id: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+      <Label htmlFor={id} className="cursor-pointer text-sm">
+        {label}
+      </Label>
+    </div>
+  );
+}
 
-const PARTNERSHIP_INDICATORS: string[] = [
-  "PARTNERSHIP_INTENSITY",
-  "JOINT_BIDDERS",
-];
+function ChartCard({
+  title,
+  description,
+  option,
+  height,
+  loading,
+}: {
+  title: string;
+  description: string;
+  option: echarts.EChartsOption;
+  height: string;
+  loading?: boolean;
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Skeleton className="w-full rounded-lg" style={{ height }} />
+        ) : (
+          <EChart option={option} className="w-full" style={{ height }} />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
-const INDICATOR_COLORS: Record<string, string> = {
-  CONTRACT_SUM_INCREASE: "#3b82f6",
-  CONTRACT_FRAGMENTATION: "#f59e0b",
-  SUPER_DUMPING: "#ef4444",
-  MINIMAL_DUMPING: "#22c55e",
-  ACCELERATED_PAYMENTS: "#8b5cf6",
-  ANOMALOUS_PRICES: "#06b6d4",
-  PARTNERSHIP_INTENSITY: "#84cc16",
-  JOINT_BIDDERS: "#f97316",
-};
+function EChart({
+  option,
+  className,
+  style,
+}: {
+  option: echarts.EChartsOption;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<echarts.ECharts | null>(null);
 
-function getIndicatorColor(indicator: string): string {
-  return INDICATOR_COLORS[indicator] ?? "var(--color-chart-1)";
+  useEffect(() => {
+    if (!ref.current) return;
+    if (!chartRef.current) {
+      chartRef.current = echarts.init(ref.current, undefined, {
+        renderer: "canvas",
+      });
+    }
+    chartRef.current.setOption(option, true);
+  }, [option]);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(() => chartRef.current?.resize());
+    if (ref.current) observer.observe(ref.current);
+    return () => {
+      observer.disconnect();
+      chartRef.current?.dispose();
+      chartRef.current = null;
+    };
+  }, []);
+
+  return <div ref={ref} className={className} style={style} />;
+}
+
+function getChartBaseOption(): echarts.EChartsOption {
+  return {
+    backgroundColor: "transparent",
+    animationDuration: 300,
+    textStyle: {
+      color: AXIS_COLOR,
+      fontFamily: "inherit",
+    },
+    tooltip: {
+      backgroundColor: TOOLTIP_BG,
+      borderColor: TOOLTIP_BORDER,
+      textStyle: { color: "#f8fafc" },
+    },
+    legend: {
+      textStyle: { color: AXIS_COLOR, fontSize: 12 },
+      icon: "roundRect",
+      itemGap: 16,
+      pageTextStyle: { color: AXIS_COLOR },
+    },
+    grid: {
+      left: "3%",
+      right: "4%",
+      bottom: "15%",
+      containLabel: true,
+    },
+  };
+}
+
+function categoryAxis(
+  data: Array<number | string>,
+  extra: Record<string, unknown> = {},
+) {
+  return {
+    type: "category",
+    data,
+    axisLine: { lineStyle: { color: AXIS_COLOR } },
+    axisLabel: { color: AXIS_COLOR, fontSize: 11 },
+    axisTick: { show: false },
+    splitLine: { show: false },
+    ...extra,
+  } as echarts.XAXisComponentOption;
+}
+
+function valueAxis(extra: Record<string, unknown> = {}) {
+  return {
+    type: "value",
+    axisLine: { show: false },
+    axisLabel: { color: AXIS_COLOR, fontSize: 11 },
+    axisTick: { show: false },
+    splitLine: { lineStyle: { color: SPLIT_LINE_COLOR } },
+    ...extra,
+  } as echarts.YAXisComponentOption;
+}
+
+function buildMarketGrowthChart(
+  years: MarketYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
+    (a, b) => a.year - b.year,
+  );
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      data: ["Договоры", "Поставщики", "Заказчики"],
+      bottom: 0,
+    },
+    xAxis: categoryAxis(sorted.map((item) => item.year)),
+    yAxis: valueAxis({
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+    }),
+    series: [
+      {
+        name: "Договоры",
+        type: "bar",
+        barMaxWidth: 54,
+        itemStyle: { color: SEMANTIC_COLORS.contracts },
+        data: sorted.map((item) => Number(item.contractCount)),
+      },
+      {
+        name: "Поставщики",
+        type: "line",
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 8,
+        lineStyle: { width: 3, color: SEMANTIC_COLORS.suppliers },
+        itemStyle: {
+          color: "#f8fafc",
+          borderColor: SEMANTIC_COLORS.suppliers,
+          borderWidth: 3,
+        },
+        data: sorted.map((item) => Number(item.uniqueSuppliers)),
+      },
+      {
+        name: "Заказчики",
+        type: "line",
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 8,
+        lineStyle: { width: 3, color: SEMANTIC_COLORS.customers },
+        itemStyle: {
+          color: "#f8fafc",
+          borderColor: SEMANTIC_COLORS.customers,
+          borderWidth: 3,
+        },
+        data: sorted.map((item) => Number(item.uniqueCustomers)),
+      },
+    ],
+  };
+}
+
+function buildCumulativeMarketChart(
+  years: MarketYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
+    (a, b) => a.year - b.year,
+  );
+  let contracts = 0;
+  let suppliers = 0;
+  let customers = 0;
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      data: [
+        "Договоры (накопл.)",
+        "Поставщики (накопл.)",
+        "Заказчики (накопл.)",
+      ],
+      bottom: 0,
+      type: "scroll",
+    },
+    xAxis: categoryAxis(
+      sorted.map((item) => item.year),
+      {
+        boundaryGap: false,
+      },
+    ),
+    yAxis: valueAxis({
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+    }),
+    series: [
+      {
+        name: "Договоры (накопл.)",
+        type: "line",
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 8,
+        lineStyle: { width: 3, color: SEMANTIC_COLORS.contracts },
+        itemStyle: {
+          color: "#f8fafc",
+          borderColor: SEMANTIC_COLORS.contracts,
+          borderWidth: 3,
+        },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: "rgba(59,130,246,0.22)" },
+            { offset: 1, color: "rgba(59,130,246,0.03)" },
+          ]),
+        },
+        data: sorted.map((item) => {
+          contracts += Number(item.contractCount);
+          return contracts;
+        }),
+      },
+      {
+        name: "Поставщики (накопл.)",
+        type: "line",
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 8,
+        lineStyle: { width: 3, color: SEMANTIC_COLORS.suppliers },
+        itemStyle: {
+          color: "#f8fafc",
+          borderColor: SEMANTIC_COLORS.suppliers,
+          borderWidth: 3,
+        },
+        data: sorted.map((item) => {
+          suppliers += Number(item.uniqueSuppliers);
+          return suppliers;
+        }),
+      },
+      {
+        name: "Заказчики (накопл.)",
+        type: "line",
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 8,
+        lineStyle: { width: 3, color: SEMANTIC_COLORS.customers },
+        itemStyle: {
+          color: "#f8fafc",
+          borderColor: SEMANTIC_COLORS.customers,
+          borderWidth: 3,
+        },
+        data: sorted.map((item) => {
+          customers += Number(item.uniqueCustomers);
+          return customers;
+        }),
+      },
+    ],
+  };
+}
+
+function buildCompetitionTrendChart(
+  allYears: { year: number; avgParticipants: number }[],
+  competitiveYears: { year: number; avgParticipants: number }[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const allSeries = filterYearSeries(allYears, showCurrentYear, currentYear);
+  const competitiveSeries = filterYearSeries(
+    competitiveYears,
+    showCurrentYear,
+    currentYear,
+  );
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      data: ["Все тендеры", "Без прямых закупок"],
+      bottom: 0,
+    },
+    grid: { ...getChartBaseOption().grid, top: 24, bottom: "14%" },
+    xAxis: categoryAxis(
+      allSeries.map((item) => item.year),
+      {
+        boundaryGap: false,
+      },
+    ),
+    yAxis: valueAxis(),
+    series: [
+      {
+        name: "Все тендеры",
+        type: "line",
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 9,
+        lineStyle: { width: 3, color: SEMANTIC_COLORS.allTenders },
+        itemStyle: { color: SEMANTIC_COLORS.allTenders },
+        data: allSeries.map((item) => Number(item.avgParticipants.toFixed(2))),
+      },
+      {
+        name: "Без прямых закупок",
+        type: "line",
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 9,
+        lineStyle: { width: 3, color: SEMANTIC_COLORS.competitiveTenders },
+        itemStyle: { color: SEMANTIC_COLORS.competitiveTenders },
+        data: competitiveSeries.map((item) =>
+          Number(item.avgParticipants.toFixed(2)),
+        ),
+      },
+    ],
+  };
+}
+
+function buildTenderDistributionPieChart(
+  buckets: ParticipantCountBucket[],
+): echarts.EChartsOption {
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)",
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      orient: "vertical",
+      left: 12,
+      top: "middle",
+    },
+    series: [
+      {
+        name: "Распределение",
+        type: "pie",
+        radius: ["40%", "70%"],
+        center: ["63%", "50%"],
+        avoidLabelOverlap: false,
+        label: { show: false },
+        labelLine: { show: false },
+        itemStyle: {
+          borderRadius: 4,
+          borderColor: "#fff",
+          borderWidth: 2,
+        },
+        data: buckets.map((bucket, index) => ({
+          name: `${bucket.label || bucket.participantCount} участн.`,
+          value: Number(bucket.tenderCount),
+          itemStyle: {
+            color: CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length],
+          },
+        })),
+      },
+    ],
+  };
+}
+
+function buildTenderDistributionBarChart(
+  buckets: ParticipantCountBucket[],
+): echarts.EChartsOption {
+  const labels = buckets.map(
+    (bucket) => `${bucket.label || bucket.participantCount} участн.`,
+  );
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+    },
+    grid: { ...getChartBaseOption().grid, bottom: "8%" },
+    xAxis: categoryAxis(labels, {
+      axisLabel: { color: AXIS_COLOR, interval: 1 },
+    }),
+    yAxis: valueAxis({
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+    }),
+    series: [
+      {
+        type: "bar",
+        barMaxWidth: 56,
+        data: buckets.map((bucket, index) => ({
+          value: Number(bucket.tenderCount),
+          itemStyle: {
+            color: CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length],
+          },
+        })),
+      },
+    ],
+  };
+}
+
+function buildIndicatorYearChart(
+  indicators: IndicatorYearData[],
+  marketYears: MarketYearStats[],
+  indicatorType: IndicatorType,
+  showNormalized: boolean,
+  showLogScale: boolean,
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const allowedIndicators = getAllowedIndicators(indicatorType);
+  const filteredIndicators = indicators
+    .filter((item) => allowedIndicators.includes(item.indicator))
+    .sort(
+      (left, right) =>
+        allowedIndicators.indexOf(left.indicator) -
+        allowedIndicators.indexOf(right.indicator),
+    );
+  const bases = getNormalizationBasesFromMarketYears(marketYears);
+  const years = getAllYears(filteredIndicators).filter(
+    (year) => showCurrentYear || year !== currentYear,
+  );
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      bottom: 0,
+      type: "scroll",
+      data: filteredIndicators.map((item) => item.label || item.indicator),
+    },
+    xAxis: categoryAxis(years, { boundaryGap: false }),
+    yAxis: valueAxis({
+      type: showLogScale ? "log" : "value",
+      name: showNormalized ? "Нормализовано" : undefined,
+      nameLocation: "middle",
+      nameGap: 50,
+      min: showLogScale && !showNormalized ? 1 : undefined,
+      axisLabel: {
+        color: AXIS_COLOR,
+        formatter: (value: number) =>
+          showNormalized ? String(value) : formatCompactAxis(value),
+      },
+    }),
+    series: filteredIndicators.map((indicator) => ({
+      name: indicator.label || indicator.indicator,
+      type: "line",
+      smooth: true,
+      symbol: "circle",
+      symbolSize: 7,
+      lineStyle: {
+        width: 3,
+        color: getIndicatorColor(indicator.indicator),
+      },
+      itemStyle: {
+        color: getIndicatorColor(indicator.indicator),
+      },
+      data: years.map((year) =>
+        getIndicatorValue(indicator, year, bases, showNormalized, showLogScale),
+      ),
+    })),
+  };
+}
+
+function buildRegionStackedChart(
+  regions: RegionIndicatorData[],
+  indicatorType: IndicatorType,
+  showNormalized: boolean,
+  showLogScale: boolean,
+): echarts.EChartsOption {
+  const allowedIndicators = getAllowedIndicators(indicatorType);
+  const indicators = Array.from(
+    new Set(
+      regions.flatMap((region) =>
+        region.indicators
+          .filter((indicator) =>
+            allowedIndicators.includes(indicator.indicator),
+          )
+          .map((indicator) => indicator.indicator),
+      ),
+    ),
+  );
+
+  const sortedRegions = [...regions].sort((left, right) => {
+    const leftTotal = sumRegionIndicatorValues(
+      left,
+      indicators,
+      showNormalized,
+    );
+    const rightTotal = sumRegionIndicatorValues(
+      right,
+      indicators,
+      showNormalized,
+    );
+    return rightTotal - leftTotal;
+  });
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      bottom: 0,
+      type: "scroll",
+      data: indicators.map((indicator) =>
+        getIndicatorLabelFromRegions(indicator, regions),
+      ),
+    },
+    xAxis: categoryAxis(
+      sortedRegions.map((region) => region.regionName || `${region.regionId}`),
+      {
+        axisLabel: {
+          color: AXIS_COLOR,
+          rotate: 45,
+          interval: 0,
+        },
+      },
+    ),
+    yAxis: valueAxis({
+      type: showLogScale ? "log" : "value",
+      name: showNormalized ? "Нормализовано" : undefined,
+      nameLocation: "middle",
+      nameGap: 55,
+      min: showLogScale && !showNormalized ? 1 : undefined,
+      axisLabel: {
+        color: AXIS_COLOR,
+        formatter: (value: number) =>
+          showNormalized ? String(value) : formatCompactAxis(value),
+      },
+    }),
+    series: indicators.map((indicator) => ({
+      name: getIndicatorLabelFromRegions(indicator, regions),
+      type: "bar",
+      stack: "total",
+      emphasis: { focus: "series" },
+      itemStyle: { color: getIndicatorColor(indicator) },
+      data: sortedRegions.map((region) => {
+        const entry = region.indicators.find(
+          (item) => item.indicator === indicator,
+        );
+        const count = Number(entry?.count ?? 0);
+        if (!showNormalized) return showLogScale && count === 0 ? null : count;
+        const base = getNormalizationBaseForRegion(
+          region,
+          getNormalizationBaseForIndicator(indicator),
+        );
+        if (!base) return null;
+        const normalized = Number(((count / base) * 1000).toFixed(2));
+        return showLogScale && normalized === 0 ? null : normalized;
+      }),
+    })),
+  };
+}
+
+function buildRegionalTrendsChart(
+  indicators: IndicatorYearData[],
+  contracts10mByYears: YearCount[],
+  directContractsByYears: YearCount[],
+  items100kByYears: YearCount[],
+  uniquePairsByYears: YearCount[],
+  indicatorType: IndicatorType,
+  showNormalized: boolean,
+  showLogScale: boolean,
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const allowedIndicators = getAllowedIndicators(indicatorType);
+  const filteredIndicators = indicators
+    .filter((indicator) => allowedIndicators.includes(indicator.indicator))
+    .sort(
+      (left, right) =>
+        allowedIndicators.indexOf(left.indicator) -
+        allowedIndicators.indexOf(right.indicator),
+    );
+  const bases = {
+    contracts10m: toYearMap(contracts10mByYears),
+    direct: toYearMap(directContractsByYears),
+    items100k: toYearMap(items100kByYears),
+    uniquePairs: toYearMap(uniquePairsByYears),
+  };
+  const years = getAllYears(filteredIndicators).filter(
+    (year) => showCurrentYear || year !== currentYear,
+  );
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      bottom: 0,
+      type: "scroll",
+      data: filteredIndicators.map(
+        (indicator) => indicator.label || indicator.indicator,
+      ),
+    },
+    xAxis: categoryAxis(years, { boundaryGap: false }),
+    yAxis: valueAxis({
+      type: showLogScale ? "log" : "value",
+      name: showNormalized ? "Нормализовано" : undefined,
+      nameLocation: "middle",
+      nameGap: 50,
+      min: showLogScale && !showNormalized ? 1 : undefined,
+    }),
+    series: filteredIndicators.map((indicator) => ({
+      name: indicator.label || indicator.indicator,
+      type: "line",
+      smooth: true,
+      symbol: "circle",
+      symbolSize: 7,
+      lineStyle: {
+        width: 3,
+        color: getIndicatorColor(indicator.indicator),
+      },
+      itemStyle: {
+        color: getIndicatorColor(indicator.indicator),
+      },
+      data: years.map((year) =>
+        getIndicatorValue(indicator, year, bases, showNormalized, showLogScale),
+      ),
+    })),
+  };
+}
+
+function buildTradeMethodStackedBarChart(
+  methods: TradeMethodData[],
+  colorMap: Map<string, string>,
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const years = getTradeMethodYears(methods, showCurrentYear, currentYear);
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      bottom: 0,
+      type: "scroll",
+      data: methods.map((method) => method.tradeMethod),
+    },
+    xAxis: categoryAxis(years),
+    yAxis: valueAxis({
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+    }),
+    series: methods.map((method, index) => ({
+      name: method.tradeMethod || `Способ ${index + 1}`,
+      type: "bar",
+      stack: "total",
+      emphasis: { focus: "series" },
+      itemStyle: {
+        color:
+          colorMap.get(method.tradeMethod || "") ??
+          generateDistinctColor(index, methods.length),
+      },
+      data: years.map((year) => {
+        const value = method.years.find((item) => item.year === year)?.count;
+        return Number(value ?? 0);
+      }),
+    })),
+  };
+}
+
+function buildTradeMethodAreaChart(
+  methods: TradeMethodData[],
+  colorMap: Map<string, string>,
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const years = getTradeMethodYears(methods, showCurrentYear, currentYear);
+  const totals = new Map<number, number>();
+  years.forEach((year) => {
+    totals.set(
+      year,
+      methods.reduce((sum, method) => {
+        const value = method.years.find((item) => item.year === year)?.count;
+        return sum + Number(value ?? 0);
+      }, 0),
+    );
+  });
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+      axisPointer: { type: "cross" },
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      bottom: 0,
+      type: "scroll",
+      data: methods.map((method) => method.tradeMethod),
+    },
+    xAxis: categoryAxis(years, { boundaryGap: false }),
+    yAxis: valueAxis({
+      max: 100,
+      axisLabel: { color: AXIS_COLOR, formatter: "{value}%" },
+    }),
+    series: methods.map((method, index) => ({
+      name: method.tradeMethod || `Способ ${index + 1}`,
+      type: "line",
+      stack: "Total",
+      areaStyle: {},
+      emphasis: { focus: "series" },
+      lineStyle: {
+        width: 2,
+        color:
+          colorMap.get(method.tradeMethod || "") ??
+          generateDistinctColor(index, methods.length),
+      },
+      itemStyle: {
+        color:
+          colorMap.get(method.tradeMethod || "") ??
+          generateDistinctColor(index, methods.length),
+      },
+      data: years.map((year) => {
+        const count = Number(
+          method.years.find((item) => item.year === year)?.count ?? 0,
+        );
+        const total = totals.get(year) || 1;
+        return Number(((count / total) * 100).toFixed(2));
+      }),
+    })),
+  };
+}
+
+function buildStatusDistChart(
+  indicators: IndicatorStatusCounts[],
+): echarts.EChartsOption {
+  const statusTotals = indicators.reduce(
+    (acc, indicator) => {
+      acc[0].value += Number(indicator.pending ?? 0);
+      acc[1].value += Number(indicator.inProgress ?? 0);
+      acc[2].value += Number(indicator.resolved ?? 0);
+      acc[3].value += Number(indicator.rejected ?? 0);
+      return acc;
+    },
+    [
+      {
+        name: "На рассмотрении",
+        value: 0,
+        itemStyle: { color: CHART_COLORS.amber },
+      },
+      { name: "В работе", value: 0, itemStyle: { color: CHART_COLORS.blue } },
+      { name: "Решено", value: 0, itemStyle: { color: CHART_COLORS.green } },
+      { name: "Отклонено", value: 0, itemStyle: { color: CHART_COLORS.red } },
+    ],
+  );
+
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)",
+    },
+    legend: {
+      ...getChartBaseOption().legend,
+      bottom: 0,
+    },
+    series: [
+      {
+        type: "pie",
+        radius: ["35%", "65%"],
+        center: ["50%", "42%"],
+        label: { show: false },
+        data: statusTotals,
+      },
+    ],
+  };
+}
+
+function buildCobiddersChart(
+  years: HighRiskYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const filtered = filterYearSeries(years, showCurrentYear, currentYear).sort(
+    (a, b) => a.year - b.year,
+  );
+  return {
+    ...getChartBaseOption(),
+    tooltip: {
+      ...getChartBaseOption().tooltip,
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+    },
+    xAxis: categoryAxis(filtered.map((item) => item.year)),
+    yAxis: valueAxis({
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+    }),
+    series: [
+      {
+        type: "bar",
+        barMaxWidth: 56,
+        itemStyle: { color: CHART_COLORS.gray },
+        data: filtered.map((item) => Number(item.pairCount)),
+      },
+    ],
+  };
+}
+
+function sumYearCounts(
+  years: YearCount[],
+  showCurrentYear: boolean,
+  currentYear: number,
+) {
+  return filterYearSeries(years, showCurrentYear, currentYear).reduce(
+    (sum, item) => sum + Number(item.count ?? 0),
+    0,
+  );
+}
+
+function getTradeMethodYears(
+  methods: TradeMethodData[],
+  showCurrentYear: boolean,
+  currentYear: number,
+) {
+  return Array.from(
+    new Set(methods.flatMap((method) => method.years.map((year) => year.year))),
+  )
+    .sort((left, right) => left - right)
+    .filter((year) => showCurrentYear || year !== currentYear);
+}
+
+function filterYearSeries<T extends { year: number }>(
+  items: T[],
+  showCurrentYear: boolean,
+  currentYear: number,
+) {
+  return showCurrentYear
+    ? items
+    : items.filter((item) => item.year !== currentYear);
+}
+
+function getAllYears(indicators: IndicatorYearData[]) {
+  return Array.from(
+    new Set(
+      indicators.flatMap((indicator) =>
+        indicator.years.map((year) => year.year),
+      ),
+    ),
+  ).sort((left, right) => left - right);
+}
+
+function getAllowedIndicators(indicatorType: IndicatorType) {
+  if (indicatorType === "all") {
+    return [...MAIN_INDICATORS, ...PARTNERSHIP_INDICATORS];
+  }
+  return indicatorType === "main" ? MAIN_INDICATORS : PARTNERSHIP_INDICATORS;
+}
+
+function getIndicatorColor(indicator: string) {
+  return INDICATOR_COLORS[indicator] ?? CHART_COLORS.blue;
 }
 
 function getNormalizationBaseForIndicator(
@@ -546,469 +1626,120 @@ function getNormalizationBaseForIndicator(
   }
 }
 
-function EChart({
-  option,
-  className,
-}: {
-  option: echarts.EChartsOption;
-  className?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<echarts.ECharts | null>(null);
-
-  useEffect(() => {
-    if (!ref.current) return;
-    if (!chartRef.current) {
-      chartRef.current = echarts.init(ref.current, null, {
-        renderer: "canvas",
-      });
-    }
-    chartRef.current.setOption(option, true);
-  }, [option]);
-
-  useEffect(() => {
-    const observer = new ResizeObserver(() => chartRef.current?.resize());
-    if (ref.current) observer.observe(ref.current);
-    return () => {
-      observer.disconnect();
-      chartRef.current?.dispose();
-      chartRef.current = null;
-    };
-  }, []);
-
-  return <div ref={ref} className={className} />;
-}
-
-// ── Chart builders ──
-
-function buildMarketGrowthChart(
-  years: MarketYearStats[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
-    (a, b) => (a.year ?? 0) - (b.year ?? 0),
-  );
+function getNormalizationBasesFromMarketYears(marketYears: MarketYearStats[]) {
   return {
-    tooltip: { trigger: "axis" },
-    legend: { bottom: 0, textStyle: { fontSize: 11 } },
-    grid: { top: 16, left: 60, right: 16, bottom: 40 },
-    xAxis: {
-      type: "category",
-      data: sorted.map((d) => d.year),
-      axisLabel: { fontSize: 11 },
-    },
-    yAxis: { type: "value", axisLabel: { fontSize: 11 } },
-    series: [
-      {
-        name: "Контракты",
-        type: "bar",
-        data: sorted.map((d) => Number(d.contractCount ?? 0)),
-      },
-      {
-        name: "Заказчики",
-        type: "line",
-        smooth: true,
-        data: sorted.map((d) => Number(d.uniqueCustomers ?? 0)),
-      },
-      {
-        name: "Поставщики",
-        type: "line",
-        smooth: true,
-        data: sorted.map((d) => Number(d.uniqueSuppliers ?? 0)),
-      },
-    ],
+    contracts10m: new Map(
+      marketYears.map((year) => [
+        year.year,
+        Number(year.contracts10mCount ?? 0),
+      ]),
+    ),
+    direct: new Map(
+      marketYears.map((year) => [
+        year.year,
+        Number(year.directContractsCount ?? 0),
+      ]),
+    ),
+    items100k: new Map(
+      marketYears.map((year) => [year.year, Number(year.items100kCount ?? 0)]),
+    ),
+    uniquePairs: new Map(
+      marketYears.map((year) => [
+        year.year,
+        Number(year.uniquePairsCount ?? 0),
+      ]),
+    ),
   };
 }
 
-function buildCumulativeMarketChart(
-  years: MarketYearStats[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
-    (a, b) => (a.year ?? 0) - (b.year ?? 0),
-  );
-
-  let contractTotal = 0;
-  let customerTotal = 0;
-  let supplierTotal = 0;
-
-  return {
-    tooltip: { trigger: "axis" },
-    legend: {
-      data: [
-        "Договоры (накопл.)",
-        "Заказчики (накопл.)",
-        "Поставщики (накопл.)",
-      ],
-      bottom: 0,
-      type: "scroll",
-    },
-    grid: { left: "3%", right: "4%", bottom: "15%", containLabel: true },
-    xAxis: {
-      type: "category",
-      data: sorted.map((d) => d.year),
-      boundaryGap: false,
-    },
-    yAxis: {
-      type: "value",
-      axisLabel: {
-        formatter: (value: number) => {
-          if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
-          if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
-          return String(value);
-        },
-      },
-    },
-    series: [
-      {
-        name: "Договоры (накопл.)",
-        type: "line",
-        smooth: true,
-        areaStyle: { opacity: 0.1 },
-        data: sorted.map((item) => {
-          contractTotal += Number(item.contractCount ?? 0);
-          return contractTotal;
-        }),
-      },
-      {
-        name: "Заказчики (накопл.)",
-        type: "line",
-        smooth: true,
-        areaStyle: { opacity: 0.1 },
-        data: sorted.map((item) => {
-          customerTotal += Number(item.uniqueCustomers ?? 0);
-          return customerTotal;
-        }),
-      },
-      {
-        name: "Поставщики (накопл.)",
-        type: "line",
-        smooth: true,
-        areaStyle: { opacity: 0.1 },
-        data: sorted.map((item) => {
-          supplierTotal += Number(item.uniqueSuppliers ?? 0);
-          return supplierTotal;
-        }),
-      },
-    ],
-  };
+function toYearMap(years: YearCount[]) {
+  return new Map(years.map((year) => [year.year, Number(year.count ?? 0)]));
 }
 
-function getAllYears(data: IndicatorYearData[]): number[] {
-  return [...new Set(data.flatMap((d) => d.years.map((y) => y.year)))].sort(
-    (a, b) => a - b,
-  );
-}
-
-function filterYearSeries<T extends { year: number }>(
-  data: T[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): T[] {
-  if (showCurrentYear) return data;
-  return data.filter((item) => item.year !== currentYear);
-}
-
-function buildYearChart(
-  data: IndicatorYearData[],
-  marketYears: MarketYearStats[],
-  indicatorType: IndicatorType,
+function getIndicatorValue(
+  indicator: IndicatorYearData,
+  year: number,
+  bases: {
+    contracts10m: Map<number, number>;
+    direct: Map<number, number>;
+    items100k: Map<number, number>;
+    uniquePairs: Map<number, number>;
+  },
   showNormalized: boolean,
   showLogScale: boolean,
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const allowedIndicators =
-    indicatorType === "all"
-      ? [...MAIN_INDICATORS, ...PARTNERSHIP_INDICATORS]
-      : indicatorType === "main"
-        ? MAIN_INDICATORS
-        : PARTNERSHIP_INDICATORS;
+) {
+  const count = Number(
+    indicator.years.find((item) => item.year === year)?.count ?? 0,
+  );
+  if (!showNormalized) {
+    return showLogScale && count === 0 ? null : count;
+  }
+  const base =
+    bases[getNormalizationBaseForIndicator(indicator.indicator)].get(year);
+  if (!base) return null;
+  const normalized = Number(((count / base) * 1000).toFixed(2));
+  return showLogScale && normalized === 0 ? null : normalized;
+}
 
-  const filteredIndicators = data
-    .filter((indicator) => allowedIndicators.includes(indicator.indicator))
-    .sort(
-      (a, b) =>
-        allowedIndicators.indexOf(a.indicator) -
-        allowedIndicators.indexOf(b.indicator),
+function getNormalizationBaseForRegion(
+  region: RegionIndicatorData,
+  baseType: "contracts10m" | "direct" | "items100k" | "uniquePairs",
+) {
+  switch (baseType) {
+    case "contracts10m":
+      return Number(region.contracts10mCount ?? 0);
+    case "direct":
+      return Number(region.directContractsCount ?? 0);
+    case "items100k":
+      return Number(region.items100kCount ?? 0);
+    case "uniquePairs":
+      return Number(region.uniquePairsCount ?? 0);
+  }
+}
+
+function sumRegionIndicatorValues(
+  region: RegionIndicatorData,
+  indicators: string[],
+  showNormalized: boolean,
+) {
+  return indicators.reduce((sum, indicator) => {
+    const entry = region.indicators.find(
+      (item) => item.indicator === indicator,
     );
-
-  const contracts10m = new Map<number, number>();
-  const direct = new Map<number, number>();
-  const items100k = new Map<number, number>();
-  const uniquePairs = new Map<number, number>();
-
-  marketYears.forEach((year) => {
-    contracts10m.set(year.year, Number(year.contracts10mCount ?? 0));
-    direct.set(year.year, Number(year.directContractsCount ?? 0));
-    items100k.set(year.year, Number(year.items100kCount ?? 0));
-    uniquePairs.set(year.year, Number(year.uniquePairsCount ?? 0));
-  });
-
-  const bases = { contracts10m, direct, items100k, uniquePairs };
-
-  const allYears = getAllYears(filteredIndicators).filter(
-    (year) => showCurrentYear || year !== currentYear,
-  );
-  return {
-    tooltip: { trigger: "axis" },
-    legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
-    grid: { top: 16, left: 48, right: 16, bottom: 48 },
-    xAxis: { type: "category", data: allYears, axisLabel: { fontSize: 11 } },
-    yAxis: {
-      type: showLogScale ? "log" : "value",
-      name: showNormalized ? "Нормализовано" : undefined,
-      nameLocation: "middle",
-      nameGap: 50,
-      min: showLogScale && !showNormalized ? 1 : undefined,
-      axisLabel: {
-        fontSize: 11,
-        formatter: (value: number) => {
-          if (!showNormalized && value >= 1000) {
-            return `${(value / 1000).toFixed(0)}K`;
-          }
-          return String(value);
-        },
-      },
-    },
-    series: filteredIndicators.map((ind) => ({
-      name: ind.label || ind.indicator,
-      type: "line",
-      smooth: true,
-      itemStyle: { color: getIndicatorColor(ind.indicator) },
-      symbol: "circle",
-      symbolSize: 6,
-      data: allYears.map((y) => {
-        const yc = ind.years.find((yy) => yy.year === y);
-        const count = yc ? Number(yc.count) : 0;
-
-        if (showNormalized) {
-          const baseType = getNormalizationBaseForIndicator(ind.indicator);
-          const base = bases[baseType].get(y);
-          if (!base || base === 0) return null;
-          const normalized = Number(((count / base) * 1000).toFixed(2));
-          if (showLogScale && normalized === 0) return null;
-          return normalized;
-        }
-
-        if (showLogScale && count === 0) return null;
-        return count;
-      }),
-    })),
-  };
+    const count = Number(entry?.count ?? 0);
+    if (!showNormalized) return sum + count;
+    const base = getNormalizationBaseForRegion(
+      region,
+      getNormalizationBaseForIndicator(indicator),
+    );
+    if (!base) return sum;
+    return sum + (count / base) * 1000;
+  }, 0);
 }
 
-function buildRegionChart(data: RegionIndicatorData[]): echarts.EChartsOption {
-  const sorted = [...data]
-    .sort(
-      (a, b) => Number(b.totalContracts ?? 0) - Number(a.totalContracts ?? 0),
-    )
-    .slice(0, 15);
-  return {
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-    grid: { top: 8, left: 140, right: 16, bottom: 24 },
-    xAxis: { type: "value", axisLabel: { fontSize: 11 } },
-    yAxis: {
-      type: "category",
-      data: sorted.map((d) => d.regionName ?? String(d.regionId)),
-      axisLabel: { fontSize: 10 },
-    },
-    series: [
-      {
-        type: "bar",
-        data: sorted.map((d) => Number(d.totalContracts ?? 0)),
-        color: "var(--color-chart-2)",
-      },
-    ],
-  };
-}
-
-function buildRegionalTrendsChart(
-  indicators: IndicatorYearData[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const allYears = getAllYears(indicators).filter(
-    (year) => showCurrentYear || year !== currentYear,
-  );
-  return {
-    tooltip: { trigger: "axis" },
-    legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 10 } },
-    grid: { top: 16, left: 48, right: 16, bottom: 48 },
-    xAxis: { type: "category", data: allYears, axisLabel: { fontSize: 11 } },
-    yAxis: { type: "value", axisLabel: { fontSize: 11 } },
-    series: indicators.map((ind) => ({
-      name: ind.label || ind.indicator,
-      type: "line",
-      smooth: true,
-      data: allYears.map((y) => {
-        const yc = ind.years.find((yy) => yy.year === y);
-        return yc ? Number(yc.count) : 0;
-      }),
-    })),
-  };
-}
-
-function buildCompetitionChart(
-  data: TenderCompetitionYearStats[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const filteredData = filterYearSeries(data, showCurrentYear, currentYear);
-  return {
-    tooltip: { trigger: "axis" },
-    grid: { top: 8, left: 48, right: 16, bottom: 24 },
-    xAxis: {
-      type: "category",
-      data: filteredData.map((d) => d.year),
-      axisLabel: { fontSize: 11 },
-    },
-    yAxis: { type: "value", axisLabel: { fontSize: 11 } },
-    series: [
-      {
-        type: "bar",
-        data: filteredData.map((d) => d.avgParticipants ?? 0),
-        color: "var(--color-chart-1)",
-      },
-    ],
-  };
-}
-
-function buildTenderDistChart(
-  buckets: ParticipantCountBucket[],
-): echarts.EChartsOption {
-  return {
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-    grid: { top: 8, left: 64, right: 16, bottom: 24 },
-    xAxis: { type: "value", axisLabel: { fontSize: 11 } },
-    yAxis: {
-      type: "category",
-      data: buckets.map((b) => b.label ?? `${b.participantCount} уч.`),
-      axisLabel: { fontSize: 10 },
-    },
-    series: [
-      {
-        type: "bar",
-        data: buckets.map((b) => Number(b.tenderCount ?? 0)),
-        color: "var(--color-chart-4)",
-      },
-    ],
-  };
-}
-
-function sumYearCounts(
-  years: YearCount[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): number {
-  return filterYearSeries(years, showCurrentYear, currentYear).reduce(
-    (sum, y) => sum + Number(y.count ?? 0),
-    0,
+function getIndicatorLabelFromRegions(
+  indicator: string,
+  regions: RegionIndicatorData[],
+) {
+  return (
+    regions
+      .flatMap((region) => region.indicators)
+      .find((item) => item.indicator === indicator)?.label ?? indicator
   );
 }
 
-function buildPieChart(
-  data: TradeMethodData[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const topData = [...data]
-    .map((d) => ({
-      name: d.tradeMethod,
-      value: sumYearCounts(d.years, showCurrentYear, currentYear),
-    }))
-    .filter((item) => item.value > 0)
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 10);
-
-  return {
-    tooltip: { trigger: "item", formatter: "{b}: {d}%" },
-    legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 10 } },
-    series: [
-      {
-        type: "pie",
-        radius: ["35%", "65%"],
-        center: ["50%", "42%"],
-        data: topData,
-        label: { show: false },
-      },
-    ],
-  };
+function generateDistinctColor(index: number, total: number) {
+  if (index < CATEGORICAL_COLORS.length) {
+    return CATEGORICAL_COLORS[index];
+  }
+  const hue = (index * 137.508) % 360;
+  const saturation = 70;
+  const lightness = total > 12 ? 58 : 52;
+  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
 }
 
-function buildStatusDistChart(
-  indicators: IndicatorStatusCounts[],
-): echarts.EChartsOption {
-  const STATUS_LABELS: Record<number, string> = {
-    1: "На рассмотрении",
-    2: "В работе",
-    3: "Решено",
-    4: "Отклонено",
-  };
-  const STATUS_COLORS: Record<number, string> = {
-    1: "#f59e0b",
-    2: "#3b82f6",
-    3: "#22c55e",
-    4: "#ef4444",
-  };
-
-  const totals = indicators.reduce(
-    (acc, indicator) => {
-      acc[1] += Number(indicator.pending ?? 0);
-      acc[2] += Number(indicator.inProgress ?? 0);
-      acc[3] += Number(indicator.resolved ?? 0);
-      acc[4] += Number(indicator.rejected ?? 0);
-      return acc;
-    },
-    { 1: 0, 2: 0, 3: 0, 4: 0 } as Record<number, number>,
-  );
-
-  const data = Object.entries(totals).map(([status, count]) => ({
-    name: STATUS_LABELS[Number(status)] ?? String(status),
-    value: count,
-    itemStyle: { color: STATUS_COLORS[Number(status)] },
-  }));
-
-  return {
-    tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-    legend: { bottom: 0, textStyle: { fontSize: 11 } },
-    series: [
-      {
-        type: "pie",
-        radius: ["35%", "65%"],
-        center: ["50%", "42%"],
-        data,
-        label: { show: false },
-      },
-    ],
-  };
-}
-
-function buildCobiddersChart(
-  years: HighRiskYearStats[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
-    (a, b) => (a.year ?? 0) - (b.year ?? 0),
-  );
-  return {
-    tooltip: { trigger: "axis" },
-    grid: { top: 8, left: 48, right: 16, bottom: 24 },
-    xAxis: {
-      type: "category",
-      data: sorted.map((g) => g.year),
-      axisLabel: { fontSize: 11 },
-    },
-    yAxis: { type: "value", axisLabel: { fontSize: 11 } },
-    series: [
-      {
-        type: "bar",
-        data: sorted.map((g) => Number(g.pairCount ?? 0)),
-        color: "var(--color-chart-5)",
-      },
-    ],
-  };
+function formatCompactAxis(value: number) {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
+  return String(value);
 }
