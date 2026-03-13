@@ -19,8 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
-import { Indicator } from "@/gen/unload_excel/v1/unload_excel_pb";
 import { useAuth } from "@/lib/auth-context";
 import { buildSortCriteria } from "@/lib/sort";
 import {
@@ -28,6 +26,9 @@ import {
   useJointBiddersYears,
   useUpdateJointBidder,
 } from "@/shared/api/indicators/joint-bidders";
+import type { JointBiddersFilters } from "@/shared/api/indicators/joint-bidders";
+import { SortIndicator } from "@/shared/api/proto";
+import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
   component: JointBiddersPage,
@@ -108,7 +109,7 @@ function JointBiddersPage() {
   const [filterBins, setFilterBins] = useState<string[]>([]);
   const [participantCount, setParticipantCount] = useState(2);
 
-  const searchOptions = searchText
+  const searchOptions: JointBiddersFilters["searchText"] = searchText
     ? {
         id: searchVariant === "id" ? searchText : "",
         customer: searchVariant === "customer" ? searchText : "",

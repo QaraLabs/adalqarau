@@ -2,20 +2,28 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { JointBiddersService } from "@/gen/joint_bidders/v1/joint_bidders_pb";
+import type {
+  PaginationInput,
+  SortCriteriaInput,
+  SortOptionsInput,
+} from "../proto";
+import { getErrorMessage } from "../errors";
 import { transport } from "../transport";
 
 const client = createClient(JointBiddersService, transport);
 const QK = "joint-bidders";
 
-export function useJointBidders(req: {
-  pagination: { page: number; limit: number };
-  searchText?: any;
+export type JointBiddersFilters = {
+  pagination: PaginationInput;
+  searchText?: SortOptionsInput;
   year: number;
   status?: number;
   filterBins?: string[];
   participantCount?: number;
-  sortCriteria?: any[];
-}) {
+  sortCriteria?: SortCriteriaInput[];
+};
+
+export function useJointBidders(req: JointBiddersFilters) {
   return useQuery({
     queryKey: [QK, req],
     queryFn: () => client.getJointBidders(req),
@@ -44,6 +52,6 @@ export function useUpdateJointBidder() {
       qc.invalidateQueries({ queryKey: [QK] });
       toast.success("Статус обновлён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

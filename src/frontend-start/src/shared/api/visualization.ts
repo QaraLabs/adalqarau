@@ -1,11 +1,34 @@
 import { createClient } from "@connectrpc/connect";
 import { useQuery } from "@tanstack/react-query";
 import { VisualizationService } from "@/gen/visualization/v1/visualization_pb";
+import type {
+  HighRiskYearStats,
+  IndicatorStatusCounts,
+  IndicatorYearData,
+  MarketYearStats,
+  ParticipantCountBucket,
+  RegionIndicatorData,
+  TenderCompetitionYearStats,
+  TradeMethodData,
+  YearCount,
+} from "@/gen/visualization/v1/visualization_pb";
 import { transport } from "./transport";
 
 const client = createClient(VisualizationService, transport);
 
 const STALE = 10 * 60 * 1000;
+
+export type {
+  HighRiskYearStats,
+  IndicatorStatusCounts,
+  IndicatorYearData,
+  MarketYearStats,
+  ParticipantCountBucket,
+  RegionIndicatorData,
+  TenderCompetitionYearStats,
+  TradeMethodData,
+  YearCount,
+};
 
 export function useMarketStats() {
   return useQuery({

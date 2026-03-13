@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
-  Download,
   Plus,
   RefreshCw,
   Settings,
@@ -54,9 +53,6 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { RefreshState, RefreshTarget } from "@/gen/admin/v1/admin_pb";
-import type { UserAction } from "@/gen/admin/v1/admin_pb";
-import { SortIndicator, IndicatorStatus } from "@/gen/shared/v1/shared_pb";
 import { useAuth } from "@/lib/auth-context";
 import {
   ALL_REGIONS,
@@ -65,8 +61,10 @@ import {
   REGION_LABELS,
   ROLE_LABELS,
 } from "@/lib/bindings";
-import { formatDateTime, formatTimestamp } from "@/lib/formatters";
+import { formatDateTime } from "@/lib/formatters";
 import {
+  IndicatorStatus,
+  SortIndicator,
   useTableStats,
   useRecentUserActions,
   useRefreshStatuses,
@@ -78,6 +76,7 @@ import {
   useClearAllExports,
   useAdminUpdateIndicatorStatus,
 } from "@/shared/api/admin";
+import type { UserAction } from "@/shared/api/admin";
 import {
   useGetUsers,
   useDeleteUser,
@@ -87,6 +86,7 @@ import {
   useAdminChangePassword,
   useUpdateUserName,
 } from "@/shared/api/auth";
+import { RefreshState, RefreshTarget } from "@/shared/api/proto";
 
 export const Route = createFileRoute("/_auth/admin")({
   component: AdminPageGuard,
@@ -162,7 +162,7 @@ function EditUserDialog({
     passwordMutation.isPending;
 
   const handleSave = async () => {
-    const ops: Promise<any>[] = [];
+    const ops: Promise<unknown>[] = [];
     if (name !== user.name)
       ops.push(nameMutation.mutateAsync({ username: user.username, name }));
     if (JSON.stringify(roles.sort()) !== JSON.stringify([...user.roles].sort()))
@@ -531,16 +531,16 @@ function AdminPageContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {tableStats?.tables?.map((t: any) => (
-                      <TableRow key={t.tableName}>
+                    {tableStats?.tables?.map((t) => (
+                      <TableRow key={t.name}>
                         <TableCell className="font-mono text-sm">
-                          {t.tableName}
+                          {t.name}
                         </TableCell>
                         <TableCell className="text-right text-sm">
                           {t.rowCount?.toLocaleString()}
                         </TableCell>
                         <TableCell className="text-right text-sm text-muted-foreground">
-                          {t.size}
+                          —
                         </TableCell>
                       </TableRow>
                     ))}
@@ -791,8 +791,8 @@ function AdminPageContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {adminUnloads.unloads.map((u: any) => (
-                      <TableRow key={String(u.unloadId)}>
+                    {adminUnloads.unloads.map((u) => (
+                      <TableRow key={String(u.id)}>
                         <TableCell className="text-sm">
                           {u.author || "—"}
                         </TableCell>
@@ -805,7 +805,7 @@ function AdminPageContent() {
                           </span>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {formatTimestamp(u.createdAt)}
+                          {formatDateTime(u.createdAt)}
                         </TableCell>
                         <TableCell>
                           <Button
@@ -848,35 +848,25 @@ function AdminPageContent() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>БИН</TableHead>
-                      <TableHead>Компания</TableHead>
+                      <TableHead>Создал</TableHead>
                       <TableHead>Создано</TableHead>
                       <TableHead />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {adminReports.reports.map((r: any) => (
+                    {adminReports.reports.map((r) => (
                       <TableRow key={String(r.id)}>
                         <TableCell className="font-mono text-sm">
                           {r.bin}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {r.companyName || "—"}
+                          {r.createdBy || "—"}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {formatTimestamp(r.createdAt)}
+                          {formatDateTime(r.createdAt)}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            {r.url && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 w-7 p-0"
-                                onClick={() => window.open(r.url, "_blank")}
-                              >
-                                <Download className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
                             <Button
                               size="sm"
                               variant="ghost"

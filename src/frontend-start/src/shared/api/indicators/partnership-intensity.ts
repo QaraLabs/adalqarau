@@ -2,18 +2,26 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PartnershipIntensityService } from "@/gen/partnership_intensity/v1/partnership_intensity_pb";
+import type {
+  PaginationInput,
+  SortCriteriaInput,
+  SortOptionsInput,
+} from "../proto";
+import { getErrorMessage } from "../errors";
 import { transport } from "../transport";
 
 const client = createClient(PartnershipIntensityService, transport);
 const QK = "partnership-intensity";
 
-export function usePartnershipIntensities(req: {
-  pagination: { page: number; limit: number };
-  searchText?: any;
+export type PartnershipIntensityFilters = {
+  pagination: PaginationInput;
+  searchText?: SortOptionsInput;
   year: number;
   status?: number;
-  sortCriteria?: any[];
-}) {
+  sortCriteria?: SortCriteriaInput[];
+};
+
+export function usePartnershipIntensities(req: PartnershipIntensityFilters) {
   return useQuery({
     queryKey: [QK, req],
     queryFn: () => client.getPartnershipIntensities(req),
@@ -34,6 +42,6 @@ export function useUpdatePartnershipIntensity() {
       qc.invalidateQueries({ queryKey: [QK] });
       toast.success("Статус обновлён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

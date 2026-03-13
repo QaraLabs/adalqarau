@@ -2,19 +2,27 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
+import type {
+  PaginationInput,
+  SortCriteriaInput,
+  SortOptionsInput,
+} from "../proto";
+import { getErrorMessage } from "../errors";
 import { transport } from "../transport";
 
 const client = createClient(SuperDumpingService, transport);
 const QK = "super-dumping";
 
-export function useSuperDumpingContracts(req: {
-  pagination: { page: number; limit: number };
-  searchText?: any;
+export type SuperDumpingFilters = {
+  pagination: PaginationInput;
+  searchText?: SortOptionsInput;
   year: number;
   status?: number;
-  sortCriteria?: any[];
+  sortCriteria?: SortCriteriaInput[];
   faktTradeMethod?: string;
-}) {
+};
+
+export function useSuperDumpingContracts(req: SuperDumpingFilters) {
   return useQuery({
     queryKey: [QK, req],
     queryFn: () => client.getSuperDumpingContracts(req),
@@ -51,6 +59,6 @@ export function useUpdateSuperDumping() {
       qc.invalidateQueries({ queryKey: [QK] });
       toast.success("Статус обновлён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

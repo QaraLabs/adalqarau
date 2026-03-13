@@ -14,8 +14,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { IndicatorStatus } from "@/gen/shared/v1/shared_pb";
 import { INDICATOR_STATUS_LABELS } from "@/lib/bindings";
+import { IndicatorStatus } from "@/shared/api/proto";
 
 const ASSIGNED_LABELS: Record<number, string> = {
   [IndicatorStatus.IN_PROGRESS]: "Взял в работу",

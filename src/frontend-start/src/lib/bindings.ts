@@ -1,4 +1,4 @@
-import { Region, UserRole, IndicatorStatus } from "@/gen/shared/v1/shared_pb";
+import { IndicatorStatus, Region, UserRole } from "@/shared/api/proto";
 
 export const REGION_LABELS: Record<number, string> = {
   [Region.ASTANA]: "Астана",

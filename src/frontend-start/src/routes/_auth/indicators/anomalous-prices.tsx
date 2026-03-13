@@ -22,17 +22,18 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DeviationType } from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
-import { Indicator } from "@/gen/unload_excel/v1/unload_excel_pb";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import { buildSortCriteria } from "@/lib/sort";
 import {
+  DeviationType,
   useAnomalousPrices,
   useAnomalousPricesYears,
   useUpdateAnomalousPrice,
 } from "@/shared/api/indicators/anomalous-prices";
+import type { AnomalousPricesFilters } from "@/shared/api/indicators/anomalous-prices";
+import { SortIndicator } from "@/shared/api/proto";
+import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
   component: AnomalousPricesPage,
@@ -56,7 +57,7 @@ function AnomalousPricesPage() {
   );
   const [sort, setSort] = useState("");
 
-  const searchOptions = searchText
+  const searchOptions: AnomalousPricesFilters["searchText"] = searchText
     ? {
         id: searchVariant === "id" ? searchText : "",
         customer: searchVariant === "customer" ? searchText : "",

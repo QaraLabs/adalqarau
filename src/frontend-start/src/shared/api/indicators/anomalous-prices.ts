@@ -1,21 +1,33 @@
 import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AnomalousPricesService } from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
+import {
+  AnomalousPricesService,
+  DeviationType,
+} from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
+import type {
+  PaginationInput,
+  SortCriteriaInput,
+  SortOptionsInput,
+} from "../proto";
+import { getErrorMessage } from "../errors";
 import { transport } from "../transport";
 
 const client = createClient(AnomalousPricesService, transport);
 const QK = "anomalous-prices";
 
-export function useAnomalousPrices(req: {
-  pagination: { page: number; limit: number };
-  searchText?: any;
+export { DeviationType };
+export type AnomalousPricesFilters = {
+  pagination: PaginationInput;
+  searchText?: SortOptionsInput;
   year: number;
   status?: number;
   truCode?: string;
   deviationType?: number;
-  sortCriteria?: any[];
-}) {
+  sortCriteria?: SortCriteriaInput[];
+};
+
+export function useAnomalousPrices(req: AnomalousPricesFilters) {
   return useQuery({
     queryKey: [QK, req],
     queryFn: () => client.getAnomalousPrices(req),
@@ -44,6 +56,6 @@ export function useUpdateAnomalousPrice() {
       qc.invalidateQueries({ queryKey: [QK] });
       toast.success("Статус обновлён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

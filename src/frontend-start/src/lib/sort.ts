@@ -1,6 +1,10 @@
-import { SortOrder } from "@/gen/shared/v1/shared_pb";
+import type { SortCriteriaInput } from "@/shared/api/proto";
+import { SortOrder } from "@/shared/api/proto";
 
-export function buildSortCriteria(sort: string, indicator: number) {
+export function buildSortCriteria(
+  sort: string,
+  indicator: number,
+): SortCriteriaInput[] | undefined {
   if (!sort) return undefined;
   const [field, order] = sort.split("::");
   return [

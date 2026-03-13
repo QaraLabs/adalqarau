@@ -16,8 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
-import { Indicator } from "@/gen/unload_excel/v1/unload_excel_pb";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import { buildSortCriteria } from "@/lib/sort";
@@ -27,6 +25,9 @@ import {
   useSuperDumpingYears,
   useUpdateSuperDumping,
 } from "@/shared/api/indicators/super-dumping";
+import type { SuperDumpingFilters } from "@/shared/api/indicators/super-dumping";
+import { SortIndicator } from "@/shared/api/proto";
+import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/super-dumping")({
   component: SuperDumpingPage,
@@ -48,7 +49,7 @@ function SuperDumpingPage() {
 
   const { data: methodsData } = useSuperDumpingFaktTradeMethods();
 
-  const searchOptions = searchText
+  const searchOptions: SuperDumpingFilters["searchText"] = searchText
     ? {
         id: searchVariant === "id" ? searchText : "",
         customer: searchVariant === "customer" ? searchText : "",

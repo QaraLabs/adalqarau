@@ -1,23 +1,35 @@
 import { createClient } from "@connectrpc/connect";
 import { useQuery } from "@tanstack/react-query";
 import { SuspiciousContractsService } from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
+import type {
+  GetSuspiciousContractsRequest,
+  SuspiciousContract,
+} from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
 import { transport } from "./transport";
 
 const client = createClient(SuspiciousContractsService, transport);
 
-export function useSuspiciousContracts(params: {
-  page: number;
-  pageSize: number;
-  regionId?: number;
-  fromDate?: string;
-  toDate?: string;
-  minScore?: number;
-  riskLevel?: string;
-  customerBin?: string;
-  supplierBin?: string;
-  sortBy?: string;
-  sortOrder?: string;
-}) {
+export type SuspiciousContractsParams = Pick<
+  GetSuspiciousContractsRequest,
+  "page" | "pageSize"
+> &
+  Partial<
+    Pick<
+      GetSuspiciousContractsRequest,
+      | "regionId"
+      | "fromDate"
+      | "toDate"
+      | "minScore"
+      | "riskLevel"
+      | "customerBin"
+      | "supplierBin"
+      | "sortBy"
+      | "sortOrder"
+    >
+  >;
+export type { SuspiciousContract };
+
+export function useSuspiciousContracts(params: SuspiciousContractsParams) {
   return useQuery({
     queryKey: ["suspicious-contracts", params],
     queryFn: () => client.getSuspiciousContracts(params),

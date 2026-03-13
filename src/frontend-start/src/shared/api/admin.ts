@@ -3,18 +3,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AcceleratedPaymentsService } from "@/gen/accelerated_payments/v1/accelerated_payments_pb";
 import { AdminService } from "@/gen/admin/v1/admin_pb";
-import type { RefreshTarget } from "@/gen/admin/v1/admin_pb";
+import type { RefreshTarget, UserAction } from "@/gen/admin/v1/admin_pb";
 import { AnomalousPricesService } from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
 import { ContractFragmentationService } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
 import { ContractSumIncreaseService } from "@/gen/contract_sum_increase/v1/contract_sum_increase_pb";
 import { JointBiddersService } from "@/gen/joint_bidders/v1/joint_bidders_pb";
 import { MinimalDumpingService } from "@/gen/minimal_dumping/v1/minimal_dumping_pb";
 import { PartnershipIntensityService } from "@/gen/partnership_intensity/v1/partnership_intensity_pb";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
+import { IndicatorStatus, SortIndicator } from "@/gen/shared/v1/shared_pb";
 import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
+import { getErrorMessage } from "./errors";
 import { transport } from "./transport";
 
 const client = createClient(AdminService, transport);
+
+export { IndicatorStatus, SortIndicator };
+export type { RefreshTarget, UserAction };
 
 export function useTableStats() {
   return useQuery({
@@ -94,7 +98,7 @@ export function useAdminUpdateIndicatorStatus() {
       qc.invalidateQueries({ queryKey: ["admin", "user-actions"] });
       toast.success("Статус обновлён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -110,7 +114,7 @@ export function useTriggerRefresh() {
   return useMutation({
     mutationFn: (target: RefreshTarget) => client.triggerRefresh({ target }),
     onSuccess: () => toast.success("Обновление запущено"),
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -137,7 +141,7 @@ export function useDeleteUnload() {
       qc.invalidateQueries({ queryKey: ["admin", "unloads"] });
       toast.success("Выгрузка удалена");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -149,7 +153,7 @@ export function useDeleteCompanyReport() {
       qc.invalidateQueries({ queryKey: ["admin", "company-reports"] });
       toast.success("Отчёт удалён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -162,6 +166,6 @@ export function useClearAllExports() {
       qc.invalidateQueries({ queryKey: ["admin", "company-reports"] });
       toast.success("Все экспорты удалены");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+import { getErrorMessage } from "@/shared/api/errors";
 import { publicAuth } from "@/shared/api/transport";
 
 export const Route = createFileRoute("/login")({
@@ -60,9 +61,8 @@ function LoginPage() {
       });
       login(res.accessToken, res.refreshToken, res.user!);
       router.navigate({ to: "/home" });
-    } catch (err: any) {
-      const msg = err?.message ?? "Ошибка входа";
-      toast.error(msg);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Ошибка входа"));
     }
   }
 

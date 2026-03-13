@@ -16,8 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
-import { Indicator } from "@/gen/unload_excel/v1/unload_excel_pb";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import { buildSortCriteria } from "@/lib/sort";
@@ -27,6 +25,9 @@ import {
   useMinimalDumpingYears,
   useUpdateMinimalDumping,
 } from "@/shared/api/indicators/minimal-dumping";
+import type { MinimalDumpingFilters } from "@/shared/api/indicators/minimal-dumping";
+import { SortIndicator } from "@/shared/api/proto";
+import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/minimal-dumping")({
   component: MinimalDumpingPage,
@@ -48,7 +49,7 @@ function MinimalDumpingPage() {
 
   const { data: methodsData } = useMinimalDumpingFaktTradeMethods();
 
-  const searchOptions = searchText
+  const searchOptions: MinimalDumpingFilters["searchText"] = searchText
     ? {
         id: searchVariant === "id" ? searchText : "",
         customer: searchVariant === "customer" ? searchText : "",

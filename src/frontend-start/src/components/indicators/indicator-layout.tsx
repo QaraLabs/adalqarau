@@ -84,7 +84,7 @@ export function IndicatorLayout({
         <div className="flex max-w-md min-w-0 flex-1 overflow-hidden rounded-md border">
           <Select
             value={searchVariant}
-            onValueChange={(v: any) => {
+            onValueChange={(v: "id" | "customer" | "supplier") => {
               onSearchVariantChange(v);
               onPageChange(1);
             }}

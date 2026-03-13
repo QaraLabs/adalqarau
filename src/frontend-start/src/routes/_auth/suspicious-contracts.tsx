@@ -642,7 +642,7 @@ function SuspiciousContractsPage() {
                           {contract.customerBin ? (
                             <Link
                               to="/indicators/company-search"
-                              search={{ bin: contract.customerBin } as any}
+                              search={{ bin: contract.customerBin }}
                               className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
                               title={contract.customerBin}
                               onClick={(e) => e.stopPropagation()}
@@ -661,7 +661,7 @@ function SuspiciousContractsPage() {
                           {contract.supplierBin ? (
                             <Link
                               to="/indicators/company-search"
-                              search={{ bin: contract.supplierBin } as any}
+                              search={{ bin: contract.supplierBin }}
                               className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
                               title={contract.supplierBin}
                               onClick={(e) => e.stopPropagation()}
@@ -835,7 +835,7 @@ function SuspiciousContractsPage() {
                     selectedContract.customerBin ? (
                       <Link
                         to="/indicators/company-search"
-                        search={{ bin: selectedContract.customerBin } as any}
+                        search={{ bin: selectedContract.customerBin }}
                         className="text-sm text-primary underline-offset-4 hover:underline"
                       >
                         {selectedContract.customerBin}
@@ -851,7 +851,7 @@ function SuspiciousContractsPage() {
                     selectedContract.supplierBin ? (
                       <Link
                         to="/indicators/company-search"
-                        search={{ bin: selectedContract.supplierBin } as any}
+                        search={{ bin: selectedContract.supplierBin }}
                         className="text-sm text-primary underline-offset-4 hover:underline"
                       >
                         {selectedContract.supplierBin}

@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { QueryClient } from "@tanstack/react-query";
@@ -16,8 +17,12 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 5 * 60 * 1000,
       gcTime: 10 * 60 * 1000,
-      retry: (failureCount, error: any) => {
-        if (error?.code === 16) return false; // Unauthenticated
+      retry: (failureCount, error) => {
+        if (
+          error instanceof ConnectError &&
+          error.code === Code.Unauthenticated
+        )
+          return false;
         return failureCount < 2;
       },
       refetchOnWindowFocus: false,

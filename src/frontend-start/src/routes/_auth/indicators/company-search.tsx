@@ -47,18 +47,24 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { CompanyRole } from "@/gen/company_indicators/v1/company_indicators_pb";
-import type { IndicatorDetails } from "@/gen/company_indicators/v1/company_indicators_pb";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
 import { useAuth } from "@/lib/auth-context";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/formatters";
 import {
+  formatCurrency,
+  formatDate,
+  formatPercent,
+  timestampToDate,
+} from "@/lib/formatters";
+import {
+  CompanyRole,
   useCompanyIndicators,
   useCompanyIndicatorsSummary,
   useGenerateCompanyReport,
   useSearchCompanies,
 } from "@/shared/api/company-indicators";
+import type { IndicatorDetails } from "@/shared/api/company-indicators";
+import { SortIndicator } from "@/shared/api/proto";
 import { useSuspiciousContracts } from "@/shared/api/suspicious-contracts";
+import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
   validateSearch: z.object({
@@ -685,7 +691,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     if (!isBinValid) return [];
     const merged = new Map<
       string,
-      { contract: any; isCustomer: boolean; isSupplier: boolean }
+      { contract: SuspiciousContract; isCustomer: boolean; isSupplier: boolean }
     >();
     for (const c of suspCustomer?.items ?? []) {
       merged.set(String(c.contractId), {
@@ -704,8 +710,8 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     return Array.from(merged.values())
       .sort(
         (a, b) =>
-          new Date(b.contract.lastUpdateDate ?? 0).getTime() -
-          new Date(a.contract.lastUpdateDate ?? 0).getTime(),
+          (timestampToDate(b.contract.lastUpdateDate)?.getTime() ?? 0) -
+          (timestampToDate(a.contract.lastUpdateDate)?.getTime() ?? 0),
       )
       .slice(0, 20);
   }, [suspCustomer, suspSupplier, isBinValid]);
@@ -1161,7 +1167,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                         <TableCell>
                           {entry.contract.lastUpdateDate
                             ? formatDate(
-                                entry.contract.lastUpdateDate,
+                                timestampToDate(entry.contract.lastUpdateDate),
                                 "DD.MM.YYYY",
                               )
                             : "—"}

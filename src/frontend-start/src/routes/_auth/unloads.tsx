@@ -26,13 +26,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type {
-  MyCompanyReport,
-  IndicatorCounts,
-} from "@/gen/company_indicators/v1/company_indicators_pb";
 import { useAuth } from "@/lib/auth-context";
 import { formatTimestamp } from "@/lib/formatters";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
+import type {
+  IndicatorCounts,
+  MyCompanyReport,
+} from "@/shared/api/company-indicators";
 import {
   useUnloadList,
   useCreateUnload,

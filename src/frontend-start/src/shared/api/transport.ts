@@ -1,8 +1,8 @@
 import type { Interceptor } from "@connectrpc/connect";
-import { createClient } from "@connectrpc/connect";
+import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { AuthService } from "@/gen/auth/v1/auth_pb";
 import { authRef } from "@/lib/auth-context";
+import { AuthService } from "./proto";
 
 const API_BASE_URL = "https://api.adalqarau.kz";
 
@@ -20,8 +20,12 @@ const authInterceptor: Interceptor = (next) => async (req) => {
   if (accessToken) req.header.set("Authorization", `Bearer ${accessToken}`);
   try {
     return await next(req);
-  } catch (err: any) {
-    if (err?.code === 16 && storedRefresh) {
+  } catch (err) {
+    if (
+      err instanceof ConnectError &&
+      err.code === Code.Unauthenticated &&
+      storedRefresh
+    ) {
       try {
         const res = await createClient(
           AuthService,

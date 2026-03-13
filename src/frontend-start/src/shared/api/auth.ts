@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import type { UserRole, Region } from "@/gen/shared/v1/shared_pb";
+import { getErrorMessage } from "./errors";
 import { transport } from "./transport";
 
 const client = createClient(AuthService, transport);
@@ -22,7 +23,7 @@ export function useDeleteUser() {
       toast.success("Пользователь удалён");
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -48,7 +49,7 @@ export function useRegisterUser(opts?: { onSuccess?: () => void }) {
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
       opts?.onSuccess?.();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -60,7 +61,7 @@ export function useChangePassword(opts?: { onSuccess?: () => void }) {
       toast.success("Пароль успешно изменён");
       opts?.onSuccess?.();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -77,7 +78,7 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
       opts?.onSuccess?.();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -94,7 +95,7 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
       opts?.onSuccess?.();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -106,7 +107,7 @@ export function useAdminChangePassword(opts?: { onSuccess?: () => void }) {
       toast.success("Пароль сброшен");
       opts?.onSuccess?.();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -120,6 +121,6 @@ export function useUpdateUserName(opts?: { onSuccess?: () => void }) {
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
       opts?.onSuccess?.();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

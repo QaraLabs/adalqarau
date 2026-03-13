@@ -8,9 +8,9 @@ import {
   useEffect,
   useCallback,
 } from "react";
-import type { User } from "@/gen/auth/v1/auth_pb";
-import { AuthService } from "@/gen/auth/v1/auth_pb";
 import { hasValidJwtTtl } from "@/lib/auth";
+import { AuthService } from "@/shared/api/proto";
+import type { User } from "@/shared/api/proto";
 
 interface AuthState {
   user: User | null;

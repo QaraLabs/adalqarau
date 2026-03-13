@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import * as echarts from "echarts";
 import { useEffect, useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -18,18 +19,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
-import type {
-  HighRiskYearStats,
-  IndicatorStatusCounts,
-  IndicatorYearData,
-  MarketYearStats,
-  ParticipantCountBucket,
-  RegionIndicatorData,
-  TenderCompetitionYearStats,
-  TradeMethodData,
-  YearCount,
-} from "@/gen/visualization/v1/visualization_pb";
 import { ALL_REGIONS, REGION_LABELS } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
 import {
@@ -43,6 +34,17 @@ import {
   useIndicatorStatusDistribution,
   useHighRiskCobidders,
 } from "@/shared/api/visualization";
+import type {
+  HighRiskYearStats,
+  IndicatorStatusCounts,
+  IndicatorYearData,
+  MarketYearStats,
+  ParticipantCountBucket,
+  RegionIndicatorData,
+  TenderCompetitionYearStats,
+  TradeMethodData,
+  YearCount,
+} from "@/shared/api/visualization";
 
 export const Route = createFileRoute("/_auth/visualization")({
   component: VisualizationPage,
@@ -52,6 +54,11 @@ function VisualizationPage() {
   const [selectedRegion, setSelectedRegion] = useState<number | undefined>();
   const currentYear = new Date().getFullYear();
   const [showCurrentYear, setShowCurrentYear] = useState(false);
+  const [selectedIndicatorType, setSelectedIndicatorType] =
+    useState<IndicatorType>("main");
+  const [showNormalizedIndicators, setShowNormalizedIndicators] =
+    useState(false);
+  const [showLogScaleIndicators, setShowLogScaleIndicators] = useState(false);
 
   const { data: marketStats, isLoading: marketLoading } = useMarketStats();
   const { data: competition, isLoading: competitionLoading } =
@@ -127,26 +134,47 @@ function VisualizationPage() {
 
         {/* Market stats by year (from marketStats.years) */}
         {marketStats?.years.length ? (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">
-                Динамика рынка по годам
-              </CardTitle>
-              <CardDescription>
-                Общее число контрактов, заказчиков и поставщиков
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <EChart
-                option={buildMarketGrowthChart(
-                  marketStats.years,
-                  showCurrentYear,
-                  currentYear,
-                )}
-                className="h-64 w-full"
-              />
-            </CardContent>
-          </Card>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">
+                  Динамика рынка по годам
+                </CardTitle>
+                <CardDescription>
+                  Общее число контрактов, заказчиков и поставщиков
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <EChart
+                  option={buildMarketGrowthChart(
+                    marketStats.years,
+                    showCurrentYear,
+                    currentYear,
+                  )}
+                  className="h-64 w-full"
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">
+                  Накопительный рост рынка
+                </CardTitle>
+                <CardDescription>Суммарная динамика по годам</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <EChart
+                  option={buildCumulativeMarketChart(
+                    marketStats.years,
+                    showCurrentYear,
+                    currentYear,
+                  )}
+                  className="h-64 w-full"
+                />
+              </CardContent>
+            </Card>
+          </div>
         ) : null}
       </section>
 
@@ -206,9 +234,69 @@ function VisualizationPage() {
           Динамика индикаторов
         </h3>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Индикаторы по годам</CardTitle>
-            <CardDescription>Количество выявленных случаев</CardDescription>
+          <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="text-base">Индикаторы по годам</CardTitle>
+              <CardDescription>Количество выявленных случаев</CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Tabs
+                value={selectedIndicatorType}
+                onValueChange={(value) =>
+                  setSelectedIndicatorType(value as IndicatorType)
+                }
+              >
+                <TabsList className="h-8">
+                  <TabsTrigger value="all" className="px-3 text-xs">
+                    Все
+                  </TabsTrigger>
+                  <TabsTrigger value="main" className="px-3 text-xs">
+                    Количественные
+                  </TabsTrigger>
+                  <TabsTrigger value="partnership" className="px-3 text-xs">
+                    Партнерские
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+              {(showNormalizedIndicators || showLogScaleIndicators) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowNormalizedIndicators(false);
+                    setShowLogScaleIndicators(false);
+                  }}
+                >
+                  Сбросить
+                </Button>
+              )}
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="normalized-indicators"
+                  checked={showNormalizedIndicators}
+                  onCheckedChange={setShowNormalizedIndicators}
+                />
+                <Label
+                  htmlFor="normalized-indicators"
+                  className="cursor-pointer text-sm"
+                >
+                  Нормализованные значения
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="log-scale-indicators"
+                  checked={showLogScaleIndicators}
+                  onCheckedChange={setShowLogScaleIndicators}
+                />
+                <Label
+                  htmlFor="log-scale-indicators"
+                  className="cursor-pointer text-sm"
+                >
+                  Лог. шкала
+                </Label>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             {yearLoading ? (
@@ -217,6 +305,10 @@ function VisualizationPage() {
               <EChart
                 option={buildYearChart(
                   byYear?.indicators ?? [],
+                  marketStats?.years ?? [],
+                  selectedIndicatorType,
+                  showNormalizedIndicators,
+                  showLogScaleIndicators,
                   showCurrentYear,
                   currentYear,
                 )}
@@ -407,6 +499,53 @@ function VisualizationPage() {
 
 // ── Chart component ──
 
+type IndicatorType = "main" | "partnership" | "all";
+
+const MAIN_INDICATORS: string[] = [
+  "CONTRACT_SUM_INCREASE",
+  "CONTRACT_FRAGMENTATION",
+  "SUPER_DUMPING",
+  "MINIMAL_DUMPING",
+  "ACCELERATED_PAYMENTS",
+  "ANOMALOUS_PRICES",
+];
+
+const PARTNERSHIP_INDICATORS: string[] = [
+  "PARTNERSHIP_INTENSITY",
+  "JOINT_BIDDERS",
+];
+
+const INDICATOR_COLORS: Record<string, string> = {
+  CONTRACT_SUM_INCREASE: "#3b82f6",
+  CONTRACT_FRAGMENTATION: "#f59e0b",
+  SUPER_DUMPING: "#ef4444",
+  MINIMAL_DUMPING: "#22c55e",
+  ACCELERATED_PAYMENTS: "#8b5cf6",
+  ANOMALOUS_PRICES: "#06b6d4",
+  PARTNERSHIP_INTENSITY: "#84cc16",
+  JOINT_BIDDERS: "#f97316",
+};
+
+function getIndicatorColor(indicator: string): string {
+  return INDICATOR_COLORS[indicator] ?? "var(--color-chart-1)";
+}
+
+function getNormalizationBaseForIndicator(
+  indicator: string,
+): "contracts10m" | "direct" | "items100k" | "uniquePairs" {
+  switch (indicator) {
+    case "CONTRACT_FRAGMENTATION":
+      return "direct";
+    case "ANOMALOUS_PRICES":
+      return "items100k";
+    case "PARTNERSHIP_INTENSITY":
+    case "JOINT_BIDDERS":
+      return "uniquePairs";
+    default:
+      return "contracts10m";
+  }
+}
+
 function EChart({
   option,
   className,
@@ -482,6 +621,81 @@ function buildMarketGrowthChart(
   };
 }
 
+function buildCumulativeMarketChart(
+  years: MarketYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
+): echarts.EChartsOption {
+  const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
+    (a, b) => (a.year ?? 0) - (b.year ?? 0),
+  );
+
+  let contractTotal = 0;
+  let customerTotal = 0;
+  let supplierTotal = 0;
+
+  return {
+    tooltip: { trigger: "axis" },
+    legend: {
+      data: [
+        "Договоры (накопл.)",
+        "Заказчики (накопл.)",
+        "Поставщики (накопл.)",
+      ],
+      bottom: 0,
+      type: "scroll",
+    },
+    grid: { left: "3%", right: "4%", bottom: "15%", containLabel: true },
+    xAxis: {
+      type: "category",
+      data: sorted.map((d) => d.year),
+      boundaryGap: false,
+    },
+    yAxis: {
+      type: "value",
+      axisLabel: {
+        formatter: (value: number) => {
+          if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
+          if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          return String(value);
+        },
+      },
+    },
+    series: [
+      {
+        name: "Договоры (накопл.)",
+        type: "line",
+        smooth: true,
+        areaStyle: { opacity: 0.1 },
+        data: sorted.map((item) => {
+          contractTotal += Number(item.contractCount ?? 0);
+          return contractTotal;
+        }),
+      },
+      {
+        name: "Заказчики (накопл.)",
+        type: "line",
+        smooth: true,
+        areaStyle: { opacity: 0.1 },
+        data: sorted.map((item) => {
+          customerTotal += Number(item.uniqueCustomers ?? 0);
+          return customerTotal;
+        }),
+      },
+      {
+        name: "Поставщики (накопл.)",
+        type: "line",
+        smooth: true,
+        areaStyle: { opacity: 0.1 },
+        data: sorted.map((item) => {
+          supplierTotal += Number(item.uniqueSuppliers ?? 0);
+          return supplierTotal;
+        }),
+      },
+    ],
+  };
+}
+
 function getAllYears(data: IndicatorYearData[]): number[] {
   return [...new Set(data.flatMap((d) => d.years.map((y) => y.year)))].sort(
     (a, b) => a - b,
@@ -499,10 +713,43 @@ function filterYearSeries<T extends { year: number }>(
 
 function buildYearChart(
   data: IndicatorYearData[],
+  marketYears: MarketYearStats[],
+  indicatorType: IndicatorType,
+  showNormalized: boolean,
+  showLogScale: boolean,
   showCurrentYear: boolean,
   currentYear: number,
 ): echarts.EChartsOption {
-  const allYears = getAllYears(data).filter(
+  const allowedIndicators =
+    indicatorType === "all"
+      ? [...MAIN_INDICATORS, ...PARTNERSHIP_INDICATORS]
+      : indicatorType === "main"
+        ? MAIN_INDICATORS
+        : PARTNERSHIP_INDICATORS;
+
+  const filteredIndicators = data
+    .filter((indicator) => allowedIndicators.includes(indicator.indicator))
+    .sort(
+      (a, b) =>
+        allowedIndicators.indexOf(a.indicator) -
+        allowedIndicators.indexOf(b.indicator),
+    );
+
+  const contracts10m = new Map<number, number>();
+  const direct = new Map<number, number>();
+  const items100k = new Map<number, number>();
+  const uniquePairs = new Map<number, number>();
+
+  marketYears.forEach((year) => {
+    contracts10m.set(year.year, Number(year.contracts10mCount ?? 0));
+    direct.set(year.year, Number(year.directContractsCount ?? 0));
+    items100k.set(year.year, Number(year.items100kCount ?? 0));
+    uniquePairs.set(year.year, Number(year.uniquePairsCount ?? 0));
+  });
+
+  const bases = { contracts10m, direct, items100k, uniquePairs };
+
+  const allYears = getAllYears(filteredIndicators).filter(
     (year) => showCurrentYear || year !== currentYear,
   );
   return {
@@ -510,14 +757,44 @@ function buildYearChart(
     legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
     grid: { top: 16, left: 48, right: 16, bottom: 48 },
     xAxis: { type: "category", data: allYears, axisLabel: { fontSize: 11 } },
-    yAxis: { type: "value", axisLabel: { fontSize: 11 } },
-    series: data.map((ind) => ({
+    yAxis: {
+      type: showLogScale ? "log" : "value",
+      name: showNormalized ? "Нормализовано" : undefined,
+      nameLocation: "middle",
+      nameGap: 50,
+      min: showLogScale && !showNormalized ? 1 : undefined,
+      axisLabel: {
+        fontSize: 11,
+        formatter: (value: number) => {
+          if (!showNormalized && value >= 1000) {
+            return `${(value / 1000).toFixed(0)}K`;
+          }
+          return String(value);
+        },
+      },
+    },
+    series: filteredIndicators.map((ind) => ({
       name: ind.label || ind.indicator,
       type: "line",
       smooth: true,
+      itemStyle: { color: getIndicatorColor(ind.indicator) },
+      symbol: "circle",
+      symbolSize: 6,
       data: allYears.map((y) => {
         const yc = ind.years.find((yy) => yy.year === y);
-        return yc ? Number(yc.count) : 0;
+        const count = yc ? Number(yc.count) : 0;
+
+        if (showNormalized) {
+          const baseType = getNormalizationBaseForIndicator(ind.indicator);
+          const base = bases[baseType].get(y);
+          if (!base || base === 0) return null;
+          const normalized = Number(((count / base) * 1000).toFixed(2));
+          if (showLogScale && normalized === 0) return null;
+          return normalized;
+        }
+
+        if (showLogScale && count === 0) return null;
+        return count;
       }),
     })),
   };

@@ -2,20 +2,28 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ContractFragmentationService } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
+import type {
+  PaginationInput,
+  SortCriteriaInput,
+  SortOptionsInput,
+} from "../proto";
+import { getErrorMessage } from "../errors";
 import { transport } from "../transport";
 
 const client = createClient(ContractFragmentationService, transport);
 const QK = "contract-fragmentation";
 
-export function useContractFragmentations(req: {
-  pagination: { page: number; limit: number };
-  searchText?: any;
+export type ContractFragmentationFilters = {
+  pagination: PaginationInput;
+  searchText?: SortOptionsInput;
   year: number;
   status?: number;
   faktTradeMethod?: string;
   truCode?: string;
-  sortCriteria?: any[];
-}) {
+  sortCriteria?: SortCriteriaInput[];
+};
+
+export function useContractFragmentations(req: ContractFragmentationFilters) {
   return useQuery({
     queryKey: [QK, req],
     queryFn: () => client.getContractFragmentations(req),
@@ -52,6 +60,6 @@ export function useUpdateContractFragmentation() {
       qc.invalidateQueries({ queryKey: [QK] });
       toast.success("Статус обновлён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

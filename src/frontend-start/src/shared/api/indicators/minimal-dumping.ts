@@ -2,19 +2,27 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { MinimalDumpingService } from "@/gen/minimal_dumping/v1/minimal_dumping_pb";
+import type {
+  PaginationInput,
+  SortCriteriaInput,
+  SortOptionsInput,
+} from "../proto";
+import { getErrorMessage } from "../errors";
 import { transport } from "../transport";
 
 const client = createClient(MinimalDumpingService, transport);
 const QK = "minimal-dumping";
 
-export function useMinimalDumpingContracts(req: {
-  pagination: { page: number; limit: number };
-  searchText?: any;
+export type MinimalDumpingFilters = {
+  pagination: PaginationInput;
+  searchText?: SortOptionsInput;
   year: number;
   status?: number;
-  sortCriteria?: any[];
+  sortCriteria?: SortCriteriaInput[];
   faktTradeMethod?: string;
-}) {
+};
+
+export function useMinimalDumpingContracts(req: MinimalDumpingFilters) {
   return useQuery({
     queryKey: [QK, req],
     queryFn: () => client.getMinimalDumpingContracts(req),
@@ -51,6 +59,6 @@ export function useUpdateMinimalDumping() {
       qc.invalidateQueries({ queryKey: [QK] });
       toast.success("Статус обновлён");
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

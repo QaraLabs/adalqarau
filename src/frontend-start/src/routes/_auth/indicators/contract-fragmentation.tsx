@@ -23,8 +23,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
-import { Indicator } from "@/gen/unload_excel/v1/unload_excel_pb";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import { buildSortCriteria } from "@/lib/sort";
@@ -33,6 +31,9 @@ import {
   useContractFragmentationYears,
   useUpdateContractFragmentation,
 } from "@/shared/api/indicators/contract-fragmentation";
+import type { ContractFragmentationFilters } from "@/shared/api/indicators/contract-fragmentation";
+import { SortIndicator } from "@/shared/api/proto";
+import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute(
   "/_auth/indicators/contract-fragmentation",
@@ -56,7 +57,7 @@ function ContractFragmentationPage() {
   const [truCode, setTruCode] = useState("");
   const [sort, setSort] = useState("");
 
-  const searchOptions = searchText
+  const searchOptions: ContractFragmentationFilters["searchText"] = searchText
     ? {
         id: searchVariant === "id" ? searchText : "",
         customer: searchVariant === "customer" ? searchText : "",

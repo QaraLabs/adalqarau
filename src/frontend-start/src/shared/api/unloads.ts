@@ -1,10 +1,35 @@
 import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UnloadExcelService } from "@/gen/unload_excel/v1/unload_excel_pb";
+import {
+  Indicator,
+  Priority,
+  UnloadExcelService,
+} from "@/gen/unload_excel/v1/unload_excel_pb";
+import type { Request as UnloadRequest } from "@/gen/unload_excel/v1/unload_excel_pb";
+import type { SortCriteriaInput, SortOptionsInput } from "./proto";
+import { getErrorMessage } from "./errors";
 import { transport } from "./transport";
 
 const client = createClient(UnloadExcelService, transport);
+
+export { Indicator, Priority };
+export type { UnloadRequest };
+export type UnloadSearchText = SortOptionsInput;
+export type UnloadRequestInput = {
+  page?: number;
+  limit?: number;
+  isFetchAll?: boolean;
+  searchText?: UnloadSearchText;
+  sortCriteria?: SortCriteriaInput[];
+  year?: number;
+};
+export type CreateUnloadParams = {
+  priority: Priority;
+  indicator: Indicator;
+  author: string;
+  request?: UnloadRequestInput;
+};
 
 export function useUnloadList(login: string, refetchInterval?: number | false) {
   return useQuery({
@@ -18,17 +43,7 @@ export function useUnloadList(login: string, refetchInterval?: number | false) {
 export function useCreateUnload(opts?: { onSuccess?: () => void }) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (params: {
-      priority: number;
-      indicator: number;
-      author: string;
-      request?: {
-        page?: number;
-        limit?: number;
-        isFetchAll?: boolean;
-        searchText?: any;
-      };
-    }) =>
+    mutationFn: (params: CreateUnloadParams) =>
       client.createUnload({
         ...params,
         request: params.request ?? { isFetchAll: true },
@@ -38,7 +53,7 @@ export function useCreateUnload(opts?: { onSuccess?: () => void }) {
       qc.invalidateQueries({ queryKey: ["unloads"] });
       opts?.onSuccess?.();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -50,7 +65,7 @@ export function useCancelUnload() {
       toast.success("Выгрузка отменена");
       qc.invalidateQueries({ queryKey: ["unloads"] });
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -58,6 +73,6 @@ export function useDownloadUnload() {
   return useMutation({
     mutationFn: (unloadId: bigint) => client.downloadUnload({ unloadId }),
     onSuccess: (res) => window.open(res.url, "_blank"),
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

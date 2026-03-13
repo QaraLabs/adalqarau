@@ -15,14 +15,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SortIndicator } from "@/gen/shared/v1/shared_pb";
-import { Indicator } from "@/gen/unload_excel/v1/unload_excel_pb";
 import { useAuth } from "@/lib/auth-context";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   usePartnershipIntensities,
   useUpdatePartnershipIntensity,
 } from "@/shared/api/indicators/partnership-intensity";
+import type { PartnershipIntensityFilters } from "@/shared/api/indicators/partnership-intensity";
+import { SortIndicator } from "@/shared/api/proto";
+import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
   {
@@ -48,7 +49,7 @@ function PartnershipIntensityPage() {
   const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
 
-  const searchOptions = searchText
+  const searchOptions: PartnershipIntensityFilters["searchText"] = searchText
     ? {
         id: searchVariant === "id" ? searchText : "",
         customer: searchVariant === "customer" ? searchText : "",

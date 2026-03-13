@@ -2,10 +2,22 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { CompanyIndicatorsService } from "@/gen/company_indicators/v1/company_indicators_pb";
+import {
+  CompanyIndicatorsService,
+  CompanyRole,
+} from "@/gen/company_indicators/v1/company_indicators_pb";
+import type {
+  IndicatorCounts,
+  IndicatorDetails,
+  MyCompanyReport,
+} from "@/gen/company_indicators/v1/company_indicators_pb";
+import { getErrorMessage } from "./errors";
 import { transport } from "./transport";
 
 const client = createClient(CompanyIndicatorsService, transport);
+
+export { CompanyRole };
+export type { IndicatorCounts, IndicatorDetails, MyCompanyReport };
 
 export function useSearchCompanies(req: {
   query: string;
@@ -85,6 +97,7 @@ export function useGenerateCompanyReport() {
       toast.success("Отчёт создаётся, он появится в Выгрузках");
       void navigate({ to: "/unloads" });
     },
-    onError: (e: any) => toast.error(e?.message ?? "Ошибка создания отчёта"),
+    onError: (error) =>
+      toast.error(getErrorMessage(error, "Ошибка создания отчёта")),
   });
 }
