@@ -28,6 +28,7 @@ import {
 import type { ContractSumIncreaseFilters } from "@/shared/api/indicators/contract-sum-increase";
 import { SortIndicator } from "@/shared/api/proto";
 import { Indicator } from "@/shared/api/unloads";
+import { createContractURL } from "@/shared/lib/goszakup";
 
 export const Route = createFileRoute("/_auth/indicators/contract-sum-increase")(
   {
@@ -36,8 +37,6 @@ export const Route = createFileRoute("/_auth/indicators/contract-sum-increase")(
 );
 
 const PAGE_SIZE = 20;
-const GOSZAKUP_URL = (id: bigint | number) =>
-  `https://goszakup.gov.kz/ru/contract/info/${String(id)}`;
 
 function ContractSumIncreasePage() {
   const isViewer = useAuth().isViewer;
@@ -178,7 +177,7 @@ function ContractSumIncreasePage() {
                   <TableCell>
                     {item.firstId ? (
                       <a
-                        href={GOSZAKUP_URL(item.firstId)}
+                        href={createContractURL(item.firstId)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-1 font-mono text-xs text-primary hover:underline"
@@ -193,7 +192,7 @@ function ContractSumIncreasePage() {
                   <TableCell>
                     {item.lastId ? (
                       <a
-                        href={GOSZAKUP_URL(item.lastId)}
+                        href={createContractURL(item.lastId)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-1 font-mono text-xs text-primary hover:underline"

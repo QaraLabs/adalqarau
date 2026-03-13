@@ -59,6 +59,7 @@ import {
   useSuspiciousContractHistory,
 } from "@/shared/api/suspicious-contracts";
 import { useCreateUnload } from "@/shared/api/unloads";
+import { createContractURL } from "@/shared/lib/goszakup";
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
   component: SuspiciousContractsPage,
@@ -107,9 +108,6 @@ function riskBadgeClass(score: number) {
     return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
   return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
 }
-
-const goszakupContractUrl = (id: bigint | string) =>
-  `https://goszakup.gov.kz/ru/contract/info/${String(id)}`;
 
 function SuspiciousContractsPage() {
   const { user, isViewer } = useAuth();
@@ -617,7 +615,7 @@ function SuspiciousContractsPage() {
                         {/* Contract number */}
                         <TableCell>
                           <a
-                            href={goszakupContractUrl(contract.contractId)}
+                            href={createContractURL(contract.contractId)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
@@ -800,7 +798,7 @@ function SuspiciousContractsPage() {
                   label="Номер договора"
                   value={
                     <a
-                      href={goszakupContractUrl(selectedContract.contractId)}
+                      href={createContractURL(selectedContract.contractId)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"

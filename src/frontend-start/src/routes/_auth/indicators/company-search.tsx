@@ -65,6 +65,7 @@ import type { IndicatorDetails } from "@/shared/api/company-indicators";
 import { SortIndicator } from "@/shared/api/proto";
 import { useSuspiciousContracts } from "@/shared/api/suspicious-contracts";
 import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
+import { createContractURL } from "@/shared/lib/goszakup";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
   validateSearch: z.object({
@@ -1141,7 +1142,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       <TableRow key={entry.contract.contractId}>
                         <TableCell>
                           <a
-                            href={`https://goszakup.gov.kz/ru/contract/info/${entry.contract.contractId}`}
+                            href={createContractURL(entry.contract.contractId)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-primary hover:underline"
