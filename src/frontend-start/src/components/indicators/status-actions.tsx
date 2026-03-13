@@ -1,13 +1,22 @@
+import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   Tooltip,
   TooltipContent,
@@ -96,51 +105,52 @@ export function StatusActions({
     setReason("");
   };
 
-  if (currentStatus === 3 || currentStatus === 4) {
-    return (
-      <span className="text-xs whitespace-nowrap text-muted-foreground">
-        Завершено
-      </span>
-    );
-  }
+  const canReturnToReview = currentStatus !== IndicatorStatus.IN_REVIEW;
 
   return (
     <>
-      <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap">
-        {currentStatus === 1 && (
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
           <Button
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs whitespace-nowrap"
-            onClick={() => onStatusChange(2)}
+            size="icon-sm"
+            variant="secondary"
             disabled={disabled}
+            aria-label="Действия"
           >
-            В работу
+            <MoreHorizontal className="h-4 w-4" />
           </Button>
-        )}
-        {currentStatus === 2 && (
-          <>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 border-green-200 text-xs whitespace-nowrap text-green-600 hover:bg-green-50 dark:border-green-800 dark:text-green-400"
-              onClick={() => setPendingStatus(3)}
-              disabled={disabled}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          {currentStatus !== IndicatorStatus.IN_PROGRESS && (
+            <DropdownMenuItem
+              onClick={() => onStatusChange(IndicatorStatus.IN_PROGRESS)}
             >
-              Решено
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 border-red-200 text-xs whitespace-nowrap text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400"
-              onClick={() => setPendingStatus(4)}
-              disabled={disabled}
-            >
-              Отклонить
-            </Button>
-          </>
-        )}
-      </div>
+              В работу
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onClick={() => setPendingStatus(IndicatorStatus.DONE)}
+          >
+            Решено
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setPendingStatus(IndicatorStatus.CANCELLED)}
+          >
+            Отменить
+          </DropdownMenuItem>
+          {canReturnToReview && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => onStatusChange(IndicatorStatus.IN_REVIEW)}
+              >
+                На рассмотрение
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <Dialog
         open={pendingStatus != null}
@@ -150,20 +160,15 @@ export function StatusActions({
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>
-              {pendingStatus === 3
-                ? "Подтвердить решение"
-                : "Подтвердить отклонение"}
-            </DialogTitle>
+            <DialogTitle>Укажите причину</DialogTitle>
+            <DialogDescription>
+              Опишите почему вы решили изменить статус данного индикатора
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-1">
-            <p className="text-sm text-muted-foreground">
-              Причина (необязательно)
-            </p>
-            <Textarea
+            <p className="text-sm font-medium">Причина</p>
+            <Input
               placeholder="Укажите причину..."
-              className="resize-none text-sm"
-              rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               autoFocus
@@ -176,12 +181,12 @@ export function StatusActions({
             <Button
               onClick={handleConfirm}
               className={
-                pendingStatus === 3
+                pendingStatus === IndicatorStatus.DONE
                   ? "bg-green-600 text-white hover:bg-green-700"
                   : "bg-red-600 text-white hover:bg-red-700"
               }
             >
-              {pendingStatus === 3 ? "Решено" : "Отклонить"}
+              Сохранить
             </Button>
           </DialogFooter>
         </DialogContent>

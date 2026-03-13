@@ -145,7 +145,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-2">
+      <SidebarFooter className="min-h-[72px] justify-center border-t border-sidebar-border px-2 py-0">
         <SidebarMenu>
           <NavLink
             to="/account"

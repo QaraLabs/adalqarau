@@ -3,6 +3,7 @@ import { zodValidator } from "@tanstack/zod-adapter";
 import { ExternalLink } from "lucide-react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
+import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { MethodPicker } from "@/components/indicators/method-picker";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -259,17 +260,22 @@ function ContractSumIncreasePage() {
                   </TableCell>
                   {!isViewer && (
                     <TableCell className="whitespace-nowrap">
-                      <StatusActions
-                        currentStatus={item.status ?? 1}
-                        onStatusChange={(s, r) =>
-                          updateMutation.mutate({
-                            id: BigInt(item.id),
-                            status: s,
-                            reason: r,
-                          })
-                        }
-                        disabled={updateMutation.isPending}
-                      />
+                      <div className="flex items-center gap-2">
+                        <ContractSumIncreaseHistoryDialog
+                          rootContractId={item.firstId || item.id}
+                        />
+                        <StatusActions
+                          currentStatus={item.status ?? 1}
+                          onStatusChange={(s, r) =>
+                            updateMutation.mutate({
+                              id: BigInt(item.id),
+                              status: s,
+                              reason: r,
+                            })
+                          }
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
                     </TableCell>
                   )}
                 </TableRow>

@@ -52,8 +52,8 @@ function AuthLayout() {
 
 function AppFooter() {
   return (
-    <footer className="border-t bg-card/30 py-4 pl-0">
-      <div className="flex flex-wrap items-center justify-between gap-4 px-6">
+    <footer className="border-t bg-card/30 pl-0">
+      <div className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-6 py-4">
         <nav className="flex flex-wrap items-center gap-1">
           <Link
             to="/faq"

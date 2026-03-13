@@ -47,6 +47,17 @@ export function useContractSumIncreaseYears() {
   });
 }
 
+export function useContractSumIncreaseHistory(rootContractId: bigint) {
+  return useQuery({
+    queryKey: privateKey(QK, "history", String(rootContractId)),
+    queryFn: () =>
+      client.getContractSumIncreasesByRootContractIds({
+        rootContractIds: [rootContractId],
+      }),
+    enabled: rootContractId > 0n,
+  });
+}
+
 export function useUpdateContractSumIncrease() {
   const qc = useQueryClient();
   return useMutation({
