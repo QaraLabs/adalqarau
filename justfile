@@ -14,6 +14,7 @@ MAIN_BRANCH := "main"
 ROOT_DIR := justfile_directory()
 BACKEND_DIR := ROOT_DIR / "src/backend"
 FRONTEND_DIR := ROOT_DIR / "src/frontend"
+FRONTEND_START_DIR := ROOT_DIR / "src/frontend-start"
 BIN_DIR := BACKEND_DIR / "bin"
 PROTO_DIR := ROOT_DIR / "src/protobuf"
 VENDOR_PROTO := BACKEND_DIR / "vendor.protogen"
@@ -58,7 +59,7 @@ LDFLAGS := "-X '" + VERSION_PKG + ".Version=" + GIT_VERSION + "' -X '" + VERSION
 
 # Generate all code (backend proto + frontend OpenAPI types)
 [group('combined')]
-generate: backend-generate frontend-openapi
+generate: backend-generate frontend-openapi frontend-start-generate
     @echo "✓ All code generation complete"
 
 # Lint all code (backend + frontend)
@@ -246,6 +247,11 @@ frontend-type-check:
 frontend-openapi:
     cd "{{FRONTEND_DIR}}" && pnpm openapi-local
 
+# Generate frontend-start protobuf types
+[group('frontend')]
+frontend-start-generate:
+    cd "{{FRONTEND_START_DIR}}" && pnpm grpc-gen
+
 # Preview frontend build
 [group('frontend')]
 frontend-preview:
@@ -260,60 +266,9 @@ frontend-preview:
 _buf-gen:
     #!/usr/bin/env bash
     set -euo pipefail
-    cd "{{ROOT_DIR}}"
-    BUF=$(command -v buf 2>/dev/null || echo "src/backend/bin/buf")
-    PROTOC_GO=$(command -v protoc-gen-go 2>/dev/null || echo "src/backend/bin/protoc-gen-go")
-    PROTOC_GATEWAY=$(command -v protoc-gen-grpc-gateway 2>/dev/null || echo "src/backend/bin/protoc-gen-grpc-gateway")
-    PROTOC_VALIDATE=$(command -v protoc-gen-validate 2>/dev/null || echo "src/backend/bin/protoc-gen-validate")
-    PROTOC_OPENAPI=$(command -v protoc-gen-connect-openapi 2>/dev/null || echo "src/backend/bin/protoc-gen-connect-openapi")
-    PROTOC_VTPROTO=$(command -v protoc-gen-go-vtproto 2>/dev/null || echo "src/backend/bin/protoc-gen-go-vtproto")
-    PROTOC_CONNECT=$(command -v protoc-gen-connect-go 2>/dev/null || echo "src/backend/bin/protoc-gen-connect-go")
-    VERSION=$(git describe --tags --match 'backend-v*' --always 2>/dev/null || git describe --tags --always 2>/dev/null || echo "dev")
-    printf '%s\n' \
-    "version: v1" \
-    "managed:" \
-    "  enabled: true" \
-    "  go_package_prefix:" \
-    "    default: {{PROJECT_MODULE}}/internal/pb" \
-    "    override:" \
-    "      buf.build/vendor/protogen: google.golang.org/genproto/googleapis" \
-    "plugins:" \
-    "  - name: go" \
-    "    out: src/backend/internal/pb" \
-    "    opt: paths=source_relative" \
-    "    path: $PROTOC_GO" \
-    "    strategy: directory" \
-    "  - name: grpc-gateway" \
-    "    out: src/backend/internal/pb" \
-    "    opt: [logtostderr=true, paths=source_relative]" \
-    "    path: $PROTOC_GATEWAY" \
-    "    strategy: directory" \
-    "  - name: gen-validate" \
-    "    out: src/backend/internal/pb" \
-    "    opt: [lang=go, paths=source_relative]" \
-    "    path: $PROTOC_VALIDATE" \
-    "    strategy: directory" \
-    "  - name: openapi" \
-    "    out: src/backend/api/swagger" \
-    "    path: $PROTOC_OPENAPI" \
-    "    strategy: all" \
-    "    opt:" \
-    "      - path=openapi.yaml" \
-    "      - format=yaml" \
-    "      - features=connectrpc;google.api.http;protovalidate" \
-    "      - short-service-tags" \
-    "  - name: go-vtproto" \
-    "    out: src/backend/internal/pb" \
-    "    opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]" \
-    "    path: $PROTOC_VTPROTO" \
-    "    strategy: directory" \
-    "  - name: connect-go" \
-    "    out: src/backend/internal/pb" \
-    "    opt: paths=source_relative" \
-    "    path: $PROTOC_CONNECT" \
-    "    strategy: directory" \
-    > "{{PROTO_DIR}}/buf.gen.yaml"
-    $BUF generate --template "{{PROTO_DIR}}/buf.gen.yaml" "{{PROTO_DIR}}"
+    cd "{{BACKEND_DIR}}"
+    BUF=$(command -v buf 2>/dev/null || echo "bin/buf")
+    PATH="$(pwd)/bin:$PATH" $BUF generate
 
 # Fix proto import paths
 [private]

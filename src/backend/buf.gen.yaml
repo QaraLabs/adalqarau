@@ -1,46 +1,40 @@
-version: v1
+version: v2
+inputs:
+  - directory: ../protobuf
 managed:
   enabled: true
-  go_package_prefix:
-    default: github.com/DACA-Project/daca/src/backend/internal/pb
-    override:
-      buf.build/vendor/protogen: google.golang.org/genproto/googleapis
+  override:
+    - file_option: go_package_prefix
+      value: github.com/DACA-Project/daca/src/backend/internal/pb
+    - file_option: go_package_prefix
+      module: buf.build/googleapis/googleapis
+      value: google.golang.org/genproto/googleapis
 plugins:
-  - name: go
+  - local: protoc-gen-go
     out: internal/pb
     opt: paths=source_relative
-    path: /run/current-system/sw/bin/protoc-gen-go
     strategy: directory
-  - name: grpc-gateway
+  - local: protoc-gen-grpc-gateway
     out: internal/pb
     opt: [logtostderr=true, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-grpc-gateway
     strategy: directory
-  - name: gen-validate
+  - local: protoc-gen-validate
     out: internal/pb
     opt: [lang=go, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-validate
     strategy: directory
-  - name: openapi
+  - local: protoc-gen-connect-openapi
     out: api/swagger
-    path: /run/current-system/sw/bin/protoc-gen-openapi
     strategy: all
     opt:
-      - version=backend-v1.20.0-6-gcfa0c4e9
-      - title=DACA API
-      - description=Digital Anti-Corruption Analysis API
-      - naming=json
-      - enum_type=string
-      - fq_schema_naming=true
-      - default_response=false
-      - depth=2
-  - name: go-vtproto
+      - path=openapi.yaml
+      - format=yaml
+      - features=connectrpc;google.api.http;protovalidate
+      - short-service-tags
+  - local: protoc-gen-go-vtproto
     out: internal/pb
     opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-go-vtproto
     strategy: directory
-  - name: connect-go
+  - local: protoc-gen-connect-go
     out: internal/pb
     opt: paths=source_relative
-    path: /run/current-system/sw/bin/protoc-gen-connect-go
     strategy: directory

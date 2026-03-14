@@ -6979,13 +6979,17 @@ export interface operations {
     "admin.v1.AdminService.GetCompanyReports": {
         parameters: {
             query?: {
-                /** @description Page number to retrieve (1-based).
+                /**
+                 * @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits). */
+                 *      (but results are bounded by database limits).
+                 */
                 "pagination.page"?: number;
-                /** @description Number of items per page.
+                /**
+                 * @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance). */
+                 *      (enforced to protect database performance).
+                 */
                 "pagination.limit"?: number;
                 /** @description Optional BIN filter (partial match). */
                 bin?: string;
@@ -7122,13 +7126,17 @@ export interface operations {
     "admin.v1.AdminService.GetUnloads": {
         parameters: {
             query?: {
-                /** @description Page number to retrieve (1-based).
+                /**
+                 * @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits). */
+                 *      (but results are bounded by database limits).
+                 */
                 "pagination.page"?: number;
-                /** @description Number of items per page.
+                /**
+                 * @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance). */
+                 *      (enforced to protect database performance).
+                 */
                 "pagination.limit"?: number;
                 /** @description Optional filter by author login (partial match). */
                 author?: string;
@@ -7176,13 +7184,17 @@ export interface operations {
     "admin.v1.AdminService.GetRecentUserActions": {
         parameters: {
             query?: {
-                /** @description Page number to retrieve (1-based).
+                /**
+                 * @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits). */
+                 *      (but results are bounded by database limits).
+                 */
                 "pagination.page"?: number;
-                /** @description Number of items per page.
+                /**
+                 * @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance). */
+                 *      (enforced to protect database performance).
+                 */
                 "pagination.limit"?: number;
                 /** @description Optional filter by login (case-insensitive partial match). */
                 login?: string;
@@ -7616,21 +7628,29 @@ export interface operations {
     "company_indicators.v1.CompanyIndicatorsService.SearchCompanies": {
         parameters: {
             query?: {
-                /** @description Search query - BIN prefix (numeric) or company name (fuzzy).
+                /**
+                 * @description Search query - BIN prefix (numeric) or company name (fuzzy).
                  *      Empty returns top companies sorted by indicator count.
                  *      BIN search: prefix matching (e.g., "06014" matches "060140000456").
-                 *      Name search: fuzzy matching (e.g., "Управление образования"). */
+                 *      Name search: fuzzy matching (e.g., "Управление образования").
+                 */
                 query?: string;
-                /** @description Page number to retrieve (1-based).
+                /**
+                 * @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits). */
+                 *      (but results are bounded by database limits).
+                 */
                 "pagination.page"?: number;
-                /** @description Number of items per page.
+                /**
+                 * @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance). */
+                 *      (enforced to protect database performance).
+                 */
                 "pagination.limit"?: number;
-                /** @description Indicators to exclude from the count calculation.
-                 *      By default all indicators are included. Use to filter specific ones. */
+                /**
+                 * @description Indicators to exclude from the count calculation.
+                 *      By default all indicators are included. Use to filter specific ones.
+                 */
                 excludedIndicators?: components["schemas"]["shared.v1.SortIndicator"][];
             };
             header?: never;
@@ -7655,13 +7675,17 @@ export interface operations {
             query?: {
                 /** @description Filter by financial year (e.g., 2023, 2024). */
                 year?: number;
-                /** @description Page number to retrieve (1-based).
+                /**
+                 * @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits). */
+                 *      (but results are bounded by database limits).
+                 */
                 "pagination.page"?: number;
-                /** @description Number of items per page.
+                /**
+                 * @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance). */
+                 *      (enforced to protect database performance).
+                 */
                 "pagination.limit"?: number;
                 /** @description Filter by specific indicator type. */
                 indicatorType?: components["schemas"]["shared.v1.SortIndicator"] | null;
