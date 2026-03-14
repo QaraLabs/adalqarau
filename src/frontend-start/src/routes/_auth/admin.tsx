@@ -124,6 +124,35 @@ const SORT_INDICATOR_LABELS: Record<number, string> = {
   [SortIndicator.CONTRACT_FRAGMENTATION]: "Дробление контракта",
 };
 
+const UNLOAD_INDICATOR_LABELS: Record<number, string> = {
+  1: "Изменение суммы",
+  2: "Партнёрство",
+  3: "Уск. платежи",
+  4: "Все индикаторы",
+  5: "Супер-демпинг",
+  6: "Мин. демпинг",
+  7: "Совм. участники",
+  8: "Аном. цены",
+  9: "Дробление",
+  10: "Подозр. договоры",
+};
+
+const UNLOAD_STATUS_LABELS: Record<number, string> = {
+  1: "Ожидание",
+  2: "Обработка",
+  3: "Готово",
+  4: "Ошибка",
+  5: "Отменено",
+};
+
+const UNLOAD_STATUS_COLORS: Record<number, string> = {
+  1: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+  2: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  3: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+  4: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+  5: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400",
+};
+
 const STATUS_OPTIONS = [
   { value: IndicatorStatus.IN_REVIEW, label: "На рассмотрении" },
   { value: IndicatorStatus.IN_PROGRESS, label: "В работе" },
@@ -800,11 +829,14 @@ function AdminPageContent() {
                           {u.author || "—"}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {u.indicator ?? "—"}
+                          {UNLOAD_INDICATOR_LABELS[u.indicator] ??
+                            String(u.indicator)}
                         </TableCell>
                         <TableCell>
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                            {u.status ?? "—"}
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[u.status] ?? "bg-muted text-muted-foreground"}`}
+                          >
+                            {UNLOAD_STATUS_LABELS[u.status] ?? String(u.status)}
                           </span>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
