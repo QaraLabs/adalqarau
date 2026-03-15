@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { Home, LogOut, Moon, Search, Settings, Sun } from "lucide-react";
+import { Home, LogOut, Search, Settings } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,11 +13,11 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
 import { REGION_LABELS, ROLE_LABELS } from "@/lib/bindings";
-import { useSettings } from "@/lib/settings-context";
+import ThemeToggle from "../theme-toggle";
 
 export function AppHeader({ title }: { title?: string }) {
   const { user, logout } = useAuth();
-  const { theme, setTheme } = useSettings();
+
   const router = useRouter();
 
   function handleLogout() {
@@ -69,7 +69,7 @@ export function AppHeader({ title }: { title?: string }) {
         </kbd>
       </button>
       <div className="ml-auto flex items-center gap-2">
-        <Button
+        {/* <Button
           variant="ghost"
           size="icon"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -80,7 +80,8 @@ export function AppHeader({ title }: { title?: string }) {
           ) : (
             <Moon className="h-4 w-4" />
           )}
-        </Button>
+        </Button> */}
+        <ThemeToggle />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

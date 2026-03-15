@@ -1,42 +1,27 @@
-import { Code, ConnectError } from "@connectrpc/connect";
-import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import type { QueryClient } from "@tanstack/react-query";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import { QueryClient } from "@tanstack/react-query";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
+import {
+  HeadContent,
+  Scripts,
+  createRootRouteWithContext,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { CommandPalette } from "@/components/command-palette";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
-import { SettingsProvider, useSettings } from "@/lib/settings-context";
+import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
+import { Provider as TanStackQueryProvider } from "../integrations/tanstack-query/root-provider";
 import appCss from "../styles.css?url";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000,
-      gcTime: 10 * 60 * 1000,
-      retry: (failureCount, error) => {
-        if (
-          error instanceof ConnectError &&
-          error.code === Code.Unauthenticated
-        )
-          return false;
-        return failureCount < 2;
-      },
-      refetchOnWindowFocus: false,
-    },
-  },
-});
+interface MyRouterContext {
+  queryClient: QueryClient;
+}
 
-const persister = createSyncStoragePersister({
-  storage: typeof window !== "undefined" ? window.localStorage : undefined,
-  key: "adalq-query-cache",
-});
+const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`;
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -60,21 +45,6 @@ export const Route = createRootRoute({
   shellComponent: RootDocument,
 });
 
-function ThemeApplier({ children }: { children: React.ReactNode }) {
-  const { theme } = useSettings();
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove("light", "dark");
-    if (theme === "system") {
-      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      root.classList.add(isDark ? "dark" : "light");
-    } else {
-      root.classList.add(theme);
-    }
-  }, [theme]);
-  return <>{children}</>;
-}
-
 function RootDocument({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
@@ -83,45 +53,33 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
-      <body>
-        <AuthProvider>
-          <SettingsProvider>
-            <PersistQueryClientProvider
-              client={queryClient}
-              persistOptions={{
-                persister,
-                maxAge: 24 * 60 * 60 * 1000,
-                buster: "v1",
-                dehydrateOptions: {
-                  shouldDehydrateQuery: (query) => !!query.meta?.persist,
-                },
-              }}
-            >
-              <TooltipProvider>
-                <ThemeApplier>
-                  {children}
-                  {mounted && <CommandPalette />}
-                  <Toaster richColors position="top-right" />
-                </ThemeApplier>
-              </TooltipProvider>
-            </PersistQueryClientProvider>
-          </SettingsProvider>
-        </AuthProvider>
-        {mounted && (
+      <body className="font-sans [overflow-wrap:anywhere] antialiased selection:bg-[rgba(79,184,178,0.24)]">
+        <TanStackQueryProvider>
+          <TooltipProvider>
+            <AuthProvider>
+              {children}
+              {mounted && <CommandPalette />}
+              <Toaster richColors position="top-right" />
+            </AuthProvider>
+          </TooltipProvider>
           <TanStackDevtools
-            config={{ position: "bottom-right" }}
+            config={{
+              position: "bottom-right",
+            }}
             plugins={[
               {
                 name: "Tanstack Router",
                 render: <TanStackRouterDevtoolsPanel />,
               },
+              TanStackQueryDevtools,
             ]}
           />
-        )}
+        </TanStackQueryProvider>
         <Scripts />
       </body>
     </html>
