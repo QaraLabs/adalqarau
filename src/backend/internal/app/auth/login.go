@@ -15,7 +15,6 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-// LoginRequest validation struct.
 type loginRequestValidation struct {
 	Username string `validate:"required,min=3" json:"username"`
 	Password string `validate:"required,min=6" json:"password"`
@@ -27,7 +26,6 @@ func (i *Implementation) Login(
 ) (*connect.Response[pb.LoginResponse], error) {
 	const op = "Login"
 
-	// Validate request DTOs at API boundary
 	reqValidation := loginRequestValidation{
 		Username: req.Msg.GetUsername(),
 		Password: req.Msg.GetPassword(),
@@ -43,7 +41,6 @@ func (i *Implementation) Login(
 		Password: req.Msg.GetPassword(),
 	}, req.Msg.GetRememberMe())
 	if err != nil {
-		// Check if this is an authentication failure (invalid credentials or user not found)
 		errMsg := err.Error()
 		if strings.Contains(errMsg, "invalid credentials") ||
 			strings.Contains(errMsg, "user not found") {
@@ -52,7 +49,6 @@ func (i *Implementation) Login(
 				logger.WithError(err))
 			return nil, human_error.Unauthorized(err, "Неверное имя пользователя или пароль")
 		}
-		// For other errors, return internal error
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
 			err,

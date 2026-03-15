@@ -24,11 +24,9 @@ const (
 	correlationIDKey contextKey = "correlation_id"
 )
 
-// generateID generates a random ID.
 func generateID() string {
 	bytes := make([]byte, idLength)
 	if _, err := rand.Read(bytes); err != nil {
-		// Fallback to timestamp-based ID if random generation fails
 		return "fallback-id"
 	}
 	return hex.EncodeToString(bytes)
@@ -39,27 +37,22 @@ func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
-		// Get or generate request ID
 		requestID := r.Header.Get(RequestIDHeader)
 		if requestID == "" {
 			requestID = generateID()
 		}
 
-		// Get or generate correlation ID
 		correlationID := r.Header.Get(CorrelationIDHeader)
 		if correlationID == "" {
 			correlationID = generateID()
 		}
 
-		// Add IDs to context
 		ctx = context.WithValue(ctx, requestIDKey, requestID)
 		ctx = context.WithValue(ctx, correlationIDKey, correlationID)
 
-		// Set response headers
 		w.Header().Set(RequestIDHeader, requestID)
 		w.Header().Set(CorrelationIDHeader, correlationID)
 
-		// Log the request ID assignment
 		logger.Debug(ctx, "Request IDs assigned",
 			logger.WithString("request_id", requestID),
 			logger.WithString("correlation_id", correlationID))
@@ -71,36 +64,30 @@ func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
 // RequestIDGRPCInterceptor adds request ID and correlation ID to gRPC requests.
 func RequestIDGRPCInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-		// Extract metadata from context
 		md, ok := metadata.FromIncomingContext(ctx)
 		if !ok {
 			md = metadata.New(nil)
 		}
 
-		// Get or generate request ID
 		requestID := getFirstMetadataValue(md, RequestIDHeader)
 		if requestID == "" {
 			requestID = generateID()
 		}
 
-		// Get or generate correlation ID
 		correlationID := getFirstMetadataValue(md, CorrelationIDHeader)
 		if correlationID == "" {
 			correlationID = generateID()
 		}
 
-		// Add IDs to context
 		ctx = context.WithValue(ctx, requestIDKey, requestID)
 		ctx = context.WithValue(ctx, correlationIDKey, correlationID)
 
-		// Set outgoing metadata
 		outgoingMD := metadata.Pairs(
 			RequestIDHeader, requestID,
 			CorrelationIDHeader, correlationID,
 		)
 		ctx = metadata.NewOutgoingContext(ctx, outgoingMD)
 
-		// Log the request ID assignment
 		logger.Debug(ctx, "Request IDs assigned",
 			logger.WithString("request_id", requestID),
 			logger.WithString("correlation_id", correlationID),
@@ -110,7 +97,6 @@ func RequestIDGRPCInterceptor() grpc.UnaryServerInterceptor {
 	}
 }
 
-// getFirstMetadataValue gets the first value for a metadata key.
 func getFirstMetadataValue(md metadata.MD, key string) string {
 	values := md.Get(key)
 	if len(values) > 0 {

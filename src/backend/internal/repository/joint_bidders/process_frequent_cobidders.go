@@ -158,8 +158,6 @@ const processFrequentCobiddersQueryAllTime = `
 	SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
 `
 
-// processFrequentCobiddersWithQueries is a helper that processes frequent cobidders
-// using the provided queries for by-year and all-time processing.
 func (r *Repository) processFrequentCobiddersWithQueries(
 	ctx context.Context,
 	threshold float64,
@@ -168,7 +166,6 @@ func (r *Repository) processFrequentCobiddersWithQueries(
 ) error {
 	start := time.Now()
 
-	// Process by year
 	var hiddenCountByYear, upsertedCountByYear int
 	err := r.pool.QueryRow(ctx, byYearQuery, threshold).
 		Scan(&hiddenCountByYear, &upsertedCountByYear)
@@ -184,7 +181,6 @@ func (r *Repository) processFrequentCobiddersWithQueries(
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 
-	// Process all time (year=0)
 	startAllTime := time.Now()
 	var hiddenCountAllTime, upsertedCountAllTime int
 	err = r.pool.QueryRow(ctx, allTimeQuery, threshold).
@@ -218,11 +214,9 @@ func (r *Repository) ProcessFrequentCobidders(
 	)
 }
 
-// Multi-step queries for partnerships.joint_bidders_3_years (triples) processing.
-// Breaking complex CTE into separate steps for better performance.
-
-// Step 1: Insert base triple data by year (3 BINs, joint_count, region only).
-// JOIN conditions ensure tp1 < tp2 < tp3 ordering.
+// Step 1 query: Insert base triple data by year (3 BINs, joint_count, region).
+// The complex CTE for triples is broken into separate steps to avoid query timeouts.
+// JOIN conditions ensure tp1 < tp2 < tp3 ordering (canonical form).
 const insertBaseTripleDataByYear = `
 	INSERT INTO partnerships.joint_bidders_3_years (
 		participant_bin_1, participant_bin_2, participant_bin_3,
@@ -259,7 +253,7 @@ const insertBaseTripleDataByYear = `
 `
 
 // Step 2: Update participant totals for by-year data.
-// Uses correlated subqueries to avoid cartesian product issues.
+// Correlated subqueries avoid the cartesian product that JOIN would produce here.
 const updateTripleTotalsByYear = `
 	UPDATE partnerships.joint_bidders_3_years fc
 	SET
@@ -305,7 +299,6 @@ const updateTriplePercentagesByYear = `
 	WHERE year > 0
 `
 
-// Step 3: Update max_percentage for by-year data.
 const updateTripleMaxPercentageByYear = `
 	UPDATE partnerships.joint_bidders_3_years
 	SET max_percentage = GREATEST(
@@ -315,7 +308,6 @@ const updateTripleMaxPercentageByYear = `
 	WHERE year > 0
 `
 
-// Step 4: Update hidden flag for by-year data based on threshold.
 const updateTripleHiddenByYear = `
 	UPDATE partnerships.joint_bidders_3_years
 	SET hidden = (joint_tender_count < 3 OR max_percentage < $1),
@@ -324,7 +316,7 @@ const updateTripleHiddenByYear = `
 `
 
 // Step 5: Insert base triple data for all-time (year=0).
-// JOIN conditions ensure tp1 < tp2 < tp3 ordering.
+// JOIN conditions ensure tp1 < tp2 < tp3 ordering (canonical form).
 const insertBaseTripleDataAllTime = `
 	INSERT INTO partnerships.joint_bidders_3_years (
 		participant_bin_1, participant_bin_2, participant_bin_3,
@@ -359,8 +351,8 @@ const insertBaseTripleDataAllTime = `
 		updated_at = CURRENT_TIMESTAMP
 `
 
-// Step 6: Update participant totals and percentages for all-time data.
-// Uses correlated subqueries to avoid cartesian product issues.
+// Step 6: Update participant totals for all-time data.
+// Correlated subqueries avoid the cartesian product that JOIN would produce here.
 const updateTripleTotalsAndPercentagesAllTime = `
 	UPDATE partnerships.joint_bidders_3_years fc
 	SET
@@ -386,7 +378,6 @@ const updateTripleTotalsAndPercentagesAllTime = `
 	WHERE fc.year = 0
 `
 
-// Step 6b: Update percentages from totals for all-time data.
 const updateTriplePercentagesAllTime = `
 	UPDATE partnerships.joint_bidders_3_years
 	SET
@@ -400,7 +391,6 @@ const updateTriplePercentagesAllTime = `
 	WHERE year = 0
 `
 
-// Step 7: Update max_percentage for all-time data.
 const updateTripleMaxPercentageAllTime = `
 	UPDATE partnerships.joint_bidders_3_years
 	SET max_percentage = GREATEST(
@@ -410,7 +400,6 @@ const updateTripleMaxPercentageAllTime = `
 	WHERE year = 0
 `
 
-// Step 8: Update hidden flag for all-time data based on threshold.
 const updateTripleHiddenAllTime = `
 	UPDATE partnerships.joint_bidders_3_years
 	SET hidden = (joint_tender_count < 3 OR max_percentage < $1),
@@ -418,7 +407,6 @@ const updateTripleHiddenAllTime = `
 	WHERE year = 0
 `
 
-// executeTripleStep executes a single step in the triple processing pipeline.
 func (r *Repository) executeTripleStep(
 	ctx context.Context,
 	stepName, query string,
@@ -443,52 +431,33 @@ func (r *Repository) ProcessFrequentCobidders3(
 ) error {
 	start := time.Now()
 
-	// Step 1: Insert base triple data by year.
 	if err := r.executeTripleStep(ctx, "Step 1: Inserting base triple data by year", insertBaseTripleDataByYear); err != nil {
 		return err
 	}
-
-	// Step 2: Update totals for by-year data.
 	if err := r.executeTripleStep(ctx, "Step 2: Updating totals by year", updateTripleTotalsByYear); err != nil {
 		return err
 	}
-
-	// Step 2b: Update percentages for by-year data.
 	if err := r.executeTripleStep(ctx, "Step 2b: Updating percentages by year", updateTriplePercentagesByYear); err != nil {
 		return err
 	}
-
-	// Step 3: Update max_percentage for by-year data.
 	if err := r.executeTripleStep(ctx, "Step 3: Updating max percentage by year", updateTripleMaxPercentageByYear); err != nil {
 		return err
 	}
-
-	// Step 4: Update hidden flag for by-year data.
 	if err := r.executeTripleStep(ctx, "Step 4: Updating hidden flag by year", updateTripleHiddenByYear, threshold); err != nil {
 		return err
 	}
-
-	// Step 5: Insert base triple data for all-time.
 	if err := r.executeTripleStep(ctx, "Step 5: Inserting base triple data all-time", insertBaseTripleDataAllTime); err != nil {
 		return err
 	}
-
-	// Step 6: Update totals for all-time data.
 	if err := r.executeTripleStep(ctx, "Step 6: Updating totals all-time", updateTripleTotalsAndPercentagesAllTime); err != nil {
 		return err
 	}
-
-	// Step 6b: Update percentages for all-time data.
 	if err := r.executeTripleStep(ctx, "Step 6b: Updating percentages all-time", updateTriplePercentagesAllTime); err != nil {
 		return err
 	}
-
-	// Step 7: Update max_percentage for all-time data.
 	if err := r.executeTripleStep(ctx, "Step 7: Updating max percentage all-time", updateTripleMaxPercentageAllTime); err != nil {
 		return err
 	}
-
-	// Step 8: Update hidden flag for all-time data.
 	if err := r.executeTripleStep(ctx, "Step 8: Updating hidden flag all-time", updateTripleHiddenAllTime, threshold); err != nil {
 		return err
 	}

@@ -87,13 +87,11 @@ func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.S
 	query = query.Where(sq.Eq{"ap.hidden": false})
 	const statusInReview = 1
 	if params.Status != nil {
-		// Status 0 means ALL (no filter), positive values filter by specific status
+		// Status 0 means ALL (no filter).
 		if *params.Status > 0 {
 			query = query.Where(sq.Eq{"ap.status": *params.Status})
 		}
-		// When *params.Status == 0, don't add any status filter (return all)
 	} else {
-		// Default to IN_REVIEW when status is not specified
 		query = query.Where(sq.Eq{"ap.status": statusInReview})
 	}
 
@@ -256,14 +254,12 @@ func (r *Repository) UpdateStatus(
 		Set("status", status).
 		Where(sq.Eq{"id": id})
 
-	// Only update reason if provided, or clear it when returning to IN_REVIEW
 	if reason != nil {
 		builder = builder.Set("reason", reason)
 	} else if status == statusInReview {
 		builder = builder.Set("reason", nil)
 	}
 
-	// Set assigned_to when taking in progress, clear when returning to IN_REVIEW
 	if status == statusInProgress {
 		builder = builder.Set("assigned_to", username)
 	} else if status == statusInReview {
@@ -280,7 +276,6 @@ func (r *Repository) UpdateStatus(
 		return err
 	}
 
-	// Insert into indicator_events, avoiding duplicates
 	eventQuery := `
 		WITH last_event AS (
 			SELECT status, reason FROM indicator_events

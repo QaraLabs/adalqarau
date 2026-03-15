@@ -25,7 +25,6 @@ func (s *Service) GetFrequentCobidders(
 		return cached.Cobidders, cached.Count, nil
 	}
 
-	// Get data from appropriate table based on participant count
 	cobidders, err := s.repo.GetFrequentCobidders(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -79,7 +78,6 @@ func (s *Service) enrichCobidders(
 		return cobidders, nil
 	}
 
-	// Collect unique BINs from all participants (1-4).
 	bins := make(map[string]struct{})
 	for _, c := range cobidders {
 		if c.ParticipantBIN1 != "" {
@@ -110,7 +108,6 @@ func (s *Service) enrichCobidders(
 		return nil, err
 	}
 
-	// Enrich cobidders with company data.
 	for i := range cobidders {
 		if comp, exists := companies[cobidders[i].ParticipantBIN1]; exists {
 			cobidders[i].Participant1 = *comp
@@ -122,7 +119,6 @@ func (s *Service) enrichCobidders(
 		} else {
 			cobidders[i].Participant2 = company.Company{BIN: cobidders[i].ParticipantBIN2}
 		}
-		// Enrich participant 3 if present
 		if cobidders[i].ParticipantBIN3 != nil && *cobidders[i].ParticipantBIN3 != "" {
 			if comp, exists := companies[*cobidders[i].ParticipantBIN3]; exists {
 				cobidders[i].Participant3 = comp
@@ -130,7 +126,6 @@ func (s *Service) enrichCobidders(
 				cobidders[i].Participant3 = &company.Company{BIN: *cobidders[i].ParticipantBIN3}
 			}
 		}
-		// Enrich participant 4 if present
 		if cobidders[i].ParticipantBIN4 != nil && *cobidders[i].ParticipantBIN4 != "" {
 			if comp, exists := companies[*cobidders[i].ParticipantBIN4]; exists {
 				cobidders[i].Participant4 = comp

@@ -10,7 +10,6 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/service/cache"
 )
 
-// Limit constants for API responses.
 const (
 	MaxTasksLimit     = 100
 	MaxDecisionsLimit = 50
@@ -180,7 +179,6 @@ type TeamTask struct {
 	AssignedAt     time.Time
 }
 
-// GetIndicatorsSummaryResult contains the result of GetIndicatorsSummary.
 type GetIndicatorsSummaryResult struct {
 	Indicators     []IndicatorSummary
 	AvailableYears []int32
@@ -208,7 +206,6 @@ func (s *Service) GetIndicatorsSummary(
 
 	years, err := s.repo.GetAvailableYears(ctx)
 	if err != nil {
-		// Don't fail if years can't be retrieved
 		years = []int32{}
 	}
 
@@ -234,7 +231,6 @@ func (s *Service) GetIndicatorsSummary(
 	return result, nil
 }
 
-// GetMyTasksResult contains the result of GetMyTasks.
 type GetMyTasksResult struct {
 	Tasks []MyTask
 	Total int64
@@ -350,7 +346,6 @@ func (s *Service) GetRecentDecisions(
 	return result, nil
 }
 
-// GetAllTasksResult contains the result of GetAllTasks.
 type GetAllTasksResult struct {
 	Tasks []TeamTask
 	Total int64
@@ -555,11 +550,9 @@ func (s *Service) GetIndicatorsByYear(
 	fromYear, toYear int32,
 	includeEarlyYearData bool,
 ) ([]IndicatorYearData, error) {
-	// Early year logic: if in months 1-3 and flag is set, include previous year
 	if includeEarlyYearData {
 		currentMonth := time.Now().Month()
 		if currentMonth >= time.January && currentMonth <= time.March {
-			// Include previous year's data
 			fromYear = toYear - 1
 		}
 	}
@@ -640,8 +633,6 @@ func (s *Service) GetIndicatorsByRegion(
 	return result, nil
 }
 
-// === Market Statistics ===
-
 // MarketYearStats holds market statistics for a single year.
 type MarketYearStats struct {
 	Year                 int32
@@ -706,8 +697,6 @@ func (s *Service) GetMarketStatsByYear(
 	return result, nil
 }
 
-// === Tender Competition ===
-
 // TenderCompetitionYearStats holds tender competition stats for a single year.
 type TenderCompetitionYearStats struct {
 	Year            int32
@@ -749,8 +738,6 @@ func (s *Service) GetTenderCompetitionByYear(
 	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
-
-// === Tender Participant Distribution ===
 
 // ParticipantCountBucket holds tender count for a participant count bucket.
 type ParticipantCountBucket struct {
@@ -811,8 +798,6 @@ func (s *Service) GetTenderParticipantDistribution(
 	return result, nil
 }
 
-// === High-Risk Cobidders ===
-
 // HighRiskCobiddersYearStats holds count of high-risk pairs for a single year.
 type HighRiskCobiddersYearStats struct {
 	Year      int32
@@ -836,7 +821,6 @@ func (s *Service) GetHighRiskCobiddersByYear(
 	if threshold <= 0 {
 		threshold = 70
 	}
-	// Default to 2 participants (pairs) if not specified
 	if participantCount == 0 {
 		participantCount = 2
 	}
@@ -879,8 +863,6 @@ func (s *Service) GetHighRiskCobiddersByYear(
 	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
-
-// === Partnership by Trade Method ===
 
 // TradeMethodPartnershipData holds partnership data for a single trade method.
 type TradeMethodPartnershipData struct {
@@ -943,8 +925,6 @@ func (s *Service) GetPartnershipByTradeMethod(
 	return result, nil
 }
 
-// === Regional Trends ===
-
 // RegionalTrendsResult holds indicator trends for a specific region.
 type RegionalTrendsResult struct {
 	RegionID               int32
@@ -1002,7 +982,6 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 		})
 	}
 
-	// Map normalization bases
 	contracts10M := make([]YearCount, 0, len(data.Contracts10MByYears))
 	for _, c := range data.Contracts10MByYears {
 		contracts10M = append(contracts10M, YearCount{Year: c.Year, Count: c.Count})

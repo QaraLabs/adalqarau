@@ -10,13 +10,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Participant count constants.
 const (
 	participantCountDefault = 2
 	participantCountTriple  = 3
 )
 
-// BIN filter constants.
 const (
 	binFilterCountOne   = 1
 	binFilterCountTwo   = 2
@@ -44,7 +42,6 @@ func (r *Repository) GetFrequentCobidders(
 	}
 }
 
-// getFrequentCobidders2 retrieves pairs from partnerships.joint_bidders_2_years table.
 func (r *Repository) getFrequentCobidders2(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -67,7 +64,6 @@ func (r *Repository) getFrequentCobidders2(
 	return r.scanCobidders(rows, op)
 }
 
-// getFrequentCobidders3 retrieves triples from partnerships.joint_bidders_3_years table.
 func (r *Repository) getFrequentCobidders3(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -127,36 +123,31 @@ func (r *Repository) applyFilters(
 		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
 	}
 
-	// Apply year filter based on YearFilterMode
+	// year=0 in DB means all-time; year>0 is a specific year.
 	switch filter.YearFilterMode {
 	case export.YearFilterModeAllTimeOnly:
-		// Query only all-time records (year=0 in DB)
 		qb = qb.Where(squirrel.Eq{prefix + "year": 0})
 	case export.YearFilterModeYearlyOnly:
-		// Query only yearly records (year>0 in DB)
 		qb = qb.Where(squirrel.Gt{prefix + "year": 0})
 	case export.YearFilterModeDefault:
-		// Default behavior: Year=0 means no filter, Year>0 filters specific year
 		if filter.Year != 0 {
 			qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
 		}
 	}
 
-	// Apply BIN filter based on number of BINs provided
 	if len(filter.FilterBINs) == binFilterCountOne {
-		// 1 BIN: show pairs where at least one participant matches
 		qb = qb.Where(squirrel.Or{
 			squirrel.Eq{prefix + "participant_bin_1": filter.FilterBINs[0]},
 			squirrel.Eq{prefix + "participant_bin_2": filter.FilterBINs[0]},
 		})
 	} else if len(filter.FilterBINs) == binFilterCountTwo {
-		// 2 BINs: show pairs where BOTH participants match exactly these 2 BINs
+		// Both participants must be in the provided set (exact pair match).
 		qb = qb.Where(squirrel.And{
 			squirrel.Eq{prefix + "participant_bin_1": filter.FilterBINs},
 			squirrel.Eq{prefix + "participant_bin_2": filter.FilterBINs},
 		})
 	}
-	// Note: 3-4 BINs require a different query approach (joining tender_participants)
+	// 3-4 BINs require joining tender_participants — handled by GetMultiBINJointParticipation.
 
 	searchConditions := r.buildSearchConditions(filter.SearchText, prefix)
 	if len(searchConditions) > 0 {
@@ -275,7 +266,6 @@ func (r *Repository) GetTotalCount(
 	return count, nil
 }
 
-// getJointTenderCount returns the count of tenders where all BINs participated together.
 func (r *Repository) getJointTenderCount(
 	ctx context.Context,
 	bins []string,
@@ -307,7 +297,6 @@ func (r *Repository) getJointTenderCount(
 	return jointCount, nil
 }
 
-// getParticipantTotals returns total tender count for each BIN.
 func (r *Repository) getParticipantTotals(
 	ctx context.Context,
 	bins []string,
@@ -344,7 +333,6 @@ func (r *Repository) getParticipantTotals(
 	return totals, nil
 }
 
-// buildMultiBINResult constructs FrequentCobidder from joint participation data.
 func buildMultiBINResult(
 	bins []string,
 	jointCount int,
@@ -457,7 +445,6 @@ func (r *Repository) GetMultiBINTotalCount(
 		return 0, fmt.Errorf("%s: failed to get count: %w", op, err)
 	}
 
-	// Return 1 if there are any joint tenders, 0 otherwise
 	if count > 0 {
 		return 1, nil
 	}
@@ -492,7 +479,6 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	return years, nil
 }
 
-// buildSelectQuery3 builds select query for triples (partnerships.joint_bidders_3_years).
 func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
 	queryBuilder := r.sb.Select(
 		"fc.id", "fc.participant_bin_1", "fc.participant_bin_2", "fc.participant_bin_3",
@@ -512,7 +498,6 @@ func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirre
 }
 
 
-// applyFiltersForTable applies filters with support for different participant counts.
 func (r *Repository) applyFiltersForTable(
 	qb squirrel.SelectBuilder,
 	filter export.GetIndicatorFilter,
@@ -534,16 +519,13 @@ func (r *Repository) applyFiltersForTable(
 		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
 	}
 
-	// Apply year filter based on YearFilterMode
+	// year=0 in DB means all-time; year>0 is a specific year.
 	switch filter.YearFilterMode {
 	case export.YearFilterModeAllTimeOnly:
-		// Query only all-time records (year=0 in DB)
 		qb = qb.Where(squirrel.Eq{prefix + "year": 0})
 	case export.YearFilterModeYearlyOnly:
-		// Query only yearly records (year>0 in DB)
 		qb = qb.Where(squirrel.Gt{prefix + "year": 0})
 	case export.YearFilterModeDefault:
-		// Default behavior: Year=0 means no filter, Year>0 filters specific year
 		if filter.Year != 0 {
 			qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
 		}
@@ -557,7 +539,6 @@ func (r *Repository) applyFiltersForTable(
 	return qb
 }
 
-// buildSearchConditionsForTable builds search conditions for different participant counts.
 func (r *Repository) buildSearchConditionsForTable(
 	searchText export.SortOption,
 	prefix string,
@@ -597,7 +578,6 @@ func (r *Repository) buildSearchConditionsForTable(
 	return conditions
 }
 
-// scanCobidders3 scans rows from partnerships.joint_bidders_3_years table.
 func (r *Repository) scanCobidders3(
 	rows pgx.Rows,
 	op string,

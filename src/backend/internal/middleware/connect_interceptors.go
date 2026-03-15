@@ -25,23 +25,19 @@ type ValidateTokenFunc func(ctx context.Context, token string) (bool, auth.User,
 func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			// Get or generate request ID
 			requestID := req.Header().Get(RequestIDHeader)
 			if requestID == "" {
 				requestID = generateID()
 			}
 
-			// Get or generate correlation ID
 			correlationID := req.Header().Get(CorrelationIDHeader)
 			if correlationID == "" {
 				correlationID = generateID()
 			}
 
-			// Add IDs to context
 			ctx = context.WithValue(ctx, requestIDKey, requestID)
 			ctx = context.WithValue(ctx, correlationIDKey, correlationID)
 
-			// Log the request ID assignment
 			logger.Debug(ctx, "Request IDs assigned",
 				logger.WithString("request_id", requestID),
 				logger.WithString("correlation_id", correlationID),
@@ -49,8 +45,7 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 
 			resp, err := next(ctx, req)
 
-			// Set response headers if response exists and no error occurred
-			// Note: on error, the handler returns a typed nil wrapped in AnyResponse interface,
+			// On error, the handler returns a typed nil wrapped in AnyResponse interface,
 			// which passes the nil check but panics on Header() call.
 			if resp != nil && err == nil {
 				resp.Header().Set(RequestIDHeader, requestID)
@@ -77,7 +72,6 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			procedure := req.Spec().Procedure
 
-			// Check if procedure is public
 			if publicProcedures[procedure] {
 				return next(ctx, req)
 			}
@@ -107,7 +101,6 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 				)
 			}
 
-			// Add user info to the context
 			ctx = context.WithValue(ctx, context_info.UserIDContextKey, user.ID)
 			ctx = context.WithValue(ctx, context_info.UsernameContextKey, user.Username)
 			ctx = context.WithValue(ctx, context_info.RegionsContextKey, user.Regions)
@@ -166,12 +159,10 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			resp, err := next(ctx, req)
 
-			// If no error, return as is
 			if err == nil {
 				return resp, nil
 			}
 
-			// Check if it's already a human_error
 			var humanErr *human_error.HumanError
 			if errors.As(err, &humanErr) {
 				return resp, connect.NewError(
@@ -180,19 +171,16 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 				)
 			}
 
-			// Check if it's a context canceled error (client disconnected)
-			// This should not be treated as a server error
+			// Client disconnected — not a server error.
 			if errors.Is(err, context.Canceled) {
 				return resp, human_error.Cancelled(err, "Запрос отменён")
 			}
 
-			// Log the original error for debugging
 			logger.Error(ctx, "Non-human error caught by interceptor",
 				logger.WithError(err),
 				logger.WithString("operation", op),
 				logger.WithString("procedure", req.Spec().Procedure))
 
-			// Convert to Internal error with human-readable message
 			wrappedErr := human_error.Internal(err, "Произошла непредвиденная ошибка")
 			return resp, wrappedErr
 		}
@@ -206,10 +194,8 @@ func ErrorNotificationConnectInterceptor(
 ) connect.UnaryInterceptorFunc {
 	const op = "ErrorNotificationConnectInterceptor"
 
-	// Initialize notification manager
 	notificationManager, managerErr := newErrorNotificationManager(cfg)
 	if managerErr != nil {
-		// Log error but continue without notifications
 		logger.Error(context.Background(), "Failed to initialize error notification manager",
 			logger.WithError(managerErr),
 			logger.WithString("operation", op))
@@ -220,14 +206,12 @@ func ErrorNotificationConnectInterceptor(
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			resp, err := next(ctx, req)
 
-			// Log all errors
 			if err != nil {
 				logger.Error(ctx, "Connect error occurred",
 					logger.WithError(err),
 					logger.WithString("operation", op),
 					logger.WithString("procedure", req.Spec().Procedure))
 
-				// Check if error is 5xx and send notification
 				if shouldNotifyTelegramConnect(err) {
 					go sendConnectErrorNotification(
 						ctx,
@@ -249,14 +233,11 @@ func ErrorNotificationConnectInterceptor(
 func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 	const op = "ViewerAccessConnectInterceptor"
 
-	// Allowed read-only procedures for viewers (GET-equivalent operations)
 	viewerAllowedProcedures := map[string]bool{
-		// Auth service - read operations
 		"/auth.v1.AuthService/ValidateToken": true,
 		"/auth.v1.AuthService/GetUsers":      true,
 		"/auth.v1.AuthService/SearchUsers":   true,
 
-		// Home service - all are read operations
 		"/home.v1.HomeService/GetDashboardStats":  true,
 		"/home.v1.HomeService/GetRegionStats":     true,
 		"/home.v1.HomeService/GetTopSuppliers":    true,
@@ -277,34 +258,28 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			// Get user context info
 			ctxInfo, err := context_info.GetContextInfo(ctx)
 			if err != nil {
-				// No user info in context - might be unauthenticated, let auth interceptor handle it
+				// No user info — unauthenticated request, let auth interceptor handle it.
 				return next(ctx, req)
 			}
 
-			// Check if user is a viewer
 			if !ctxInfo.Roles.IsViewer() {
-				// Non-viewers can do anything
 				return next(ctx, req)
 			}
 
 			procedure := req.Spec().Procedure
 
-			// Check if procedure is explicitly allowed
 			if viewerAllowedProcedures[procedure] {
 				return next(ctx, req)
 			}
 
-			// Check if procedure matches read patterns
 			for _, pattern := range readPatterns {
 				if strings.Contains(procedure, pattern) {
 					return next(ctx, req)
 				}
 			}
 
-			// Block the request for viewers
 			logger.Warn(ctx, "Viewer attempted write operation",
 				logger.WithString("operation", op),
 				logger.WithString("procedure", procedure))
@@ -319,19 +294,16 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 
 // shouldNotifyTelegramConnect checks if the error should trigger a Telegram notification.
 func shouldNotifyTelegramConnect(err error) bool {
-	// Don't notify for context cancellation errors (client disconnected)
 	if isContextCanceledError(err) {
 		return false
 	}
 
-	// Check if it's a human_error with 5xx-equivalent status
 	var humanErr *human_error.HumanError
 	if errors.As(err, &humanErr) {
 		code := humanErr.ConnectCode()
 		return is5xxEquivalentConnectCode(code)
 	}
 
-	// Check if it's a Connect error
 	var connectErr *connect.Error
 	if errors.As(err, &connectErr) {
 		return is5xxEquivalentConnectCode(connectErr.Code())
@@ -342,18 +314,16 @@ func shouldNotifyTelegramConnect(err error) bool {
 
 // isContextCanceledError checks if the error is related to context cancellation.
 // This includes direct context errors and database pool errors caused by context cancellation.
+// pgxpool returns "closed pool" when context is canceled during a query.
 func isContextCanceledError(err error) bool {
 	if err == nil {
 		return false
 	}
 
-	// Check for direct context errors
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return true
 	}
 
-	// Check error message for context-related errors from database pools
-	// pgxpool returns "closed pool" when context is canceled during query
 	errMsg := strings.ToLower(err.Error())
 	contextCanceledPatterns := []string{
 		"closed pool",
@@ -396,7 +366,6 @@ func sendConnectErrorNotification(
 	telegramSvc TelegramNotifier,
 	notificationManager *errorNotificationManager,
 ) {
-	// Use context without cancellation
 	notifyCtx := context.WithoutCancel(ctx)
 
 	rawMessage := formatConnectErrorMessage(ctx, procedure, err)
@@ -451,7 +420,6 @@ func extractConnectUsername(ctx context.Context) string {
 		return unknownUserText
 	}
 
-	// Try to get from context
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err == nil && contextInfo.Username != "" {
 		return contextInfo.Username
@@ -475,7 +443,6 @@ func ExtractUsernameFromTokenUnsafe(tokenString string) string {
 		return ""
 	}
 
-	// Parse token without validation to extract claims
 	token, _ := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
 		return []byte("dummy"), nil
 	})

@@ -89,10 +89,8 @@ func ErrorNotificationInterceptor(
 ) grpc.UnaryServerInterceptor {
 	const op = "ErrorNotificationInterceptor"
 
-	// Initialize notification manager
 	notificationManager, managerErr := newErrorNotificationManager(cfg)
 	if managerErr != nil {
-		// Log error but continue without notifications
 		logger.Error(context.Background(), "Failed to initialize error notification manager",
 			logger.WithError(managerErr),
 			logger.WithString("operation", op))
@@ -101,14 +99,12 @@ func ErrorNotificationInterceptor(
 
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		resp, err := handler(ctx, req)
-		// Log all errors
 		if err != nil {
 			logger.Error(ctx, "gRPC error occurred",
 				logger.WithError(err),
 				logger.WithString("operation", op),
 				logger.WithString("method", info.FullMethod))
 
-			// Check if error is 5xx and send notification
 			if shouldNotifyTelegram(err) {
 				go sendErrorNotification(
 					ctx,
@@ -133,10 +129,8 @@ func ErrorNotificationHTTPMiddleware(
 ) http.Handler {
 	const op = "ErrorNotificationHTTPMiddleware"
 
-	// Initialize notification manager
 	notificationManager, managerErr := newErrorNotificationManager(cfg)
 	if managerErr != nil {
-		// Log error but continue without notifications
 		logger.Error(context.Background(), "Failed to initialize HTTP error notification manager",
 			logger.WithError(managerErr),
 			logger.WithString("operation", op))
@@ -144,7 +138,6 @@ func ErrorNotificationHTTPMiddleware(
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Wrap the ResponseWriter to capture errors
 		wrapped := &errorCapturingWriter{
 			ResponseWriter:      w,
 			telegramSvc:         telegramSvc,
@@ -178,7 +171,6 @@ type errorCapturingWriter struct {
 }
 
 func (w *errorCapturingWriter) Write(data []byte) (int, error) {
-	// Capture error response body if it's a 5xx error
 	if w.statusCode >= 500 && w.statusCode < 600 {
 		w.errorBody = append(w.errorBody, data...)
 	}
@@ -189,7 +181,6 @@ func (w *errorCapturingWriter) WriteHeader(statusCode int) {
 	w.statusCode = statusCode
 	w.ResponseWriter.WriteHeader(statusCode)
 
-	// Check if this is a 5xx Server Error
 	if w.shouldSendNotification(statusCode) {
 		w.errorSent = true
 		go w.sendErrorNotification(statusCode)
@@ -203,15 +194,13 @@ func (w *errorCapturingWriter) shouldSendNotification(statusCode int) bool {
 
 // sendErrorNotification sends the error notification to Telegram.
 func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
-	// Use context without cancellation to preserve request values but avoid cancellation
 	notifyCtx := context.WithoutCancel(w.request.Context())
 
-	// Wait a bit to capture the response body
+	// Wait briefly to let Write() capture the response body before reading it.
 	time.Sleep(responseBodyCaptureDelay)
 
 	errorMsg := w.extractErrorMessage()
 
-	// Don't notify for context cancellation errors (client disconnected)
 	if isHTTPContextCanceledError(errorMsg) {
 		logger.Debug(
 			notifyCtx,
@@ -244,7 +233,6 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 	}
 }
 
-// extractErrorMessage extracts the raw error message from the response body.
 func (w *errorCapturingWriter) extractErrorMessage() string {
 	if len(w.errorBody) == 0 {
 		return ""
@@ -256,19 +244,16 @@ func (w *errorCapturingWriter) extractErrorMessage() string {
 // shouldNotifyTelegram checks if the error should trigger a Telegram notification.
 // Returns true for 5xx-equivalent errors (server errors).
 func shouldNotifyTelegram(err error) bool {
-	// Don't notify for context cancellation errors (client disconnected)
 	if isGRPCContextCanceledError(err) {
 		return false
 	}
 
-	// Check if it's a human_error with 5xx-equivalent status
 	var humanErr *human_error.HumanError
 	if errors.As(err, &humanErr) {
 		code := humanErr.GRPCStatus().Code()
 		return is5xxEquivalentGRPCCode(code)
 	}
 
-	// Check if it's a gRPC 5xx-equivalent error
 	if st, ok := status.FromError(err); ok {
 		return is5xxEquivalentGRPCCode(st.Code())
 	}
@@ -282,12 +267,10 @@ func isGRPCContextCanceledError(err error) bool {
 		return false
 	}
 
-	// Check for direct context errors
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return true
 	}
 
-	// Check error message for context-related errors from database pools
 	errMsg := strings.ToLower(err.Error())
 	contextCanceledPatterns := []string{
 		"closed pool",
@@ -335,10 +318,10 @@ func isHTTPContextCanceledError(errorMsg string) bool {
 // is5xxEquivalentGRPCCode checks if a gRPC code represents a server error (5xx equivalent).
 func is5xxEquivalentGRPCCode(code codes.Code) bool {
 	switch code {
-	case codes.Internal, // 500 Internal Server Error
-		codes.Unimplemented, // 501 Not Implemented
-		codes.Unavailable,   // 503 Service Unavailable
-		codes.DataLoss:      // 500 Internal Server Error (data corruption)
+	case codes.Internal,
+		codes.Unimplemented,
+		codes.Unavailable,
+		codes.DataLoss:
 		return true
 	case codes.OK,
 		codes.Canceled,
@@ -359,7 +342,6 @@ func is5xxEquivalentGRPCCode(code codes.Code) bool {
 	}
 }
 
-// getAstanaTime returns current time in Astana timezone.
 func getAstanaTime() string {
 	return formatters.FormatTimeInKazakhstanTZ(time.Now())
 }
@@ -370,13 +352,12 @@ func extractUsername(ctx context.Context) string {
 		return unknownUserText
 	}
 
-	// First try to get from context (for successful auth)
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err == nil && contextInfo.Username != "" {
 		return contextInfo.Username
 	}
 
-	// If context doesn't have username, try to extract from token in metadata
+	// Fall back to extracting from the JWT in metadata (covers failed-auth requests).
 	md, ok := metadata.FromIncomingContext(ctx)
 	if ok {
 		authHeaders := md.Get("authorization")
@@ -397,13 +378,11 @@ func extractUsernameFromToken(tokenString string) string {
 		return ""
 	}
 
-	// Parse token without validation to extract claims
+	// Skip validation intentionally — we only need claims for logging.
 	token, _ := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
-		// We don't care about validation here, just want to extract claims
 		return []byte("dummy"), nil
 	})
 
-	// Even if parsing fails due to signature, we might still get claims
 	if token != nil {
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
 			if username, exists := claims["username"].(string); exists && username != "" {
@@ -421,13 +400,12 @@ func extractHTTPUsername(r *http.Request) string {
 		return unknownUserText
 	}
 
-	// First try to get from context (for successful auth)
 	contextInfo, err := context_info.GetContextInfo(r.Context())
 	if err == nil && contextInfo.Username != "" {
 		return contextInfo.Username
 	}
 
-	// If context doesn't have username, try to extract from Authorization header
+	// Fall back to extracting from the JWT in the Authorization header.
 	authHeader := r.Header.Get("Authorization")
 	if authHeader != "" && strings.HasPrefix(authHeader, "Bearer ") {
 		token := strings.TrimPrefix(authHeader, "Bearer ")
@@ -441,24 +419,20 @@ func extractHTTPUsername(r *http.Request) string {
 
 // extractRealIP extracts the real client IP from request headers.
 func extractRealIP(r *http.Request) string {
-	// Check X-Forwarded-For header first
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		// Take the first IP in the chain
+		// Take the first IP in the chain (closest client).
 		if ips := strings.Split(xff, ","); len(ips) > 0 {
 			return strings.TrimSpace(ips[0])
 		}
 	}
 
-	// Check X-Real-IP header
 	if xri := r.Header.Get("X-Real-IP"); xri != "" {
 		return xri
 	}
 
-	// Fallback to RemoteAddr
 	return r.RemoteAddr
 }
 
-// formatGRPCErrorMessage creates a formatted message for gRPC errors in Russian.
 func formatGRPCErrorMessage(ctx context.Context, method string, err error) string {
 	var sb strings.Builder
 
@@ -478,7 +452,6 @@ func formatGRPCErrorMessage(ctx context.Context, method string, err error) strin
 	return sb.String()
 }
 
-// formatHTTPErrorMessage creates a formatted message for HTTP errors in Russian.
 func formatHTTPErrorMessage(r *http.Request, statusCode int, errorMsg string) string {
 	var sb strings.Builder
 
@@ -516,7 +489,6 @@ func sendErrorNotification(
 	telegramSvc TelegramNotifier,
 	notificationManager *errorNotificationManager,
 ) {
-	// Use context without cancellation to preserve request values but avoid cancellation
 	notifyCtx := context.WithoutCancel(ctx)
 
 	rawMessage := formatGRPCErrorMessage(ctx, method, err)
