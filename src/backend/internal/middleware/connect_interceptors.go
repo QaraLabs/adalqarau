@@ -49,8 +49,10 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 
 			resp, err := next(ctx, req)
 
-			// Set response headers if response exists
-			if resp != nil {
+			// Set response headers if response exists and no error occurred
+			// Note: on error, the handler returns a typed nil wrapped in AnyResponse interface,
+			// which passes the nil check but panics on Header() call.
+			if resp != nil && err == nil {
 				resp.Header().Set(RequestIDHeader, requestID)
 				resp.Header().Set(CorrelationIDHeader, correlationID)
 			}
