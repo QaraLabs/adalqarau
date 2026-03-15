@@ -22,7 +22,7 @@ export function AppHeader({ title }: { title?: string }) {
 
   function handleLogout() {
     logout();
-    router.navigate({ to: "/login" });
+    void router.invalidate().then(() => router.navigate({ to: "/login" }));
   }
 
   const initials = user?.name

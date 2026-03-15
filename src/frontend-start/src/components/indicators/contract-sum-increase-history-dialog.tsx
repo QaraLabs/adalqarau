@@ -1,4 +1,5 @@
 import { FileClock, LoaderCircle } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,15 +23,18 @@ export function ContractSumIncreaseHistoryDialog({
 }: {
   rootContractId: bigint;
 }) {
-  const { data, isLoading, isError } =
-    useContractSumIncreaseHistory(rootContractId);
+  const [open, setOpen] = useState(false);
+  const { data, isLoading, isError } = useContractSumIncreaseHistory(
+    rootContractId,
+    open,
+  );
 
   const contracts = [...(data?.contracts[0]?.contracts ?? [])].sort((a, b) =>
     b.crdate.localeCompare(a.crdate),
   );
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
           variant="secondary"

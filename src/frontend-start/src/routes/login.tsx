@@ -1,7 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  redirect,
+  useRouter,
+} from "@tanstack/react-router";
 import { BarChart3, Eye, EyeOff, Network, ShieldAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -9,12 +14,18 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/lib/auth-context";
+import { authSession, useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/shared/api/errors";
 import { publicAuth } from "@/shared/api/transport";
 
 export const Route = createFileRoute("/login")({
+  beforeLoad: () => {
+    if (typeof window === "undefined") return;
+    if (authSession.accessToken && authSession.user) {
+      throw redirect({ to: "/home" });
+    }
+  },
   component: LoginPage,
 });
 
@@ -27,7 +38,7 @@ type FormValues = z.infer<typeof schema>;
 
 function LoginPage() {
   const router = useRouter();
-  const { login, isAuthenticated, isReady } = useAuth();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const {
     register,
@@ -42,16 +53,6 @@ function LoginPage() {
 
   const rememberMe = watch("rememberMe");
 
-  useEffect(() => {
-    if (isReady && isAuthenticated) {
-      void router.navigate({ to: "/home" });
-    }
-  }, [isAuthenticated, isReady, router]);
-
-  if (!isReady || isAuthenticated) {
-    return null;
-  }
-
   async function onSubmit(data: FormValues) {
     try {
       const res = await publicAuth.login({
@@ -62,7 +63,8 @@ function LoginPage() {
       if (res.user) {
         login(res.accessToken, res.refreshToken, res.user);
       }
-      router.navigate({ to: "/home" });
+      await router.invalidate();
+      void router.navigate({ to: "/home" });
     } catch (error) {
       toast.error(getErrorMessage(error, "Ошибка входа"));
     }

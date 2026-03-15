@@ -2,39 +2,30 @@ import {
   createFileRoute,
   Link,
   Outlet,
-  useRouter,
+  redirect,
 } from "@tanstack/react-router";
 import { BookOpen, HelpCircle, Newspaper, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { useAuth } from "@/lib/auth-context";
+import { authSession } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/_auth")({
+  beforeLoad: ({ location }) => {
+    if (typeof window === "undefined") return;
+    if (!authSession.accessToken || !authSession.user) {
+      throw redirect({ to: "/login", search: { redirect: location.href } });
+    }
+  },
   component: AuthLayout,
 });
 
 function AuthLayout() {
-  const router = useRouter();
-  const { isAuthenticated, isReady } = useAuth();
   const [defaultSidebarOpen] = useState(() => {
-    if (typeof document === "undefined") {
-      return true;
-    }
-
+    if (typeof document === "undefined") return true;
     return !document.cookie.includes("sidebar_state=false");
   });
-
-  useEffect(() => {
-    if (isReady && !isAuthenticated) {
-      void router.navigate({ to: "/login" });
-    }
-  }, [isAuthenticated, isReady, router]);
-
-  if (!isReady || !isAuthenticated) {
-    return null;
-  }
 
   return (
     <SidebarProvider defaultOpen={defaultSidebarOpen}>

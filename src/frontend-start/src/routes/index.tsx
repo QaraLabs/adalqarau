@@ -42,7 +42,7 @@ const quickLinks = [
 ] as const;
 
 function LandingPage() {
-  const { isAuthenticated, isReady } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   return (
     <main className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.16),transparent_26%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.12),transparent_20%)]">
@@ -64,7 +64,7 @@ function LandingPage() {
             <Button asChild variant="ghost">
               <Link to="/faq">Справка</Link>
             </Button>
-            {isReady && isAuthenticated ? (
+            {isAuthenticated ? (
               <Button asChild>
                 <Link to="/home">Продолжить работу</Link>
               </Button>
@@ -90,7 +90,7 @@ function LandingPage() {
                 аналитические графики и поиск компаний в одном интерфейсе.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
-                {isReady && isAuthenticated ? (
+                {isAuthenticated ? (
                   <Button asChild size="lg" className="rounded-full px-6">
                     <Link to="/home">
                       Продолжить работу

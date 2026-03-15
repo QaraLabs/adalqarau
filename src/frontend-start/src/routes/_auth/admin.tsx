@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   AlertTriangle,
   ChevronLeft,
@@ -53,7 +53,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/lib/auth-context";
+import { authSession } from "@/lib/auth-context";
 import {
   ALL_REGIONS,
   ALL_ROLES,
@@ -89,7 +89,13 @@ import {
 import { RefreshState, RefreshTarget } from "@/shared/api/proto";
 
 export const Route = createFileRoute("/_auth/admin")({
-  component: AdminPageGuard,
+  beforeLoad: () => {
+    if (typeof window === "undefined") return;
+    if (!authSession.user?.roles?.includes(2)) {
+      throw redirect({ to: "/home" });
+    }
+  },
+  component: AdminPageContent,
 });
 
 const registerSchema = z.object({
@@ -301,23 +307,6 @@ function EditUserDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-function AdminPageGuard() {
-  const router = useRouter();
-  const { isAdmin, isReady } = useAuth();
-
-  useEffect(() => {
-    if (isReady && !isAdmin) {
-      void router.navigate({ to: "/home" });
-    }
-  }, [isAdmin, isReady, router]);
-
-  if (!isReady || !isAdmin) {
-    return null;
-  }
-
-  return <AdminPageContent />;
 }
 
 function AdminPageContent() {
