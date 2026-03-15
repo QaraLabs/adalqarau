@@ -747,27 +747,27 @@ const INDICATOR_ROUTE_MAP: Record<
   },
   [SortIndicator.SUPER_DUMPING]: {
     to: "/indicators/super-dumping",
-    supportsSearchLink: false,
+    supportsSearchLink: true,
   },
   [SortIndicator.MINIMAL_DUMPING]: {
     to: "/indicators/minimal-dumping",
-    supportsSearchLink: false,
+    supportsSearchLink: true,
   },
   [SortIndicator.PARTNERSHIP_INTENSITY]: {
     to: "/indicators/partnership-intensity",
-    supportsSearchLink: false,
+    supportsSearchLink: true,
   },
   [SortIndicator.ACCELERATED_PAYMENTS]: {
     to: "/indicators/accelerated-payments",
-    supportsSearchLink: false,
+    supportsSearchLink: true,
   },
   [SortIndicator.JOINT_BIDDERS]: {
     to: "/indicators/joint-bidders",
-    supportsSearchLink: false,
+    supportsSearchLink: true,
   },
   [SortIndicator.ANOMALOUS_PRICES]: {
     to: "/indicators/anomalous-prices",
-    supportsSearchLink: false,
+    supportsSearchLink: true,
   },
   [SortIndicator.CONTRACT_FRAGMENTATION]: {
     to: "/indicators/contract-fragmentation",
@@ -1210,7 +1210,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       {SORT_INDICATOR_LABEL[a.indicatorType] ??
                         String(a.indicatorType)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {ROLE_LABEL[a.role] ?? String(a.role)}
                     </TableCell>
                     <TableCell>
@@ -1229,7 +1229,9 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                         <span className="text-muted-foreground">-</span>
                       )}
                     </TableCell>
-                    <TableCell>{a.year || "-"}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {a.year || "-"}
+                    </TableCell>
                     <TableCell className="min-w-[280px]">
                       <IndicatorDetailsCell details={a.details} />
                     </TableCell>

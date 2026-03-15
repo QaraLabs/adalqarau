@@ -133,7 +133,7 @@ function ContractSumIncreasePage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">
+                <TableHead className="w-20 whitespace-nowrap">
                   <SortableHeader
                     field="ID"
                     sort={sort}
@@ -142,7 +142,7 @@ function ContractSumIncreasePage() {
                     ID
                   </SortableHeader>
                 </TableHead>
-                <TableHead>
+                <TableHead className="whitespace-nowrap">
                   <SortableHeader
                     field="FIRST_ID"
                     sort={sort}
@@ -151,7 +151,7 @@ function ContractSumIncreasePage() {
                     Осн. договор
                   </SortableHeader>
                 </TableHead>
-                <TableHead>
+                <TableHead className="whitespace-nowrap">
                   <SortableHeader
                     field="LAST_ID"
                     sort={sort}
@@ -162,7 +162,7 @@ function ContractSumIncreasePage() {
                 </TableHead>
                 <TableHead>Заказчик</TableHead>
                 <TableHead>Поставщик</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="CONTRACT_SUM_DIFF_PERCENT"
                     sort={sort}
@@ -186,7 +186,7 @@ function ContractSumIncreasePage() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                     {String(item.id)}
                   </TableCell>
                   <TableCell>

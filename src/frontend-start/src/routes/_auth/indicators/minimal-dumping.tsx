@@ -129,7 +129,7 @@ function MinimalDumpingPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">
+                <TableHead className="w-20 whitespace-nowrap">
                   <SortableHeader
                     field="ID"
                     sort={sort}
@@ -140,7 +140,7 @@ function MinimalDumpingPage() {
                 </TableHead>
                 <TableHead>Заказчик</TableHead>
                 <TableHead>Поставщик</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="TOTAL_PLANNED_SUM"
                     sort={sort}
@@ -150,7 +150,7 @@ function MinimalDumpingPage() {
                     Пл. сумма
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="TOTAL_CONTRACT_SUM"
                     sort={sort}
@@ -160,7 +160,7 @@ function MinimalDumpingPage() {
                     Сумма
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="DUMPING_PERCENTAGE"
                     sort={sort}
@@ -184,7 +184,7 @@ function MinimalDumpingPage() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                     {String(item.id)}
                   </TableCell>
                   <TableCell>
@@ -211,12 +211,12 @@ function MinimalDumpingPage() {
                       />
                     )}
                   </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
+                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
                     {item.totalPlannedSum != null
                       ? formatCurrency(item.totalPlannedSum)
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
+                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
                     {item.totalContractSum != null
                       ? formatCurrency(item.totalContractSum)
                       : "—"}

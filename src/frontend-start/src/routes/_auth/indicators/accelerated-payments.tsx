@@ -115,7 +115,7 @@ function AcceleratedPaymentsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">
+                <TableHead className="w-20 whitespace-nowrap">
                   <SortableHeader
                     field="ID"
                     sort={sort}
@@ -124,7 +124,7 @@ function AcceleratedPaymentsPage() {
                     ID
                   </SortableHeader>
                 </TableHead>
-                <TableHead>
+                <TableHead className="whitespace-nowrap">
                   <SortableHeader
                     field="CONTRACT_NUMBER_SYS"
                     sort={sort}
@@ -135,7 +135,7 @@ function AcceleratedPaymentsPage() {
                 </TableHead>
                 <TableHead>Заказчик</TableHead>
                 <TableHead>Поставщик</TableHead>
-                <TableHead>
+                <TableHead className="whitespace-nowrap">
                   <SortableHeader
                     field="CRDATE"
                     sort={sort}
@@ -144,7 +144,7 @@ function AcceleratedPaymentsPage() {
                     Дата создания
                   </SortableHeader>
                 </TableHead>
-                <TableHead>
+                <TableHead className="whitespace-nowrap">
                   <SortableHeader
                     field="PAY_DATE"
                     sort={sort}
@@ -153,7 +153,7 @@ function AcceleratedPaymentsPage() {
                     Дата оплаты
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="PAY_SUM"
                     sort={sort}
@@ -177,7 +177,7 @@ function AcceleratedPaymentsPage() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                     {String(item.id)}
                   </TableCell>
                   <TableCell className="font-mono text-xs">

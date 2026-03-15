@@ -226,7 +226,7 @@ function JointBiddersPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">
+                <TableHead className="w-20 whitespace-nowrap">
                   <SortableHeader
                     field="ID"
                     sort={sort}
@@ -239,7 +239,7 @@ function JointBiddersPage() {
                 <TableHead>Участник 2</TableHead>
                 {participantCount >= 3 && <TableHead>Участник 3</TableHead>}
                 {participantCount >= 4 && <TableHead>Участник 4</TableHead>}
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="JOINT_TENDER_COUNT"
                     sort={sort}
@@ -249,7 +249,7 @@ function JointBiddersPage() {
                     Совм. тендеров
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="PARTICIPANT_1_PERCENTAGE"
                     sort={sort}
@@ -259,7 +259,7 @@ function JointBiddersPage() {
                     % уч.1
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="PARTICIPANT_2_PERCENTAGE"
                     sort={sort}
@@ -282,7 +282,7 @@ function JointBiddersPage() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                     {String(item.id)}
                   </TableCell>
                   <TableCell>

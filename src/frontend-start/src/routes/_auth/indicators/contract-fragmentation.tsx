@@ -172,7 +172,7 @@ function ContractFragmentationPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">
+                <TableHead className="w-20 whitespace-nowrap">
                   <SortableHeader
                     field="ID"
                     sort={sort}
@@ -183,9 +183,11 @@ function ContractFragmentationPage() {
                 </TableHead>
                 <TableHead>Заказчик</TableHead>
                 <TableHead>Поставщик</TableHead>
-                <TableHead>Код ТРУ</TableHead>
+                <TableHead className="w-36 whitespace-nowrap">
+                  Код ТРУ
+                </TableHead>
                 <TableHead>Способ закупки</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="COUNT"
                     sort={sort}
@@ -195,7 +197,9 @@ function ContractFragmentationPage() {
                     Кол-во
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="text-right">Сумма</TableHead>
+                <TableHead className="text-right whitespace-nowrap">
+                  Сумма
+                </TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
                   Статус
                 </TableHead>
@@ -236,7 +240,7 @@ function ContractFragmentationPage() {
                       />
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     {item.refEnstruCode ? (
                       <TooltipProvider>
                         <Tooltip>
@@ -262,7 +266,7 @@ function ContractFragmentationPage() {
                   <TableCell className="text-right text-sm font-medium">
                     {item.contractCount ?? "—"}
                   </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
+                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
                     {item.totalSum != null
                       ? formatCurrency(item.totalSum)
                       : "—"}

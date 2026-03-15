@@ -235,7 +235,7 @@ function AnomalousPricesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">
+                <TableHead className="w-20 whitespace-nowrap">
                   <SortableHeader
                     field="ID"
                     sort={sort}
@@ -246,8 +246,10 @@ function AnomalousPricesPage() {
                 </TableHead>
                 <TableHead>Заказчик</TableHead>
                 <TableHead>Поставщик</TableHead>
-                <TableHead>Код ТРУ</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="w-40 whitespace-nowrap">
+                  Код ТРУ
+                </TableHead>
+                <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="ACTUAL_PRICE"
                     sort={sort}
@@ -257,8 +259,10 @@ function AnomalousPricesPage() {
                     Сумма
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="text-right">Отклонение</TableHead>
-                <TableHead>Тип</TableHead>
+                <TableHead className="text-right whitespace-nowrap">
+                  Отклонение
+                </TableHead>
+                <TableHead className="whitespace-nowrap">Тип</TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
                   Статус
                 </TableHead>
@@ -277,7 +281,7 @@ function AnomalousPricesPage() {
                 const isOverpriced = (dev ?? 0) > 0;
                 return (
                   <TableRow key={String(item.id)}>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                       {String(item.id)}
                     </TableCell>
                     <TableCell>
@@ -304,7 +308,7 @@ function AnomalousPricesPage() {
                         />
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {item.refEnstruCode ? (
                         <TruCodeLabel
                           code={item.refEnstruCode}
