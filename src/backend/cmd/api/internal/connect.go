@@ -36,8 +36,6 @@ import (
 const ConnectPort = 7000
 
 // SetupConnectServer creates and configures the Connect server.
-//
-//nolint:funlen // Server setup requires registering many services.
 func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
 	mux := http.NewServeMux()
 

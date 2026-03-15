@@ -137,7 +137,8 @@ message TriggerRefreshResponse {
 }
 
 // GetRefreshStatusesRequest requests current refresh statuses.
-message GetRefreshStatusesRequest {}
+message GetRefreshStatusesRequest {
+}
 
 // RefreshStatus contains state and timestamps for target refresh.
 message RefreshStatus {
@@ -158,7 +159,8 @@ message GetRefreshStatusesResponse {
 }
 
 // GetTableStatsRequest is the request message for getting table statistics.
-message GetTableStatsRequest {}
+message GetTableStatsRequest {
+}
 
 // TableStats represents statistics for a single database table.
 message TableStats {
@@ -237,7 +239,8 @@ message DeleteUnloadResponse {
 }
 
 // ClearAllExportsRequest starts full cleanup of unloads and reports.
-message ClearAllExportsRequest {}
+message ClearAllExportsRequest {
+}
 
 // ClearAllExportsResponse contains cleanup summary.
 message ClearAllExportsResponse {

@@ -134,16 +134,19 @@ message UpdateContractFragmentationRequest {
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message GetContractFragmentationYearsRequest {}
+message GetContractFragmentationYearsRequest {
+}
 
 message GetContractFragmentationYearsResponse {
   repeated int32 years = 1;
 }
 
-message GetContractFragmentationFaktTradeMethodsRequest {}
+message GetContractFragmentationFaktTradeMethodsRequest {
+}
 
 message GetContractFragmentationFaktTradeMethodsResponse {
   repeated string fakt_trade_methods = 1;
 }
 
-message UpdateContractFragmentationResponse {}
+message UpdateContractFragmentationResponse {
+}

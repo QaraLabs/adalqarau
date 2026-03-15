@@ -31,8 +31,8 @@ func (i *Implementation) UpdateAcceleratedPayment(
 		handlers.ContractUpdateRequest{
 			ID:         req.Msg.GetId(),
 			Status:     int32(req.Msg.GetStatus()),
-			Reason:     req.Msg.Reason,     //nolint:protogetter // optional field, nil is valid
-			AssignedTo: req.Msg.AssignedTo, //nolint:protogetter // optional field, nil is valid
+			Reason:     handlers.GetOptionalStringField(req.Msg, "reason"),
+			AssignedTo: handlers.GetOptionalStringField(req.Msg, "assigned_to"),
 		},
 		export.IndicatorProblematicContracts,
 		i.svc.UpdateProblematicContract,

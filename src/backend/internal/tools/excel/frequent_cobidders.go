@@ -69,7 +69,6 @@ func GenerateFrequentCobiddersMultiSheetExcelStream(
 	return CreatePipeAndWrite(f)
 }
 
-//nolint:gocognit,nestif // Complex Excel generation logic
 func createNamedSheetFrequentCobidders(
 	ctx context.Context,
 	f *excelize.File,
@@ -280,8 +279,6 @@ func createFrequentCobiddersStyles(f *excelize.File) (*frequentCobiddersStyles, 
 	}, nil
 }
 
-//
-//nolint:gocognit // Dynamic row building based on participant count requires conditional logic
 func buildFrequentCobidderRow(
 	cobidder analysis.FrequentCobidder,
 	participantCount int32,

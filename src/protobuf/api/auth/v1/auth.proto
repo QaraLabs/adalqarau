@@ -275,7 +275,8 @@ message ChangePasswordResponse {
 }
 
 // GetUsersRequest is the request message for getting all users.
-message GetUsersRequest {}
+message GetUsersRequest {
+}
 
 // GetUsersResponse contains the list of all users.
 message GetUsersResponse {

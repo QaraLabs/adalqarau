@@ -145,7 +145,6 @@ func (r *Repository) getCompanyIndicatorsAll(
 	return appearances, nil
 }
 
-//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getDumpingContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -257,7 +256,6 @@ func (r *Repository) getDumpingContractAppearances(
 	return appearances, nil
 }
 
-//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getMinimalDumpingContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -369,7 +367,6 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	return appearances, nil
 }
 
-//nolint:funlen // Similar structure but different table schemas and columns
 func (r *Repository) getContractDiffAppearances(
 	ctx context.Context,
 	bin string,
@@ -477,7 +474,6 @@ func (r *Repository) getContractDiffAppearances(
 	return appearances, nil
 }
 
-//nolint:funlen // Similar structure but different table schemas and columns
 func (r *Repository) getContractFragmentationAppearances(
 	ctx context.Context,
 	bin string,
@@ -604,7 +600,6 @@ func (r *Repository) getContractFragmentationAppearances(
 	return appearances, nil
 }
 
-//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getCustomerSupplierPairAppearances(
 	ctx context.Context,
 	bin string,
@@ -718,7 +713,6 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 	return appearances, nil
 }
 
-//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getProblematicContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -1070,7 +1064,6 @@ func (r *Repository) scanFrequentCobidderRowForTable(
 	participantPercentage := participant1Percentage
 	counterpartyPercentage := participant2Percentage
 
-	//nolint:gocritic // Cannot use switch for compound conditions
 	if bin == participantBin2 {
 		counterpartyBin = participantBin1
 		participantTotal = participant2Total
@@ -1109,7 +1102,6 @@ func (r *Repository) scanFrequentCobidderRowForTable(
 	}, nil
 }
 
-//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getAnomalousPricesAppearances(
 	ctx context.Context,
 	bin string,

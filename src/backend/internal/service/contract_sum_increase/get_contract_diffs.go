@@ -95,7 +95,6 @@ func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	return s.repo.GetLastUpdatedAt(ctx)
 }
 
-//nolint:gocognit // enrichment logic with fallback for missing companies
 func (s *Service) EnrichContractDiffs(
 	ctx context.Context,
 	contractDiffs []analysis.ContractDiff,
@@ -161,7 +160,6 @@ func (s *Service) EnrichContractDiffs(
 	return contractDiffs, nil
 }
 
-//nolint:funlen // Service function with detailed logging for debugging
 func (s *Service) GetContractDiffsByRootContractID(
 	ctx context.Context,
 	rootContractID int64,

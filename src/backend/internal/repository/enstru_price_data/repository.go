@@ -258,39 +258,6 @@ func (r *Repository) UpsertPriceData(
 	return nil
 }
 
-// GetMedianPrice returns the median price for a given ENSTRU code, unit, and year.
-// Returns nil pointer without error if no data exists.
-func (r *Repository) GetMedianPrice(
-	ctx context.Context,
-	enstru, unit string,
-	year int,
-) (*float64, error) {
-	query, args, err := sq.Select("median_price").
-		From("enstru_price_data").
-		Where(sq.Eq{
-			"ref_enstru_code": enstru,
-			"ref_units_code":  unit,
-			"year":            year,
-		}).
-		PlaceholderFormat(sq.Dollar).
-		ToSql()
-
-	if err != nil {
-		return nil, fmt.Errorf("build query: %w", err)
-	}
-
-	var medianPrice *float64
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&medianPrice)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil //nolint:nilnil // Valid to return nil pointer without error when no data exists
-		}
-		return nil, fmt.Errorf("query median price: %w", err)
-	}
-
-	return medianPrice, nil
-}
-
 // SavePriceReport saves a price report to the database.
 func (r *Repository) SavePriceReport(ctx context.Context, report *goszakup.PriceReport) error {
 	// Calculate median

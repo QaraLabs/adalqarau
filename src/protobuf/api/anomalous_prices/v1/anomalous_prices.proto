@@ -130,9 +130,11 @@ message UpdateAnomalousPriceRequest {
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message UpdateAnomalousPriceResponse {}
+message UpdateAnomalousPriceResponse {
+}
 
-message GetAnomalousPricesYearsRequest {}
+message GetAnomalousPricesYearsRequest {
+}
 
 message GetAnomalousPricesYearsResponse {
   repeated int32 years = 1;

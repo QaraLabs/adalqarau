@@ -107,16 +107,19 @@ message UpdateAcceleratedPaymentRequest {
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message GetAcceleratedPaymentsYearsRequest {}
+message GetAcceleratedPaymentsYearsRequest {
+}
 
 message GetAcceleratedPaymentsYearsResponse {
   repeated int32 years = 1;
 }
 
-message GetAcceleratedPaymentsFaktTradeMethodsRequest {}
+message GetAcceleratedPaymentsFaktTradeMethodsRequest {
+}
 
 message GetAcceleratedPaymentsFaktTradeMethodsResponse {
   repeated string fakt_trade_methods = 1;
 }
 
-message UpdateAcceleratedPaymentResponse {}
+message UpdateAcceleratedPaymentResponse {
+}

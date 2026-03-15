@@ -5,8 +5,6 @@ package version
 const shortCommitLen = 7
 
 // Build information set via ldflags.
-//
-//nolint:gochecknoglobals // These variables are set via ldflags at build time.
 var (
 	// Version is the semantic version (from git tag).
 	Version = "dev"

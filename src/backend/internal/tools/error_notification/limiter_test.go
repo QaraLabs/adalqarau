@@ -1,4 +1,4 @@
-package error_notification //nolint:testpackage // white-box testing requires access to internal fields
+package error_notification
 
 import (
 	"strings"

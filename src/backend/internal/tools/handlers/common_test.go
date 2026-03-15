@@ -1,4 +1,4 @@
-package handlers //nolint:testpackage // white-box testing requires access to internal functions
+package handlers
 
 import (
 	"context"

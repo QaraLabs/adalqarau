@@ -128,9 +128,11 @@ message UpdateJointBidderRequest {
   int32 participant_count = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message UpdateJointBidderResponse {}
+message UpdateJointBidderResponse {
+}
 
-message GetAvailableYearsRequest {}
+message GetAvailableYearsRequest {
+}
 
 message GetAvailableYearsResponse {
   repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];

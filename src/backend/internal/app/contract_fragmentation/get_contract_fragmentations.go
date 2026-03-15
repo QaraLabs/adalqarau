@@ -23,9 +23,8 @@ func (i *Implementation) GetContractFragmentations(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			// Legacy fields for backward compatibility
-			Page:  req.Msg.GetPage(),  //nolint:staticcheck // legacy field
-			Limit: req.Msg.GetLimit(), //nolint:staticcheck // legacy field
+			Page:  handlers.GetLegacyPage(req.Msg),
+			Limit: handlers.GetLegacyLimit(req.Msg),
 			// New structured pagination
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),

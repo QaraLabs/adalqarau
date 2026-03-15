@@ -704,24 +704,35 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 			if tc.indicatorType == nil {
 				result = summary.TotalCount
 			} else {
-				switch *tc.indicatorType { //nolint:exhaustive // default case handles all other values
-				case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
-					result = summary.DumpingContractsCount
-				case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
-					result = summary.MinimalDumpingContractsCount
-				case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
-					result = summary.ContractDiffCount
-				case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
-					result = summary.CustomerSupplierPairCount
-				case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
-					result = summary.ProblematicContractsCount
-				default:
-					result = summary.TotalCount
-				}
+				result = expectedCountForIndicator(summary, *tc.indicatorType)
 			}
 			assert.Equal(t, tc.expected, result)
 		})
 	}
+}
+
+func expectedCountForIndicator(
+	summary *company_indicators.IndicatorSummary,
+	indicator pbshared.SortIndicator,
+) int32 {
+	summaryCounters := map[pbshared.SortIndicator]int32{
+		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:            summary.TotalCount,
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:          summary.DumpingContractsCount,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:        summary.MinimalDumpingContractsCount,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:  summary.ContractDiffCount,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: summary.TotalCount,
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:  summary.CustomerSupplierPairCount,
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:   summary.ProblematicContractsCount,
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:          summary.TotalCount,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:       summary.TotalCount,
+		pbshared.SortIndicator_SORT_INDICATOR_ALL:                    summary.TotalCount,
+	}
+
+	if result, ok := summaryCounters[indicator]; ok {
+		return result
+	}
+
+	return summary.TotalCount
 }
 
 func ptr[T any](v T) *T {

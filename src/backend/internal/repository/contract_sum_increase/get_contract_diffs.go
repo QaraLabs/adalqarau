@@ -241,7 +241,6 @@ func (r *Repository) GetContractDiffByRootID(
 	return &contractDiff, nil
 }
 
-//nolint:funlen // Repository query function with detailed logging
 func (r *Repository) GetContractsByRootID(
 	ctx context.Context,
 	rootContractID int64,

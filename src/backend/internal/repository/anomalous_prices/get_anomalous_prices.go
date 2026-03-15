@@ -129,9 +129,17 @@ func (r *Repository) applyDeviationTypeFilter(
 	if deviationType != nil && *deviationType != 0 {
 		switch *deviationType {
 		case deviationTypeOverpriced:
-			query = query.Where(sq.Expr("ap.actual_price >= COALESCE(ap.enstru_median_price, ap.goszakup_median_price)"))
+			query = query.Where(
+				sq.Expr(
+					"ap.actual_price >= COALESCE(ap.enstru_median_price, ap.goszakup_median_price)",
+				),
+			)
 		case deviationTypeUnderpriced:
-			query = query.Where(sq.Expr("ap.actual_price < COALESCE(ap.enstru_median_price, ap.goszakup_median_price)"))
+			query = query.Where(
+				sq.Expr(
+					"ap.actual_price < COALESCE(ap.enstru_median_price, ap.goszakup_median_price)",
+				),
+			)
 		}
 	}
 	return query

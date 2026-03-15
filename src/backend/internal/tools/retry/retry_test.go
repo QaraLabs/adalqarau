@@ -1,4 +1,4 @@
-package retry //nolint:testpackage // white-box testing requires access to internal fields
+package retry
 
 import (
 	"context"

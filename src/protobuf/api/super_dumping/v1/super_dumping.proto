@@ -102,16 +102,19 @@ message UpdateSuperDumpingRequest {
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message GetSuperDumpingYearsRequest {}
+message GetSuperDumpingYearsRequest {
+}
 
 message GetSuperDumpingYearsResponse {
   repeated int32 years = 1;
 }
 
-message GetSuperDumpingFaktTradeMethodsRequest {}
+message GetSuperDumpingFaktTradeMethodsRequest {
+}
 
 message GetSuperDumpingFaktTradeMethodsResponse {
   repeated string fakt_trade_methods = 1;
 }
 
-message UpdateSuperDumpingResponse {}
+message UpdateSuperDumpingResponse {
+}

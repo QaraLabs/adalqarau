@@ -73,7 +73,8 @@ message GetUnloadListResponse {
 }
 
 // GetAllUnloadListRequest requires no parameters (admin endpoint).
-message GetAllUnloadListRequest {}
+message GetAllUnloadListRequest {
+}
 
 // GetAllUnloadListResponse contains all system export requests.
 message GetAllUnloadListResponse {
@@ -118,7 +119,8 @@ message CancelUnloadRequest {
 }
 
 // CancelUnloadResponse confirms cancellation (empty response).
-message CancelUnloadResponse {}
+message CancelUnloadResponse {
+}
 
 // UnloadInfo contains comprehensive details about an export request.
 message UnloadInfo {

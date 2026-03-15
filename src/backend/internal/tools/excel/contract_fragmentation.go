@@ -24,7 +24,6 @@ func GenerateContractFragmentationExcelStream(
 	return CreatePipeAndWrite(f)
 }
 
-//nolint:dupl // Excel generation follows a common pattern across indicators
 func createSheetContractFragmentation(
 	ctx context.Context,
 	f *excelize.File,
@@ -184,7 +183,6 @@ func buildContractFragmentationRow(item analysis.ContractFragmentation) []any {
 	}
 }
 
-//nolint:dupl // Excel generation follows a common pattern across indicators
 func applyContractFragmentationCellStyles(
 	f *excelize.File,
 	sheet string,

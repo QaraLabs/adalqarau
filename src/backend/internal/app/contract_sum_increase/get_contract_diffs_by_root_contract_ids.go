@@ -13,7 +13,6 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
-//nolint:revive // Method name matches proto definition
 func (i *Implementation) GetContractSumIncreasesByRootContractIds(
 	ctx context.Context,
 	req *connect.Request[pb.GetContractSumIncreasesByRootContractIdsRequest],

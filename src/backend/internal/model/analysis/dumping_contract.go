@@ -1,4 +1,3 @@
-//nolint:dupl // Similar structure to MinimalDumpingContract but different proto types
 package analysis
 
 import (

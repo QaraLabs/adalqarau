@@ -1,4 +1,4 @@
-package company_indicators //nolint:testpackage // tests cover unexported report helpers
+package company_indicators
 
 import (
 	"context"

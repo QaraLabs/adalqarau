@@ -1,4 +1,3 @@
-//nolint:testpackage // tests cover internal scoring helpers directly.
 package suspicious_contracts
 
 import (

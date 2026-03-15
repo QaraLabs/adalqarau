@@ -103,16 +103,19 @@ message UpdateMinimalDumpingRequest {
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message GetMinimalDumpingYearsRequest {}
+message GetMinimalDumpingYearsRequest {
+}
 
 message GetMinimalDumpingYearsResponse {
   repeated int32 years = 1;
 }
 
-message GetMinimalDumpingFaktTradeMethodsRequest {}
+message GetMinimalDumpingFaktTradeMethodsRequest {
+}
 
 message GetMinimalDumpingFaktTradeMethodsResponse {
   repeated string fakt_trade_methods = 1;
 }
 
-message UpdateMinimalDumpingResponse {}
+message UpdateMinimalDumpingResponse {
+}

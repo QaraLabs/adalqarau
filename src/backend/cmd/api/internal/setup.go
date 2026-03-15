@@ -309,7 +309,6 @@ func setupRepositories(pool *database.Pool) struct {
 	}
 }
 
-//nolint:funlen // Setup function with necessary service initialization
 func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, repos struct {
 	Admin                 *adminrepo.Repository
 	AnomalousPrices       *anomalouspricesrepo.Repository

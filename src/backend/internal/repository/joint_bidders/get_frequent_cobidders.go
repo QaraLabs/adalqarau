@@ -86,7 +86,6 @@ func (r *Repository) getFrequentCobidders3(
 	return r.scanCobidders3(rows, op)
 }
 
-
 func (r *Repository) buildSelectQuery(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
 	queryBuilder := r.sb.Select(
 		"fc.id", "fc.participant_bin_1", "fc.participant_bin_2", "fc.joint_tender_count",
@@ -497,7 +496,7 @@ func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirre
 	return queryBuilder
 }
 
-
+// applyFiltersForTable applies filters with support for different participant counts.
 func (r *Repository) applyFiltersForTable(
 	qb squirrel.SelectBuilder,
 	filter export.GetIndicatorFilter,
@@ -614,4 +613,3 @@ func (r *Repository) scanCobidders3(
 	}
 	return cobidders, nil
 }
-

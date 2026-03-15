@@ -194,35 +194,6 @@ func getAllIndicatorTables() []indicatorTable {
 	return tables
 }
 
-// getIndicatorTablesWithYear returns indicator tables that have a year column.
-// This includes regular indicator tables and _years versions of aggregated tables.
-//
-//nolint:unused // retained for future analytics fallback
-func getIndicatorTablesWithYear() []indicatorTable {
-	tables := getIndicatorTables()
-	tables = append(tables, []indicatorTable{
-		{
-			TableName:     "partnerships.partnership_intensity_years",
-			Indicator:     "PARTNERSHIP_INTENSITY",
-			Label:         "Анализ интенсивности партнерства",
-			Route:         "/indicators/PARTNERSHIP_INTENSITY",
-			JobName:       "partnership_intensity",
-			DescColumn:    "supplier_bin",
-			MainValColumn: "count",
-		},
-		{
-			TableName:     "partnerships.joint_bidders_2_years",
-			Indicator:     "JOINT_BIDDERS",
-			Label:         "Частые совместные участники",
-			Route:         "/indicators/JOINT_BIDDERS",
-			JobName:       "joint_bidders",
-			DescColumn:    "participant_bin_1",
-			MainValColumn: "max_percentage",
-		},
-	}...)
-	return tables
-}
-
 // GetIndicatorsSummary returns status counts for all indicators.
 func (r *Repository) GetIndicatorsSummary(
 	ctx context.Context,
@@ -925,48 +896,6 @@ func (r *Repository) tryIndicatorsByYearFromCache(
 	return results
 }
 
-// getYearCountsForTable returns counts by year for a specific indicator table.
-//
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getYearCountsForTable(
-	ctx context.Context,
-	tableName string,
-	fromYear, toYear int32,
-) ([]YearCount, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-
-	query := psql.Select("year", "COUNT(*) as count").
-		From(tableName).
-		Where(sq.Eq{"status": StatusPending}).
-		Where(sq.Eq{"hidden": false}).
-		Where(sq.GtOrEq{"year": fromYear}).
-		Where(sq.LtOrEq{"year": toYear}).
-		GroupBy("year").
-		OrderBy("year ASC")
-
-	sql, args, err := query.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
-	rows, err := r.pool.Query(ctx, sql, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var counts []YearCount
-	for rows.Next() {
-		var yc YearCount
-		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
-			return nil, scanErr
-		}
-		counts = append(counts, yc)
-	}
-
-	return counts, nil
-}
-
 // GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
 func (r *Repository) GetIndicatorsByRegion(
 	ctx context.Context,
@@ -1276,18 +1205,6 @@ type TenderCompetitionYearStats struct {
 	TotalTenders    int64
 }
 
-// directProcurementFilter is a SQL filter clause to exclude direct procurement methods.
-//
-//nolint:unused // retained for future analytics fallback
-const directProcurementFilter = `
-	AND c.fakt_trade_name NOT IN (
-		'Из одного источника по несостоявшимся закупкам',
-		'Из одного источника по несостоявшимся закупкам не ГЗ',
-		'Из одного источника путем прямого заключения договора',
-		'Из одного источника путем прямого заключения договора (не ГЗ)',
-		'Из одного источника путем прямого заключения договора по питанию обучающихся'
-	)`
-
 // GetTenderCompetitionByYear returns average participants per tender by year.
 // First tries cache table, then materialized view, finally direct query.
 // If excludeDirectProcurement is true, excludes direct procurement methods from calculation.
@@ -1335,84 +1252,7 @@ func (r *Repository) tryTenderCompetitionFromCache(
 	return stats
 }
 
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) tryTenderCompetitionFromMV(
-	ctx context.Context,
-	fromYear, toYear int32,
-) []TenderCompetitionYearStats {
-	mvQuery := `
-		SELECT fin_year, avg_participants, total_tenders
-		FROM mv_tender_competition_by_year
-		WHERE fin_year >= $1 AND fin_year <= $2
-		ORDER BY fin_year ASC
-	`
-
-	rows, err := r.pool.Query(ctx, mvQuery, fromYear, toYear)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-
-	var stats []TenderCompetitionYearStats
-	for rows.Next() {
-		var s TenderCompetitionYearStats
-		if scanErr := rows.Scan(&s.Year, &s.AvgParticipants, &s.TotalTenders); scanErr != nil {
-			return nil
-		}
-		stats = append(stats, s)
-	}
-	return stats
-}
-
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getTenderCompetitionDirect(
-	ctx context.Context,
-	fromYear, toYear int32,
-	excludeDirectProcurement bool,
-) ([]TenderCompetitionYearStats, error) {
-	filter := ""
-	if excludeDirectProcurement {
-		filter = directProcurementFilter
-	}
-
-	query := `
-		WITH tender_counts AS (
-			SELECT
-				c.fin_year,
-				tp.trd_buy_id,
-				COUNT(DISTINCT tp.supplier_bin) as participant_count
-			FROM tender_participants tp
-			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-			WHERE c.fin_year >= $1 AND c.fin_year <= $2
-			` + filter + `
-			GROUP BY c.fin_year, tp.trd_buy_id
-		)
-		SELECT
-			fin_year,
-			AVG(participant_count) as avg_participants,
-			COUNT(DISTINCT trd_buy_id) as total_tenders
-		FROM tender_counts
-		GROUP BY fin_year
-		ORDER BY fin_year ASC
-	`
-
-	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var stats []TenderCompetitionYearStats
-	for rows.Next() {
-		var s TenderCompetitionYearStats
-		if scanErr := rows.Scan(&s.Year, &s.AvgParticipants, &s.TotalTenders); scanErr != nil {
-			return nil, scanErr
-		}
-		stats = append(stats, s)
-	}
-
-	return stats, nil
-}
+// === Tender Participant Distribution ===
 
 // ParticipantCountBucket holds tender count for a participant count bucket.
 type ParticipantCountBucket struct {
@@ -1492,99 +1332,7 @@ func (r *Repository) tryParticipantDistributionFromCache(
 	}
 }
 
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) buildParticipantDistributionQuery(
-	year *int32,
-	maxParticipants int32,
-	excludeDirectProcurement bool,
-) (string, []any) {
-	filter := ""
-	if excludeDirectProcurement {
-		filter = directProcurementFilter
-	}
-
-	if year != nil && *year > 0 {
-		query := `
-			WITH tender_counts AS (
-				SELECT
-					tp.trd_buy_id,
-					COUNT(DISTINCT tp.supplier_bin) as participant_count
-				FROM tender_participants tp
-				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-				WHERE c.fin_year = $1
-				` + filter + `
-				GROUP BY tp.trd_buy_id
-			),
-			bucketed AS (
-				SELECT
-					CASE
-						WHEN participant_count >= $2 THEN $2
-						ELSE participant_count::int
-					END as bucket,
-					COUNT(*) as tender_count
-				FROM tender_counts
-				GROUP BY bucket
-			)
-			SELECT bucket, tender_count
-			FROM bucketed
-			ORDER BY bucket ASC
-		`
-		return query, []any{*year, maxParticipants}
-	}
-
-	if excludeDirectProcurement {
-		query := `
-			WITH tender_counts AS (
-				SELECT
-					tp.trd_buy_id,
-					COUNT(DISTINCT tp.supplier_bin) as participant_count
-				FROM tender_participants tp
-				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-				WHERE 1=1
-				` + filter + `
-				GROUP BY tp.trd_buy_id
-			),
-			bucketed AS (
-				SELECT
-					CASE
-						WHEN participant_count >= $1 THEN $1
-						ELSE participant_count::int
-					END as bucket,
-					COUNT(*) as tender_count
-				FROM tender_counts
-				GROUP BY bucket
-			)
-			SELECT bucket, tender_count
-			FROM bucketed
-			ORDER BY bucket ASC
-		`
-		return query, []any{maxParticipants}
-	}
-
-	query := `
-		WITH tender_counts AS (
-			SELECT
-				trd_buy_id,
-				COUNT(DISTINCT supplier_bin) as participant_count
-			FROM tender_participants
-			GROUP BY trd_buy_id
-		),
-		bucketed AS (
-			SELECT
-				CASE
-					WHEN participant_count >= $1 THEN $1
-					ELSE participant_count::int
-				END as bucket,
-				COUNT(*) as tender_count
-			FROM tender_counts
-			GROUP BY bucket
-		)
-		SELECT bucket, tender_count
-		FROM bucketed
-		ORDER BY bucket ASC
-	`
-	return query, []any{maxParticipants}
-}
+// === High-Risk Cobidders ===
 
 // HighRiskCobiddersYearStats holds count of high-risk pairs for a single year.
 type HighRiskCobiddersYearStats struct {
@@ -1719,20 +1467,6 @@ func (r *Repository) queryPartnershipData(
 	return buildPartnershipResult(tradeMethodMap, availableTradeMethods), true
 }
 
-// getPartnershipFromMV tries to get partnership data from materialized view.
-//
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getPartnershipFromMV(
-	ctx context.Context, fromYear, toYear int32,
-) (*PartnershipByTradeMethodResult, bool) {
-	const mvQuery = `
-		SELECT trade_method, year, pair_count
-		FROM mv_partnership_by_trade_method
-		WHERE year >= $1 AND year <= $2
-		ORDER BY trade_method, year`
-	return r.queryPartnershipData(ctx, mvQuery, fromYear, toYear)
-}
-
 // GetPartnershipByTradeMethod returns partnership indicators grouped by trade method and year.
 func (r *Repository) GetPartnershipByTradeMethod(
 	ctx context.Context, fromYear, toYear int32,
@@ -1756,66 +1490,6 @@ func (r *Repository) getPartnershipFromCache(
 		WHERE fin_year >= $1 AND fin_year <= $2
 		ORDER BY trade_method, fin_year`
 	return r.queryPartnershipData(ctx, cacheQuery, fromYear, toYear)
-}
-
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getAvailableTradeMethods(
-	ctx context.Context, fromYear, toYear int32,
-) ([]string, error) {
-	const query = `
-		SELECT DISTINCT fakt_trade_name FROM contracts
-		WHERE fakt_trade_name != '' AND fin_year >= $1 AND fin_year <= $2
-		ORDER BY fakt_trade_name`
-
-	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var methods []string
-	for rows.Next() {
-		var tm string
-		if scanErr := rows.Scan(&tm); scanErr != nil {
-			return nil, scanErr
-		}
-		methods = append(methods, tm)
-	}
-	return methods, nil
-}
-
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getPartnershipCounts(
-	ctx context.Context, fromYear, toYear int32,
-) (map[string][]PartnershipYearData, error) {
-	const query = `
-		WITH pair_contracts AS (
-			SELECT DISTINCT pi.id as pair_id, pi.year, c.fakt_trade_name
-			FROM partnerships.partnership_intensity_years pi
-			JOIN contracts c ON c.customer_bin = pi.customer_bin
-				AND c.supplier_bin = pi.supplier_bin AND c.fin_year = pi.year
-			WHERE pi.year >= $1 AND pi.year <= $2 AND c.fakt_trade_name != ''
-		)
-		SELECT fakt_trade_name, year, COUNT(DISTINCT pair_id) as pair_count
-		FROM pair_contracts GROUP BY fakt_trade_name, year ORDER BY fakt_trade_name, year`
-
-	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	result := make(map[string][]PartnershipYearData)
-	for rows.Next() {
-		var tm string
-		var year int32
-		var count int64
-		if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
-			return nil, scanErr
-		}
-		result[tm] = append(result[tm], PartnershipYearData{Year: year, Count: count})
-	}
-	return result, nil
 }
 
 // RefreshAnalyticsMaterializedViews refreshes all analytics materialized views.
@@ -2007,113 +1681,7 @@ func getRegionalIndicatorsQuery() string {
 	`
 }
 
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getContractsByYearForRegion(
-	ctx context.Context,
-	regionID int32,
-	fromYear, toYear int32,
-) ([]YearCount, error) {
-	query := `
-		SELECT fin_year, COUNT(*) as count
-		FROM contracts
-		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
-		GROUP BY fin_year
-		ORDER BY fin_year ASC
-	`
-
-	rows, err := r.pool.Query(ctx, query, regionID, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var counts []YearCount
-	for rows.Next() {
-		var yc YearCount
-		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
-			return nil, scanErr
-		}
-		counts = append(counts, yc)
-	}
-
-	return counts, nil
-}
-
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getContracts10MByYearForRegion(
-	ctx context.Context,
-	regionID int32,
-	fromYear, toYear int32,
-) ([]YearCount, error) {
-	query := `
-		SELECT fin_year, COUNT(*) as count
-		FROM contracts
-		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
-		  AND (contract_sum >= 10000000 OR fakt_sum >= 10000000)
-		GROUP BY fin_year
-		ORDER BY fin_year ASC
-	`
-	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
-}
-
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getDirectContractsByYearForRegion(
-	ctx context.Context,
-	regionID int32,
-	fromYear, toYear int32,
-) ([]YearCount, error) {
-	query := `
-		SELECT fin_year, COUNT(*) as count
-		FROM contracts
-		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
-		  AND (fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%')
-		GROUP BY fin_year
-		ORDER BY fin_year ASC
-	`
-	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
-}
-
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) getUniquePairsByYearForRegion(
-	ctx context.Context,
-	regionID int32,
-	fromYear, toYear int32,
-) ([]YearCount, error) {
-	query := `
-		SELECT fin_year, COUNT(DISTINCT (customer_bin, supplier_bin)) as count
-		FROM contracts
-		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
-		  AND customer_bin IS NOT NULL AND supplier_bin IS NOT NULL
-		GROUP BY fin_year
-		ORDER BY fin_year ASC
-	`
-	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
-}
-
-//nolint:unused // retained for future analytics fallback
-func (r *Repository) queryYearCounts(
-	ctx context.Context,
-	query string,
-	regionID int32,
-	fromYear, toYear int32,
-) ([]YearCount, error) {
-	rows, err := r.pool.Query(ctx, query, regionID, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var counts []YearCount
-	for rows.Next() {
-		var yc YearCount
-		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
-			return nil, scanErr
-		}
-		counts = append(counts, yc)
-	}
-	return counts, nil
-}
-
+// getRegionName returns the Russian name for a region ID.
 func (r *Repository) getRegionName(regionID int32) string {
 	names := map[int32]string{
 		1:  "г. Астана",

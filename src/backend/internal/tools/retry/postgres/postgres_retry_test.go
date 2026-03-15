@@ -1,4 +1,4 @@
-package postgres //nolint:testpackage // white-box testing requires access to internal fields
+package postgres
 
 import (
 	"context"

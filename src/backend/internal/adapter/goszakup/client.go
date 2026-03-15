@@ -212,7 +212,6 @@ func (c *Client) buildFormData(enstru, unitCode, unitName string, year int) url.
 	return data
 }
 
-//nolint:gocognit // Complex HTML parsing logic, difficult to simplify further
 func parseHTMLReport(htmlContent string) ([]PriceRecord, error) {
 	doc, err := html.Parse(strings.NewReader(htmlContent))
 	if err != nil {

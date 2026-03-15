@@ -544,19 +544,8 @@ func containsSortIndicator(
 }
 
 func isReportIndicatorSupported(indicator pbshared.SortIndicator) bool {
-	switch indicator { //nolint:exhaustive // unknown values are treated as unsupported
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-		return true
-	default:
-		return false
-	}
+	label, ok := indicatorSummaryLabels()[indicator]
+	return ok && label != ""
 }
 
 type reportSummaryRow struct {
@@ -584,26 +573,11 @@ func buildSummaryRows(
 }
 
 func summaryLabel(indicator pbshared.SortIndicator) string {
-	switch indicator { //nolint:exhaustive // fallback to generic label for unknown values
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
-		return "Супер демпинг"
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
-		return "Минимальный демпинг"
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
-		return "Увеличение суммы контракта"
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
-		return "Фрагментация контрактов"
-	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
-		return "Интенсивность партнерства"
-	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
-		return "Ускоренные оплаты"
-	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
-		return "Совместные участники"
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-		return "Аномальные цены"
-	default:
-		return indicatorLabel(indicator)
+	if label, ok := indicatorSummaryLabels()[indicator]; ok && label != "" {
+		return label
 	}
+
+	return indicatorLabel(indicator)
 }
 
 func indicatorCountFromSummary(
@@ -614,25 +588,40 @@ func indicatorCountFromSummary(
 		return 0
 	}
 
-	switch indicator { //nolint:exhaustive // unknown values have 0 count
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
-		return summary.GetDumpingContractsCount()
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
-		return summary.GetMinimalDumpingContractsCount()
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
-		return summary.GetContractDiffCount()
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
-		return summary.GetContractFragmentationCount()
-	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
-		return summary.GetCustomerSupplierPairCount()
-	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
-		return summary.GetProblematicContractsCount()
-	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
-		return summary.GetFrequentCobiddersCount()
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-		return summary.GetAnomalousPricesCount()
-	default:
-		return 0
+	if counter, ok := indicatorSummaryCounters()[indicator]; ok {
+		return counter(summary)
+	}
+
+	return 0
+}
+
+func indicatorSummaryLabels() map[pbshared.SortIndicator]string {
+	return map[pbshared.SortIndicator]string{
+		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:            "",
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:          "Супер демпинг",
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:        "Минимальный демпинг",
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:  "Увеличение суммы контракта",
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: "Фрагментация контрактов",
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:  "Интенсивность партнерства",
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:   "Ускоренные оплаты",
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:          "Совместные участники",
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:       "Аномальные цены",
+		pbshared.SortIndicator_SORT_INDICATOR_ALL:                    "",
+	}
+}
+
+func indicatorSummaryCounters() map[pbshared.SortIndicator]func(*pb.IndicatorSummary) int32 {
+	return map[pbshared.SortIndicator]func(*pb.IndicatorSummary) int32{
+		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:            func(*pb.IndicatorSummary) int32 { return 0 },
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:          func(summary *pb.IndicatorSummary) int32 { return summary.GetDumpingContractsCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:        func(summary *pb.IndicatorSummary) int32 { return summary.GetMinimalDumpingContractsCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:  func(summary *pb.IndicatorSummary) int32 { return summary.GetContractDiffCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: func(summary *pb.IndicatorSummary) int32 { return summary.GetContractFragmentationCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:  func(summary *pb.IndicatorSummary) int32 { return summary.GetCustomerSupplierPairCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:   func(summary *pb.IndicatorSummary) int32 { return summary.GetProblematicContractsCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:          func(summary *pb.IndicatorSummary) int32 { return summary.GetFrequentCobiddersCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:       func(summary *pb.IndicatorSummary) int32 { return summary.GetAnomalousPricesCount() },
+		pbshared.SortIndicator_SORT_INDICATOR_ALL:                    func(*pb.IndicatorSummary) int32 { return 0 },
 	}
 }
 

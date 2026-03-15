@@ -345,16 +345,10 @@ func isContextCanceledError(err error) bool {
 
 // is5xxEquivalentConnectCode checks if a Connect code represents a server error.
 func is5xxEquivalentConnectCode(code connect.Code) bool {
-	//nolint:exhaustive // We only care about server error codes, all others return false.
-	switch code {
-	case connect.CodeInternal,
-		connect.CodeUnimplemented,
-		connect.CodeUnavailable,
-		connect.CodeDataLoss:
-		return true
-	default:
-		return false
-	}
+	return code == connect.CodeInternal ||
+		code == connect.CodeUnimplemented ||
+		code == connect.CodeUnavailable ||
+		code == connect.CodeDataLoss
 }
 
 // sendConnectErrorNotification sends error notification to Telegram.

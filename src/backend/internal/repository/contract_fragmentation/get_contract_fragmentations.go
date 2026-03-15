@@ -15,7 +15,6 @@ import (
 	"github.com/Masterminds/squirrel"
 )
 
-//nolint:funlen // Multiple columns and scan fields make function longer
 func (r *Repository) GetContractFragmentations(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,

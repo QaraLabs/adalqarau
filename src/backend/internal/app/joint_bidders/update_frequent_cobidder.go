@@ -30,8 +30,8 @@ func (i *Implementation) UpdateJointBidder(
 		handlers.ContractUpdateRequest{
 			ID:               req.Msg.GetId(),
 			Status:           int32(req.Msg.GetStatus()),
-			Reason:           req.Msg.Reason,     //nolint:protogetter // GetReason() returns string, need *string
-			AssignedTo:       req.Msg.AssignedTo, //nolint:protogetter // AssignedTo is *string
+			Reason:           handlers.GetOptionalStringField(req.Msg, "reason"),
+			AssignedTo:       handlers.GetOptionalStringField(req.Msg, "assigned_to"),
 			ParticipantCount: req.Msg.GetParticipantCount(),
 		},
 		export.IndicatorFrequentCobidders,

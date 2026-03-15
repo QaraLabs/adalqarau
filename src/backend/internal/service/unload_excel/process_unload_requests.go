@@ -236,7 +236,6 @@ func (s *Service) handleContractDiff(
 	return reader, fileName, nil
 }
 
-//nolint:nestif // Multi-sheet export requires conditional logic
 func (s *Service) handleCustomerSupplierPairs(
 	ctx context.Context,
 	unload export.Unload,
@@ -468,7 +467,6 @@ func (s *Service) handleMinimalDumpingContracts(
 	return reader, fileName, nil
 }
 
-//nolint:nestif // Multi-sheet export requires conditional logic
 func (s *Service) handleFrequentCobidders(
 	ctx context.Context,
 	unload export.Unload,

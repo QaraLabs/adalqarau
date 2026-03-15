@@ -8,7 +8,6 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
-//nolint:funlen // SQL query with multiple CTEs for soft delete logic
 func (r *Repository) ProcessContractDiffs(
 	ctx context.Context,
 	percentageThreshold float64,

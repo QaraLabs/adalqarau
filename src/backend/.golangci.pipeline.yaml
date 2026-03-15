@@ -32,6 +32,9 @@ issues:
     - path: internal/app
       text: "method GetContractDiffsByRootContractIds should be GetContractDiffsByRootContractIDs"
       linters: [revive]
+    - path: internal/app
+      text: "method GetContractSumIncreasesByRootContractIds should be GetContractSumIncreasesByRootContractIDs"
+      linters: [revive]
     - path: internal/tools/logger/logger.go
       text: "Logger is a global variable"
       linters: [gochecknoglobals]
@@ -69,8 +72,49 @@ issues:
         - godot
         - govet
         - noctx
+        - testpackage
         - testifylint
         - wrapcheck
+    - path: internal/tools/version/version.go
+      linters: [gochecknoglobals]
+    - path: internal/tools/excel/frequent_cobidders.go
+      linters: [gocognit, nestif]
+    - path: internal/tools/excel/customer_supplier_pairs.go
+      linters: [gocognit, nestif]
+    - path: internal/tools/excel/contract_fragmentation.go
+      linters: [dupl]
+    - path: internal/tools/excel/anomalous_prices.go
+      linters: [dupl]
+    - path: internal/service/unload_excel/process_unload_requests.go
+      linters: [nestif]
+    - path: internal/service/joint_bidders/get_frequent_cobidders.go
+      linters: [gocognit]
+    - path: internal/service/contract_sum_increase/get_contract_diffs.go
+      linters: [funlen, gocognit]
+    - path: internal/service/contract_fragmentation/get_contract_fragmentations.go
+      linters: [gocognit]
+    - path: internal/repository/suspicious_contracts/repository.go
+      linters: [funlen, gocognit]
+    - path: internal/repository/contract_sum_increase/process_contract_diffs.go
+      linters: [funlen]
+    - path: internal/repository/contract_sum_increase/get_contract_diffs.go
+      linters: [funlen]
+    - path: internal/repository/contract_fragmentation/get_contract_fragmentations.go
+      linters: [funlen]
+    - path: internal/repository/company_indicators/get_company_indicators.go
+      linters: [dupl, funlen, gocritic]
+    - path: internal/model/analysis/dumping_contract.go
+      linters: [dupl]
+    - path: internal/model/analysis/minimal_dumping_contract.go
+      linters: [dupl]
+    - path: internal/adapter/goszakup/client.go
+      linters: [gocognit]
+    - path: cmd/cronjobs/process_unload_requests/main.go
+      linters: [funlen]
+    - path: cmd/api/internal/setup.go
+      linters: [funlen]
+    - path: cmd/api/internal/connect.go
+      linters: [funlen]
 
 linters:
   enable:

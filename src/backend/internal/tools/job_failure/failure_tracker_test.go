@@ -1,4 +1,4 @@
-package job_failure //nolint:testpackage // white-box testing requires access to internal fields
+package job_failure
 
 import (
 	"errors"

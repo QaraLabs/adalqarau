@@ -47,7 +47,6 @@ func GenerateCustomerSupplierPairsMultiSheetExcelStream(
 	return CreatePipeAndWrite(f)
 }
 
-//nolint:gocognit,nestif // Complex Excel generation logic
 func createNamedSheetCustomerSupplierPairs(
 	ctx context.Context,
 	f *excelize.File,

@@ -1,4 +1,4 @@
-package unload_excel //nolint:testpackage // whitebox testing for internal functions
+package unload_excel
 
 import (
 	"context"

@@ -58,43 +58,59 @@ func GetAllRegionsIDs() []int32 {
 	}
 }
 
-// regionNames maps Region enum values to their Russian names.
-var regionNames = map[Region]string{ //nolint:gochecknoglobals // игнорируем, так как мапа для поиска по регионам
-	Unspecified:     "REGION_UNSPECIFIED",
-	Astana:          "Астана",
-	Almaty:          "Алматы",
-	Shymkent:        "Шымкент",
-	Abai:            "Абайская область",
-	Akmola:          "Акмолинская область",
-	Aktobe:          "Актюбинская область",
-	AlmatyRegion:    "Алматинская область",
-	Atyrau:          "Атырауская область",
-	EastKazakhstan:  "Восточно-Казахстанская область",
-	Zhambyl:         "Жамбылская область",
-	Jetisu:          "Жетысуская область",
-	WestKazakhstan:  "Западно-Казахстанская область",
-	Karaganda:       "Карагандинская область",
-	Kostanay:        "Костанайская область",
-	Kyzylorda:       "Кызылординская область",
-	Mangystau:       "Мангистауская область",
-	Pavlodar:        "Павлодарская область",
-	NorthKazakhstan: "Северо-Казахстанская область",
-	Turkestan:       "Туркестанская область",
-	Ulytau:          "Улытауская область",
-}
-
 // String returns the Russian name of the region.
 func (r Region) String() string {
-	if name, ok := regionNames[r]; ok {
-		return name
+	switch r {
+	case Unspecified:
+		return "REGION_UNSPECIFIED"
+	case Astana:
+		return "Астана"
+	case Almaty:
+		return "Алматы"
+	case Shymkent:
+		return "Шымкент"
+	case Abai:
+		return "Абайская область"
+	case Akmola:
+		return "Акмолинская область"
+	case Aktobe:
+		return "Актюбинская область"
+	case AlmatyRegion:
+		return "Алматинская область"
+	case Atyrau:
+		return "Атырауская область"
+	case EastKazakhstan:
+		return "Восточно-Казахстанская область"
+	case Zhambyl:
+		return "Жамбылская область"
+	case Jetisu:
+		return "Жетысуская область"
+	case WestKazakhstan:
+		return "Западно-Казахстанская область"
+	case Karaganda:
+		return "Карагандинская область"
+	case Kostanay:
+		return "Костанайская область"
+	case Kyzylorda:
+		return "Кызылординская область"
+	case Mangystau:
+		return "Мангистауская область"
+	case Pavlodar:
+		return "Павлодарская область"
+	case NorthKazakhstan:
+		return "Северо-Казахстанская область"
+	case Turkestan:
+		return "Туркестанская область"
+	case Ulytau:
+		return "Улытауская область"
 	}
+
 	return "Неизвестный регион"
 }
 
 // IsValid checks if the region is a valid enum value.
 func (r Region) IsValid() bool {
-	_, ok := regionNames[r]
-	return ok
+	return r.String() != "Неизвестный регион"
 }
 
 // FromProto converts protobuf Region to model Region.

@@ -72,8 +72,6 @@ func (r *Repository) hasCustomerSupplierPairsTable(ctx context.Context) (bool, e
 	return regclass != nil && *regclass != "", nil
 }
 
-//
-//nolint:funlen,gocognit // scoring pipeline is intentionally linear and explicit.
 func (r *Repository) RecalculateScores(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
@@ -393,7 +391,6 @@ func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
 	return nil
 }
 
-//nolint:gocognit,funlen // optional filters are intentionally expanded for SQL clarity.
 func (r *Repository) ListContracts(
 	ctx context.Context,
 	filter suspicious_contracts.ListFilter,
@@ -727,7 +724,6 @@ type scoreFactor struct {
 	contribution float64
 }
 
-//nolint:funlen,gocognit // scoring factors are kept together for traceability.
 func calculateScore(
 	cfg config.ConfigSuspiciousContracts,
 	contractSum float64,

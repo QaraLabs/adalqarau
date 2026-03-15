@@ -335,7 +335,8 @@ message CompanyWithIndicators {
 
 // ListMyCompanyReportsRequest is the request for ListMyCompanyReports.
 // No parameters — the server identifies the user from the auth context.
-message ListMyCompanyReportsRequest {}
+message ListMyCompanyReportsRequest {
+}
 
 // ListMyCompanyReportsResponse is the response for ListMyCompanyReports.
 message ListMyCompanyReportsResponse {

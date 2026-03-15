@@ -125,7 +125,6 @@ func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	return s.repo.GetLastUpdatedAt(ctx)
 }
 
-//nolint:gocognit // enrichment logic with fallback for missing companies
 func (s *Service) EnrichContractFragmentations(
 	ctx context.Context,
 	items []analysis.ContractFragmentation,

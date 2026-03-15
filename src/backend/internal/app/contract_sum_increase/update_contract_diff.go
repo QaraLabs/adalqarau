@@ -31,8 +31,8 @@ func (i *Implementation) UpdateContractSumIncrease(
 		handlers.ContractUpdateRequest{
 			ID:         req.Msg.GetId(),
 			Status:     int32(req.Msg.GetStatus()),
-			Reason:     req.Msg.Reason,     //nolint:protogetter // Reason is *string, GetReason() returns string
-			AssignedTo: req.Msg.AssignedTo, //nolint:protogetter // AssignedTo is *string
+			Reason:     handlers.GetOptionalStringField(req.Msg, "reason"),
+			AssignedTo: handlers.GetOptionalStringField(req.Msg, "assigned_to"),
 		},
 		export.IndicatorContractDiff,
 		i.svc.UpdateContractDiff,

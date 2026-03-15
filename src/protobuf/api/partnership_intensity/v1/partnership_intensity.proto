@@ -89,4 +89,5 @@ message UpdatePartnershipIntensityRequest {
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message UpdatePartnershipIntensityResponse {}
+message UpdatePartnershipIntensityResponse {
+}

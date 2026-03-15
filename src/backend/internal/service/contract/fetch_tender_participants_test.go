@@ -1,4 +1,4 @@
-package contract //nolint:testpackage // whitebox testing for internal functions
+package contract
 
 import (
 	"testing"

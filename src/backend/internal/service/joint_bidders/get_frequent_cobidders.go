@@ -69,7 +69,6 @@ func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	return s.repo.GetLastUpdatedAt(ctx)
 }
 
-//nolint:gocognit // Multiple nil checks for optional participants increase complexity but logic is straightforward
 func (s *Service) enrichCobidders(
 	ctx context.Context,
 	cobidders []analysis.FrequentCobidder,

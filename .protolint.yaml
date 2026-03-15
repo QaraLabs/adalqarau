@@ -1,0 +1,5 @@
+lint:
+  rules:
+    remove:
+      - INDENT
+      - MAX_LINE_LENGTH

@@ -1,4 +1,4 @@
-package telegram_bot //nolint:testpackage // whitebox testing for internal functions
+package telegram_bot
 
 import (
 	"context"
