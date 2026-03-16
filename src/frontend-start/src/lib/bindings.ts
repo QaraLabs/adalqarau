@@ -1,4 +1,10 @@
-import { IndicatorStatus, Region, UserRole } from "@/shared/api/proto";
+import {
+  IndicatorStatus,
+  RefreshTarget,
+  Region,
+  SortIndicator,
+  UserRole,
+} from "@/shared/api/proto";
 
 export const REGION_LABELS: Record<number, string> = {
   [Region.UNSPECIFIED]: "Не отсортированные",
@@ -49,49 +55,78 @@ export const INDICATOR_LABELS: Record<string, string> = {
   company_search: "Поиск компаний",
 };
 
+export const SORT_INDICATOR_LABELS: Record<number, string> = {
+  [SortIndicator.CONTRACT_SUM_INCREASE]: INDICATOR_LABELS.contract_sum_increase,
+  [SortIndicator.CONTRACT_FRAGMENTATION]:
+    INDICATOR_LABELS.contract_fragmentation,
+  [SortIndicator.SUPER_DUMPING]: INDICATOR_LABELS.super_dumping,
+  [SortIndicator.MINIMAL_DUMPING]: INDICATOR_LABELS.minimal_dumping,
+  [SortIndicator.ACCELERATED_PAYMENTS]: INDICATOR_LABELS.accelerated_payments,
+  [SortIndicator.ANOMALOUS_PRICES]: INDICATOR_LABELS.anomalous_prices,
+  [SortIndicator.PARTNERSHIP_INTENSITY]: INDICATOR_LABELS.partnership_intensity,
+  [SortIndicator.JOINT_BIDDERS]: INDICATOR_LABELS.joint_bidders,
+};
+
+export const REFRESH_TARGET_LABELS: Partial<Record<RefreshTarget, string>> = {
+  [RefreshTarget.CONTRACT_SUM_INCREASE]: INDICATOR_LABELS.contract_sum_increase,
+  [RefreshTarget.CONTRACT_FRAGMENTATION]:
+    INDICATOR_LABELS.contract_fragmentation,
+  [RefreshTarget.SUPER_DUMPING]: INDICATOR_LABELS.super_dumping,
+  [RefreshTarget.MINIMAL_DUMPING]: INDICATOR_LABELS.minimal_dumping,
+  [RefreshTarget.ACCELERATED_PAYMENTS]: INDICATOR_LABELS.accelerated_payments,
+  [RefreshTarget.ANOMALOUS_PRICES]: INDICATOR_LABELS.anomalous_prices,
+  [RefreshTarget.PARTNERSHIP_INTENSITY]: INDICATOR_LABELS.partnership_intensity,
+  [RefreshTarget.JOINT_BIDDERS]: INDICATOR_LABELS.joint_bidders,
+};
+
+export const UNLOAD_INDICATOR_TOKEN_LABELS: Record<string, string> = {
+  "1": INDICATOR_LABELS.contract_sum_increase,
+  "2": INDICATOR_LABELS.partnership_intensity,
+  "3": INDICATOR_LABELS.accelerated_payments,
+  "4": "Все индикаторы",
+  "5": INDICATOR_LABELS.super_dumping,
+  "6": INDICATOR_LABELS.minimal_dumping,
+  "7": INDICATOR_LABELS.joint_bidders,
+  "8": INDICATOR_LABELS.anomalous_prices,
+  "9": INDICATOR_LABELS.contract_fragmentation,
+  "10": "Подозрительные договоры",
+};
+
 export const ALL_REGIONS = Object.values(Region).filter(
   (v) => typeof v === "number" && v !== Region.UNSPECIFIED,
 ) as number[];
 
 export const INDICATOR_NAV = [
   {
-    label: "Увеличение суммы договора",
-    shortLabel: "Изменение суммы",
+    label: INDICATOR_LABELS.contract_sum_increase,
     to: "/indicators/contract-sum-increase",
   },
   {
-    label: "Фрагментация договора",
-    shortLabel: "Фрагментация",
+    label: INDICATOR_LABELS.contract_fragmentation,
     to: "/indicators/contract-fragmentation",
   },
   {
-    label: "Сверхдемпинговые договоры",
-    shortLabel: "Сверхдемпинг",
+    label: INDICATOR_LABELS.super_dumping,
     to: "/indicators/super-dumping",
   },
   {
-    label: "Договоры с минимальным демпингом",
-    shortLabel: "Мин. демпинг",
+    label: INDICATOR_LABELS.minimal_dumping,
     to: "/indicators/minimal-dumping",
   },
   {
-    label: "Ускоренное согласование оплаты",
-    shortLabel: "Согласование оплаты",
+    label: INDICATOR_LABELS.accelerated_payments,
     to: "/indicators/accelerated-payments",
   },
   {
-    label: "Аномальные цены",
-    shortLabel: "Аном. цены",
+    label: INDICATOR_LABELS.anomalous_prices,
     to: "/indicators/anomalous-prices",
   },
   {
-    label: "Анализ интенсивности партнёрства",
-    shortLabel: "Партнёрство",
+    label: INDICATOR_LABELS.partnership_intensity,
     to: "/indicators/partnership-intensity",
   },
   {
-    label: "Частые совместные участия в тендерах",
-    shortLabel: "Совм. участия",
+    label: INDICATOR_LABELS.joint_bidders,
     to: "/indicators/joint-bidders",
   },
 ] as const;

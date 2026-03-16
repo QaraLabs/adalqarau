@@ -58,13 +58,15 @@ import {
   ALL_REGIONS,
   ALL_ROLES,
   INDICATOR_STATUS_LABELS,
+  REFRESH_TARGET_LABELS,
   REGION_LABELS,
   ROLE_LABELS,
+  SORT_INDICATOR_LABELS,
+  UNLOAD_INDICATOR_TOKEN_LABELS,
 } from "@/lib/bindings";
 import { formatDateTime } from "@/lib/formatters";
 import {
   IndicatorStatus,
-  SortIndicator,
   useTableStats,
   useRecentUserActions,
   useRefreshStatuses,
@@ -107,41 +109,42 @@ const registerSchema = z.object({
 });
 
 const REFRESH_TARGETS: { value: RefreshTarget; label: string }[] = [
-  { value: RefreshTarget.CONTRACT_SUM_INCREASE, label: "Изм. суммы" },
-  { value: RefreshTarget.CONTRACT_FRAGMENTATION, label: "Дробление" },
-  { value: RefreshTarget.SUPER_DUMPING, label: "Супер-демпинг" },
-  { value: RefreshTarget.MINIMAL_DUMPING, label: "Мин. демпинг" },
-  { value: RefreshTarget.ACCELERATED_PAYMENTS, label: "Уск. платежи" },
-  { value: RefreshTarget.ANOMALOUS_PRICES, label: "Аном. цены" },
-  { value: RefreshTarget.PARTNERSHIP_INTENSITY, label: "Партнёрство" },
-  { value: RefreshTarget.JOINT_BIDDERS, label: "Совм. участники" },
+  {
+    value: RefreshTarget.CONTRACT_SUM_INCREASE,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.CONTRACT_SUM_INCREASE]!,
+  },
+  {
+    value: RefreshTarget.CONTRACT_FRAGMENTATION,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.CONTRACT_FRAGMENTATION]!,
+  },
+  {
+    value: RefreshTarget.SUPER_DUMPING,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.SUPER_DUMPING]!,
+  },
+  {
+    value: RefreshTarget.MINIMAL_DUMPING,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.MINIMAL_DUMPING]!,
+  },
+  {
+    value: RefreshTarget.ACCELERATED_PAYMENTS,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.ACCELERATED_PAYMENTS]!,
+  },
+  {
+    value: RefreshTarget.ANOMALOUS_PRICES,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.ANOMALOUS_PRICES]!,
+  },
+  {
+    value: RefreshTarget.PARTNERSHIP_INTENSITY,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.PARTNERSHIP_INTENSITY]!,
+  },
+  {
+    value: RefreshTarget.JOINT_BIDDERS,
+    label: REFRESH_TARGET_LABELS[RefreshTarget.JOINT_BIDDERS]!,
+  },
   { value: RefreshTarget.SUSPICIOUS_CONTRACTS, label: "Подозр. договоры" },
   { value: RefreshTarget.VISUALIZATION, label: "Аналитика" },
 ];
-
-const SORT_INDICATOR_LABELS: Record<number, string> = {
-  [SortIndicator.CONTRACT_SUM_INCREASE]: "Изменение суммы контракта",
-  [SortIndicator.PARTNERSHIP_INTENSITY]: "Интенсивность партнёрства",
-  [SortIndicator.ACCELERATED_PAYMENTS]: "Ускоренные платежи",
-  [SortIndicator.SUPER_DUMPING]: "Супер-демпинг",
-  [SortIndicator.MINIMAL_DUMPING]: "Минимальный демпинг",
-  [SortIndicator.JOINT_BIDDERS]: "Совместные участники",
-  [SortIndicator.ANOMALOUS_PRICES]: "Аномальные цены",
-  [SortIndicator.CONTRACT_FRAGMENTATION]: "Дробление контракта",
-};
-
-const UNLOAD_INDICATOR_LABELS: Record<number, string> = {
-  1: "Изменение суммы",
-  2: "Партнёрство",
-  3: "Уск. платежи",
-  4: "Все индикаторы",
-  5: "Супер-демпинг",
-  6: "Мин. демпинг",
-  7: "Совм. участники",
-  8: "Аном. цены",
-  9: "Дробление",
-  10: "Подозр. договоры",
-};
+const UNLOAD_INDICATOR_LABELS = UNLOAD_INDICATOR_TOKEN_LABELS;
 
 const UNLOAD_STATUS_LABELS: Record<number, string> = {
   1: "Ожидание",

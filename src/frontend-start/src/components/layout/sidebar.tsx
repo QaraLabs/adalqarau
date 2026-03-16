@@ -87,7 +87,7 @@ export function AppSidebar() {
                           : "mt-1 block rounded-md px-2 py-1.5 text-xs text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       }
                     >
-                      {item.shortLabel}
+                      {item.label}
                     </Link>
                   ))}
                 </div>

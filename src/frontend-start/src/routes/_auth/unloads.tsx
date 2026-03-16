@@ -27,6 +27,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
+import {
+  INDICATOR_LABELS,
+  UNLOAD_INDICATOR_TOKEN_LABELS,
+} from "@/lib/bindings";
 import { formatTimestamp } from "@/lib/formatters";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
 import type {
@@ -63,15 +67,15 @@ const UNLOAD_STATUS_COLORS: Record<number, string> = {
 
 const UNLOAD_INDICATOR_LABELS: Record<Indicator, string> = {
   [Indicator.UNSPECIFIED]: "Неизвестно",
-  [Indicator.CONTRACT_SUM_INCREASE]: "Увеличение суммы договора",
-  [Indicator.PARTNERSHIP_INTENSITY]: "Анализ интенсивности партнёрства",
-  [Indicator.ACCELERATED_PAYMENTS]: "Ускоренное согласование оплаты",
+  [Indicator.CONTRACT_SUM_INCREASE]: INDICATOR_LABELS.contract_sum_increase,
+  [Indicator.PARTNERSHIP_INTENSITY]: INDICATOR_LABELS.partnership_intensity,
+  [Indicator.ACCELERATED_PAYMENTS]: INDICATOR_LABELS.accelerated_payments,
   [Indicator.ALL]: "Все индикаторы",
-  [Indicator.SUPER_DUMPING]: "Сверхдемпинговые договоры",
-  [Indicator.MINIMAL_DUMPING]: "Договоры с минимальным демпингом",
-  [Indicator.JOINT_BIDDERS]: "Частые совместные участия в тендерах",
-  [Indicator.ANOMALOUS_PRICES]: "Аномальные цены",
-  [Indicator.CONTRACT_FRAGMENTATION]: "Фрагментация договора",
+  [Indicator.SUPER_DUMPING]: INDICATOR_LABELS.super_dumping,
+  [Indicator.MINIMAL_DUMPING]: INDICATOR_LABELS.minimal_dumping,
+  [Indicator.JOINT_BIDDERS]: INDICATOR_LABELS.joint_bidders,
+  [Indicator.ANOMALOUS_PRICES]: INDICATOR_LABELS.anomalous_prices,
+  [Indicator.CONTRACT_FRAGMENTATION]: INDICATOR_LABELS.contract_fragmentation,
   [Indicator.SUSPICIOUS_CONTRACTS]: "Подозрительные договоры",
 };
 
@@ -94,34 +98,28 @@ const PRIORITY_LABELS: Record<number, string> = {
   3: "Высокий",
 };
 
-const INDICATOR_TOKEN_LABEL: Record<string, string> = {
-  "1": "Увеличение суммы договора",
-  "2": "Анализ интенсивности партнерства",
-  "3": "Ускоренное согласование оплаты",
-  "4": "Все индикаторы",
-  "5": "Сверх демпинговые договора",
-  "6": "Договора с минимальным демпингом",
-  "7": "Частые совместные участия в тендерах",
-  "8": "Аномальные цены",
-  "9": "Фрагментация договора",
-};
-
 const INDICATOR_COUNT_FIELDS: Array<{
   label: string;
   key: keyof IndicatorCounts;
 }> = [
-  { label: "Увеличение суммы договора", key: "contractSumIncrease" },
-  { label: "Анализ интенсивности партнерства", key: "partnershipIntensity" },
-  { label: "Ускоренное согласование оплаты", key: "acceleratedPayments" },
-  { label: "Сверх демпинговые договора", key: "superDumping" },
-  { label: "Договора с минимальным демпингом", key: "minimalDumping" },
-  { label: "Частые совместные участия в тендерах", key: "jointBidders" },
-  { label: "Аномальные цены", key: "anomalousPrices" },
-  { label: "Фрагментация договора", key: "contractFragmentation" },
+  { label: INDICATOR_LABELS.contract_sum_increase, key: "contractSumIncrease" },
+  {
+    label: INDICATOR_LABELS.partnership_intensity,
+    key: "partnershipIntensity",
+  },
+  { label: INDICATOR_LABELS.accelerated_payments, key: "acceleratedPayments" },
+  { label: INDICATOR_LABELS.super_dumping, key: "superDumping" },
+  { label: INDICATOR_LABELS.minimal_dumping, key: "minimalDumping" },
+  { label: INDICATOR_LABELS.joint_bidders, key: "jointBidders" },
+  { label: INDICATOR_LABELS.anomalous_prices, key: "anomalousPrices" },
+  {
+    label: INDICATOR_LABELS.contract_fragmentation,
+    key: "contractFragmentation",
+  },
 ];
 
 function indicatorLabel(token: string): string {
-  return INDICATOR_TOKEN_LABEL[token.trim()] ?? token.trim();
+  return UNLOAD_INDICATOR_TOKEN_LABELS[token.trim()] ?? token.trim();
 }
 
 function getUnloadIndicatorLabel(indicator: number): string {

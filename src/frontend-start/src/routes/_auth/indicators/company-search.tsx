@@ -50,6 +50,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/lib/auth-context";
+import { INDICATOR_LABELS, SORT_INDICATOR_LABELS } from "@/lib/bindings";
 import {
   formatCurrency,
   formatDate,
@@ -87,7 +88,7 @@ const INDICATOR_CONFIG = [
   {
     key: "contractSumIncrease" as const,
     sortIndicator: SortIndicator.CONTRACT_SUM_INCREASE,
-    label: "Увеличение суммы договора",
+    label: INDICATOR_LABELS.contract_sum_increase,
     icon: ArrowDownUp,
     color: "text-blue-500",
     bgColor: "bg-blue-500/10",
@@ -96,7 +97,7 @@ const INDICATOR_CONFIG = [
   {
     key: "partnershipIntensity" as const,
     sortIndicator: SortIndicator.PARTNERSHIP_INTENSITY,
-    label: "Интенсивность партнёрства",
+    label: INDICATOR_LABELS.partnership_intensity,
     icon: Users,
     color: "text-purple-500",
     bgColor: "bg-purple-500/10",
@@ -105,7 +106,7 @@ const INDICATOR_CONFIG = [
   {
     key: "acceleratedPayments" as const,
     sortIndicator: SortIndicator.ACCELERATED_PAYMENTS,
-    label: "Согласование оплаты",
+    label: INDICATOR_LABELS.accelerated_payments,
     icon: AlertTriangle,
     color: "text-amber-500",
     bgColor: "bg-amber-500/10",
@@ -114,7 +115,7 @@ const INDICATOR_CONFIG = [
   {
     key: "superDumping" as const,
     sortIndicator: SortIndicator.SUPER_DUMPING,
-    label: "Сверхдемпинг",
+    label: INDICATOR_LABELS.super_dumping,
     icon: TrendingDown,
     color: "text-red-500",
     bgColor: "bg-red-500/10",
@@ -123,7 +124,7 @@ const INDICATOR_CONFIG = [
   {
     key: "minimalDumping" as const,
     sortIndicator: SortIndicator.MINIMAL_DUMPING,
-    label: "Мин. демпинг",
+    label: INDICATOR_LABELS.minimal_dumping,
     icon: FileWarning,
     color: "text-orange-500",
     bgColor: "bg-orange-500/10",
@@ -132,7 +133,7 @@ const INDICATOR_CONFIG = [
   {
     key: "jointBidders" as const,
     sortIndicator: SortIndicator.JOINT_BIDDERS,
-    label: "Совм. участие",
+    label: INDICATOR_LABELS.joint_bidders,
     icon: UserCheck,
     color: "text-green-500",
     bgColor: "bg-green-500/10",
@@ -141,7 +142,7 @@ const INDICATOR_CONFIG = [
   {
     key: "anomalousPrices" as const,
     sortIndicator: SortIndicator.ANOMALOUS_PRICES,
-    label: "Аномальные цены",
+    label: INDICATOR_LABELS.anomalous_prices,
     icon: CircleDollarSign,
     color: "text-pink-500",
     bgColor: "bg-pink-500/10",
@@ -150,7 +151,7 @@ const INDICATOR_CONFIG = [
   {
     key: "contractFragmentation" as const,
     sortIndicator: SortIndicator.CONTRACT_FRAGMENTATION,
-    label: "Фрагментация",
+    label: INDICATOR_LABELS.contract_fragmentation,
     icon: Scissors,
     color: "text-cyan-500",
     bgColor: "bg-cyan-500/10",
@@ -160,17 +161,6 @@ const INDICATOR_CONFIG = [
 
 type IndicatorKey = (typeof INDICATOR_CONFIG)[number]["key"];
 type CompanySearchTabValue = "search" | "indicators";
-
-const SORT_INDICATOR_LABEL: Record<number, string> = {
-  [SortIndicator.CONTRACT_SUM_INCREASE]: "Увеличение суммы договора",
-  [SortIndicator.PARTNERSHIP_INTENSITY]: "Интенсивность партнёрства",
-  [SortIndicator.ACCELERATED_PAYMENTS]: "Согласование оплаты",
-  [SortIndicator.SUPER_DUMPING]: "Сверхдемпинг",
-  [SortIndicator.MINIMAL_DUMPING]: "Мин. демпинг",
-  [SortIndicator.JOINT_BIDDERS]: "Совм. участие",
-  [SortIndicator.ANOMALOUS_PRICES]: "Аномальные цены",
-  [SortIndicator.CONTRACT_FRAGMENTATION]: "Фрагментация",
-};
 
 const ROLE_LABEL: Record<number, string> = {
   [CompanyRole.CUSTOMER]: "Заказчик",
@@ -877,7 +867,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     return [
       {
         key: "contract_diff",
-        label: "Увеличение суммы",
+        label: INDICATOR_LABELS.contract_sum_increase,
         count: summary.contractDiffCount,
         display: String(summary.contractDiffCount),
         icon: ArrowDownUp,
@@ -887,7 +877,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       },
       {
         key: "problematic",
-        label: "Ускор. согласование",
+        label: INDICATOR_LABELS.accelerated_payments,
         count: summary.problematicContractsCount,
         display: String(summary.problematicContractsCount),
         icon: AlertTriangle,
@@ -897,7 +887,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       },
       {
         key: "customer_supplier",
-        label: "Интенс. партнерства",
+        label: INDICATOR_LABELS.partnership_intensity,
         count: summary.customerSupplierPairCount,
         display: `${summary.customerSupplierPairCount} (${summary.customerSupplierPairYearlyCount})`,
         icon: Users,
@@ -907,7 +897,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       },
       {
         key: "dumping",
-        label: "Сверх демпинг",
+        label: INDICATOR_LABELS.super_dumping,
         count: summary.dumpingContractsCount,
         display: String(summary.dumpingContractsCount),
         icon: TrendingDown,
@@ -917,7 +907,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       },
       {
         key: "minimal_dumping",
-        label: "Мин. демпинг",
+        label: INDICATOR_LABELS.minimal_dumping,
         count: summary.minimalDumpingContractsCount,
         display: String(summary.minimalDumpingContractsCount),
         icon: FileWarning,
@@ -927,7 +917,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       },
       {
         key: "frequent_cobidders",
-        label: "Совм. участие",
+        label: INDICATOR_LABELS.joint_bidders,
         count: summary.frequentCobiddersCount,
         display: `${summary.frequentCobiddersPairsCount}/${summary.frequentCobiddersTriplesCount} (${summary.frequentCobiddersPairsYearlyCount}/${summary.frequentCobiddersTriplesYearlyCount})`,
         icon: UserCheck,
@@ -937,7 +927,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       },
       {
         key: "anomalous_prices",
-        label: "Аномальные суммы",
+        label: INDICATOR_LABELS.anomalous_prices,
         count: summary.anomalousPricesCount,
         display: String(summary.anomalousPricesCount),
         icon: CircleDollarSign,
@@ -947,7 +937,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       },
       {
         key: "contract_fragmentation",
-        label: "Фрагментация",
+        label: INDICATOR_LABELS.contract_fragmentation,
         count: summary.contractFragmentationCount,
         display: String(summary.contractFragmentationCount),
         icon: Scissors,
@@ -1190,7 +1180,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       )}
                     </TableCell>
                     <TableCell>
-                      {SORT_INDICATOR_LABEL[a.indicatorType] ??
+                      {SORT_INDICATOR_LABELS[a.indicatorType] ??
                         String(a.indicatorType)}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
