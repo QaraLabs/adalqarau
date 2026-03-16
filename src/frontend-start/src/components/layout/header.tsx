@@ -117,7 +117,7 @@ export function AppHeader({ title }: { title?: string }) {
             <DropdownMenuItem asChild>
               <Link to="/home">
                 <Home className="mr-2 h-4 w-4" />
-                Dashboard
+                Главная
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

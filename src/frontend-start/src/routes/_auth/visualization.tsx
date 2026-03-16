@@ -478,7 +478,10 @@ function VisualizationPage() {
                       key={region.regionId}
                       value={String(region.regionId)}
                     >
-                      {region.regionName || `Регион ${region.regionId}`}
+                      {region.regionName ||
+                        (region.regionId === 0
+                          ? "Не отсортированные"
+                          : `Регион ${region.regionId}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -913,9 +916,18 @@ function buildCumulativeMarketChart(
     legend: {
       ...getChartBaseOption().legend,
       data: [
-        "Договоры (накопл.)",
-        "Поставщики (накопл.)",
-        "Заказчики (накопл.)",
+        {
+          name: "Договоры (накопл.)",
+          itemStyle: { color: SEMANTIC_COLORS.contracts },
+        },
+        {
+          name: "Поставщики (накопл.)",
+          itemStyle: { color: SEMANTIC_COLORS.suppliers },
+        },
+        {
+          name: "Заказчики (накопл.)",
+          itemStyle: { color: SEMANTIC_COLORS.customers },
+        },
       ],
       bottom: 0,
       type: "scroll",
@@ -1062,16 +1074,15 @@ function buildTenderDistributionPieChart(
     },
     legend: {
       ...getChartBaseOption().legend,
-      orient: "vertical",
-      left: 12,
-      top: "middle",
+      bottom: 0,
+      type: "scroll",
     },
     series: [
       {
         name: "Распределение",
         type: "pie",
-        radius: ["40%", "70%"],
-        center: ["63%", "50%"],
+        radius: ["40%", "68%"],
+        center: ["50%", "45%"],
         avoidLabelOverlap: false,
         label: { show: false },
         labelLine: { show: false },
@@ -1243,7 +1254,11 @@ function buildRegionStackedChart(
       ),
     },
     xAxis: categoryAxis(
-      sortedRegions.map((region) => region.regionName || `${region.regionId}`),
+      sortedRegions.map(
+        (region) =>
+          region.regionName ||
+          (region.regionId === 0 ? "Не отсортированные" : `${region.regionId}`),
+      ),
       {
         axisLabel: {
           color: AXIS_COLOR,

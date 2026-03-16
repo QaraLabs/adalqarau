@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -34,12 +33,11 @@ export function CreateUnloadButton({
   searchVariant,
 }: CreateUnloadButtonProps) {
   const { user, isViewer } = useAuth();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"current" | "extended">("current");
   const [selectedPages, setSelectedPages] = useState(10);
   const mutation = useCreateUnload({
-    onSuccess: () => navigate({ to: "/unloads" }),
+    onSuccess: () => setOpen(false),
   });
 
   if (isViewer) return null;

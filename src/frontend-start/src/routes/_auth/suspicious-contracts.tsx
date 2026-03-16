@@ -97,6 +97,20 @@ export const Route = createFileRoute("/_auth/suspicious-contracts")({
   component: SuspiciousContractsPage,
 });
 
+const FACTOR_LABELS: Record<string, string> = {
+  low_competition: "Низкая конкуренция",
+  price_deviation: "Отклонение цены",
+  fragmentation_risk: "Риск фрагментации",
+  link_concentration: "Концентрация связей",
+  historical_issues: "Исторические нарушения",
+  single_bidder: "Единственный участник",
+  direct_award: "Прямое заключение",
+  short_deadline: "Сжатые сроки",
+  suspicious_supplier: "Подозрительный поставщик",
+  supplier_dominance: "Доминирование поставщика",
+  customer_supplier_link: "Связь заказчик-поставщик",
+};
+
 const RISK_LEVELS: Record<string, { label: string; class: string }> = {
   high: {
     label: "Высокий",
@@ -980,7 +994,7 @@ function SuspiciousContractsPage() {
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-sm font-medium">
-                              {f.factor}
+                              {FACTOR_LABELS[f.factor] ?? f.factor}
                             </span>
                             <span className="shrink-0 text-xs text-muted-foreground">
                               вклад: +{f.contribution.toFixed(1)}
@@ -1019,31 +1033,33 @@ function SuspiciousContractsPage() {
                 <div>
                   <h4 className="mb-2 text-sm font-medium">История оценки</h4>
                   <div className="space-y-1.5">
-                    {historyData.items.map((h, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center justify-between rounded-lg border px-3 py-2"
-                      >
-                        <span className="font-mono text-sm font-semibold">
-                          {h.score}
-                        </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-xs font-medium ${(RISK_LEVELS[h.riskLevel] ?? RISK_LEVELS[h.riskLevel?.toLowerCase()] ?? { class: "bg-muted text-muted-foreground" }).class}`}
+                    {groupScoreHistory(historyData.items).map((group, i) => {
+                      const riskInfo = RISK_LEVELS[group.riskLevel] ??
+                        RISK_LEVELS[group.riskLevel?.toLowerCase()] ?? {
+                          label: group.riskLevel,
+                          class: "bg-muted text-muted-foreground",
+                        };
+                      return (
+                        <div
+                          key={i}
+                          className="flex items-center justify-between rounded-lg border px-3 py-2"
                         >
-                          {
-                            (
-                              RISK_LEVELS[h.riskLevel] ??
-                              RISK_LEVELS[h.riskLevel?.toLowerCase()] ?? {
-                                label: h.riskLevel,
-                              }
-                            ).label
-                          }
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {formatTimestamp(h.calculatedAt)}
-                        </span>
-                      </div>
-                    ))}
+                          <span className="font-mono text-sm font-semibold">
+                            {group.score}
+                          </span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${riskInfo.class}`}
+                          >
+                            {riskInfo.label}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {group.from === group.to
+                              ? group.from
+                              : `${group.to} — ${group.from}`}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1053,6 +1069,40 @@ function SuspiciousContractsPage() {
       </Sheet>
     </div>
   );
+}
+
+function groupScoreHistory(
+  items: Array<{ score: number; riskLevel: string; calculatedAt?: unknown }>,
+) {
+  const groups: Array<{
+    score: number;
+    riskLevel: string;
+    from: string;
+    to: string;
+  }> = [];
+
+  for (const item of items) {
+    const dateStr = formatTimestamp(
+      item.calculatedAt as Parameters<typeof formatTimestamp>[0],
+    );
+    const last = groups[groups.length - 1];
+    if (
+      last &&
+      last.score === item.score &&
+      last.riskLevel === item.riskLevel
+    ) {
+      last.to = dateStr;
+    } else {
+      groups.push({
+        score: item.score,
+        riskLevel: item.riskLevel,
+        from: dateStr,
+        to: dateStr,
+      });
+    }
+  }
+
+  return groups;
 }
 
 function InfoItem({ label, value }: { label: string; value: React.ReactNode }) {

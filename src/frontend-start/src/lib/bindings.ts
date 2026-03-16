@@ -1,6 +1,7 @@
 import { IndicatorStatus, Region, UserRole } from "@/shared/api/proto";
 
 export const REGION_LABELS: Record<number, string> = {
+  [Region.UNSPECIFIED]: "Не отсортированные",
   [Region.ASTANA]: "Астана",
   [Region.ALMATY]: "Алматы",
   [Region.SHYMKENT]: "Шымкент",

@@ -166,7 +166,7 @@ function JointBiddersPage() {
     <div className="flex flex-col gap-1">
       <p className="text-xs text-muted-foreground">Число участников</p>
       <div className="flex gap-1">
-        {[2, 3, 4].map((n) => (
+        {[2, 3].map((n) => (
           <Button
             key={n}
             size="sm"

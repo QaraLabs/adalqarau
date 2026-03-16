@@ -240,23 +240,6 @@ function CompanySearchPage() {
               </p>
             </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { label: "Индикаторы", value: "8" },
-              { label: "Поиск по БИН", value: "12" },
-              { label: "Роли", value: "2" },
-              { label: "Форматы", value: "DOCX" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-2xl border bg-card/75 px-4 py-3"
-              >
-                <p className="text-lg font-semibold">{item.value}</p>
-                <p className="text-xs text-muted-foreground">{item.label}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 

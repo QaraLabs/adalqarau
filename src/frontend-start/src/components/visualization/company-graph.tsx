@@ -11,6 +11,8 @@ import {
   forceSimulation,
 } from "d3-force";
 import {
+  Check,
+  Copy,
   ExternalLink,
   Filter,
   Network,
@@ -112,6 +114,7 @@ export function CompanyGraphSection() {
   const [focusBins, setFocusBins] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNode, setSelectedNode] = useState<NodeDatum | null>(null);
+  const [copied, setCopied] = useState(false);
   const graphRef = useRef<GraphCanvasHandle | null>(null);
 
   useEffect(() => {
@@ -166,6 +169,35 @@ export function CompanyGraphSection() {
     setFocusBinInput("");
     setFocusBins([]);
     setSearchQuery("");
+  };
+
+  const handleCopyAsText = () => {
+    const lines: string[] = [];
+    lines.push(
+      `Граф связей компаний (${nodes.length} узлов, ${edges.length} связей)`,
+    );
+    lines.push("");
+    lines.push("Узлы:");
+    for (const node of nodes) {
+      const type =
+        node.nodeType === "customer"
+          ? "Заказчик"
+          : node.nodeType === "supplier"
+            ? "Поставщик"
+            : "Заказчик/Поставщик";
+      lines.push(`  ${node.id} — ${node.name} [${type}]`);
+    }
+    lines.push("");
+    lines.push("Связи:");
+    for (const edge of edges) {
+      lines.push(
+        `  ${edge.source} → ${edge.target} (контрактов: ${String(edge.weight)}, ${edge.percentage.toFixed(1)}%)`,
+      );
+    }
+    void navigator.clipboard.writeText(lines.join("\n")).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   return (
@@ -413,6 +445,21 @@ export function CompanyGraphSection() {
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
+              {nodes.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCopyAsText}
+                  title="Скопировать граф как текст"
+                >
+                  {copied ? (
+                    <Check className="mr-1.5 h-3.5 w-3.5" />
+                  ) : (
+                    <Copy className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  {copied ? "Скопировано" : "Текст"}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -588,7 +635,8 @@ const GraphCanvas = forwardRef<
     ctx.clearRect(0, 0, dimensions.width * dpr, dimensions.height * dpr);
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = "#020817";
+    const isDark = document.documentElement.classList.contains("dark");
+    ctx.fillStyle = isDark ? "#020817" : "#f8fafc";
     ctx.fillRect(0, 0, dimensions.width, dimensions.height);
 
     ctx.globalAlpha = 1;
@@ -611,7 +659,9 @@ const GraphCanvas = forwardRef<
         0.85,
       );
       ctx.beginPath();
-      ctx.strokeStyle = `rgba(241, 245, 249, ${normalizedOpacity})`;
+      ctx.strokeStyle = isDark
+        ? `rgba(241, 245, 249, ${normalizedOpacity})`
+        : `rgba(30, 41, 59, ${normalizedOpacity})`;
       ctx.lineWidth = normalizedWeight;
       ctx.moveTo(start.x, start.y);
       ctx.lineTo(end.x, end.y);
@@ -627,7 +677,7 @@ const GraphCanvas = forwardRef<
       ctx.arc(point.x, point.y, Math.max(radius, 2.5), 0, Math.PI * 2);
       ctx.fillStyle = getNodeColor(node.nodeType);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      ctx.strokeStyle = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.25)";
       ctx.lineWidth = 0.4;
       ctx.stroke();
     }

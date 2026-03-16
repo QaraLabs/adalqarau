@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+import { Moon, Monitor, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 
@@ -79,7 +79,7 @@ export default function ThemeToggle() {
       className="h-8 w-8"
     >
       {mode === "auto" ? (
-        "Auto"
+        <Monitor className="h-4 w-4" />
       ) : mode === "dark" ? (
         <Sun className="h-4 w-4" />
       ) : (

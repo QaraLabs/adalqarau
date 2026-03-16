@@ -96,12 +96,16 @@ export function useGenerateCompanyReport() {
         body: { indicators: req.indicators ?? [] },
       }),
     onSuccess: () => {
-      toast.success("Отчёт создаётся, он появится в Выгрузках");
       qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
       qc.invalidateQueries({
         queryKey: privateKey("admin", "company-reports"),
       });
-      void navigate({ to: "/unloads" });
+      toast.success("Отчёт создаётся, он появится в Выгрузках", {
+        action: {
+          label: "Перейти",
+          onClick: () => void navigate({ to: "/unloads" }),
+        },
+      });
     },
     onError: (error) =>
       toast.error(getErrorMessage(error, "Ошибка создания отчёта")),

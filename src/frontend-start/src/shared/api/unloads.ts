@@ -1,5 +1,6 @@
 import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
   Indicator,
@@ -43,6 +44,7 @@ export function useUnloadList(login: string, refetchInterval?: number | false) {
 
 export function useCreateUnload(opts?: { onSuccess?: () => void }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   return useMutation({
     mutationFn: (params: CreateUnloadParams) =>
       client.createUnload({
@@ -50,10 +52,15 @@ export function useCreateUnload(opts?: { onSuccess?: () => void }) {
         request: params.request ?? { isFetchAll: true },
       }),
     onSuccess: () => {
-      toast.success("Выгрузка создана");
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
       qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
       opts?.onSuccess?.();
+      toast.success("Выгрузка создана", {
+        action: {
+          label: "Перейти",
+          onClick: () => void navigate({ to: "/unloads" }),
+        },
+      });
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
