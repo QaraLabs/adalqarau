@@ -63,7 +63,7 @@ import {
   useSuspiciousContracts,
   useSuspiciousContractHistory,
 } from "@/shared/api/suspicious-contracts";
-import { useCreateUnload } from "@/shared/api/unloads";
+import { Indicator, useCreateUnload } from "@/shared/api/unloads";
 
 const CONTRACT_STATUS_OPTIONS = [
   { value: "active", label: "Действует", statusIds: [190, 290, 310] },
@@ -612,7 +612,7 @@ function SuspiciousContractsPage() {
                 onClick={() =>
                   exportMutation.mutate({
                     priority: 3,
-                    indicator: 10,
+                    indicator: Indicator.SUSPICIOUS_CONTRACTS,
                     author: user?.username ?? "",
                   })
                 }

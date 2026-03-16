@@ -38,6 +38,7 @@ import {
   useCreateUnload,
   useCancelUnload,
   useDownloadUnload,
+  Indicator,
 } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/unloads")({
@@ -60,17 +61,32 @@ const UNLOAD_STATUS_COLORS: Record<number, string> = {
   5: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400",
 };
 
-const INDICATOR_NAMES: Record<number, string> = {
-  1: "Увеличение суммы договора",
-  2: "Анализ интенсивности партнёрства",
-  3: "Ускоренное согласование оплаты",
-  4: "Все индикаторы",
-  5: "Сверхдемпинговые договоры",
-  6: "Договоры с минимальным демпингом",
-  7: "Частые совместные участия в тендерах",
-  8: "Аномальные цены",
-  9: "Фрагментация договора",
+const UNLOAD_INDICATOR_LABELS: Record<Indicator, string> = {
+  [Indicator.UNSPECIFIED]: "Неизвестно",
+  [Indicator.CONTRACT_SUM_INCREASE]: "Увеличение суммы договора",
+  [Indicator.PARTNERSHIP_INTENSITY]: "Анализ интенсивности партнёрства",
+  [Indicator.ACCELERATED_PAYMENTS]: "Ускоренное согласование оплаты",
+  [Indicator.ALL]: "Все индикаторы",
+  [Indicator.SUPER_DUMPING]: "Сверхдемпинговые договоры",
+  [Indicator.MINIMAL_DUMPING]: "Договоры с минимальным демпингом",
+  [Indicator.JOINT_BIDDERS]: "Частые совместные участия в тендерах",
+  [Indicator.ANOMALOUS_PRICES]: "Аномальные цены",
+  [Indicator.CONTRACT_FRAGMENTATION]: "Фрагментация договора",
+  [Indicator.SUSPICIOUS_CONTRACTS]: "Подозрительные договоры",
 };
+
+const CREATE_UNLOAD_INDICATORS = [
+  Indicator.CONTRACT_SUM_INCREASE,
+  Indicator.PARTNERSHIP_INTENSITY,
+  Indicator.ACCELERATED_PAYMENTS,
+  Indicator.ALL,
+  Indicator.SUPER_DUMPING,
+  Indicator.MINIMAL_DUMPING,
+  Indicator.JOINT_BIDDERS,
+  Indicator.ANOMALOUS_PRICES,
+  Indicator.CONTRACT_FRAGMENTATION,
+  Indicator.SUSPICIOUS_CONTRACTS,
+] as const;
 
 const PRIORITY_LABELS: Record<number, string> = {
   1: "Низкий",
@@ -106,6 +122,10 @@ const INDICATOR_COUNT_FIELDS: Array<{
 
 function indicatorLabel(token: string): string {
   return INDICATOR_TOKEN_LABEL[token.trim()] ?? token.trim();
+}
+
+function getUnloadIndicatorLabel(indicator: number): string {
+  return UNLOAD_INDICATOR_LABELS[indicator as Indicator] ?? String(indicator);
 }
 
 function reportIndicators(
@@ -353,8 +373,7 @@ function UnloadsPage() {
                   {unloads.map((unload) => (
                     <TableRow key={String(unload.unloadId)}>
                       <TableCell className="text-sm font-medium">
-                        {INDICATOR_NAMES[unload.indicator] ??
-                          String(unload.indicator)}
+                        {getUnloadIndicatorLabel(unload.indicator)}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {PRIORITY_LABELS[unload.priority] ??
@@ -479,9 +498,9 @@ function UnloadsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(INDICATOR_NAMES).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>
-                      {v}
+                  {CREATE_UNLOAD_INDICATORS.map((indicator) => (
+                    <SelectItem key={indicator} value={String(indicator)}>
+                      {UNLOAD_INDICATOR_LABELS[indicator]}
                     </SelectItem>
                   ))}
                 </SelectContent>
