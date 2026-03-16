@@ -17,7 +17,7 @@ func (s *Service) RefreshToken(
 ) (auth.Token, auth.User, error) {
 	const op = "Service.RefreshToken"
 
-	user, claims, err := s.validateRefreshToken(ctx, oldRefreshToken)
+	user, _, err := s.validateRefreshToken(ctx, oldRefreshToken)
 	if err != nil {
 		return auth.Token{}, auth.User{}, human_error.GetHumanErrorOrWrap(
 			op,
@@ -27,22 +27,12 @@ func (s *Service) RefreshToken(
 		)
 	}
 
-	rememberMe := false
-	if extractedRememberMe, ok := claims["remember_me"].(bool); ok {
-		rememberMe = extractedRememberMe
-	}
-
-	refreshExpiry := refreshTokenTTL
-	if rememberMe {
-		refreshExpiry = rememberRefreshTokenTTL
-	}
-
 	accessToken, err := s.generateJWT(user, accessTokenTTL)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	refreshToken, err := s.generateRefreshJWT(user, refreshExpiry, rememberMe)
+	refreshToken, err := s.generateRefreshJWT(user, refreshTokenTTL)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
@@ -53,8 +43,8 @@ func (s *Service) RefreshToken(
 			int64(user.ID),
 			oldRefreshToken,
 			refreshToken,
-			rememberMe,
-			time.Now().Add(refreshExpiry),
+			false,
+			time.Now().Add(refreshTokenTTL),
 		)
 		if rotateErr != nil {
 			return auth.Token{}, auth.User{}, human_error.Unauthorized(

@@ -12,7 +12,6 @@ import (
 func (s *Service) Login(
 	ctx context.Context,
 	loginReq auth.User,
-	rememberMe bool,
 ) (auth.Token, auth.User, error) {
 	const op = "Service.Login"
 
@@ -28,18 +27,12 @@ func (s *Service) Login(
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: invalid credentials: %w", op, err)
 	}
 
-	// Use longer token expiry if remember me is enabled.
-	refreshExpiry := refreshTokenTTL
-	if rememberMe {
-		refreshExpiry = rememberRefreshTokenTTL
-	}
-
 	accessToken, err := s.generateJWT(user, accessTokenTTL)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	refreshToken, err := s.generateRefreshJWT(user, refreshExpiry, rememberMe)
+	refreshToken, err := s.generateRefreshJWT(user, refreshTokenTTL)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
@@ -49,8 +42,8 @@ func (s *Service) Login(
 			ctx,
 			int64(user.ID),
 			refreshToken,
-			rememberMe,
-			time.Now().Add(refreshExpiry),
+			false,
+			time.Now().Add(refreshTokenTTL),
 		); err != nil {
 			return auth.Token{}, auth.User{}, fmt.Errorf(
 				"%s: failed to persist refresh token: %w",

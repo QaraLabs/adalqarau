@@ -19,9 +19,8 @@ func TestService_Login(t *testing.T) {
 	t.Parallel()
 
 	type args struct {
-		ctx        context.Context
-		user       authmodel.User
-		rememberMe bool
+		ctx  context.Context
+		user authmodel.User
 	}
 
 	tests := []struct {
@@ -57,7 +56,7 @@ func TestService_Login(t *testing.T) {
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 300,
+				ExpiresIn: 3600,
 			},
 			wantUser: authmodel.User{
 				ID:       1,
@@ -138,7 +137,7 @@ func TestService_Login(t *testing.T) {
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 300,
+				ExpiresIn: 3600,
 			},
 			wantUser: authmodel.User{
 				ID:       2,
@@ -153,42 +152,6 @@ func TestService_Login(t *testing.T) {
 			},
 			wantErr: assert.NoError,
 		},
-		{
-			name: "successful login with remember me enabled",
-			args: args{
-				ctx: t.Context(),
-				user: authmodel.User{
-					Username: "testuser",
-					Password: "password123",
-				},
-				rememberMe: true,
-			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				repo := mocks.NewRepositoryMock(mc)
-				bcryptHash, _ := password.HashPasswordBcrypt("password123")
-				expectedUser := authmodel.User{
-					ID:       1,
-					Username: "testuser",
-					Password: bcryptHash,
-					Regions:  region.Regions{region.Astana, region.Almaty},
-					Name:     "Test User",
-					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
-				}
-				repo.GetUserByUsernameMock.When(t.Context(), "testuser").Then(expectedUser, nil)
-				return repo
-			},
-			want: authmodel.Token{
-				ExpiresIn: 300,
-			},
-			wantUser: authmodel.User{
-				ID:       1,
-				Username: "testuser",
-				Regions:  region.Regions{region.Astana, region.Almaty},
-				Name:     "Test User",
-				Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
-			},
-			wantErr: assert.NoError,
-		},
 	}
 
 	for _, tt := range tests {
@@ -200,7 +163,7 @@ func TestService_Login(t *testing.T) {
 			repo := tt.prepare(mc)
 			service := auth.NewAuthService(repo, "test-secret", nil)
 
-			gotToken, gotUser, err := service.Login(tt.args.ctx, tt.args.user, tt.args.rememberMe)
+			gotToken, gotUser, err := service.Login(tt.args.ctx, tt.args.user)
 
 			tt.wantErr(t, err)
 			if err != nil {

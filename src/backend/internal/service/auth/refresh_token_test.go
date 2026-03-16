@@ -174,7 +174,7 @@ func TestService_RefreshToken(t *testing.T) {
 				return
 			}
 
-			assert.Equal(t, int64(300), gotToken.ExpiresIn)
+			assert.Equal(t, int64(3600), gotToken.ExpiresIn)
 			assert.NotEmpty(t, gotToken.AccessToken)
 			assert.NotEmpty(t, gotToken.RefreshToken)
 			assert.Equal(t, tt.wantUser, gotUser)

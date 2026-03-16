@@ -39,7 +39,7 @@ func (i *Implementation) Login(
 	token, user, err := i.svc.Login(ctx, auth.User{
 		Username: req.Msg.GetUsername(),
 		Password: req.Msg.GetPassword(),
-	}, req.Msg.GetRememberMe())
+	})
 	if err != nil {
 		errMsg := err.Error()
 		if strings.Contains(errMsg, "invalid credentials") ||

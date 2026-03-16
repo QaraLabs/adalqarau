@@ -65,7 +65,7 @@ func TestService_Register(t *testing.T) {
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 300,
+				ExpiresIn: 3600,
 			},
 			wantErr: assert.NoError,
 		},
@@ -299,7 +299,7 @@ func TestService_Register(t *testing.T) {
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 300,
+				ExpiresIn: 3600,
 			},
 			wantErr: assert.NoError,
 		},

@@ -1498,7 +1498,7 @@ func (r *Repository) RefreshAnalyticsMaterializedViews(ctx context.Context) erro
 	views := []string{MVTenderCompetition, MVPartnershipByTradeMethod}
 
 	for _, view := range views {
-			// CONCURRENTLY allows reads during refresh but requires a unique index on the view.
+		// CONCURRENTLY allows reads during refresh but requires a unique index on the view.
 		query := "REFRESH MATERIALIZED VIEW CONCURRENTLY " + view
 		if _, err := r.pool.Exec(ctx, query); err != nil {
 			query = "REFRESH MATERIALIZED VIEW " + view

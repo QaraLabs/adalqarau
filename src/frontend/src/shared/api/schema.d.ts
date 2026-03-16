@@ -418,8 +418,7 @@ export interface paths {
          * Login
          * @description Login authenticates a user with username and password.
          *      Returns JWT access and refresh tokens for subsequent API calls.
-         *      The access token expires in 5 minutes.
-         *      Refresh token lifetime is 8 hours by default or 1 week with remember_me.
+         *      The access token expires in 1 hour. Refresh token does not expire.
          */
         post: operations["auth.v1.AuthService.Login"];
         delete?: never;
@@ -2598,11 +2597,6 @@ export interface components {
              * @description User password (minimum 8 characters, will be hashed).
              */
             password: string;
-            /**
-             * remember_me
-             * @description (OPTIONAL) Remember me - extends refresh token lifetime to 1 week instead of 8 hours.
-             */
-            rememberMe?: boolean;
         };
         /**
          * LoginResponse
@@ -2611,13 +2605,12 @@ export interface components {
         "auth.v1.LoginResponse": {
             /**
              * access_token
-             * @description JWT access token for API authentication (expires in 5 minutes).
+             * @description JWT access token for API authentication (expires in 1 hour).
              */
             accessToken: string;
             /**
              * refresh_token
-             * @description Refresh token for obtaining new access tokens.
-             *      Lifetime is 8 hours by default or 1 week when remember_me is true.
+             * @description Refresh token for obtaining new access tokens. Does not expire.
              */
             refreshToken: string;
             /**

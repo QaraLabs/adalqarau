@@ -161,7 +161,7 @@ func (s *Service) generateTokenPair(
 		return auth.Token{}, fmt.Errorf("%s: %w", operation, err)
 	}
 
-	refreshToken, err := s.generateRefreshJWT(user, refreshTokenTTL, false)
+	refreshToken, err := s.generateRefreshJWT(user, refreshTokenTTL)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", operation, err)
 	}
