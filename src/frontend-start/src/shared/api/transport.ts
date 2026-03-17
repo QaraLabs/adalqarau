@@ -1,7 +1,11 @@
 import type { Interceptor } from "@connectrpc/connect";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { authSession } from "@/lib/auth-context";
+import {
+  authSession,
+  clearAuthSession,
+  setAuthSession,
+} from "@/lib/auth-context";
 import { API_BASE_URL } from "@/shared/config";
 import { AuthService } from "./proto";
 
@@ -29,9 +33,11 @@ const authInterceptor: Interceptor = (next) => async (req) => {
           refreshPromise = createClient(AuthService, publicTransport)
             .refreshToken({ refreshToken: rt })
             .then((res) => {
-              authSession.accessToken = res.accessToken;
-              authSession.refreshToken = res.refreshToken;
-              authSession.user = res.user ?? null;
+              setAuthSession({
+                accessToken: res.accessToken,
+                refreshToken: res.refreshToken,
+                user: res.user ?? null,
+              });
             })
             .finally(() => {
               refreshPromise = null;
@@ -41,9 +47,7 @@ const authInterceptor: Interceptor = (next) => async (req) => {
         req.header.set("Authorization", `Bearer ${authSession.accessToken!}`);
         return await next(req);
       } catch {
-        authSession.accessToken = null;
-        authSession.refreshToken = null;
-        authSession.user = null;
+        clearAuthSession();
         // Full reload resets React state and redirects to login via beforeLoad.
         if (typeof window !== "undefined") window.location.replace("/login");
       }

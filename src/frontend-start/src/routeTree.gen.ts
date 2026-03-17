@@ -19,6 +19,7 @@ import { Route as AuthUnloadsRouteImport } from './routes/_auth/unloads'
 import { Route as AuthSuspiciousContractsRouteImport } from './routes/_auth/suspicious-contracts'
 import { Route as AuthHomeRouteImport } from './routes/_auth/home'
 import { Route as AuthFaqRouteImport } from './routes/_auth/faq'
+import { Route as AuthDevRouteImport } from './routes/_auth/dev'
 import { Route as AuthAdminRouteImport } from './routes/_auth/admin'
 import { Route as AuthAccountRouteImport } from './routes/_auth/account'
 import { Route as AuthIndicatorsSuperDumpingRouteImport } from './routes/_auth/indicators/super-dumping'
@@ -78,6 +79,11 @@ const AuthHomeRoute = AuthHomeRouteImport.update({
 const AuthFaqRoute = AuthFaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDevRoute = AuthDevRouteImport.update({
+  id: '/dev',
+  path: '/dev',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthAdminRoute = AuthAdminRouteImport.update({
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/maintenance': typeof MaintenanceRoute
   '/account': typeof AuthAccountRoute
   '/admin': typeof AuthAdminRoute
+  '/dev': typeof AuthDevRoute
   '/faq': typeof AuthFaqRoute
   '/home': typeof AuthHomeRoute
   '/suspicious-contracts': typeof AuthSuspiciousContractsRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/maintenance': typeof MaintenanceRoute
   '/account': typeof AuthAccountRoute
   '/admin': typeof AuthAdminRoute
+  '/dev': typeof AuthDevRoute
   '/faq': typeof AuthFaqRoute
   '/home': typeof AuthHomeRoute
   '/suspicious-contracts': typeof AuthSuspiciousContractsRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/maintenance': typeof MaintenanceRoute
   '/_auth/account': typeof AuthAccountRoute
   '/_auth/admin': typeof AuthAdminRoute
+  '/_auth/dev': typeof AuthDevRoute
   '/_auth/faq': typeof AuthFaqRoute
   '/_auth/home': typeof AuthHomeRoute
   '/_auth/suspicious-contracts': typeof AuthSuspiciousContractsRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/account'
     | '/admin'
+    | '/dev'
     | '/faq'
     | '/home'
     | '/suspicious-contracts'
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/account'
     | '/admin'
+    | '/dev'
     | '/faq'
     | '/home'
     | '/suspicious-contracts'
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/_auth/account'
     | '/_auth/admin'
+    | '/_auth/dev'
     | '/_auth/faq'
     | '/_auth/home'
     | '/_auth/suspicious-contracts'
@@ -363,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthFaqRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/dev': {
+      id: '/_auth/dev'
+      path: '/dev'
+      fullPath: '/dev'
+      preLoaderRoute: typeof AuthDevRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/admin': {
       id: '/_auth/admin'
       path: '/admin'
@@ -446,6 +465,7 @@ declare module '@tanstack/react-router' {
 interface AuthRouteChildren {
   AuthAccountRoute: typeof AuthAccountRoute
   AuthAdminRoute: typeof AuthAdminRoute
+  AuthDevRoute: typeof AuthDevRoute
   AuthFaqRoute: typeof AuthFaqRoute
   AuthHomeRoute: typeof AuthHomeRoute
   AuthSuspiciousContractsRoute: typeof AuthSuspiciousContractsRoute
@@ -465,6 +485,7 @@ interface AuthRouteChildren {
 const AuthRouteChildren: AuthRouteChildren = {
   AuthAccountRoute: AuthAccountRoute,
   AuthAdminRoute: AuthAdminRoute,
+  AuthDevRoute: AuthDevRoute,
   AuthFaqRoute: AuthFaqRoute,
   AuthHomeRoute: AuthHomeRoute,
   AuthSuspiciousContractsRoute: AuthSuspiciousContractsRoute,

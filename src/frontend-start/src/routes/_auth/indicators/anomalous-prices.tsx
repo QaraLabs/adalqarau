@@ -32,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   DeviationType,
@@ -275,10 +275,11 @@ function AnomalousPricesPage() {
             </TableHeader>
             <TableBody>
               {items.map((item) => {
-                const dev =
-                  item.enstruDeviationPercentage ??
-                  item.goszakupDeviationPercentage;
-                const isOverpriced = (dev ?? 0) > 0;
+                const dev = item.goszakupDeviationPercentage;
+                const isOverpriced =
+                  item.actualPrice != null &&
+                  item.goszakupMedianPrice != null &&
+                  item.actualPrice >= item.goszakupMedianPrice;
                 return (
                   <TableRow key={String(item.id)}>
                     <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
@@ -328,8 +329,7 @@ function AnomalousPricesPage() {
                         <span
                           className={`text-xs font-medium ${isOverpriced ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`}
                         >
-                          {isOverpriced ? "+" : ""}
-                          {dev.toFixed(1)}%
+                          {`${isOverpriced ? "+" : "-"}${formatPercent(dev).replace(/^[+-]/, "")}`}
                         </span>
                       ) : (
                         "—"
@@ -337,15 +337,14 @@ function AnomalousPricesPage() {
                     </TableCell>
                     <TableCell>
                       {(() => {
-                        const inflated =
-                          (item.enstruDeviationPercentage ??
-                            item.goszakupDeviationPercentage ??
-                            0) > 0;
+                        if (item.goszakupMedianPrice == null) {
+                          return "—";
+                        }
                         return (
                           <span
-                            className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${inflated ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
+                            className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${isOverpriced ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
                           >
-                            {inflated ? "Завышена" : "Занижена"}
+                            {isOverpriced ? "Завышена" : "Занижена"}
                           </span>
                         );
                       })()}

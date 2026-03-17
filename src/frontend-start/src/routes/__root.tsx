@@ -7,8 +7,9 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, useState } from "react";
-import { Toaster } from "sonner";
 import { CommandPalette } from "@/components/command-palette";
+import { AsyncJobNotifier } from "@/components/layout/async-job-notifier";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
@@ -63,8 +64,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           <TooltipProvider>
             <AuthProvider>
               {children}
+              <AsyncJobNotifier />
               {mounted && <CommandPalette />}
-              <Toaster richColors position="top-right" />
+              <Toaster position="top-right" />
             </AuthProvider>
           </TooltipProvider>
           <TanStackDevtools

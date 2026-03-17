@@ -77,10 +77,14 @@ export function useCompanyIndicatorsSummary(
   });
 }
 
-export function useListMyCompanyReports(refetchInterval?: number | false) {
+export function useListMyCompanyReports(
+  refetchInterval?: number | false,
+  enabled = true,
+) {
   return useQuery({
     queryKey: privateKey("my-company-reports"),
     queryFn: () => client.listMyCompanyReports({}),
+    enabled,
     staleTime: 30 * 1000,
     refetchInterval,
   });

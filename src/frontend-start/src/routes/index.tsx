@@ -139,18 +139,6 @@ function LandingPage() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-8 border-t border-border/70 pt-8 text-center">
-              {[
-                { value: "15M+", label: "Контрактов" },
-                { value: "8", label: "Индикаторов" },
-                { value: "20", label: "Регионов" },
-              ].map((item) => (
-                <div key={item.label}>
-                  <p className="text-2xl font-semibold">{item.value}</p>
-                  <p className="text-sm text-muted-foreground">{item.label}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
