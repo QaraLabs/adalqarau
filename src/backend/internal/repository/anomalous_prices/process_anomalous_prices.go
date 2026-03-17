@@ -9,9 +9,12 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
+const minReliableEnstruMedianRecords = 3
+
 // Unit code mapping: OKEI numeric codes to text names used in enstru_price_data.
-// This query calculates both ENS-TRU median and Goszakup median (from actual contracts).
-const processAnomalousPricesQuery = `
+// ENS-TRU medians are only used when enough source records exist, while
+// Goszakup medians are calculated from historical contract prices.
+var processAnomalousPricesQuery = fmt.Sprintf(`
 	WITH unit_mapping AS (
 		SELECT '166' as code, 'Килограмм' as name UNION ALL
 		SELECT '796', 'Штука' UNION ALL
@@ -31,6 +34,16 @@ const processAnomalousPricesQuery = `
 		SELECT '704', 'Набор' UNION ALL
 		SELECT '657', 'Изделие' UNION ALL
 		SELECT '642', 'Единица'
+	),
+	enstru_medians AS (
+		SELECT
+			ref_enstru_code,
+			ref_units_code,
+			year,
+			median_price
+		FROM enstru_price_data
+		WHERE median_price > 0
+			AND jsonb_array_length(data) >= %d
 	),
 	goszakup_medians AS (
 		SELECT
@@ -90,9 +103,9 @@ const processAnomalousPricesQuery = `
 			ci.region_id,
 			ci.year,
 			ci.month,
-			epd.median_price as enstru_median,
-			CASE WHEN epd.median_price > 0
-				THEN ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price)
+			em.median_price as enstru_median,
+			CASE WHEN em.median_price > 0
+				THEN ABS((ci.actual_price - em.median_price) * 100.0 / em.median_price)
 				ELSE NULL
 			END as enstru_deviation_pct,
 			gm.median_price as goszakup_median,
@@ -101,19 +114,21 @@ const processAnomalousPricesQuery = `
 				ELSE NULL
 			END as goszakup_deviation_pct
 		FROM contract_items ci
-		LEFT JOIN enstru_price_data epd
-			ON ci.ref_enstru_code = epd.ref_enstru_code
-			AND ci.units_name = epd.ref_units_code
-			AND ci.year = epd.year
+		LEFT JOIN enstru_medians em
+			ON ci.ref_enstru_code = em.ref_enstru_code
+			AND ci.units_name = em.ref_units_code
+			AND ci.year = em.year
 		LEFT JOIN goszakup_medians gm
 			ON ci.ref_enstru_code = gm.ref_enstru_code
 			AND ci.ref_units_code = gm.ref_units_code
 			AND ci.year = gm.year
-		WHERE epd.median_price > 0 AND gm.median_price > 0
-			AND (
-				ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1
-				OR
-				ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1
+		WHERE (
+				em.median_price > 0
+				AND ABS((ci.actual_price - em.median_price) * 100.0 / em.median_price) >= $1
+			)
+			OR (
+				gm.median_price > 0
+				AND ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1
 			)
 	),
 	hidden AS (
@@ -169,7 +184,7 @@ const processAnomalousPricesQuery = `
 	SELECT
 		(SELECT COUNT(*) FROM hidden),
 		(SELECT COUNT(*) FROM inserted)
-`
+`, minReliableEnstruMedianRecords)
 
 type Repository struct {
 	pool database.DBPool

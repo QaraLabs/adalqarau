@@ -158,7 +158,10 @@ func (r *Repository) applySearchFilter(
 			case "SUPPLIER":
 				query = query.Where(sq.ILike{"ap.supplier_bin": searchValue})
 			case "ID":
-				query = query.Where(sq.ILike{"CAST(ap.contract_id AS TEXT)": searchValue})
+				query = query.Where(sq.Or{
+					sq.ILike{"CAST(ap.id AS TEXT)": searchValue},
+					sq.ILike{"CAST(ap.contract_id AS TEXT)": searchValue},
+				})
 			}
 		}
 	}
