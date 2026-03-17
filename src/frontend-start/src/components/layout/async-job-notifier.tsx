@@ -4,10 +4,7 @@ import { useAuth } from "@/lib/auth-context";
 import { notifyReady } from "@/lib/notifications";
 import type { MyCompanyReport } from "@/shared/api/company-indicators";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
-import {
-  Indicator,
-  useUnloadList,
-} from "@/shared/api/unloads";
+import { Indicator, useUnloadList } from "@/shared/api/unloads";
 
 const READY_STATUSES = new Set([3]);
 const PENDING_STATUSES = new Set([1, 2]);
@@ -48,10 +45,7 @@ export function AsyncJobNotifier() {
   );
   const polledUnloads = pollingUnloadData?.unloads ?? unloads;
 
-  const { data: reportsData } = useListMyCompanyReports(
-    false,
-    isAuthenticated,
-  );
+  const { data: reportsData } = useListMyCompanyReports(false, isAuthenticated);
   const reports = reportsData?.reports ?? [];
   const generatingReports = reports.some((report) => !report.url);
 

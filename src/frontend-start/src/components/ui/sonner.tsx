@@ -1,8 +1,8 @@
 "use client";
 
-import { Toaster as Sonner  } from "sonner";
-import type {ToasterProps} from "sonner";
+import type { ToasterProps } from "sonner";
 import { useEffect, useState } from "react";
+import { Toaster as Sonner } from "sonner";
 
 type ThemeMode = "light" | "dark" | "system";
 
