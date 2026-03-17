@@ -10,6 +10,7 @@ import (
 )
 
 const minReliableEnstruMedianRecords = 3
+const anomalousPricesStatementTimeout = "0"
 
 // Unit code mapping: OKEI numeric codes to text names used in enstru_price_data.
 // ENS-TRU medians are only used when enough source records exist, while
@@ -200,12 +201,28 @@ func (r *Repository) ProcessAnomalousPrices(
 	minPrice float64,
 ) error {
 	start := time.Now()
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin anomalous prices transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	_, err = tx.Exec(ctx, "SET LOCAL statement_timeout = '"+anomalousPricesStatementTimeout+"'")
+	if err != nil {
+		return fmt.Errorf("set anomalous prices statement timeout: %w", err)
+	}
 
 	var hiddenCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, processAnomalousPricesQuery, threshold, minPrice).
+	err = tx.QueryRow(ctx, processAnomalousPricesQuery, threshold, minPrice).
 		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process anomalous prices: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit anomalous prices transaction: %w", err)
 	}
 
 	logger.Info(ctx, "Processed anomalous prices",
