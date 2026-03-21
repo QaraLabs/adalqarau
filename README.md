@@ -6,8 +6,9 @@
 
 ```
 daca/
-├── src/backend/   # Go API, jobs, миграции, Docker Compose
-└── src/frontend/  # Vue 3 SPA (Vite, Tailwind v4)
+├── src/backend/         # Go backend, jobs, migrations, Docker Compose
+├── src/protobuf/        # Shared protobuf contracts
+└── src/frontend/        # React 19 + TanStack Start frontend
 ```
 
 ## Быстрый старт
@@ -68,7 +69,7 @@ Contract analysis and fraud detection system for Kazakhstan government procureme
 | Component     | Technology                              |
 | ------------- | --------------------------------------- |
 | Language      | Go 1.24.4                               |
-| API           | gRPC + Vanguard                         |
+| API           | Connect RPC / gRPC                      |
 | Database      | PostgreSQL (pgx)                        |
 | Cache         | Valkey (Redis-compatible)               |
 | Storage       | MinIO (S3-compatible)                   |
@@ -131,7 +132,6 @@ MinIO:
 
 ```
 src/backend/
-├── api/                    # Protocol Buffer definitions and Swagger output
 ├── cmd/
 │   ├── api/                # Connect API server
 │   └── cronjobs/           # Background job processors
@@ -152,9 +152,8 @@ src/backend/
 
 ## Frontend
 
-This is the frontend for DACA, built with Vue 3 and Vite. It uses a feature-sliced
-structure (app/pages/widgets/features/entities/shared), Tailwind CSS v4, Pinia for
-state, and TanStack Vue Query for server data.
+The frontend lives in `src/frontend`, built on React 19 + TanStack Start with
+ConnectRPC-generated clients.
 
 ### Quick start
 
@@ -169,33 +168,20 @@ pnpm dev
 | Command               | Description                     |
 | --------------------- | ------------------------------- |
 | `just frontend-dev`   | Start Vite dev server           |
-| `just frontend-build` | Type-check + production build   |
-| `just frontend-lint`  | Run oxlint + eslint             |
-| `just frontend-format`| Prettier formatting             |
-| `just frontend-openapi` | Generate API types from backend |
-
-### Environment and configuration
-
-- `VITE_SERVER_URL` (optional): Overrides API base URL.
-  - Default: `https://api.adalqarau.kz/`
-  - Set in `.env` or your shell environment.
+| `just frontend-build` | Build active React frontend     |
+| `just frontend-lint`  | Run frontend linting            |
+| `just frontend-format`| Run frontend formatting         |
+| `just frontend-generate` | Generate Connect client types |
 
 ### Project structure (frontend)
 
-- `src/app` - App shell and top-level composition.
-  - `App.vue` wires auth redirects, global UI (toasts/devtools), and router view.
-  - `router/index.ts` defines routes and auth guards.
-  - `layouts/` contains layout shells (dashboard).
-- `src/pages` - Route-level pages (Home, Indicators, Unloads, etc).
-- `src/widgets` - Page sections/layout widgets (header, sidebar, footer).
-- `src/features` - User flows and interactive features (login, filters, tools).
-- `src/entities` - Domain-level UI pieces (indicator, contract, unload).
-- `src/shared` - Reusable UI, utilities, assets, and infra:
-  - `api/` - OpenAPI client, models, and schema.
-  - `ui/` - Shared UI components (shadcn-vue/reka-ui based).
-  - `lib/` - Utilities (formatters, dates, bindings, query client, posthog).
-  - `stores/` - Pinia stores (`user`, `settings`).
-  - `assets/` - Base Tailwind theme and global styles.
+- `src/routes` - Route tree and page-level screens.
+- `src/components` - Reusable UI and feature components.
+- `src/shared/api` - Connect transports and API wrappers.
+- `src/gen` - Generated protobuf/Connect client types.
+- `src/lib` - Shared utilities.
+- `src/hooks` - Shared React hooks.
+
 
 ---
 

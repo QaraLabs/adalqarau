@@ -1,5 +1,5 @@
 # DACA Project Justfile
-# Professional build system for both backend (Go) and frontend (Vue 3)
+# Unified build system for backend and active frontend
 
 set shell := ["bash", "-c"]
 
@@ -14,7 +14,6 @@ MAIN_BRANCH := "main"
 ROOT_DIR := justfile_directory()
 BACKEND_DIR := ROOT_DIR / "src/backend"
 FRONTEND_DIR := ROOT_DIR / "src/frontend"
-FRONTEND_START_DIR := ROOT_DIR / "src/frontend-start"
 BIN_DIR := BACKEND_DIR / "bin"
 PROTO_DIR := ROOT_DIR / "src/protobuf"
 VENDOR_PROTO := BACKEND_DIR / "vendor.protogen"
@@ -29,7 +28,6 @@ MINIMOCK_VERSION := "v3.4.7"
 PROTOC_GEN_GO_VERSION := "v1.36.10"
 PROTOC_GATEWAY_VERSION := "v2.28.0"
 PROTOC_VALIDATE_VERSION := "v1.2.1"
-PROTOC_OPENAPI_VERSION := "latest"
 PROTOC_VTPROTO_VERSION := "v0.6.1-0.20240319094008-0393e58bdf10"
 PROTOC_CONNECT_VERSION := "v1.19.1"
 
@@ -57,9 +55,9 @@ LDFLAGS := "-X '" + VERSION_PKG + ".Version=" + GIT_VERSION + "' -X '" + VERSION
 # Combined Commands (Backend + Frontend)
 # ==============================================================================
 
-# Generate all code (backend proto + frontend OpenAPI types)
+# Generate all code (backend proto + frontend Connect types)
 [group('combined')]
-generate: backend-generate frontend-openapi frontend-start-generate
+generate: backend-generate frontend-generate
     @echo "✓ All code generation complete"
 
 # Lint all code (backend + frontend)
@@ -105,7 +103,6 @@ backend-install-tools:
     GOBIN="{{BIN_DIR}}" go install google.golang.org/protobuf/cmd/protoc-gen-go@{{PROTOC_GEN_GO_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@{{PROTOC_GATEWAY_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/envoyproxy/protoc-gen-validate@{{PROTOC_VALIDATE_VERSION}}
-    GOBIN="{{BIN_DIR}}" go install github.com/sudorandom/protoc-gen-connect-openapi@{{PROTOC_OPENAPI_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@{{PROTOC_VTPROTO_VERSION}}
     GOBIN="{{BIN_DIR}}" go install connectrpc.com/connect/cmd/protoc-gen-connect-go@{{PROTOC_CONNECT_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/gojuno/minimock/v3/cmd/minimock@{{MINIMOCK_VERSION}}
@@ -242,15 +239,10 @@ frontend-format-check:
 frontend-type-check:
     cd "{{FRONTEND_DIR}}" && pnpm type-check
 
-# Generate frontend types from backend proto (OpenAPI)
+# Generate frontend Connect types from proto
 [group('frontend')]
-frontend-openapi:
-    cd "{{FRONTEND_DIR}}" && pnpm openapi-local
-
-# Generate frontend-start protobuf types
-[group('frontend')]
-frontend-start-generate:
-    cd "{{FRONTEND_START_DIR}}" && pnpm grpc-gen
+frontend-generate:
+    cd "{{FRONTEND_DIR}}" && pnpm grpc-gen
 
 # Preview frontend build
 [group('frontend')]

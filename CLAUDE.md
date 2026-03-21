@@ -9,9 +9,10 @@ DACA - **Адал Қарау** (каз. "честный взгляд") - сис�
 **Monorepo structure:**
 
 - **daca/** - Main monorepo
-  - **src/backend/** - Go backend (Connect RPC + REST gateway)
-  - **src/frontend/** - Vue 3 frontend (TypeScript + Vite + Tailwind v4)
-  - **justfile** - Unified build system for all projects
+	- **src/backend/** - Go backend (Connect RPC / gRPC)
+	- **src/protobuf/** - Shared protobuf contracts
+	- **src/frontend/** - React/TanStack Start frontend
+	- **justfile** - Unified build system for all projects
 
 ## MCP Servers
 
@@ -58,11 +59,11 @@ just backend-format      # Format code
 ```bash
 just frontend-install      # Install dependencies
 just frontend-dev          # Start dev server
-just frontend-build        # Build with type checking
-just frontend-lint         # Run oxlint + eslint (with --fix)
-just frontend-format       # Format with prettier
-just frontend-openapi      # Generate types from local proto (ALWAYS use this)
-just frontend-type-check   # Run TypeScript type checking
+just frontend-build        # Build active React frontend
+just frontend-lint         # Run frontend linting
+just frontend-format       # Format frontend code
+just frontend-generate     # Generate Connect client types from proto
+just frontend-type-check   # Run frontend type checking
 ```
 
 ## Git Workflow
@@ -96,12 +97,6 @@ release-please only includes commits that follow Conventional Commits.
 - Avoid plain messages like `update stuff` or `some fixes` - they are ignored by release-please parser
 - If release-please reports `commit could not be parsed`, create a follow-up conventional commit for the affected path
 
-### Backend OpenAPI Version Tagging
-
-- `just backend-generate` writes OpenAPI version into `src/protobuf/buf.gen.yaml` and `src/backend/api/swagger/openapi.yaml`
-- The version must come from backend tags (`backend-v*`), not frontend tags
-- Do not edit these generated version values manually; regenerate with `just backend-generate`
-
 ### Deployment
 
 1. Create PR from `trunk` to `frontend-production` or `backend-production`
@@ -111,7 +106,7 @@ release-please only includes commits that follow Conventional Commits.
 **Manual deploy (no GitHub pipeline):** stop containers first, then rebuild:
 
 ```bash
-ssh aq "cd ~/daca-api/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api jobs sync-contracts telegram-bot swagger && docker compose up -d --build api jobs sync-contracts telegram-bot swagger"
+ssh aq "cd ~/daca-api/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api jobs sync-contracts telegram-bot && docker compose up -d --build api jobs sync-contracts telegram-bot"
 ```
 
 ## Local Development
@@ -123,6 +118,14 @@ ssh -L 7000:localhost:7000 aq
 ```
 
 Then select `local` in DevTools.
+
+**Primary frontend local development:**
+
+```bash
+cd src/frontend
+pnpm install
+pnpm dev
+```
 
 **Backend local development:**
 
@@ -184,5 +187,5 @@ This ensures both backend and frontend types are in sync.
 ### Code Style
 
 - Backend: Follow Go conventions, use `gofmt`, `goimports`, `golines`
-- Frontend: Follow Prettier/ESLint config, use feature-sliced design
+- Frontend: Use `src/frontend/`; prefer generated Connect/protobuf types
 - Always run `just format` before committing

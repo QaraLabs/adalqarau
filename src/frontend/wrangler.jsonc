@@ -1,8 +1,7 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "daca",
-  "compatibility_date": "2026-02-07",
-  "assets": {
-    "not_found_handling": "single-page-application",
-  }
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daca-start",
+  "compatibility_date": "2025-09-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@tanstack/react-start/server-entry",
 }

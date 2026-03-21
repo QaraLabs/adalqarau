@@ -4,31 +4,20 @@ This file provides guidance to AI agents working in `src/frontend/`.
 
 ## Purpose
 
-`frontend` is the legacy Vue frontend for DACA (`Адал Қарау`), the Kazakhstan public procurement analysis system focused on corruption-risk detection, analyst workflows, company investigation, exports, and admin tooling.
+`frontend` is the React/TanStack Start frontend for DACA (`Адал Қарау`), the Kazakhstan public procurement analysis system focused on corruption-risk detection, analyst workflows, company investigation, exports, and admin tooling.
 
-This workspace remains the production reference for behavior, copy, and mature feature coverage.
+## Priority
 
-## Priority relationship with `frontend-start`
-
-- `src/frontend-start/` has higher strategic priority.
-- New features added in `src/frontend/` should also be implemented in `src/frontend-start/`, with `frontend-start` treated as the more important target.
-- If the user asks for frontend work without specifying a workspace, prefer `frontend-start` unless the task is clearly tied to Vue-only code or current production behavior.
-- When fixing a bug here, check whether the same issue exists in `frontend-start`.
-
-## Role of this workspace
-
-- Use `src/frontend/` as the reference implementation for feature parity and established product behavior.
-- Preserve production behavior unless the user explicitly requests a behavior change.
-- Avoid introducing net-new product divergence from `frontend-start` unless there is a strong reason.
+- Treat `src/frontend/` as the only frontend workspace.
+- New features and bug fixes should be implemented here unless the user explicitly asks for something else.
 
 ## Tech stack
 
-- Vue 3 + TypeScript
+- TanStack Start + React 19 + TypeScript
+- TanStack Router + TanStack Query
+- ConnectRPC generated clients
+- Tailwind CSS + shadcn/ui
 - Vite
-- Tailwind CSS v4
-- Pinia
-- TanStack Vue Query
-- OpenAPI-generated client types
 
 ## Commands
 
@@ -40,11 +29,18 @@ pnpm build
 pnpm lint
 pnpm format
 pnpm type-check
+pnpm test
 ```
 
 ## Working rules
 
-- Keep `frontend` usable as the parity reference for `frontend-start`.
-- If implementing a new feature here, mirror it in `frontend-start` unless explicitly out of scope.
-- When backend responses or UX details are ambiguous, this workspace is the first place to inspect for intended behavior.
-- Document major parity gaps in `src/frontend-start/PLAN.md`.
+- Prefer generated protobuf/Connect types over `any` and ad-hoc response shapes.
+- Keep route visibility, auth guards, and role checks consistent across sidebar, command palette, and route components.
+- Document backend/proto limitations directly in task notes or repository docs when they affect frontend behavior.
+
+## Focus
+
+- API contract correctness
+- removal of unsafe `any` usage
+- navigation/auth consistency
+- UX polish on heavy analyst pages such as visualization, suspicious contracts, company search, unloads, and admin
