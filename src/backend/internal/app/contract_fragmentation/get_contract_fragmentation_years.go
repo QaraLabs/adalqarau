@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) GetContractFragmentationYears(
@@ -15,15 +15,18 @@ func (i *Implementation) GetContractFragmentationYears(
 ) (*connect.Response[pb.GetContractFragmentationYearsResponse], error) {
 	const op = "GetContractFragmentationYears"
 
-	years, err := i.svc.GetAvailableYears(ctx)
+	resp, err := handlers.HandleYearsRequest(
+		ctx,
+		op,
+		i.svc.GetAvailableYears,
+		func(years []int32) *pb.GetContractFragmentationYearsResponse {
+			return &pb.GetContractFragmentationYearsResponse{Years: years}
+		},
+		"Нет доступных годов",
+	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить доступные годы",
-			human_error.Internal,
-		)
+		return nil, err
 	}
 
-	return connect.NewResponse(&pb.GetContractFragmentationYearsResponse{Years: years}), nil
+	return connect.NewResponse(resp), nil
 }

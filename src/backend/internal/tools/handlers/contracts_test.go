@@ -204,7 +204,7 @@ func TestProcessGetContracts_Success(t *testing.T) {
 		return result
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) *testGetResponse {
 		return &testGetResponse{Contracts: contracts, Page: page}
 	}
 
@@ -221,9 +221,7 @@ func TestProcessGetContracts_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, result)
-	resp, ok := result.(*testGetResponse)
-	require.True(t, ok)
-	assert.Len(t, resp.Contracts, 2)
+	assert.Len(t, result.Contracts, 2)
 }
 
 func TestProcessGetContracts_WithPagination(t *testing.T) {
@@ -255,7 +253,7 @@ func TestProcessGetContracts_WithPagination(t *testing.T) {
 		return result
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) *testGetResponse {
 		return &testGetResponse{Contracts: contracts, Page: page}
 	}
 
@@ -292,7 +290,7 @@ func TestProcessGetContracts_MissingContextInfo(t *testing.T) {
 		return nil
 	}
 
-	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) *testGetResponse {
 		return nil
 	}
 
@@ -334,7 +332,7 @@ func TestProcessGetContracts_GetContractsError(t *testing.T) {
 		return nil
 	}
 
-	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) *testGetResponse {
 		return nil
 	}
 
@@ -380,7 +378,7 @@ func TestProcessGetContracts_EmptyResult(t *testing.T) {
 		Page      *pbshared.PageDescriptor
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) *testResponse {
 		return &testResponse{Contracts: contracts, Page: page}
 	}
 
@@ -397,9 +395,8 @@ func TestProcessGetContracts_EmptyResult(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, result)
-	response := result.(*testResponse)
-	assert.Empty(t, response.Contracts)
-	assert.Equal(t, int32(0), response.Page.GetTotalCount())
+	assert.Empty(t, result.Contracts)
+	assert.Equal(t, int32(0), result.Page.GetTotalCount())
 }
 
 func TestProcessGetContracts_InvalidSortCriteria(t *testing.T) {
@@ -427,7 +424,7 @@ func TestProcessGetContracts_InvalidSortCriteria(t *testing.T) {
 		return nil
 	}
 
-	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) *testGetResponse {
 		return nil
 	}
 
@@ -477,7 +474,7 @@ func TestProcessGetContracts_WithSearchText(t *testing.T) {
 		return result
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) *testGetResponse {
 		return &testGetResponse{Contracts: contracts, Page: page}
 	}
 
@@ -528,7 +525,7 @@ func TestProcessGetContracts_ZeroTotalCount(t *testing.T) {
 		Page      *pbshared.PageDescriptor
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) *testResponse {
 		return &testResponse{Contracts: contracts, Page: page}
 	}
 
@@ -545,9 +542,8 @@ func TestProcessGetContracts_ZeroTotalCount(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, result)
-	response := result.(*testResponse)
-	assert.Len(t, response.Contracts, 1)
-	assert.Equal(t, int32(0), response.Page.GetTotalCount())
+	assert.Len(t, result.Contracts, 1)
+	assert.Equal(t, int32(0), result.Page.GetTotalCount())
 }
 
 func TestContractUpdateRequest_Fields(t *testing.T) {

@@ -10,7 +10,6 @@ import (
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_sum_increase/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) GetContractSumIncreases(
@@ -19,13 +18,12 @@ func (i *Implementation) GetContractSumIncreases(
 ) (*connect.Response[pb.GetContractSumIncreasesResponse], error) {
 	const op = "GetContractDiffs"
 
-	result, err := handlers.ProcessGetContracts(
+	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:  handlers.GetLegacyPage(req.Msg),
-			Limit: handlers.GetLegacyLimit(req.Msg),
-			// New structured pagination
+			Page:            handlers.GetLegacyPage(req.Msg),
+			Limit:           handlers.GetLegacyLimit(req.Msg),
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),
@@ -36,7 +34,7 @@ func (i *Implementation) GetContractSumIncreases(
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 		i.svc.GetContractDiffs,
 		new(analysis.ContractDiff).ToProtoSlice,
-		func(pbContractDiffs []*pb.ContractSumIncrease, page *pbshared.PageDescriptor) interface{} {
+		func(pbContractDiffs []*pb.ContractSumIncrease, page *pbshared.PageDescriptor) *pb.GetContractSumIncreasesResponse {
 			return &pb.GetContractSumIncreasesResponse{
 				ContractSumIncreases: pbContractDiffs,
 				Page:                 page,
@@ -49,9 +47,5 @@ func (i *Implementation) GetContractSumIncreases(
 		return nil, err
 	}
 
-	response, ok := result.(*pb.GetContractSumIncreasesResponse)
-	if !ok {
-		return nil, human_error.Internal(nil, "Unexpected response type")
-	}
 	return connect.NewResponse(response), nil
 }

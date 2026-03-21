@@ -83,7 +83,7 @@ cd src/backend
 docker compose up -d --build
 ```
 
-API is exposed on `http://localhost:7000`, Swagger UI on `http://localhost:7003`, configurable in `.env`.
+API is exposed on `http://localhost:7000`, configurable in `.env`.
 
 ### Backend commands (monorepo)
 

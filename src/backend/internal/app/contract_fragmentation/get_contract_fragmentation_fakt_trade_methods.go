@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) GetContractFragmentationFaktTradeMethods(
@@ -15,17 +15,18 @@ func (i *Implementation) GetContractFragmentationFaktTradeMethods(
 ) (*connect.Response[pb.GetContractFragmentationFaktTradeMethodsResponse], error) {
 	const op = "GetContractFragmentationFaktTradeMethods"
 
-	methods, err := i.svc.GetAvailableFaktTradeMethods(ctx)
+	resp, err := handlers.HandleFaktTradeMethodsRequest(
+		ctx,
+		op,
+		i.svc.GetAvailableFaktTradeMethods,
+		func(methods []string) *pb.GetContractFragmentationFaktTradeMethodsResponse {
+			return &pb.GetContractFragmentationFaktTradeMethodsResponse{FaktTradeMethods: methods}
+		},
+		"Нет доступных способов закупок",
+	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить доступные способы закупок",
-			human_error.Internal,
-		)
+		return nil, err
 	}
 
-	return connect.NewResponse(
-		&pb.GetContractFragmentationFaktTradeMethodsResponse{FaktTradeMethods: methods},
-	), nil
+	return connect.NewResponse(resp), nil
 }

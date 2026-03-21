@@ -9,7 +9,6 @@ import (
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/joint_bidders/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) GetJointBidders(
@@ -18,7 +17,7 @@ func (i *Implementation) GetJointBidders(
 ) (*connect.Response[pb.GetJointBiddersResponse], error) {
 	const op = "GetFrequentCobidders"
 
-	result, err := handlers.ProcessGetContracts(
+	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
@@ -33,7 +32,7 @@ func (i *Implementation) GetJointBidders(
 		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		i.svc.GetFrequentCobidders,
 		new(analysis.FrequentCobidder).ToProtoSlice,
-		func(pbCobidders []*pb.JointBidder, page *pbshared.PageDescriptor) interface{} {
+		func(pbCobidders []*pb.JointBidder, page *pbshared.PageDescriptor) *pb.GetJointBiddersResponse {
 			return &pb.GetJointBiddersResponse{
 				JointBidders: pbCobidders,
 				Page:         page,
@@ -44,11 +43,6 @@ func (i *Implementation) GetJointBidders(
 	)
 	if err != nil {
 		return nil, err
-	}
-
-	response, ok := result.(*pb.GetJointBiddersResponse)
-	if !ok {
-		return nil, human_error.Internal(nil, "Unexpected response type")
 	}
 
 	return connect.NewResponse(response), nil

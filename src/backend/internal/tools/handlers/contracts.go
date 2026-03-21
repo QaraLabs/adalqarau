@@ -15,16 +15,14 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// ContractUpdateRequest представляет общий запрос обновления контракта.
 type ContractUpdateRequest struct {
 	ID               int64
 	Status           int32
 	Reason           *string
 	AssignedTo       *string
-	ParticipantCount int32 // For FrequentCobidders: 2, 3, or 4
+	ParticipantCount int32
 }
 
-// ProcessContractUpdate обрабатывает обновление контракта с общей логикой.
 func ProcessContractUpdate[T any](
 	ctx context.Context,
 	operation string,
@@ -77,25 +75,18 @@ func ProcessContractUpdate[T any](
 	return responseBuilder(), nil
 }
 
-// GetContractsRequest представляет общий запрос получения контрактов.
 type GetContractsRequest struct {
-	// Legacy fields resolved via reflection for backward compatibility.
-	Page  int32
-	Limit int32
-	// New structured pagination (preferred)
-	Pagination      *pbshared.PaginationRequest
-	SortCriteria    []*pbshared.SortCriteria
-	SearchText      *pbshared.SortOptions
-	Year            int32
-	FaktTradeMethod string
-	// Status filter (0=all, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED)
-	Status int32
-	// FilterBINs for filtering by specific participant BINs (used for FrequentCobidders)
-	FilterBINs []string
-	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
+	Page             int32
+	Limit            int32
+	Pagination       *pbshared.PaginationRequest
+	SortCriteria     []*pbshared.SortCriteria
+	SearchText       *pbshared.SortOptions
+	Year             int32
+	FaktTradeMethod  string
+	Status           int32
+	FilterBINs       []string
 	ParticipantCount int32
-	// TruCode filters by TRU code prefix (goods/works/services code).
-	TruCode string
+	TruCode          string
 }
 
 func GetLegacyPage(msg proto.Message) int32 {
@@ -139,47 +130,31 @@ func getField(msg proto.Message, fieldName protoreflect.Name) (protoreflect.Valu
 	return message.Get(field), true
 }
 
-// ProcessGetContracts обрабатывает получение контрактов с общей логикой.
-func ProcessGetContracts[T any, C any](
+func ProcessGetContracts[Response any, Proto any, Contract any](
 	ctx context.Context,
 	operation string,
 	req GetContractsRequest,
 	indicator pbshared.SortIndicator,
-	getContractsFunc func(context.Context, export.GetIndicatorFilter) ([]C, int, error),
-	contractsToProto func([]C) []*T,
-	responseBuilder func([]*T, *pbshared.PageDescriptor) interface{},
-	_ string, // notFoundMessage - unused, kept for backward compatibility
-) (interface{}, error) {
-	// Получаем информацию о контексте
+	getContractsFunc func(context.Context, export.GetIndicatorFilter) ([]Contract, int, error),
+	contractsToProto func([]Contract) []*Proto,
+	responseBuilder func([]*Proto, *pbshared.PageDescriptor) Response,
+	_ string,
+) (Response, error) {
+	var zero Response
+
 	contextInfo, err := GetContextInfoSafely(ctx, operation)
 	if err != nil {
-		return nil, err
+		return zero, err
 	}
 
-	// Парсим критерии сортировки
 	sortCriteria, err := ParseSortCriteria(req.SortCriteria, operation)
 	if err != nil {
-		return nil, err
+		return zero, err
 	}
 
-	// Строим поисковый текст
 	searchText := BuildSearchText(req.SearchText)
+	page, limit := resolvePageAndLimit(req)
 
-	// Извлекаем параметры пагинации с поддержкой обратной совместимости
-	page := int32(1)
-	limit := int32(0)
-
-	// Сначала проверяем новые поля (приоритет)
-	if req.Pagination != nil && (req.Pagination.GetPage() > 0 || req.Pagination.GetLimit() > 0) {
-		page = req.Pagination.GetPage()
-		limit = req.Pagination.GetLimit()
-	} else if req.Page > 0 || req.Limit > 0 {
-		// Используем legacy поля если новые не заданы
-		page = req.Page
-		limit = req.Limit
-	}
-
-	// Создаем фильтр
 	filter, err := BuildIndicatorFilter(
 		ctx,
 		page,
@@ -194,10 +169,40 @@ func ProcessGetContracts[T any, C any](
 		operation,
 	)
 	if err != nil {
-		return nil, err
+		return zero, err
 	}
 
-	// Apply additional filter options
+	applyExtraFilters(&filter, req)
+
+	contracts, totalCount, err := getContractsFunc(ctx, filter)
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Не удалось получить контракты",
+			human_error.Internal,
+		)
+	}
+
+	pbContracts := contractsToProto(contracts)
+	pageDescriptor := BuildPageDescriptor(totalCount, &filter)
+
+	return responseBuilder(pbContracts, pageDescriptor), nil
+}
+
+func resolvePageAndLimit(req GetContractsRequest) (int32, int32) {
+	if req.Pagination != nil && (req.Pagination.GetPage() > 0 || req.Pagination.GetLimit() > 0) {
+		return req.Pagination.GetPage(), req.Pagination.GetLimit()
+	}
+
+	if req.Page > 0 || req.Limit > 0 {
+		return req.Page, req.Limit
+	}
+
+	return 1, 0
+}
+
+func applyExtraFilters(filter *export.GetIndicatorFilter, req GetContractsRequest) {
 	if len(req.FilterBINs) > 0 {
 		filter.FilterBINs = req.FilterBINs
 	}
@@ -207,23 +212,4 @@ func ProcessGetContracts[T any, C any](
 	if req.TruCode != "" {
 		filter.TruCode = req.TruCode
 	}
-
-	// Получаем контракты
-	contracts, totalCount, err := getContractsFunc(ctx, filter)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			operation,
-			err,
-			"Не удалось получить контракты",
-			human_error.Internal,
-		)
-	}
-
-	// Конвертируем в protobuf
-	pbContracts := contractsToProto(contracts)
-
-	// Создаем дескриптор страницы
-	pageDescriptor := BuildPageDescriptor(totalCount, &filter)
-
-	return responseBuilder(pbContracts, pageDescriptor), nil
 }

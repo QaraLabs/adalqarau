@@ -2,13 +2,10 @@ package accelerated_payments
 
 import (
 	"context"
-	"errors"
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/accelerated_payments/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
@@ -20,9 +17,8 @@ func (i *Implementation) UpdateAcceleratedPayment(
 ) (*connect.Response[pb.UpdateAcceleratedPaymentResponse], error) {
 	const op = "UpdateProblematicContract"
 
-	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
-	if roles.IsViewer() {
-		return nil, errors.New("доступ запрещён: роль 'viewer' разрешает только чтение")
+	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
+		return nil, err
 	}
 
 	resp, err := handlers.ProcessContractUpdate(

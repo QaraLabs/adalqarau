@@ -10,7 +10,6 @@ import (
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) GetContractFragmentations(
@@ -19,13 +18,12 @@ func (i *Implementation) GetContractFragmentations(
 ) (*connect.Response[pb.GetContractFragmentationsResponse], error) {
 	const op = "GetContractFragmentations"
 
-	result, err := handlers.ProcessGetContracts(
+	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:  handlers.GetLegacyPage(req.Msg),
-			Limit: handlers.GetLegacyLimit(req.Msg),
-			// New structured pagination
+			Page:            handlers.GetLegacyPage(req.Msg),
+			Limit:           handlers.GetLegacyLimit(req.Msg),
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),
@@ -37,7 +35,7 @@ func (i *Implementation) GetContractFragmentations(
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
 		i.svc.GetContractFragmentations,
 		new(analysis.ContractFragmentation).ToProtoSlice,
-		func(pbItems []*pb.ContractFragmentation, page *pbshared.PageDescriptor) interface{} {
+		func(pbItems []*pb.ContractFragmentation, page *pbshared.PageDescriptor) *pb.GetContractFragmentationsResponse {
 			return &pb.GetContractFragmentationsResponse{
 				ContractFragmentations: pbItems,
 				Page:                   page,
@@ -54,9 +52,5 @@ func (i *Implementation) GetContractFragmentations(
 		return nil, err
 	}
 
-	response, ok := result.(*pb.GetContractFragmentationsResponse)
-	if !ok {
-		return nil, human_error.Internal(nil, "Unexpected response type")
-	}
 	return connect.NewResponse(response), nil
 }

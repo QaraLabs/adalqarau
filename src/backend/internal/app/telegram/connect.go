@@ -12,7 +12,6 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
-// ConnectRequest validation struct.
 type connectRequestValidation struct {
 	Code string `validate:"required,len=6" json:"code"`
 }
@@ -23,7 +22,6 @@ func (i *Service) Connect(
 ) (*connect.Response[telegramPb.ConnectResponse], error) {
 	const op = "Service.Connect"
 
-	// Validate request DTOs at API boundary
 	reqValidation := connectRequestValidation{
 		Code: req.Msg.GetCode(),
 	}
@@ -33,7 +31,6 @@ func (i *Service) Connect(
 		return nil, human_error.BadRequest(err, "Ошибка валидации кода подключения")
 	}
 
-	// Extract username from JWT token
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
 		return nil, human_error.Unauthorized(err, "Пользователь не аутентифицирован")
@@ -47,7 +44,6 @@ func (i *Service) Connect(
 		logger.WithString("username", contextInfo.Username),
 		logger.WithString("code", req.Msg.GetCode()))
 
-	// Connect user using the code
 	err = i.ConnectUser(ctx, req.Msg.GetCode(), contextInfo.Username)
 	if err != nil {
 		logger.Error(ctx, "Failed to connect user", logger.WithError(err))

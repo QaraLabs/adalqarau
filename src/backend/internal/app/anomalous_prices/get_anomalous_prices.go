@@ -33,10 +33,8 @@ func (i *Implementation) GetAnomalousPrices(
 		)
 	}
 
-	// Build params from request
 	params := buildParams(req.Msg)
 
-	// Apply region filter - validate and use user's allowed regions
 	params.Regions, err = resolveRegions(req.Msg.GetRegions(), ctxInfo.Regions)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -63,13 +61,11 @@ func (i *Implementation) GetAnomalousPrices(
 		)
 	}
 
-	// Convert to proto
 	pbResults := make([]*pb.AnomalousPrice, 0, len(results))
 	for _, r := range results {
 		pbResults = append(pbResults, toProto(r))
 	}
 
-	// Build page descriptor
 	totalPages := (total + params.Limit - 1) / params.Limit
 	page := &pbshared.PageDescriptor{
 		CurrentPage:  int32(params.Page),
@@ -115,42 +111,9 @@ func buildParams(req *pb.GetAnomalousPricesRequest) repoap.GetParams {
 		params.DeviationType = &deviationType
 	}
 
-	// Parse search text
-	if searchText := req.GetSearchText(); searchText != nil {
-		switch {
-		case searchText.GetCustomer() != "":
-			search := searchText.GetCustomer()
-			params.Search = &search
-			variant := "CUSTOMER"
-			params.SearchVariant = &variant
-		case searchText.GetSupplier() != "":
-			search := searchText.GetSupplier()
-			params.Search = &search
-			variant := "SUPPLIER"
-			params.SearchVariant = &variant
-		case searchText.GetId() != "":
-			search := searchText.GetId()
-			params.Search = &search
-			variant := "ID"
-			params.SearchVariant = &variant
-		}
-	}
+	applySearchParams(&params, req.GetSearchText())
+	applySortParams(&params, req.GetSortCriteria())
 
-	// Parse sort criteria
-	for _, sc := range req.GetSortCriteria() {
-		if sc.GetIndicator() == pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES {
-			sortField := sc.GetSortField()
-			params.SortField = &sortField
-			order := "ASC"
-			if sc.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_DESC {
-				order = "DESC"
-			}
-			params.SortOrder = &order
-			break
-		}
-	}
-
-	// Parse TRU code filter
 	if truCode := req.GetTruCode(); truCode != "" {
 		params.TruCode = &truCode
 	}
@@ -164,25 +127,23 @@ func (i *Implementation) GetAnomalousPricesYears(
 ) (*connect.Response[pb.GetAnomalousPricesYearsResponse], error) {
 	const op = "GetAnomalousPricesYears"
 
-	years, err := i.svc.GetAvailableYears(ctx)
+	resp, err := handlers.HandleYearsRequest(
+		ctx,
+		op,
+		i.svc.GetAvailableYears,
+		func(years []int32) *pb.GetAnomalousPricesYearsResponse {
+			return &pb.GetAnomalousPricesYearsResponse{Years: years}
+		},
+		"Нет доступных годов",
+	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op, err,
-			"Не удалось получить доступные годы",
-			human_error.Internal,
-		)
+		return nil, err
 	}
 
-	return connect.NewResponse(&pb.GetAnomalousPricesYearsResponse{
-		Years: years,
-	}), nil
+	return connect.NewResponse(resp), nil
 }
 
-// resolveRegions validates requested regions against user's allowed regions.
-// If no regions requested, returns user's allowed regions.
-// If requested regions are not a subset of allowed regions, returns error.
 func resolveRegions(requested []int32, allowed region.Regions) ([]int, error) {
-	// If no regions requested, use all user's allowed regions
 	if len(requested) == 0 {
 		result := make([]int, len(allowed))
 		for i, r := range allowed {
@@ -191,7 +152,6 @@ func resolveRegions(requested []int32, allowed region.Regions) ([]int, error) {
 		return result, nil
 	}
 
-	// Validate each requested region is in user's allowed regions
 	result := make([]int, 0, len(requested))
 	for _, reqRegion := range requested {
 		if !allowed.HasRegion(region.FromInt32(reqRegion)) {
@@ -201,6 +161,44 @@ func resolveRegions(requested []int32, allowed region.Regions) ([]int, error) {
 	}
 
 	return result, nil
+}
+
+func applySearchParams(params *repoap.GetParams, searchText *pbshared.SortOptions) {
+	if searchText == nil {
+		return
+	}
+
+	switch {
+	case searchText.GetCustomer() != "":
+		setSearchParams(params, searchText.GetCustomer(), "CUSTOMER")
+	case searchText.GetSupplier() != "":
+		setSearchParams(params, searchText.GetSupplier(), "SUPPLIER")
+	case searchText.GetId() != "":
+		setSearchParams(params, searchText.GetId(), "ID")
+	}
+}
+
+func setSearchParams(params *repoap.GetParams, search, variant string) {
+	params.Search = &search
+	params.SearchVariant = &variant
+}
+
+func applySortParams(params *repoap.GetParams, sortCriteria []*pbshared.SortCriteria) {
+	for _, sc := range sortCriteria {
+		if sc.GetIndicator() != pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES {
+			continue
+		}
+
+		sortField := sc.GetSortField()
+		params.SortField = &sortField
+
+		order := "ASC"
+		if sc.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_DESC {
+			order = "DESC"
+		}
+		params.SortOrder = &order
+		return
+	}
 }
 
 func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
@@ -222,7 +220,6 @@ func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
 		AssignedToName: ap.AssignedToName,
 	}
 
-	// ENS-TRU median and deviation (optional)
 	if ap.EnstruMedianPrice != nil {
 		result.EnstruMedianPrice = ap.EnstruMedianPrice
 	}
@@ -230,7 +227,6 @@ func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
 		result.EnstruDeviationPercentage = ap.EnstruDeviationPct
 	}
 
-	// Goszakup median and deviation (optional)
 	if ap.GoszakupMedianPrice != nil {
 		result.GoszakupMedianPrice = ap.GoszakupMedianPrice
 	}

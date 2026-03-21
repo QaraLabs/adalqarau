@@ -10,7 +10,6 @@ import (
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/accelerated_payments/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) GetAcceleratedPayments(
@@ -19,13 +18,12 @@ func (i *Implementation) GetAcceleratedPayments(
 ) (*connect.Response[pb.GetAcceleratedPaymentsResponse], error) {
 	const op = "GetProblematicContracts"
 
-	result, err := handlers.ProcessGetContracts(
+	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:  handlers.GetLegacyPage(req.Msg),
-			Limit: handlers.GetLegacyLimit(req.Msg),
-			// New structured pagination
+			Page:            handlers.GetLegacyPage(req.Msg),
+			Limit:           handlers.GetLegacyLimit(req.Msg),
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),
@@ -36,7 +34,7 @@ func (i *Implementation) GetAcceleratedPayments(
 		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 		i.svc.GetProblematicContracts,
 		new(analysis.ProblematicContract).ToProtoSlice,
-		func(pbContracts []*pb.AcceleratedPayment, page *pbshared.PageDescriptor) interface{} {
+		func(pbContracts []*pb.AcceleratedPayment, page *pbshared.PageDescriptor) *pb.GetAcceleratedPaymentsResponse {
 			return &pb.GetAcceleratedPaymentsResponse{
 				Payments:    pbContracts,
 				Page:        page,
@@ -49,9 +47,5 @@ func (i *Implementation) GetAcceleratedPayments(
 		return nil, err
 	}
 
-	response, ok := result.(*pb.GetAcceleratedPaymentsResponse)
-	if !ok {
-		return nil, human_error.Internal(nil, "Unexpected response type")
-	}
 	return connect.NewResponse(response), nil
 }

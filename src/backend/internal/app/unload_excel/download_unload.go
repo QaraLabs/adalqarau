@@ -5,9 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
@@ -18,9 +17,8 @@ func (i *Implementation) DownloadUnload(
 ) (*connect.Response[pb.DownloadUnloadResponse], error) {
 	const op = "DownloadUnload"
 
-	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
-	if roles.IsViewer() {
-		return nil, human_error.AccessDenied(nil, "Роль 'viewer' не может скачивать выгрузки")
+	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' не может скачивать выгрузки"); err != nil {
+		return nil, err
 	}
 
 	if req.Msg.GetUnloadId() == 0 {

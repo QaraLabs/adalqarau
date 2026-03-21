@@ -2,14 +2,11 @@ package anomalous_prices
 
 import (
 	"context"
-	"errors"
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 )
 
@@ -19,9 +16,8 @@ func (i *Implementation) UpdateAnomalousPrice(
 ) (*connect.Response[pb.UpdateAnomalousPriceResponse], error) {
 	const op = "UpdateAnomalousPrice"
 
-	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
-	if roles.IsViewer() {
-		return nil, errors.New("доступ запрещён: роль 'viewer' разрешает только чтение")
+	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
+		return nil, err
 	}
 
 	resp, err := handlers.ProcessContractUpdate(

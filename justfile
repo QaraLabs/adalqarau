@@ -172,10 +172,10 @@ backend-lint:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ROOT_DIR}}"
-    BUF=$(command -v buf 2>/dev/null || echo "src/backend/bin/buf")
-    GOLANGCI_LINT=$(command -v golangci-lint 2>/dev/null || echo "src/backend/bin/golangci-lint")
-    PROTOLINT=$(command -v protolint 2>/dev/null || echo "src/backend/bin/protolint")
-    SQUAWK=$(command -v squawk 2>/dev/null || echo "src/backend/bin/squawk")
+    BUF=$(command -v buf)
+    GOLANGCI_LINT=$(command -v golangci-lint)
+    PROTOLINT=$(command -v protolint)
+    SQUAWK=$(command -v squawk)
     cd "{{BACKEND_DIR}}"
     $GOLANGCI_LINT run --config=.golangci.pipeline.yaml ./...
     if [ -f .squawk.toml ]; then

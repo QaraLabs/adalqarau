@@ -17,7 +17,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// GetContextInfoSafely извлекает информацию о контексте с обработкой ошибок.
 func GetContextInfoSafely(
 	ctx context.Context,
 	operation string,
@@ -34,7 +33,6 @@ func GetContextInfoSafely(
 	return contextInfo, nil
 }
 
-// ParseSortCriteria парсит критерии сортировки с обработкой ошибок.
 func ParseSortCriteria(
 	sortCriteria []*pbshared.SortCriteria,
 	operation string,
@@ -51,7 +49,6 @@ func ParseSortCriteria(
 	return criteria, nil
 }
 
-// BuildSearchText создает поисковый текст из протобуф сообщения.
 func BuildSearchText(searchText *pbshared.SortOptions) export.SortOption {
 	result := export.SortOption{}
 	if searchText != nil {
@@ -64,7 +61,6 @@ func BuildSearchText(searchText *pbshared.SortOptions) export.SortOption {
 	return result
 }
 
-// BuildIndicatorFilter создает фильтр для индикаторов с общими параметрами.
 func BuildIndicatorFilter(
 	ctx context.Context,
 	page, limit int32,
@@ -108,7 +104,6 @@ func BuildIndicatorFilter(
 	return filter, nil
 }
 
-// BuildPageDescriptor создает дескриптор страницы для ответа.
 func BuildPageDescriptor(
 	totalCount int,
 	filter *export.GetIndicatorFilter,
@@ -122,7 +117,6 @@ func BuildPageDescriptor(
 	}
 }
 
-// HandleYearsRequest обрабатывает запросы на получение доступных годов.
 func HandleYearsRequest[T any](
 	ctx context.Context,
 	operation string,
@@ -154,7 +148,6 @@ func HandleYearsRequest[T any](
 	return responseBuilder(years), nil
 }
 
-// HandleFaktTradeMethodsRequest обрабатывает запросы на получение методов закупок.
 func HandleFaktTradeMethodsRequest[T any](
 	ctx context.Context,
 	operation string,
@@ -186,7 +179,6 @@ func HandleFaktTradeMethodsRequest[T any](
 	return responseBuilder(faktTradeMethods), nil
 }
 
-// ToProtoTimestamp converts optional time to protobuf timestamp.
 func ToProtoTimestamp(value *time.Time) *timestamppb.Timestamp {
 	if value == nil || value.IsZero() {
 		return nil
@@ -194,7 +186,6 @@ func ToProtoTimestamp(value *time.Time) *timestamppb.Timestamp {
 	return timestamppb.New(*value)
 }
 
-// ResolveLastUpdated fetches last updated timestamp and logs on failure.
 func ResolveLastUpdated(
 	ctx context.Context,
 	fetch func(context.Context) (*time.Time, error),

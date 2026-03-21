@@ -2,13 +2,10 @@ package super_dumping
 
 import (
 	"context"
-	"errors"
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/super_dumping/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
@@ -20,9 +17,8 @@ func (i *Implementation) UpdateSuperDumping(
 ) (*connect.Response[pb.UpdateSuperDumpingResponse], error) {
 	const op = "UpdateDumpingContract"
 
-	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
-	if roles.IsViewer() {
-		return nil, errors.New("доступ запрещён: роль 'viewer' разрешает только чтение")
+	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
+		return nil, err
 	}
 
 	result, err := handlers.ProcessContractUpdate(
