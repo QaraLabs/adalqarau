@@ -11,6 +11,9 @@ import (
 
 	"github.com/DACA-Project/daca/src/backend/config"
 	"github.com/DACA-Project/daca/src/backend/internal/app/sync_contracts"
+	contractrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -54,10 +57,14 @@ func main() {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
+	contractRepo := contractrepo.NewContractRepository(pool)
+	configRepo := serviceconfigrepo.NewRepository(pool)
+	contractService := contract.NewContractService(contractRepo, configRepo)
+
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		sync_contracts.RunSyncContracts(ctx, cfg, pool)
+		sync_contracts.RunSyncContracts(ctx, cfg, contractService, contractRepo)
 	}()
 
 	sigChan := make(chan os.Signal, 1)

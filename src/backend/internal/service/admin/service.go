@@ -103,6 +103,8 @@ type RefreshStatus struct {
 	StartedAt   *time.Time
 }
 
+var ErrUnsupportedRefreshTarget = errors.New("unsupported refresh target")
+
 func errRefreshRunnerNotConfigured() error {
 	return errors.New("refresh runner is not configured")
 }
@@ -152,7 +154,7 @@ func targetJobName(target RefreshTarget) (string, bool) {
 // TriggerRefresh starts manual refresh for selected target.
 func (s *Service) TriggerRefresh(ctx context.Context, target RefreshTarget) error {
 	if _, ok := targetJobName(target); !ok {
-		return adminrepo.ErrUnsupportedRefreshTarget
+		return ErrUnsupportedRefreshTarget
 	}
 	if s.refreshRunner == nil {
 		return errRefreshRunnerNotConfigured()

@@ -7,12 +7,15 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca/src/backend/config"
-	contractrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract"
-	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
 	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
+
+// SyncProgressStore is the minimal interface for tracking sync progress per entity type.
+type SyncProgressStore interface {
+	GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error)
+	UpdateLastSyncTime(ctx context.Context, entityType string, t time.Time) error
+}
 
 const (
 	startYear     = 2016
@@ -25,7 +28,7 @@ type yearSyncer struct {
 	year       int
 	cfg        *config.Config
 	service    *contract.Service
-	repo       *contractrepo.Repository
+	store      SyncProgressStore
 	entityType string
 	yearStart  time.Time
 	yearEnd    time.Time
@@ -36,10 +39,7 @@ type yearSyncer struct {
 // RunSyncContracts runs the contract sync as a long-running process.
 // It spawns a goroutine for each year from 2016 to current year, and each goroutine
 // syncs contracts for its year independently, tracking progress in cron_info.
-func RunSyncContracts(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	contractRepo := contractrepo.NewContractRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
-	contractService := contract.NewContractService(contractRepo, configRepo)
+func RunSyncContracts(ctx context.Context, cfg *config.Config, service *contract.Service, store SyncProgressStore) {
 	currentYear := time.Now().UTC().Year()
 
 	logger.Info(ctx, "Starting yearly contract sync",
@@ -50,7 +50,7 @@ func RunSyncContracts(ctx context.Context, cfg *config.Config, pool database.DBP
 	var wg sync.WaitGroup
 	for year := startYear; year <= currentYear; year++ {
 		wg.Add(1)
-		go runYearSync(ctx, year, cfg, contractService, contractRepo, syncLimiter, &wg)
+		go runYearSync(ctx, year, cfg, service, store, syncLimiter, &wg)
 	}
 
 	wg.Wait()
@@ -62,7 +62,7 @@ func runYearSync(
 	year int,
 	cfg *config.Config,
 	service *contract.Service,
-	repo *contractrepo.Repository,
+	store SyncProgressStore,
 	limiter chan struct{},
 	wg *sync.WaitGroup,
 ) {
@@ -73,7 +73,7 @@ func runYearSync(
 		year:       year,
 		cfg:        cfg,
 		service:    service,
-		repo:       repo,
+		store:      store,
 		entityType: fmt.Sprintf("contract_%d", year),
 		yearStart:  time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC),
 		yearEnd:    time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC),
@@ -111,7 +111,7 @@ func (s *yearSyncer) isContextDone() bool {
 }
 
 func (s *yearSyncer) syncIteration() bool {
-	lastSyncTime, err := s.repo.GetLastSyncTime(s.ctx, s.entityType)
+	lastSyncTime, err := s.store.GetLastSyncTime(s.ctx, s.entityType)
 	if err != nil {
 		logger.Error(s.ctx, "Failed to get last sync time",
 			logger.WithInt("year", s.year),
@@ -139,7 +139,7 @@ func (s *yearSyncer) syncIteration() bool {
 		return false
 	}
 
-	if err = s.repo.UpdateLastSyncTime(s.ctx, s.entityType, endDate); err != nil {
+	if err = s.store.UpdateLastSyncTime(s.ctx, s.entityType, endDate); err != nil {
 		logger.Error(s.ctx, "Failed to update sync time",
 			logger.WithInt("year", s.year),
 			logger.WithError(err))
@@ -181,7 +181,7 @@ func (s *yearSyncer) getEndDate() time.Time {
 }
 
 func (s *yearSyncer) restartYearCycle() bool {
-	if err := s.repo.UpdateLastSyncTime(s.ctx, s.entityType, s.yearStart); err != nil {
+	if err := s.store.UpdateLastSyncTime(s.ctx, s.entityType, s.yearStart); err != nil {
 		logger.Error(s.ctx, "Failed to restart yearly sync cycle",
 			logger.WithInt("year", s.year),
 			logger.WithError(err))

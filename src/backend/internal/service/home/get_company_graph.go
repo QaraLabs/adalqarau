@@ -3,6 +3,7 @@ package home
 import (
 	"context"
 
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 	homerepo "github.com/DACA-Project/daca/src/backend/internal/repository/home"
 	"github.com/DACA-Project/daca/src/backend/internal/service/cache"
 )
@@ -51,9 +52,15 @@ type CompanyGraphResult struct {
 
 // CompanyGraphParams holds validated parameters for graph queries.
 type CompanyGraphParams struct {
-	GraphType     string // "partnership" or "joint_bidders"
-	Filter        homerepo.CompanyGraphFilter
-	UserRegionIDs []int32
+	GraphType      string // "partnership" or "joint_bidders"
+	Year           *int32
+	Regions        region.Regions
+	MinEdgeWeight  int32
+	MinPercentage  float64
+	MaxEdges       int32
+	FocusBINs      []string
+	ParticipantCnt int32
+	UserRegionIDs  []int32
 }
 
 // GetCompanyGraph returns graph data for relationship visualization.
@@ -67,14 +74,24 @@ func (s *Service) GetCompanyGraph(
 		return &cached, nil
 	}
 
+	filter := homerepo.CompanyGraphFilter{
+		Year:           params.Year,
+		Regions:        params.Regions,
+		MinEdgeWeight:  params.MinEdgeWeight,
+		MinPercentage:  params.MinPercentage,
+		MaxEdges:       params.MaxEdges,
+		FocusBINs:      params.FocusBINs,
+		ParticipantCnt: params.ParticipantCnt,
+	}
+
 	var edges []homerepo.CompanyGraphEdge
 	var err error
 
 	switch params.GraphType {
 	case "joint_bidders":
-		edges, err = s.repo.GetJointBiddersGraphEdges(ctx, params.Filter)
+		edges, err = s.repo.GetJointBiddersGraphEdges(ctx, filter)
 	default:
-		edges, err = s.repo.GetPartnershipGraphEdges(ctx, params.Filter)
+		edges, err = s.repo.GetPartnershipGraphEdges(ctx, filter)
 	}
 	if err != nil {
 		return nil, err
@@ -188,7 +205,7 @@ func buildGraphResult(
 	totalEdges := int64(len(graphEdges))
 	totalNodes := int64(len(nodes))
 	truncated := false
-	if params.Filter.MaxEdges > 0 && totalEdges >= int64(params.Filter.MaxEdges) {
+	if params.MaxEdges > 0 && totalEdges >= int64(params.MaxEdges) {
 		truncated = true
 	}
 

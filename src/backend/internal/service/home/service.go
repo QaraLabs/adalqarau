@@ -267,7 +267,7 @@ func (s *Service) GetMyTasks(
 			Description: task.Description,
 			MainValue:   task.MainValue,
 			AssignedAt:  task.AssignedAt,
-			RegionName:  regionIDToName(task.RegionID),
+			RegionName:  region.NameByID(task.RegionID),
 		})
 	}
 
@@ -304,7 +304,7 @@ func (s *Service) GetMyActivity(
 			EntityLabel: formatEntityLabel(indicatorIDToName(item.Indicator), item.EntityID),
 			Comment:     item.Comment,
 			Username:    item.Username,
-			RegionName:  regionIDToName(item.RegionID),
+			RegionName:  region.NameByID(item.RegionID),
 		})
 	}
 
@@ -339,7 +339,7 @@ func (s *Service) GetRecentDecisions(
 			ResolvedBy:     item.ResolvedBy,
 			ResolvedAt:     item.ResolvedAt,
 			Comment:        item.Comment,
-			RegionName:     regionIDToName(item.RegionID),
+			RegionName:     region.NameByID(item.RegionID),
 		})
 	}
 
@@ -381,7 +381,7 @@ func (s *Service) GetAllTasks(
 			EntityID:    task.EntityID,
 			Description: task.Description,
 			MainValue:   task.MainValue,
-			RegionName:  regionIDToName(task.RegionID),
+			RegionName:  region.NameByID(task.RegionID),
 			AssignedAt:  task.AssignedAt,
 		})
 	}
@@ -419,42 +419,13 @@ func (s *Service) GetTeamActivity(
 			EntityLabel: formatEntityLabel(indicatorIDToName(item.Indicator), item.EntityID),
 			Comment:     item.Comment,
 			Username:    item.Username,
-			RegionName:  regionIDToName(item.RegionID),
+			RegionName:  region.NameByID(item.RegionID),
 		})
 	}
 
 	return result, nil
 }
 
-// regionIDToName converts region ID to Russian name.
-func regionIDToName(regionID int32) string {
-	names := map[int32]string{
-		1:  "г. Астана",
-		2:  "г. Алматы",
-		3:  "г. Шымкент",
-		4:  "Область Абай",
-		5:  "Акмолинская обл.",
-		6:  "Актюбинская обл.",
-		7:  "Алматинская обл.",
-		8:  "Атырауская обл.",
-		9:  "ВКО",
-		10: "Жамбылская обл.",
-		11: "Жетісу",
-		12: "ЗКО",
-		13: "Карагандинская обл.",
-		14: "Костанайская обл.",
-		15: "Кызылординская обл.",
-		16: "Мангистауская обл.",
-		17: "Павлодарская обл.",
-		18: "СКО",
-		19: "Туркестанская обл.",
-		20: "Ұлытау",
-	}
-	if name, ok := names[regionID]; ok {
-		return name
-	}
-	return ""
-}
 
 // indicatorIDToName converts indicator ID to indicator name.
 func indicatorIDToName(indicatorID int32) string {

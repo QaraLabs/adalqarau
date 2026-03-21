@@ -189,3 +189,4 @@ This ensures both backend and frontend types are in sync.
 - Backend: Follow Go conventions, use `gofmt`, `goimports`, `golines`
 - Frontend: Use `src/frontend/`; prefer generated Connect/protobuf types
 - Always run `just format` before committing
+- **Never write comments** unless the logic is genuinely non-obvious. Do not add godoc comments, inline explanations, or section headers to code you write or modify. The code should speak for itself.

@@ -2,12 +2,9 @@ package admin
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 )
-
-var ErrUnsupportedRefreshTarget = errors.New("unsupported refresh target")
 
 // JobState contains latest execution state for a cron job.
 type JobState struct {

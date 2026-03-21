@@ -260,8 +260,14 @@ func (r *Repository) UpsertPriceData(
 
 // SavePriceReport saves a price report to the database.
 func (r *Repository) SavePriceReport(ctx context.Context, report *goszakup.PriceReport) error {
+	// Extract AvgPriceContract values for median calculation
+	prices := make([]*float64, len(report.Records))
+	for i, record := range report.Records {
+		prices[i] = record.AvgPriceContract
+	}
+
 	// Calculate median
-	median := enstru_price_data.CalculateMedian(report.Records)
+	median := enstru_price_data.CalculateMedian(prices)
 
 	// Marshal records to JSON
 	recordsJSON, err := json.Marshal(report.Records)

@@ -5,7 +5,6 @@ import (
 
 	"connectrpc.com/connect"
 
-	homerepo "github.com/DACA-Project/daca/src/backend/internal/repository/home"
 	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
@@ -80,17 +79,15 @@ func (i *Implementation) GetCompanyGraph(
 	}
 
 	params := homesvc.CompanyGraphParams{
-		GraphType: graphType,
-		Filter: homerepo.CompanyGraphFilter{
-			Year:           year,
-			Regions:        ctxInfo.Regions,
-			MinEdgeWeight:  minEdgeWeight,
-			MinPercentage:  minPercentage,
-			MaxEdges:       maxEdges,
-			FocusBINs:      req.Msg.GetFocusBins(),
-			ParticipantCnt: participantCount,
-		},
-		UserRegionIDs: ctxInfo.Regions.ToInt32s(),
+		GraphType:      graphType,
+		Year:           year,
+		Regions:        ctxInfo.Regions,
+		MinEdgeWeight:  minEdgeWeight,
+		MinPercentage:  minPercentage,
+		MaxEdges:       maxEdges,
+		FocusBINs:      req.Msg.GetFocusBins(),
+		ParticipantCnt: participantCount,
+		UserRegionIDs:  ctxInfo.Regions.ToInt32s(),
 	}
 
 	result, err := i.svc.GetCompanyGraph(ctx, params)

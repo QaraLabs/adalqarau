@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	adminrepo "github.com/DACA-Project/daca/src/backend/internal/repository/admin"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/cron"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/google/uuid"
@@ -57,7 +56,7 @@ func NewDefaultRefreshRunner(
 func (r *DefaultRefreshRunner) TriggerRefresh(ctx context.Context, target RefreshTarget) error {
 	jobCfg, ok := r.jobs[target]
 	if !ok {
-		return adminrepo.ErrUnsupportedRefreshTarget
+		return ErrUnsupportedRefreshTarget
 	}
 
 	isRunning, err := r.repo.HasRunningJob(ctx, jobCfg.JobName)

@@ -173,6 +173,35 @@ func (regions Regions) ToProto() []pb.Region {
 	return result
 }
 
+func NameByID(id int32) string {
+	names := [...]string{
+		1:  "г. Астана",
+		2:  "г. Алматы",
+		3:  "г. Шымкент",
+		4:  "Область Абай",
+		5:  "Акмолинская обл.",
+		6:  "Актюбинская обл.",
+		7:  "Алматинская обл.",
+		8:  "Атырауская обл.",
+		9:  "ВКО",
+		10: "Жамбылская обл.",
+		11: "Жетісу",
+		12: "ЗКО",
+		13: "Карагандинская обл.",
+		14: "Костанайская обл.",
+		15: "Кызылординская обл.",
+		16: "Мангистауская обл.",
+		17: "Павлодарская обл.",
+		18: "СКО",
+		19: "Туркестанская обл.",
+		20: "Ұлытау",
+	}
+	if id >= 1 && int(id) < len(names) {
+		return names[id]
+	}
+	return ""
+}
+
 // FromInt32s creates Regions from int32 slice.
 func FromInt32s(values []int32) Regions {
 	regions := make(Regions, len(values))

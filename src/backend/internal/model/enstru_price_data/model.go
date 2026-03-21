@@ -3,8 +3,6 @@ package enstru_price_data
 import (
 	"encoding/json"
 	"time"
-
-	"github.com/DACA-Project/daca/src/backend/internal/adapter/goszakup"
 )
 
 // EnstruPriceData represents price data for an ENSTRU code.
@@ -25,13 +23,13 @@ type EnstruWithUnit struct {
 	RefUnitsCode  string
 }
 
-// CalculateMedian calculates the median from AvgPriceContract values.
-func CalculateMedian(records []goszakup.PriceRecord) *float64 {
+// CalculateMedian calculates the median from a slice of price values.
+func CalculateMedian(values []*float64) *float64 {
 	var prices []float64
 
-	for _, record := range records {
-		if record.AvgPriceContract != nil && *record.AvgPriceContract > 0 {
-			prices = append(prices, *record.AvgPriceContract)
+	for _, v := range values {
+		if v != nil && *v > 0 {
+			prices = append(prices, *v)
 		}
 	}
 
