@@ -6,10 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 func (i *Implementation) GetTenderCompetition(
@@ -43,14 +44,13 @@ func (i *Implementation) GetTenderCompetition(
 		)
 	}
 
-	years := make([]*pb.TenderCompetitionYearStats, 0, len(result))
-	for _, y := range result {
-		years = append(years, &pb.TenderCompetitionYearStats{
+	years := lo.Map(result, func(y homesvc.TenderCompetitionYearStats, _ int) *pb.TenderCompetitionYearStats {
+		return &pb.TenderCompetitionYearStats{
 			Year:            y.Year,
 			AvgParticipants: y.AvgParticipants,
 			TotalTenders:    y.TotalTenders,
-		})
-	}
+		}
+	})
 
 	return connect.NewResponse(&pb.GetTenderCompetitionResponse{
 		Years:       years,

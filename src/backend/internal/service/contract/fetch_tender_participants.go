@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/machinebox/graphql"
+	"github.com/samber/lo"
 )
 
 const (
@@ -96,17 +97,15 @@ func (s *Service) fetchAndSaveTenderParticipants(
 
 // collectUniqueTrdBuyIDs collects unique trdBuyIds from contracts.
 func (s *Service) collectUniqueTrdBuyIDs(contracts []contract.Contract) []int64 {
-	seen := make(map[int64]bool)
-	var result []int64
-
-	for _, c := range contracts {
-		if c.TrdBuyID > 0 && !seen[c.TrdBuyID] {
-			seen[c.TrdBuyID] = true
-			result = append(result, c.TrdBuyID)
-		}
-	}
-
-	return result
+	filtered := lo.Filter(contracts, func(c contract.Contract, _ int) bool {
+		return c.TrdBuyID > 0
+	})
+	unique := lo.UniqBy(filtered, func(c contract.Contract) int64 {
+		return c.TrdBuyID
+	})
+	return lo.Map(unique, func(c contract.Contract, _ int) int64 {
+		return c.TrdBuyID
+	})
 }
 
 // enrichTenderParticipants enriches participants with resolved BINs.

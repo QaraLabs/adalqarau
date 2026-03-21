@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/samber/lo"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/home/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -39,8 +41,7 @@ func (i *Implementation) GetIndicatorsSummary(
 		)
 	}
 
-	indicators := make([]*pb.IndicatorSummary, 0, len(result.Indicators))
-	for _, ind := range result.Indicators {
+	indicators := lo.Map(result.Indicators, func(ind home.IndicatorSummary, _ int) *pb.IndicatorSummary {
 		summary := &pb.IndicatorSummary{
 			Indicator:  ind.Indicator,
 			Label:      ind.Label,
@@ -53,8 +54,8 @@ func (i *Implementation) GetIndicatorsSummary(
 		if ind.LastUpdated != nil {
 			summary.LastUpdated = timestamppb.New(*ind.LastUpdated)
 		}
-		indicators = append(indicators, summary)
-	}
+		return summary
+	})
 
 	return connect.NewResponse(&pb.GetIndicatorsSummaryResponse{
 		Indicators:     indicators,

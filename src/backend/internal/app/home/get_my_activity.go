@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/samber/lo"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/home/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -37,9 +39,8 @@ func (i *Implementation) GetMyActivity(
 		)
 	}
 
-	result := make([]*pb.ActivityItem, 0, len(items))
-	for _, item := range items {
-		activityItem := &pb.ActivityItem{
+	result := lo.Map(items, func(item home.ActivityItem, _ int) *pb.ActivityItem {
+		return &pb.ActivityItem{
 			Id:          item.ID,
 			Timestamp:   timestamppb.New(item.Timestamp),
 			Action:      item.Action,
@@ -49,8 +50,7 @@ func (i *Implementation) GetMyActivity(
 			EntityLabel: item.EntityLabel,
 			Comment:     item.Comment,
 		}
-		result = append(result, activityItem)
-	}
+	})
 
 	return connect.NewResponse(&pb.GetMyActivityResponse{
 		Items: result,

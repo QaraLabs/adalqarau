@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/samber/lo"
+
 	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 	homerepo "github.com/DACA-Project/daca/src/backend/internal/repository/home"
 	"github.com/DACA-Project/daca/src/backend/internal/service/cache"
@@ -210,21 +212,19 @@ func (s *Service) GetIndicatorsSummary(
 	}
 
 	result := &GetIndicatorsSummaryResult{
-		Indicators:     make([]IndicatorSummary, 0, len(summaries)),
+		Indicators: lo.Map(summaries, func(summary homerepo.IndicatorSummary, _ int) IndicatorSummary {
+			return IndicatorSummary{
+				Indicator:   summary.Indicator,
+				Label:       summary.Label,
+				Route:       summary.Route,
+				Pending:     summary.Counts.Pending,
+				InProgress:  summary.Counts.InProgress,
+				Resolved:    summary.Counts.Resolved,
+				Rejected:    summary.Counts.Rejected,
+				LastUpdated: summary.LastUpdated,
+			}
+		}),
 		AvailableYears: years,
-	}
-
-	for _, summary := range summaries {
-		result.Indicators = append(result.Indicators, IndicatorSummary{
-			Indicator:   summary.Indicator,
-			Label:       summary.Label,
-			Route:       summary.Route,
-			Pending:     summary.Counts.Pending,
-			InProgress:  summary.Counts.InProgress,
-			Resolved:    summary.Counts.Resolved,
-			Rejected:    summary.Counts.Rejected,
-			LastUpdated: summary.LastUpdated,
-		})
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, result)
@@ -256,19 +256,17 @@ func (s *Service) GetMyTasks(
 	}
 
 	result := &GetMyTasksResult{
-		Tasks: make([]MyTask, 0, len(tasks)),
+		Tasks: lo.Map(tasks, func(task homerepo.MyTask, _ int) MyTask {
+			return MyTask{
+				Indicator:   task.Indicator,
+				EntityID:    task.EntityID,
+				Description: task.Description,
+				MainValue:   task.MainValue,
+				AssignedAt:  task.AssignedAt,
+				RegionName:  region.NameByID(task.RegionID),
+			}
+		}),
 		Total: total,
-	}
-
-	for _, task := range tasks {
-		result.Tasks = append(result.Tasks, MyTask{
-			Indicator:   task.Indicator,
-			EntityID:    task.EntityID,
-			Description: task.Description,
-			MainValue:   task.MainValue,
-			AssignedAt:  task.AssignedAt,
-			RegionName:  region.NameByID(task.RegionID),
-		})
 	}
 
 	return result, nil
@@ -292,9 +290,8 @@ func (s *Service) GetMyActivity(
 		return nil, err
 	}
 
-	result := make([]ActivityItem, 0, len(items))
-	for _, item := range items {
-		result = append(result, ActivityItem{
+	result := lo.Map(items, func(item homerepo.ActivityItem, _ int) ActivityItem {
+		return ActivityItem{
 			ID:          item.ID,
 			Timestamp:   item.Timestamp,
 			Action:      item.Action,
@@ -305,8 +302,8 @@ func (s *Service) GetMyActivity(
 			Comment:     item.Comment,
 			Username:    item.Username,
 			RegionName:  region.NameByID(item.RegionID),
-		})
-	}
+		}
+	})
 
 	return result, nil
 }
@@ -329,9 +326,8 @@ func (s *Service) GetRecentDecisions(
 		return nil, err
 	}
 
-	result := make([]DecisionItem, 0, len(items))
-	for _, item := range items {
-		result = append(result, DecisionItem{
+	result := lo.Map(items, func(item homerepo.DecisionItem, _ int) DecisionItem {
+		return DecisionItem{
 			Indicator:      item.Indicator,
 			IndicatorLabel: item.IndicatorLabel,
 			EntityID:       item.EntityID,
@@ -340,8 +336,8 @@ func (s *Service) GetRecentDecisions(
 			ResolvedAt:     item.ResolvedAt,
 			Comment:        item.Comment,
 			RegionName:     region.NameByID(item.RegionID),
-		})
-	}
+		}
+	})
 
 	return result, nil
 }
@@ -371,19 +367,17 @@ func (s *Service) GetAllTasks(
 	}
 
 	result := &GetAllTasksResult{
-		Tasks: make([]TeamTask, 0, len(tasks)),
+		Tasks: lo.Map(tasks, func(task homerepo.MyTask, _ int) TeamTask {
+			return TeamTask{
+				Indicator:   task.Indicator,
+				EntityID:    task.EntityID,
+				Description: task.Description,
+				MainValue:   task.MainValue,
+				RegionName:  region.NameByID(task.RegionID),
+				AssignedAt:  task.AssignedAt,
+			}
+		}),
 		Total: total,
-	}
-
-	for _, task := range tasks {
-		result.Tasks = append(result.Tasks, TeamTask{
-			Indicator:   task.Indicator,
-			EntityID:    task.EntityID,
-			Description: task.Description,
-			MainValue:   task.MainValue,
-			RegionName:  region.NameByID(task.RegionID),
-			AssignedAt:  task.AssignedAt,
-		})
 	}
 
 	return result, nil
@@ -407,9 +401,8 @@ func (s *Service) GetTeamActivity(
 		return nil, err
 	}
 
-	result := make([]ActivityItem, 0, len(items))
-	for _, item := range items {
-		result = append(result, ActivityItem{
+	result := lo.Map(items, func(item homerepo.ActivityItem, _ int) ActivityItem {
+		return ActivityItem{
 			ID:          item.ID,
 			Timestamp:   item.Timestamp,
 			Action:      item.Action,
@@ -420,8 +413,8 @@ func (s *Service) GetTeamActivity(
 			Comment:     item.Comment,
 			Username:    item.Username,
 			RegionName:  region.NameByID(item.RegionID),
-		})
-	}
+		}
+	})
 
 	return result, nil
 }
@@ -542,21 +535,15 @@ func (s *Service) GetIndicatorsByYear(
 		return nil, err
 	}
 
-	result := make([]IndicatorYearData, 0, len(data))
-	for _, item := range data {
-		years := make([]YearCount, 0, len(item.Years))
-		for _, y := range item.Years {
-			years = append(years, YearCount{
-				Year:  y.Year,
-				Count: y.Count,
-			})
-		}
-		result = append(result, IndicatorYearData{
+	result := lo.Map(data, func(item homerepo.IndicatorYearData, _ int) IndicatorYearData {
+		return IndicatorYearData{
 			Indicator: item.Indicator,
 			Label:     item.Label,
-			Years:     years,
-		})
-	}
+			Years: lo.Map(item.Years, func(y homerepo.YearCount, _ int) YearCount {
+				return YearCount{Year: y.Year, Count: y.Count}
+			}),
+		}
+	})
 
 	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
@@ -578,27 +565,20 @@ func (s *Service) GetIndicatorsByRegion(
 		return nil, err
 	}
 
-	result := make([]RegionIndicatorData, 0, len(data))
-	for _, item := range data {
-		indicators := make([]IndicatorCount, 0, len(item.Indicators))
-		for _, ind := range item.Indicators {
-			indicators = append(indicators, IndicatorCount{
-				Indicator: ind.Indicator,
-				Label:     ind.Label,
-				Count:     ind.Count,
-			})
-		}
-		result = append(result, RegionIndicatorData{
-			RegionID:             item.RegionID,
-			RegionName:           item.RegionName,
-			Indicators:           indicators,
+	result := lo.Map(data, func(item homerepo.RegionIndicatorData, _ int) RegionIndicatorData {
+		return RegionIndicatorData{
+			RegionID:   item.RegionID,
+			RegionName: item.RegionName,
+			Indicators: lo.Map(item.Indicators, func(ind homerepo.IndicatorCount, _ int) IndicatorCount {
+				return IndicatorCount{Indicator: ind.Indicator, Label: ind.Label, Count: ind.Count}
+			}),
 			TotalContracts:       item.TotalContracts,
 			Contracts10MCount:    item.Contracts10MCount,
 			DirectContractsCount: item.DirectContractsCount,
 			Items100KCount:       item.Items100KCount,
 			UniquePairsCount:     item.UniquePairsCount,
-		})
-	}
+		}
+	})
 
 	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
@@ -643,22 +623,19 @@ func (s *Service) GetMarketStatsByYear(
 		return nil, err
 	}
 
-	years := make([]MarketYearStats, 0, len(data.Years))
-	for _, y := range data.Years {
-		years = append(years, MarketYearStats{
-			Year:                 y.Year,
-			ContractCount:        y.ContractCount,
-			UniqueSuppliers:      y.UniqueSuppliers,
-			UniqueCustomers:      y.UniqueCustomers,
-			Contracts10MCount:    y.Contracts10MCount,
-			DirectContractsCount: y.DirectContractsCount,
-			Items100KCount:       y.Items100KCount,
-			UniquePairsCount:     y.UniquePairsCount,
-		})
-	}
-
 	result := &MarketStatsResult{
-		Years:          years,
+		Years: lo.Map(data.Years, func(y homerepo.MarketYearStats, _ int) MarketYearStats {
+			return MarketYearStats{
+				Year:                 y.Year,
+				ContractCount:        y.ContractCount,
+				UniqueSuppliers:      y.UniqueSuppliers,
+				UniqueCustomers:      y.UniqueCustomers,
+				Contracts10MCount:    y.Contracts10MCount,
+				DirectContractsCount: y.DirectContractsCount,
+				Items100KCount:       y.Items100KCount,
+				UniquePairsCount:     y.UniquePairsCount,
+			}
+		}),
 		TotalContracts: data.TotalContracts,
 		TotalCustomers: data.TotalCustomers,
 		TotalSuppliers: data.TotalSuppliers,
@@ -697,14 +674,13 @@ func (s *Service) GetTenderCompetitionByYear(
 		return nil, err
 	}
 
-	result := make([]TenderCompetitionYearStats, 0, len(data))
-	for _, d := range data {
-		result = append(result, TenderCompetitionYearStats{
+	result := lo.Map(data, func(d homerepo.TenderCompetitionYearStats, _ int) TenderCompetitionYearStats {
+		return TenderCompetitionYearStats{
 			Year:            d.Year,
 			AvgParticipants: d.AvgParticipants,
 			TotalTenders:    d.TotalTenders,
-		})
-	}
+		}
+	})
 
 	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
@@ -751,17 +727,14 @@ func (s *Service) GetTenderParticipantDistribution(
 		return nil, err
 	}
 
-	buckets := make([]ParticipantCountBucket, 0, len(data.Buckets))
-	for _, b := range data.Buckets {
-		buckets = append(buckets, ParticipantCountBucket{
-			ParticipantCount: b.ParticipantCount,
-			TenderCount:      b.TenderCount,
-			Label:            b.Label,
-		})
-	}
-
 	result := &TenderParticipantDistributionResult{
-		Buckets:      buckets,
+		Buckets: lo.Map(data.Buckets, func(b homerepo.ParticipantCountBucket, _ int) ParticipantCountBucket {
+			return ParticipantCountBucket{
+				ParticipantCount: b.ParticipantCount,
+				TenderCount:      b.TenderCount,
+				Label:            b.Label,
+			}
+		}),
 		TotalTenders: data.TotalTenders,
 	}
 
@@ -818,16 +791,10 @@ func (s *Service) GetHighRiskCobiddersByYear(
 		return nil, err
 	}
 
-	years := make([]HighRiskCobiddersYearStats, 0, len(data))
-	for _, d := range data {
-		years = append(years, HighRiskCobiddersYearStats{
-			Year:      d.Year,
-			PairCount: d.PairCount,
-		})
-	}
-
 	result := &HighRiskCobiddersResult{
-		Years:     years,
+		Years: lo.Map(data, func(d homerepo.HighRiskCobiddersYearStats, _ int) HighRiskCobiddersYearStats {
+			return HighRiskCobiddersYearStats{Year: d.Year, PairCount: d.PairCount}
+		}),
 		Threshold: threshold,
 	}
 
@@ -872,23 +839,15 @@ func (s *Service) GetPartnershipByTradeMethod(
 		return nil, err
 	}
 
-	tradeMethods := make([]TradeMethodPartnershipData, 0, len(data.TradeMethods))
-	for _, tm := range data.TradeMethods {
-		years := make([]PartnershipYearData, 0, len(tm.Years))
-		for _, y := range tm.Years {
-			years = append(years, PartnershipYearData{
-				Year:  y.Year,
-				Count: y.Count,
-			})
-		}
-		tradeMethods = append(tradeMethods, TradeMethodPartnershipData{
-			TradeMethod: tm.TradeMethod,
-			Years:       years,
-		})
-	}
-
 	result := &PartnershipByTradeMethodResult{
-		TradeMethods:          tradeMethods,
+		TradeMethods: lo.Map(data.TradeMethods, func(tm homerepo.TradeMethodPartnershipData, _ int) TradeMethodPartnershipData {
+			return TradeMethodPartnershipData{
+				TradeMethod: tm.TradeMethod,
+				Years: lo.Map(tm.Years, func(y homerepo.PartnershipYearData, _ int) PartnershipYearData {
+					return PartnershipYearData{Year: y.Year, Count: y.Count}
+				}),
+			}
+		}),
 		AvailableTradeMethods: data.AvailableTradeMethods,
 	}
 
@@ -929,59 +888,27 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 		return nil, err
 	}
 
-	indicators := make([]IndicatorYearData, 0, len(data.Indicators))
-	for _, ind := range data.Indicators {
-		years := make([]YearCount, 0, len(ind.Years))
-		for _, y := range ind.Years {
-			years = append(years, YearCount{
-				Year:  y.Year,
-				Count: y.Count,
-			})
-		}
-		indicators = append(indicators, IndicatorYearData{
-			Indicator: ind.Indicator,
-			Label:     ind.Label,
-			Years:     years,
+	mapYearCounts := func(src []homerepo.YearCount) []YearCount {
+		return lo.Map(src, func(c homerepo.YearCount, _ int) YearCount {
+			return YearCount{Year: c.Year, Count: c.Count}
 		})
-	}
-
-	contractsByYear := make([]YearCount, 0, len(data.ContractsByYear))
-	for _, c := range data.ContractsByYear {
-		contractsByYear = append(contractsByYear, YearCount{
-			Year:  c.Year,
-			Count: c.Count,
-		})
-	}
-
-	contracts10M := make([]YearCount, 0, len(data.Contracts10MByYears))
-	for _, c := range data.Contracts10MByYears {
-		contracts10M = append(contracts10M, YearCount{Year: c.Year, Count: c.Count})
-	}
-
-	directContracts := make([]YearCount, 0, len(data.DirectContractsByYears))
-	for _, c := range data.DirectContractsByYears {
-		directContracts = append(directContracts, YearCount{Year: c.Year, Count: c.Count})
-	}
-
-	items100K := make([]YearCount, 0, len(data.Items100KByYears))
-	for _, c := range data.Items100KByYears {
-		items100K = append(items100K, YearCount{Year: c.Year, Count: c.Count})
-	}
-
-	uniquePairs := make([]YearCount, 0, len(data.UniquePairsByYears))
-	for _, c := range data.UniquePairsByYears {
-		uniquePairs = append(uniquePairs, YearCount{Year: c.Year, Count: c.Count})
 	}
 
 	result := &RegionalTrendsResult{
-		RegionID:               data.RegionID,
-		RegionName:             data.RegionName,
-		Indicators:             indicators,
-		ContractsByYear:        contractsByYear,
-		Contracts10MByYears:    contracts10M,
-		DirectContractsByYears: directContracts,
-		Items100KByYears:       items100K,
-		UniquePairsByYears:     uniquePairs,
+		RegionID:   data.RegionID,
+		RegionName: data.RegionName,
+		Indicators: lo.Map(data.Indicators, func(ind homerepo.IndicatorYearData, _ int) IndicatorYearData {
+			return IndicatorYearData{
+				Indicator: ind.Indicator,
+				Label:     ind.Label,
+				Years:     mapYearCounts(ind.Years),
+			}
+		}),
+		ContractsByYear:        mapYearCounts(data.ContractsByYear),
+		Contracts10MByYears:    mapYearCounts(data.Contracts10MByYears),
+		DirectContractsByYears: mapYearCounts(data.DirectContractsByYears),
+		Items100KByYears:       mapYearCounts(data.Items100KByYears),
+		UniquePairsByYears:     mapYearCounts(data.UniquePairsByYears),
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, result)

@@ -21,7 +21,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 		{
 			name:      "empty contracts",
 			contracts: []contractModel.Contract{},
-			expected:  nil,
+			expected:  []int64{},
 		},
 		{
 			name: "contracts with no trd_buy_id",
@@ -29,7 +29,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 				{ID: 1, TrdBuyID: 0},
 				{ID: 2, TrdBuyID: 0},
 			},
-			expected: nil,
+			expected: []int64{},
 		},
 		{
 			name: "contracts with unique trd_buy_ids",

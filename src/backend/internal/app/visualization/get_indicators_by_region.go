@@ -4,10 +4,11 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 func (i *Implementation) GetIndicatorsByRegion(
@@ -32,27 +33,24 @@ func (i *Implementation) GetIndicatorsByRegion(
 		)
 	}
 
-	regions := make([]*pb.RegionIndicatorData, 0, len(result))
-	for _, r := range result {
-		indicators := make([]*pb.IndicatorCount, 0, len(r.Indicators))
-		for _, ind := range r.Indicators {
-			indicators = append(indicators, &pb.IndicatorCount{
-				Indicator: ind.Indicator,
-				Label:     ind.Label,
-				Count:     ind.Count,
-			})
-		}
-		regions = append(regions, &pb.RegionIndicatorData{
-			RegionId:             r.RegionID,
-			RegionName:           r.RegionName,
-			Indicators:           indicators,
+	regions := lo.Map(result, func(r homesvc.RegionIndicatorData, _ int) *pb.RegionIndicatorData {
+		return &pb.RegionIndicatorData{
+			RegionId:   r.RegionID,
+			RegionName: r.RegionName,
+			Indicators: lo.Map(r.Indicators, func(ind homesvc.IndicatorCount, _ int) *pb.IndicatorCount {
+				return &pb.IndicatorCount{
+					Indicator: ind.Indicator,
+					Label:     ind.Label,
+					Count:     ind.Count,
+				}
+			}),
 			TotalContracts:       r.TotalContracts,
 			Contracts_10MCount:   r.Contracts10MCount,
 			DirectContractsCount: r.DirectContractsCount,
 			Items_100KCount:      r.Items100KCount,
 			UniquePairsCount:     r.UniquePairsCount,
-		})
-	}
+		}
+	})
 
 	return connect.NewResponse(&pb.GetIndicatorsByRegionResponse{
 		Regions:     regions,

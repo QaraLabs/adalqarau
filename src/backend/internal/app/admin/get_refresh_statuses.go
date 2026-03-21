@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/samber/lo"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/service/admin"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
@@ -25,15 +27,14 @@ func (i *Implementation) GetRefreshStatuses(
 		)
 	}
 
-	pbStatuses := make([]*pb.RefreshStatus, 0, len(statuses))
-	for _, status := range statuses {
-		pbStatuses = append(pbStatuses, &pb.RefreshStatus{
+	pbStatuses := lo.Map(statuses, func(status admin.RefreshStatus, _ int) *pb.RefreshStatus {
+		return &pb.RefreshStatus{
 			Target:      toProtoRefreshTarget(status.Target),
 			State:       toProtoRefreshState(status.State),
 			LastUpdated: toRFC3339(status.LastUpdated),
 			StartedAt:   toRFC3339(status.StartedAt),
-		})
-	}
+		}
+	})
 
 	return connect.NewResponse(&pb.GetRefreshStatusesResponse{Statuses: pbStatuses}), nil
 }

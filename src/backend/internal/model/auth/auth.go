@@ -1,7 +1,7 @@
 package auth
 
 import (
-	"slices"
+	"github.com/samber/lo"
 
 	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 	pbauth "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
@@ -96,7 +96,7 @@ type UserRoles []UserRole
 
 // HasRole проверяет, есть ли у пользователя указанная роль.
 func (roles UserRoles) HasRole(role UserRole) bool {
-	return slices.Contains(roles, role)
+	return lo.Contains(roles, role)
 }
 
 // IsAdmin проверяет, есть ли у пользователя роль администратора.
@@ -110,29 +110,17 @@ func (roles UserRoles) IsViewer() bool {
 
 // Strings возвращает строковые представления всех ролей.
 func (roles UserRoles) Strings() []string {
-	result := make([]string, len(roles))
-	for i, role := range roles {
-		result[i] = role.String()
-	}
-	return result
+	return lo.Map(roles, func(r UserRole, _ int) string { return r.String() })
 }
 
 // ToProto converts UserRoles to protobuf UserRole slice.
 func (roles UserRoles) ToProto() []pbshared.UserRole {
-	result := make([]pbshared.UserRole, len(roles))
-	for i, role := range roles {
-		result[i] = role.ToProto()
-	}
-	return result
+	return lo.Map(roles, func(r UserRole, _ int) pbshared.UserRole { return r.ToProto() })
 }
 
 // UserRolesFromProto creates UserRoles from protobuf UserRole slice.
 func UserRolesFromProto(pbRoles []pbshared.UserRole) UserRoles {
-	result := make(UserRoles, len(pbRoles))
-	for i, pbRole := range pbRoles {
-		result[i] = UserRoleFromProto(pbRole)
-	}
-	return result
+	return lo.Map(pbRoles, func(r pbshared.UserRole, _ int) UserRole { return UserRoleFromProto(r) })
 }
 
 type User struct {

@@ -7,6 +7,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/model/company"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/samber/lo"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -90,11 +91,9 @@ func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
 func (c *ContractFragmentation) ToProtoSlice(
 	items []ContractFragmentation,
 ) []*pb.ContractFragmentation {
-	result := make([]*pb.ContractFragmentation, 0, len(items))
-	for _, item := range items {
-		result = append(result, item.ToProto())
-	}
-	return result
+	return lo.Map(items, func(item ContractFragmentation, _ int) *pb.ContractFragmentation {
+		return item.ToProto()
+	})
 }
 
 func contractFragmentationContractsToProto(
@@ -104,9 +103,8 @@ func contractFragmentationContractsToProto(
 		return nil
 	}
 
-	result := make([]*pb.ContractFragmentationContract, 0, len(items))
-	for _, item := range items {
-		result = append(result, &pb.ContractFragmentationContract{
+	return lo.Map(items, func(item ContractFragmentationContract, _ int) *pb.ContractFragmentationContract {
+		return &pb.ContractFragmentationContract{
 			Id:                item.ID,
 			ContractNumberSys: item.ContractNumberSys,
 			ContractDate:      item.ContractDate,
@@ -115,9 +113,8 @@ func contractFragmentationContractsToProto(
 			PaySum:            item.PaySum,
 			PayDate:           item.PayDate,
 			Payments:          contractFragmentationPaymentsToProto(item.Payments),
-		})
-	}
-	return result
+		}
+	})
 }
 
 func contractFragmentationPaymentsToProto(
@@ -127,12 +124,10 @@ func contractFragmentationPaymentsToProto(
 		return nil
 	}
 
-	result := make([]*pb.ContractFragmentationPayment, 0, len(items))
-	for _, item := range items {
-		result = append(result, &pb.ContractFragmentationPayment{
+	return lo.Map(items, func(item ContractFragmentationPayment, _ int) *pb.ContractFragmentationPayment {
+		return &pb.ContractFragmentationPayment{
 			PayDate: item.PayDate,
 			PaySum:  item.PaySum,
-		})
-	}
-	return result
+		}
+	})
 }

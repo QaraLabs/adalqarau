@@ -6,10 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 func (i *Implementation) GetMarketStats(
@@ -38,9 +39,8 @@ func (i *Implementation) GetMarketStats(
 		)
 	}
 
-	years := make([]*pb.MarketYearStats, 0, len(result.Years))
-	for _, y := range result.Years {
-		years = append(years, &pb.MarketYearStats{
+	years := lo.Map(result.Years, func(y homesvc.MarketYearStats, _ int) *pb.MarketYearStats {
+		return &pb.MarketYearStats{
 			Year:                 y.Year,
 			ContractCount:        y.ContractCount,
 			UniqueSuppliers:      y.UniqueSuppliers,
@@ -49,8 +49,8 @@ func (i *Implementation) GetMarketStats(
 			DirectContractsCount: y.DirectContractsCount,
 			Items_100KCount:      y.Items100KCount,
 			UniquePairsCount:     y.UniquePairsCount,
-		})
-	}
+		}
+	})
 
 	return connect.NewResponse(&pb.GetMarketStatsResponse{
 		Years:          years,

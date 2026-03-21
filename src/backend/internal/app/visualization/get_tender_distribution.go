@@ -4,10 +4,11 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 const defaultMaxParticipants = 10
@@ -44,14 +45,13 @@ func (i *Implementation) GetTenderDistribution(
 		)
 	}
 
-	buckets := make([]*pb.ParticipantCountBucket, 0, len(result.Buckets))
-	for _, b := range result.Buckets {
-		buckets = append(buckets, &pb.ParticipantCountBucket{
+	buckets := lo.Map(result.Buckets, func(b homesvc.ParticipantCountBucket, _ int) *pb.ParticipantCountBucket {
+		return &pb.ParticipantCountBucket{
 			ParticipantCount: b.ParticipantCount,
 			TenderCount:      b.TenderCount,
 			Label:            b.Label,
-		})
-	}
+		}
+	})
 
 	return connect.NewResponse(&pb.GetTenderDistributionResponse{
 		Buckets:      buckets,

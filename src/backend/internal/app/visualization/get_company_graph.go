@@ -11,6 +11,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 const (
@@ -106,9 +107,8 @@ func (i *Implementation) GetCompanyGraph(
 }
 
 func companyGraphResultToProto(result *homesvc.CompanyGraphResult) *pb.GetCompanyGraphResponse {
-	nodes := make([]*pb.GraphNode, 0, len(result.Nodes))
-	for _, n := range result.Nodes {
-		nodes = append(nodes, &pb.GraphNode{
+	nodes := lo.Map(result.Nodes, func(n homesvc.GraphNode, _ int) *pb.GraphNode {
+		return &pb.GraphNode{
 			Id:       n.ID,
 			Name:     n.Name,
 			NodeType: n.NodeType,
@@ -119,12 +119,11 @@ func companyGraphResultToProto(result *homesvc.CompanyGraphResult) *pb.GetCompan
 				SupplierContracts: n.SupplierContracts,
 				UniquePartners:    n.UniquePartners,
 			},
-		})
-	}
+		}
+	})
 
-	edges := make([]*pb.GraphEdge, 0, len(result.Edges))
-	for _, e := range result.Edges {
-		edges = append(edges, &pb.GraphEdge{
+	edges := lo.Map(result.Edges, func(e homesvc.GraphEdge, _ int) *pb.GraphEdge {
+		return &pb.GraphEdge{
 			Source:     e.Source,
 			Target:     e.Target,
 			Weight:     e.Weight,
@@ -136,8 +135,8 @@ func companyGraphResultToProto(result *homesvc.CompanyGraphResult) *pb.GetCompan
 				CustomerPercentage: e.CustomerPercentage,
 				SupplierPercentage: e.SupplierPercentage,
 			},
-		})
-	}
+		}
+	})
 
 	return &pb.GetCompanyGraphResponse{
 		Nodes: nodes,

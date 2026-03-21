@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/samber/lo"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/home/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -37,17 +39,16 @@ func (i *Implementation) GetMyTasks(
 		)
 	}
 
-	tasks := make([]*pb.MyTask, 0, len(result.Tasks))
-	for _, task := range result.Tasks {
-		tasks = append(tasks, &pb.MyTask{
+	tasks := lo.Map(result.Tasks, func(task home.MyTask, _ int) *pb.MyTask {
+		return &pb.MyTask{
 			Indicator:   task.Indicator,
 			EntityId:    task.EntityID,
 			Description: task.Description,
 			MainValue:   task.MainValue,
 			AssignedAt:  timestamppb.New(task.AssignedAt),
 			RegionName:  task.RegionName,
-		})
-	}
+		}
+	})
 
 	return connect.NewResponse(&pb.GetMyTasksResponse{
 		Tasks: tasks,

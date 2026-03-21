@@ -14,6 +14,7 @@ import (
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/samber/lo"
 )
 
 const (
@@ -53,15 +54,6 @@ func NewRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }
 
-func intToInt64Slice(ids []int) []int64 {
-	result := make([]int64, 0, len(ids))
-	for _, id := range ids {
-		result = append(result, int64(id))
-	}
-
-	return result
-}
-
 func (r *Repository) hasCustomerSupplierPairsTable(ctx context.Context) (bool, error) {
 	var regclass *string
 	err := r.pool.QueryRow(ctx, `SELECT to_regclass('public.customer_supplier_pairs')::text`).
@@ -76,8 +68,8 @@ func (r *Repository) RecalculateScores(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
 ) error {
-	finalStatusIDs := intToInt64Slice(cfg.FinalStatusIds)
-	preventiveStatusIDs := intToInt64Slice(cfg.PreventiveStatusIds)
+	finalStatusIDs := lo.Map(cfg.FinalStatusIds, func(id int, _ int) int64 { return int64(id) })
+	preventiveStatusIDs := lo.Map(cfg.PreventiveStatusIds, func(id int, _ int) int64 { return int64(id) })
 
 	statusFilterClause := "c.ref_contract_status_id <> ALL($1::bigint[])"
 	statusFilterValues := finalStatusIDs

@@ -6,10 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 func (i *Implementation) GetProcurementByTradeMethod(
@@ -38,20 +39,17 @@ func (i *Implementation) GetProcurementByTradeMethod(
 		)
 	}
 
-	tradeMethods := make([]*pb.TradeMethodData, 0, len(result.TradeMethods))
-	for _, tm := range result.TradeMethods {
-		years := make([]*pb.YearCount, 0, len(tm.Years))
-		for _, y := range tm.Years {
-			years = append(years, &pb.YearCount{
-				Year:  y.Year,
-				Count: y.Count,
-			})
-		}
-		tradeMethods = append(tradeMethods, &pb.TradeMethodData{
+	tradeMethods := lo.Map(result.TradeMethods, func(tm homesvc.TradeMethodPartnershipData, _ int) *pb.TradeMethodData {
+		return &pb.TradeMethodData{
 			TradeMethod: tm.TradeMethod,
-			Years:       years,
-		})
-	}
+			Years: lo.Map(tm.Years, func(y homesvc.PartnershipYearData, _ int) *pb.YearCount {
+				return &pb.YearCount{
+					Year:  y.Year,
+					Count: y.Count,
+				}
+			}),
+		}
+	})
 
 	return connect.NewResponse(&pb.GetProcurementByTradeMethodResponse{
 		TradeMethods:          tradeMethods,

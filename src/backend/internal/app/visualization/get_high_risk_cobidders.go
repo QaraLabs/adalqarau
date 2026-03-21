@@ -6,10 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
+	"github.com/samber/lo"
 )
 
 const defaultThreshold = 70.0
@@ -56,13 +57,12 @@ func (i *Implementation) GetHighRiskCobidders(
 		)
 	}
 
-	years := make([]*pb.HighRiskYearStats, 0, len(result.Years))
-	for _, y := range result.Years {
-		years = append(years, &pb.HighRiskYearStats{
+	years := lo.Map(result.Years, func(y homesvc.HighRiskCobiddersYearStats, _ int) *pb.HighRiskYearStats {
+		return &pb.HighRiskYearStats{
 			Year:      y.Year,
 			PairCount: y.PairCount,
-		})
-	}
+		}
+	})
 
 	return connect.NewResponse(&pb.GetHighRiskCobiddersResponse{
 		Years:            years,

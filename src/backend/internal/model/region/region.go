@@ -1,6 +1,8 @@
 package region
 
 import (
+	"github.com/samber/lo"
+
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 )
 
@@ -138,39 +140,22 @@ type Regions []Region
 
 // HasRegion checks if the collection contains a specific region.
 func (regions Regions) HasRegion(region Region) bool {
-	for _, r := range regions {
-		if r == region {
-			return true
-		}
-	}
-	return false
+	return lo.Contains(regions, region)
 }
 
 // Strings returns the string representations of all regions.
 func (regions Regions) Strings() []string {
-	result := make([]string, len(regions))
-	for i, region := range regions {
-		result[i] = region.String()
-	}
-	return result
+	return lo.Map(regions, func(r Region, _ int) string { return r.String() })
 }
 
 // ToInt32s converts regions to int32 slice for database storage.
 func (regions Regions) ToInt32s() []int32 {
-	result := make([]int32, len(regions))
-	for i, region := range regions {
-		result[i] = region.ToInt32()
-	}
-	return result
+	return lo.Map(regions, func(r Region, _ int) int32 { return r.ToInt32() })
 }
 
 // ToProto converts regions to protobuf format.
 func (regions Regions) ToProto() []pb.Region {
-	result := make([]pb.Region, len(regions))
-	for i, region := range regions {
-		result[i] = region.ToProto()
-	}
-	return result
+	return lo.Map(regions, func(r Region, _ int) pb.Region { return r.ToProto() })
 }
 
 func NameByID(id int32) string {
@@ -204,18 +189,10 @@ func NameByID(id int32) string {
 
 // FromInt32s creates Regions from int32 slice.
 func FromInt32s(values []int32) Regions {
-	regions := make(Regions, len(values))
-	for i, value := range values {
-		regions[i] = FromInt32(value)
-	}
-	return regions
+	return lo.Map(values, func(v int32, _ int) Region { return FromInt32(v) })
 }
 
 // FromProtoSlice creates Regions from protobuf slice.
 func FromProtoSlice(pbRegions []pb.Region) Regions {
-	regions := make(Regions, len(pbRegions))
-	for i, pbRegion := range pbRegions {
-		regions[i] = FromProto(pbRegion)
-	}
-	return regions
+	return lo.Map(pbRegions, func(r pb.Region, _ int) Region { return FromProto(r) })
 }

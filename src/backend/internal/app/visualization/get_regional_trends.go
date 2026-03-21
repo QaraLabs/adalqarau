@@ -6,10 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 func (i *Implementation) GetRegionalTrends(
@@ -48,56 +49,27 @@ func (i *Implementation) GetRegionalTrends(
 		)
 	}
 
-	indicators := make([]*pb.IndicatorYearData, 0, len(result.Indicators))
-	for _, ind := range result.Indicators {
-		years := make([]*pb.YearCount, 0, len(ind.Years))
-		for _, y := range ind.Years {
-			years = append(years, &pb.YearCount{
-				Year:  y.Year,
-				Count: y.Count,
-			})
-		}
-		indicators = append(indicators, &pb.IndicatorYearData{
+	toYearCount := func(c homesvc.YearCount, _ int) *pb.YearCount {
+		return &pb.YearCount{Year: c.Year, Count: c.Count}
+	}
+
+	indicators := lo.Map(result.Indicators, func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
+		return &pb.IndicatorYearData{
 			Indicator: ind.Indicator,
 			Label:     ind.Label,
-			Years:     years,
-		})
-	}
+			Years:     lo.Map(ind.Years, toYearCount),
+		}
+	})
 
-	contractsByYear := make([]*pb.YearCount, 0, len(result.ContractsByYear))
-	for _, c := range result.ContractsByYear {
-		contractsByYear = append(contractsByYear, &pb.YearCount{
-			Year:  c.Year,
-			Count: c.Count,
-		})
-	}
+	contractsByYear := lo.Map(result.ContractsByYear, toYearCount)
 
-	// Map normalization bases
-	contracts10MByYears := make([]*pb.YearCount, 0, len(result.Contracts10MByYears))
-	for _, c := range result.Contracts10MByYears {
-		contracts10MByYears = append(
-			contracts10MByYears,
-			&pb.YearCount{Year: c.Year, Count: c.Count},
-		)
-	}
+	contracts10MByYears := lo.Map(result.Contracts10MByYears, toYearCount)
 
-	directContractsByYears := make([]*pb.YearCount, 0, len(result.DirectContractsByYears))
-	for _, c := range result.DirectContractsByYears {
-		directContractsByYears = append(
-			directContractsByYears,
-			&pb.YearCount{Year: c.Year, Count: c.Count},
-		)
-	}
+	directContractsByYears := lo.Map(result.DirectContractsByYears, toYearCount)
 
-	items100KByYears := make([]*pb.YearCount, 0, len(result.Items100KByYears))
-	for _, c := range result.Items100KByYears {
-		items100KByYears = append(items100KByYears, &pb.YearCount{Year: c.Year, Count: c.Count})
-	}
+	items100KByYears := lo.Map(result.Items100KByYears, toYearCount)
 
-	uniquePairsByYears := make([]*pb.YearCount, 0, len(result.UniquePairsByYears))
-	for _, c := range result.UniquePairsByYears {
-		uniquePairsByYears = append(uniquePairsByYears, &pb.YearCount{Year: c.Year, Count: c.Count})
-	}
+	uniquePairsByYears := lo.Map(result.UniquePairsByYears, toYearCount)
 
 	return connect.NewResponse(&pb.GetRegionalTrendsResponse{
 		RegionId:               result.RegionID,

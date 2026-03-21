@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/samber/lo"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/home/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -37,9 +39,8 @@ func (i *Implementation) GetRecentDecisions(
 		)
 	}
 
-	result := make([]*pb.DecisionItem, 0, len(items))
-	for _, item := range items {
-		decisionItem := &pb.DecisionItem{
+	result := lo.Map(items, func(item home.DecisionItem, _ int) *pb.DecisionItem {
+		return &pb.DecisionItem{
 			Indicator:      item.Indicator,
 			IndicatorLabel: item.IndicatorLabel,
 			EntityId:       item.EntityID,
@@ -49,8 +50,7 @@ func (i *Implementation) GetRecentDecisions(
 			Comment:        item.Comment,
 			RegionName:     &item.RegionName,
 		}
-		result = append(result, decisionItem)
-	}
+	})
 
 	return connect.NewResponse(&pb.GetRecentDecisionsResponse{
 		Items: result,

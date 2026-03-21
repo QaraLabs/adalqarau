@@ -6,10 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 func (i *Implementation) GetIndicatorsByYear(
@@ -39,21 +40,18 @@ func (i *Implementation) GetIndicatorsByYear(
 		)
 	}
 
-	indicators := make([]*pb.IndicatorYearData, 0, len(result))
-	for _, ind := range result {
-		years := make([]*pb.YearCount, 0, len(ind.Years))
-		for _, y := range ind.Years {
-			years = append(years, &pb.YearCount{
-				Year:  y.Year,
-				Count: y.Count,
-			})
-		}
-		indicators = append(indicators, &pb.IndicatorYearData{
+	indicators := lo.Map(result, func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
+		return &pb.IndicatorYearData{
 			Indicator: ind.Indicator,
 			Label:     ind.Label,
-			Years:     years,
-		})
-	}
+			Years: lo.Map(ind.Years, func(y homesvc.YearCount, _ int) *pb.YearCount {
+				return &pb.YearCount{
+					Year:  y.Year,
+					Count: y.Count,
+				}
+			}),
+		}
+	})
 
 	return connect.NewResponse(&pb.GetIndicatorsByYearResponse{
 		Indicators:  indicators,
