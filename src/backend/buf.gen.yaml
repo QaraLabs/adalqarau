@@ -22,14 +22,6 @@ plugins:
     out: internal/pb
     opt: [lang=go, paths=source_relative]
     strategy: directory
-  - local: protoc-gen-connect-openapi
-    out: api/swagger
-    strategy: all
-    opt:
-      - path=openapi.yaml
-      - format=yaml
-      - features=connectrpc;google.api.http;protovalidate
-      - short-service-tags
   - local: protoc-gen-go-vtproto
     out: internal/pb
     opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]

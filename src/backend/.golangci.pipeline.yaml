@@ -50,12 +50,6 @@ issues:
     - text: 'comment on exported \S+ \S+ should be of the form ".+"'
       source: "// ?(nolint|TODO)"
       linters: [revive, staticcheck]
-    - path: "scripts/lintdeprecated"
-      linters:
-        - cyclop
-        - gocognit
-        - mnd
-        - golines
     - path: "internal/adapter/s3/adapter.go"
       text: "missing cases in switch of type syscall.Errno"
       linters: [exhaustive]
