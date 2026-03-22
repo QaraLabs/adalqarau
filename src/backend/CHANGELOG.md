@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.22.0](https://github.com/DACA-Project/daca/compare/backend-v1.21.1...backend-v1.22.0) (2026-03-21)
+
+
+### Features
+
+* **backend:** extend access token to 1h, make refresh token indefinite, remove remember me ([1289450](https://github.com/DACA-Project/daca/commit/1289450e4e8d397e6c7b3a54af26ec697d6707f0))
+
+
+### Bug Fixes
+
+* **backend:** disable statement timeout for anomalous price refresh ([98b10a3](https://github.com/DACA-Project/daca/commit/98b10a32d1784719d2a96ade1a8496df4c40f68b))
+* **backend:** filter unreliable anomalous price medians and restore id search ([eef8a64](https://github.com/DACA-Project/daca/commit/eef8a64c0e4394c311b903fffc3efac1c0bf3874))
+* **backend:** fix nil pointer panic in RequestIDConnectInterceptor on error responses ([031c4ab](https://github.com/DACA-Project/daca/commit/031c4ab39095d81a9a7a571fa53b1c49451c4377))
+* **backend:** fix swagger path in Dockerfile ([f0be5f7](https://github.com/DACA-Project/daca/commit/f0be5f7d2a29cce94fc87f06bcb594236f798ead))
+* update backend indicator queries ([5c34f25](https://github.com/DACA-Project/daca/commit/5c34f25443ecbe55ea4187ec7cce93e749b9c85b))
+
+
+### Miscellaneous Chores
+
+* **backend:** remove leftover swagger config ([8333bf6](https://github.com/DACA-Project/daca/commit/8333bf66c026e47c710f34133715e1f6ed23ebb4))
+* move protobuf definitions outside backend ([#68](https://github.com/DACA-Project/daca/issues/68)) ([44ba4cf](https://github.com/DACA-Project/daca/commit/44ba4cf7af97dcf439fd1a32c3ad223e5af86ce6))
+* remove leftovers ([65d9fbe](https://github.com/DACA-Project/daca/commit/65d9fbe9c334d37a741b82859d8b912e07afbc4e))
+* update grpc gen ([8a7fce6](https://github.com/DACA-Project/daca/commit/8a7fce6fa28c76fd6a759c525cd1edcc258f67c8))
+
+
+### Code Refactoring
+
+* **backend:** remove inline nolint directives ([84aa1ab](https://github.com/DACA-Project/daca/commit/84aa1ab85e33de40e7a8bbd35cc68d1eb3fca676))
+* **backend:** remove obvious inline comments ([6e4ac69](https://github.com/DACA-Project/daca/commit/6e4ac69fce34cecf32f083affed334cebf9fe251))
+* streamline repository and service interactions, enhance error handling, and improve code clarity ([c02afb0](https://github.com/DACA-Project/daca/commit/c02afb05184b87236c306e2fb3216af14d8d7bdf))
+
 ## [1.21.1](https://github.com/DACA-Project/daca/compare/backend-v1.21.0...backend-v1.21.1) (2026-03-10)
 
 
