@@ -11,7 +11,6 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authSession, useAuth } from "@/lib/auth-context";
@@ -32,7 +31,6 @@ export const Route = createFileRoute("/login")({
 const schema = z.object({
   username: z.string().min(1, "Введите логин"),
   password: z.string().min(1, "Введите пароль"),
-  rememberMe: z.boolean(),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -43,22 +41,16 @@ function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { rememberMe: false },
   });
-
-  const rememberMe = watch("rememberMe");
 
   async function onSubmit(data: FormValues) {
     try {
       const res = await publicAuth.login({
         username: data.username,
         password: data.password,
-        rememberMe: data.rememberMe,
       });
       if (res.user) {
         login(res.accessToken, res.refreshToken, res.user);
@@ -202,21 +194,6 @@ function LoginPage() {
                 </p>
               )}
             </div>
-
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="remember"
-                checked={rememberMe}
-                onCheckedChange={(v) => setValue("rememberMe", !!v)}
-              />
-              <Label
-                htmlFor="remember"
-                className="cursor-pointer text-sm font-normal"
-              >
-                Запомнить меня на неделю
-              </Label>
-            </div>
-
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? "Вход..." : "Войти"}
             </Button>

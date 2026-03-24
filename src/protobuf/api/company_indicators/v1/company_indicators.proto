@@ -107,6 +107,7 @@ message GetCompanyIndicatorsSummaryResponse {
   // Summary of appearances by indicator type.
   IndicatorSummary summary = 2 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp last_updated = 3;
+  CompanyRiskSummary risk = 4;
 }
 
 // CompanyInfo contains basic information about the company.
@@ -119,6 +120,32 @@ message CompanyInfo {
   string full_name = 3 [(google.api.field_behavior) = REQUIRED];
   // Unique participant identifier (for goszakup.gov.kz links).
   int64 pid = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 risk_score = 5;
+  RiskLevel risk_level = 6;
+}
+
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  RISK_LEVEL_LOW = 1;
+  RISK_LEVEL_MEDIUM = 2;
+  RISK_LEVEL_HIGH = 3;
+}
+
+message CompanyRiskSummary {
+  int32 risk_score = 1 [(google.api.field_behavior) = REQUIRED];
+  RiskLevel risk_level = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 suspicious_contracts_count = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 high_risk_contracts_count = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 medium_risk_contracts_count = 5 [(google.api.field_behavior) = REQUIRED];
+  int32 low_risk_contracts_count = 6 [(google.api.field_behavior) = REQUIRED];
+  repeated CompanyRiskTrendPoint trend = 7 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CompanyRiskTrendPoint {
+  string period = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 risk_score = 2 [(google.api.field_behavior) = REQUIRED];
+  RiskLevel risk_level = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 contracts_count = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 // IndicatorAppearance represents a single appearance of the company
@@ -312,6 +339,7 @@ message SearchCompaniesRequest {
   // Indicators to exclude from the count calculation.
   // By default all indicators are included. Use to filter specific ones.
   repeated shared.v1.SortIndicator excluded_indicators = 3 [(google.api.field_behavior) = OPTIONAL];
+  CompanySearchSort sort_by = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // SearchCompaniesResponse is the response message for SearchCompanies.
@@ -331,6 +359,12 @@ message CompanyWithIndicators {
   int32 total_indicator_count = 2 [(google.api.field_behavior) = REQUIRED];
   // Breakdown of counts by indicator type.
   IndicatorCounts indicator_counts = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+enum CompanySearchSort {
+  COMPANY_SEARCH_SORT_UNSPECIFIED = 0;
+  COMPANY_SEARCH_SORT_TOTAL_INDICATORS = 1;
+  COMPANY_SEARCH_SORT_RISK_SCORE = 2;
 }
 
 // ListMyCompanyReportsRequest is the request for ListMyCompanyReports.

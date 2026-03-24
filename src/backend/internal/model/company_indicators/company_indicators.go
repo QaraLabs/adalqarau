@@ -90,6 +90,23 @@ type IndicatorSummary struct {
 	FrequentCobiddersTriplesYearlyCount int32
 }
 
+type RiskSummary struct {
+	RiskScore           int32
+	RiskLevel           string
+	SuspiciousContracts int32
+	HighRiskContracts   int32
+	MediumRiskContracts int32
+	LowRiskContracts    int32
+	Trend               []RiskTrendPoint
+}
+
+type RiskTrendPoint struct {
+	Period         string
+	RiskScore      int32
+	RiskLevel      string
+	ContractsCount int32
+}
+
 // FrequentCobiddersAppearance represents frequent co-bidders details.
 type FrequentCobiddersAppearance struct {
 	ID                     int64
@@ -141,6 +158,8 @@ type CompanyWithIndicatorCounts struct {
 	NameRu                string
 	FullNameRu            string
 	PID                   int64
+	RiskScore             int32
+	RiskLevel             string
 	TotalCount            int32
 	ContractSumIncrease   int32
 	PartnershipIntensity  int32

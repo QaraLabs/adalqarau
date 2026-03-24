@@ -382,6 +382,11 @@ type stubRepository struct {
 		bin string,
 		year int32,
 	) (*modelcompanyindicators.IndicatorSummary, error)
+	getCompanyRiskSummary func(
+		ctx context.Context,
+		bin string,
+		year int32,
+	) (*modelcompanyindicators.RiskSummary, error)
 }
 
 func (s *stubRepository) GetCompanyIndicators(
@@ -414,9 +419,22 @@ func (s *stubRepository) SearchCompanies(
 	_ context.Context,
 	_ string,
 	_ []pbshared.SortIndicator,
+	_ int32,
 	_, _ uint64,
 ) (*repocompanyindicators.SearchCompaniesResult, error) {
 	return &repocompanyindicators.SearchCompaniesResult{}, nil
+}
+
+func (s *stubRepository) GetCompanyRiskSummary(
+	ctx context.Context,
+	bin string,
+	year int32,
+) (*modelcompanyindicators.RiskSummary, error) {
+	if s.getCompanyRiskSummary != nil {
+		return s.getCompanyRiskSummary(ctx, bin, year)
+	}
+
+	return &modelcompanyindicators.RiskSummary{}, nil
 }
 
 func (s *stubRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {

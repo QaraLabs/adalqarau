@@ -3,10 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
+  CompanySearchSort,
   CompanyIndicatorsService,
   CompanyRole,
+  RiskLevel,
 } from "@/gen/company_indicators/v1/company_indicators_pb";
 import type {
+  CompanyRiskSummary,
   IndicatorCounts,
   IndicatorDetails,
   MyCompanyReport,
@@ -18,12 +21,19 @@ import { transport } from "./transport";
 const client = createClient(CompanyIndicatorsService, transport);
 
 export { CompanyRole };
-export type { IndicatorCounts, IndicatorDetails, MyCompanyReport };
+export { CompanySearchSort, RiskLevel };
+export type {
+  CompanyRiskSummary,
+  IndicatorCounts,
+  IndicatorDetails,
+  MyCompanyReport,
+};
 
 export function useSearchCompanies(req: {
   query: string;
   page?: number;
   excludedIndicators?: number[];
+  sortBy?: CompanySearchSort;
 }) {
   return useQuery({
     queryKey: privateKey("company-search", req),
@@ -32,6 +42,7 @@ export function useSearchCompanies(req: {
         query: req.query,
         pagination: { page: req.page ?? 1, limit: 20 },
         excludedIndicators: req.excludedIndicators ?? [],
+        sortBy: req.sortBy,
       }),
     enabled: req.query.length === 0 || req.query.length >= 2,
     placeholderData: (prev) => prev,

@@ -58,6 +58,7 @@ func (s *Service) SearchCompanies(
 		ctx,
 		query,
 		excludedIndicators,
+		int32(req.Msg.GetSortBy()),
 		uint64(limit),
 		uint64(offset),
 	)
@@ -73,10 +74,12 @@ func (s *Service) SearchCompanies(
 	for _, c := range result.Companies {
 		companies = append(companies, &pb.CompanyWithIndicators{
 			Company: &pb.CompanyInfo{
-				Bin:      c.BIN,
-				Name:     c.NameRu,
-				FullName: c.FullNameRu,
-				Pid:      c.PID,
+				Bin:       c.BIN,
+				Name:      c.NameRu,
+				FullName:  c.FullNameRu,
+				Pid:       c.PID,
+				RiskScore: c.RiskScore,
+				RiskLevel: riskLevelToProto(c.RiskLevel),
 			},
 			TotalIndicatorCount: c.TotalCount,
 			IndicatorCounts: &pb.IndicatorCounts{

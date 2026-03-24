@@ -20,7 +20,8 @@ import (
 type MockRepository struct {
 	getCompanyIndicators        func(ctx context.Context, bin string, year int32, indicatorType *pbshared.SortIndicator, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error)
 	getCompanyIndicatorsSummary func(ctx context.Context, bin string, year int32) (*company_indicators.IndicatorSummary, error)
-	searchCompanies             func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit, offset uint64) (*repocompanyindicators.SearchCompaniesResult, error)
+	getCompanyRiskSummary       func(ctx context.Context, bin string, year int32) (*company_indicators.RiskSummary, error)
+	searchCompanies             func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit, offset uint64) (*repocompanyindicators.SearchCompaniesResult, error)
 }
 
 func (m *MockRepository) GetCompanyIndicators(
@@ -51,12 +52,24 @@ func (m *MockRepository) SearchCompanies(
 	ctx context.Context,
 	query string,
 	excludedIndicators []pbshared.SortIndicator,
+	sortBy int32,
 	limit, offset uint64,
 ) (*repocompanyindicators.SearchCompaniesResult, error) {
 	if m.searchCompanies != nil {
-		return m.searchCompanies(ctx, query, excludedIndicators, limit, offset)
+		return m.searchCompanies(ctx, query, excludedIndicators, sortBy, limit, offset)
 	}
 	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetCompanyRiskSummary(
+	ctx context.Context,
+	bin string,
+	year int32,
+) (*company_indicators.RiskSummary, error) {
+	if m.getCompanyRiskSummary != nil {
+		return m.getCompanyRiskSummary(ctx, bin, year)
+	}
+	return &company_indicators.RiskSummary{}, nil
 }
 
 func (m *MockRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {

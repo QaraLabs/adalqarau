@@ -20,8 +20,9 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import { RiskScore } from "@/components/risk-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,13 +61,18 @@ import {
 import { createContractURL } from "@/lib/goszakup";
 import { cn } from "@/lib/utils";
 import {
+  CompanySearchSort,
   CompanyRole,
+  RiskLevel,
   useCompanyIndicators,
   useCompanyIndicatorsSummary,
   useGenerateCompanyReport,
   useSearchCompanies,
 } from "@/shared/api/company-indicators";
-import type { IndicatorDetails } from "@/shared/api/company-indicators";
+import type {
+  CompanyRiskSummary,
+  IndicatorDetails,
+} from "@/shared/api/company-indicators";
 import { SortIndicator } from "@/shared/api/proto";
 import { useSuspiciousContracts } from "@/shared/api/suspicious-contracts";
 import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
@@ -266,6 +272,9 @@ function CompanySearchTab({
   const { isViewer } = useAuth();
   const [query, setQuery] = useState(initialQuery ?? "");
   const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState<CompanySearchSort>(
+    CompanySearchSort.TOTAL_INDICATORS,
+  );
   const [enabled, setEnabled] = useState<Set<IndicatorKey>>(
     new Set(INDICATOR_CONFIG.map((c) => c.key)),
   );
@@ -301,7 +310,7 @@ function CompanySearchTab({
 
   const { data, isFetching, isPending } = useSearchCompanies(
     queryEnabled
-      ? { query: debouncedQuery, page, excludedIndicators }
+      ? { query: debouncedQuery, page, excludedIndicators, sortBy }
       : { query: "\0", page: 1 },
   );
 
@@ -437,6 +446,27 @@ function CompanySearchTab({
                 onChange={(e) => handleQueryChange(e.target.value)}
                 autoComplete="off"
               />
+              <Select
+                value={String(sortBy)}
+                onValueChange={(value) => {
+                  setSortBy(Number(value) as CompanySearchSort);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background/70 sm:w-[16rem]">
+                  <SelectValue placeholder="Сортировка" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    value={String(CompanySearchSort.TOTAL_INDICATORS)}
+                  >
+                    По числу индикаторов
+                  </SelectItem>
+                  <SelectItem value={String(CompanySearchSort.RISK_SCORE)}>
+                    По индексу риска
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               {isFetching && !isPending && (
                 <span className="text-xs text-muted-foreground">
                   Загрузка...
@@ -478,6 +508,7 @@ function CompanySearchTab({
                       <TableHead className="w-12" />
                       <TableHead>Компания</TableHead>
                       <TableHead className="w-32 text-center">БИН</TableHead>
+                      <TableHead className="w-40 text-center">Риск</TableHead>
                       <TableHead className="w-24 text-center">Всего</TableHead>
                       <TableHead className="w-24 text-center">
                         Действия
@@ -489,9 +520,8 @@ function CompanySearchTab({
                       const bin = company.company?.bin ?? "";
                       const isExpanded = expandedRows.has(index);
                       return (
-                        <>
+                        <Fragment key={`${bin}-${index}`}>
                           <TableRow
-                            key={index}
                             className="cursor-pointer hover:bg-muted/40"
                             onClick={() => toggleRow(index)}
                           >
@@ -516,6 +546,14 @@ function CompanySearchTab({
                             </TableCell>
                             <TableCell className="text-center font-mono text-sm">
                               {bin}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <RiskScore
+                                score={company.company?.riskScore}
+                                level={company.company?.riskLevel}
+                                showLabel={false}
+                                className="justify-center"
+                              />
                             </TableCell>
                             <TableCell className="text-center">
                               <Badge
@@ -596,9 +634,9 @@ function CompanySearchTab({
                             </TableCell>
                           </TableRow>
                           {isExpanded && (
-                            <TableRow key={`${index}-expanded`}>
+                            <TableRow>
                               <TableCell
-                                colSpan={5}
+                                colSpan={6}
                                 className="bg-muted/20 p-4"
                               >
                                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -647,7 +685,7 @@ function CompanySearchTab({
                               </TableCell>
                             </TableRow>
                           )}
-                        </>
+                        </Fragment>
                       );
                     })}
                   </TableBody>
@@ -972,15 +1010,45 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                 </div>
               ) : (
                 summaryData?.company && (
-                  <div className="flex-1">
-                    <h3 className="font-semibold">
-                      {summaryData.company.name || summaryData.company.bin}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      БИН: {summaryData.company.bin}
-                      {summaryData.company.fullName &&
-                        ` | ${summaryData.company.fullName}`}
-                    </p>
+                  <div className="flex-1 space-y-3">
+                    <div>
+                      <h3 className="font-semibold">
+                        {summaryData.company.name || summaryData.company.bin}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        БИН: {summaryData.company.bin}
+                        {summaryData.company.fullName &&
+                          ` | ${summaryData.company.fullName}`}
+                      </p>
+                    </div>
+                    {summaryData.risk && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <RiskScore
+                          score={summaryData.risk.riskScore}
+                          level={summaryData.risk.riskLevel}
+                        />
+                        <div className="grid min-w-[18rem] grid-cols-3 gap-2 text-xs text-muted-foreground">
+                          <div className="rounded-xl border bg-background/70 px-3 py-2">
+                            <div className="text-lg font-semibold text-foreground">
+                              {summaryData.risk.suspiciousContractsCount}
+                            </div>
+                            <div>подозрительных договоров</div>
+                          </div>
+                          <div className="rounded-xl border bg-background/70 px-3 py-2">
+                            <div className="text-lg font-semibold text-rose-600">
+                              {summaryData.risk.highRiskContractsCount}
+                            </div>
+                            <div>высокого риска</div>
+                          </div>
+                          <div className="rounded-xl border bg-background/70 px-3 py-2">
+                            <div className="text-lg font-semibold text-amber-600">
+                              {summaryData.risk.mediumRiskContractsCount}
+                            </div>
+                            <div>среднего риска</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )
               )}
@@ -1010,6 +1078,28 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                 </div>
               )}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {isBinValid && summaryData?.risk && summaryData.risk.trend.length > 0 && (
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold">Тренд индекса риска</h3>
+                <p className="text-xs text-muted-foreground">
+                  Средний риск по подозрительным договорам компании за последние
+                  месяцы.
+                </p>
+              </div>
+              <RiskScore
+                score={summaryData.risk.riskScore}
+                level={summaryData.risk.riskLevel}
+                showLabel={false}
+              />
+            </div>
+            <CompanyRiskTrend trend={summaryData.risk} />
           </CardContent>
         </Card>
       )}
@@ -1307,7 +1397,13 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                                 ? "Поставщик"
                                 : "-"}
                         </TableCell>
-                        <TableCell>{entry.contract.score ?? "—"}</TableCell>
+                        <TableCell>
+                          <RiskScore
+                            score={entry.contract.score}
+                            level={toRiskLevel(entry.contract.score)}
+                            showLabel={false}
+                          />
+                        </TableCell>
                         <TableCell>
                           {formatCurrency(entry.contract.contractSum)}
                         </TableCell>
@@ -1332,9 +1428,88 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────
-// Indicator details cell
-// ─────────────────────────────────────────────────────────
+function CompanyRiskTrend({ trend }: { trend: CompanyRiskSummary }) {
+  const maxScore = Math.max(
+    ...trend.trend.map((point) => point.riskScore),
+    trend.riskScore,
+    1,
+  );
+
+  return (
+    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_13rem]">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {trend.trend.map((point) => (
+          <div
+            key={point.period}
+            className="rounded-2xl border bg-background/70 px-3 py-3"
+          >
+            <div className="mb-3 flex items-end gap-2">
+              <div className="flex h-16 flex-1 items-end rounded-xl bg-muted/60 px-2 py-2">
+                <div
+                  className={cn(
+                    "w-full rounded-lg",
+                    riskBarClass(point.riskLevel),
+                  )}
+                  style={{
+                    height: `${Math.max(14, Math.round((point.riskScore / maxScore) * 100))}%`,
+                  }}
+                />
+              </div>
+              <span className="text-lg font-semibold">{point.riskScore}</span>
+            </div>
+            <div className="text-sm font-medium">
+              {formatRiskPeriod(point.period)}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {point.contractsCount} договоров
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-2 rounded-2xl border bg-background/70 p-4 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-muted-foreground">Высокий риск</span>
+          <span className="font-semibold text-rose-600">
+            {trend.highRiskContractsCount}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-muted-foreground">Средний риск</span>
+          <span className="font-semibold text-amber-600">
+            {trend.mediumRiskContractsCount}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-muted-foreground">Низкий риск</span>
+          <span className="font-semibold text-emerald-600">
+            {trend.lowRiskContractsCount}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function formatRiskPeriod(period: string) {
+  const [year, month] = period.split("-");
+  const date = new Date(Number(year), Number(month) - 1, 1);
+  return date.toLocaleDateString("ru-RU", {
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function riskBarClass(level: RiskLevel) {
+  if (level === RiskLevel.HIGH) return "bg-rose-500";
+  if (level === RiskLevel.MEDIUM) return "bg-amber-500";
+  return "bg-emerald-500";
+}
+
+function toRiskLevel(score: number) {
+  if (score >= 66) return RiskLevel.HIGH;
+  if (score >= 31) return RiskLevel.MEDIUM;
+  return RiskLevel.LOW;
+}
 
 function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
   if (!details) return <span className="text-muted-foreground">-</span>;

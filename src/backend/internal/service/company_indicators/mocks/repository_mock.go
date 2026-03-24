@@ -36,6 +36,13 @@ type RepositoryMock struct {
 	beforeGetCompanyIndicatorsSummaryCounter uint64
 	GetCompanyIndicatorsSummaryMock          mRepositoryMockGetCompanyIndicatorsSummary
 
+	funcGetCompanyRiskSummary          func(ctx context.Context, bin string, year int32) (rp1 *company_indicators.RiskSummary, err error)
+	funcGetCompanyRiskSummaryOrigin    string
+	inspectFuncGetCompanyRiskSummary   func(ctx context.Context, bin string, year int32)
+	afterGetCompanyRiskSummaryCounter  uint64
+	beforeGetCompanyRiskSummaryCounter uint64
+	GetCompanyRiskSummaryMock          mRepositoryMockGetCompanyRiskSummary
+
 	funcGetLastUpdatedAt          func(ctx context.Context) (tp1 *time.Time, err error)
 	funcGetLastUpdatedAtOrigin    string
 	inspectFuncGetLastUpdatedAt   func(ctx context.Context)
@@ -43,9 +50,9 @@ type RepositoryMock struct {
 	beforeGetLastUpdatedAtCounter uint64
 	GetLastUpdatedAtMock          mRepositoryMockGetLastUpdatedAt
 
-	funcSearchCompanies          func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error)
+	funcSearchCompanies          func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error)
 	funcSearchCompaniesOrigin    string
-	inspectFuncSearchCompanies   func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64)
+	inspectFuncSearchCompanies   func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit uint64, offset uint64)
 	afterSearchCompaniesCounter  uint64
 	beforeSearchCompaniesCounter uint64
 	SearchCompaniesMock          mRepositoryMockSearchCompanies
@@ -64,6 +71,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetCompanyIndicatorsSummaryMock = mRepositoryMockGetCompanyIndicatorsSummary{mock: m}
 	m.GetCompanyIndicatorsSummaryMock.callArgs = []*RepositoryMockGetCompanyIndicatorsSummaryParams{}
+
+	m.GetCompanyRiskSummaryMock = mRepositoryMockGetCompanyRiskSummary{mock: m}
+	m.GetCompanyRiskSummaryMock.callArgs = []*RepositoryMockGetCompanyRiskSummaryParams{}
 
 	m.GetLastUpdatedAtMock = mRepositoryMockGetLastUpdatedAt{mock: m}
 	m.GetLastUpdatedAtMock.callArgs = []*RepositoryMockGetLastUpdatedAtParams{}
@@ -917,6 +927,380 @@ func (m *RepositoryMock) MinimockGetCompanyIndicatorsSummaryInspect() {
 	}
 }
 
+type mRepositoryMockGetCompanyRiskSummary struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetCompanyRiskSummaryExpectation
+	expectations       []*RepositoryMockGetCompanyRiskSummaryExpectation
+
+	callArgs []*RepositoryMockGetCompanyRiskSummaryParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetCompanyRiskSummaryExpectation specifies expectation struct of the Repository.GetCompanyRiskSummary
+type RepositoryMockGetCompanyRiskSummaryExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetCompanyRiskSummaryParams
+	paramPtrs          *RepositoryMockGetCompanyRiskSummaryParamPtrs
+	expectationOrigins RepositoryMockGetCompanyRiskSummaryExpectationOrigins
+	results            *RepositoryMockGetCompanyRiskSummaryResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetCompanyRiskSummaryParams contains parameters of the Repository.GetCompanyRiskSummary
+type RepositoryMockGetCompanyRiskSummaryParams struct {
+	ctx  context.Context
+	bin  string
+	year int32
+}
+
+// RepositoryMockGetCompanyRiskSummaryParamPtrs contains pointers to parameters of the Repository.GetCompanyRiskSummary
+type RepositoryMockGetCompanyRiskSummaryParamPtrs struct {
+	ctx  *context.Context
+	bin  *string
+	year *int32
+}
+
+// RepositoryMockGetCompanyRiskSummaryResults contains results of the Repository.GetCompanyRiskSummary
+type RepositoryMockGetCompanyRiskSummaryResults struct {
+	rp1 *company_indicators.RiskSummary
+	err error
+}
+
+// RepositoryMockGetCompanyRiskSummaryOrigins contains origins of expectations of the Repository.GetCompanyRiskSummary
+type RepositoryMockGetCompanyRiskSummaryExpectationOrigins struct {
+	origin     string
+	originCtx  string
+	originBin  string
+	originYear string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) Optional() *mRepositoryMockGetCompanyRiskSummary {
+	mmGetCompanyRiskSummary.optional = true
+	return mmGetCompanyRiskSummary
+}
+
+// Expect sets up expected params for Repository.GetCompanyRiskSummary
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) Expect(ctx context.Context, bin string, year int32) *mRepositoryMockGetCompanyRiskSummary {
+	if mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Set")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation == nil {
+		mmGetCompanyRiskSummary.defaultExpectation = &RepositoryMockGetCompanyRiskSummaryExpectation{}
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation.paramPtrs != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by ExpectParams functions")
+	}
+
+	mmGetCompanyRiskSummary.defaultExpectation.params = &RepositoryMockGetCompanyRiskSummaryParams{ctx, bin, year}
+	mmGetCompanyRiskSummary.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetCompanyRiskSummary.expectations {
+		if minimock.Equal(e.params, mmGetCompanyRiskSummary.defaultExpectation.params) {
+			mmGetCompanyRiskSummary.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetCompanyRiskSummary.defaultExpectation.params)
+		}
+	}
+
+	return mmGetCompanyRiskSummary
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetCompanyRiskSummary
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetCompanyRiskSummary {
+	if mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Set")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation == nil {
+		mmGetCompanyRiskSummary.defaultExpectation = &RepositoryMockGetCompanyRiskSummaryExpectation{}
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation.params != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Expect")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation.paramPtrs == nil {
+		mmGetCompanyRiskSummary.defaultExpectation.paramPtrs = &RepositoryMockGetCompanyRiskSummaryParamPtrs{}
+	}
+	mmGetCompanyRiskSummary.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetCompanyRiskSummary.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetCompanyRiskSummary
+}
+
+// ExpectBinParam2 sets up expected param bin for Repository.GetCompanyRiskSummary
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) ExpectBinParam2(bin string) *mRepositoryMockGetCompanyRiskSummary {
+	if mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Set")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation == nil {
+		mmGetCompanyRiskSummary.defaultExpectation = &RepositoryMockGetCompanyRiskSummaryExpectation{}
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation.params != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Expect")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation.paramPtrs == nil {
+		mmGetCompanyRiskSummary.defaultExpectation.paramPtrs = &RepositoryMockGetCompanyRiskSummaryParamPtrs{}
+	}
+	mmGetCompanyRiskSummary.defaultExpectation.paramPtrs.bin = &bin
+	mmGetCompanyRiskSummary.defaultExpectation.expectationOrigins.originBin = minimock.CallerInfo(1)
+
+	return mmGetCompanyRiskSummary
+}
+
+// ExpectYearParam3 sets up expected param year for Repository.GetCompanyRiskSummary
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) ExpectYearParam3(year int32) *mRepositoryMockGetCompanyRiskSummary {
+	if mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Set")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation == nil {
+		mmGetCompanyRiskSummary.defaultExpectation = &RepositoryMockGetCompanyRiskSummaryExpectation{}
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation.params != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Expect")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation.paramPtrs == nil {
+		mmGetCompanyRiskSummary.defaultExpectation.paramPtrs = &RepositoryMockGetCompanyRiskSummaryParamPtrs{}
+	}
+	mmGetCompanyRiskSummary.defaultExpectation.paramPtrs.year = &year
+	mmGetCompanyRiskSummary.defaultExpectation.expectationOrigins.originYear = minimock.CallerInfo(1)
+
+	return mmGetCompanyRiskSummary
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetCompanyRiskSummary
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) Inspect(f func(ctx context.Context, bin string, year int32)) *mRepositoryMockGetCompanyRiskSummary {
+	if mmGetCompanyRiskSummary.mock.inspectFuncGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetCompanyRiskSummary")
+	}
+
+	mmGetCompanyRiskSummary.mock.inspectFuncGetCompanyRiskSummary = f
+
+	return mmGetCompanyRiskSummary
+}
+
+// Return sets up results that will be returned by Repository.GetCompanyRiskSummary
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) Return(rp1 *company_indicators.RiskSummary, err error) *RepositoryMock {
+	if mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Set")
+	}
+
+	if mmGetCompanyRiskSummary.defaultExpectation == nil {
+		mmGetCompanyRiskSummary.defaultExpectation = &RepositoryMockGetCompanyRiskSummaryExpectation{mock: mmGetCompanyRiskSummary.mock}
+	}
+	mmGetCompanyRiskSummary.defaultExpectation.results = &RepositoryMockGetCompanyRiskSummaryResults{rp1, err}
+	mmGetCompanyRiskSummary.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetCompanyRiskSummary.mock
+}
+
+// Set uses given function f to mock the Repository.GetCompanyRiskSummary method
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) Set(f func(ctx context.Context, bin string, year int32) (rp1 *company_indicators.RiskSummary, err error)) *RepositoryMock {
+	if mmGetCompanyRiskSummary.defaultExpectation != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("Default expectation is already set for the Repository.GetCompanyRiskSummary method")
+	}
+
+	if len(mmGetCompanyRiskSummary.expectations) > 0 {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("Some expectations are already set for the Repository.GetCompanyRiskSummary method")
+	}
+
+	mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary = f
+	mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummaryOrigin = minimock.CallerInfo(1)
+	return mmGetCompanyRiskSummary.mock
+}
+
+// When sets expectation for the Repository.GetCompanyRiskSummary which will trigger the result defined by the following
+// Then helper
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) When(ctx context.Context, bin string, year int32) *RepositoryMockGetCompanyRiskSummaryExpectation {
+	if mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("RepositoryMock.GetCompanyRiskSummary mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetCompanyRiskSummaryExpectation{
+		mock:               mmGetCompanyRiskSummary.mock,
+		params:             &RepositoryMockGetCompanyRiskSummaryParams{ctx, bin, year},
+		expectationOrigins: RepositoryMockGetCompanyRiskSummaryExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetCompanyRiskSummary.expectations = append(mmGetCompanyRiskSummary.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetCompanyRiskSummary return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetCompanyRiskSummaryExpectation) Then(rp1 *company_indicators.RiskSummary, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetCompanyRiskSummaryResults{rp1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetCompanyRiskSummary should be invoked
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) Times(n uint64) *mRepositoryMockGetCompanyRiskSummary {
+	if n == 0 {
+		mmGetCompanyRiskSummary.mock.t.Fatalf("Times of RepositoryMock.GetCompanyRiskSummary mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetCompanyRiskSummary.expectedInvocations, n)
+	mmGetCompanyRiskSummary.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetCompanyRiskSummary
+}
+
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) invocationsDone() bool {
+	if len(mmGetCompanyRiskSummary.expectations) == 0 && mmGetCompanyRiskSummary.defaultExpectation == nil && mmGetCompanyRiskSummary.mock.funcGetCompanyRiskSummary == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetCompanyRiskSummary.mock.afterGetCompanyRiskSummaryCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetCompanyRiskSummary.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetCompanyRiskSummary implements mm_company_indicators.Repository
+func (mmGetCompanyRiskSummary *RepositoryMock) GetCompanyRiskSummary(ctx context.Context, bin string, year int32) (rp1 *company_indicators.RiskSummary, err error) {
+	mm_atomic.AddUint64(&mmGetCompanyRiskSummary.beforeGetCompanyRiskSummaryCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetCompanyRiskSummary.afterGetCompanyRiskSummaryCounter, 1)
+
+	mmGetCompanyRiskSummary.t.Helper()
+
+	if mmGetCompanyRiskSummary.inspectFuncGetCompanyRiskSummary != nil {
+		mmGetCompanyRiskSummary.inspectFuncGetCompanyRiskSummary(ctx, bin, year)
+	}
+
+	mm_params := RepositoryMockGetCompanyRiskSummaryParams{ctx, bin, year}
+
+	// Record call args
+	mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.mutex.Lock()
+	mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.callArgs = append(mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.callArgs, &mm_params)
+	mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.mutex.Unlock()
+
+	for _, e := range mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.rp1, e.results.err
+		}
+	}
+
+	if mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.params
+		mm_want_ptrs := mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetCompanyRiskSummaryParams{ctx, bin, year}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetCompanyRiskSummary.t.Errorf("RepositoryMock.GetCompanyRiskSummary got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.bin != nil && !minimock.Equal(*mm_want_ptrs.bin, mm_got.bin) {
+				mmGetCompanyRiskSummary.t.Errorf("RepositoryMock.GetCompanyRiskSummary got unexpected parameter bin, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.expectationOrigins.originBin, *mm_want_ptrs.bin, mm_got.bin, minimock.Diff(*mm_want_ptrs.bin, mm_got.bin))
+			}
+
+			if mm_want_ptrs.year != nil && !minimock.Equal(*mm_want_ptrs.year, mm_got.year) {
+				mmGetCompanyRiskSummary.t.Errorf("RepositoryMock.GetCompanyRiskSummary got unexpected parameter year, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.expectationOrigins.originYear, *mm_want_ptrs.year, mm_got.year, minimock.Diff(*mm_want_ptrs.year, mm_got.year))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetCompanyRiskSummary.t.Errorf("RepositoryMock.GetCompanyRiskSummary got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetCompanyRiskSummary.GetCompanyRiskSummaryMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetCompanyRiskSummary.t.Fatal("No results are set for the RepositoryMock.GetCompanyRiskSummary")
+		}
+		return (*mm_results).rp1, (*mm_results).err
+	}
+	if mmGetCompanyRiskSummary.funcGetCompanyRiskSummary != nil {
+		return mmGetCompanyRiskSummary.funcGetCompanyRiskSummary(ctx, bin, year)
+	}
+	mmGetCompanyRiskSummary.t.Fatalf("Unexpected call to RepositoryMock.GetCompanyRiskSummary. %v %v %v", ctx, bin, year)
+	return
+}
+
+// GetCompanyRiskSummaryAfterCounter returns a count of finished RepositoryMock.GetCompanyRiskSummary invocations
+func (mmGetCompanyRiskSummary *RepositoryMock) GetCompanyRiskSummaryAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetCompanyRiskSummary.afterGetCompanyRiskSummaryCounter)
+}
+
+// GetCompanyRiskSummaryBeforeCounter returns a count of RepositoryMock.GetCompanyRiskSummary invocations
+func (mmGetCompanyRiskSummary *RepositoryMock) GetCompanyRiskSummaryBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetCompanyRiskSummary.beforeGetCompanyRiskSummaryCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetCompanyRiskSummary.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetCompanyRiskSummary *mRepositoryMockGetCompanyRiskSummary) Calls() []*RepositoryMockGetCompanyRiskSummaryParams {
+	mmGetCompanyRiskSummary.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetCompanyRiskSummaryParams, len(mmGetCompanyRiskSummary.callArgs))
+	copy(argCopy, mmGetCompanyRiskSummary.callArgs)
+
+	mmGetCompanyRiskSummary.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetCompanyRiskSummaryDone returns true if the count of the GetCompanyRiskSummary invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetCompanyRiskSummaryDone() bool {
+	if m.GetCompanyRiskSummaryMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetCompanyRiskSummaryMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetCompanyRiskSummaryMock.invocationsDone()
+}
+
+// MinimockGetCompanyRiskSummaryInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetCompanyRiskSummaryInspect() {
+	for _, e := range m.GetCompanyRiskSummaryMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetCompanyRiskSummary at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetCompanyRiskSummaryCounter := mm_atomic.LoadUint64(&m.afterGetCompanyRiskSummaryCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetCompanyRiskSummaryMock.defaultExpectation != nil && afterGetCompanyRiskSummaryCounter < 1 {
+		if m.GetCompanyRiskSummaryMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetCompanyRiskSummary at\n%s", m.GetCompanyRiskSummaryMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetCompanyRiskSummary at\n%s with params: %#v", m.GetCompanyRiskSummaryMock.defaultExpectation.expectationOrigins.origin, *m.GetCompanyRiskSummaryMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetCompanyRiskSummary != nil && afterGetCompanyRiskSummaryCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetCompanyRiskSummary at\n%s", m.funcGetCompanyRiskSummaryOrigin)
+	}
+
+	if !m.GetCompanyRiskSummaryMock.invocationsDone() && afterGetCompanyRiskSummaryCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetCompanyRiskSummary at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetCompanyRiskSummaryMock.expectedInvocations), m.GetCompanyRiskSummaryMock.expectedInvocationsOrigin, afterGetCompanyRiskSummaryCounter)
+	}
+}
+
 type mRepositoryMockGetLastUpdatedAt struct {
 	optional           bool
 	mock               *RepositoryMock
@@ -1258,6 +1642,7 @@ type RepositoryMockSearchCompaniesParams struct {
 	ctx                context.Context
 	query              string
 	excludedIndicators []pbshared.SortIndicator
+	sortBy             int32
 	limit              uint64
 	offset             uint64
 }
@@ -1267,6 +1652,7 @@ type RepositoryMockSearchCompaniesParamPtrs struct {
 	ctx                *context.Context
 	query              *string
 	excludedIndicators *[]pbshared.SortIndicator
+	sortBy             *int32
 	limit              *uint64
 	offset             *uint64
 }
@@ -1283,6 +1669,7 @@ type RepositoryMockSearchCompaniesExpectationOrigins struct {
 	originCtx                string
 	originQuery              string
 	originExcludedIndicators string
+	originSortBy             string
 	originLimit              string
 	originOffset             string
 }
@@ -1298,7 +1685,7 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) Optional() *mRepository
 }
 
 // Expect sets up expected params for Repository.SearchCompanies
-func (mmSearchCompanies *mRepositoryMockSearchCompanies) Expect(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) *mRepositoryMockSearchCompanies {
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Expect(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit uint64, offset uint64) *mRepositoryMockSearchCompanies {
 	if mmSearchCompanies.mock.funcSearchCompanies != nil {
 		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
 	}
@@ -1311,7 +1698,7 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) Expect(ctx context.Cont
 		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by ExpectParams functions")
 	}
 
-	mmSearchCompanies.defaultExpectation.params = &RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset}
+	mmSearchCompanies.defaultExpectation.params = &RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, sortBy, limit, offset}
 	mmSearchCompanies.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmSearchCompanies.expectations {
 		if minimock.Equal(e.params, mmSearchCompanies.defaultExpectation.params) {
@@ -1391,8 +1778,31 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectExcludedIndicator
 	return mmSearchCompanies
 }
 
-// ExpectLimitParam4 sets up expected param limit for Repository.SearchCompanies
-func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectLimitParam4(limit uint64) *mRepositoryMockSearchCompanies {
+// ExpectSortByParam4 sets up expected param sortBy for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectSortByParam4(sortBy int32) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{}
+	}
+
+	if mmSearchCompanies.defaultExpectation.params != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Expect")
+	}
+
+	if mmSearchCompanies.defaultExpectation.paramPtrs == nil {
+		mmSearchCompanies.defaultExpectation.paramPtrs = &RepositoryMockSearchCompaniesParamPtrs{}
+	}
+	mmSearchCompanies.defaultExpectation.paramPtrs.sortBy = &sortBy
+	mmSearchCompanies.defaultExpectation.expectationOrigins.originSortBy = minimock.CallerInfo(1)
+
+	return mmSearchCompanies
+}
+
+// ExpectLimitParam5 sets up expected param limit for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectLimitParam5(limit uint64) *mRepositoryMockSearchCompanies {
 	if mmSearchCompanies.mock.funcSearchCompanies != nil {
 		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
 	}
@@ -1414,8 +1824,8 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectLimitParam4(limit
 	return mmSearchCompanies
 }
 
-// ExpectOffsetParam5 sets up expected param offset for Repository.SearchCompanies
-func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectOffsetParam5(offset uint64) *mRepositoryMockSearchCompanies {
+// ExpectOffsetParam6 sets up expected param offset for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectOffsetParam6(offset uint64) *mRepositoryMockSearchCompanies {
 	if mmSearchCompanies.mock.funcSearchCompanies != nil {
 		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
 	}
@@ -1438,7 +1848,7 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectOffsetParam5(offs
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.SearchCompanies
-func (mmSearchCompanies *mRepositoryMockSearchCompanies) Inspect(f func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64)) *mRepositoryMockSearchCompanies {
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Inspect(f func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit uint64, offset uint64)) *mRepositoryMockSearchCompanies {
 	if mmSearchCompanies.mock.inspectFuncSearchCompanies != nil {
 		mmSearchCompanies.mock.t.Fatalf("Inspect function is already set for RepositoryMock.SearchCompanies")
 	}
@@ -1463,7 +1873,7 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) Return(sp1 *repocompany
 }
 
 // Set uses given function f to mock the Repository.SearchCompanies method
-func (mmSearchCompanies *mRepositoryMockSearchCompanies) Set(f func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error)) *RepositoryMock {
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Set(f func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error)) *RepositoryMock {
 	if mmSearchCompanies.defaultExpectation != nil {
 		mmSearchCompanies.mock.t.Fatalf("Default expectation is already set for the Repository.SearchCompanies method")
 	}
@@ -1479,14 +1889,14 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) Set(f func(ctx context.
 
 // When sets expectation for the Repository.SearchCompanies which will trigger the result defined by the following
 // Then helper
-func (mmSearchCompanies *mRepositoryMockSearchCompanies) When(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) *RepositoryMockSearchCompaniesExpectation {
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) When(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit uint64, offset uint64) *RepositoryMockSearchCompaniesExpectation {
 	if mmSearchCompanies.mock.funcSearchCompanies != nil {
 		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockSearchCompaniesExpectation{
 		mock:               mmSearchCompanies.mock,
-		params:             &RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset},
+		params:             &RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, sortBy, limit, offset},
 		expectationOrigins: RepositoryMockSearchCompaniesExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmSearchCompanies.expectations = append(mmSearchCompanies.expectations, expectation)
@@ -1521,17 +1931,17 @@ func (mmSearchCompanies *mRepositoryMockSearchCompanies) invocationsDone() bool 
 }
 
 // SearchCompanies implements mm_company_indicators.Repository
-func (mmSearchCompanies *RepositoryMock) SearchCompanies(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error) {
+func (mmSearchCompanies *RepositoryMock) SearchCompanies(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error) {
 	mm_atomic.AddUint64(&mmSearchCompanies.beforeSearchCompaniesCounter, 1)
 	defer mm_atomic.AddUint64(&mmSearchCompanies.afterSearchCompaniesCounter, 1)
 
 	mmSearchCompanies.t.Helper()
 
 	if mmSearchCompanies.inspectFuncSearchCompanies != nil {
-		mmSearchCompanies.inspectFuncSearchCompanies(ctx, query, excludedIndicators, limit, offset)
+		mmSearchCompanies.inspectFuncSearchCompanies(ctx, query, excludedIndicators, sortBy, limit, offset)
 	}
 
-	mm_params := RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset}
+	mm_params := RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, sortBy, limit, offset}
 
 	// Record call args
 	mmSearchCompanies.SearchCompaniesMock.mutex.Lock()
@@ -1550,7 +1960,7 @@ func (mmSearchCompanies *RepositoryMock) SearchCompanies(ctx context.Context, qu
 		mm_want := mmSearchCompanies.SearchCompaniesMock.defaultExpectation.params
 		mm_want_ptrs := mmSearchCompanies.SearchCompaniesMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset}
+		mm_got := RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, sortBy, limit, offset}
 
 		if mm_want_ptrs != nil {
 
@@ -1567,6 +1977,11 @@ func (mmSearchCompanies *RepositoryMock) SearchCompanies(ctx context.Context, qu
 			if mm_want_ptrs.excludedIndicators != nil && !minimock.Equal(*mm_want_ptrs.excludedIndicators, mm_got.excludedIndicators) {
 				mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameter excludedIndicators, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.originExcludedIndicators, *mm_want_ptrs.excludedIndicators, mm_got.excludedIndicators, minimock.Diff(*mm_want_ptrs.excludedIndicators, mm_got.excludedIndicators))
+			}
+
+			if mm_want_ptrs.sortBy != nil && !minimock.Equal(*mm_want_ptrs.sortBy, mm_got.sortBy) {
+				mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameter sortBy, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.originSortBy, *mm_want_ptrs.sortBy, mm_got.sortBy, minimock.Diff(*mm_want_ptrs.sortBy, mm_got.sortBy))
 			}
 
 			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
@@ -1591,9 +2006,9 @@ func (mmSearchCompanies *RepositoryMock) SearchCompanies(ctx context.Context, qu
 		return (*mm_results).sp1, (*mm_results).err
 	}
 	if mmSearchCompanies.funcSearchCompanies != nil {
-		return mmSearchCompanies.funcSearchCompanies(ctx, query, excludedIndicators, limit, offset)
+		return mmSearchCompanies.funcSearchCompanies(ctx, query, excludedIndicators, sortBy, limit, offset)
 	}
-	mmSearchCompanies.t.Fatalf("Unexpected call to RepositoryMock.SearchCompanies. %v %v %v %v %v", ctx, query, excludedIndicators, limit, offset)
+	mmSearchCompanies.t.Fatalf("Unexpected call to RepositoryMock.SearchCompanies. %v %v %v %v %v %v", ctx, query, excludedIndicators, sortBy, limit, offset)
 	return
 }
 
@@ -1673,6 +2088,8 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetCompanyIndicatorsSummaryInspect()
 
+			m.MinimockGetCompanyRiskSummaryInspect()
+
 			m.MinimockGetLastUpdatedAtInspect()
 
 			m.MinimockSearchCompaniesInspect()
@@ -1701,6 +2118,7 @@ func (m *RepositoryMock) minimockDone() bool {
 	return done &&
 		m.MinimockGetCompanyIndicatorsDone() &&
 		m.MinimockGetCompanyIndicatorsSummaryDone() &&
+		m.MinimockGetCompanyRiskSummaryDone() &&
 		m.MinimockGetLastUpdatedAtDone() &&
 		m.MinimockSearchCompaniesDone()
 }

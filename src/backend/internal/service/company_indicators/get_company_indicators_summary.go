@@ -34,14 +34,21 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		return nil, human_error.Internal(err, "Не удалось получить сводку по компании")
 	}
 
+	riskSummary, err := s.repo.GetCompanyRiskSummary(ctx, req.GetBin(), year)
+	if err != nil {
+		return nil, human_error.Internal(err, "Не удалось получить индекс риска компании")
+	}
+
 	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
 
 	return &pb.GetCompanyIndicatorsSummaryResponse{
 		Company: &pb.CompanyInfo{
-			Bin:      companyInfo.BIN,
-			Name:     companyInfo.NameRu,
-			FullName: companyInfo.FullNameRu,
-			Pid:      companyInfo.PID,
+			Bin:       companyInfo.BIN,
+			Name:      companyInfo.NameRu,
+			FullName:  companyInfo.FullNameRu,
+			Pid:       companyInfo.PID,
+			RiskScore: riskSummary.RiskScore,
+			RiskLevel: riskLevelToProto(riskSummary.RiskLevel),
 		},
 		Summary: &pb.IndicatorSummary{
 			TotalCount:                          summary.TotalCount,
@@ -60,5 +67,25 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			FrequentCobiddersTriplesYearlyCount: summary.FrequentCobiddersTriplesYearlyCount,
 		},
 		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
+		Risk: &pb.CompanyRiskSummary{
+			RiskScore:                riskSummary.RiskScore,
+			RiskLevel:                riskLevelToProto(riskSummary.RiskLevel),
+			SuspiciousContractsCount: riskSummary.SuspiciousContracts,
+			HighRiskContractsCount:   riskSummary.HighRiskContracts,
+			MediumRiskContractsCount: riskSummary.MediumRiskContracts,
+			LowRiskContractsCount:    riskSummary.LowRiskContracts,
+			Trend: func() []*pb.CompanyRiskTrendPoint {
+				items := make([]*pb.CompanyRiskTrendPoint, 0, len(riskSummary.Trend))
+				for _, point := range riskSummary.Trend {
+					items = append(items, &pb.CompanyRiskTrendPoint{
+						Period:         point.Period,
+						RiskScore:      point.RiskScore,
+						RiskLevel:      riskLevelToProto(point.RiskLevel),
+						ContractsCount: point.ContractsCount,
+					})
+				}
+				return items
+			}(),
+		},
 	}, nil
 }

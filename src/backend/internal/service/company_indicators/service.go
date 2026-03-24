@@ -28,10 +28,17 @@ type Repository interface {
 		year int32,
 	) (*company_indicators.IndicatorSummary, error)
 
+	GetCompanyRiskSummary(
+		ctx context.Context,
+		bin string,
+		year int32,
+	) (*company_indicators.RiskSummary, error)
+
 	SearchCompanies(
 		ctx context.Context,
 		query string,
 		excludedIndicators []pbshared.SortIndicator,
+		sortBy int32,
 		limit, offset uint64,
 	) (*repocompanyindicators.SearchCompaniesResult, error)
 	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)

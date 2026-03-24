@@ -967,6 +967,35 @@ func (m *GetCompanyIndicatorsSummaryResponse) validate(all bool) error {
 		}
 	}
 
+	if all {
+		switch v := interface{}(m.GetRisk()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetCompanyIndicatorsSummaryResponseValidationError{
+					field:  "Risk",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetCompanyIndicatorsSummaryResponseValidationError{
+					field:  "Risk",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetRisk()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetCompanyIndicatorsSummaryResponseValidationError{
+				field:  "Risk",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	if len(errors) > 0 {
 		return GetCompanyIndicatorsSummaryResponseMultiError(errors)
 	}
@@ -1079,6 +1108,10 @@ func (m *CompanyInfo) validate(all bool) error {
 
 	// no validation rules for Pid
 
+	// no validation rules for RiskScore
+
+	// no validation rules for RiskLevel
+
 	if len(errors) > 0 {
 		return CompanyInfoMultiError(errors)
 	}
@@ -1155,6 +1188,264 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CompanyInfoValidationError{}
+
+// Validate checks the field values on CompanyRiskSummary with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CompanyRiskSummary) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CompanyRiskSummary with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CompanyRiskSummaryMultiError, or nil if none found.
+func (m *CompanyRiskSummary) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CompanyRiskSummary) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for RiskScore
+
+	// no validation rules for RiskLevel
+
+	// no validation rules for SuspiciousContractsCount
+
+	// no validation rules for HighRiskContractsCount
+
+	// no validation rules for MediumRiskContractsCount
+
+	// no validation rules for LowRiskContractsCount
+
+	for idx, item := range m.GetTrend() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, CompanyRiskSummaryValidationError{
+						field:  fmt.Sprintf("Trend[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, CompanyRiskSummaryValidationError{
+						field:  fmt.Sprintf("Trend[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return CompanyRiskSummaryValidationError{
+					field:  fmt.Sprintf("Trend[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return CompanyRiskSummaryMultiError(errors)
+	}
+
+	return nil
+}
+
+// CompanyRiskSummaryMultiError is an error wrapping multiple validation errors
+// returned by CompanyRiskSummary.ValidateAll() if the designated constraints
+// aren't met.
+type CompanyRiskSummaryMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CompanyRiskSummaryMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CompanyRiskSummaryMultiError) AllErrors() []error { return m }
+
+// CompanyRiskSummaryValidationError is the validation error returned by
+// CompanyRiskSummary.Validate if the designated constraints aren't met.
+type CompanyRiskSummaryValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CompanyRiskSummaryValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CompanyRiskSummaryValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CompanyRiskSummaryValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CompanyRiskSummaryValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CompanyRiskSummaryValidationError) ErrorName() string {
+	return "CompanyRiskSummaryValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CompanyRiskSummaryValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCompanyRiskSummary.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CompanyRiskSummaryValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CompanyRiskSummaryValidationError{}
+
+// Validate checks the field values on CompanyRiskTrendPoint with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CompanyRiskTrendPoint) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CompanyRiskTrendPoint with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CompanyRiskTrendPointMultiError, or nil if none found.
+func (m *CompanyRiskTrendPoint) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CompanyRiskTrendPoint) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Period
+
+	// no validation rules for RiskScore
+
+	// no validation rules for RiskLevel
+
+	// no validation rules for ContractsCount
+
+	if len(errors) > 0 {
+		return CompanyRiskTrendPointMultiError(errors)
+	}
+
+	return nil
+}
+
+// CompanyRiskTrendPointMultiError is an error wrapping multiple validation
+// errors returned by CompanyRiskTrendPoint.ValidateAll() if the designated
+// constraints aren't met.
+type CompanyRiskTrendPointMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CompanyRiskTrendPointMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CompanyRiskTrendPointMultiError) AllErrors() []error { return m }
+
+// CompanyRiskTrendPointValidationError is the validation error returned by
+// CompanyRiskTrendPoint.Validate if the designated constraints aren't met.
+type CompanyRiskTrendPointValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CompanyRiskTrendPointValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CompanyRiskTrendPointValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CompanyRiskTrendPointValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CompanyRiskTrendPointValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CompanyRiskTrendPointValidationError) ErrorName() string {
+	return "CompanyRiskTrendPointValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CompanyRiskTrendPointValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCompanyRiskTrendPoint.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CompanyRiskTrendPointValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CompanyRiskTrendPointValidationError{}
 
 // Validate checks the field values on IndicatorAppearance with the rules
 // defined in the proto definition for this message. If any rules are
@@ -2726,6 +3017,8 @@ func (m *SearchCompaniesRequest) validate(all bool) error {
 			}
 		}
 	}
+
+	// no validation rules for SortBy
 
 	if len(errors) > 0 {
 		return SearchCompaniesRequestMultiError(errors)

@@ -23,6 +23,7 @@ func (r *Repository) SearchCompanies(
 	ctx context.Context,
 	query string,
 	excludedIndicators []pbshared.SortIndicator,
+	sortBy int32,
 	limit, offset uint64,
 ) (*SearchCompaniesResult, error) {
 	const op = "Repository.SearchCompanies"
@@ -37,7 +38,7 @@ func (r *Repository) SearchCompanies(
 	}
 
 	// Build the SQL query based on search type
-	sql, args := r.buildCachedSearchQuery(query, isBinSearch, excludedSet, limit, offset)
+	sql, args := r.buildCachedSearchQuery(query, isBinSearch, excludedSet, sortBy, limit, offset)
 
 	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
@@ -55,6 +56,8 @@ func (r *Repository) SearchCompanies(
 			&c.NameRu,
 			&c.FullNameRu,
 			&c.PID,
+			&c.RiskScore,
+			&c.RiskLevel,
 			&c.ContractSumIncrease,
 			&c.PartnershipIntensity,
 			&c.AcceleratedPayments,
@@ -97,6 +100,7 @@ func (r *Repository) buildCachedSearchQuery(
 	query string,
 	isBinSearch bool,
 	excludedSet map[pbshared.SortIndicator]bool,
+	sortBy int32,
 	limit, offset uint64,
 ) (string, []interface{}) {
 	// Build total count expression based on exclusions
@@ -138,13 +142,49 @@ func (r *Repository) buildCachedSearchQuery(
 	limitParam := fmt.Sprintf("$%d", argIdx)
 	offsetParam := fmt.Sprintf("$%d", argIdx+1)
 
+	orderBy := "mc.total_count DESC, COALESCE(mc.risk_score, 0) DESC, mc.name_ru ASC"
+	if sortBy == 2 {
+		orderBy = "COALESCE(mc.risk_score, 0) DESC, mc.total_count DESC, mc.name_ru ASC"
+	}
+
 	sql := fmt.Sprintf(`
-WITH matched_companies AS (
+WITH company_risk AS (
+    SELECT
+        company_bin,
+        LEAST(
+            100,
+            GREATEST(
+                0,
+                ROUND(AVG(score) * 0.6 + MAX(score) * 0.4)
+            )
+        )::int AS risk_score
+    FROM (
+        SELECT c.customer_bin AS company_bin, scs.score
+        FROM suspicious_contract_scores scs
+        INNER JOIN contracts c ON c.id = scs.contract_id
+        WHERE c.customer_bin <> ''
+
+        UNION ALL
+
+        SELECT c.supplier_bin AS company_bin, scs.score
+        FROM suspicious_contract_scores scs
+        INNER JOIN contracts c ON c.id = scs.contract_id
+        WHERE c.supplier_bin <> ''
+    ) risk_source
+    GROUP BY company_bin
+),
+matched_companies AS (
     SELECT
         c.bin,
         c.name_ru,
         COALESCE(c.full_name_ru, '') AS full_name_ru,
         c.pid,
+        COALESCE(cr.risk_score, 0) AS risk_score,
+        CASE
+            WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
+            WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
+            ELSE 'low'
+        END AS risk_level,
         COALESCE(ic.contract_sum_increase, 0) AS contract_sum_increase,
         COALESCE(ic.partnership_intensity, 0) AS partnership_intensity,
         COALESCE(ic.accelerated_payments, 0) AS accelerated_payments,
@@ -156,6 +196,7 @@ WITH matched_companies AS (
         (%s) AS total_count
     FROM company c
     INNER JOIN analytics_company_indicator_counts ic ON c.bin = ic.bin
+    LEFT JOIN company_risk cr ON cr.company_bin = c.bin
     WHERE %s
       AND (%s) > 0
 ),
@@ -167,6 +208,8 @@ SELECT
     mc.name_ru,
     mc.full_name_ru,
     mc.pid,
+    mc.risk_score,
+    mc.risk_level,
     mc.contract_sum_increase,
     mc.partnership_intensity,
     mc.accelerated_payments,
@@ -178,12 +221,13 @@ SELECT
     mc.total_count,
     t.cnt::int AS total_count
 FROM matched_companies mc, total t
-ORDER BY mc.total_count DESC, mc.name_ru ASC
+ORDER BY %s
 LIMIT %s OFFSET %s
 `,
 		totalExpr,
 		whereClause,
 		havingExpr,
+		orderBy,
 		limitParam, offsetParam)
 
 	return sql, args
