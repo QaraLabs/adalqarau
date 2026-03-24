@@ -4,17 +4,19 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/DACA-Project/daca/src/backend/internal/db"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/retry/postgres"
 	"github.com/jackc/pgx/v5"
 )
 
 type Repository struct {
-	pool database.DBPool
+	pool    database.DBPool
+	queries *db.Queries
 }
 
 func NewContractRepository(pool database.DBPool) *Repository {
-	return &Repository{pool: pool}
+	return &Repository{pool: pool, queries: db.New(pool)}
 }
 
 // WithTx executes a function within a transaction with consistent isolation level and retry logic.

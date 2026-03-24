@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/DACA-Project/daca/src/backend/internal/db"
 	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
 	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	contractmodel "github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/sqlcutil"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
-
-	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) GetContractDiffs(
@@ -19,149 +20,129 @@ func (r *Repository) GetContractDiffs(
 ) ([]analysis.ContractDiff, error) {
 	const op = "Repository.GetContractDiffs"
 
-	queryBuilder := squirrel.Select(
-		"cd.id",
-		"cd.last_id",
-		"cd.first_id",
-		"cd.contract_sum_diff_percent",
-		"cd.fakt_trade_name",
-		"cd.customer_bin",
-		"cd.supplier_bin",
-		"cd.contract_count",
-		"cd.first_contract_sum",
-		"cd.last_contract_sum",
-		"cd.status",
-		"cd.reason",
-		"cd.assigned_to",
-		"u.name AS assigned_to_name",
-		"cd.last_contract_date::text",
-	).From("indicators.contract_sum_increase AS cd").
-		LeftJoin("users AS u ON cd.assigned_to = u.username")
+	params := buildContractDiffsParams(filter)
 
-	queryBuilder = r.applyFilters(queryBuilder, filter, "cd.")
-	queryBuilder = r.applyPagination(queryBuilder, filter)
-
-	contractDiffs, err := r.fetchContractDiffs(ctx, queryBuilder)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return contractDiffs, nil
-}
-
-func (r *Repository) applyFilters(
-	qb squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-	prefix string,
-) squirrel.SelectBuilder {
-	qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
-	if filter.Status > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
-	}
-	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
-	}
-	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
-	}
-	if filter.FaktTradeMethod != "" {
-		qb = qb.Where(squirrel.Eq{prefix + "fakt_trade_name": filter.FaktTradeMethod})
-	}
-	return qb
-}
-
-func (r *Repository) applyPagination(
-	qb squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-) squirrel.SelectBuilder {
 	if filter.IsFetchAll {
-		return qb
-	}
-
-	searchConditions := r.buildSearchConditions(filter.SearchText, "cd.")
-	if len(searchConditions) > 0 {
-		qb = qb.Where(searchConditions)
-	}
-
-	for _, criterion := range filter.SortCriteria {
-		qb = qb.OrderBy(criterion)
-	}
-
-	return qb.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
-}
-
-func (r *Repository) buildSearchConditions(
-	searchText export.SortOption,
-	prefix string,
-) squirrel.And {
-	if searchText.IsEmpty() {
-		return nil
-	}
-
-	var conditions squirrel.And
-	if searchText.Customer != "" {
-		conditions = append(conditions,
-			squirrel.ILike{prefix + "customer_bin": searchText.Customer + "%"})
-	}
-	if searchText.Supplier != "" {
-		conditions = append(conditions,
-			squirrel.ILike{prefix + "supplier_bin": searchText.Supplier + "%"})
-	}
-	if searchText.ID != "" {
-		conditions = append(conditions,
-			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
-	}
-	return conditions
-}
-
-func (r *Repository) fetchContractDiffs(
-	ctx context.Context,
-	queryBuilder squirrel.SelectBuilder,
-) ([]analysis.ContractDiff, error) {
-	const op = "Repository.fetchContractDiffs"
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var contractDiffs []analysis.ContractDiff
-	for rows.Next() {
-		var contractDiff analysis.ContractDiff
-		err = rows.Scan(
-			&contractDiff.ID,
-			&contractDiff.LastID,
-			&contractDiff.FirstID,
-			&contractDiff.ContractSumDiffPercent,
-			&contractDiff.FaktTradeName,
-			&contractDiff.CustomerBIN,
-			&contractDiff.SupplierBIN,
-			&contractDiff.ContractCount,
-			&contractDiff.FirstContractSum,
-			&contractDiff.LastContractSum,
-			&contractDiff.Status,
-			&contractDiff.Reason,
-			&contractDiff.AssignedTo,
-			&contractDiff.AssignedToName,
-			&contractDiff.LastContractDate,
-		)
+		rows, err := r.queries.GetContractDiffsAll(ctx, db.GetContractDiffsAllParams{
+			Status:          params.Status,
+			Year:            params.Year,
+			RegionIds:       params.RegionIds,
+			TradeMethodName: params.TradeMethodName,
+			CustomerSearch:  params.CustomerSearch,
+			SupplierSearch:  params.SupplierSearch,
+			IDSearch:        params.IDSearch,
+		})
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
-		contractDiffs = append(contractDiffs, contractDiff)
+		return mapContractDiffsAll(rows)
 	}
 
-	if err = rows.Err(); err != nil {
+	rows, err := r.queries.GetContractDiffs(ctx, params)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return contractDiffs, nil
+	return mapContractDiffs(rows)
+}
+
+func buildContractDiffsParams(filter export.GetIndicatorFilter) db.GetContractDiffsParams {
+	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
+		"id":                        "id",
+		"customer_bin":              "customer_bin",
+		"supplier_bin":              "supplier_bin",
+		"status":                    "status",
+		"contract_sum_diff_percent": "contract_sum_diff_percent",
+	})
+
+	return db.GetContractDiffsParams{
+		Status:          sqlcutil.Int32Ptr(filter.Status),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
+		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
+		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
+		OffsetCount:     filter.Offset,
+		LimitCount:      filter.Limit,
+	}
+}
+
+func mapContractDiffs(rows []db.GetContractDiffsRow) ([]analysis.ContractDiff, error) {
+	diffs := make([]analysis.ContractDiff, 0, len(rows))
+	for _, row := range rows {
+		diff, err := mapContractDiff(row.ID, row.LastID, row.FirstID, row.ContractSumDiffPercent, row.FaktTradeName, row.CustomerBin, row.SupplierBin, row.ContractCount, row.FirstContractSum, row.LastContractSum, row.Status, row.Reason, row.AssignedTo, row.AssignedToName, row.LastContractDate)
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, diff)
+	}
+
+	return diffs, nil
+}
+
+func mapContractDiffsAll(rows []db.GetContractDiffsAllRow) ([]analysis.ContractDiff, error) {
+	diffs := make([]analysis.ContractDiff, 0, len(rows))
+	for _, row := range rows {
+		diff, err := mapContractDiff(row.ID, row.LastID, row.FirstID, row.ContractSumDiffPercent, row.FaktTradeName, row.CustomerBin, row.SupplierBin, row.ContractCount, row.FirstContractSum, row.LastContractSum, row.Status, row.Reason, row.AssignedTo, row.AssignedToName, row.LastContractDate)
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, diff)
+	}
+
+	return diffs, nil
+}
+
+func mapContractDiff(
+	id int64,
+	lastID int64,
+	firstID int64,
+	contractSumDiffPercent pgtype.Numeric,
+	faktTradeName string,
+	customerBin string,
+	supplierBin string,
+	contractCount int32,
+	firstContractSum pgtype.Numeric,
+	lastContractSum pgtype.Numeric,
+	status int32,
+	reason *string,
+	assignedTo *string,
+	assignedToName *string,
+	lastContractDate any,
+) (analysis.ContractDiff, error) {
+	contractSumDiff, err := sqlcutil.NumericPtr(contractSumDiffPercent)
+	if err != nil {
+		return analysis.ContractDiff{}, fmt.Errorf("convert contract sum diff percent: %w", err)
+	}
+	firstSum, err := sqlcutil.NumericPtr(firstContractSum)
+	if err != nil {
+		return analysis.ContractDiff{}, fmt.Errorf("convert first contract sum: %w", err)
+	}
+	lastSum, err := sqlcutil.NumericPtr(lastContractSum)
+	if err != nil {
+		return analysis.ContractDiff{}, fmt.Errorf("convert last contract sum: %w", err)
+	}
+
+	return analysis.ContractDiff{
+		ID:                     id,
+		LastID:                 lastID,
+		FirstID:                firstID,
+		ContractSumDiffPercent: contractSumDiff,
+		FaktTradeName:          faktTradeName,
+		CustomerBIN:            customerBin,
+		SupplierBIN:            supplierBin,
+		ContractCount:          int(contractCount),
+		FirstContractSum:       firstSum,
+		LastContractSum:        lastSum,
+		Status:                 common.IndicatorStatus(status),
+		Reason:                 reason,
+		AssignedTo:             assignedTo,
+		AssignedToName:         assignedToName,
+		LastContractDate:       sqlcutil.AnyStringOrNil(lastContractDate),
+	}, nil
 }
 
 func (r *Repository) GetContractDiffByRootID(
@@ -170,195 +151,60 @@ func (r *Repository) GetContractDiffByRootID(
 ) (*analysis.ContractDiff, error) {
 	const op = "Repository.GetContractDiffByRootID"
 
-	logger.Debugf(
-		ctx,
-		"%s: START - Querying indicators.contract_sum_increase for first_id=%d with status=in_review",
-		op,
-		rootContractID,
-	)
+	logger.Debugf(ctx, "%s: START - Querying indicators.contract_sum_increase for first_id=%d with status=in_review", op, rootContractID)
 
-	queryBuilder := squirrel.Select(
-		"cd.id",
-		"cd.last_id",
-		"cd.first_id",
-		"cd.contract_sum_diff_percent",
-		"cd.fakt_trade_name",
-		"cd.customer_bin",
-		"cd.supplier_bin",
-		"cd.contract_count",
-	).From("indicators.contract_sum_increase AS cd").
-		Where(squirrel.Eq{"cd.first_id": rootContractID, "cd.status": common.InReview}).
-		Limit(1)
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	row, err := r.queries.GetContractDiffByRootID(ctx, db.GetContractDiffByRootIDParams{
+		RootContractID: rootContractID,
+		Status:         int32(common.InReview),
+	})
 	if err != nil {
-		logger.Errorf(
-			ctx,
-			"%s: ERROR - Failed to build SQL query for rootContractID=%d, error: %v",
-			op,
-			rootContractID,
-			err,
-		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	row := r.pool.QueryRow(ctx, query, args...)
-
-	var contractDiff analysis.ContractDiff
-	err = row.Scan(
-		&contractDiff.ID,
-		&contractDiff.LastID,
-		&contractDiff.FirstID,
-		&contractDiff.ContractSumDiffPercent,
-		&contractDiff.FaktTradeName,
-		&contractDiff.CustomerBIN,
-		&contractDiff.SupplierBIN,
-		&contractDiff.ContractCount,
-	)
-	if err != nil {
-		logger.Errorf(
-			ctx,
-			"%s: ERROR - Failed to scan row for rootContractID=%d, error: %v",
-			op,
-			rootContractID,
-			err,
-		)
-		return nil, fmt.Errorf("%s: %w", op, err)
+	contractSumDiff, convErr := sqlcutil.NumericPtr(row.ContractSumDiffPercent)
+	if convErr != nil {
+		return nil, fmt.Errorf("%s: %w", op, convErr)
 	}
 
-	logger.Debugf(
-		ctx,
-		"%s: SUCCESS - Found contract diff: ID=%d, FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractCount=%d",
-		op,
-		contractDiff.ID,
-		contractDiff.FirstID,
-		contractDiff.LastID,
-		contractDiff.CustomerBIN,
-		contractDiff.SupplierBIN,
-		contractDiff.ContractCount,
-	)
+	contractDiff := &analysis.ContractDiff{
+		ID:                     row.ID,
+		LastID:                 row.LastID,
+		FirstID:                row.FirstID,
+		ContractSumDiffPercent: contractSumDiff,
+		FaktTradeName:          row.FaktTradeName,
+		CustomerBIN:            row.CustomerBin,
+		SupplierBIN:            row.SupplierBin,
+		ContractCount:          int(row.ContractCount),
+	}
 
-	return &contractDiff, nil
+	return contractDiff, nil
 }
 
 func (r *Repository) GetContractsByRootID(
 	ctx context.Context,
 	rootContractID int64,
-) ([]contract.Contract, error) {
+) ([]contractmodel.Contract, error) {
 	const op = "Repository.GetContractsByRootID"
 
-	logger.Debugf(ctx, "%s: START - Querying contracts for root_id=%d", op, rootContractID)
-
-	queryBuilder := squirrel.Select(
-		"c.contract_id",
-		"c.contract_sum",
-		"c.fakt_sum",
-		"c.root_id",
-		"c.parent_id",
-		"c.customer_bin",
-		"c.supplier_bin",
-		"c.crdate::text",
-		"c.last_update_date::text",
-		"c.fin_year",
-	).From("indicators.contract_sum_increase_contracts AS c").
-		Where(squirrel.Eq{"c.root_id": rootContractID}).
-		OrderBy("c.contract_id")
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	rows, err := r.queries.GetContractsByRootID(ctx, rootContractID)
 	if err != nil {
-		logger.Errorf(
-			ctx,
-			"%s: ERROR - Failed to build SQL query for rootContractID=%d, error: %v",
-			op,
-			rootContractID,
-			err,
-		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		logger.Errorf(
-			ctx,
-			"%s: ERROR - Query execution failed for rootContractID=%d, error: %v",
-			op,
-			rootContractID,
-			err,
-		)
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var contracts []contract.Contract
-	for rows.Next() {
-		var c contract.Contract
-		err = rows.Scan(
-			&c.ID,
-			&c.ContractSum,
-			&c.FaktSum,
-			&c.RootID,
-			&c.ParentID,
-			&c.CustomerBIN,
-			&c.SupplierBIN,
-			&c.CrDate,
-			&c.LastUpdateDate,
-			&c.FinYear,
-		)
-		if err != nil {
-			logger.Errorf(
-				ctx,
-				"%s: ERROR - Failed to scan contract row for rootContractID=%d, error: %v",
-				op,
-				rootContractID,
-				err,
-			)
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		contracts = append(contracts, c)
-	}
-
-	if err = rows.Err(); err != nil {
-		logger.Errorf(
-			ctx,
-			"%s: ERROR - Rows iteration error for rootContractID=%d, error: %v",
-			op,
-			rootContractID,
-			err,
-		)
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	logger.Debugf(
-		ctx,
-		"%s: SUCCESS - Found %d contracts for rootContractID=%d",
-		op,
-		len(contracts),
-		rootContractID,
-	)
-
-	// Log first few contracts for debugging (limit to avoid log flooding)
-	maxLogContracts := 5
-	for i, c := range contracts {
-		if i >= maxLogContracts {
-			logger.Debugf(
-				ctx,
-				"%s: ... and %d more contracts (not logged)",
-				op,
-				len(contracts)-maxLogContracts,
-			)
-			break
-		}
-		logger.Debugf(
-			ctx,
-			"%s: Contract[%d]: ID=%d, ParentID=%d, RootID=%d, ContractSum=%v, FaktSum=%v",
-			op,
-			i,
-			c.ID,
-			c.ParentID,
-			c.RootID,
-			c.ContractSum,
-			c.FaktSum,
-		)
+	contracts := make([]contractmodel.Contract, 0, len(rows))
+	for _, row := range rows {
+		contracts = append(contracts, contractmodel.Contract{
+			ID:             row.ContractID,
+			ContractSum:    row.ContractSum,
+			FaktSum:        row.FaktSum,
+			RootID:         row.RootID,
+			ParentID:       row.ParentID,
+			CustomerBIN:    row.CustomerBin,
+			SupplierBIN:    row.SupplierBin,
+			CrDate:         row.CCrdate,
+			LastUpdateDate: row.CLastUpdateDate,
+			FinYear:        int(row.FinYear),
+		})
 	}
 
 	return contracts, nil
@@ -367,25 +213,8 @@ func (r *Repository) GetContractsByRootID(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM indicators.contract_sum_increase WHERE hidden = false ORDER BY year ASC"
-
-	rows, err := r.pool.Query(ctx, query)
+	years, err := r.queries.GetAvailableYearsContractSumIncrease(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var years []int32
-	for rows.Next() {
-		var year int32
-		err = rows.Scan(&year)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		years = append(years, year)
-	}
-
-	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -395,49 +224,25 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.contract_sum_increase WHERE hidden = false AND fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
-
-	rows, err := r.pool.Query(ctx, query)
+	methods, err := r.queries.GetAvailableTradeMethodsContractSumIncrease(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer rows.Close()
 
-	var faktTradeNames []string
-	for rows.Next() {
-		var faktTradeName string
-		err = rows.Scan(&faktTradeName)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		faktTradeNames = append(faktTradeNames, faktTradeName)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return faktTradeNames, nil
+	return methods, nil
 }
 
 func (r *Repository) GetTotalContractDiffsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := squirrel.Select("COUNT(*)").From("indicators.contract_sum_increase AS cd")
-	queryBuilder = r.applyFilters(queryBuilder, filter, "cd.")
-
-	searchConditions := r.buildSearchConditions(filter.SearchText, "cd.")
-	if len(searchConditions) > 0 {
-		queryBuilder = queryBuilder.Where(searchConditions)
-	}
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return 0, err
-	}
-
-	var count int64
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	return count, err
+	return r.queries.CountContractDiffs(ctx, db.CountContractDiffsParams{
+		Status:          sqlcutil.Int32Ptr(filter.Status),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
+		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
+		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+	})
 }

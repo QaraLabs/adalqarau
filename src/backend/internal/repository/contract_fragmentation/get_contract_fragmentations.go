@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
-	"time"
 
+	"github.com/DACA-Project/daca/src/backend/internal/db"
 	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
 	"github.com/DACA-Project/daca/src/backend/internal/model/common"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
-
-	"github.com/Masterminds/squirrel"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/sqlcutil"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) GetContractFragmentations(
@@ -21,200 +20,148 @@ func (r *Repository) GetContractFragmentations(
 ) ([]analysis.ContractFragmentation, error) {
 	const op = "Repository.GetContractFragmentations"
 
-	queryBuilder := r.sb.Select(
-		"cf.id",
-		"cf.customer_bin",
-		"cf.supplier_bin",
-		"cf.ref_enstru_code",
-		"cf.ref_enstru_name",
-		"cf.ref_enstru_desc",
-		"cf.ref_enstru_extra_desc",
-		"cf.fakt_trade_name",
-		"cf.region_id",
-		"cf.year",
-		"cf.month_start",
-		"cf.month_end",
-		"cf.total_sum",
-		"cf.avg_month_sum",
-		"cf.months_count",
-		"cf.contract_count",
-		"cf.month_sums",
-		"cf.status",
-		"cf.reason",
-		"cf.assigned_to",
-		"cf.assigned_at",
-		"u.name AS assigned_to_name",
-	).From("indicators.contract_fragmentation AS cf").
-		LeftJoin("users AS u ON cf.assigned_to = u.username")
+	params := buildContractFragmentationsParams(filter)
 
-	queryBuilder = r.applyFilters(queryBuilder, filter, "cf.")
-	queryBuilder = r.applyPagination(queryBuilder, filter)
-
-	query, args, err := queryBuilder.ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("%s: failed to build SQL: %w", op, err)
-	}
-
-	logger.Debug(ctx, "Executing GetContractFragmentations query",
-		logger.WithString("query", query))
-
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("%s: failed to execute query: %w", op, err)
-	}
-	defer rows.Close()
-
-	var result []analysis.ContractFragmentation
-	for rows.Next() {
-		var item analysis.ContractFragmentation
-		var status int
-		var reason *string
-		var assignedTo *string
-		var assignedAt *time.Time
-		var assignedToName *string
-		var monthSumsRaw []byte
-		var monthsCount int32
-		var contractCount int32
-
-		scanErr := rows.Scan(
-			&item.ID,
-			&item.CustomerBIN,
-			&item.SupplierBIN,
-			&item.RefEnstruCode,
-			&item.RefEnstruName,
-			&item.RefEnstruDesc,
-			&item.RefEnstruExtraDesc,
-			&item.FaktTradeName,
-			&item.RegionID,
-			&item.Year,
-			&item.MonthStart,
-			&item.MonthEnd,
-			&item.TotalSum,
-			&item.AvgMonthSum,
-			&monthsCount,
-			&contractCount,
-			&monthSumsRaw,
-			&status,
-			&reason,
-			&assignedTo,
-			&assignedAt,
-			&assignedToName,
-		)
-		if scanErr != nil {
-			return nil, fmt.Errorf("%s: failed to scan row: %w", op, scanErr)
+	if filter.IsFetchAll {
+		rows, err := r.queries.GetContractFragmentationsAll(ctx, db.GetContractFragmentationsAllParams{
+			Status:          params.Status,
+			Year:            params.Year,
+			RegionIds:       params.RegionIds,
+			TradeMethodName: params.TradeMethodName,
+			TruCode:         params.TruCode,
+			CustomerSearch:  params.CustomerSearch,
+			SupplierSearch:  params.SupplierSearch,
+			IDSearch:        params.IDSearch,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
-
-		item.MonthsCount = monthsCount
-		item.ContractCount = contractCount
-		item.Status = common.IndicatorStatus(status)
-		item.Reason = reason
-		item.AssignedTo = assignedTo
-		item.AssignedAt = assignedAt
-		item.AssignedToName = assignedToName
-
-		item.MonthSums = parseMonthSums(monthSumsRaw)
-
-		result = append(result, item)
+		return mapContractFragmentationsAll(rows)
 	}
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: rows iteration: %w", op, err)
+	rows, err := r.queries.GetContractFragmentations(ctx, params)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return result, nil
+	return mapContractFragmentations(rows)
 }
 
 func (r *Repository) GetTotalContractFragmentationsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := r.sb.Select("COUNT(*)").From("indicators.contract_fragmentation AS cf")
-	queryBuilder = r.applyFilters(queryBuilder, filter, "cf.")
-
-	searchConditions := r.buildSearchConditions(filter.SearchText, "cf.")
-	if len(searchConditions) > 0 {
-		queryBuilder = queryBuilder.Where(searchConditions)
-	}
-
-	query, args, err := queryBuilder.ToSql()
-	if err != nil {
-		return 0, err
-	}
-
-	var count int64
-	if err = r.pool.QueryRow(ctx, query, args...).Scan(&count); err != nil {
-		return 0, err
-	}
-
-	return count, nil
+	return r.queries.CountContractFragmentations(ctx, db.CountContractFragmentationsParams{
+		Status:          sqlcutil.Int32Ptr(filter.Status),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		TruCode:         sqlcutil.StringPtr(filter.TruCode),
+		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
+		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
+		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+	})
 }
 
-func (r *Repository) applyFilters(
-	qb squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-	prefix string,
-) squirrel.SelectBuilder {
-	qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
-	if filter.Status > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
+func buildContractFragmentationsParams(filter export.GetIndicatorFilter) db.GetContractFragmentationsParams {
+	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
+		"id":             "id",
+		"customer_bin":   "customer_bin",
+		"supplier_bin":   "supplier_bin",
+		"status":         "status",
+		"total_sum":      "total_sum",
+		"months_count":   "months_count",
+		"contract_count": "contract_count",
+	})
+
+	return db.GetContractFragmentationsParams{
+		Status:          sqlcutil.Int32Ptr(filter.Status),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		TruCode:         sqlcutil.StringPtr(filter.TruCode),
+		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
+		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
+		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
+		OffsetCount:     filter.Offset,
+		LimitCount:      filter.Limit,
 	}
-	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
-	}
-	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
-	}
-	if filter.FaktTradeMethod != "" {
-		qb = qb.Where(squirrel.Eq{prefix + "fakt_trade_name": filter.FaktTradeMethod})
-	}
-	if filter.TruCode != "" {
-		qb = qb.Where(squirrel.ILike{prefix + "ref_enstru_code": filter.TruCode + "%"})
-	}
-	return qb
 }
 
-func (r *Repository) applyPagination(
-	qb squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-) squirrel.SelectBuilder {
-	if filter.IsFetchAll {
-		return qb
+func mapContractFragmentations(rows []db.GetContractFragmentationsRow) ([]analysis.ContractFragmentation, error) {
+	items := make([]analysis.ContractFragmentation, 0, len(rows))
+	for _, row := range rows {
+		item, err := mapContractFragmentation(row.ID, row.CustomerBin, row.SupplierBin, row.RefEnstruCode, row.RefEnstruName, row.RefEnstruDesc, row.RefEnstruExtraDesc, row.FaktTradeName, row.RegionID, row.Year, row.MonthStart, row.MonthEnd, row.TotalSum, row.AvgMonthSum, row.MonthsCount, row.ContractCount, row.MonthSums, row.Status, row.Reason, row.AssignedTo, row.AssignedAt, row.AssignedToName)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
 	}
-
-	searchConditions := r.buildSearchConditions(filter.SearchText, "cf.")
-	if len(searchConditions) > 0 {
-		qb = qb.Where(searchConditions)
-	}
-
-	for _, criterion := range filter.SortCriteria {
-		qb = qb.OrderBy(criterion)
-	}
-
-	return qb.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
+	return items, nil
 }
 
-func (r *Repository) buildSearchConditions(
-	searchText export.SortOption,
-	prefix string,
-) squirrel.And {
-	if searchText.IsEmpty() {
-		return nil
+func mapContractFragmentationsAll(rows []db.GetContractFragmentationsAllRow) ([]analysis.ContractFragmentation, error) {
+	items := make([]analysis.ContractFragmentation, 0, len(rows))
+	for _, row := range rows {
+		item, err := mapContractFragmentation(row.ID, row.CustomerBin, row.SupplierBin, row.RefEnstruCode, row.RefEnstruName, row.RefEnstruDesc, row.RefEnstruExtraDesc, row.FaktTradeName, row.RegionID, row.Year, row.MonthStart, row.MonthEnd, row.TotalSum, row.AvgMonthSum, row.MonthsCount, row.ContractCount, row.MonthSums, row.Status, row.Reason, row.AssignedTo, row.AssignedAt, row.AssignedToName)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
 	}
+	return items, nil
+}
 
-	var conditions squirrel.And
-	if searchText.Customer != "" {
-		conditions = append(conditions,
-			squirrel.ILike{prefix + "customer_bin": searchText.Customer + "%"})
-	}
-	if searchText.Supplier != "" {
-		conditions = append(conditions,
-			squirrel.ILike{prefix + "supplier_bin": searchText.Supplier + "%"})
-	}
-	if searchText.ID != "" {
-		conditions = append(conditions,
-			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
-	}
-	return conditions
+func mapContractFragmentation(
+	id int64,
+	customerBin string,
+	supplierBin string,
+	refEnstruCode string,
+	refEnstruName *string,
+	refEnstruDesc *string,
+	refEnstruExtraDesc *string,
+	faktTradeName string,
+	regionID int32,
+	year int32,
+	monthStart int32,
+	monthEnd int32,
+	totalSum float64,
+	avgMonthSum float64,
+	monthsCount int32,
+	contractCount int32,
+	monthSumsRaw []byte,
+	status int32,
+	reason *string,
+	assignedTo *string,
+	assignedAt pgtype.Timestamptz,
+	assignedToName *string,
+) (analysis.ContractFragmentation, error) {
+	return analysis.ContractFragmentation{
+		ID:                 id,
+		CustomerBIN:        customerBin,
+		SupplierBIN:        supplierBin,
+		RefEnstruCode:      refEnstruCode,
+		RefEnstruName:      refEnstruName,
+		RefEnstruDesc:      refEnstruDesc,
+		RefEnstruExtraDesc: refEnstruExtraDesc,
+		FaktTradeName:      faktTradeName,
+		RegionID:           regionID,
+		Year:               year,
+		MonthStart:         monthStart,
+		MonthEnd:           monthEnd,
+		TotalSum:           totalSum,
+		AvgMonthSum:        avgMonthSum,
+		MonthsCount:        monthsCount,
+		ContractCount:      contractCount,
+		MonthSums:          parseMonthSums(monthSumsRaw),
+		Status:             common.IndicatorStatus(status),
+		Reason:             reason,
+		AssignedTo:         assignedTo,
+		AssignedAt:         sqlcutil.TimestamptzPtr(assignedAt),
+		AssignedToName:     assignedToName,
+	}, nil
 }
 
 func parseMonthSums(monthSumsRaw []byte) map[int32]float64 {

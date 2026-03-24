@@ -2,16 +2,13 @@ package minimal_dumping
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
+	"github.com/DACA-Project/daca/src/backend/internal/db"
 	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
 	"github.com/DACA-Project/daca/src/backend/internal/model/company"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
-
-	"github.com/Masterminds/squirrel"
-	"github.com/jackc/pgx/v5"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/sqlcutil"
 )
 
 func (r *Repository) GetMinimalDumpingContracts(
@@ -20,268 +17,136 @@ func (r *Repository) GetMinimalDumpingContracts(
 ) ([]analysis.MinimalDumpingContract, error) {
 	const op = "Repository.GetMinimalDumpingContracts"
 
-	queryBuilder := r.sb.Select(
-		"mdc.id",
-		"mdc.dumping_percentage",
-		"mdc.total_planned_sum",
-		"mdc.total_contract_sum",
-		"mdc.fakt_trade_name",
-		"mdc.customer_bin",
-		"mdc.supplier_bin",
-		"mdc.region_id",
-		"mdc.year",
-		"mdc.status",
-		"mdc.reason",
-		"mdc.assigned_to",
-		"u.name AS assigned_to_name",
-		"mdc.created_at",
-		"mdc.last_contract_date::text AS last_contract_date",
-		"COALESCE(customer.name_ru, '') AS customer_name",
-		"COALESCE(supplier.name_ru, '') AS supplier_name",
-	).From("indicators.minimal_dumping mdc").
-		LeftJoin("company customer ON customer.bin = mdc.customer_bin").
-		LeftJoin("company supplier ON supplier.bin = mdc.supplier_bin").
-		LeftJoin("users u ON mdc.assigned_to = u.username")
+	params := buildMinimalDumpingContractsParams(filter)
 
-	queryBuilder = r.applyFilters(queryBuilder, filter, "mdc.")
-	queryBuilder = r.applySearchAndPagination(queryBuilder, filter)
-
-	query, args, err := queryBuilder.ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("%s: failed to build SQL: %w", op, err)
-	}
-
-	logger.Debug(ctx, "Executing GetMinimalDumpingContracts query",
-		logger.WithString("query", query))
-
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		if errors.Is(err, context.Canceled) {
-			logger.Warn(ctx, "Query context was canceled")
-			return nil, errors.New("request was canceled")
-		}
-		logger.Error(ctx, "Failed to execute query", logger.WithError(err))
-		return nil, fmt.Errorf("%s: failed to execute query: %w", op, err)
-	}
-	defer rows.Close()
-
-	return r.scanContracts(rows)
-}
-
-func (r *Repository) applyFilters(
-	qb squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-	prefix string,
-) squirrel.SelectBuilder {
-	qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
-	if filter.Status > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
-	}
-	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
-	}
-	if filter.FaktTradeMethod != "" {
-		qb = qb.Where("LOWER("+prefix+"fakt_trade_name) = LOWER(?)", filter.FaktTradeMethod)
-	}
-	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
-	}
-	return qb
-}
-
-func (r *Repository) applySearchAndPagination(
-	qb squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-) squirrel.SelectBuilder {
-	searchConditions := r.buildSearchConditions(filter.SearchText, "mdc.")
-	if len(searchConditions) > 0 {
-		qb = qb.Where(searchConditions)
-	}
-
-	if filter.IsFetchAll {
-		return qb
-	}
-
-	if len(filter.SortCriteria) > 0 {
-		for _, criterion := range filter.SortCriteria {
-			qb = qb.OrderBy(criterion)
-		}
-	} else {
-		qb = qb.OrderBy("mdc.id ASC")
-	}
-
-	if filter.Limit > 0 {
-		qb = qb.Limit(uint64(filter.Limit))
-	}
-	if filter.Offset > 0 {
-		qb = qb.Offset(uint64(filter.Offset))
-	}
-
-	return qb
-}
-
-func (r *Repository) buildSearchConditions(
-	searchText export.SortOption,
-	prefix string,
-) squirrel.And {
-	if searchText.IsEmpty() {
-		return nil
-	}
-
-	var conditions squirrel.And
-	if searchText.Customer != "" {
-		conditions = append(conditions,
-			squirrel.ILike{prefix + "customer_bin": searchText.Customer + "%"})
-	}
-	if searchText.Supplier != "" {
-		conditions = append(conditions,
-			squirrel.ILike{prefix + "supplier_bin": searchText.Supplier + "%"})
-	}
-	if searchText.ID != "" {
-		conditions = append(conditions,
-			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
-	}
-	return conditions
-}
-
-func (r *Repository) scanContracts(
-	rows interface {
-		Next() bool
-		Scan(...any) error
-		Err() error
-	},
-) ([]analysis.MinimalDumpingContract, error) {
 	var contracts []analysis.MinimalDumpingContract
-	for rows.Next() {
-		var contract analysis.MinimalDumpingContract
-		var customerName, supplierName string
-		var reason *string
-
-		scanErr := rows.Scan(
-			&contract.ID,
-			&contract.DumpingPercentage,
-			&contract.TotalPlannedSum,
-			&contract.TotalContractSum,
-			&contract.FaktTradeName,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.RegionID,
-			&contract.Year,
-			&contract.Status,
-			&reason,
-			&contract.AssignedTo,
-			&contract.AssignedToName,
-			&contract.CreatedAt,
-			&contract.LastContractDate,
-			&customerName,
-			&supplierName,
-		)
-		if scanErr != nil {
-			return nil, fmt.Errorf("failed to scan row: %w", scanErr)
+	if filter.IsFetchAll {
+		rows, err := r.queries.GetMinimalDumpingContractsAll(ctx, db.GetMinimalDumpingContractsAllParams{
+			Status:          params.Status,
+			Year:            params.Year,
+			RegionIds:       params.RegionIds,
+			TradeMethodName: params.TradeMethodName,
+			CustomerSearch:  params.CustomerSearch,
+			SupplierSearch:  params.SupplierSearch,
+			IDSearch:        params.IDSearch,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
-
-		// Handle nullable reason field
-		if reason != nil {
-			contract.Reason = *reason
+		contracts = mapMinimalDumpingContractsAll(rows)
+	} else {
+		rows, err := r.queries.GetMinimalDumpingContracts(ctx, params)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
-
-		contract.Customer = company.Company{
-			BIN:    contract.CustomerBIN,
-			NameRu: customerName,
-		}
-		contract.Supplier = company.Company{
-			BIN:    contract.SupplierBIN,
-			NameRu: supplierName,
-		}
-
-		contracts = append(contracts, contract)
-	}
-
-	if err := rows.Err(); err != nil {
-		if errors.Is(err, context.Canceled) {
-			return nil, errors.New("request was canceled")
-		}
-		return nil, fmt.Errorf("rows iteration error: %w", err)
+		contracts = mapMinimalDumpingContracts(rows)
 	}
 
 	return contracts, nil
+}
+
+func buildMinimalDumpingContractsParams(filter export.GetIndicatorFilter) db.GetMinimalDumpingContractsParams {
+	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
+		"id":                 "id",
+		"customer_bin":       "customer_bin",
+		"supplier_bin":       "supplier_bin",
+		"status":             "status",
+		"dumping_percentage": "dumping_percentage",
+		"total_planned_sum":  "total_planned_sum",
+	})
+
+	return db.GetMinimalDumpingContractsParams{
+		Status:          sqlcutil.Int32Ptr(filter.Status),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
+		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
+		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
+		OffsetCount:     filter.Offset,
+		LimitCount:      filter.Limit,
+	}
+}
+
+func mapMinimalDumpingContracts(rows []db.GetMinimalDumpingContractsRow) []analysis.MinimalDumpingContract {
+	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
+	for _, row := range rows {
+		contract := analysis.MinimalDumpingContract{}
+		contract.DumpingContractBase.ID = row.ID
+		contract.DumpingContractBase.DumpingPercentage = row.DumpingPercentage
+		contract.DumpingContractBase.TotalPlannedSum = row.TotalPlannedSum
+		contract.DumpingContractBase.TotalContractSum = row.TotalContractSum
+		contract.DumpingContractBase.FaktTradeName = row.FaktTradeName
+		contract.DumpingContractBase.CustomerBIN = row.CustomerBin
+		contract.DumpingContractBase.SupplierBIN = row.SupplierBin
+		contract.DumpingContractBase.RegionID = int(row.RegionID)
+		contract.DumpingContractBase.Year = int(row.Year)
+		contract.DumpingContractBase.Status = int(row.Status)
+		if row.Reason != nil {
+			contract.DumpingContractBase.Reason = *row.Reason
+		}
+		contract.DumpingContractBase.AssignedTo = row.AssignedTo
+		contract.DumpingContractBase.AssignedToName = row.AssignedToName
+		contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
+		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
+		contract.DumpingContractBase.Customer = company.Company{BIN: row.CustomerBin, NameRu: row.CustomerName}
+		contract.DumpingContractBase.Supplier = company.Company{BIN: row.SupplierBin, NameRu: row.SupplierName}
+		contracts = append(contracts, contract)
+	}
+
+	return contracts
+}
+
+func mapMinimalDumpingContractsAll(rows []db.GetMinimalDumpingContractsAllRow) []analysis.MinimalDumpingContract {
+	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
+	for _, row := range rows {
+		contract := analysis.MinimalDumpingContract{}
+		contract.DumpingContractBase.ID = row.ID
+		contract.DumpingContractBase.DumpingPercentage = row.DumpingPercentage
+		contract.DumpingContractBase.TotalPlannedSum = row.TotalPlannedSum
+		contract.DumpingContractBase.TotalContractSum = row.TotalContractSum
+		contract.DumpingContractBase.FaktTradeName = row.FaktTradeName
+		contract.DumpingContractBase.CustomerBIN = row.CustomerBin
+		contract.DumpingContractBase.SupplierBIN = row.SupplierBin
+		contract.DumpingContractBase.RegionID = int(row.RegionID)
+		contract.DumpingContractBase.Year = int(row.Year)
+		contract.DumpingContractBase.Status = int(row.Status)
+		if row.Reason != nil {
+			contract.DumpingContractBase.Reason = *row.Reason
+		}
+		contract.DumpingContractBase.AssignedTo = row.AssignedTo
+		contract.DumpingContractBase.AssignedToName = row.AssignedToName
+		contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
+		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
+		contract.DumpingContractBase.Customer = company.Company{BIN: row.CustomerBin, NameRu: row.CustomerName}
+		contract.DumpingContractBase.Supplier = company.Company{BIN: row.SupplierBin, NameRu: row.SupplierName}
+		contracts = append(contracts, contract)
+	}
+
+	return contracts
 }
 
 func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	const op = "Repository.GetTotalMinimalDumpingContractsCount"
-
-	queryBuilder := r.sb.Select("COUNT(*)").From("indicators.minimal_dumping mdc")
-	queryBuilder = r.applyFilters(queryBuilder, filter, "mdc.")
-
-	searchConditions := r.buildSearchConditions(filter.SearchText, "mdc.")
-	if len(searchConditions) > 0 {
-		queryBuilder = queryBuilder.Where(searchConditions)
-	}
-
-	query, args, err := queryBuilder.ToSql()
-	if err != nil {
-		return 0, fmt.Errorf("%s: failed to build SQL: %w", op, err)
-	}
-
-	var count int64
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	if err != nil {
-		if errors.Is(err, context.Canceled) {
-			logger.Warn(ctx, "Count query context was canceled")
-			return 0, errors.New("request was canceled")
-		}
-		if errors.Is(err, pgx.ErrNoRows) {
-			return 0, nil
-		}
-		logger.Error(ctx, "Failed to get total count", logger.WithError(err))
-		return 0, fmt.Errorf("%s: failed to get total count: %w", op, err)
-	}
-
-	return count, nil
-}
-
-// queryDistinctValues executes a query and returns the results as a slice of type T.
-func queryDistinctValues[T any](
-	ctx context.Context,
-	r *Repository,
-	query, operation string,
-) ([]T, error) {
-	rows, err := r.pool.Query(ctx, query)
-	if err != nil {
-		if errors.Is(err, context.Canceled) {
-			logger.Warn(ctx, operation+" query context was canceled")
-			return nil, errors.New("request was canceled")
-		}
-		logger.Error(ctx, "Failed to execute "+operation, logger.WithError(err))
-		return nil, fmt.Errorf("failed to execute %s: %w", operation, err)
-	}
-	defer rows.Close()
-
-	var results []T
-	for rows.Next() {
-		var value T
-		if scanErr := rows.Scan(&value); scanErr != nil {
-			return nil, fmt.Errorf("failed to scan %s: %w", operation, scanErr)
-		}
-		results = append(results, value)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows iteration error: %w", err)
-	}
-
-	return results, nil
+	return r.queries.CountMinimalDumpingContracts(ctx, db.CountMinimalDumpingContractsParams{
+		Status:          sqlcutil.Int32Ptr(filter.Status),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
+		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
+		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+	})
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := "SELECT DISTINCT year FROM indicators.minimal_dumping WHERE hidden = false ORDER BY year DESC"
-	return queryDistinctValues[int32](ctx, r, query, "get available years")
+	return r.queries.GetAvailableYearsMinimalDumping(ctx)
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	query := "SELECT DISTINCT fakt_trade_name FROM indicators.minimal_dumping WHERE hidden = false ORDER BY fakt_trade_name"
-	return queryDistinctValues[string](ctx, r, query, "get available fakt trade methods")
+	return r.queries.GetAvailableTradeMethodsMinimalDumping(ctx)
 }

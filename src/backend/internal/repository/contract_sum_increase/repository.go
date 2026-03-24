@@ -1,11 +1,15 @@
 package contract_sum_increase
 
-import "github.com/DACA-Project/daca/src/backend/internal/tools/database"
+import (
+	"github.com/DACA-Project/daca/src/backend/internal/db"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+)
 
 type Repository struct {
-	pool database.DBPool
+	pool    database.DBPool
+	queries *db.Queries
 }
 
 func NewContractDiffRepository(pool database.DBPool) *Repository {
-	return &Repository{pool: pool}
+	return &Repository{pool: pool, queries: db.New(pool)}
 }

@@ -4,180 +4,134 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/db"
+	contractmodel "github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-
-	"github.com/Masterminds/squirrel"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/sqlcutil"
 )
 
 func (r *Repository) GetContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
-) ([]contract.Contract, int, error) {
+) ([]contractmodel.Contract, int, error) {
 	const op = "contract.Repository.GetContracts"
-	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
-	columns := []string{
-		"id", "contract_number_sys", "crdate::text", "last_update_date::text",
-		"contract_sum", "fakt_sum", "root_id", "parent_id",
-		"fin_year", "customer_bin", "supplier_bin",
-		"customer_legal_address", "supplier_legal_address",
-		"region_id", "fakt_trade_name",
-	}
-
-	baseQuery := psql.Select(columns...).From("contracts")
-	whereBuilder := applyFilters(baseQuery, filter)
-
-	total, err := r.getContractsCount(ctx, psql, filter)
+	total, err := r.getContractsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	if !filter.IsFetchAll {
-		whereBuilder = applyPagination(whereBuilder, filter)
-	}
+	params := buildGetContractsParams(filter)
 
-	contracts, err := r.executeContractsQuery(ctx, whereBuilder)
-	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	var contracts []contractmodel.Contract
+	if filter.IsFetchAll {
+		rows, queryErr := r.queries.GetContractsAll(ctx, db.GetContractsAllParams{
+			RegionIds:       params.RegionIds,
+			Year:            params.Year,
+			TradeMethodName: params.TradeMethodName,
+		})
+		if queryErr != nil {
+			return nil, 0, fmt.Errorf("%s: %w", op, queryErr)
+		}
+		contracts = mapContractsAll(rows)
+	} else {
+		rows, queryErr := r.queries.GetContracts(ctx, params)
+		if queryErr != nil {
+			return nil, 0, fmt.Errorf("%s: %w", op, queryErr)
+		}
+		contracts = mapContracts(rows)
 	}
 
 	return contracts, total, nil
 }
 
-func applyFilters(
-	baseQuery squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-) squirrel.SelectBuilder {
-	whereBuilder := baseQuery
+func buildGetContractsParams(filter export.GetIndicatorFilter) db.GetContractsParams {
+	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
+		"id":           "id",
+		"customer_bin": "customer_bin",
+		"supplier_bin": "supplier_bin",
+		"fin_year":     "fin_year",
+	})
 
-	if len(filter.Regions) > 0 {
-		whereBuilder = whereBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
+	return db.GetContractsParams{
+		RegionIds:       filter.Regions.ToInt32s(),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
+		OffsetCount:     filter.Offset,
+		LimitCount:      filter.Limit,
 	}
-
-	if filter.Year > 0 {
-		whereBuilder = whereBuilder.Where(squirrel.Eq{"fin_year": filter.Year})
-	}
-
-	if filter.FaktTradeMethod != "" {
-		whereBuilder = whereBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
-	}
-
-	return whereBuilder
 }
 
 func (r *Repository) getContractsCount(
 	ctx context.Context,
-	psql squirrel.StatementBuilderType,
 	filter export.GetIndicatorFilter,
 ) (int, error) {
 	const op = "contract.Repository.getContractsCount"
-	countBuilder := psql.Select("COUNT(*)").From("contracts")
-	countBuilder = applyFilters(countBuilder, filter)
 
-	countQuery, countArgs, err := countBuilder.ToSql()
+	total, err := r.queries.CountContracts(ctx, db.CountContractsParams{
+		RegionIds:       filter.Regions.ToInt32s(),
+		Year:            sqlcutil.Int32Ptr(filter.Year),
+		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+	})
 	if err != nil {
-		return 0, fmt.Errorf("%s: build count query: %w", op, err)
+		return 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	var total int
-	if err = r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
-		return 0, fmt.Errorf("%s: scan count result: %w", op, err)
-	}
-
-	return total, nil
+	return int(total), nil
 }
 
-func applyPagination(
-	whereBuilder squirrel.SelectBuilder,
-	filter export.GetIndicatorFilter,
-) squirrel.SelectBuilder {
-	if filter.Limit > 0 {
-		whereBuilder = whereBuilder.Limit(uint64(filter.Limit))
+func mapContracts(rows []db.GetContractsRow) []contractmodel.Contract {
+	contracts := make([]contractmodel.Contract, 0, len(rows))
+	for _, row := range rows {
+		contracts = append(contracts, mapContract(row.ID, row.ContractNumberSys, row.Crdate, row.LastUpdateDate, row.ContractSum, row.FaktSum, row.RootID, row.ParentID, row.FinYear, row.CustomerBin, row.SupplierBin, row.CustomerLegalAddress, row.SupplierLegalAddress, row.RegionID, row.FaktTradeName))
 	}
-	if filter.Offset > 0 {
-		whereBuilder = whereBuilder.Offset(uint64(filter.Offset))
-	}
-	return whereBuilder
+
+	return contracts
 }
 
-func (r *Repository) executeContractsQuery(
-	ctx context.Context,
-	whereBuilder squirrel.SelectBuilder,
-) ([]contract.Contract, error) {
-	const op = "contract.Repository.executeContractsQuery"
-	query, args, err := whereBuilder.ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("%s: build query: %w", op, err)
+func mapContractsAll(rows []db.GetContractsAllRow) []contractmodel.Contract {
+	contracts := make([]contractmodel.Contract, 0, len(rows))
+	for _, row := range rows {
+		contracts = append(contracts, mapContract(row.ID, row.ContractNumberSys, row.Crdate, row.LastUpdateDate, row.ContractSum, row.FaktSum, row.RootID, row.ParentID, row.FinYear, row.CustomerBin, row.SupplierBin, row.CustomerLegalAddress, row.SupplierLegalAddress, row.RegionID, row.FaktTradeName))
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("%s: execute query: %w", op, err)
-	}
-	defer rows.Close()
-
-	var contracts []contract.Contract
-	for rows.Next() {
-		var c contract.Contract
-		if err = rows.Scan(
-			&c.ID,
-			&c.ContractNumberSys,
-			&c.CrDate,
-			&c.LastUpdateDate,
-			&c.ContractSum,
-			&c.FaktSum,
-			&c.RootID,
-			&c.ParentID,
-			&c.FinYear,
-			&c.CustomerBIN,
-			&c.SupplierBIN,
-			&c.CustomerLegalAddress,
-			&c.SupplierLegalAddress,
-			&c.RegionID,
-			&c.FaktTradeName,
-		); err != nil {
-			return nil, fmt.Errorf("%s: scan row: %w", op, err)
-		}
-		contracts = append(contracts, c)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: rows iteration: %w", op, err)
-	}
-
-	return contracts, nil
+	return contracts
 }
 
-func (r *Repository) GetContractPayments(
-	ctx context.Context,
-) ([]contract.Payment, int, error) {
-	const op = "contract.Repository.GetContractPayments"
-
-	const query = "SELECT contract_id, pay_date::text, pay_sum FROM contract_payments"
-
-	rows, err := r.pool.Query(ctx, query)
-	if err != nil {
-		return nil, 0, fmt.Errorf("%s: execute query: %w", op, err)
+func mapContract(
+	id int64,
+	contractNumberSys string,
+	crdate string,
+	lastUpdateDate string,
+	contractSum float64,
+	faktSum float64,
+	rootID int64,
+	parentID int64,
+	finYear int32,
+	customerBin string,
+	supplierBin string,
+	customerLegalAddress string,
+	supplierLegalAddress string,
+	regionID int32,
+	faktTradeName string,
+) contractmodel.Contract {
+	return contractmodel.Contract{
+		ID:                   id,
+		ContractNumberSys:    contractNumberSys,
+		CrDate:               crdate,
+		LastUpdateDate:       lastUpdateDate,
+		ContractSum:          contractSum,
+		FaktSum:              faktSum,
+		RootID:               rootID,
+		ParentID:             parentID,
+		FinYear:              int(finYear),
+		CustomerBIN:          customerBin,
+		SupplierBIN:          supplierBin,
+		CustomerLegalAddress: customerLegalAddress,
+		SupplierLegalAddress: supplierLegalAddress,
+		RegionID:             regionID,
+		FaktTradeName:        faktTradeName,
 	}
-	defer rows.Close()
-
-	var payments []contract.Payment
-	for rows.Next() {
-		var payment contract.Payment
-		if err = rows.Scan(
-			&payment.ContractID,
-			&payment.PayDate,
-			&payment.PaySum,
-		); err != nil {
-			return nil, 0, fmt.Errorf("%s: scan payment row: %w", op, err)
-		}
-		payments = append(payments, payment)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("%s: rows iteration: %w", op, err)
-	}
-
-	return payments, len(payments), nil
 }
