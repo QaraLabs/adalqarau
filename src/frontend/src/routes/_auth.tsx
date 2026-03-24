@@ -5,7 +5,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { BookOpen, HelpCircle, Newspaper, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -22,10 +22,17 @@ export const Route = createFileRoute("/_auth")({
 });
 
 function AuthLayout() {
-  const [defaultSidebarOpen] = useState(() => {
-    if (typeof document === "undefined") return true;
-    return !document.cookie.includes("sidebar_state=false");
-  });
+  const [mounted, setMounted] = useState(false);
+  const [defaultSidebarOpen, setDefaultSidebarOpen] = useState(true);
+
+  useEffect(() => {
+    setMounted(true);
+    setDefaultSidebarOpen(!document.cookie.includes("sidebar_state=false"));
+  }, []);
+
+  if (!mounted) {
+    return <div className="min-h-dvh bg-background" />;
+  }
 
   return (
     <SidebarProvider defaultOpen={defaultSidebarOpen}>
