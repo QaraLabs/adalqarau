@@ -8,6 +8,19 @@
 * **backend:** add suspicious contract feedback learning ([#77](https://github.com/DACA-Project/daca/issues/77)) ([75c3a3a](https://github.com/DACA-Project/daca/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
 * **frontend:** add company risk score ([#74](https://github.com/DACA-Project/daca/issues/74)) ([ed86c5e](https://github.com/DACA-Project/daca/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
 
+
+### Miscellaneous Chores
+
+* **trunk:** release  frontend (deploy-as: release-5.1.0) ([#75](https://github.com/DACA-Project/daca/issues/75)) ([67dafeb](https://github.com/DACA-Project/daca/commit/67dafeba956eebe9a807083550934d31f14739b1))
+
+## [5.1.0](https://github.com/DACA-Project/daca/compare/frontend-v5.0.0...frontend-v5.1.0) (2026-03-24)
+
+
+### Features
+
+* **backend:** add suspicious contract feedback learning ([#77](https://github.com/DACA-Project/daca/issues/77)) ([75c3a3a](https://github.com/DACA-Project/daca/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
+* **frontend:** add company risk score ([#74](https://github.com/DACA-Project/daca/issues/74)) ([ed86c5e](https://github.com/DACA-Project/daca/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
+
 ## [5.0.0](https://github.com/DACA-Project/daca/compare/frontend-v5.0.0...frontend-v5.0.0) (2026-03-21)
 
 
