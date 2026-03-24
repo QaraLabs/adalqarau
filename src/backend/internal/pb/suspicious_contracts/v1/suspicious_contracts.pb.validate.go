@@ -620,6 +620,115 @@ func (m *SuspiciousContract) validate(all bool) error {
 
 	}
 
+	// no validation rules for ContractVerdict
+
+	// no validation rules for VerdictComment
+
+	// no validation rules for VerdictUpdatedBy
+
+	// no validation rules for VerdictUpdatedByName
+
+	for idx, item := range m.GetIndicatorFeedback() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SuspiciousContractValidationError{
+						field:  fmt.Sprintf("IndicatorFeedback[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SuspiciousContractValidationError{
+						field:  fmt.Sprintf("IndicatorFeedback[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SuspiciousContractValidationError{
+					field:  fmt.Sprintf("IndicatorFeedback[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	for idx, item := range m.GetVerdictHistory() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SuspiciousContractValidationError{
+						field:  fmt.Sprintf("VerdictHistory[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SuspiciousContractValidationError{
+						field:  fmt.Sprintf("VerdictHistory[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SuspiciousContractValidationError{
+					field:  fmt.Sprintf("VerdictHistory[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.VerdictUpdatedAt != nil {
+
+		if all {
+			switch v := interface{}(m.GetVerdictUpdatedAt()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SuspiciousContractValidationError{
+						field:  "VerdictUpdatedAt",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SuspiciousContractValidationError{
+						field:  "VerdictUpdatedAt",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetVerdictUpdatedAt()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SuspiciousContractValidationError{
+					field:  "VerdictUpdatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
 	if len(errors) > 0 {
 		return SuspiciousContractMultiError(errors)
 	}
@@ -839,6 +948,8 @@ func (m *FactorBreakdown) validate(all bool) error {
 
 	// no validation rules for Contribution
 
+	// no validation rules for Precision
+
 	if len(errors) > 0 {
 		return FactorBreakdownMultiError(errors)
 	}
@@ -916,6 +1027,253 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = FactorBreakdownValidationError{}
+
+// Validate checks the field values on ContractIndicatorFeedback with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ContractIndicatorFeedback) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ContractIndicatorFeedback with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ContractIndicatorFeedbackMultiError, or nil if none found.
+func (m *ContractIndicatorFeedback) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ContractIndicatorFeedback) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for IndicatorId
+
+	// no validation rules for Verdict
+
+	// no validation rules for Precision
+
+	if len(errors) > 0 {
+		return ContractIndicatorFeedbackMultiError(errors)
+	}
+
+	return nil
+}
+
+// ContractIndicatorFeedbackMultiError is an error wrapping multiple validation
+// errors returned by ContractIndicatorFeedback.ValidateAll() if the
+// designated constraints aren't met.
+type ContractIndicatorFeedbackMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ContractIndicatorFeedbackMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ContractIndicatorFeedbackMultiError) AllErrors() []error { return m }
+
+// ContractIndicatorFeedbackValidationError is the validation error returned by
+// ContractIndicatorFeedback.Validate if the designated constraints aren't met.
+type ContractIndicatorFeedbackValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ContractIndicatorFeedbackValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ContractIndicatorFeedbackValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ContractIndicatorFeedbackValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ContractIndicatorFeedbackValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ContractIndicatorFeedbackValidationError) ErrorName() string {
+	return "ContractIndicatorFeedbackValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ContractIndicatorFeedbackValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sContractIndicatorFeedback.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ContractIndicatorFeedbackValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ContractIndicatorFeedbackValidationError{}
+
+// Validate checks the field values on ContractVerdictHistoryItem with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ContractVerdictHistoryItem) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ContractVerdictHistoryItem with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ContractVerdictHistoryItemMultiError, or nil if none found.
+func (m *ContractVerdictHistoryItem) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ContractVerdictHistoryItem) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Verdict
+
+	// no validation rules for Comment
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ContractVerdictHistoryItemValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ContractVerdictHistoryItemValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ContractVerdictHistoryItemValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for CreatedBy
+
+	// no validation rules for CreatedByName
+
+	if len(errors) > 0 {
+		return ContractVerdictHistoryItemMultiError(errors)
+	}
+
+	return nil
+}
+
+// ContractVerdictHistoryItemMultiError is an error wrapping multiple
+// validation errors returned by ContractVerdictHistoryItem.ValidateAll() if
+// the designated constraints aren't met.
+type ContractVerdictHistoryItemMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ContractVerdictHistoryItemMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ContractVerdictHistoryItemMultiError) AllErrors() []error { return m }
+
+// ContractVerdictHistoryItemValidationError is the validation error returned
+// by ContractVerdictHistoryItem.Validate if the designated constraints aren't met.
+type ContractVerdictHistoryItemValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ContractVerdictHistoryItemValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ContractVerdictHistoryItemValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ContractVerdictHistoryItemValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ContractVerdictHistoryItemValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ContractVerdictHistoryItemValidationError) ErrorName() string {
+	return "ContractVerdictHistoryItemValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ContractVerdictHistoryItemValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sContractVerdictHistoryItem.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ContractVerdictHistoryItemValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ContractVerdictHistoryItemValidationError{}
 
 // Validate checks the field values on GetSuspiciousContractScoreHistoryRequest
 // with the rules defined in the proto definition for this message. If any
@@ -1308,3 +1666,899 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = SuspiciousContractScoreHistoryItemValidationError{}
+
+// Validate checks the field values on SetContractVerdictRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SetContractVerdictRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetContractVerdictRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SetContractVerdictRequestMultiError, or nil if none found.
+func (m *SetContractVerdictRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetContractVerdictRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ContractId
+
+	// no validation rules for Verdict
+
+	// no validation rules for Comment
+
+	for idx, item := range m.GetIndicatorVerdicts() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SetContractVerdictRequestValidationError{
+						field:  fmt.Sprintf("IndicatorVerdicts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SetContractVerdictRequestValidationError{
+						field:  fmt.Sprintf("IndicatorVerdicts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SetContractVerdictRequestValidationError{
+					field:  fmt.Sprintf("IndicatorVerdicts[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return SetContractVerdictRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetContractVerdictRequestMultiError is an error wrapping multiple validation
+// errors returned by SetContractVerdictRequest.ValidateAll() if the
+// designated constraints aren't met.
+type SetContractVerdictRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetContractVerdictRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetContractVerdictRequestMultiError) AllErrors() []error { return m }
+
+// SetContractVerdictRequestValidationError is the validation error returned by
+// SetContractVerdictRequest.Validate if the designated constraints aren't met.
+type SetContractVerdictRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetContractVerdictRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetContractVerdictRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetContractVerdictRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetContractVerdictRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetContractVerdictRequestValidationError) ErrorName() string {
+	return "SetContractVerdictRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetContractVerdictRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetContractVerdictRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetContractVerdictRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetContractVerdictRequestValidationError{}
+
+// Validate checks the field values on SetContractVerdictResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SetContractVerdictResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetContractVerdictResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SetContractVerdictResponseMultiError, or nil if none found.
+func (m *SetContractVerdictResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetContractVerdictResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetContract()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SetContractVerdictResponseValidationError{
+					field:  "Contract",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SetContractVerdictResponseValidationError{
+					field:  "Contract",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetContract()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SetContractVerdictResponseValidationError{
+				field:  "Contract",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return SetContractVerdictResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetContractVerdictResponseMultiError is an error wrapping multiple
+// validation errors returned by SetContractVerdictResponse.ValidateAll() if
+// the designated constraints aren't met.
+type SetContractVerdictResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetContractVerdictResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetContractVerdictResponseMultiError) AllErrors() []error { return m }
+
+// SetContractVerdictResponseValidationError is the validation error returned
+// by SetContractVerdictResponse.Validate if the designated constraints aren't met.
+type SetContractVerdictResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetContractVerdictResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetContractVerdictResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetContractVerdictResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetContractVerdictResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetContractVerdictResponseValidationError) ErrorName() string {
+	return "SetContractVerdictResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetContractVerdictResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetContractVerdictResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetContractVerdictResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetContractVerdictResponseValidationError{}
+
+// Validate checks the field values on GetIndicatorWeightsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetIndicatorWeightsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetIndicatorWeightsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetIndicatorWeightsRequestMultiError, or nil if none found.
+func (m *GetIndicatorWeightsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetIndicatorWeightsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return GetIndicatorWeightsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetIndicatorWeightsRequestMultiError is an error wrapping multiple
+// validation errors returned by GetIndicatorWeightsRequest.ValidateAll() if
+// the designated constraints aren't met.
+type GetIndicatorWeightsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetIndicatorWeightsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetIndicatorWeightsRequestMultiError) AllErrors() []error { return m }
+
+// GetIndicatorWeightsRequestValidationError is the validation error returned
+// by GetIndicatorWeightsRequest.Validate if the designated constraints aren't met.
+type GetIndicatorWeightsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetIndicatorWeightsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetIndicatorWeightsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetIndicatorWeightsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetIndicatorWeightsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetIndicatorWeightsRequestValidationError) ErrorName() string {
+	return "GetIndicatorWeightsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetIndicatorWeightsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetIndicatorWeightsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetIndicatorWeightsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetIndicatorWeightsRequestValidationError{}
+
+// Validate checks the field values on GetIndicatorWeightsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetIndicatorWeightsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetIndicatorWeightsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetIndicatorWeightsResponseMultiError, or nil if none found.
+func (m *GetIndicatorWeightsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetIndicatorWeightsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetItems() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetIndicatorWeightsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetIndicatorWeightsResponseValidationError{
+						field:  fmt.Sprintf("Items[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetIndicatorWeightsResponseValidationError{
+					field:  fmt.Sprintf("Items[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return GetIndicatorWeightsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetIndicatorWeightsResponseMultiError is an error wrapping multiple
+// validation errors returned by GetIndicatorWeightsResponse.ValidateAll() if
+// the designated constraints aren't met.
+type GetIndicatorWeightsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetIndicatorWeightsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetIndicatorWeightsResponseMultiError) AllErrors() []error { return m }
+
+// GetIndicatorWeightsResponseValidationError is the validation error returned
+// by GetIndicatorWeightsResponse.Validate if the designated constraints
+// aren't met.
+type GetIndicatorWeightsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetIndicatorWeightsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetIndicatorWeightsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetIndicatorWeightsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetIndicatorWeightsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetIndicatorWeightsResponseValidationError) ErrorName() string {
+	return "GetIndicatorWeightsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetIndicatorWeightsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetIndicatorWeightsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetIndicatorWeightsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetIndicatorWeightsResponseValidationError{}
+
+// Validate checks the field values on IndicatorWeightInfo with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *IndicatorWeightInfo) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorWeightInfo with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// IndicatorWeightInfoMultiError, or nil if none found.
+func (m *IndicatorWeightInfo) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorWeightInfo) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for IndicatorId
+
+	// no validation rules for Label
+
+	// no validation rules for BaseWeight
+
+	// no validation rules for LearnedWeight
+
+	// no validation rules for FeedbackCount
+
+	// no validation rules for Precision
+
+	// no validation rules for Phase
+
+	// no validation rules for Trend
+
+	if all {
+		switch v := interface{}(m.GetUpdatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, IndicatorWeightInfoValidationError{
+					field:  "UpdatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, IndicatorWeightInfoValidationError{
+					field:  "UpdatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetUpdatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return IndicatorWeightInfoValidationError{
+				field:  "UpdatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return IndicatorWeightInfoMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorWeightInfoMultiError is an error wrapping multiple validation
+// errors returned by IndicatorWeightInfo.ValidateAll() if the designated
+// constraints aren't met.
+type IndicatorWeightInfoMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorWeightInfoMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorWeightInfoMultiError) AllErrors() []error { return m }
+
+// IndicatorWeightInfoValidationError is the validation error returned by
+// IndicatorWeightInfo.Validate if the designated constraints aren't met.
+type IndicatorWeightInfoValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorWeightInfoValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorWeightInfoValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorWeightInfoValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorWeightInfoValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorWeightInfoValidationError) ErrorName() string {
+	return "IndicatorWeightInfoValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e IndicatorWeightInfoValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorWeightInfo.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorWeightInfoValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorWeightInfoValidationError{}
+
+// Validate checks the field values on ResetIndicatorWeightRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ResetIndicatorWeightRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ResetIndicatorWeightRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ResetIndicatorWeightRequestMultiError, or nil if none found.
+func (m *ResetIndicatorWeightRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ResetIndicatorWeightRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for IndicatorId
+
+	if len(errors) > 0 {
+		return ResetIndicatorWeightRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ResetIndicatorWeightRequestMultiError is an error wrapping multiple
+// validation errors returned by ResetIndicatorWeightRequest.ValidateAll() if
+// the designated constraints aren't met.
+type ResetIndicatorWeightRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ResetIndicatorWeightRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ResetIndicatorWeightRequestMultiError) AllErrors() []error { return m }
+
+// ResetIndicatorWeightRequestValidationError is the validation error returned
+// by ResetIndicatorWeightRequest.Validate if the designated constraints
+// aren't met.
+type ResetIndicatorWeightRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ResetIndicatorWeightRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ResetIndicatorWeightRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ResetIndicatorWeightRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ResetIndicatorWeightRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ResetIndicatorWeightRequestValidationError) ErrorName() string {
+	return "ResetIndicatorWeightRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ResetIndicatorWeightRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sResetIndicatorWeightRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ResetIndicatorWeightRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ResetIndicatorWeightRequestValidationError{}
+
+// Validate checks the field values on ResetIndicatorWeightResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ResetIndicatorWeightResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ResetIndicatorWeightResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ResetIndicatorWeightResponseMultiError, or nil if none found.
+func (m *ResetIndicatorWeightResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ResetIndicatorWeightResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetItem()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ResetIndicatorWeightResponseValidationError{
+					field:  "Item",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ResetIndicatorWeightResponseValidationError{
+					field:  "Item",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetItem()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ResetIndicatorWeightResponseValidationError{
+				field:  "Item",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ResetIndicatorWeightResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ResetIndicatorWeightResponseMultiError is an error wrapping multiple
+// validation errors returned by ResetIndicatorWeightResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ResetIndicatorWeightResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ResetIndicatorWeightResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ResetIndicatorWeightResponseMultiError) AllErrors() []error { return m }
+
+// ResetIndicatorWeightResponseValidationError is the validation error returned
+// by ResetIndicatorWeightResponse.Validate if the designated constraints
+// aren't met.
+type ResetIndicatorWeightResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ResetIndicatorWeightResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ResetIndicatorWeightResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ResetIndicatorWeightResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ResetIndicatorWeightResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ResetIndicatorWeightResponseValidationError) ErrorName() string {
+	return "ResetIndicatorWeightResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ResetIndicatorWeightResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sResetIndicatorWeightResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ResetIndicatorWeightResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ResetIndicatorWeightResponseValidationError{}

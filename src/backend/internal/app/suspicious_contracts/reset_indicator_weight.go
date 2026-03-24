@@ -1,0 +1,41 @@
+package suspicious_contracts
+
+import (
+	"context"
+	"strings"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+)
+
+func (i *Implementation) ResetIndicatorWeight(
+	ctx context.Context,
+	req *connect.Request[pb.ResetIndicatorWeightRequest],
+) (*connect.Response[pb.ResetIndicatorWeightResponse], error) {
+	indicatorID := strings.TrimSpace(req.Msg.GetIndicatorId())
+	if indicatorID == "" {
+		return nil, human_error.BadRequest(nil, "indicatorId не может быть пустым")
+	}
+
+	item, err := i.svc.ResetIndicatorWeight(ctx, indicatorID)
+	if err != nil {
+		return nil, human_error.Internal(err, "Не удалось сбросить вес индикатора")
+	}
+
+	return connect.NewResponse(&pb.ResetIndicatorWeightResponse{
+		Item: &pb.IndicatorWeightInfo{
+			IndicatorId:   item.IndicatorID,
+			Label:         item.Label,
+			BaseWeight:    item.BaseWeight,
+			LearnedWeight: item.LearnedWeight,
+			FeedbackCount: int32(item.FeedbackCount),
+			Precision:     item.Precision,
+			Phase:         toProtoLearningPhase(item.Phase),
+			Trend:         toProtoWeightTrend(item.Trend),
+			UpdatedAt:     timestamppb.New(item.UpdatedAt),
+		},
+	}), nil
+}

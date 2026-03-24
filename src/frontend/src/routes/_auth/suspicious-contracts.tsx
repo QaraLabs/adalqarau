@@ -18,7 +18,16 @@ import { useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -43,6 +52,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
   TooltipContent,
@@ -60,6 +70,10 @@ import {
 import { createContractURL } from "@/lib/goszakup";
 import { useContractSumIncreaseFaktTradeMethods } from "@/shared/api/indicators/contract-sum-increase";
 import {
+  ContractVerdict,
+  IndicatorVerdict,
+  type SuspiciousContract,
+  useSetContractVerdict,
   useSuspiciousContracts,
   useSuspiciousContractHistory,
 } from "@/shared/api/suspicious-contracts";
@@ -147,12 +161,44 @@ const RISK_LEVELS: Record<string, { label: string; class: string }> = {
   },
 };
 
+const CONTRACT_VERDICT_STYLES: Record<
+  ContractVerdict,
+  { label: string; className: string }
+> = {
+  [ContractVerdict.UNSPECIFIED]: {
+    label: "Не задан",
+    className: "bg-muted text-muted-foreground",
+  },
+  [ContractVerdict.PENDING]: {
+    label: "На проверке",
+    className: "bg-slate-100 text-slate-700",
+  },
+  [ContractVerdict.RESOLVED]: {
+    label: "Решено",
+    className: "bg-emerald-100 text-emerald-700",
+  },
+  [ContractVerdict.DISMISSED]: {
+    label: "Отменено",
+    className: "bg-rose-100 text-rose-700",
+  },
+};
+
+const INDICATOR_VERDICT_LABELS: Record<IndicatorVerdict, string> = {
+  [IndicatorVerdict.UNSPECIFIED]: "Не задано",
+  [IndicatorVerdict.CONFIRMED]: "Подтверждён",
+  [IndicatorVerdict.IRRELEVANT]: "Не сыграл роли",
+};
+
 function riskBadgeClass(score: number) {
   if (score >= 80)
     return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
   if (score >= 60)
     return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
   return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
+}
+
+function formatPrecision(precision: number) {
+  return `${Math.round(precision * 100)}%`;
 }
 
 function SuspiciousContractsPage() {
@@ -178,6 +224,14 @@ function SuspiciousContractsPage() {
   // UI state (not in URL)
   const [selectedId, setSelectedId] = useState<bigint | null>(null);
   const [copied, setCopied] = useState(false);
+  const [verdictDialog, setVerdictDialog] = useState<{
+    contract: SuspiciousContract;
+    verdict: ContractVerdict;
+  } | null>(null);
+  const [verdictComment, setVerdictComment] = useState("");
+  const [indicatorSelection, setIndicatorSelection] = useState<
+    Record<string, boolean>
+  >({});
 
   function update(updates: Record<string, unknown>, resetPage = true) {
     void navigate({
@@ -221,6 +275,7 @@ function SuspiciousContractsPage() {
 
   const { data: historyData } = useSuspiciousContractHistory(selectedId);
   const exportMutation = useCreateUnload();
+  const setVerdictMutation = useSetContractVerdict();
 
   const items = data?.items ?? [];
   const meta = data?.meta;
@@ -294,10 +349,62 @@ function SuspiciousContractsPage() {
 
   const selectedContract = items.find((c) => c.contractId === selectedId);
 
+  const verdictFactors = verdictDialog
+    ? verdictDialog.contract.factorBreakdowns.filter(
+        (factor) => factor.value > 0 || factor.contribution > 0,
+      )
+    : [];
+
   const sortIcon = (field: string) => {
     if (sortBy !== field) return "↕";
     return sortOrder === "desc" ? "↓" : "↑";
   };
+
+  function openVerdictDialog(
+    contract: SuspiciousContract,
+    verdict: ContractVerdict,
+  ) {
+    const currentSelections = Object.fromEntries(
+      contract.indicatorFeedback.map((item) => [
+        item.indicatorId,
+        item.verdict === IndicatorVerdict.CONFIRMED,
+      ]),
+    );
+    const defaultSelections = Object.fromEntries(
+      contract.factorBreakdowns
+        .filter((factor) => factor.value > 0 || factor.contribution > 0)
+        .map((factor) => [
+          factor.factor,
+          currentSelections[factor.factor] ??
+            verdict === ContractVerdict.RESOLVED,
+        ]),
+    );
+
+    setVerdictDialog({ contract, verdict });
+    setVerdictComment(contract.verdictComment ?? "");
+    setIndicatorSelection(defaultSelections);
+  }
+
+  async function submitVerdict() {
+    if (!verdictDialog) return;
+
+    await setVerdictMutation.mutateAsync({
+      contractId: verdictDialog.contract.contractId,
+      verdict: verdictDialog.verdict,
+      comment: verdictComment.trim(),
+      indicatorVerdicts: verdictFactors.map((factor) => ({
+        indicatorId: factor.factor,
+        verdict: indicatorSelection[factor.factor]
+          ? IndicatorVerdict.CONFIRMED
+          : IndicatorVerdict.IRRELEVANT,
+        precision: factor.precision,
+      })),
+    });
+
+    setVerdictDialog(null);
+    setVerdictComment("");
+    setIndicatorSelection({});
+  }
 
   return (
     <div className="min-w-0 space-y-4 p-6">
@@ -674,6 +781,7 @@ function SuspiciousContractsPage() {
                         </span>
                       </button>
                     </TableHead>
+                    <TableHead className="min-w-[130px]">Вердикт</TableHead>
                     <TableHead className="min-w-[220px]">
                       Основные риски
                     </TableHead>
@@ -794,6 +902,17 @@ function SuspiciousContractsPage() {
                               }
                             </span>
                           </div>
+                        </TableCell>
+
+                        <TableCell>
+                          <span
+                            className={`rounded px-2 py-1 text-xs font-medium ${CONTRACT_VERDICT_STYLES[contract.contractVerdict].className}`}
+                          >
+                            {
+                              CONTRACT_VERDICT_STYLES[contract.contractVerdict]
+                                .label
+                            }
+                          </span>
                         </TableCell>
 
                         {/* Top reasons */}
@@ -978,6 +1097,70 @@ function SuspiciousContractsPage() {
                 />
               </div>
 
+              <div className="rounded-lg border bg-card px-4 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm text-muted-foreground">
+                        Статус проверки
+                      </span>
+                      <span
+                        className={`rounded px-2 py-1 text-xs font-medium ${CONTRACT_VERDICT_STYLES[selectedContract.contractVerdict].className}`}
+                      >
+                        {
+                          CONTRACT_VERDICT_STYLES[
+                            selectedContract.contractVerdict
+                          ].label
+                        }
+                      </span>
+                    </div>
+                    {selectedContract.verdictUpdatedAt ? (
+                      <p className="text-xs text-muted-foreground">
+                        Последнее решение:{" "}
+                        {selectedContract.verdictUpdatedByName || "аналитик"} ·{" "}
+                        {formatTimestamp(selectedContract.verdictUpdatedAt)}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Финальный вердикт ещё не выставлен.
+                      </p>
+                    )}
+                    {selectedContract.verdictComment ? (
+                      <p className="text-sm text-muted-foreground">
+                        {selectedContract.verdictComment}
+                      </p>
+                    ) : null}
+                  </div>
+                  {!isViewer && (
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          openVerdictDialog(
+                            selectedContract,
+                            ContractVerdict.DISMISSED,
+                          )
+                        }
+                      >
+                        Отменено
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          openVerdictDialog(
+                            selectedContract,
+                            ContractVerdict.RESOLVED,
+                          )
+                        }
+                      >
+                        Решено
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Factor breakdowns */}
               {selectedContract.factorBreakdowns.length > 0 && (
                 <div>
@@ -985,27 +1168,50 @@ function SuspiciousContractsPage() {
                     Разбивка факторов риска
                   </h4>
                   <div className="space-y-2">
-                    {selectedContract.factorBreakdowns
+                    {[...selectedContract.factorBreakdowns]
                       .sort((a, b) => b.contribution - a.contribution)
-                      .map((f, i) => (
-                        <div
-                          key={i}
-                          className="space-y-1 rounded-lg border px-3 py-2"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="text-sm font-medium">
-                              {FACTOR_LABELS[f.factor] ?? f.factor}
-                            </span>
-                            <span className="shrink-0 text-xs text-muted-foreground">
-                              вклад: +{f.contribution.toFixed(1)}
-                            </span>
+                      .map((f, i) => {
+                        const currentFeedback =
+                          selectedContract.indicatorFeedback.find(
+                            (item) => item.indicatorId === f.factor,
+                          );
+
+                        return (
+                          <div
+                            key={i}
+                            className="space-y-1 rounded-lg border px-3 py-2"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-1">
+                                <span className="text-sm font-medium">
+                                  {FACTOR_LABELS[f.factor] ?? f.factor}
+                                </span>
+                                <div className="flex flex-wrap gap-1">
+                                  <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                    Точность {formatPrecision(f.precision)}
+                                  </span>
+                                  {currentFeedback ? (
+                                    <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                      {
+                                        INDICATOR_VERDICT_LABELS[
+                                          currentFeedback.verdict
+                                        ]
+                                      }
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <span className="shrink-0 text-xs text-muted-foreground">
+                                вклад: +{f.contribution.toFixed(1)}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                              <span>Значение: {f.value}</span>
+                              <span>Вес: {(f.weight * 100).toFixed(0)}%</span>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                            <span>Значение: {f.value}</span>
-                            <span>Вес: {(f.weight * 100).toFixed(0)}%</span>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 </div>
               )}
@@ -1025,6 +1231,41 @@ function SuspiciousContractsPage() {
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {selectedContract.verdictHistory.length > 0 && (
+                <div>
+                  <h4 className="mb-2 text-sm font-medium">История решений</h4>
+                  <div className="space-y-2">
+                    {selectedContract.verdictHistory.map((entry, index) => (
+                      <div
+                        key={`${String(entry.createdBy)}-${index}`}
+                        className="rounded-lg border px-3 py-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-2 py-1 text-xs font-medium ${CONTRACT_VERDICT_STYLES[entry.verdict].className}`}
+                            >
+                              {CONTRACT_VERDICT_STYLES[entry.verdict].label}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {entry.createdByName || "аналитик"}
+                            </span>
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            {formatTimestamp(entry.createdAt)}
+                          </span>
+                        </div>
+                        {entry.comment ? (
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            {entry.comment}
+                          </p>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -1067,6 +1308,108 @@ function SuspiciousContractsPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      <Dialog
+        open={!!verdictDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            setVerdictDialog(null);
+            setVerdictComment("");
+            setIndicatorSelection({});
+          }
+        }}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>
+              {verdictDialog?.verdict === ContractVerdict.RESOLVED
+                ? "Подтвердить нарушение"
+                : "Отметить как ложную тревогу"}
+            </DialogTitle>
+            <DialogDescription>
+              {verdictDialog?.contract.contractNumber ||
+                (verdictDialog
+                  ? String(verdictDialog.contract.contractId)
+                  : "")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Какие индикаторы реально сыграли роль?</Label>
+              {verdictFactors.length === 0 ? (
+                <div className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
+                  Для этого договора пока нет активных факторов риска.
+                </div>
+              ) : (
+                <div className="space-y-2 rounded-lg border px-3 py-3">
+                  {verdictFactors.map((factor) => (
+                    <label
+                      key={factor.factor}
+                      className="flex items-start gap-3 rounded-md px-2 py-1.5 hover:bg-muted/50"
+                    >
+                      <Checkbox
+                        checked={indicatorSelection[factor.factor] ?? false}
+                        onCheckedChange={(checked) =>
+                          setIndicatorSelection((prev) => ({
+                            ...prev,
+                            [factor.factor]: checked === true,
+                          }))
+                        }
+                      />
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium">
+                          {FACTOR_LABELS[factor.factor] ?? factor.factor}
+                        </div>
+                        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                          <span>Вклад +{factor.contribution.toFixed(1)}</span>
+                          <span>
+                            Точность {formatPrecision(factor.precision)}
+                          </span>
+                        </div>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="verdict-comment">Комментарий</Label>
+              <Textarea
+                id="verdict-comment"
+                value={verdictComment}
+                onChange={(event) => setVerdictComment(event.target.value)}
+                placeholder="Коротко зафиксируйте решение аналитика"
+                rows={4}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setVerdictDialog(null);
+                setVerdictComment("");
+                setIndicatorSelection({});
+              }}
+            >
+              Отмена
+            </Button>
+            <Button
+              onClick={() => void submitVerdict()}
+              disabled={setVerdictMutation.isPending}
+            >
+              {setVerdictMutation.isPending
+                ? "Сохраняем..."
+                : verdictDialog?.verdict === ContractVerdict.RESOLVED
+                  ? "Сохранить как Решено"
+                  : "Сохранить как Отменено"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

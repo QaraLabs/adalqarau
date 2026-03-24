@@ -2,10 +2,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   ChevronLeft,
   ChevronRight,
+  Minus,
   Plus,
   RefreshCw,
+  RotateCcw,
   Settings,
   Trash2,
   UserPen,
@@ -64,7 +68,7 @@ import {
   SORT_INDICATOR_LABELS,
   UNLOAD_INDICATOR_TOKEN_LABELS,
 } from "@/lib/bindings";
-import { formatDateTime } from "@/lib/formatters";
+import { formatDateTime, formatTimestamp } from "@/lib/formatters";
 import {
   IndicatorStatus,
   useTableStats,
@@ -89,6 +93,12 @@ import {
   useUpdateUserName,
 } from "@/shared/api/auth";
 import { RefreshState, RefreshTarget } from "@/shared/api/proto";
+import {
+  IndicatorLearningPhase,
+  IndicatorWeightTrend,
+  useIndicatorWeights,
+  useResetIndicatorWeight,
+} from "@/shared/api/suspicious-contracts";
 
 export const Route = createFileRoute("/_auth/admin")({
   beforeLoad: () => {
@@ -168,6 +178,12 @@ const STATUS_OPTIONS = [
   { value: IndicatorStatus.DONE, label: "Решено" },
   { value: IndicatorStatus.CANCELLED, label: "Отклонено" },
 ];
+
+const LEARNING_PHASE_LABELS: Record<IndicatorLearningPhase, string> = {
+  [IndicatorLearningPhase.UNSPECIFIED]: "Не задана",
+  [IndicatorLearningPhase.PRECISION]: "Precision",
+  [IndicatorLearningPhase.LOGISTIC]: "LogReg",
+};
 
 type UserInfo = {
   username: string;
@@ -312,6 +328,119 @@ function EditUserDialog({
   );
 }
 
+function WeightTrendIcon({ trend }: { trend: IndicatorWeightTrend }) {
+  if (trend === IndicatorWeightTrend.UP) {
+    return <ArrowUp className="h-3.5 w-3.5 text-emerald-600" />;
+  }
+  if (trend === IndicatorWeightTrend.DOWN) {
+    return <ArrowDown className="h-3.5 w-3.5 text-rose-600" />;
+  }
+  return <Minus className="h-3.5 w-3.5 text-muted-foreground" />;
+}
+
+function IndicatorWeightsTab() {
+  const { data, isLoading } = useIndicatorWeights();
+  const resetMutation = useResetIndicatorWeight();
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Обучаемые веса индикаторов</CardTitle>
+        <CardDescription>
+          Базовые веса, текущая автокоррекция и качество обратной связи.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-0">
+        {isLoading ? (
+          <div className="space-y-2 p-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : !data?.items.length ? (
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            Обратная связь по индикаторам ещё не накоплена.
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Индикатор</TableHead>
+                <TableHead className="text-right">База</TableHead>
+                <TableHead className="text-right">Текущий</TableHead>
+                <TableHead className="text-right">Фидбэк</TableHead>
+                <TableHead className="text-right">Точность</TableHead>
+                <TableHead>Фаза</TableHead>
+                <TableHead>Тренд</TableHead>
+                <TableHead className="text-right">Обновлено</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.items.map((item) => (
+                <TableRow key={item.indicatorId}>
+                  <TableCell>
+                    <div>
+                      <p className="font-medium">{item.label}</p>
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {item.indicatorId}
+                      </p>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right text-sm">
+                    {item.baseWeight.toFixed(2)}
+                  </TableCell>
+                  <TableCell className="text-right text-sm font-medium">
+                    {item.learnedWeight.toFixed(2)}
+                  </TableCell>
+                  <TableCell className="text-right text-sm">
+                    {item.feedbackCount}
+                  </TableCell>
+                  <TableCell className="text-right text-sm">
+                    {Math.round(item.precision * 100)}%
+                  </TableCell>
+                  <TableCell>
+                    <span className="rounded bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                      {LEARNING_PHASE_LABELS[item.phase] ?? String(item.phase)}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1 text-sm">
+                      <WeightTrendIcon trend={item.trend} />
+                      <span>
+                        {item.trend === IndicatorWeightTrend.UP
+                          ? "Растёт"
+                          : item.trend === IndicatorWeightTrend.DOWN
+                            ? "Падает"
+                            : "Стабилен"}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right text-xs text-muted-foreground">
+                    {formatTimestamp(item.updatedAt)}
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      onClick={() => resetMutation.mutate(item.indicatorId)}
+                      disabled={resetMutation.isPending}
+                    >
+                      <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                      Сбросить
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function AdminPageContent() {
   const [registerOpen, setRegisterOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserInfo | null>(null);
@@ -408,6 +537,7 @@ function AdminPageContent() {
           <TabsTrigger value="users">Пользователи</TabsTrigger>
           <TabsTrigger value="stats">Статистика БД</TabsTrigger>
           <TabsTrigger value="activity">Активность</TabsTrigger>
+          <TabsTrigger value="weights">Веса индикаторов</TabsTrigger>
           <TabsTrigger value="refresh">Обновление</TabsTrigger>
           <TabsTrigger value="exports">Экспорты</TabsTrigger>
         </TabsList>
@@ -700,6 +830,10 @@ function AdminPageContent() {
               </div>
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="weights" className="mt-4">
+          <IndicatorWeightsTab />
         </TabsContent>
 
         {/* Refresh tab */}

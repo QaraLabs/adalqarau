@@ -1,0 +1,83 @@
+package suspicious_contracts
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"connectrpc.com/connect"
+
+	model "github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+)
+
+func (i *Implementation) SetContractVerdict(
+	ctx context.Context,
+	req *connect.Request[pb.SetContractVerdictRequest],
+) (*connect.Response[pb.SetContractVerdictResponse], error) {
+	ctxInfo, err := context_info.GetContextInfo(ctx)
+	if err != nil {
+		return nil, human_error.Internal(err, "Не удалось получить данные пользователя")
+	}
+
+	if req.Msg.GetContractId() <= 0 {
+		return nil, human_error.BadRequest(nil, "contractId должен быть больше 0")
+	}
+
+	verdict := fromProtoContractVerdict(req.Msg.GetVerdict())
+	if verdict != model.ContractVerdictResolved && verdict != model.ContractVerdictDismissed {
+		return nil, human_error.BadRequest(nil, "Нужно выбрать финальный вердикт")
+	}
+
+	indicatorVerdicts := make(
+		[]model.ContractIndicatorFeedback,
+		0,
+		len(req.Msg.GetIndicatorVerdicts()),
+	)
+	seen := make(map[string]struct{}, len(req.Msg.GetIndicatorVerdicts()))
+	for _, item := range req.Msg.GetIndicatorVerdicts() {
+		indicatorID := normalizeIndicatorID(item.GetIndicatorId())
+		if indicatorID == "" {
+			return nil, human_error.BadRequest(nil, "indicatorId не может быть пустым")
+		}
+		if _, ok := seen[indicatorID]; ok {
+			return nil, human_error.BadRequest(
+				nil,
+				fmt.Sprintf("indicatorId %q передан дважды", indicatorID),
+			)
+		}
+		seen[indicatorID] = struct{}{}
+
+		indicatorVerdict := fromProtoIndicatorVerdict(item.GetVerdict())
+		if indicatorVerdict == "" {
+			return nil, human_error.BadRequest(nil, "Для каждого индикатора нужен verdict")
+		}
+		indicatorVerdicts = append(indicatorVerdicts, model.ContractIndicatorFeedback{
+			IndicatorID: indicatorID,
+			Verdict:     indicatorVerdict,
+		})
+	}
+
+	allowedRegionIDs, hasAllRegionsAccess := allowedRegionIDsFromContext(ctxInfo.Regions)
+	if hasAllRegionsAccess {
+		allowedRegionIDs = nil
+	}
+
+	contract, err := i.svc.SetContractVerdict(ctx, model.ContractVerdictUpdate{
+		ContractID:        req.Msg.GetContractId(),
+		Verdict:           verdict,
+		Comment:           strings.TrimSpace(req.Msg.GetComment()),
+		IndicatorVerdicts: indicatorVerdicts,
+		CreatedBy:         int64(ctxInfo.UserID),
+		CreatedByName:     strings.TrimSpace(ctxInfo.Name),
+	}, allowedRegionIDs)
+	if err != nil {
+		return nil, human_error.Internal(err, "Не удалось сохранить вердикт по договору")
+	}
+
+	return connect.NewResponse(
+		&pb.SetContractVerdictResponse{Contract: toProtoContract(*contract)},
+	), nil
+}

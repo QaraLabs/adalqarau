@@ -49,35 +49,7 @@ func (i *Implementation) GetSuspiciousContracts(
 
 	respItems := make([]*pb.SuspiciousContract, 0, len(items))
 	for _, item := range items {
-		factors := make([]*pb.FactorBreakdown, 0, len(item.FactorBreakdown))
-		for _, factor := range item.FactorBreakdown {
-			factors = append(factors, &pb.FactorBreakdown{
-				Factor:       factor.Factor,
-				Weight:       factor.Weight,
-				Value:        int32(factor.Value),
-				Contribution: factor.Contribution,
-			})
-		}
-
-		respItems = append(respItems, &pb.SuspiciousContract{
-			ContractId:       item.ContractID,
-			ContractNumber:   item.ContractNumber,
-			TrdBuyId:         item.TrdBuyID,
-			CustomerBin:      item.CustomerBIN,
-			CustomerName:     item.CustomerName,
-			CustomerPid:      item.CustomerPID,
-			SupplierBin:      item.SupplierBIN,
-			SupplierName:     item.SupplierName,
-			SupplierPid:      item.SupplierPID,
-			ContractSum:      item.ContractSum,
-			StatusId:         item.StatusID,
-			LastUpdateDate:   timestamppb.New(item.LastUpdateDate),
-			Score:            int32(item.Score),
-			RiskLevel:        item.RiskLevel,
-			TopReasons:       item.TopReasons,
-			FactorBreakdowns: factors,
-			Participants:     toProtoParticipants(item.Participants),
-		})
+		respItems = append(respItems, toProtoContract(item))
 	}
 
 	meta := &pb.SuspiciousContractsMeta{

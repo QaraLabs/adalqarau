@@ -12,6 +12,7 @@ const defaultStaleAfter = 2 * time.Hour
 
 type Repository interface {
 	RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
+	RecalculateWeights(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
 	CleanupHistory(ctx context.Context, keepDays int) error
 	ListContracts(
 		ctx context.Context,
@@ -27,6 +28,24 @@ type Repository interface {
 		limit int,
 		allowedRegionIDs []int64,
 	) ([]suspicious_contracts.ScoreHistoryPoint, error)
+	SetContractVerdict(
+		ctx context.Context,
+		update suspicious_contracts.ContractVerdictUpdate,
+	) error
+	GetContractByID(
+		ctx context.Context,
+		contractID int64,
+		allowedRegionIDs []int64,
+	) (*suspicious_contracts.Contract, error)
+	GetIndicatorWeights(
+		ctx context.Context,
+		cfg config.ConfigSuspiciousContracts,
+	) ([]suspicious_contracts.IndicatorWeightInfo, error)
+	ResetIndicatorWeight(
+		ctx context.Context,
+		indicatorID string,
+		cfg config.ConfigSuspiciousContracts,
+	) (*suspicious_contracts.IndicatorWeightInfo, error)
 }
 
 type Service struct {
@@ -39,6 +58,9 @@ func NewService(repo Repository, cfg config.ConfigSuspiciousContracts) *Service 
 }
 
 func (s *Service) RecalculateScores(ctx context.Context) error {
+	if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
+		return err
+	}
 	if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
 		return err
 	}
@@ -103,6 +125,46 @@ func (s *Service) GetScoreHistory(
 	allowedRegionIDs []int64,
 ) ([]suspicious_contracts.ScoreHistoryPoint, error) {
 	return s.repo.GetScoreHistory(ctx, contractID, fromDate, toDate, limit, allowedRegionIDs)
+}
+
+func (s *Service) SetContractVerdict(
+	ctx context.Context,
+	update suspicious_contracts.ContractVerdictUpdate,
+	allowedRegionIDs []int64,
+) (*suspicious_contracts.Contract, error) {
+	if _, err := s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs); err != nil {
+		return nil, err
+	}
+	if err := s.repo.SetContractVerdict(ctx, update); err != nil {
+		return nil, err
+	}
+	if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
+		return nil, err
+	}
+	if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
+		return nil, err
+	}
+	return s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs)
+}
+
+func (s *Service) GetIndicatorWeights(
+	ctx context.Context,
+) ([]suspicious_contracts.IndicatorWeightInfo, error) {
+	return s.repo.GetIndicatorWeights(ctx, s.cfg)
+}
+
+func (s *Service) ResetIndicatorWeight(
+	ctx context.Context,
+	indicatorID string,
+) (*suspicious_contracts.IndicatorWeightInfo, error) {
+	item, err := s.repo.ResetIndicatorWeight(ctx, indicatorID, s.cfg)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.repo.RecalculateScores(ctx, s.cfg); err != nil {
+		return nil, err
+	}
+	return item, nil
 }
 
 func parseDurationOrDefault(raw string, fallback time.Duration) time.Duration {

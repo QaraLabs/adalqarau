@@ -69,7 +69,10 @@ func (r *Repository) RecalculateScores(
 	cfg config.ConfigSuspiciousContracts,
 ) error {
 	finalStatusIDs := lo.Map(cfg.FinalStatusIds, func(id int, _ int) int64 { return int64(id) })
-	preventiveStatusIDs := lo.Map(cfg.PreventiveStatusIds, func(id int, _ int) int64 { return int64(id) })
+	preventiveStatusIDs := lo.Map(
+		cfg.PreventiveStatusIds,
+		func(id int, _ int) int64 { return int64(id) },
+	)
 
 	statusFilterClause := "c.ref_contract_status_id <> ALL($1::bigint[])"
 	statusFilterValues := finalStatusIDs
@@ -89,6 +92,11 @@ func (r *Repository) RecalculateScores(
 	hasCustomerSupplierPairs, err := r.hasCustomerSupplierPairsTable(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to detect customer_supplier_pairs table: %w", err)
+	}
+
+	weightRecords, err := r.loadIndicatorWeights(ctx, cfg)
+	if err != nil {
+		return fmt.Errorf("failed to load indicator weights: %w", err)
 	}
 
 	concentrationSelect := "0::float8"
@@ -234,6 +242,7 @@ func (r *Repository) RecalculateScores(
 
 		score, riskLevel, breakdown, topReasons := calculateScore(
 			cfg,
+			weightRecords,
 			contractSum,
 			faktSum,
 			trdBuyID,
@@ -432,6 +441,11 @@ func (r *Repository) ListContracts(
 		args = append(args, filter.AllowedRegionIDs)
 		argPos++
 	}
+	if filter.ContractID != nil {
+		base += fmt.Sprintf(" AND c.id = $%d", argPos)
+		args = append(args, *filter.ContractID)
+		argPos++
+	}
 	if filter.RegionID != nil {
 		// Admin or user with no region restriction (empty allowed list = all access).
 		base += fmt.Sprintf(" AND c.region_id = $%d", argPos)
@@ -577,7 +591,51 @@ func (r *Repository) ListContracts(
 			scs.score,
 			scs.risk_level,
 			scs.top_reasons,
-			scs.factor_breakdown
+			scs.factor_breakdown,
+			COALESCE((SELECT contract_verdict FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 'PENDING'),
+			COALESCE((SELECT comment FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), ''),
+			(SELECT updated_at FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id),
+			COALESCE((SELECT updated_by FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 0)::bigint,
+			COALESCE((
+				SELECT COALESCE(NULLIF(u.name, ''), u.username)
+				FROM suspicious_contract_verdicts scv
+				INNER JOIN users u ON u.id = scv.updated_by
+				WHERE scv.contract_id = c.id
+			), ''),
+			COALESCE((
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'verdict', h.contract_verdict,
+						'comment', h.comment,
+						'createdAt', h.created_at,
+						'createdBy', h.created_by,
+						'createdByName', COALESCE(NULLIF(u.name, ''), u.username)
+					)
+					ORDER BY h.created_at DESC, h.id DESC
+				)
+				FROM suspicious_contract_verdict_history h
+				INNER JOIN users u ON u.id = h.created_by
+				WHERE h.contract_id = c.id
+			), '[]'::jsonb),
+			COALESCE((
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'indicatorId', latest.indicator_id,
+						'verdict', latest.indicator_verdict,
+						'precision', COALESCE(iw.precision, 0)
+					)
+					ORDER BY latest.indicator_id
+				)
+				FROM (
+					SELECT DISTINCT ON (f.indicator_id)
+						f.indicator_id,
+						COALESCE(f.indicator_verdict, '') AS indicator_verdict
+					FROM indicator_feedback f
+					WHERE f.contract_id = c.id
+					ORDER BY f.indicator_id, f.created_at DESC, f.id DESC
+				) latest
+				LEFT JOIN indicator_weights iw ON iw.indicator_id = latest.indicator_id
+			), '[]'::jsonb)
 	` + base +
 		fmt.Sprintf(
 			" ORDER BY %s %s, COALESCE(c.last_update_date, c.crdate) DESC LIMIT $%d OFFSET $%d",
@@ -599,6 +657,10 @@ func (r *Repository) ListContracts(
 		var reasonsRaw []byte
 		var breakdownRaw []byte
 		var participantsRaw []byte
+		var verdictHistoryRaw []byte
+		var indicatorFeedbackRaw []byte
+		var verdictUpdatedAt *time.Time
+		var verdictRaw string
 		if scanErr := rows.Scan(
 			&item.ContractID,
 			&item.ContractNumber,
@@ -617,6 +679,13 @@ func (r *Repository) ListContracts(
 			&item.RiskLevel,
 			&reasonsRaw,
 			&breakdownRaw,
+			&verdictRaw,
+			&item.VerdictComment,
+			&verdictUpdatedAt,
+			&item.VerdictUpdatedBy,
+			&item.VerdictUpdatedByName,
+			&verdictHistoryRaw,
+			&indicatorFeedbackRaw,
 		); scanErr != nil {
 			return nil, 0, nil, fmt.Errorf("failed scanning suspicious contract: %w", scanErr)
 		}
@@ -629,6 +698,19 @@ func (r *Repository) ListContracts(
 		if err = json.Unmarshal(participantsRaw, &item.Participants); err != nil {
 			return nil, 0, nil, fmt.Errorf("failed decoding participants: %w", err)
 		}
+		if err = json.Unmarshal(verdictHistoryRaw, &item.VerdictHistory); err != nil {
+			return nil, 0, nil, fmt.Errorf("failed decoding verdict history: %w", err)
+		}
+		if err = json.Unmarshal(indicatorFeedbackRaw, &item.IndicatorFeedback); err != nil {
+			return nil, 0, nil, fmt.Errorf("failed decoding indicator feedback: %w", err)
+		}
+		item.ContractVerdict = suspicious_contracts.ContractVerdict(
+			strings.ToUpper(strings.TrimSpace(verdictRaw)),
+		)
+		if item.ContractVerdict == "" {
+			item.ContractVerdict = suspicious_contracts.ContractVerdictPending
+		}
+		item.VerdictUpdatedAt = verdictUpdatedAt
 		items = append(items, item)
 	}
 	if err = rows.Err(); err != nil {
@@ -718,6 +800,7 @@ type scoreFactor struct {
 
 func calculateScore(
 	cfg config.ConfigSuspiciousContracts,
+	weightRecords map[string]indicatorWeightRecord,
 	contractSum float64,
 	faktSum float64,
 	trdBuyID int64,
@@ -726,12 +809,11 @@ func calculateScore(
 	concentration float64,
 	eventsCount int,
 ) (int, string, []suspicious_contracts.FactorBreakdown, []string) {
-	weights := map[string]float64{
-		"low_competition":    float64(cfg.Score.Weights.LowCompetition),
-		"price_deviation":    float64(cfg.Score.Weights.PriceDeviation),
-		"fragmentation_risk": float64(cfg.Score.Weights.FragmentationRisk),
-		"link_concentration": float64(cfg.Score.Weights.LinkConcentration),
-		"historical_issues":  float64(cfg.Score.Weights.HistoricalIssues),
+	weights := map[string]float64{}
+	precisions := map[string]float64{}
+	for indicatorID, record := range weightRecords {
+		weights[indicatorID] = record.LearnedWeight
+		precisions[indicatorID] = record.Precision
 	}
 
 	factors := []scoreFactor{
@@ -795,6 +877,7 @@ func calculateScore(
 			Weight:       round2(normalized),
 			Value:        factors[i].value,
 			Contribution: round2(factors[i].contribution),
+			Precision:    round2(precisions[factors[i].name]),
 		})
 	}
 

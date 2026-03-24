@@ -41,6 +41,15 @@ const (
 	// SuspiciousContractsServiceGetSuspiciousContractScoreHistoryProcedure is the fully-qualified name
 	// of the SuspiciousContractsService's GetSuspiciousContractScoreHistory RPC.
 	SuspiciousContractsServiceGetSuspiciousContractScoreHistoryProcedure = "/suspicious_contracts.v1.SuspiciousContractsService/GetSuspiciousContractScoreHistory"
+	// SuspiciousContractsServiceSetContractVerdictProcedure is the fully-qualified name of the
+	// SuspiciousContractsService's SetContractVerdict RPC.
+	SuspiciousContractsServiceSetContractVerdictProcedure = "/suspicious_contracts.v1.SuspiciousContractsService/SetContractVerdict"
+	// SuspiciousContractsServiceGetIndicatorWeightsProcedure is the fully-qualified name of the
+	// SuspiciousContractsService's GetIndicatorWeights RPC.
+	SuspiciousContractsServiceGetIndicatorWeightsProcedure = "/suspicious_contracts.v1.SuspiciousContractsService/GetIndicatorWeights"
+	// SuspiciousContractsServiceResetIndicatorWeightProcedure is the fully-qualified name of the
+	// SuspiciousContractsService's ResetIndicatorWeight RPC.
+	SuspiciousContractsServiceResetIndicatorWeightProcedure = "/suspicious_contracts.v1.SuspiciousContractsService/ResetIndicatorWeight"
 )
 
 // SuspiciousContractsServiceClient is a client for the
@@ -48,6 +57,9 @@ const (
 type SuspiciousContractsServiceClient interface {
 	GetSuspiciousContracts(context.Context, *connect.Request[v1.GetSuspiciousContractsRequest]) (*connect.Response[v1.GetSuspiciousContractsResponse], error)
 	GetSuspiciousContractScoreHistory(context.Context, *connect.Request[v1.GetSuspiciousContractScoreHistoryRequest]) (*connect.Response[v1.GetSuspiciousContractScoreHistoryResponse], error)
+	SetContractVerdict(context.Context, *connect.Request[v1.SetContractVerdictRequest]) (*connect.Response[v1.SetContractVerdictResponse], error)
+	GetIndicatorWeights(context.Context, *connect.Request[v1.GetIndicatorWeightsRequest]) (*connect.Response[v1.GetIndicatorWeightsResponse], error)
+	ResetIndicatorWeight(context.Context, *connect.Request[v1.ResetIndicatorWeightRequest]) (*connect.Response[v1.ResetIndicatorWeightResponse], error)
 }
 
 // NewSuspiciousContractsServiceClient constructs a client for the
@@ -74,6 +86,24 @@ func NewSuspiciousContractsServiceClient(httpClient connect.HTTPClient, baseURL 
 			connect.WithSchema(suspiciousContractsServiceMethods.ByName("GetSuspiciousContractScoreHistory")),
 			connect.WithClientOptions(opts...),
 		),
+		setContractVerdict: connect.NewClient[v1.SetContractVerdictRequest, v1.SetContractVerdictResponse](
+			httpClient,
+			baseURL+SuspiciousContractsServiceSetContractVerdictProcedure,
+			connect.WithSchema(suspiciousContractsServiceMethods.ByName("SetContractVerdict")),
+			connect.WithClientOptions(opts...),
+		),
+		getIndicatorWeights: connect.NewClient[v1.GetIndicatorWeightsRequest, v1.GetIndicatorWeightsResponse](
+			httpClient,
+			baseURL+SuspiciousContractsServiceGetIndicatorWeightsProcedure,
+			connect.WithSchema(suspiciousContractsServiceMethods.ByName("GetIndicatorWeights")),
+			connect.WithClientOptions(opts...),
+		),
+		resetIndicatorWeight: connect.NewClient[v1.ResetIndicatorWeightRequest, v1.ResetIndicatorWeightResponse](
+			httpClient,
+			baseURL+SuspiciousContractsServiceResetIndicatorWeightProcedure,
+			connect.WithSchema(suspiciousContractsServiceMethods.ByName("ResetIndicatorWeight")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -81,6 +111,9 @@ func NewSuspiciousContractsServiceClient(httpClient connect.HTTPClient, baseURL 
 type suspiciousContractsServiceClient struct {
 	getSuspiciousContracts            *connect.Client[v1.GetSuspiciousContractsRequest, v1.GetSuspiciousContractsResponse]
 	getSuspiciousContractScoreHistory *connect.Client[v1.GetSuspiciousContractScoreHistoryRequest, v1.GetSuspiciousContractScoreHistoryResponse]
+	setContractVerdict                *connect.Client[v1.SetContractVerdictRequest, v1.SetContractVerdictResponse]
+	getIndicatorWeights               *connect.Client[v1.GetIndicatorWeightsRequest, v1.GetIndicatorWeightsResponse]
+	resetIndicatorWeight              *connect.Client[v1.ResetIndicatorWeightRequest, v1.ResetIndicatorWeightResponse]
 }
 
 // GetSuspiciousContracts calls
@@ -95,11 +128,30 @@ func (c *suspiciousContractsServiceClient) GetSuspiciousContractScoreHistory(ctx
 	return c.getSuspiciousContractScoreHistory.CallUnary(ctx, req)
 }
 
+// SetContractVerdict calls suspicious_contracts.v1.SuspiciousContractsService.SetContractVerdict.
+func (c *suspiciousContractsServiceClient) SetContractVerdict(ctx context.Context, req *connect.Request[v1.SetContractVerdictRequest]) (*connect.Response[v1.SetContractVerdictResponse], error) {
+	return c.setContractVerdict.CallUnary(ctx, req)
+}
+
+// GetIndicatorWeights calls suspicious_contracts.v1.SuspiciousContractsService.GetIndicatorWeights.
+func (c *suspiciousContractsServiceClient) GetIndicatorWeights(ctx context.Context, req *connect.Request[v1.GetIndicatorWeightsRequest]) (*connect.Response[v1.GetIndicatorWeightsResponse], error) {
+	return c.getIndicatorWeights.CallUnary(ctx, req)
+}
+
+// ResetIndicatorWeight calls
+// suspicious_contracts.v1.SuspiciousContractsService.ResetIndicatorWeight.
+func (c *suspiciousContractsServiceClient) ResetIndicatorWeight(ctx context.Context, req *connect.Request[v1.ResetIndicatorWeightRequest]) (*connect.Response[v1.ResetIndicatorWeightResponse], error) {
+	return c.resetIndicatorWeight.CallUnary(ctx, req)
+}
+
 // SuspiciousContractsServiceHandler is an implementation of the
 // suspicious_contracts.v1.SuspiciousContractsService service.
 type SuspiciousContractsServiceHandler interface {
 	GetSuspiciousContracts(context.Context, *connect.Request[v1.GetSuspiciousContractsRequest]) (*connect.Response[v1.GetSuspiciousContractsResponse], error)
 	GetSuspiciousContractScoreHistory(context.Context, *connect.Request[v1.GetSuspiciousContractScoreHistoryRequest]) (*connect.Response[v1.GetSuspiciousContractScoreHistoryResponse], error)
+	SetContractVerdict(context.Context, *connect.Request[v1.SetContractVerdictRequest]) (*connect.Response[v1.SetContractVerdictResponse], error)
+	GetIndicatorWeights(context.Context, *connect.Request[v1.GetIndicatorWeightsRequest]) (*connect.Response[v1.GetIndicatorWeightsResponse], error)
+	ResetIndicatorWeight(context.Context, *connect.Request[v1.ResetIndicatorWeightRequest]) (*connect.Response[v1.ResetIndicatorWeightResponse], error)
 }
 
 // NewSuspiciousContractsServiceHandler builds an HTTP handler from the service implementation. It
@@ -121,12 +173,36 @@ func NewSuspiciousContractsServiceHandler(svc SuspiciousContractsServiceHandler,
 		connect.WithSchema(suspiciousContractsServiceMethods.ByName("GetSuspiciousContractScoreHistory")),
 		connect.WithHandlerOptions(opts...),
 	)
+	suspiciousContractsServiceSetContractVerdictHandler := connect.NewUnaryHandler(
+		SuspiciousContractsServiceSetContractVerdictProcedure,
+		svc.SetContractVerdict,
+		connect.WithSchema(suspiciousContractsServiceMethods.ByName("SetContractVerdict")),
+		connect.WithHandlerOptions(opts...),
+	)
+	suspiciousContractsServiceGetIndicatorWeightsHandler := connect.NewUnaryHandler(
+		SuspiciousContractsServiceGetIndicatorWeightsProcedure,
+		svc.GetIndicatorWeights,
+		connect.WithSchema(suspiciousContractsServiceMethods.ByName("GetIndicatorWeights")),
+		connect.WithHandlerOptions(opts...),
+	)
+	suspiciousContractsServiceResetIndicatorWeightHandler := connect.NewUnaryHandler(
+		SuspiciousContractsServiceResetIndicatorWeightProcedure,
+		svc.ResetIndicatorWeight,
+		connect.WithSchema(suspiciousContractsServiceMethods.ByName("ResetIndicatorWeight")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/suspicious_contracts.v1.SuspiciousContractsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SuspiciousContractsServiceGetSuspiciousContractsProcedure:
 			suspiciousContractsServiceGetSuspiciousContractsHandler.ServeHTTP(w, r)
 		case SuspiciousContractsServiceGetSuspiciousContractScoreHistoryProcedure:
 			suspiciousContractsServiceGetSuspiciousContractScoreHistoryHandler.ServeHTTP(w, r)
+		case SuspiciousContractsServiceSetContractVerdictProcedure:
+			suspiciousContractsServiceSetContractVerdictHandler.ServeHTTP(w, r)
+		case SuspiciousContractsServiceGetIndicatorWeightsProcedure:
+			suspiciousContractsServiceGetIndicatorWeightsHandler.ServeHTTP(w, r)
+		case SuspiciousContractsServiceResetIndicatorWeightProcedure:
+			suspiciousContractsServiceResetIndicatorWeightHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -142,4 +218,16 @@ func (UnimplementedSuspiciousContractsServiceHandler) GetSuspiciousContracts(con
 
 func (UnimplementedSuspiciousContractsServiceHandler) GetSuspiciousContractScoreHistory(context.Context, *connect.Request[v1.GetSuspiciousContractScoreHistoryRequest]) (*connect.Response[v1.GetSuspiciousContractScoreHistoryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("suspicious_contracts.v1.SuspiciousContractsService.GetSuspiciousContractScoreHistory is not implemented"))
+}
+
+func (UnimplementedSuspiciousContractsServiceHandler) SetContractVerdict(context.Context, *connect.Request[v1.SetContractVerdictRequest]) (*connect.Response[v1.SetContractVerdictResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("suspicious_contracts.v1.SuspiciousContractsService.SetContractVerdict is not implemented"))
+}
+
+func (UnimplementedSuspiciousContractsServiceHandler) GetIndicatorWeights(context.Context, *connect.Request[v1.GetIndicatorWeightsRequest]) (*connect.Response[v1.GetIndicatorWeightsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("suspicious_contracts.v1.SuspiciousContractsService.GetIndicatorWeights is not implemented"))
+}
+
+func (UnimplementedSuspiciousContractsServiceHandler) ResetIndicatorWeight(context.Context, *connect.Request[v1.ResetIndicatorWeightRequest]) (*connect.Response[v1.ResetIndicatorWeightResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("suspicious_contracts.v1.SuspiciousContractsService.ResetIndicatorWeight is not implemented"))
 }

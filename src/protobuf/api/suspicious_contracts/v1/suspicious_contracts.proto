@@ -18,6 +18,50 @@ service SuspiciousContractsService {
   rpc GetSuspiciousContractScoreHistory(GetSuspiciousContractScoreHistoryRequest) returns (GetSuspiciousContractScoreHistoryResponse) {
     option (google.api.http) = {get: "/private/suspicious-contracts/{contract_id}/score-history"};
   }
+
+  rpc SetContractVerdict(SetContractVerdictRequest) returns (SetContractVerdictResponse) {
+    option (google.api.http) = {
+      post: "/private/suspicious-contracts/{contract_id}/verdict"
+      body: "*"
+    };
+  }
+
+  rpc GetIndicatorWeights(GetIndicatorWeightsRequest) returns (GetIndicatorWeightsResponse) {
+    option (google.api.http) = {get: "/private/suspicious-contracts/indicator-weights"};
+  }
+
+  rpc ResetIndicatorWeight(ResetIndicatorWeightRequest) returns (ResetIndicatorWeightResponse) {
+    option (google.api.http) = {
+      post: "/private/suspicious-contracts/indicator-weights/{indicator_id}/reset"
+      body: "*"
+    };
+  }
+}
+
+enum ContractVerdict {
+  CONTRACT_VERDICT_UNSPECIFIED = 0;
+  CONTRACT_VERDICT_PENDING = 1;
+  CONTRACT_VERDICT_RESOLVED = 2;
+  CONTRACT_VERDICT_DISMISSED = 3;
+}
+
+enum IndicatorVerdict {
+  INDICATOR_VERDICT_UNSPECIFIED = 0;
+  INDICATOR_VERDICT_CONFIRMED = 1;
+  INDICATOR_VERDICT_IRRELEVANT = 2;
+}
+
+enum IndicatorLearningPhase {
+  INDICATOR_LEARNING_PHASE_UNSPECIFIED = 0;
+  INDICATOR_LEARNING_PHASE_PRECISION = 1;
+  INDICATOR_LEARNING_PHASE_LOGISTIC = 2;
+}
+
+enum IndicatorWeightTrend {
+  INDICATOR_WEIGHT_TREND_UNSPECIFIED = 0;
+  INDICATOR_WEIGHT_TREND_STABLE = 1;
+  INDICATOR_WEIGHT_TREND_UP = 2;
+  INDICATOR_WEIGHT_TREND_DOWN = 3;
 }
 
 message GetSuspiciousContractsRequest {
@@ -67,6 +111,13 @@ message SuspiciousContract {
   string supplier_name = 15 [(google.api.field_behavior) = REQUIRED];
   int64 supplier_pid = 16 [(google.api.field_behavior) = REQUIRED];
   repeated SuspiciousContractParticipant participants = 17 [(google.api.field_behavior) = REQUIRED];
+  ContractVerdict contract_verdict = 18 [(google.api.field_behavior) = REQUIRED];
+  string verdict_comment = 19 [(google.api.field_behavior) = OPTIONAL];
+  optional google.protobuf.Timestamp verdict_updated_at = 20;
+  int64 verdict_updated_by = 21 [(google.api.field_behavior) = OPTIONAL];
+  string verdict_updated_by_name = 22 [(google.api.field_behavior) = OPTIONAL];
+  repeated ContractIndicatorFeedback indicator_feedback = 23 [(google.api.field_behavior) = REQUIRED];
+  repeated ContractVerdictHistoryItem verdict_history = 24 [(google.api.field_behavior) = REQUIRED];
 }
 
 message SuspiciousContractParticipant {
@@ -80,6 +131,21 @@ message FactorBreakdown {
   double weight = 2 [(google.api.field_behavior) = REQUIRED];
   int32 value = 3 [(google.api.field_behavior) = REQUIRED];
   double contribution = 4 [(google.api.field_behavior) = REQUIRED];
+  double precision = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ContractIndicatorFeedback {
+  string indicator_id = 1 [(google.api.field_behavior) = REQUIRED];
+  IndicatorVerdict verdict = 2 [(google.api.field_behavior) = REQUIRED];
+  double precision = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ContractVerdictHistoryItem {
+  ContractVerdict verdict = 1 [(google.api.field_behavior) = REQUIRED];
+  string comment = 2 [(google.api.field_behavior) = OPTIONAL];
+  google.protobuf.Timestamp created_at = 3 [(google.api.field_behavior) = REQUIRED];
+  int64 created_by = 4 [(google.api.field_behavior) = REQUIRED];
+  string created_by_name = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetSuspiciousContractScoreHistoryRequest {
@@ -97,4 +163,41 @@ message SuspiciousContractScoreHistoryItem {
   int32 score = 1 [(google.api.field_behavior) = REQUIRED];
   string risk_level = 2 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp calculated_at = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SetContractVerdictRequest {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  ContractVerdict verdict = 2 [(google.api.field_behavior) = REQUIRED];
+  string comment = 3 [(google.api.field_behavior) = OPTIONAL];
+  repeated ContractIndicatorFeedback indicator_verdicts = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message SetContractVerdictResponse {
+  SuspiciousContract contract = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetIndicatorWeightsRequest {}
+
+message GetIndicatorWeightsResponse {
+  repeated IndicatorWeightInfo items = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message IndicatorWeightInfo {
+  string indicator_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string label = 2 [(google.api.field_behavior) = REQUIRED];
+  double base_weight = 3 [(google.api.field_behavior) = REQUIRED];
+  double learned_weight = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 feedback_count = 5 [(google.api.field_behavior) = REQUIRED];
+  double precision = 6 [(google.api.field_behavior) = REQUIRED];
+  IndicatorLearningPhase phase = 7 [(google.api.field_behavior) = REQUIRED];
+  IndicatorWeightTrend trend = 8 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp updated_at = 9 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ResetIndicatorWeightRequest {
+  string indicator_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ResetIndicatorWeightResponse {
+  IndicatorWeightInfo item = 1 [(google.api.field_behavior) = REQUIRED];
 }

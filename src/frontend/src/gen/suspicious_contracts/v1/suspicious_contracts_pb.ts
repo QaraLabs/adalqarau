@@ -2,8 +2,8 @@
 // @generated from file suspicious_contracts/v1/suspicious_contracts.proto (package suspicious_contracts.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file suspicious_contracts/v1/suspicious_contracts.proto.
  */
 export const file_suspicious_contracts_v1_suspicious_contracts: GenFile = /*@__PURE__*/
-  fileDesc("CjJzdXNwaWNpb3VzX2NvbnRyYWN0cy92MS9zdXNwaWNpb3VzX2NvbnRyYWN0cy5wcm90bxIXc3VzcGljaW91c19jb250cmFjdHMudjEihQMKHUdldFN1c3BpY2lvdXNDb250cmFjdHNSZXF1ZXN0EhEKBHBhZ2UYASABKAVCA+BBARIWCglwYWdlX3NpemUYAiABKAVCA+BBARIbCglyZWdpb25faWQYAyABKAVCA+BBAUgAiAEBEhYKCWZyb21fZGF0ZRgEIAEoCUID4EEBEhQKB3RvX2RhdGUYBSABKAlCA+BBARIbCgltaW5fc2NvcmUYBiABKAVCA+BBAUgBiAEBEhcKCnJpc2tfbGV2ZWwYByABKAlCA+BBARIZCgxjdXN0b21lcl9iaW4YCCABKAlCA+BBARIZCgxzdXBwbGllcl9iaW4YCSABKAlCA+BBARIUCgdzb3J0X2J5GAogASgJQgPgQQESFwoKc29ydF9vcmRlchgLIAEoCUID4EEBEh4KEWZha3RfdHJhZGVfbWV0aG9kGAwgASgJQgPgQQESFwoKc3RhdHVzX2lkcxgNIAMoBUID4EEBQgwKCl9yZWdpb25faWRCDAoKX21pbl9zY29yZSKmAQoeR2V0U3VzcGljaW91c0NvbnRyYWN0c1Jlc3BvbnNlEj8KBWl0ZW1zGAEgAygLMisuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0QgPgQQISQwoEbWV0YRgCIAEoCzIwLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlN1c3BpY2lvdXNDb250cmFjdHNNZXRhQgPgQQIiuAEKF1N1c3BpY2lvdXNDb250cmFjdHNNZXRhEhIKBXRvdGFsGAEgASgDQgPgQQISEQoEcGFnZRgCIAEoBUID4EECEhYKCXBhZ2Vfc2l6ZRgDIAEoBUID4EECEjcKDmRhdGFfZnJlc2huZXNzGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEhIKBXN0YWxlGAUgASgIQgPgQQJCEQoPX2RhdGFfZnJlc2huZXNzItsEChJTdXNwaWNpb3VzQ29udHJhY3QSGAoLY29udHJhY3RfaWQYASABKANCA+BBAhIcCg9jb250cmFjdF9udW1iZXIYAiABKAlCA+BBAhIXCgp0cmRfYnV5X2lkGAMgASgDQgPgQQISGQoMY3VzdG9tZXJfYmluGAQgASgJQgPgQQISGQoMc3VwcGxpZXJfYmluGAUgASgJQgPgQQISGQoMY29udHJhY3Rfc3VtGAYgASgBQgPgQQISFgoJc3RhdHVzX2lkGAcgASgDQgPgQQISOQoQbGFzdF91cGRhdGVfZGF0ZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAhISCgVzY29yZRgJIAEoBUID4EECEhcKCnJpc2tfbGV2ZWwYCiABKAlCA+BBAhIYCgt0b3BfcmVhc29ucxgLIAMoCUID4EECEkgKEWZhY3Rvcl9icmVha2Rvd25zGAwgAygLMiguc3VzcGljaW91c19jb250cmFjdHMudjEuRmFjdG9yQnJlYWtkb3duQgPgQQISGgoNY3VzdG9tZXJfbmFtZRgNIAEoCUID4EECEhkKDGN1c3RvbWVyX3BpZBgOIAEoA0ID4EECEhoKDXN1cHBsaWVyX25hbWUYDyABKAlCA+BBAhIZCgxzdXBwbGllcl9waWQYECABKANCA+BBAhJRCgxwYXJ0aWNpcGFudHMYESADKAsyNi5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5TdXNwaWNpb3VzQ29udHJhY3RQYXJ0aWNpcGFudEID4EECInEKHVN1c3BpY2lvdXNDb250cmFjdFBhcnRpY2lwYW50EhkKDHN1cHBsaWVyX2JpbhgBIAEoCUID4EECEhoKDXN1cHBsaWVyX25hbWUYAiABKAlCA+BBAhIZCgxzdXBwbGllcl9waWQYAyABKANCA+BBAiJqCg9GYWN0b3JCcmVha2Rvd24SEwoGZmFjdG9yGAEgASgJQgPgQQISEwoGd2VpZ2h0GAIgASgBQgPgQQISEgoFdmFsdWUYAyABKAVCA+BBAhIZCgxjb250cmlidXRpb24YBCABKAFCA+BBAiKGAQooR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5UmVxdWVzdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEhYKCWZyb21fZGF0ZRgCIAEoCUID4EEBEhQKB3RvX2RhdGUYAyABKAlCA+BBARISCgVsaW1pdBgEIAEoBUID4EEBInwKKUdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlc3BvbnNlEk8KBWl0ZW1zGAEgAygLMjsuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5SXRlbUID4EECIokBCiJTdXNwaWNpb3VzQ29udHJhY3RTY29yZUhpc3RvcnlJdGVtEhIKBXNjb3JlGAEgASgFQgPgQQISFwoKcmlza19sZXZlbBgCIAEoCUID4EECEjYKDWNhbGN1bGF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQIyvwMKGlN1c3BpY2lvdXNDb250cmFjdHNTZXJ2aWNlErABChZHZXRTdXNwaWNpb3VzQ29udHJhY3RzEjYuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0U3VzcGljaW91c0NvbnRyYWN0c1JlcXVlc3QaNy5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRTdXNwaWNpb3VzQ29udHJhY3RzUmVzcG9uc2UiJYLT5JMCHxIdL3ByaXZhdGUvc3VzcGljaW91cy1jb250cmFjdHMS7QEKIUdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeRJBLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlcXVlc3QaQi5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRTdXNwaWNpb3VzQ29udHJhY3RTY29yZUhpc3RvcnlSZXNwb25zZSJBgtPkkwI7EjkvcHJpdmF0ZS9zdXNwaWNpb3VzLWNvbnRyYWN0cy97Y29udHJhY3RfaWR9L3Njb3JlLWhpc3RvcnlCTlpMZ2l0aHViLmNvbS9EQUNBLVByb2plY3QvZGFjYS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9zdXNwaWNpb3VzX2NvbnRyYWN0cy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp]);
+  fileDesc("CjJzdXNwaWNpb3VzX2NvbnRyYWN0cy92MS9zdXNwaWNpb3VzX2NvbnRyYWN0cy5wcm90bxIXc3VzcGljaW91c19jb250cmFjdHMudjEihQMKHUdldFN1c3BpY2lvdXNDb250cmFjdHNSZXF1ZXN0EhEKBHBhZ2UYASABKAVCA+BBARIWCglwYWdlX3NpemUYAiABKAVCA+BBARIbCglyZWdpb25faWQYAyABKAVCA+BBAUgAiAEBEhYKCWZyb21fZGF0ZRgEIAEoCUID4EEBEhQKB3RvX2RhdGUYBSABKAlCA+BBARIbCgltaW5fc2NvcmUYBiABKAVCA+BBAUgBiAEBEhcKCnJpc2tfbGV2ZWwYByABKAlCA+BBARIZCgxjdXN0b21lcl9iaW4YCCABKAlCA+BBARIZCgxzdXBwbGllcl9iaW4YCSABKAlCA+BBARIUCgdzb3J0X2J5GAogASgJQgPgQQESFwoKc29ydF9vcmRlchgLIAEoCUID4EEBEh4KEWZha3RfdHJhZGVfbWV0aG9kGAwgASgJQgPgQQESFwoKc3RhdHVzX2lkcxgNIAMoBUID4EEBQgwKCl9yZWdpb25faWRCDAoKX21pbl9zY29yZSKmAQoeR2V0U3VzcGljaW91c0NvbnRyYWN0c1Jlc3BvbnNlEj8KBWl0ZW1zGAEgAygLMisuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0QgPgQQISQwoEbWV0YRgCIAEoCzIwLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlN1c3BpY2lvdXNDb250cmFjdHNNZXRhQgPgQQIiuAEKF1N1c3BpY2lvdXNDb250cmFjdHNNZXRhEhIKBXRvdGFsGAEgASgDQgPgQQISEQoEcGFnZRgCIAEoBUID4EECEhYKCXBhZ2Vfc2l6ZRgDIAEoBUID4EECEjcKDmRhdGFfZnJlc2huZXNzGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEhIKBXN0YWxlGAUgASgIQgPgQQJCEQoPX2RhdGFfZnJlc2huZXNzIoUIChJTdXNwaWNpb3VzQ29udHJhY3QSGAoLY29udHJhY3RfaWQYASABKANCA+BBAhIcCg9jb250cmFjdF9udW1iZXIYAiABKAlCA+BBAhIXCgp0cmRfYnV5X2lkGAMgASgDQgPgQQISGQoMY3VzdG9tZXJfYmluGAQgASgJQgPgQQISGQoMc3VwcGxpZXJfYmluGAUgASgJQgPgQQISGQoMY29udHJhY3Rfc3VtGAYgASgBQgPgQQISFgoJc3RhdHVzX2lkGAcgASgDQgPgQQISOQoQbGFzdF91cGRhdGVfZGF0ZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAhISCgVzY29yZRgJIAEoBUID4EECEhcKCnJpc2tfbGV2ZWwYCiABKAlCA+BBAhIYCgt0b3BfcmVhc29ucxgLIAMoCUID4EECEkgKEWZhY3Rvcl9icmVha2Rvd25zGAwgAygLMiguc3VzcGljaW91c19jb250cmFjdHMudjEuRmFjdG9yQnJlYWtkb3duQgPgQQISGgoNY3VzdG9tZXJfbmFtZRgNIAEoCUID4EECEhkKDGN1c3RvbWVyX3BpZBgOIAEoA0ID4EECEhoKDXN1cHBsaWVyX25hbWUYDyABKAlCA+BBAhIZCgxzdXBwbGllcl9waWQYECABKANCA+BBAhJRCgxwYXJ0aWNpcGFudHMYESADKAsyNi5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5TdXNwaWNpb3VzQ29udHJhY3RQYXJ0aWNpcGFudEID4EECEkcKEGNvbnRyYWN0X3ZlcmRpY3QYEiABKA4yKC5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5Db250cmFjdFZlcmRpY3RCA+BBAhIcCg92ZXJkaWN0X2NvbW1lbnQYEyABKAlCA+BBARI7ChJ2ZXJkaWN0X3VwZGF0ZWRfYXQYFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQESHwoSdmVyZGljdF91cGRhdGVkX2J5GBUgASgDQgPgQQESJAoXdmVyZGljdF91cGRhdGVkX2J5X25hbWUYFiABKAlCA+BBARJTChJpbmRpY2F0b3JfZmVlZGJhY2sYFyADKAsyMi5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5Db250cmFjdEluZGljYXRvckZlZWRiYWNrQgPgQQISUQoPdmVyZGljdF9oaXN0b3J5GBggAygLMjMuc3VzcGljaW91c19jb250cmFjdHMudjEuQ29udHJhY3RWZXJkaWN0SGlzdG9yeUl0ZW1CA+BBAkIVChNfdmVyZGljdF91cGRhdGVkX2F0InEKHVN1c3BpY2lvdXNDb250cmFjdFBhcnRpY2lwYW50EhkKDHN1cHBsaWVyX2JpbhgBIAEoCUID4EECEhoKDXN1cHBsaWVyX25hbWUYAiABKAlCA+BBAhIZCgxzdXBwbGllcl9waWQYAyABKANCA+BBAiKCAQoPRmFjdG9yQnJlYWtkb3duEhMKBmZhY3RvchgBIAEoCUID4EECEhMKBndlaWdodBgCIAEoAUID4EECEhIKBXZhbHVlGAMgASgFQgPgQQISGQoMY29udHJpYnV0aW9uGAQgASgBQgPgQQISFgoJcHJlY2lzaW9uGAUgASgBQgPgQQEijwEKGUNvbnRyYWN0SW5kaWNhdG9yRmVlZGJhY2sSGQoMaW5kaWNhdG9yX2lkGAEgASgJQgPgQQISPwoHdmVyZGljdBgCIAEoDjIpLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkluZGljYXRvclZlcmRpY3RCA+BBAhIWCglwcmVjaXNpb24YAyABKAFCA+BBASLeAQoaQ29udHJhY3RWZXJkaWN0SGlzdG9yeUl0ZW0SPgoHdmVyZGljdBgBIAEoDjIoLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkNvbnRyYWN0VmVyZGljdEID4EECEhQKB2NvbW1lbnQYAiABKAlCA+BBARIzCgpjcmVhdGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECEhcKCmNyZWF0ZWRfYnkYBCABKANCA+BBAhIcCg9jcmVhdGVkX2J5X25hbWUYBSABKAlCA+BBASKGAQooR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5UmVxdWVzdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEhYKCWZyb21fZGF0ZRgCIAEoCUID4EEBEhQKB3RvX2RhdGUYAyABKAlCA+BBARISCgVsaW1pdBgEIAEoBUID4EEBInwKKUdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlc3BvbnNlEk8KBWl0ZW1zGAEgAygLMjsuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5SXRlbUID4EECIokBCiJTdXNwaWNpb3VzQ29udHJhY3RTY29yZUhpc3RvcnlJdGVtEhIKBXNjb3JlGAEgASgFQgPgQQISFwoKcmlza19sZXZlbBgCIAEoCUID4EECEjYKDWNhbGN1bGF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQIi4AEKGVNldENvbnRyYWN0VmVyZGljdFJlcXVlc3QSGAoLY29udHJhY3RfaWQYASABKANCA+BBAhI+Cgd2ZXJkaWN0GAIgASgOMiguc3VzcGljaW91c19jb250cmFjdHMudjEuQ29udHJhY3RWZXJkaWN0QgPgQQISFAoHY29tbWVudBgDIAEoCUID4EEBElMKEmluZGljYXRvcl92ZXJkaWN0cxgEIAMoCzIyLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkNvbnRyYWN0SW5kaWNhdG9yRmVlZGJhY2tCA+BBASJgChpTZXRDb250cmFjdFZlcmRpY3RSZXNwb25zZRJCCghjb250cmFjdBgBIAEoCzIrLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlN1c3BpY2lvdXNDb250cmFjdEID4EECIhwKGkdldEluZGljYXRvcldlaWdodHNSZXF1ZXN0Il8KG0dldEluZGljYXRvcldlaWdodHNSZXNwb25zZRJACgVpdGVtcxgBIAMoCzIsLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkluZGljYXRvcldlaWdodEluZm9CA+BBAiLtAgoTSW5kaWNhdG9yV2VpZ2h0SW5mbxIZCgxpbmRpY2F0b3JfaWQYASABKAlCA+BBAhISCgVsYWJlbBgCIAEoCUID4EECEhgKC2Jhc2Vfd2VpZ2h0GAMgASgBQgPgQQISGwoObGVhcm5lZF93ZWlnaHQYBCABKAFCA+BBAhIbCg5mZWVkYmFja19jb3VudBgFIAEoBUID4EECEhYKCXByZWNpc2lvbhgGIAEoAUID4EECEkMKBXBoYXNlGAcgASgOMi8uc3VzcGljaW91c19jb250cmFjdHMudjEuSW5kaWNhdG9yTGVhcm5pbmdQaGFzZUID4EECEkEKBXRyZW5kGAggASgOMi0uc3VzcGljaW91c19jb250cmFjdHMudjEuSW5kaWNhdG9yV2VpZ2h0VHJlbmRCA+BBAhIzCgp1cGRhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECIjgKG1Jlc2V0SW5kaWNhdG9yV2VpZ2h0UmVxdWVzdBIZCgxpbmRpY2F0b3JfaWQYASABKAlCA+BBAiJfChxSZXNldEluZGljYXRvcldlaWdodFJlc3BvbnNlEj8KBGl0ZW0YASABKAsyLC5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5JbmRpY2F0b3JXZWlnaHRJbmZvQgPgQQIqkAEKD0NvbnRyYWN0VmVyZGljdBIgChxDT05UUkFDVF9WRVJESUNUX1VOU1BFQ0lGSUVEEAASHAoYQ09OVFJBQ1RfVkVSRElDVF9QRU5ESU5HEAESHQoZQ09OVFJBQ1RfVkVSRElDVF9SRVNPTFZFRBACEh4KGkNPTlRSQUNUX1ZFUkRJQ1RfRElTTUlTU0VEEAMqeAoQSW5kaWNhdG9yVmVyZGljdBIhCh1JTkRJQ0FUT1JfVkVSRElDVF9VTlNQRUNJRklFRBAAEh8KG0lORElDQVRPUl9WRVJESUNUX0NPTkZJUk1FRBABEiAKHElORElDQVRPUl9WRVJESUNUX0lSUkVMRVZBTlQQAiqRAQoWSW5kaWNhdG9yTGVhcm5pbmdQaGFzZRIoCiRJTkRJQ0FUT1JfTEVBUk5JTkdfUEhBU0VfVU5TUEVDSUZJRUQQABImCiJJTkRJQ0FUT1JfTEVBUk5JTkdfUEhBU0VfUFJFQ0lTSU9OEAESJQohSU5ESUNBVE9SX0xFQVJOSU5HX1BIQVNFX0xPR0lTVElDEAIqoQEKFEluZGljYXRvcldlaWdodFRyZW5kEiYKIklORElDQVRPUl9XRUlHSFRfVFJFTkRfVU5TUEVDSUZJRUQQABIhCh1JTkRJQ0FUT1JfV0VJR0hUX1RSRU5EX1NUQUJMRRABEh0KGUlORElDQVRPUl9XRUlHSFRfVFJFTkRfVVAQAhIfChtJTkRJQ0FUT1JfV0VJR0hUX1RSRU5EX0RPV04QAzKSCAoaU3VzcGljaW91c0NvbnRyYWN0c1NlcnZpY2USsAEKFkdldFN1c3BpY2lvdXNDb250cmFjdHMSNi5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRTdXNwaWNpb3VzQ29udHJhY3RzUmVxdWVzdBo3LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldFN1c3BpY2lvdXNDb250cmFjdHNSZXNwb25zZSIlgtPkkwIfEh0vcHJpdmF0ZS9zdXNwaWNpb3VzLWNvbnRyYWN0cxLtAQohR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5EkEuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5UmVxdWVzdBpCLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlc3BvbnNlIkGC0+STAjsSOS9wcml2YXRlL3N1c3BpY2lvdXMtY29udHJhY3RzL3tjb250cmFjdF9pZH0vc2NvcmUtaGlzdG9yeRK9AQoSU2V0Q29udHJhY3RWZXJkaWN0EjIuc3VzcGljaW91c19jb250cmFjdHMudjEuU2V0Q29udHJhY3RWZXJkaWN0UmVxdWVzdBozLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlNldENvbnRyYWN0VmVyZGljdFJlc3BvbnNlIj6C0+STAjg6ASoiMy9wcml2YXRlL3N1c3BpY2lvdXMtY29udHJhY3RzL3tjb250cmFjdF9pZH0vdmVyZGljdBK5AQoTR2V0SW5kaWNhdG9yV2VpZ2h0cxIzLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldEluZGljYXRvcldlaWdodHNSZXF1ZXN0GjQuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0SW5kaWNhdG9yV2VpZ2h0c1Jlc3BvbnNlIjeC0+STAjESLy9wcml2YXRlL3N1c3BpY2lvdXMtY29udHJhY3RzL2luZGljYXRvci13ZWlnaHRzEtQBChRSZXNldEluZGljYXRvcldlaWdodBI0LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlJlc2V0SW5kaWNhdG9yV2VpZ2h0UmVxdWVzdBo1LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlJlc2V0SW5kaWNhdG9yV2VpZ2h0UmVzcG9uc2UiT4LT5JMCSToBKiJEL3ByaXZhdGUvc3VzcGljaW91cy1jb250cmFjdHMvaW5kaWNhdG9yLXdlaWdodHMve2luZGljYXRvcl9pZH0vcmVzZXRCTlpMZ2l0aHViLmNvbS9EQUNBLVByb2plY3QvZGFjYS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9zdXNwaWNpb3VzX2NvbnRyYWN0cy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message suspicious_contracts.v1.GetSuspiciousContractsRequest
@@ -240,6 +240,41 @@ export type SuspiciousContract = Message<"suspicious_contracts.v1.SuspiciousCont
    * @generated from field: repeated suspicious_contracts.v1.SuspiciousContractParticipant participants = 17;
    */
   participants: SuspiciousContractParticipant[];
+
+  /**
+   * @generated from field: suspicious_contracts.v1.ContractVerdict contract_verdict = 18;
+   */
+  contractVerdict: ContractVerdict;
+
+  /**
+   * @generated from field: string verdict_comment = 19;
+   */
+  verdictComment: string;
+
+  /**
+   * @generated from field: optional google.protobuf.Timestamp verdict_updated_at = 20;
+   */
+  verdictUpdatedAt?: Timestamp;
+
+  /**
+   * @generated from field: int64 verdict_updated_by = 21;
+   */
+  verdictUpdatedBy: bigint;
+
+  /**
+   * @generated from field: string verdict_updated_by_name = 22;
+   */
+  verdictUpdatedByName: string;
+
+  /**
+   * @generated from field: repeated suspicious_contracts.v1.ContractIndicatorFeedback indicator_feedback = 23;
+   */
+  indicatorFeedback: ContractIndicatorFeedback[];
+
+  /**
+   * @generated from field: repeated suspicious_contracts.v1.ContractVerdictHistoryItem verdict_history = 24;
+   */
+  verdictHistory: ContractVerdictHistoryItem[];
 };
 
 /**
@@ -299,6 +334,11 @@ export type FactorBreakdown = Message<"suspicious_contracts.v1.FactorBreakdown">
    * @generated from field: double contribution = 4;
    */
   contribution: number;
+
+  /**
+   * @generated from field: double precision = 5;
+   */
+  precision: number;
 };
 
 /**
@@ -307,6 +347,70 @@ export type FactorBreakdown = Message<"suspicious_contracts.v1.FactorBreakdown">
  */
 export const FactorBreakdownSchema: GenMessage<FactorBreakdown> = /*@__PURE__*/
   messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 5);
+
+/**
+ * @generated from message suspicious_contracts.v1.ContractIndicatorFeedback
+ */
+export type ContractIndicatorFeedback = Message<"suspicious_contracts.v1.ContractIndicatorFeedback"> & {
+  /**
+   * @generated from field: string indicator_id = 1;
+   */
+  indicatorId: string;
+
+  /**
+   * @generated from field: suspicious_contracts.v1.IndicatorVerdict verdict = 2;
+   */
+  verdict: IndicatorVerdict;
+
+  /**
+   * @generated from field: double precision = 3;
+   */
+  precision: number;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.ContractIndicatorFeedback.
+ * Use `create(ContractIndicatorFeedbackSchema)` to create a new message.
+ */
+export const ContractIndicatorFeedbackSchema: GenMessage<ContractIndicatorFeedback> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 6);
+
+/**
+ * @generated from message suspicious_contracts.v1.ContractVerdictHistoryItem
+ */
+export type ContractVerdictHistoryItem = Message<"suspicious_contracts.v1.ContractVerdictHistoryItem"> & {
+  /**
+   * @generated from field: suspicious_contracts.v1.ContractVerdict verdict = 1;
+   */
+  verdict: ContractVerdict;
+
+  /**
+   * @generated from field: string comment = 2;
+   */
+  comment: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 3;
+   */
+  createdAt?: Timestamp;
+
+  /**
+   * @generated from field: int64 created_by = 4;
+   */
+  createdBy: bigint;
+
+  /**
+   * @generated from field: string created_by_name = 5;
+   */
+  createdByName: string;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.ContractVerdictHistoryItem.
+ * Use `create(ContractVerdictHistoryItemSchema)` to create a new message.
+ */
+export const ContractVerdictHistoryItemSchema: GenMessage<ContractVerdictHistoryItem> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 7);
 
 /**
  * @generated from message suspicious_contracts.v1.GetSuspiciousContractScoreHistoryRequest
@@ -338,7 +442,7 @@ export type GetSuspiciousContractScoreHistoryRequest = Message<"suspicious_contr
  * Use `create(GetSuspiciousContractScoreHistoryRequestSchema)` to create a new message.
  */
 export const GetSuspiciousContractScoreHistoryRequestSchema: GenMessage<GetSuspiciousContractScoreHistoryRequest> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 6);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 8);
 
 /**
  * @generated from message suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse
@@ -355,7 +459,7 @@ export type GetSuspiciousContractScoreHistoryResponse = Message<"suspicious_cont
  * Use `create(GetSuspiciousContractScoreHistoryResponseSchema)` to create a new message.
  */
 export const GetSuspiciousContractScoreHistoryResponseSchema: GenMessage<GetSuspiciousContractScoreHistoryResponse> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 7);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 9);
 
 /**
  * @generated from message suspicious_contracts.v1.SuspiciousContractScoreHistoryItem
@@ -382,7 +486,291 @@ export type SuspiciousContractScoreHistoryItem = Message<"suspicious_contracts.v
  * Use `create(SuspiciousContractScoreHistoryItemSchema)` to create a new message.
  */
 export const SuspiciousContractScoreHistoryItemSchema: GenMessage<SuspiciousContractScoreHistoryItem> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 8);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 10);
+
+/**
+ * @generated from message suspicious_contracts.v1.SetContractVerdictRequest
+ */
+export type SetContractVerdictRequest = Message<"suspicious_contracts.v1.SetContractVerdictRequest"> & {
+  /**
+   * @generated from field: int64 contract_id = 1;
+   */
+  contractId: bigint;
+
+  /**
+   * @generated from field: suspicious_contracts.v1.ContractVerdict verdict = 2;
+   */
+  verdict: ContractVerdict;
+
+  /**
+   * @generated from field: string comment = 3;
+   */
+  comment: string;
+
+  /**
+   * @generated from field: repeated suspicious_contracts.v1.ContractIndicatorFeedback indicator_verdicts = 4;
+   */
+  indicatorVerdicts: ContractIndicatorFeedback[];
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.SetContractVerdictRequest.
+ * Use `create(SetContractVerdictRequestSchema)` to create a new message.
+ */
+export const SetContractVerdictRequestSchema: GenMessage<SetContractVerdictRequest> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 11);
+
+/**
+ * @generated from message suspicious_contracts.v1.SetContractVerdictResponse
+ */
+export type SetContractVerdictResponse = Message<"suspicious_contracts.v1.SetContractVerdictResponse"> & {
+  /**
+   * @generated from field: suspicious_contracts.v1.SuspiciousContract contract = 1;
+   */
+  contract?: SuspiciousContract;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.SetContractVerdictResponse.
+ * Use `create(SetContractVerdictResponseSchema)` to create a new message.
+ */
+export const SetContractVerdictResponseSchema: GenMessage<SetContractVerdictResponse> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 12);
+
+/**
+ * @generated from message suspicious_contracts.v1.GetIndicatorWeightsRequest
+ */
+export type GetIndicatorWeightsRequest = Message<"suspicious_contracts.v1.GetIndicatorWeightsRequest"> & {
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.GetIndicatorWeightsRequest.
+ * Use `create(GetIndicatorWeightsRequestSchema)` to create a new message.
+ */
+export const GetIndicatorWeightsRequestSchema: GenMessage<GetIndicatorWeightsRequest> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 13);
+
+/**
+ * @generated from message suspicious_contracts.v1.GetIndicatorWeightsResponse
+ */
+export type GetIndicatorWeightsResponse = Message<"suspicious_contracts.v1.GetIndicatorWeightsResponse"> & {
+  /**
+   * @generated from field: repeated suspicious_contracts.v1.IndicatorWeightInfo items = 1;
+   */
+  items: IndicatorWeightInfo[];
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.GetIndicatorWeightsResponse.
+ * Use `create(GetIndicatorWeightsResponseSchema)` to create a new message.
+ */
+export const GetIndicatorWeightsResponseSchema: GenMessage<GetIndicatorWeightsResponse> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 14);
+
+/**
+ * @generated from message suspicious_contracts.v1.IndicatorWeightInfo
+ */
+export type IndicatorWeightInfo = Message<"suspicious_contracts.v1.IndicatorWeightInfo"> & {
+  /**
+   * @generated from field: string indicator_id = 1;
+   */
+  indicatorId: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: double base_weight = 3;
+   */
+  baseWeight: number;
+
+  /**
+   * @generated from field: double learned_weight = 4;
+   */
+  learnedWeight: number;
+
+  /**
+   * @generated from field: int32 feedback_count = 5;
+   */
+  feedbackCount: number;
+
+  /**
+   * @generated from field: double precision = 6;
+   */
+  precision: number;
+
+  /**
+   * @generated from field: suspicious_contracts.v1.IndicatorLearningPhase phase = 7;
+   */
+  phase: IndicatorLearningPhase;
+
+  /**
+   * @generated from field: suspicious_contracts.v1.IndicatorWeightTrend trend = 8;
+   */
+  trend: IndicatorWeightTrend;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 9;
+   */
+  updatedAt?: Timestamp;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.IndicatorWeightInfo.
+ * Use `create(IndicatorWeightInfoSchema)` to create a new message.
+ */
+export const IndicatorWeightInfoSchema: GenMessage<IndicatorWeightInfo> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 15);
+
+/**
+ * @generated from message suspicious_contracts.v1.ResetIndicatorWeightRequest
+ */
+export type ResetIndicatorWeightRequest = Message<"suspicious_contracts.v1.ResetIndicatorWeightRequest"> & {
+  /**
+   * @generated from field: string indicator_id = 1;
+   */
+  indicatorId: string;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.ResetIndicatorWeightRequest.
+ * Use `create(ResetIndicatorWeightRequestSchema)` to create a new message.
+ */
+export const ResetIndicatorWeightRequestSchema: GenMessage<ResetIndicatorWeightRequest> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 16);
+
+/**
+ * @generated from message suspicious_contracts.v1.ResetIndicatorWeightResponse
+ */
+export type ResetIndicatorWeightResponse = Message<"suspicious_contracts.v1.ResetIndicatorWeightResponse"> & {
+  /**
+   * @generated from field: suspicious_contracts.v1.IndicatorWeightInfo item = 1;
+   */
+  item?: IndicatorWeightInfo;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.ResetIndicatorWeightResponse.
+ * Use `create(ResetIndicatorWeightResponseSchema)` to create a new message.
+ */
+export const ResetIndicatorWeightResponseSchema: GenMessage<ResetIndicatorWeightResponse> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 17);
+
+/**
+ * @generated from enum suspicious_contracts.v1.ContractVerdict
+ */
+export enum ContractVerdict {
+  /**
+   * @generated from enum value: CONTRACT_VERDICT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CONTRACT_VERDICT_PENDING = 1;
+   */
+  PENDING = 1,
+
+  /**
+   * @generated from enum value: CONTRACT_VERDICT_RESOLVED = 2;
+   */
+  RESOLVED = 2,
+
+  /**
+   * @generated from enum value: CONTRACT_VERDICT_DISMISSED = 3;
+   */
+  DISMISSED = 3,
+}
+
+/**
+ * Describes the enum suspicious_contracts.v1.ContractVerdict.
+ */
+export const ContractVerdictSchema: GenEnum<ContractVerdict> = /*@__PURE__*/
+  enumDesc(file_suspicious_contracts_v1_suspicious_contracts, 0);
+
+/**
+ * @generated from enum suspicious_contracts.v1.IndicatorVerdict
+ */
+export enum IndicatorVerdict {
+  /**
+   * @generated from enum value: INDICATOR_VERDICT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: INDICATOR_VERDICT_CONFIRMED = 1;
+   */
+  CONFIRMED = 1,
+
+  /**
+   * @generated from enum value: INDICATOR_VERDICT_IRRELEVANT = 2;
+   */
+  IRRELEVANT = 2,
+}
+
+/**
+ * Describes the enum suspicious_contracts.v1.IndicatorVerdict.
+ */
+export const IndicatorVerdictSchema: GenEnum<IndicatorVerdict> = /*@__PURE__*/
+  enumDesc(file_suspicious_contracts_v1_suspicious_contracts, 1);
+
+/**
+ * @generated from enum suspicious_contracts.v1.IndicatorLearningPhase
+ */
+export enum IndicatorLearningPhase {
+  /**
+   * @generated from enum value: INDICATOR_LEARNING_PHASE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: INDICATOR_LEARNING_PHASE_PRECISION = 1;
+   */
+  PRECISION = 1,
+
+  /**
+   * @generated from enum value: INDICATOR_LEARNING_PHASE_LOGISTIC = 2;
+   */
+  LOGISTIC = 2,
+}
+
+/**
+ * Describes the enum suspicious_contracts.v1.IndicatorLearningPhase.
+ */
+export const IndicatorLearningPhaseSchema: GenEnum<IndicatorLearningPhase> = /*@__PURE__*/
+  enumDesc(file_suspicious_contracts_v1_suspicious_contracts, 2);
+
+/**
+ * @generated from enum suspicious_contracts.v1.IndicatorWeightTrend
+ */
+export enum IndicatorWeightTrend {
+  /**
+   * @generated from enum value: INDICATOR_WEIGHT_TREND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: INDICATOR_WEIGHT_TREND_STABLE = 1;
+   */
+  STABLE = 1,
+
+  /**
+   * @generated from enum value: INDICATOR_WEIGHT_TREND_UP = 2;
+   */
+  UP = 2,
+
+  /**
+   * @generated from enum value: INDICATOR_WEIGHT_TREND_DOWN = 3;
+   */
+  DOWN = 3,
+}
+
+/**
+ * Describes the enum suspicious_contracts.v1.IndicatorWeightTrend.
+ */
+export const IndicatorWeightTrendSchema: GenEnum<IndicatorWeightTrend> = /*@__PURE__*/
+  enumDesc(file_suspicious_contracts_v1_suspicious_contracts, 3);
 
 /**
  * @generated from service suspicious_contracts.v1.SuspiciousContractsService
@@ -403,6 +791,30 @@ export const SuspiciousContractsService: GenService<{
     methodKind: "unary";
     input: typeof GetSuspiciousContractScoreHistoryRequestSchema;
     output: typeof GetSuspiciousContractScoreHistoryResponseSchema;
+  },
+  /**
+   * @generated from rpc suspicious_contracts.v1.SuspiciousContractsService.SetContractVerdict
+   */
+  setContractVerdict: {
+    methodKind: "unary";
+    input: typeof SetContractVerdictRequestSchema;
+    output: typeof SetContractVerdictResponseSchema;
+  },
+  /**
+   * @generated from rpc suspicious_contracts.v1.SuspiciousContractsService.GetIndicatorWeights
+   */
+  getIndicatorWeights: {
+    methodKind: "unary";
+    input: typeof GetIndicatorWeightsRequestSchema;
+    output: typeof GetIndicatorWeightsResponseSchema;
+  },
+  /**
+   * @generated from rpc suspicious_contracts.v1.SuspiciousContractsService.ResetIndicatorWeight
+   */
+  resetIndicatorWeight: {
+    methodKind: "unary";
+    input: typeof ResetIndicatorWeightRequestSchema;
+    output: typeof ResetIndicatorWeightResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_suspicious_contracts_v1_suspicious_contracts, 0);

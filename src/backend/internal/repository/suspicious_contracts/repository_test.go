@@ -9,7 +9,7 @@ import (
 func TestCalculateScore_AllFactorsZero(t *testing.T) {
 	cfg := testConfig()
 
-	score, risk, _, reasons := calculateScore(cfg, 0, 0, 0, 10, 0, 0, 0)
+	score, risk, _, reasons := calculateScore(cfg, testWeightRecords(cfg), 0, 0, 0, 10, 0, 0, 0)
 	if score != 0 {
 		t.Fatalf("expected score 0, got %d", score)
 	}
@@ -24,7 +24,7 @@ func TestCalculateScore_AllFactorsZero(t *testing.T) {
 func TestCalculateScore_OneFactorAvailableNormalization(t *testing.T) {
 	cfg := testConfig()
 
-	score, risk, breakdown, _ := calculateScore(cfg, 0, 0, 10, 1, -1, 0, -1)
+	score, risk, breakdown, _ := calculateScore(cfg, testWeightRecords(cfg), 0, 0, 10, 1, -1, 0, -1)
 	if score != 100 {
 		t.Fatalf("expected score 100 with one factor available, got %d", score)
 	}
@@ -47,7 +47,17 @@ func TestCalculateScore_OneFactorAvailableNormalization(t *testing.T) {
 func TestCalculateScore_AllFactorsHigh(t *testing.T) {
 	cfg := testConfig()
 
-	score, risk, _, reasons := calculateScore(cfg, 100, 1, 10, 1, 10, 95, 10)
+	score, risk, _, reasons := calculateScore(
+		cfg,
+		testWeightRecords(cfg),
+		100,
+		1,
+		10,
+		1,
+		10,
+		95,
+		10,
+	)
 	if score != 100 {
 		t.Fatalf("expected score 100, got %d", score)
 	}
@@ -78,4 +88,15 @@ func testConfig() config.ConfigSuspiciousContracts {
 		},
 		History: config.ConfigSuspiciousContractsHistory{RetentionDays: 90},
 	}
+}
+
+func testWeightRecords(cfg config.ConfigSuspiciousContracts) map[string]indicatorWeightRecord {
+	records := make(map[string]indicatorWeightRecord)
+	for indicatorID, weight := range defaultIndicatorWeights(cfg) {
+		records[indicatorID] = indicatorWeightRecord{
+			IndicatorID:   indicatorID,
+			LearnedWeight: weight,
+		}
+	}
+	return records
 }
