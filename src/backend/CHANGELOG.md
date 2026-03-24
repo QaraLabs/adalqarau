@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.23.0](https://github.com/DACA-Project/daca/compare/backend-v1.22.0...backend-v1.23.0) (2026-03-24)
+
+
+### Features
+
+* **backend:** add suspicious contract feedback learning ([#77](https://github.com/DACA-Project/daca/issues/77)) ([75c3a3a](https://github.com/DACA-Project/daca/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
+* **frontend:** add company risk score ([#74](https://github.com/DACA-Project/daca/issues/74)) ([ed86c5e](https://github.com/DACA-Project/daca/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
+
+
+### Code Refactoring
+
+* **backend:** optimize indicator reads and add sqlc query generation ([#73](https://github.com/DACA-Project/daca/issues/73)) ([9e0b8db](https://github.com/DACA-Project/daca/commit/9e0b8dbd850c6153fa637dd77605ebdafe49dfc6))
+
 ## [1.22.0](https://github.com/DACA-Project/daca/compare/backend-v1.21.1...backend-v1.22.0) (2026-03-21)
 
 
