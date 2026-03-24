@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.1.1](https://github.com/DACA-Project/daca/compare/frontend-v5.1.0...frontend-v5.1.1) (2026-03-24)
+
+
+### Bug Fixes
+
+* **frontend:** avoid auth layout hydration mismatch ([c3f887b](https://github.com/DACA-Project/daca/commit/c3f887b5d5a03f01647538c35c01fdb06d9ffaa2))
+
+
+### Miscellaneous Chores
+
+* **trunk:** release  frontend (deploy-as: release-5.1.0) ([#78](https://github.com/DACA-Project/daca/issues/78)) ([5e8f3d4](https://github.com/DACA-Project/daca/commit/5e8f3d453307bb9b646426de45d93e38187040af))
+
 ## [5.1.0](https://github.com/DACA-Project/daca/compare/frontend-v5.0.0...frontend-v5.1.0) (2026-03-24)
 
 
