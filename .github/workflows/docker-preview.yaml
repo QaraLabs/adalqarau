@@ -1,0 +1,69 @@
+name: "Docker Preview"
+
+on:
+  workflow_dispatch:
+
+env:
+  REPO_DIR: /home/vm/adalqarau/daca
+  INFRA_DIR: /home/vm/adalqarau
+  IMAGE: localhost:5000/daca-backend
+
+jobs:
+  build:
+    runs-on: self-hosted
+    environment: prod
+    steps:
+      - name: Checkout ref on server
+        run: |
+          cd "${{ env.REPO_DIR }}"
+          git fetch origin
+          git checkout "${{ github.ref_name }}" --force
+          git pull origin "${{ github.ref_name }}" || true
+          echo "Checked out: ${{ github.ref_name }} ($(git rev-parse --short HEAD))"
+
+      - name: Build and push image
+        run: |
+          SHORT_SHA=$(git -C "${{ env.REPO_DIR }}" rev-parse --short HEAD)
+          IMAGE_TAG="${{ env.IMAGE }}:preview-${SHORT_SHA}"
+
+          cd "${{ env.REPO_DIR }}/src/backend"
+          docker build \
+            --build-arg BUILD_VERSION="preview-${SHORT_SHA}" \
+            --build-arg BUILD_COMMIT=$(git -C "${{ env.REPO_DIR }}" rev-parse HEAD) \
+            -t "${IMAGE_TAG}" \
+            -t "${{ env.IMAGE }}:preview" \
+            .
+          docker push "${IMAGE_TAG}"
+          docker push "${{ env.IMAGE }}:preview"
+
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
+          echo "Built and pushed ${IMAGE_TAG}"
+
+      - name: Update compose and deploy
+        run: |
+          sed -i "s|${{ env.IMAGE }}:[^ ]*|${{ env.IMAGE }}:preview|g" "${{ env.INFRA_DIR }}/docker-compose.yml"
+
+          cd "${{ env.INFRA_DIR }}"
+          docker compose up -d api jobs sync-contracts telegram-bot
+          echo "Waiting for services to start..."
+          sleep 10
+
+      - name: Verify deployment
+        run: |
+          cd "${{ env.INFRA_DIR }}"
+          docker compose ps
+
+          API_PORT=$(grep API_PORT "${{ env.INFRA_DIR }}/.env" | cut -d= -f2)
+          for i in $(seq 1 30); do
+            if curl -sf "http://localhost:${API_PORT}/health" > /dev/null 2>&1; then
+              echo "API is healthy!"
+              echo "Preview deployed: ${{ env.IMAGE_TAG }}"
+              exit 0
+            fi
+            echo "Waiting for API... ($i/30)"
+            sleep 2
+          done
+
+          echo "::error::API health check failed after 60s"
+          docker compose logs api --tail 50
+          exit 1
