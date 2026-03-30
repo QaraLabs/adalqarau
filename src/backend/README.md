@@ -1,4 +1,4 @@
-# DACA Backend
+# AdalQarau Backend
 
 Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics and corruption risk detection.
 
