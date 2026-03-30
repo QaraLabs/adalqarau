@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.2](https://github.com/DACA-Project/daca/compare/backend-v1.23.1...backend-v1.23.2) (2026-03-30)
+
+
+### Documentation
+
+* trigger release ([a091976](https://github.com/DACA-Project/daca/commit/a0919760e8b6043e6ec6af24693fc9bf3bc937c6))
+
 ## [1.23.1](https://github.com/DACA-Project/daca/compare/backend-v1.23.0...backend-v1.23.1) (2026-03-30)
 
 
