@@ -83,7 +83,7 @@ jobs:
           echo "Running containers:"
           docker compose ps
 
-          API_PORT=$(grep API_PORT "${{ env.REPO_DIR }}/src/backend/.env" | cut -d= -f2)
+          API_PORT=$(grep API_PORT "${{ env.INFRA_DIR }}/.env" | cut -d= -f2)
           echo "Checking API health on port ${API_PORT}..."
 
           for i in $(seq 1 30); do
