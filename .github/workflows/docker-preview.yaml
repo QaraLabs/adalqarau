@@ -41,7 +41,7 @@ jobs:
 
       - name: Update compose and deploy
         run: |
-          sed -i "s|${{ env.IMAGE }}:[^ ]*|${{ env.IMAGE }}:preview|g" "${{ env.INFRA_DIR }}/docker-compose.yml"
+          sed -i "s|${{ env.IMAGE }}:[^ ]*|${{ env.IMAGE }}:preview-$(git -C "${{ env.REPO_DIR }}" rev-parse --short HEAD)|g" "${{ env.INFRA_DIR }}/docker-compose.yml"
 
           cd "${{ env.INFRA_DIR }}"
           docker compose up -d api jobs sync-contracts telegram-bot
