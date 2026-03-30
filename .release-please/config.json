@@ -59,7 +59,7 @@
       "extra-files": [
         {
           "type": "generic",
-          "path": "infra/stage/docker-compose.yml"
+          "path": "/infra/stage/docker-compose.yml"
         }
       ]
     },
