@@ -55,7 +55,13 @@
   "packages": {
     "src/backend": {
       "release-type": "go",
-      "package-name": "backend"
+      "package-name": "backend",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "infra/stage/docker-compose.yml"
+        }
+      ]
     },
     "src/frontend": {
       "release-type": "node",

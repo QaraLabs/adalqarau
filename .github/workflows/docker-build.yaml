@@ -1,0 +1,101 @@
+name: "Docker Build"
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Backend version to build (e.g. 1.23.0)"
+        required: true
+        type: string
+
+env:
+  REPO_DIR: /home/vm/adalqarau/daca
+  INFRA_DIR: /home/vm/adalqarau
+  REGISTRY: localhost:5000
+  IMAGE: localhost:5000/daca-backend
+
+jobs:
+  build:
+    runs-on: self-hosted
+    environment: prod
+    outputs:
+      image: ${{ env.IMAGE }}:${{ inputs.version }}
+
+    steps:
+      - name: Checkout tag on server
+        run: |
+          echo "Building: ${{ inputs.version }}"
+
+          if [ ! -d "${{ env.REPO_DIR }}/.git" ]; then
+            echo "Repository not found, cloning..."
+            mkdir -p "${{ env.INFRA_DIR }}"
+            git clone https://github.com/${{ github.repository }}.git "${{ env.REPO_DIR }}"
+          fi
+
+          cd "${{ env.REPO_DIR }}"
+          git fetch origin --tags
+          git checkout "tags/backend-v${{ inputs.version }}" --force
+
+          echo "Checked out: backend-v${{ inputs.version }}"
+          echo "Commit: $(git rev-parse HEAD)"
+
+      - name: Build and push image
+        run: |
+          cd "${{ env.REPO_DIR }}/src/backend"
+          docker build \
+            --build-arg BUILD_VERSION=${{ inputs.version }} \
+            --build-arg BUILD_COMMIT=$(git -C "${{ env.REPO_DIR }}" rev-parse HEAD) \
+            -t ${{ env.IMAGE }}:${{ inputs.version }} \
+            -t ${{ env.IMAGE }}:latest \
+            .
+          docker push ${{ env.IMAGE }}:${{ inputs.version }}
+          docker push ${{ env.IMAGE }}:latest
+          echo "Pushed ${{ env.IMAGE }}:${{ inputs.version }}"
+
+  deploy:
+    runs-on: self-hosted
+    environment: prod
+    needs: build
+
+    steps:
+      - name: Copy infra files
+        run: |
+          mkdir -p "${{ env.INFRA_DIR }}/postgres"
+          cp "${{ env.REPO_DIR }}/infra/stage/docker-compose.yml" "${{ env.INFRA_DIR }}/docker-compose.yml"
+          cp "${{ env.REPO_DIR }}/infra/stage/postgres/postgresql.conf" "${{ env.INFRA_DIR }}/postgres/postgresql.conf"
+
+      - name: Pull and deploy
+        run: |
+          cd "${{ env.INFRA_DIR }}"
+          docker compose pull api jobs sync-contracts telegram-bot
+          docker compose up -d api jobs sync-contracts telegram-bot
+          echo "Waiting for services to start..."
+          sleep 10
+
+      - name: Verify deployment
+        run: |
+          cd "${{ env.INFRA_DIR }}"
+          echo "Running containers:"
+          docker compose ps
+
+          API_PORT=$(grep API_PORT "${{ env.REPO_DIR }}/src/backend/.env" | cut -d= -f2)
+          echo "Checking API health on port ${API_PORT}..."
+
+          for i in $(seq 1 30); do
+            if curl -sf "http://localhost:${API_PORT}/health" > /dev/null 2>&1; then
+              echo "API is healthy!"
+              echo "Successfully deployed backend-v${{ inputs.version }}"
+              exit 0
+            fi
+            echo "Waiting for API... ($i/30)"
+            sleep 2
+          done
+
+          echo "::error::API health check failed after 60s"
+          docker compose logs api --tail 50
+          exit 1

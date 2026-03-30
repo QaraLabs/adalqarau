@@ -1,0 +1,159 @@
+name: daca-prod
+
+x-app-env: &app-env
+  DB_USER: ${DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD}
+  DB_NAME: ${DB_NAME}
+  DB_HOST: db
+  DB_PORT: 5432
+  MINIO_ACCESS: ${MINIO_ACCESS}
+  MINIO_SECRET: ${MINIO_SECRET}
+  MINIO_ENDPOINT: http://minio:9000
+  MINIO_BUCKET: ${MINIO_BUCKET}
+  MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  GZ_BASE_URL: ${GZ_BASE_URL}
+  GZ_TOKEN: ${GZ_TOKEN}
+  JWT_AUTH_KEY: ${JWT_AUTH_KEY}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+  TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+
+x-app-depends: &app-depends
+  db:
+    condition: service_healthy
+  minio:
+    condition: service_healthy
+
+services:
+  db:
+    image: postgres:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-db
+    ports:
+      - "${DB_PORT_EXTERNAL:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+      PGDATA: /data/postgres
+    volumes:
+      - db_data:/data/postgres
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+    shm_size: '1gb'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2.1'
+          memory: 3648M
+
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-minio
+    command: server --console-address ":9001" /data
+    ports:
+      - "${MINIO_PORT_API:-9000}:9000"
+      - "${MINIO_PORT_CONSOLE:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
+
+  api:
+    image: localhost:5000/daca-backend:1.23.0 # x-release-please-version
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-api
+    command: ./daca-api
+    ports:
+      - "${API_PORT:-7000}:7000"
+    environment:
+      <<: *app-env
+    depends_on:
+      <<: *app-depends
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  jobs:
+    image: localhost:5000/daca-backend:1.23.0 # x-release-please-version
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-jobs
+    command: ./daca-jobs
+    environment:
+      <<: *app-env
+    depends_on:
+      <<: *app-depends
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+
+  sync-contracts:
+    image: localhost:5000/daca-backend:1.23.0 # x-release-please-version
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-sync-contracts
+    command: ./daca-sync-contracts
+    environment:
+      <<: *app-env
+    depends_on:
+      <<: *app-depends
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
+
+  telegram-bot:
+    image: localhost:5000/daca-backend:1.23.0 # x-release-please-version
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-telegram-bot
+    command: ./daca-telegram-bot
+    environment:
+      <<: *app-env
+    depends_on:
+      <<: *app-depends
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 64M
+
+volumes:
+  db_data:
+  minio_data:
+
+networks:
+  daca-network:
+    name: ${COMPOSE_PROJECT_NAME:-daca}-network
