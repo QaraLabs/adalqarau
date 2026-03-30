@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.1](https://github.com/DACA-Project/daca/compare/backend-v1.23.0...backend-v1.23.1) (2026-03-30)
+
+
+### Documentation
+
+* add readme for backend ([013904e](https://github.com/DACA-Project/daca/commit/013904e26ae7dccde71df7e9ae0e1e3581a8c02c))
+
 ## [1.23.0](https://github.com/DACA-Project/daca/compare/backend-v1.22.0...backend-v1.23.0) (2026-03-24)
 
 
