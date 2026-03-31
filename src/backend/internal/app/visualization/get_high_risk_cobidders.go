@@ -7,9 +7,9 @@ import (
 	"connectrpc.com/connect"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
-	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -57,12 +57,15 @@ func (i *Implementation) GetHighRiskCobidders(
 		)
 	}
 
-	years := lo.Map(result.Years, func(y homesvc.HighRiskCobiddersYearStats, _ int) *pb.HighRiskYearStats {
-		return &pb.HighRiskYearStats{
-			Year:      y.Year,
-			PairCount: y.PairCount,
-		}
-	})
+	years := lo.Map(
+		result.Years,
+		func(y homesvc.HighRiskCobiddersYearStats, _ int) *pb.HighRiskYearStats {
+			return &pb.HighRiskYearStats{
+				Year:      y.Year,
+				PairCount: y.PairCount,
+			}
+		},
+	)
 
 	return connect.NewResponse(&pb.GetHighRiskCobiddersResponse{
 		Years:            years,

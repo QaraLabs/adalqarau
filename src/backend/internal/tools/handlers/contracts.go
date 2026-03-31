@@ -147,6 +147,12 @@ func ProcessGetContracts[Response any, Proto any, Contract any](
 		return zero, err
 	}
 
+	resolvedYear, err := ResolveHistoricalYear(ctx, req.Year)
+	if err != nil {
+		return zero, err
+	}
+	req.Year = resolvedYear
+
 	sortCriteria, err := ParseSortCriteria(req.SortCriteria, operation)
 	if err != nil {
 		return zero, err

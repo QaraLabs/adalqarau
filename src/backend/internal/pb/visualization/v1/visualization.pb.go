@@ -1955,17 +1955,8 @@ type GetCompanyGraphRequest struct {
 	GraphType GraphType `protobuf:"varint,1,opt,name=graph_type,json=graphType,proto3,enum=visualization.v1.GraphType" json:"graph_type,omitempty"`
 	// Filter by specific year. If not set, aggregates all years.
 	Year *int32 `protobuf:"varint,2,opt,name=year,proto3,oneof" json:"year,omitempty"`
-	// Minimum number of contracts/joint tenders for an edge.
-	// Default: 5 for single year, 20 for all years.
-	MinEdgeWeight int32 `protobuf:"varint,3,opt,name=min_edge_weight,json=minEdgeWeight,proto3" json:"min_edge_weight,omitempty"`
-	// Minimum percentage for joint bidders. Default: 50.
-	MinPercentage float64 `protobuf:"fixed64,4,opt,name=min_percentage,json=minPercentage,proto3" json:"min_percentage,omitempty"`
-	// Participant count for joint bidders: 2=pairs, 3=triples. Default: 2.
-	ParticipantCount int32 `protobuf:"varint,5,opt,name=participant_count,json=participantCount,proto3" json:"participant_count,omitempty"`
-	// Maximum number of edges to return. Default: 3000.
-	MaxEdges int32 `protobuf:"varint,6,opt,name=max_edges,json=maxEdges,proto3" json:"max_edges,omitempty"`
-	// BINs to focus on (ego network). If set, only shows their connections.
-	FocusBins     []string `protobuf:"bytes,7,rep,name=focus_bins,json=focusBins,proto3" json:"focus_bins,omitempty"`
+	// Company BIN to focus on. If set, only shows its immediate connections.
+	FocusBin      string `protobuf:"bytes,8,opt,name=focus_bin,json=focusBin,proto3" json:"focus_bin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2014,39 +2005,11 @@ func (x *GetCompanyGraphRequest) GetYear() int32 {
 	return 0
 }
 
-func (x *GetCompanyGraphRequest) GetMinEdgeWeight() int32 {
+func (x *GetCompanyGraphRequest) GetFocusBin() string {
 	if x != nil {
-		return x.MinEdgeWeight
+		return x.FocusBin
 	}
-	return 0
-}
-
-func (x *GetCompanyGraphRequest) GetMinPercentage() float64 {
-	if x != nil {
-		return x.MinPercentage
-	}
-	return 0
-}
-
-func (x *GetCompanyGraphRequest) GetParticipantCount() int32 {
-	if x != nil {
-		return x.ParticipantCount
-	}
-	return 0
-}
-
-func (x *GetCompanyGraphRequest) GetMaxEdges() int32 {
-	if x != nil {
-		return x.MaxEdges
-	}
-	return 0
-}
-
-func (x *GetCompanyGraphRequest) GetFocusBins() []string {
-	if x != nil {
-		return x.FocusBins
-	}
-	return nil
+	return ""
 }
 
 type GetCompanyGraphResponse struct {
@@ -2668,18 +2631,14 @@ const file_visualization_v1_visualization_proto_rawDesc = "" +
 	"\vin_progress\x18\x04 \x01(\x03R\n" +
 	"inProgress\x12\x1a\n" +
 	"\bresolved\x18\x05 \x01(\x03R\bresolved\x12\x1a\n" +
-	"\brejected\x18\x06 \x01(\x03R\brejected\"\xd1\x02\n" +
+	"\brejected\x18\x06 \x01(\x03R\brejected\"\xf3\x01\n" +
 	"\x16GetCompanyGraphRequest\x12?\n" +
 	"\n" +
 	"graph_type\x18\x01 \x01(\x0e2\x1b.visualization.v1.GraphTypeB\x03\xe0A\x02R\tgraphType\x12\x1c\n" +
-	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01\x12+\n" +
-	"\x0fmin_edge_weight\x18\x03 \x01(\x05B\x03\xe0A\x01R\rminEdgeWeight\x12*\n" +
-	"\x0emin_percentage\x18\x04 \x01(\x01B\x03\xe0A\x01R\rminPercentage\x120\n" +
-	"\x11participant_count\x18\x05 \x01(\x05B\x03\xe0A\x01R\x10participantCount\x12 \n" +
-	"\tmax_edges\x18\x06 \x01(\x05B\x03\xe0A\x01R\bmaxEdges\x12\"\n" +
-	"\n" +
-	"focus_bins\x18\a \x03(\tB\x03\xe0A\x01R\tfocusBinsB\a\n" +
-	"\x05_year\"\xfb\x01\n" +
+	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01\x12 \n" +
+	"\tfocus_bin\x18\b \x01(\tB\x03\xe0A\x01R\bfocusBinB\a\n" +
+	"\x05_yearJ\x04\b\x03\x10\bR\x0fmin_edge_weightR\x0emin_percentageR\x11participant_countR\tmax_edgesR\n" +
+	"focus_bins\"\xfb\x01\n" +
 	"\x17GetCompanyGraphResponse\x121\n" +
 	"\x05nodes\x18\x01 \x03(\v2\x1b.visualization.v1.GraphNodeR\x05nodes\x121\n" +
 	"\x05edges\x18\x02 \x03(\v2\x1b.visualization.v1.GraphEdgeR\x05edges\x12;\n" +

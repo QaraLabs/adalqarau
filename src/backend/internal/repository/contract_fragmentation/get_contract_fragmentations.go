@@ -23,16 +23,19 @@ func (r *Repository) GetContractFragmentations(
 	params := buildContractFragmentationsParams(filter)
 
 	if filter.IsFetchAll {
-		rows, err := r.queries.GetContractFragmentationsAll(ctx, db.GetContractFragmentationsAllParams{
-			Status:          params.Status,
-			Year:            params.Year,
-			RegionIds:       params.RegionIds,
-			TradeMethodName: params.TradeMethodName,
-			TruCode:         params.TruCode,
-			CustomerSearch:  params.CustomerSearch,
-			SupplierSearch:  params.SupplierSearch,
-			IDSearch:        params.IDSearch,
-		})
+		rows, err := r.queries.GetContractFragmentationsAll(
+			ctx,
+			db.GetContractFragmentationsAllParams{
+				Status:          params.Status,
+				Year:            params.Year,
+				RegionIds:       params.RegionIds,
+				TradeMethodName: params.TradeMethodName,
+				TruCode:         params.TruCode,
+				CustomerSearch:  params.CustomerSearch,
+				SupplierSearch:  params.SupplierSearch,
+				IDSearch:        params.IDSearch,
+			},
+		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
@@ -63,7 +66,9 @@ func (r *Repository) GetTotalContractFragmentationsCount(
 	})
 }
 
-func buildContractFragmentationsParams(filter export.GetIndicatorFilter) db.GetContractFragmentationsParams {
+func buildContractFragmentationsParams(
+	filter export.GetIndicatorFilter,
+) db.GetContractFragmentationsParams {
 	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
 		"id":             "id",
 		"customer_bin":   "customer_bin",
@@ -90,10 +95,35 @@ func buildContractFragmentationsParams(filter export.GetIndicatorFilter) db.GetC
 	}
 }
 
-func mapContractFragmentations(rows []db.GetContractFragmentationsRow) ([]analysis.ContractFragmentation, error) {
+func mapContractFragmentations(
+	rows []db.GetContractFragmentationsRow,
+) ([]analysis.ContractFragmentation, error) {
 	items := make([]analysis.ContractFragmentation, 0, len(rows))
 	for _, row := range rows {
-		item, err := mapContractFragmentation(row.ID, row.CustomerBin, row.SupplierBin, row.RefEnstruCode, row.RefEnstruName, row.RefEnstruDesc, row.RefEnstruExtraDesc, row.FaktTradeName, row.RegionID, row.Year, row.MonthStart, row.MonthEnd, row.TotalSum, row.AvgMonthSum, row.MonthsCount, row.ContractCount, row.MonthSums, row.Status, row.Reason, row.AssignedTo, row.AssignedAt, row.AssignedToName)
+		item, err := mapContractFragmentation(
+			row.ID,
+			row.CustomerBin,
+			row.SupplierBin,
+			row.RefEnstruCode,
+			row.RefEnstruName,
+			row.RefEnstruDesc,
+			row.RefEnstruExtraDesc,
+			row.FaktTradeName,
+			row.RegionID,
+			row.Year,
+			row.MonthStart,
+			row.MonthEnd,
+			row.TotalSum,
+			row.AvgMonthSum,
+			row.MonthsCount,
+			row.ContractCount,
+			row.MonthSums,
+			row.Status,
+			row.Reason,
+			row.AssignedTo,
+			row.AssignedAt,
+			row.AssignedToName,
+		)
 		if err != nil {
 			return nil, err
 		}
@@ -102,10 +132,35 @@ func mapContractFragmentations(rows []db.GetContractFragmentationsRow) ([]analys
 	return items, nil
 }
 
-func mapContractFragmentationsAll(rows []db.GetContractFragmentationsAllRow) ([]analysis.ContractFragmentation, error) {
+func mapContractFragmentationsAll(
+	rows []db.GetContractFragmentationsAllRow,
+) ([]analysis.ContractFragmentation, error) {
 	items := make([]analysis.ContractFragmentation, 0, len(rows))
 	for _, row := range rows {
-		item, err := mapContractFragmentation(row.ID, row.CustomerBin, row.SupplierBin, row.RefEnstruCode, row.RefEnstruName, row.RefEnstruDesc, row.RefEnstruExtraDesc, row.FaktTradeName, row.RegionID, row.Year, row.MonthStart, row.MonthEnd, row.TotalSum, row.AvgMonthSum, row.MonthsCount, row.ContractCount, row.MonthSums, row.Status, row.Reason, row.AssignedTo, row.AssignedAt, row.AssignedToName)
+		item, err := mapContractFragmentation(
+			row.ID,
+			row.CustomerBin,
+			row.SupplierBin,
+			row.RefEnstruCode,
+			row.RefEnstruName,
+			row.RefEnstruDesc,
+			row.RefEnstruExtraDesc,
+			row.FaktTradeName,
+			row.RegionID,
+			row.Year,
+			row.MonthStart,
+			row.MonthEnd,
+			row.TotalSum,
+			row.AvgMonthSum,
+			row.MonthsCount,
+			row.ContractCount,
+			row.MonthSums,
+			row.Status,
+			row.Reason,
+			row.AssignedTo,
+			row.AssignedAt,
+			row.AssignedToName,
+		)
 		if err != nil {
 			return nil, err
 		}

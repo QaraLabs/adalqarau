@@ -103,18 +103,21 @@ func contractFragmentationContractsToProto(
 		return nil
 	}
 
-	return lo.Map(items, func(item ContractFragmentationContract, _ int) *pb.ContractFragmentationContract {
-		return &pb.ContractFragmentationContract{
-			Id:                item.ID,
-			ContractNumberSys: item.ContractNumberSys,
-			ContractDate:      item.ContractDate,
-			ContractSum:       item.ContractSum,
-			FaktSum:           item.FaktSum,
-			PaySum:            item.PaySum,
-			PayDate:           item.PayDate,
-			Payments:          contractFragmentationPaymentsToProto(item.Payments),
-		}
-	})
+	return lo.Map(
+		items,
+		func(item ContractFragmentationContract, _ int) *pb.ContractFragmentationContract {
+			return &pb.ContractFragmentationContract{
+				Id:                item.ID,
+				ContractNumberSys: item.ContractNumberSys,
+				ContractDate:      item.ContractDate,
+				ContractSum:       item.ContractSum,
+				FaktSum:           item.FaktSum,
+				PaySum:            item.PaySum,
+				PayDate:           item.PayDate,
+				Payments:          contractFragmentationPaymentsToProto(item.Payments),
+			}
+		},
+	)
 }
 
 func contractFragmentationPaymentsToProto(
@@ -124,10 +127,13 @@ func contractFragmentationPaymentsToProto(
 		return nil
 	}
 
-	return lo.Map(items, func(item ContractFragmentationPayment, _ int) *pb.ContractFragmentationPayment {
-		return &pb.ContractFragmentationPayment{
-			PayDate: item.PayDate,
-			PaySum:  item.PaySum,
-		}
-	})
+	return lo.Map(
+		items,
+		func(item ContractFragmentationPayment, _ int) *pb.ContractFragmentationPayment {
+			return &pb.ContractFragmentationPayment{
+				PayDate: item.PayDate,
+				PaySum:  item.PaySum,
+			}
+		},
+	)
 }

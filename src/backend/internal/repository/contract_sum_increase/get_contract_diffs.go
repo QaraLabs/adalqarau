@@ -73,7 +73,23 @@ func buildContractDiffsParams(filter export.GetIndicatorFilter) db.GetContractDi
 func mapContractDiffs(rows []db.GetContractDiffsRow) ([]analysis.ContractDiff, error) {
 	diffs := make([]analysis.ContractDiff, 0, len(rows))
 	for _, row := range rows {
-		diff, err := mapContractDiff(row.ID, row.LastID, row.FirstID, row.ContractSumDiffPercent, row.FaktTradeName, row.CustomerBin, row.SupplierBin, row.ContractCount, row.FirstContractSum, row.LastContractSum, row.Status, row.Reason, row.AssignedTo, row.AssignedToName, row.LastContractDate)
+		diff, err := mapContractDiff(
+			row.ID,
+			row.LastID,
+			row.FirstID,
+			row.ContractSumDiffPercent,
+			row.FaktTradeName,
+			row.CustomerBin,
+			row.SupplierBin,
+			row.ContractCount,
+			row.FirstContractSum,
+			row.LastContractSum,
+			row.Status,
+			row.Reason,
+			row.AssignedTo,
+			row.AssignedToName,
+			row.LastContractDate,
+		)
 		if err != nil {
 			return nil, err
 		}
@@ -86,7 +102,23 @@ func mapContractDiffs(rows []db.GetContractDiffsRow) ([]analysis.ContractDiff, e
 func mapContractDiffsAll(rows []db.GetContractDiffsAllRow) ([]analysis.ContractDiff, error) {
 	diffs := make([]analysis.ContractDiff, 0, len(rows))
 	for _, row := range rows {
-		diff, err := mapContractDiff(row.ID, row.LastID, row.FirstID, row.ContractSumDiffPercent, row.FaktTradeName, row.CustomerBin, row.SupplierBin, row.ContractCount, row.FirstContractSum, row.LastContractSum, row.Status, row.Reason, row.AssignedTo, row.AssignedToName, row.LastContractDate)
+		diff, err := mapContractDiff(
+			row.ID,
+			row.LastID,
+			row.FirstID,
+			row.ContractSumDiffPercent,
+			row.FaktTradeName,
+			row.CustomerBin,
+			row.SupplierBin,
+			row.ContractCount,
+			row.FirstContractSum,
+			row.LastContractSum,
+			row.Status,
+			row.Reason,
+			row.AssignedTo,
+			row.AssignedToName,
+			row.LastContractDate,
+		)
 		if err != nil {
 			return nil, err
 		}
@@ -151,7 +183,12 @@ func (r *Repository) GetContractDiffByRootID(
 ) (*analysis.ContractDiff, error) {
 	const op = "Repository.GetContractDiffByRootID"
 
-	logger.Debugf(ctx, "%s: START - Querying indicators.contract_sum_increase for first_id=%d with status=in_review", op, rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s: START - Querying indicators.contract_sum_increase for first_id=%d with status=in_review",
+		op,
+		rootContractID,
+	)
 
 	row, err := r.queries.GetContractDiffByRootID(ctx, db.GetContractDiffByRootIDParams{
 		RootContractID: rootContractID,

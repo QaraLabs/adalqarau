@@ -2,10 +2,8 @@ package visualization
 
 import (
 	"context"
-	"time"
 
 	"connectrpc.com/connect"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
@@ -19,14 +17,13 @@ func (i *Implementation) GetTenderCompetition(
 ) (*connect.Response[pb.GetTenderCompetitionResponse], error) {
 	const op = "GetTenderCompetition"
 
-	fromYear := req.Msg.GetFromYear()
-	if fromYear == 0 {
-		fromYear = contract.MinFinYear
-	}
-
-	toYear := req.Msg.GetToYear()
-	if toYear == 0 {
-		toYear = int32(time.Now().Year())
+	fromYear, toYear, err := resolveVisualizationYearRange(
+		ctx,
+		req.Msg.GetFromYear(),
+		req.Msg.GetToYear(),
+	)
+	if err != nil {
+		return nil, err
 	}
 
 	result, err := i.svc.GetTenderCompetitionByYear(
@@ -44,13 +41,16 @@ func (i *Implementation) GetTenderCompetition(
 		)
 	}
 
-	years := lo.Map(result, func(y homesvc.TenderCompetitionYearStats, _ int) *pb.TenderCompetitionYearStats {
-		return &pb.TenderCompetitionYearStats{
-			Year:            y.Year,
-			AvgParticipants: y.AvgParticipants,
-			TotalTenders:    y.TotalTenders,
-		}
-	})
+	years := lo.Map(
+		result,
+		func(y homesvc.TenderCompetitionYearStats, _ int) *pb.TenderCompetitionYearStats {
+			return &pb.TenderCompetitionYearStats{
+				Year:            y.Year,
+				AvgParticipants: y.AvgParticipants,
+				TotalTenders:    y.TotalTenders,
+			}
+		},
+	)
 
 	return connect.NewResponse(&pb.GetTenderCompetitionResponse{
 		Years:       years,

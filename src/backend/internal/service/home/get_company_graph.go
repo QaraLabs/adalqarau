@@ -52,15 +52,14 @@ type CompanyGraphResult struct {
 
 // CompanyGraphParams holds validated parameters for graph queries.
 type CompanyGraphParams struct {
-	GraphType      string // "partnership" or "joint_bidders"
-	Year           *int32
-	Regions        region.Regions
-	MinEdgeWeight  int32
-	MinPercentage  float64
-	MaxEdges       int32
-	FocusBINs      []string
-	ParticipantCnt int32
-	UserRegionIDs  []int32
+	GraphType     string // "partnership" or "joint_bidders"
+	Year          *int32
+	Regions       region.Regions
+	MinEdgeWeight int32
+	MinPercentage float64
+	MaxEdges      int32
+	FocusBIN      string
+	UserRegionIDs []int32
 }
 
 // GetCompanyGraph returns graph data for relationship visualization.
@@ -75,13 +74,12 @@ func (s *Service) GetCompanyGraph(
 	}
 
 	filter := homerepo.CompanyGraphFilter{
-		Year:           params.Year,
-		Regions:        params.Regions,
-		MinEdgeWeight:  params.MinEdgeWeight,
-		MinPercentage:  params.MinPercentage,
-		MaxEdges:       params.MaxEdges,
-		FocusBINs:      params.FocusBINs,
-		ParticipantCnt: params.ParticipantCnt,
+		Year:          params.Year,
+		Regions:       params.Regions,
+		MinEdgeWeight: params.MinEdgeWeight,
+		MinPercentage: params.MinPercentage,
+		MaxEdges:      params.MaxEdges,
+		FocusBIN:      params.FocusBIN,
 	}
 
 	var edges []homerepo.CompanyGraphEdge

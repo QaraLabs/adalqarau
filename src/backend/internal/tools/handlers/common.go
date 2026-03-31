@@ -23,6 +23,9 @@ func GetContextInfoSafely(
 ) (*context_info.ContextInfo, error) {
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
+		if IsPublicRequest(ctx) {
+			return PublicContextInfo(), nil
+		}
 		return nil, human_error.GetHumanErrorOrWrap(
 			operation,
 			err,

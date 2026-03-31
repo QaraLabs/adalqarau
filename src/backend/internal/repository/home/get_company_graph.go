@@ -5,7 +5,6 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
 	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 )
 
@@ -24,13 +23,12 @@ type CompanyGraphEdge struct {
 
 // CompanyGraphFilter contains filter parameters for graph queries.
 type CompanyGraphFilter struct {
-	Year           *int32
-	Regions        region.Regions
-	MinEdgeWeight  int32
-	MinPercentage  float64
-	MaxEdges       int32
-	FocusBINs      []string
-	ParticipantCnt int32
+	Year          *int32
+	Regions       region.Regions
+	MinEdgeWeight int32
+	MinPercentage float64
+	MaxEdges      int32
+	FocusBIN      string
 }
 
 // percentageDivisor converts user-facing percentages (0-100) to DB fractions (0-1).
@@ -89,7 +87,7 @@ func (r *Repository) getPartnershipGraphEdgesByYear(
 	}
 
 	query = applyGraphRegionFilter(query, filter.Regions)
-	query = applyGraphFocusBINsFilter(query, filter.FocusBINs, "customer_bin", "supplier_bin")
+	query = applyGraphFocusBINFilter(query, filter.FocusBIN, "customer_bin", "supplier_bin")
 
 	if filter.MaxEdges > 0 {
 		query = query.Limit(uint64(filter.MaxEdges))
@@ -127,7 +125,7 @@ func (r *Repository) getPartnershipGraphEdgesAllYears(
 	}
 
 	query = applyGraphRegionFilter(query, filter.Regions)
-	query = applyGraphFocusBINsFilter(query, filter.FocusBINs, "customer_bin", "supplier_bin")
+	query = applyGraphFocusBINFilter(query, filter.FocusBIN, "customer_bin", "supplier_bin")
 
 	if filter.MaxEdges > 0 {
 		query = query.Limit(uint64(filter.MaxEdges))
@@ -143,18 +141,7 @@ func (r *Repository) GetJointBiddersGraphEdges(
 ) ([]CompanyGraphEdge, error) {
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
-	participantCount := filter.ParticipantCnt
-	if participantCount == 0 {
-		participantCount = common.ParticipantCountPairs
-	}
-
 	tableName := "partnerships.joint_bidders_2_years"
-	switch participantCount {
-	case common.ParticipantCountTriples:
-		tableName = "partnerships.joint_bidders_3_years"
-	case common.ParticipantCountQuadruples:
-		tableName = "partnerships.joint_bidders_4_years"
-	}
 
 	if filter.Year != nil {
 		return r.getJointBiddersGraphEdgesByYear(ctx, psql, tableName, filter)
@@ -187,9 +174,9 @@ func (r *Repository) getJointBiddersGraphEdgesByYear(
 	}
 
 	query = applyGraphRegionFilter(query, filter.Regions)
-	query = applyGraphFocusBINsFilter(
+	query = applyGraphFocusBINFilter(
 		query,
-		filter.FocusBINs,
+		filter.FocusBIN,
 		"participant_bin_1",
 		"participant_bin_2",
 	)
@@ -228,9 +215,9 @@ func (r *Repository) getJointBiddersGraphEdgesAllYears(
 	}
 
 	query = applyGraphRegionFilter(query, filter.Regions)
-	query = applyGraphFocusBINsFilter(
+	query = applyGraphFocusBINFilter(
 		query,
-		filter.FocusBINs,
+		filter.FocusBIN,
 		"participant_bin_1",
 		"participant_bin_2",
 	)
@@ -312,16 +299,16 @@ func applyGraphRegionFilter(query sq.SelectBuilder, regions region.Regions) sq.S
 	return query
 }
 
-// applyGraphFocusBINsFilter adds ego network filtering to the query.
-func applyGraphFocusBINsFilter(
+// applyGraphFocusBINFilter adds ego network filtering to the query.
+func applyGraphFocusBINFilter(
 	query sq.SelectBuilder,
-	focusBINs []string,
+	focusBIN string,
 	col1, col2 string,
 ) sq.SelectBuilder {
-	if len(focusBINs) > 0 {
+	if focusBIN != "" {
 		query = query.Where(sq.Or{
-			sq.Eq{col1: focusBINs},
-			sq.Eq{col2: focusBINs},
+			sq.Eq{col1: focusBIN},
+			sq.Eq{col2: focusBIN},
 		})
 	}
 	return query

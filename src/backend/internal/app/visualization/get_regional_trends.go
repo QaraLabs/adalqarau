@@ -2,10 +2,8 @@ package visualization
 
 import (
 	"context"
-	"time"
 
 	"connectrpc.com/connect"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
@@ -29,14 +27,13 @@ func (i *Implementation) GetRegionalTrends(
 		)
 	}
 
-	fromYear := req.Msg.GetFromYear()
-	if fromYear == 0 {
-		fromYear = contract.MinFinYear
-	}
-
-	toYear := req.Msg.GetToYear()
-	if toYear == 0 {
-		toYear = int32(time.Now().Year())
+	fromYear, toYear, err := resolveVisualizationYearRange(
+		ctx,
+		req.Msg.GetFromYear(),
+		req.Msg.GetToYear(),
+	)
+	if err != nil {
+		return nil, err
 	}
 
 	result, err := i.svc.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
@@ -53,13 +50,16 @@ func (i *Implementation) GetRegionalTrends(
 		return &pb.YearCount{Year: c.Year, Count: c.Count}
 	}
 
-	indicators := lo.Map(result.Indicators, func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
-		return &pb.IndicatorYearData{
-			Indicator: ind.Indicator,
-			Label:     ind.Label,
-			Years:     lo.Map(ind.Years, toYearCount),
-		}
-	})
+	indicators := lo.Map(
+		result.Indicators,
+		func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
+			return &pb.IndicatorYearData{
+				Indicator: ind.Indicator,
+				Label:     ind.Label,
+				Years:     lo.Map(ind.Years, toYearCount),
+			}
+		},
+	)
 
 	contractsByYear := lo.Map(result.ContractsByYear, toYearCount)
 

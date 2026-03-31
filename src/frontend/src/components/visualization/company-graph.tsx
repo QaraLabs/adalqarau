@@ -10,17 +10,7 @@ import {
   forceManyBody,
   forceSimulation,
 } from "d3-force";
-import {
-  Check,
-  Copy,
-  ExternalLink,
-  Filter,
-  Network,
-  RotateCcw,
-  Search,
-  ZoomOut,
-  ZoomIn,
-} from "lucide-react";
+import { ExternalLink, Network, RotateCcw, Search, ZoomIn } from "lucide-react";
 import {
   forwardRef,
   useCallback,
@@ -54,6 +44,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { GraphType } from "@/gen/visualization/v1/visualization_pb";
 import { useCompanyGraph } from "@/shared/api/visualization";
 
 interface NodeDatum extends SimulationNodeDatum {
@@ -105,29 +96,18 @@ export function CompanyGraphSection() {
   const currentYear = new Date().getFullYear();
   const defaultYear = currentYear - 1;
 
-  const [graphType, setGraphType] = useState(1);
+  const [graphType, setGraphType] = useState(GraphType.PARTNERSHIP);
   const [year, setYear] = useState<number | undefined>(defaultYear);
-  const [minEdgeWeight, setMinEdgeWeight] = useState(15);
-  const [minPercentage, setMinPercentage] = useState(70);
-  const [participantCount, setParticipantCount] = useState(2);
   const [focusBinInput, setFocusBinInput] = useState("");
-  const [focusBins, setFocusBins] = useState<string[]>([]);
+  const [focusBin, setFocusBin] = useState<string>();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNode, setSelectedNode] = useState<NodeDatum | null>(null);
-  const [copied, setCopied] = useState(false);
   const graphRef = useRef<GraphCanvasHandle | null>(null);
-
-  useEffect(() => {
-    setMinEdgeWeight(year === undefined ? 20 : 15);
-  }, [year]);
 
   const { data, isLoading } = useCompanyGraph({
     graphType,
     year,
-    minEdgeWeight,
-    minPercentage,
-    participantCount: graphType === 2 ? participantCount : undefined,
-    focusBins: focusBins.length > 0 ? focusBins : undefined,
+    focusBin,
   });
 
   const nodes = data?.nodes ?? [];
@@ -153,51 +133,19 @@ export function CompanyGraphSection() {
           })
           .slice(0, 8);
 
-  const handleAddBin = () => {
+  const handleApplyFocus = () => {
     const trimmed = focusBinInput.trim();
-    if (!trimmed || focusBins.includes(trimmed)) return;
-    setFocusBins((prev) => [...prev, trimmed]);
+    if (!trimmed) return;
+    setFocusBin(trimmed);
     setFocusBinInput("");
   };
 
   const handleReset = () => {
-    setGraphType(1);
+    setGraphType(GraphType.PARTNERSHIP);
     setYear(defaultYear);
-    setMinEdgeWeight(15);
-    setMinPercentage(70);
-    setParticipantCount(2);
     setFocusBinInput("");
-    setFocusBins([]);
+    setFocusBin(undefined);
     setSearchQuery("");
-  };
-
-  const handleCopyAsText = () => {
-    const lines: string[] = [];
-    lines.push(
-      `Граф связей компаний (${nodes.length} узлов, ${edges.length} связей)`,
-    );
-    lines.push("");
-    lines.push("Узлы:");
-    for (const node of nodes) {
-      const type =
-        node.nodeType === "customer"
-          ? "Заказчик"
-          : node.nodeType === "supplier"
-            ? "Поставщик"
-            : "Заказчик/Поставщик";
-      lines.push(`  ${node.id} — ${node.name} [${type}]`);
-    }
-    lines.push("");
-    lines.push("Связи:");
-    for (const edge of edges) {
-      lines.push(
-        `  ${edge.source} → ${edge.target} (контрактов: ${String(edge.weight)}, ${edge.percentage.toFixed(1)}%)`,
-      );
-    }
-    void navigator.clipboard.writeText(lines.join("\n")).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
   };
 
   return (
@@ -215,7 +163,7 @@ export function CompanyGraphSection() {
               <div>
                 <CardTitle>Граф связей компаний</CardTitle>
                 <CardDescription>
-                  Интерактивная визуализация связей между компаниями
+                  Упрощённая карта устойчивых связей между компаниями
                 </CardDescription>
               </div>
             </div>
@@ -229,19 +177,25 @@ export function CompanyGraphSection() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-[180px_120px_1fr_1fr_auto]">
+          <div className="grid gap-4 lg:grid-cols-[180px_140px_minmax(0,1fr)_auto]">
             <div className="space-y-2">
               <Label className="text-xs">Тип графа</Label>
               <Select
                 value={String(graphType)}
-                onValueChange={(value) => setGraphType(Number(value))}
+                onValueChange={(value) =>
+                  setGraphType(Number(value) as GraphType)
+                }
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1">Партнёрство</SelectItem>
-                  <SelectItem value="2">Совм. участие</SelectItem>
+                  <SelectItem value={String(GraphType.PARTNERSHIP)}>
+                    Партнёрство
+                  </SelectItem>
+                  <SelectItem value={String(GraphType.JOINT_BIDDERS)}>
+                    Совм. участие
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -269,33 +223,29 @@ export function CompanyGraphSection() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">
-                Мин. контрактов: {minEdgeWeight}
-              </Label>
-              <input
-                type="range"
-                min={1}
-                max={100}
-                value={minEdgeWeight}
-                onChange={(event) =>
-                  setMinEdgeWeight(Number(event.target.value))
-                }
-                className="h-10 w-full cursor-pointer accent-primary"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs">Мин. процент: {minPercentage}%</Label>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={minPercentage}
-                onChange={(event) =>
-                  setMinPercentage(Number(event.target.value))
-                }
-                className="h-10 w-full cursor-pointer accent-primary"
-              />
+              <Label className="text-xs">Фокус на компании</Label>
+              <div className="flex gap-2">
+                <Input
+                  className="h-10 font-mono text-xs"
+                  placeholder="БИН компании"
+                  value={focusBinInput}
+                  onChange={(event) => setFocusBinInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleApplyFocus();
+                    }
+                  }}
+                />
+                <Button
+                  variant="outline"
+                  className="h-10"
+                  onClick={handleApplyFocus}
+                  disabled={!focusBinInput.trim()}
+                >
+                  Показать
+                </Button>
+              </div>
             </div>
 
             <div className="flex items-end">
@@ -306,23 +256,13 @@ export function CompanyGraphSection() {
             </div>
           </div>
 
-          {graphType === 2 ? (
-            <div className="max-w-xs space-y-2">
-              <Label className="text-xs">
-                Мин. участников: {participantCount}
-              </Label>
-              <input
-                type="range"
-                min={2}
-                max={10}
-                value={participantCount}
-                onChange={(event) =>
-                  setParticipantCount(Number(event.target.value))
-                }
-                className="h-10 w-full cursor-pointer accent-primary"
-              />
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <Badge variant="outline">Автопорог устойчивых связей</Badge>
+            <span>
+              Показываем только самые выраженные связи, чтобы граф оставался
+              читаемым.
+            </span>
+          </div>
 
           {year === undefined ? (
             <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -333,53 +273,29 @@ export function CompanyGraphSection() {
 
           {isTruncated ? (
             <div className="rounded-lg border border-orange-500/50 bg-orange-500/10 px-4 py-3 text-sm text-orange-700 dark:text-orange-400">
-              Граф был обрезан. Увеличьте минимум контрактов или выберите
-              конкретный год.
+              Граф автоматически сокращён для читаемости. Выберите конкретный
+              год или сфокусируйтесь на одной компании.
             </div>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                className="h-9 w-52 font-mono text-xs"
-                placeholder="БИН для фокуса..."
-                value={focusBinInput}
-                onChange={(event) => setFocusBinInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    handleAddBin();
-                  }
-                }}
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-9 px-3 text-xs"
-                onClick={handleAddBin}
-                disabled={!focusBinInput.trim()}
-              >
-                +
-              </Button>
-              {focusBins.map((bin) => (
-                <span
-                  key={bin}
-                  className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 font-mono text-xs"
-                >
-                  {bin}
+            <div className="flex min-h-9 items-center">
+              {focusBin ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 font-mono text-xs">
+                  {focusBin}
                   <button
                     type="button"
-                    onClick={() =>
-                      setFocusBins((prev) =>
-                        prev.filter((item) => item !== bin),
-                      )
-                    }
-                    className="hover:text-destructive"
+                    onClick={() => setFocusBin(undefined)}
+                    className="text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    ×
+                    Очистить
                   </button>
                 </span>
-              ))}
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  Без фильтра по компании
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-3">
@@ -423,43 +339,12 @@ export function CompanyGraphSection() {
               </Button>
               <Button
                 variant="outline"
-                size="icon"
-                onClick={() => graphRef.current?.zoomIn()}
-                title="Приблизить"
-              >
-                <ZoomIn className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => graphRef.current?.zoomOut()}
-                title="Отдалить"
-              >
-                <ZoomOut className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
+                size="sm"
                 onClick={() => graphRef.current?.resetView()}
-                title="Сбросить вид"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="mr-1.5 h-4 w-4" />
+                Сбросить вид
               </Button>
-              {nodes.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopyAsText}
-                  title="Скопировать граф как текст"
-                >
-                  {copied ? (
-                    <Check className="mr-1.5 h-3.5 w-3.5" />
-                  ) : (
-                    <Copy className="mr-1.5 h-3.5 w-3.5" />
-                  )}
-                  {copied ? "Скопировано" : "Текст"}
-                </Button>
-              )}
             </div>
           </div>
 
@@ -470,7 +355,7 @@ export function CompanyGraphSection() {
             </div>
           ) : nodes.length === 0 ? (
             <div className="flex h-[700px] items-center justify-center text-sm text-muted-foreground">
-              Нет данных. Попробуйте уменьшить минимум контрактов.
+              Нет данных. Попробуйте выбрать конкретный год или одну компанию.
             </div>
           ) : (
             <GraphCanvas
@@ -533,14 +418,11 @@ export function CompanyGraphSection() {
                   size="sm"
                   className="flex-1"
                   onClick={() => {
-                    if (!focusBins.includes(selectedNode.id)) {
-                      setFocusBins((prev) => [...prev, selectedNode.id]);
-                    }
+                    setFocusBin(selectedNode.id);
                     setSelectedNode(null);
                   }}
                 >
-                  <Filter className="mr-1.5 h-3.5 w-3.5" />
-                  Показать связи
+                  Показать сеть компании
                 </Button>
                 <Link
                   to="/indicators/company-search"

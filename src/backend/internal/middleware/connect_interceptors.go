@@ -14,6 +14,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/formatters"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
@@ -68,6 +69,36 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 		"/auth.v1.AuthService/Register":      false,
 	}
 
+	optionalAuthProcedures := map[string]bool{
+		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       true,
+		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       true,
+		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  true,
+		"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices":                                   true,
+		"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears":                              true,
+		"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations":                true,
+		"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationFaktTradeMethods": true,
+		"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationYears":            true,
+		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases":                     true,
+		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseFaktTradeMethods":      true,
+		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseYears":                 true,
+		"/joint_bidders.v1.JointBiddersService/GetJointBidders":                                            true,
+		"/joint_bidders.v1.JointBiddersService/GetAvailableYears":                                          true,
+		"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts":                             true,
+		"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingFaktTradeMethods":                      true,
+		"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingYears":                                 true,
+		"/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities":                  true,
+		"/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts":                                   true,
+		"/super_dumping.v1.SuperDumpingService/GetSuperDumpingFaktTradeMethods":                            true,
+		"/super_dumping.v1.SuperDumpingService/GetSuperDumpingYears":                                       true,
+		"/visualization.v1.VisualizationService/GetMarketStats":                                            true,
+		"/visualization.v1.VisualizationService/GetTenderCompetition":                                      true,
+		"/visualization.v1.VisualizationService/GetIndicatorsByRegion":                                     true,
+		"/visualization.v1.VisualizationService/GetIndicatorsByYear":                                       true,
+		"/visualization.v1.VisualizationService/GetRegionalTrends":                                         true,
+		"/visualization.v1.VisualizationService/GetProcurementByTradeMethod":                               true,
+		"/visualization.v1.VisualizationService/GetIndicatorStatusDistribution":                            true,
+	}
+
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			procedure := req.Spec().Procedure
@@ -78,6 +109,9 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 
 			authHeader := req.Header().Get("Authorization")
 			if authHeader == "" {
+				if optionalAuthProcedures[procedure] {
+					return next(handlers.MarkPublicRequest(ctx), req)
+				}
 				return nil, human_error.Unauthorized(
 					fmt.Errorf("%s: missing authorization header", op),
 					"Отсутствует токен авторизации",

@@ -45,13 +45,16 @@ func (i *Implementation) GetTenderDistribution(
 		)
 	}
 
-	buckets := lo.Map(result.Buckets, func(b homesvc.ParticipantCountBucket, _ int) *pb.ParticipantCountBucket {
-		return &pb.ParticipantCountBucket{
-			ParticipantCount: b.ParticipantCount,
-			TenderCount:      b.TenderCount,
-			Label:            b.Label,
-		}
-	})
+	buckets := lo.Map(
+		result.Buckets,
+		func(b homesvc.ParticipantCountBucket, _ int) *pb.ParticipantCountBucket {
+			return &pb.ParticipantCountBucket{
+				ParticipantCount: b.ParticipantCount,
+				TenderCount:      b.TenderCount,
+				Label:            b.Label,
+			}
+		},
+	)
 
 	return connect.NewResponse(&pb.GetTenderDistributionResponse{
 		Buckets:      buckets,

@@ -15,10 +15,11 @@ import (
 )
 
 const (
-	defaultMinEdgeWeightYear     int32 = 5
-	defaultMinEdgeWeightAllYears int32 = 20
-	defaultMaxEdgesYear          int32 = 1000
-	defaultMaxEdgesAllYears      int32 = 5000
+	defaultCompanyGraphMinEdgeWeightYear     int32   = 15
+	defaultCompanyGraphMinEdgeWeightAllYears int32   = 20
+	defaultCompanyGraphMinPercentage         float64 = 70
+	defaultCompanyGraphMaxEdgesYear          int32   = 1000
+	defaultCompanyGraphMaxEdgesAllYears      int32   = 5000
 )
 
 func (i *Implementation) GetCompanyGraph(
@@ -43,52 +44,28 @@ func (i *Implementation) GetCompanyGraph(
 		graphType = "joint_bidders"
 	}
 
-	// Build filter with adaptive defaults
 	var year *int32
 	if req.Msg.Year != nil {
 		y := req.Msg.GetYear()
 		year = &y
 	}
 
-	minEdgeWeight := req.Msg.GetMinEdgeWeight()
-	if minEdgeWeight == 0 {
-		if year != nil {
-			minEdgeWeight = defaultMinEdgeWeightYear
-		} else {
-			minEdgeWeight = defaultMinEdgeWeightAllYears
-		}
-	}
-	// Enforce minimum for all-years mode
-	if year == nil && minEdgeWeight < defaultMinEdgeWeightAllYears {
-		minEdgeWeight = defaultMinEdgeWeightAllYears
-	}
-
-	minPercentage := req.Msg.GetMinPercentage()
-
-	maxEdges := req.Msg.GetMaxEdges()
-	if maxEdges == 0 {
-		if year != nil {
-			maxEdges = defaultMaxEdgesYear
-		} else {
-			maxEdges = defaultMaxEdgesAllYears
-		}
-	}
-
-	participantCount := req.Msg.GetParticipantCount()
-	if participantCount == 0 {
-		participantCount = 2
+	minEdgeWeight := defaultCompanyGraphMinEdgeWeightAllYears
+	maxEdges := defaultCompanyGraphMaxEdgesAllYears
+	if year != nil {
+		minEdgeWeight = defaultCompanyGraphMinEdgeWeightYear
+		maxEdges = defaultCompanyGraphMaxEdgesYear
 	}
 
 	params := homesvc.CompanyGraphParams{
-		GraphType:      graphType,
-		Year:           year,
-		Regions:        ctxInfo.Regions,
-		MinEdgeWeight:  minEdgeWeight,
-		MinPercentage:  minPercentage,
-		MaxEdges:       maxEdges,
-		FocusBINs:      req.Msg.GetFocusBins(),
-		ParticipantCnt: participantCount,
-		UserRegionIDs:  ctxInfo.Regions.ToInt32s(),
+		GraphType:     graphType,
+		Year:          year,
+		Regions:       ctxInfo.Regions,
+		MinEdgeWeight: minEdgeWeight,
+		MinPercentage: defaultCompanyGraphMinPercentage,
+		MaxEdges:      maxEdges,
+		FocusBIN:      req.Msg.GetFocusBin(),
+		UserRegionIDs: ctxInfo.Regions.ToInt32s(),
 	}
 
 	result, err := i.svc.GetCompanyGraph(ctx, params)

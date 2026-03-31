@@ -3913,13 +3913,7 @@ func (m *GetCompanyGraphRequest) validate(all bool) error {
 
 	// no validation rules for GraphType
 
-	// no validation rules for MinEdgeWeight
-
-	// no validation rules for MinPercentage
-
-	// no validation rules for ParticipantCount
-
-	// no validation rules for MaxEdges
+	// no validation rules for FocusBin
 
 	if m.Year != nil {
 		// no validation rules for Year

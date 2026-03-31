@@ -1,11 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  ArrowLeft,
   AlertTriangle,
   BarChart3,
   Download,
   Eye,
   HelpCircle,
-  Home,
+  LayoutDashboard,
   Search,
   Settings,
   ShieldAlert,
@@ -63,8 +64,8 @@ export function AppSidebar() {
             <SidebarMenu>
               <NavLink
                 to="/home"
-                icon={<Home className="size-4" />}
-                label="Главная"
+                icon={<LayoutDashboard className="size-4" />}
+                label="Кабинет аналитика"
                 active={isActive("/home", true)}
               />
               <SidebarMenuItem>
@@ -126,6 +127,12 @@ export function AppSidebar() {
           <SidebarGroupLabel>Система</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
+              <NavLink
+                to="/"
+                icon={<ArrowLeft className="size-4" />}
+                label="Назад к открытой аналитике"
+                active={isActive("/", true)}
+              />
               <NavLink
                 to="/faq"
                 icon={<HelpCircle className="size-4" />}

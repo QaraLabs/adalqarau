@@ -2102,35 +2102,12 @@ func (m *GetCompanyGraphRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if len(m.FocusBins) > 0 {
-		for iNdEx := len(m.FocusBins) - 1; iNdEx >= 0; iNdEx-- {
-			i -= len(m.FocusBins[iNdEx])
-			copy(dAtA[i:], m.FocusBins[iNdEx])
-			i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.FocusBins[iNdEx])))
-			i--
-			dAtA[i] = 0x3a
-		}
-	}
-	if m.MaxEdges != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.MaxEdges))
+	if len(m.FocusBin) > 0 {
+		i -= len(m.FocusBin)
+		copy(dAtA[i:], m.FocusBin)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.FocusBin)))
 		i--
-		dAtA[i] = 0x30
-	}
-	if m.ParticipantCount != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ParticipantCount))
-		i--
-		dAtA[i] = 0x28
-	}
-	if m.MinPercentage != 0 {
-		i -= 8
-		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.MinPercentage))))
-		i--
-		dAtA[i] = 0x21
-	}
-	if m.MinEdgeWeight != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.MinEdgeWeight))
-		i--
-		dAtA[i] = 0x18
+		dAtA[i] = 0x42
 	}
 	if m.Year != nil {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.Year))
@@ -3216,23 +3193,9 @@ func (m *GetCompanyGraphRequest) SizeVT() (n int) {
 	if m.Year != nil {
 		n += 1 + protohelpers.SizeOfVarint(uint64(*m.Year))
 	}
-	if m.MinEdgeWeight != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.MinEdgeWeight))
-	}
-	if m.MinPercentage != 0 {
-		n += 9
-	}
-	if m.ParticipantCount != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.ParticipantCount))
-	}
-	if m.MaxEdges != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.MaxEdges))
-	}
-	if len(m.FocusBins) > 0 {
-		for _, s := range m.FocusBins {
-			l = len(s)
-			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
-		}
+	l = len(m.FocusBin)
+	if l > 0 {
+		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -7277,77 +7240,9 @@ func (m *GetCompanyGraphRequest) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			m.Year = &v
-		case 3:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field MinEdgeWeight", wireType)
-			}
-			m.MinEdgeWeight = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.MinEdgeWeight |= int32(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 4:
-			if wireType != 1 {
-				return fmt.Errorf("proto: wrong wireType = %d for field MinPercentage", wireType)
-			}
-			var v uint64
-			if (iNdEx + 8) > l {
-				return io.ErrUnexpectedEOF
-			}
-			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
-			iNdEx += 8
-			m.MinPercentage = float64(math.Float64frombits(v))
-		case 5:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ParticipantCount", wireType)
-			}
-			m.ParticipantCount = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.ParticipantCount |= int32(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 6:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field MaxEdges", wireType)
-			}
-			m.MaxEdges = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.MaxEdges |= int32(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 7:
+		case 8:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field FocusBins", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field FocusBin", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -7375,7 +7270,7 @@ func (m *GetCompanyGraphRequest) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.FocusBins = append(m.FocusBins, string(dAtA[iNdEx:postIndex]))
+			m.FocusBin = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex

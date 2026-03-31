@@ -120,7 +120,10 @@ func (roles UserRoles) ToProto() []pbshared.UserRole {
 
 // UserRolesFromProto creates UserRoles from protobuf UserRole slice.
 func UserRolesFromProto(pbRoles []pbshared.UserRole) UserRoles {
-	return lo.Map(pbRoles, func(r pbshared.UserRole, _ int) UserRole { return UserRoleFromProto(r) })
+	return lo.Map(
+		pbRoles,
+		func(r pbshared.UserRole, _ int) UserRole { return UserRoleFromProto(r) },
+	)
 }
 
 type User struct {

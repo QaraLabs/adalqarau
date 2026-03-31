@@ -1,6 +1,9 @@
 import { createClient } from "@connectrpc/connect";
 import { useQuery } from "@tanstack/react-query";
-import { VisualizationService } from "@/gen/visualization/v1/visualization_pb";
+import {
+  GraphType,
+  VisualizationService,
+} from "@/gen/visualization/v1/visualization_pb";
 import type {
   HighRiskYearStats,
   IndicatorStatusCounts,
@@ -12,12 +15,17 @@ import type {
   TradeMethodData,
   YearCount,
 } from "@/gen/visualization/v1/visualization_pb";
-import { privateKey } from "./query-keys";
-import { transport } from "./transport";
+import { privateKey, publicKey } from "./query-keys";
+import { publicTransport, transport } from "./transport";
 
 const client = createClient(VisualizationService, transport);
+const publicClient = createClient(VisualizationService, publicTransport);
 
 const STALE = 10 * 60 * 1000;
+export const PUBLIC_VISUALIZATION_RANGE = {
+  fromYear: 2016,
+  toYear: 2019,
+} as const;
 
 export type {
   HighRiskYearStats,
@@ -47,10 +55,30 @@ export function useTenderCompetition(excludeDirectProcurement = false) {
   });
 }
 
+export function usePublicTenderCompetition(excludeDirectProcurement = false) {
+  return useQuery({
+    queryKey: publicKey("viz", "tender-competition", excludeDirectProcurement),
+    queryFn: () =>
+      publicClient.getTenderCompetition({
+        excludeDirectProcurement,
+        ...PUBLIC_VISUALIZATION_RANGE,
+      }),
+    staleTime: STALE,
+  });
+}
+
 export function useIndicatorsByRegion() {
   return useQuery({
     queryKey: privateKey("viz", "indicators-by-region"),
     queryFn: () => client.getIndicatorsByRegion({}),
+    staleTime: STALE,
+  });
+}
+
+export function usePublicIndicatorsByRegion(year?: number) {
+  return useQuery({
+    queryKey: publicKey("viz", "indicators-by-region", year),
+    queryFn: () => publicClient.getIndicatorsByRegion({ year }),
     staleTime: STALE,
   });
 }
@@ -63,10 +91,27 @@ export function useIndicatorsByYear() {
   });
 }
 
+export function usePublicIndicatorsByYear() {
+  return useQuery({
+    queryKey: publicKey("viz", "indicators-by-year"),
+    queryFn: () => publicClient.getIndicatorsByYear(PUBLIC_VISUALIZATION_RANGE),
+    staleTime: STALE,
+  });
+}
+
 export function useProcurementByTradeMethod() {
   return useQuery({
     queryKey: privateKey("viz", "procurement-by-trade-method"),
     queryFn: () => client.getProcurementByTradeMethod({}),
+    staleTime: STALE,
+  });
+}
+
+export function usePublicProcurementByTradeMethod() {
+  return useQuery({
+    queryKey: publicKey("viz", "procurement-by-trade-method"),
+    queryFn: () =>
+      publicClient.getProcurementByTradeMethod(PUBLIC_VISUALIZATION_RANGE),
     staleTime: STALE,
   });
 }
@@ -92,6 +137,19 @@ export function useRegionalTrends(regionId: number | undefined) {
   });
 }
 
+export function usePublicRegionalTrends(regionId: number | undefined) {
+  return useQuery({
+    queryKey: publicKey("viz", "regional-trends", regionId),
+    queryFn: () =>
+      publicClient.getRegionalTrends({
+        regionId: regionId!,
+        ...PUBLIC_VISUALIZATION_RANGE,
+      }),
+    enabled: !!regionId,
+    staleTime: STALE,
+  });
+}
+
 export function useHighRiskCobidders() {
   return useQuery({
     queryKey: privateKey("viz", "high-risk-cobidders"),
@@ -108,24 +166,34 @@ export function useIndicatorStatusDistribution() {
   });
 }
 
+export function usePublicIndicatorStatusDistribution(year?: number) {
+  return useQuery({
+    queryKey: publicKey("viz", "indicator-status-distribution", year),
+    queryFn: () => publicClient.getIndicatorStatusDistribution({ year }),
+    staleTime: STALE,
+  });
+}
+
+export function usePublicMarketStats() {
+  return useQuery({
+    queryKey: publicKey("viz", "market-stats"),
+    queryFn: () => publicClient.getMarketStats(PUBLIC_VISUALIZATION_RANGE),
+    staleTime: STALE,
+  });
+}
+
 export function useCompanyGraph(params: {
-  graphType?: number;
+  graphType?: GraphType;
   year?: number;
-  minEdgeWeight?: number;
-  minPercentage?: number;
-  participantCount?: number;
-  focusBins?: string[];
+  focusBin?: string;
 }) {
   return useQuery({
     queryKey: privateKey("viz", "company-graph", params),
     queryFn: () =>
       client.getCompanyGraph({
-        graphType: params.graphType ?? 0,
+        graphType: params.graphType ?? GraphType.PARTNERSHIP,
         year: params.year,
-        minEdgeWeight: params.minEdgeWeight ?? 0,
-        minPercentage: params.minPercentage ?? 0,
-        participantCount: params.participantCount ?? 0,
-        focusBins: params.focusBins ?? [],
+        focusBin: params.focusBin ?? "",
       }),
     staleTime: STALE,
   });

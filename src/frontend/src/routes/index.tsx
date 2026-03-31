@@ -7,6 +7,7 @@ import {
   FileSearch,
   ShieldAlert,
 } from "lucide-react";
+import { PublicAnalyticsSection } from "@/components/landing/public-analytics";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 
@@ -43,6 +44,7 @@ const quickLinks = [
 
 function LandingPage() {
   const { isAuthenticated } = useAuth();
+  const currentYear = new Date().getFullYear();
 
   return (
     <main className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.16),transparent_26%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.12),transparent_20%)]">
@@ -89,6 +91,10 @@ function LandingPage() {
                 AdalQarau объединяет индикаторы коррупционных рисков,
                 аналитические графики и поиск компаний в одном интерфейсе.
               </p>
+              <p className="mx-auto max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+                Исследовательский проект по открытой аналитике государственных
+                закупок Казахстана.
+              </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {isAuthenticated ? (
                   <Button asChild size="lg" className="rounded-full px-6">
@@ -114,6 +120,9 @@ function LandingPage() {
                   <Link to="/faq">Справка</Link>
                 </Button>
               </div>
+              <p className="text-sm font-medium text-muted-foreground">
+                При поддержке ТОО "Astana IT University"
+              </p>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -138,11 +147,13 @@ function LandingPage() {
                 </Link>
               ))}
             </div>
+
+            <PublicAnalyticsSection />
           </div>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground sm:justify-between">
-          <div className="flex gap-4">
+        <footer className="flex flex-col gap-3 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-4">
             <a
               href="https://t.me/daca_news"
               target="_blank"
@@ -159,6 +170,7 @@ function LandingPage() {
             >
               Бот
             </a>
+            <span>AdalQarau 2024-{currentYear}</span>
           </div>
           <p>Если доступ не работает, обратитесь к администратору системы.</p>
         </footer>

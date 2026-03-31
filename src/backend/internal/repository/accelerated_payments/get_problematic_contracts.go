@@ -45,7 +45,9 @@ func (r *Repository) GetProblematicContracts(
 	return contracts, nil
 }
 
-func buildProblematicContractsParams(filter export.GetIndicatorFilter) db.GetProblematicContractsParams {
+func buildProblematicContractsParams(
+	filter export.GetIndicatorFilter,
+) db.GetProblematicContractsParams {
 	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
 		"id":           "id",
 		"pay_sum":      "pay_sum",
@@ -93,7 +95,9 @@ func mapProblematicContracts(rows []db.GetProblematicContractsRow) []analysis.Pr
 	return contracts
 }
 
-func mapProblematicContractsAll(rows []db.GetProblematicContractsAllRow) []analysis.ProblematicContract {
+func mapProblematicContractsAll(
+	rows []db.GetProblematicContractsAllRow,
+) []analysis.ProblematicContract {
 	contracts := make([]analysis.ProblematicContract, 0, len(rows))
 	for _, row := range rows {
 		contracts = append(contracts, analysis.ProblematicContract{

@@ -17,9 +17,14 @@ func (i *Implementation) GetIndicatorStatusDistribution(
 ) (*connect.Response[pb.GetIndicatorStatusDistributionResponse], error) {
 	const op = "GetIndicatorStatusDistribution"
 
+	yearPtr, err := resolveVisualizationOptionalYear(ctx, req.Msg.Year != nil, req.Msg.GetYear())
+	if err != nil {
+		return nil, err
+	}
+
 	var year int32
-	if req.Msg.Year != nil {
-		year = req.Msg.GetYear()
+	if yearPtr != nil {
+		year = *yearPtr
 	}
 
 	// Get indicator summary for all regions

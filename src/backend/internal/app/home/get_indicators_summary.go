@@ -41,21 +41,24 @@ func (i *Implementation) GetIndicatorsSummary(
 		)
 	}
 
-	indicators := lo.Map(result.Indicators, func(ind home.IndicatorSummary, _ int) *pb.IndicatorSummary {
-		summary := &pb.IndicatorSummary{
-			Indicator:  ind.Indicator,
-			Label:      ind.Label,
-			Pending:    ind.Pending,
-			InProgress: ind.InProgress,
-			Resolved:   ind.Resolved,
-			Rejected:   ind.Rejected,
-			Route:      ind.Route,
-		}
-		if ind.LastUpdated != nil {
-			summary.LastUpdated = timestamppb.New(*ind.LastUpdated)
-		}
-		return summary
-	})
+	indicators := lo.Map(
+		result.Indicators,
+		func(ind home.IndicatorSummary, _ int) *pb.IndicatorSummary {
+			summary := &pb.IndicatorSummary{
+				Indicator:  ind.Indicator,
+				Label:      ind.Label,
+				Pending:    ind.Pending,
+				InProgress: ind.InProgress,
+				Resolved:   ind.Resolved,
+				Rejected:   ind.Rejected,
+				Route:      ind.Route,
+			}
+			if ind.LastUpdated != nil {
+				summary.LastUpdated = timestamppb.New(*ind.LastUpdated)
+			}
+			return summary
+		},
+	)
 
 	return connect.NewResponse(&pb.GetIndicatorsSummaryResponse{
 		Indicators:     indicators,

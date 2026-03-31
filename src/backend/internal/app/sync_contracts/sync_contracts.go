@@ -39,7 +39,12 @@ type yearSyncer struct {
 // RunSyncContracts runs the contract sync as a long-running process.
 // It spawns a goroutine for each year from 2016 to current year, and each goroutine
 // syncs contracts for its year independently, tracking progress in cron_info.
-func RunSyncContracts(ctx context.Context, cfg *config.Config, service *contract.Service, store SyncProgressStore) {
+func RunSyncContracts(
+	ctx context.Context,
+	cfg *config.Config,
+	service *contract.Service,
+	store SyncProgressStore,
+) {
 	currentYear := time.Now().UTC().Year()
 
 	logger.Info(ctx, "Starting yearly contract sync",

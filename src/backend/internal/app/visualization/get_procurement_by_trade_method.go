@@ -2,10 +2,8 @@ package visualization
 
 import (
 	"context"
-	"time"
 
 	"connectrpc.com/connect"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
@@ -19,14 +17,13 @@ func (i *Implementation) GetProcurementByTradeMethod(
 ) (*connect.Response[pb.GetProcurementByTradeMethodResponse], error) {
 	const op = "GetProcurementByTradeMethod"
 
-	fromYear := req.Msg.GetFromYear()
-	if fromYear == 0 {
-		fromYear = contract.MinFinYear
-	}
-
-	toYear := req.Msg.GetToYear()
-	if toYear == 0 {
-		toYear = int32(time.Now().Year())
+	fromYear, toYear, err := resolveVisualizationYearRange(
+		ctx,
+		req.Msg.GetFromYear(),
+		req.Msg.GetToYear(),
+	)
+	if err != nil {
+		return nil, err
 	}
 
 	result, err := i.svc.GetPartnershipByTradeMethod(ctx, fromYear, toYear)
@@ -39,17 +36,20 @@ func (i *Implementation) GetProcurementByTradeMethod(
 		)
 	}
 
-	tradeMethods := lo.Map(result.TradeMethods, func(tm homesvc.TradeMethodPartnershipData, _ int) *pb.TradeMethodData {
-		return &pb.TradeMethodData{
-			TradeMethod: tm.TradeMethod,
-			Years: lo.Map(tm.Years, func(y homesvc.PartnershipYearData, _ int) *pb.YearCount {
-				return &pb.YearCount{
-					Year:  y.Year,
-					Count: y.Count,
-				}
-			}),
-		}
-	})
+	tradeMethods := lo.Map(
+		result.TradeMethods,
+		func(tm homesvc.TradeMethodPartnershipData, _ int) *pb.TradeMethodData {
+			return &pb.TradeMethodData{
+				TradeMethod: tm.TradeMethod,
+				Years: lo.Map(tm.Years, func(y homesvc.PartnershipYearData, _ int) *pb.YearCount {
+					return &pb.YearCount{
+						Year:  y.Year,
+						Count: y.Count,
+					}
+				}),
+			}
+		},
+	)
 
 	return connect.NewResponse(&pb.GetProcurementByTradeMethodResponse{
 		TradeMethods:          tradeMethods,

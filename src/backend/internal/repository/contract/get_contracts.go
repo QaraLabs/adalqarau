@@ -85,7 +85,26 @@ func (r *Repository) getContractsCount(
 func mapContracts(rows []db.GetContractsRow) []contractmodel.Contract {
 	contracts := make([]contractmodel.Contract, 0, len(rows))
 	for _, row := range rows {
-		contracts = append(contracts, mapContract(row.ID, row.ContractNumberSys, row.Crdate, row.LastUpdateDate, row.ContractSum, row.FaktSum, row.RootID, row.ParentID, row.FinYear, row.CustomerBin, row.SupplierBin, row.CustomerLegalAddress, row.SupplierLegalAddress, row.RegionID, row.FaktTradeName))
+		contracts = append(
+			contracts,
+			mapContract(
+				row.ID,
+				row.ContractNumberSys,
+				row.Crdate,
+				row.LastUpdateDate,
+				row.ContractSum,
+				row.FaktSum,
+				row.RootID,
+				row.ParentID,
+				row.FinYear,
+				row.CustomerBin,
+				row.SupplierBin,
+				row.CustomerLegalAddress,
+				row.SupplierLegalAddress,
+				row.RegionID,
+				row.FaktTradeName,
+			),
+		)
 	}
 
 	return contracts
@@ -94,7 +113,26 @@ func mapContracts(rows []db.GetContractsRow) []contractmodel.Contract {
 func mapContractsAll(rows []db.GetContractsAllRow) []contractmodel.Contract {
 	contracts := make([]contractmodel.Contract, 0, len(rows))
 	for _, row := range rows {
-		contracts = append(contracts, mapContract(row.ID, row.ContractNumberSys, row.Crdate, row.LastUpdateDate, row.ContractSum, row.FaktSum, row.RootID, row.ParentID, row.FinYear, row.CustomerBin, row.SupplierBin, row.CustomerLegalAddress, row.SupplierLegalAddress, row.RegionID, row.FaktTradeName))
+		contracts = append(
+			contracts,
+			mapContract(
+				row.ID,
+				row.ContractNumberSys,
+				row.Crdate,
+				row.LastUpdateDate,
+				row.ContractSum,
+				row.FaktSum,
+				row.RootID,
+				row.ParentID,
+				row.FinYear,
+				row.CustomerBin,
+				row.SupplierBin,
+				row.CustomerLegalAddress,
+				row.SupplierLegalAddress,
+				row.RegionID,
+				row.FaktTradeName,
+			),
+		)
 	}
 
 	return contracts

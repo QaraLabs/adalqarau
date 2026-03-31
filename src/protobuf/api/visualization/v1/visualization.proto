@@ -9,7 +9,7 @@ import "google/protobuf/timestamp.proto";
 option go_package = "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1";
 
 // VisualizationService provides analytics data for dashboard charts.
-// All endpoints are admin-only and return aggregated data.
+// Historical aggregates for 2016-2019 may be served publicly.
 service VisualizationService {
   // GetMarketStats returns contract, supplier, customer counts by year.
   rpc GetMarketStats(GetMarketStatsRequest) returns (GetMarketStatsResponse) {
@@ -369,17 +369,10 @@ message GetCompanyGraphRequest {
   GraphType graph_type = 1 [(google.api.field_behavior) = REQUIRED];
   // Filter by specific year. If not set, aggregates all years.
   optional int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
-  // Minimum number of contracts/joint tenders for an edge.
-  // Default: 5 for single year, 20 for all years.
-  int32 min_edge_weight = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Minimum percentage for joint bidders. Default: 50.
-  double min_percentage = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Participant count for joint bidders: 2=pairs, 3=triples. Default: 2.
-  int32 participant_count = 5 [(google.api.field_behavior) = OPTIONAL];
-  // Maximum number of edges to return. Default: 3000.
-  int32 max_edges = 6 [(google.api.field_behavior) = OPTIONAL];
-  // BINs to focus on (ego network). If set, only shows their connections.
-  repeated string focus_bins = 7 [(google.api.field_behavior) = OPTIONAL];
+  reserved 3 to 7;
+  reserved "min_edge_weight", "min_percentage", "participant_count", "max_edges", "focus_bins";
+  // Company BIN to focus on. If set, only shows its immediate connections.
+  string focus_bin = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetCompanyGraphResponse {

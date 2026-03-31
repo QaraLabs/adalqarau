@@ -21,15 +21,18 @@ func (r *Repository) GetMinimalDumpingContracts(
 
 	var contracts []analysis.MinimalDumpingContract
 	if filter.IsFetchAll {
-		rows, err := r.queries.GetMinimalDumpingContractsAll(ctx, db.GetMinimalDumpingContractsAllParams{
-			Status:          params.Status,
-			Year:            params.Year,
-			RegionIds:       params.RegionIds,
-			TradeMethodName: params.TradeMethodName,
-			CustomerSearch:  params.CustomerSearch,
-			SupplierSearch:  params.SupplierSearch,
-			IDSearch:        params.IDSearch,
-		})
+		rows, err := r.queries.GetMinimalDumpingContractsAll(
+			ctx,
+			db.GetMinimalDumpingContractsAllParams{
+				Status:          params.Status,
+				Year:            params.Year,
+				RegionIds:       params.RegionIds,
+				TradeMethodName: params.TradeMethodName,
+				CustomerSearch:  params.CustomerSearch,
+				SupplierSearch:  params.SupplierSearch,
+				IDSearch:        params.IDSearch,
+			},
+		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
@@ -45,7 +48,9 @@ func (r *Repository) GetMinimalDumpingContracts(
 	return contracts, nil
 }
 
-func buildMinimalDumpingContractsParams(filter export.GetIndicatorFilter) db.GetMinimalDumpingContractsParams {
+func buildMinimalDumpingContractsParams(
+	filter export.GetIndicatorFilter,
+) db.GetMinimalDumpingContractsParams {
 	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
 		"id":                 "id",
 		"customer_bin":       "customer_bin",
@@ -70,7 +75,9 @@ func buildMinimalDumpingContractsParams(filter export.GetIndicatorFilter) db.Get
 	}
 }
 
-func mapMinimalDumpingContracts(rows []db.GetMinimalDumpingContractsRow) []analysis.MinimalDumpingContract {
+func mapMinimalDumpingContracts(
+	rows []db.GetMinimalDumpingContractsRow,
+) []analysis.MinimalDumpingContract {
 	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
 	for _, row := range rows {
 		contract := analysis.MinimalDumpingContract{}
@@ -90,16 +97,26 @@ func mapMinimalDumpingContracts(rows []db.GetMinimalDumpingContractsRow) []analy
 		contract.DumpingContractBase.AssignedTo = row.AssignedTo
 		contract.DumpingContractBase.AssignedToName = row.AssignedToName
 		contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
-		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
-		contract.DumpingContractBase.Customer = company.Company{BIN: row.CustomerBin, NameRu: row.CustomerName}
-		contract.DumpingContractBase.Supplier = company.Company{BIN: row.SupplierBin, NameRu: row.SupplierName}
+		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(
+			row.LastContractDate,
+		)
+		contract.DumpingContractBase.Customer = company.Company{
+			BIN:    row.CustomerBin,
+			NameRu: row.CustomerName,
+		}
+		contract.DumpingContractBase.Supplier = company.Company{
+			BIN:    row.SupplierBin,
+			NameRu: row.SupplierName,
+		}
 		contracts = append(contracts, contract)
 	}
 
 	return contracts
 }
 
-func mapMinimalDumpingContractsAll(rows []db.GetMinimalDumpingContractsAllRow) []analysis.MinimalDumpingContract {
+func mapMinimalDumpingContractsAll(
+	rows []db.GetMinimalDumpingContractsAllRow,
+) []analysis.MinimalDumpingContract {
 	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
 	for _, row := range rows {
 		contract := analysis.MinimalDumpingContract{}
@@ -119,9 +136,17 @@ func mapMinimalDumpingContractsAll(rows []db.GetMinimalDumpingContractsAllRow) [
 		contract.DumpingContractBase.AssignedTo = row.AssignedTo
 		contract.DumpingContractBase.AssignedToName = row.AssignedToName
 		contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
-		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
-		contract.DumpingContractBase.Customer = company.Company{BIN: row.CustomerBin, NameRu: row.CustomerName}
-		contract.DumpingContractBase.Supplier = company.Company{BIN: row.SupplierBin, NameRu: row.SupplierName}
+		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(
+			row.LastContractDate,
+		)
+		contract.DumpingContractBase.Customer = company.Company{
+			BIN:    row.CustomerBin,
+			NameRu: row.CustomerName,
+		}
+		contract.DumpingContractBase.Supplier = company.Company{
+			BIN:    row.SupplierBin,
+			NameRu: row.SupplierName,
+		}
 		contracts = append(contracts, contract)
 	}
 

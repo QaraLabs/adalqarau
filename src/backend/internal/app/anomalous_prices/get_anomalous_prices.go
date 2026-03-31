@@ -11,7 +11,6 @@ import (
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	repoap "github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
@@ -24,16 +23,20 @@ func (i *Implementation) GetAnomalousPrices(
 ) (*connect.Response[pb.GetAnomalousPricesResponse], error) {
 	const op = "GetAnomalousPrices"
 
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := handlers.GetContextInfoSafely(ctx, op)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op, err,
-			"Не удалось получить информацию о контексте запроса",
-			human_error.Internal,
-		)
+		return nil, err
 	}
 
 	params := buildParams(req.Msg)
+	if params.Year != nil {
+		resolvedYear, resolveErr := handlers.ResolveHistoricalYear(ctx, int32(*params.Year))
+		if resolveErr != nil {
+			return nil, resolveErr
+		}
+		resolvedYearInt := int(resolvedYear)
+		params.Year = &resolvedYearInt
+	}
 
 	params.Regions, err = resolveRegions(req.Msg.GetRegions(), ctxInfo.Regions)
 	if err != nil {

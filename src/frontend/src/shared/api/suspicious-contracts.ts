@@ -46,9 +46,7 @@ export {
   IndicatorVerdictEnum as IndicatorVerdict,
   IndicatorWeightTrendEnum as IndicatorWeightTrend,
 };
-export type {
-  IndicatorWeightInfo,
-};
+export type { IndicatorWeightInfo };
 
 type SetContractVerdictPayload = {
   contractId: bigint;

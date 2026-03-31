@@ -17,10 +17,9 @@ func (i *Implementation) GetIndicatorsByRegion(
 ) (*connect.Response[pb.GetIndicatorsByRegionResponse], error) {
 	const op = "GetIndicatorsByRegion"
 
-	var year *int32
-	if req.Msg.Year != nil {
-		y := req.Msg.GetYear()
-		year = &y
+	year, err := resolveVisualizationOptionalYear(ctx, req.Msg.Year != nil, req.Msg.GetYear())
+	if err != nil {
+		return nil, err
 	}
 
 	result, err := i.svc.GetIndicatorsByRegion(ctx, year)
@@ -37,13 +36,16 @@ func (i *Implementation) GetIndicatorsByRegion(
 		return &pb.RegionIndicatorData{
 			RegionId:   r.RegionID,
 			RegionName: r.RegionName,
-			Indicators: lo.Map(r.Indicators, func(ind homesvc.IndicatorCount, _ int) *pb.IndicatorCount {
-				return &pb.IndicatorCount{
-					Indicator: ind.Indicator,
-					Label:     ind.Label,
-					Count:     ind.Count,
-				}
-			}),
+			Indicators: lo.Map(
+				r.Indicators,
+				func(ind homesvc.IndicatorCount, _ int) *pb.IndicatorCount {
+					return &pb.IndicatorCount{
+						Indicator: ind.Indicator,
+						Label:     ind.Label,
+						Count:     ind.Count,
+					}
+				},
+			),
 			TotalContracts:       r.TotalContracts,
 			Contracts_10MCount:   r.Contracts10MCount,
 			DirectContractsCount: r.DirectContractsCount,

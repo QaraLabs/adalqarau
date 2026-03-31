@@ -212,18 +212,21 @@ func (s *Service) GetIndicatorsSummary(
 	}
 
 	result := &GetIndicatorsSummaryResult{
-		Indicators: lo.Map(summaries, func(summary homerepo.IndicatorSummary, _ int) IndicatorSummary {
-			return IndicatorSummary{
-				Indicator:   summary.Indicator,
-				Label:       summary.Label,
-				Route:       summary.Route,
-				Pending:     summary.Counts.Pending,
-				InProgress:  summary.Counts.InProgress,
-				Resolved:    summary.Counts.Resolved,
-				Rejected:    summary.Counts.Rejected,
-				LastUpdated: summary.LastUpdated,
-			}
-		}),
+		Indicators: lo.Map(
+			summaries,
+			func(summary homerepo.IndicatorSummary, _ int) IndicatorSummary {
+				return IndicatorSummary{
+					Indicator:   summary.Indicator,
+					Label:       summary.Label,
+					Route:       summary.Route,
+					Pending:     summary.Counts.Pending,
+					InProgress:  summary.Counts.InProgress,
+					Resolved:    summary.Counts.Resolved,
+					Rejected:    summary.Counts.Rejected,
+					LastUpdated: summary.LastUpdated,
+				}
+			},
+		),
 		AvailableYears: years,
 	}
 
@@ -419,7 +422,6 @@ func (s *Service) GetTeamActivity(
 	return result, nil
 }
 
-
 // indicatorIDToName converts indicator ID to indicator name.
 func indicatorIDToName(indicatorID int32) string {
 	names := map[int32]string{
@@ -569,9 +571,16 @@ func (s *Service) GetIndicatorsByRegion(
 		return RegionIndicatorData{
 			RegionID:   item.RegionID,
 			RegionName: item.RegionName,
-			Indicators: lo.Map(item.Indicators, func(ind homerepo.IndicatorCount, _ int) IndicatorCount {
-				return IndicatorCount{Indicator: ind.Indicator, Label: ind.Label, Count: ind.Count}
-			}),
+			Indicators: lo.Map(
+				item.Indicators,
+				func(ind homerepo.IndicatorCount, _ int) IndicatorCount {
+					return IndicatorCount{
+						Indicator: ind.Indicator,
+						Label:     ind.Label,
+						Count:     ind.Count,
+					}
+				},
+			),
 			TotalContracts:       item.TotalContracts,
 			Contracts10MCount:    item.Contracts10MCount,
 			DirectContractsCount: item.DirectContractsCount,
@@ -674,13 +683,16 @@ func (s *Service) GetTenderCompetitionByYear(
 		return nil, err
 	}
 
-	result := lo.Map(data, func(d homerepo.TenderCompetitionYearStats, _ int) TenderCompetitionYearStats {
-		return TenderCompetitionYearStats{
-			Year:            d.Year,
-			AvgParticipants: d.AvgParticipants,
-			TotalTenders:    d.TotalTenders,
-		}
-	})
+	result := lo.Map(
+		data,
+		func(d homerepo.TenderCompetitionYearStats, _ int) TenderCompetitionYearStats {
+			return TenderCompetitionYearStats{
+				Year:            d.Year,
+				AvgParticipants: d.AvgParticipants,
+				TotalTenders:    d.TotalTenders,
+			}
+		},
+	)
 
 	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
@@ -728,13 +740,16 @@ func (s *Service) GetTenderParticipantDistribution(
 	}
 
 	result := &TenderParticipantDistributionResult{
-		Buckets: lo.Map(data.Buckets, func(b homerepo.ParticipantCountBucket, _ int) ParticipantCountBucket {
-			return ParticipantCountBucket{
-				ParticipantCount: b.ParticipantCount,
-				TenderCount:      b.TenderCount,
-				Label:            b.Label,
-			}
-		}),
+		Buckets: lo.Map(
+			data.Buckets,
+			func(b homerepo.ParticipantCountBucket, _ int) ParticipantCountBucket {
+				return ParticipantCountBucket{
+					ParticipantCount: b.ParticipantCount,
+					TenderCount:      b.TenderCount,
+					Label:            b.Label,
+				}
+			},
+		),
 		TotalTenders: data.TotalTenders,
 	}
 
@@ -792,9 +807,12 @@ func (s *Service) GetHighRiskCobiddersByYear(
 	}
 
 	result := &HighRiskCobiddersResult{
-		Years: lo.Map(data, func(d homerepo.HighRiskCobiddersYearStats, _ int) HighRiskCobiddersYearStats {
-			return HighRiskCobiddersYearStats{Year: d.Year, PairCount: d.PairCount}
-		}),
+		Years: lo.Map(
+			data,
+			func(d homerepo.HighRiskCobiddersYearStats, _ int) HighRiskCobiddersYearStats {
+				return HighRiskCobiddersYearStats{Year: d.Year, PairCount: d.PairCount}
+			},
+		),
 		Threshold: threshold,
 	}
 
@@ -840,14 +858,20 @@ func (s *Service) GetPartnershipByTradeMethod(
 	}
 
 	result := &PartnershipByTradeMethodResult{
-		TradeMethods: lo.Map(data.TradeMethods, func(tm homerepo.TradeMethodPartnershipData, _ int) TradeMethodPartnershipData {
-			return TradeMethodPartnershipData{
-				TradeMethod: tm.TradeMethod,
-				Years: lo.Map(tm.Years, func(y homerepo.PartnershipYearData, _ int) PartnershipYearData {
-					return PartnershipYearData{Year: y.Year, Count: y.Count}
-				}),
-			}
-		}),
+		TradeMethods: lo.Map(
+			data.TradeMethods,
+			func(tm homerepo.TradeMethodPartnershipData, _ int) TradeMethodPartnershipData {
+				return TradeMethodPartnershipData{
+					TradeMethod: tm.TradeMethod,
+					Years: lo.Map(
+						tm.Years,
+						func(y homerepo.PartnershipYearData, _ int) PartnershipYearData {
+							return PartnershipYearData{Year: y.Year, Count: y.Count}
+						},
+					),
+				}
+			},
+		),
 		AvailableTradeMethods: data.AvailableTradeMethods,
 	}
 
@@ -897,13 +921,16 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 	result := &RegionalTrendsResult{
 		RegionID:   data.RegionID,
 		RegionName: data.RegionName,
-		Indicators: lo.Map(data.Indicators, func(ind homerepo.IndicatorYearData, _ int) IndicatorYearData {
-			return IndicatorYearData{
-				Indicator: ind.Indicator,
-				Label:     ind.Label,
-				Years:     mapYearCounts(ind.Years),
-			}
-		}),
+		Indicators: lo.Map(
+			data.Indicators,
+			func(ind homerepo.IndicatorYearData, _ int) IndicatorYearData {
+				return IndicatorYearData{
+					Indicator: ind.Indicator,
+					Label:     ind.Label,
+					Years:     mapYearCounts(ind.Years),
+				}
+			},
+		),
 		ContractsByYear:        mapYearCounts(data.ContractsByYear),
 		Contracts10MByYears:    mapYearCounts(data.Contracts10MByYears),
 		DirectContractsByYears: mapYearCounts(data.DirectContractsByYears),

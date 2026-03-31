@@ -2,10 +2,8 @@ package visualization
 
 import (
 	"context"
-	"time"
 
 	"connectrpc.com/connect"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
@@ -19,14 +17,13 @@ func (i *Implementation) GetIndicatorsByYear(
 ) (*connect.Response[pb.GetIndicatorsByYearResponse], error) {
 	const op = "GetIndicatorsByYear"
 
-	fromYear := req.Msg.GetFromYear()
-	if fromYear == 0 {
-		fromYear = contract.MinFinYear
-	}
-
-	toYear := req.Msg.GetToYear()
-	if toYear == 0 {
-		toYear = int32(time.Now().Year())
+	fromYear, toYear, err := resolveVisualizationYearRange(
+		ctx,
+		req.Msg.GetFromYear(),
+		req.Msg.GetToYear(),
+	)
+	if err != nil {
+		return nil, err
 	}
 
 	// includeEarlyYearData = false for visualization (we want exact year range)

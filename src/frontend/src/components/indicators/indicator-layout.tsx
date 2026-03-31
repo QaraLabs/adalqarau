@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { INDICATOR_STATUS_LABELS } from "@/lib/bindings";
+import { cn } from "@/lib/utils";
 import { CreateUnloadButton } from "./create-unload-button";
 
 interface IndicatorLayoutProps {
@@ -32,6 +33,9 @@ interface IndicatorLayoutProps {
   extraFilters?: React.ReactNode;
   extraFiltersBelow?: boolean;
   unloadIndicator?: number;
+  allowAllYears?: boolean;
+  className?: string;
+  cardClassName?: string;
   children: React.ReactNode;
 }
 
@@ -54,10 +58,13 @@ export function IndicatorLayout({
   extraFilters,
   extraFiltersBelow = false,
   unloadIndicator,
+  allowAllYears = true,
+  className,
+  cardClassName,
   children,
 }: IndicatorLayoutProps) {
   return (
-    <div className="min-w-0 space-y-4 overflow-x-hidden p-6">
+    <div className={cn("min-w-0 space-y-4 overflow-x-hidden p-6", className)}>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold">{label}</h2>
@@ -111,7 +118,10 @@ export function IndicatorLayout({
 
         {years && years.length > 0 && onYearChange && (
           <Select
-            value={year?.toString() ?? "all"}
+            value={
+              year?.toString() ??
+              (allowAllYears ? "all" : (years[0]?.toString() ?? ""))
+            }
             onValueChange={(v) => {
               onYearChange(v === "all" ? undefined : parseInt(v));
               onPageChange(1);
@@ -121,7 +131,9 @@ export function IndicatorLayout({
               <SelectValue placeholder="Год" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Все годы</SelectItem>
+              {allowAllYears ? (
+                <SelectItem value="all">Все годы</SelectItem>
+              ) : null}
               {years.map((y) => (
                 <SelectItem key={y} value={y.toString()}>
                   {y}
@@ -160,7 +172,7 @@ export function IndicatorLayout({
         <div className="flex flex-wrap gap-4">{extraFilters}</div>
       )}
 
-      <Card className="max-w-full min-w-0 overflow-hidden">
+      <Card className={cn("max-w-full min-w-0 overflow-hidden", cardClassName)}>
         <CardContent className="max-w-full min-w-0 p-0">
           {isLoading ? (
             <div className="space-y-2 p-4">
