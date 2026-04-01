@@ -35,11 +35,11 @@ function AuthLayout() {
   }
 
   return (
-    <SidebarProvider defaultOpen={defaultSidebarOpen}>
+    <SidebarProvider defaultOpen={defaultSidebarOpen} className="min-h-dvh">
       <AppSidebar />
       <SidebarInset>
         <AppHeader />
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pb-2 sm:px-3 sm:pb-3">
           <Outlet />
         </div>
         <AppFooter />
@@ -50,12 +50,12 @@ function AuthLayout() {
 
 function AppFooter() {
   return (
-    <footer className="border-t bg-card/30 pl-0">
-      <div className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <footer className="px-2 pb-2 sm:px-3 sm:pb-3">
+      <div className="surface-glass flex min-h-[68px] flex-wrap items-center justify-between gap-4 rounded-xl border px-4 py-3">
         <nav className="flex flex-wrap items-center gap-1">
           <Link
             to="/faq"
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <BookOpen className="h-4 w-4" />
             <span>Справка</span>
@@ -64,7 +64,7 @@ function AppFooter() {
             href="https://t.me/daca_news"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <Newspaper className="h-4 w-4" />
             <span>Новости</span>
@@ -73,7 +73,7 @@ function AppFooter() {
             href="https://t.me/daca_news_chat"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <HelpCircle className="h-4 w-4" />
             <span>Поддержка</span>
@@ -82,7 +82,7 @@ function AppFooter() {
             href="https://t.me/daca_info_bot"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <Send className="h-4 w-4" />
             <span>Telegram</span>

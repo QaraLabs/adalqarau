@@ -64,7 +64,12 @@ export function IndicatorLayout({
   children,
 }: IndicatorLayoutProps) {
   return (
-    <div className={cn("min-w-0 space-y-4 overflow-x-hidden p-6", className)}>
+    <div
+      className={cn(
+        "min-w-0 space-y-4 overflow-x-hidden px-3 py-4 sm:px-4",
+        className,
+      )}
+    >
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold">{label}</h2>

@@ -30,6 +30,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       { title: "Адал Қарау — Анализ госзакупок" },
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=2" },
+      { rel: "shortcut icon", href: "/favicon.svg?v=2" },
+      { rel: "apple-touch-icon", href: "/favicon.svg?v=2" },
+      { rel: "alternate icon", href: "/favicon.ico?v=2" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "preconnect",
@@ -40,6 +44,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Mono:ital,wght@0,400;0,700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Barlow+Condensed:wght@700;800;900&display=swap",
       },
+      { rel: "manifest", href: "/manifest.json" },
       { rel: "stylesheet", href: appCss },
     ],
   }),

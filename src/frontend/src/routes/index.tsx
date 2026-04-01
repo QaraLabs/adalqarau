@@ -48,16 +48,16 @@ function LandingPage() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <main className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.16),transparent_26%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.12),transparent_20%)]">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[96rem] flex-col px-6 py-8 sm:px-10">
-        <header className="flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+    <main className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.18),transparent_26%),radial-gradient(circle_at_top_right,rgba(99,102,241,0.16),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.12),transparent_20%)]">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[96rem] flex-col px-5 py-5 sm:px-8">
+        <header className="surface-glass flex items-center justify-between gap-4 rounded-xl border px-3 py-2.5 sm:px-4">
+          <Link to="/" className="flex items-center gap-3 rounded-xl px-1 py-1">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/12 text-primary shadow-[0_20px_40px_-28px_rgba(37,99,235,0.75)]">
               <ShieldAlert className="h-5 w-5" />
             </div>
             <div>
-              <span className="text-lg font-semibold">AdalQarau</span>
-              <p className="text-sm text-muted-foreground">
+              <span className="text-lg font-semibold tracking-[-0.03em]">AdalQarau</span>
+              <p className="text-sm text-muted-foreground/80">
                 Анализ госзакупок Казахстана
               </p>
             </div>
@@ -82,10 +82,10 @@ function LandingPage() {
           </div>
         </header>
 
-        <section className="flex flex-1 items-center justify-center py-12">
-          <div className="w-full space-y-10">
-            <div className="mx-auto max-w-3xl space-y-6 text-center">
-              <span className="inline-flex rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
+         <section className="flex flex-1 items-center justify-center py-10 sm:py-12">
+           <div className="w-full space-y-8">
+             <div className="mx-auto max-w-3xl space-y-5 text-center">
+              <span className="inline-flex rounded-full border border-border/70 bg-background/65 px-3 py-1 text-xs font-medium text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md">
                 Честный взгляд на государственные закупки
               </span>
               <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
@@ -101,14 +101,14 @@ function LandingPage() {
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {isAuthenticated ? (
-                  <Button asChild size="lg" className="rounded-full px-6">
+                  <Button asChild size="lg" className="rounded-full px-5">
                     <Link to="/home">
                       Продолжить работу
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
                 ) : (
-                  <Button asChild size="lg" className="rounded-full px-6">
+                  <Button asChild size="lg" className="rounded-full px-5">
                     <Link to="/login">
                       Перейти к входу
                       <ArrowRight className="h-4 w-4" />
@@ -119,7 +119,7 @@ function LandingPage() {
                   asChild
                   size="lg"
                   variant="outline"
-                  className="rounded-full px-6"
+                  className="rounded-full px-5"
                 >
                   <Link to="/faq">Справка</Link>
                 </Button>
@@ -134,9 +134,9 @@ function LandingPage() {
                 <Link
                   key={item.title}
                   to={item.to}
-                  className="group rounded-[1.5rem] border bg-card/85 p-5 shadow-lg shadow-sky-950/5 transition-colors hover:border-primary/35 hover:bg-card"
+                  className="surface-panel group rounded-xl border p-4 transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:bg-card/90"
                 >
-                  <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/12 text-primary shadow-[0_20px_40px_-30px_rgba(37,99,235,0.75)]">
                     <item.icon className="h-5 w-5" />
                   </div>
                   <div className="space-y-2">
@@ -156,7 +156,7 @@ function LandingPage() {
           </div>
         </section>
 
-        <footer className="flex flex-col gap-3 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <footer className="surface-glass mt-6 flex flex-col gap-3 rounded-xl border px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <a
               href="https://t.me/daca_news"
