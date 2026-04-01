@@ -227,13 +227,10 @@ function HomePage() {
 
 function ActionBadge({ action, label }: { action: string; label: string }) {
   const variants: Record<string, string> = {
-    resolved:
-      "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-    rejected: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-    took_in_progress:
-      "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-    exported:
-      "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+    resolved: "bg-emerald-600 text-white",
+    rejected: "bg-red-600 text-white",
+    took_in_progress: "bg-blue-600 text-white",
+    exported: "bg-violet-600 text-white",
   };
   return (
     <span

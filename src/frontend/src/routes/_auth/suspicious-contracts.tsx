@@ -72,11 +72,11 @@ import { useContractSumIncreaseFaktTradeMethods } from "@/shared/api/indicators/
 import {
   ContractVerdict,
   IndicatorVerdict,
-  type SuspiciousContract,
   useSetContractVerdict,
   useSuspiciousContracts,
   useSuspiciousContractHistory,
 } from "@/shared/api/suspicious-contracts";
+import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
 import { Indicator, useCreateUnload } from "@/shared/api/unloads";
 
 const CONTRACT_STATUS_OPTIONS = [

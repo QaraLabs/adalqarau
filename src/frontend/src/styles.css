@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -29,7 +29,7 @@
   --chart-3: oklch(0.62 0.17 35);
   --chart-4: oklch(0.58 0.16 18);
   --chart-5: oklch(0.62 0.11 300);
-  --radius: 0.625rem;
+  --radius: 0.375rem;
   --sidebar: oklch(0.97 0.005 240 / 0.8);
   --sidebar-foreground: oklch(0.24 0.014 255);
   --sidebar-primary: oklch(0.57 0.17 252);
@@ -41,36 +41,36 @@
 }
 
 .dark {
-  --background: oklch(0.2 0.014 255);
+  --background: oklch(0.17 0.008 255);
   --foreground: oklch(0.95 0.004 240);
-  --card: oklch(0.24 0.014 255 / 0.82);
+  --card: oklch(0.21 0.008 255);
   --card-foreground: oklch(0.95 0.004 240);
-  --popover: oklch(0.23 0.014 255 / 0.95);
+  --popover: oklch(0.21 0.008 255);
   --popover-foreground: oklch(0.95 0.004 240);
   --primary: oklch(0.69 0.16 252);
-  --primary-foreground: oklch(0.19 0.014 255);
-  --secondary: oklch(0.285 0.01 255 / 0.88);
+  --primary-foreground: oklch(0.15 0.014 255);
+  --secondary: oklch(0.24 0.008 255);
   --secondary-foreground: oklch(0.95 0.004 240);
-  --muted: oklch(0.265 0.01 255 / 0.82);
-  --muted-foreground: oklch(0.78 0.008 240);
-  --accent: oklch(0.3 0.012 245 / 0.86);
+  --muted: oklch(0.22 0.007 255);
+  --muted-foreground: oklch(0.62 0.008 245);
+  --accent: oklch(0.25 0.008 250);
   --accent-foreground: oklch(0.95 0.004 240);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.34 0.012 250 / 0.8);
-  --input: oklch(0.3 0.012 250 / 0.86);
+  --border: oklch(0.27 0.007 250);
+  --input: oklch(0.24 0.007 250);
   --ring: oklch(0.72 0.04 248 / 0.34);
   --chart-1: oklch(0.72 0.13 245);
   --chart-2: oklch(0.76 0.13 170);
   --chart-3: oklch(0.72 0.16 35);
   --chart-4: oklch(0.68 0.15 18);
   --chart-5: oklch(0.72 0.11 300);
-  --sidebar: oklch(0.235 0.014 255 / 0.8);
+  --sidebar: oklch(0.14 0.007 255);
   --sidebar-foreground: oklch(0.95 0.004 240);
   --sidebar-primary: oklch(0.69 0.16 252);
-  --sidebar-primary-foreground: oklch(0.19 0.014 255);
-  --sidebar-accent: oklch(0.29 0.01 255 / 0.9);
+  --sidebar-primary-foreground: oklch(0.15 0.014 255);
+  --sidebar-accent: oklch(0.22 0.007 250);
   --sidebar-accent-foreground: oklch(0.95 0.004 240);
-  --sidebar-border: oklch(0.34 0.012 250 / 0.82);
+  --sidebar-border: oklch(0.25 0.007 250);
   --sidebar-ring: oklch(0.72 0.04 248 / 0.34);
 }
 
@@ -93,7 +93,7 @@
 }
 
 @theme inline {
-  --font-sans: "Manrope Variable", sans-serif;
+  --font-sans: "Inter Variable", sans-serif;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -142,11 +142,6 @@
   }
   body {
     @apply bg-background font-sans text-foreground;
-    background-image:
-      radial-gradient(circle at top left, rgba(56, 189, 248, 0.08), transparent 28%),
-      radial-gradient(circle at top right, rgba(99, 102, 241, 0.07), transparent 24%),
-      radial-gradient(circle at bottom left, rgba(34, 197, 94, 0.05), transparent 22%);
-    background-attachment: fixed;
   }
   html {
     @apply font-sans;
@@ -155,11 +150,11 @@
 
 @layer utilities {
   .surface-glass {
-    @apply border-border/70 bg-card/80 shadow-[0_20px_64px_-36px_rgba(15,23,42,0.28)] backdrop-blur-xl;
+    @apply border-border bg-card shadow-[0_8px_32px_-12px_rgba(0,0,0,0.4)];
   }
 
   .surface-panel {
-    @apply border-border/70 bg-card/70 shadow-[0_12px_40px_-28px_rgba(15,23,42,0.24)] backdrop-blur-lg;
+    @apply border-border bg-card shadow-[0_4px_16px_-8px_rgba(0,0,0,0.32)];
   }
 }
 

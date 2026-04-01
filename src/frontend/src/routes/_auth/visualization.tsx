@@ -756,7 +756,11 @@ function ChartCard({
         {loading ? (
           <Skeleton className="w-full rounded-lg" style={{ height }} />
         ) : (
-          <LegendAwareChart option={option} className="w-full" style={{ height }} />
+          <LegendAwareChart
+            option={option}
+            className="w-full"
+            style={{ height }}
+          />
         )}
       </CardContent>
     </Card>

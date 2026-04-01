@@ -81,7 +81,10 @@ export function PublicAnalyticsSection() {
   const { data: procurementByTradeMethod, isLoading: tradeLoading } =
     usePublicProcurementByTradeMethod();
 
-  const regionOptions = indicatorsByRegion?.regions ?? [];
+  const regionOptions = useMemo(
+    () => indicatorsByRegion?.regions ?? [],
+    [indicatorsByRegion?.regions],
+  );
   const [selectedRegionId, setSelectedRegionId] = useState<string>("");
 
   useEffect(() => {
@@ -121,7 +124,10 @@ export function PublicAnalyticsSection() {
     : isLogarithmic
       ? "log"
       : "raw";
-  const regionalTrendOption = buildRegionalTrendOption(regionalTrends, chartScaleMode);
+  const regionalTrendOption = buildRegionalTrendOption(
+    regionalTrends,
+    chartScaleMode,
+  );
 
   return (
     <section id="open-data" className="space-y-8">
@@ -510,7 +516,6 @@ function buildBaseOption(): echarts.EChartsOption {
     },
   };
 }
-
 
 function categoryAxis(values: Array<number | string>) {
   return {

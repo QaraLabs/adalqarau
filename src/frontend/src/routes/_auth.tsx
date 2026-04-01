@@ -39,7 +39,7 @@ function AuthLayout() {
       <AppSidebar />
       <SidebarInset>
         <AppHeader />
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pb-2 sm:px-3 sm:pb-3">
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden px-3 pt-3 pb-3 sm:px-4 sm:pt-4 sm:pb-4">
           <Outlet />
         </div>
         <AppFooter />
@@ -50,8 +50,8 @@ function AuthLayout() {
 
 function AppFooter() {
   return (
-    <footer className="px-2 pb-2 sm:px-3 sm:pb-3">
-      <div className="surface-glass flex min-h-[68px] flex-wrap items-center justify-between gap-4 rounded-xl border px-4 py-3">
+    <footer className="border-t border-border bg-background">
+      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4 px-4 py-2">
         <nav className="flex flex-wrap items-center gap-1">
           <Link
             to="/faq"

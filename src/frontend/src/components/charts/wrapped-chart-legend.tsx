@@ -89,7 +89,9 @@ export function getLegendItems(
     : option.series
       ? [option.series]
       : [];
-  const legend = Array.isArray(option.legend) ? option.legend[0] : option.legend;
+  const legend = Array.isArray(option.legend)
+    ? option.legend[0]
+    : option.legend;
   const legendData = Array.isArray(legend?.data)
     ? legend.data.map((item) =>
         typeof item === "string" ? item : (item?.name ?? ""),
@@ -100,40 +102,40 @@ export function getLegendItems(
     return [];
   }
 
-  return legendData
-    .filter(Boolean)
-    .map((name, index) => {
-      const legendEntry = Array.isArray(legend?.data) ? legend.data[index] : null;
-      const matchedSeries = seriesList.find(
-        (series) => typeof series?.name === "string" && series.name === name,
-      ) as {
-        itemStyle?: { color?: unknown };
-        lineStyle?: { color?: unknown };
-        data?: Array<{ name?: string; itemStyle?: { color?: unknown } }>;
-      } | null;
+  return legendData.filter(Boolean).map((name, index) => {
+    const legendEntry = Array.isArray(legend?.data) ? legend.data[index] : null;
+    const matchedSeries = seriesList.find(
+      (series) => typeof series?.name === "string" && series.name === name,
+    ) as {
+      itemStyle?: { color?: unknown };
+      lineStyle?: { color?: unknown };
+      data?: Array<{ name?: string; itemStyle?: { color?: unknown } }>;
+    } | null;
 
-      const seriesDatum = matchedSeries?.data?.find((item) => item?.name === name);
-      const legendColor =
-        typeof legendEntry === "object" &&
-        legendEntry &&
-        "itemStyle" in legendEntry &&
-        typeof legendEntry.itemStyle === "object" &&
-        legendEntry.itemStyle &&
-        "color" in legendEntry.itemStyle &&
-        typeof legendEntry.itemStyle.color === "string"
-          ? legendEntry.itemStyle.color
-          : null;
+    const seriesDatum = matchedSeries?.data?.find(
+      (item) => item?.name === name,
+    );
+    const legendColor =
+      typeof legendEntry === "object" &&
+      legendEntry &&
+      "itemStyle" in legendEntry &&
+      typeof legendEntry.itemStyle === "object" &&
+      legendEntry.itemStyle &&
+      "color" in legendEntry.itemStyle &&
+      typeof legendEntry.itemStyle.color === "string"
+        ? legendEntry.itemStyle.color
+        : null;
 
-      const color =
-        legendColor ||
-        (typeof seriesDatum?.itemStyle?.color === "string" &&
-          seriesDatum.itemStyle.color) ||
-        (typeof matchedSeries?.itemStyle?.color === "string" &&
-          matchedSeries.itemStyle.color) ||
-        (typeof matchedSeries?.lineStyle?.color === "string" &&
-          matchedSeries.lineStyle.color) ||
-        getFallbackColor(index);
+    const color =
+      legendColor ||
+      (typeof seriesDatum?.itemStyle?.color === "string" &&
+        seriesDatum.itemStyle.color) ||
+      (typeof matchedSeries?.itemStyle?.color === "string" &&
+        matchedSeries.itemStyle.color) ||
+      (typeof matchedSeries?.lineStyle?.color === "string" &&
+        matchedSeries.lineStyle.color) ||
+      getFallbackColor(index);
 
-      return { name, color };
-    });
+    return { name, color };
+  });
 }

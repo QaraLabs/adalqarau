@@ -42,8 +42,8 @@ export function AppHeader({ title }: { title?: string }) {
     .join(", ");
 
   return (
-    <header className="sticky top-0 z-20 px-2 pt-2 sm:px-3 sm:pt-3">
-      <div className="surface-glass flex h-14 items-center rounded-xl border px-2.5 sm:px-3.5">
+    <header className="sticky top-0 z-20 border-b border-border bg-background">
+      <div className="flex h-14 items-center px-2.5 sm:px-3.5">
         <SidebarTrigger className="mr-2" />
         <div className="min-w-0">
           {title ? (
@@ -51,22 +51,22 @@ export function AppHeader({ title }: { title?: string }) {
               {title}
             </h1>
           ) : (
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
               Analyst Workspace
             </p>
           )}
         </div>
         <button
-        onClick={() =>
-          document.dispatchEvent(
-            new KeyboardEvent("keydown", {
-              key: "k",
-              ctrlKey: true,
-              bubbles: true,
-            }),
-          )
-        }
-          className="ml-5 hidden items-center gap-1.5 rounded-full border border-border/70 bg-background/55 px-3 py-1 text-xs text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-colors hover:bg-muted/70 sm:flex"
+          onClick={() =>
+            document.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key: "k",
+                ctrlKey: true,
+                bubbles: true,
+              }),
+            )
+          }
+          className="ml-5 hidden items-center gap-1.5 rounded-md border border-border bg-muted/50 px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted sm:flex"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="h-3.5 w-3.5" />

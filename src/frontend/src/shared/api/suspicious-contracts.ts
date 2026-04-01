@@ -1,17 +1,17 @@
 import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { SuspiciousContractsService } from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
-import type {
-  GetSuspiciousContractsRequest,
-  IndicatorWeightInfo,
-  SuspiciousContract,
-} from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
 import {
+  SuspiciousContractsService,
   ContractVerdict as ContractVerdictEnum,
   IndicatorLearningPhase as IndicatorLearningPhaseEnum,
   IndicatorVerdict as IndicatorVerdictEnum,
   IndicatorWeightTrend as IndicatorWeightTrendEnum,
+} from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
+import type {
+  GetSuspiciousContractsRequest,
+  IndicatorWeightInfo,
+  SuspiciousContract,
 } from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";

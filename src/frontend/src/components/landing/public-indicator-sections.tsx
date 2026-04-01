@@ -350,9 +350,9 @@ function PublicContractFragmentationSection({
               <TableHead>Заказчик</TableHead>
               <TableHead>Поставщик</TableHead>
               <TableHead className="w-36 whitespace-nowrap">Код ТРУ</TableHead>
-               <TableHead className={METHOD_COLUMN_CLASS}>
-                 Способ закупки
-               </TableHead>
+              <TableHead className={METHOD_COLUMN_CLASS}>
+                Способ закупки
+              </TableHead>
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
                   field="COUNT"
@@ -444,28 +444,26 @@ function PublicDumpingSection({
   const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
-  const methods =
-    type === "super"
-      ? usePublicSuperDumpingFaktTradeMethods()
-      : usePublicMinimalDumpingFaktTradeMethods();
-  const query =
-    type === "super"
-      ? usePublicSuperDumpingContracts({
-          pagination: { page, limit: PAGE_SIZE },
-          searchText: buildSearchOptions(searchText, searchVariant),
-          year: year ?? initialYear,
-          status,
-          sortCriteria: buildSortCriteria(sort, SortIndicator.SUPER_DUMPING),
-          faktTradeMethod,
-        })
-      : usePublicMinimalDumpingContracts({
-          pagination: { page, limit: PAGE_SIZE },
-          searchText: buildSearchOptions(searchText, searchVariant),
-          year: year ?? initialYear,
-          status,
-          sortCriteria: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
-          faktTradeMethod,
-        });
+  const superMethods = usePublicSuperDumpingFaktTradeMethods();
+  const minimalMethods = usePublicMinimalDumpingFaktTradeMethods();
+  const methods = type === "super" ? superMethods : minimalMethods;
+  const superQuery = usePublicSuperDumpingContracts({
+    pagination: { page, limit: PAGE_SIZE },
+    searchText: buildSearchOptions(searchText, searchVariant),
+    year: year ?? initialYear,
+    status,
+    sortCriteria: buildSortCriteria(sort, SortIndicator.SUPER_DUMPING),
+    faktTradeMethod,
+  });
+  const minimalQuery = usePublicMinimalDumpingContracts({
+    pagination: { page, limit: PAGE_SIZE },
+    searchText: buildSearchOptions(searchText, searchVariant),
+    year: year ?? initialYear,
+    status,
+    sortCriteria: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
+    faktTradeMethod,
+  });
+  const query = type === "super" ? superQuery : minimalQuery;
   const items = query.data?.contracts ?? [];
 
   return (
@@ -553,9 +551,9 @@ function PublicDumpingSection({
                   Демпинг
                 </SortableHeader>
               </TableHead>
-               <TableHead className={METHOD_COLUMN_CLASS}>
-                 Способ закупки
-               </TableHead>
+              <TableHead className={METHOD_COLUMN_CLASS}>
+                Способ закупки
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -695,9 +693,9 @@ function PublicAcceleratedPaymentsSection({
                   Сумма оплаты
                 </SortableHeader>
               </TableHead>
-               <TableHead className={METHOD_COLUMN_CLASS}>
-                 Способ закупки
-               </TableHead>
+              <TableHead className={METHOD_COLUMN_CLASS}>
+                Способ закупки
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

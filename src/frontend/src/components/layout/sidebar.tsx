@@ -39,20 +39,20 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" variant="floating" className="p-1">
-      <SidebarHeader className="h-16 border-b border-sidebar-border/70 px-2.5 py-1">
+    <Sidebar collapsible="icon" variant="sidebar">
+      <SidebarHeader className="flex h-14 justify-center px-3">
         <Link
           to="/"
-          className="flex h-full items-center gap-3 rounded-xl border border-transparent px-2 transition-all hover:border-sidebar-border/80 hover:bg-sidebar-accent/55 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="flex items-center gap-2.5 group-data-[collapsible=icon]:justify-center"
         >
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,color-mix(in_oklab,var(--sidebar-primary)_16%,transparent),color-mix(in_oklab,var(--sidebar-primary)_30%,white_8%))] text-sidebar-primary shadow-[0_18px_36px_-24px_rgba(37,99,235,0.65)]">
-            <ShieldAlert className="size-4.5" />
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary/15 text-sidebar-primary">
+            <ShieldAlert className="size-4" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-sm leading-none font-semibold tracking-[-0.02em]">
+            <p className="truncate text-sm leading-none font-semibold tracking-tight">
               AdalQarau
             </p>
-            <p className="truncate pt-1 text-[10px] uppercase tracking-[0.16em] text-sidebar-foreground/55">
+            <p className="truncate pt-1 text-[10px] tracking-[0.14em] text-sidebar-foreground/45 uppercase">
               Госзакупки Казахстана
             </p>
           </div>
@@ -79,15 +79,15 @@ export function AppSidebar() {
                   <AlertTriangle className="size-4" />
                   <span>Индикаторы</span>
                 </SidebarMenuButton>
-                <div className="ml-4 border-l border-sidebar-border/70 pl-3 group-data-[collapsible=icon]:hidden">
+                <div className="ml-4 border-l border-sidebar-border pl-3 group-data-[collapsible=icon]:hidden">
                   {INDICATOR_NAV.map((item) => (
                     <Link
                       key={item.to}
                       to={item.to}
                       className={
                         pathname === item.to
-                          ? "mt-1 block rounded-lg bg-sidebar-accent px-2.5 py-1.5 text-xs font-medium text-sidebar-accent-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                          : "mt-1 block rounded-lg px-2.5 py-1.5 text-xs text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                          ? "mt-1 block rounded-sm bg-sidebar-accent px-2.5 py-1.5 text-xs font-medium text-sidebar-accent-foreground"
+                          : "mt-1 block rounded-sm px-2.5 py-1.5 text-xs text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       }
                     >
                       {item.label}
@@ -148,7 +148,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="min-h-[64px] justify-center border-t border-sidebar-border/70 px-2 py-1">
+      <SidebarFooter className="border-t border-sidebar-border px-2 py-2">
         <SidebarMenu>
           <NavLink
             to="/account"
@@ -184,7 +184,7 @@ function NavLink({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={label}>
-        <Link to={to} className="rounded-xl">
+        <Link to={to} className="rounded-sm">
           {icon}
           <span>{label}</span>
         </Link>
