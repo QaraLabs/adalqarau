@@ -30,10 +30,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       { title: "Адал Қарау — Анализ госзакупок" },
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=2" },
-      { rel: "shortcut icon", href: "/favicon.svg?v=2" },
-      { rel: "apple-touch-icon", href: "/favicon.svg?v=2" },
-      { rel: "alternate icon", href: "/favicon.ico?v=2" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "preconnect",
