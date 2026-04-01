@@ -1,0 +1,91 @@
+package middleware_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/DACA-Project/daca/src/backend/internal/middleware"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestPublicHTTPCacheMiddleware_CachesPublicGETRequests(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+	handler := middleware.PublicHTTPCacheMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		count := calls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"count":` + strconv.FormatInt(int64(count), 10) + `}`))
+	}))
+
+	first := httptest.NewRecorder()
+	handler.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase?year=2019&page=1", nil))
+	second := httptest.NewRecorder()
+	handler.ServeHTTP(second, httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase?year=2019&page=1", nil))
+
+	require.Equal(t, int32(1), calls.Load())
+	assert.Equal(t, first.Body.String(), second.Body.String())
+	assert.Equal(t, http.StatusOK, second.Code)
+}
+
+func TestPublicHTTPCacheMiddleware_SeparatesQueryAndBody(t *testing.T) {
+	t.Parallel()
+
+	var getCalls atomic.Int32
+	getHandler := middleware.PublicHTTPCacheMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		count := getCalls.Add(1)
+		_, _ = w.Write([]byte{byte('0' + count)})
+	}))
+
+	getHandler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase?year=2019", nil))
+	getHandler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase?year=2018", nil))
+	require.Equal(t, int32(2), getCalls.Load())
+
+	var postCalls atomic.Int32
+	postHandler := middleware.PublicHTTPCacheMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		count := postCalls.Add(1)
+		_, _ = w.Write([]byte{byte('0' + count)})
+	}))
+
+	firstReq := httptest.NewRequest(
+		http.MethodPost,
+		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
+		strings.NewReader(`{"page":1,"query":"abc"}`),
+	)
+	firstReq.Header.Set("Content-Type", "application/json")
+	secondReq := httptest.NewRequest(
+		http.MethodPost,
+		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
+		strings.NewReader(`{"page":1,"query":"xyz"}`),
+	)
+	secondReq.Header.Set("Content-Type", "application/json")
+
+	postHandler.ServeHTTP(httptest.NewRecorder(), firstReq)
+	postHandler.ServeHTTP(httptest.NewRecorder(), secondReq)
+	require.Equal(t, int32(2), postCalls.Load())
+}
+
+func TestPublicHTTPCacheMiddleware_SkipsAuthorizedRequests(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+	handler := middleware.PublicHTTPCacheMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		count := calls.Add(1)
+		_, _ = w.Write([]byte{byte('0' + count)})
+	}))
+
+	firstReq := httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase?year=2019", nil)
+	firstReq.Header.Set("Authorization", "Bearer token")
+	secondReq := httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase?year=2019", nil)
+	secondReq.Header.Set("Authorization", "Bearer token")
+
+	handler.ServeHTTP(httptest.NewRecorder(), firstReq)
+	handler.ServeHTTP(httptest.NewRecorder(), secondReq)
+
+	require.Equal(t, int32(2), calls.Load())
+}

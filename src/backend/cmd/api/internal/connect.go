@@ -125,7 +125,9 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
 	handler := middleware.CORSMiddleware(corsConfig)(
 		middleware.SecurityHeadersMiddleware(
 			middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())(
-				middleware.RequestIDHTTPMiddleware(mux),
+				middleware.RequestIDHTTPMiddleware(
+					middleware.PublicHTTPCacheMiddleware()(mux),
+				),
 			),
 		),
 	)
