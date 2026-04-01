@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.24.0](https://github.com/DACA-Project/daca/compare/backend-v1.23.2...backend-v1.24.0) (2026-04-01)
+
+
+### Features
+
+* **frontend:** add public 2016-2019 analytics workspace ([#81](https://github.com/DACA-Project/daca/issues/81)) ([0a6f4df](https://github.com/DACA-Project/daca/commit/0a6f4dfd72eff72544680cea0f3e5458de2c0a71))
+
+
+### Bug Fixes
+
+* **backend:** cache public analytics responses in memory ([b5e8d10](https://github.com/DACA-Project/daca/commit/b5e8d1070b2bce2288af7bce74177c5210ca09e7))
+
 ## [1.23.2](https://github.com/DACA-Project/daca/compare/backend-v1.23.1...backend-v1.23.2) (2026-03-30)
 
 
