@@ -40,10 +40,11 @@ export function useContractFragmentationYears() {
   });
 }
 
-export function useContractFragmentationFaktTradeMethods() {
+export function useContractFragmentationFaktTradeMethods(enabled = true) {
   return useQuery({
     queryKey: privateKey(QK, "fakt-trade-methods"),
     queryFn: () => client.getContractFragmentationFaktTradeMethods({}),
+    enabled,
     staleTime: Infinity,
   });
 }

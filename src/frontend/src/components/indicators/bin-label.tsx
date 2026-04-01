@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useAuth } from "@/lib/auth-context";
 import { useSearchCompanies } from "@/shared/api/company-indicators";
 
 interface BinLabelProps {
@@ -17,7 +18,9 @@ interface BinLabelProps {
 export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const { data } = useSearchCompanies({ query: hovered && !name ? bin : "" });
+  const { isAuthenticated } = useAuth();
+  const searchQuery = hovered && !name && isAuthenticated ? bin : "";
+  const { data } = useSearchCompanies({ query: searchQuery });
   const companyName = name || data?.companies?.[0]?.company?.name;
 
   const trigger = (

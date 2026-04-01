@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  ArrowLeft,
   AlertTriangle,
   BarChart3,
   Download,
@@ -42,7 +41,10 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 border-b border-sidebar-border px-3 py-0">
-        <div className="flex h-full items-center gap-3 rounded-2xl px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+        <Link
+          to="/"
+          className="flex h-full items-center gap-3 rounded-2xl px-2 transition-colors hover:bg-sidebar-accent/50 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
           <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary/12 text-sidebar-primary">
             <ShieldAlert className="size-5" />
           </div>
@@ -54,7 +56,7 @@ export function AppSidebar() {
               Госзакупки Казахстана
             </p>
           </div>
-        </div>
+        </Link>
       </SidebarHeader>
 
       <SidebarContent className="py-2">
@@ -127,12 +129,6 @@ export function AppSidebar() {
           <SidebarGroupLabel>Система</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <NavLink
-                to="/"
-                icon={<ArrowLeft className="size-4" />}
-                label="Назад к открытой аналитике"
-                active={isActive("/", true)}
-              />
               <NavLink
                 to="/faq"
                 icon={<HelpCircle className="size-4" />}

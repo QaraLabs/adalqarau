@@ -40,9 +40,7 @@ import {
   DeviationType,
   usePublicAcceleratedPayments,
   usePublicAnomalousPrices,
-  usePublicContractFragmentationFaktTradeMethods,
   usePublicContractFragmentations,
-  usePublicContractSumIncreaseFaktTradeMethods,
   usePublicContractSumIncreases,
   usePublicJointBidders,
   usePublicMinimalDumpingContracts,
@@ -57,6 +55,9 @@ const PAGE_SIZE = 20;
 const PUBLIC_YEARS = [2016, 2017, 2018, 2019];
 const SEARCH_VARIANTS = ["customer", "supplier", "id"] as const;
 const MAX_BINS = 4;
+const METHOD_COLUMN_CLASS = "min-w-[180px] whitespace-normal";
+const METHOD_CELL_CLASS =
+  "min-w-[180px] whitespace-normal break-words text-xs text-muted-foreground";
 
 export function PublicIndicatorSections({
   initialYear,
@@ -134,9 +135,6 @@ function PublicContractSumIncreaseSection({
   const [year, setYear] = useState<number | undefined>(initialYear);
   const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
-  const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
-
-  const { data: methodsData } = usePublicContractSumIncreaseFaktTradeMethods();
   const searchOptions = buildSearchOptions(searchText, searchVariant);
   const { data, isLoading } = usePublicContractSumIncreases({
     pagination: { page, limit: PAGE_SIZE },
@@ -144,7 +142,6 @@ function PublicContractSumIncreaseSection({
     year: year ?? initialYear,
     status,
     sortCriteria: buildSortCriteria(sort, SortIndicator.CONTRACT_SUM_INCREASE),
-    faktTradeMethod,
   });
 
   return (
@@ -179,16 +176,6 @@ function PublicContractSumIncreaseSection({
       allowAllYears={false}
       className="p-5"
       cardClassName="border-border/60 bg-background/75 shadow-none"
-      extraFilters={
-        <MethodPicker
-          value={faktTradeMethod}
-          onChange={(v) => {
-            setFaktTradeMethod(v);
-            setPage(1);
-          }}
-          methods={methodsData?.faktTradeMethods}
-        />
-      }
     >
       <TableShell>
         <Table>
@@ -221,7 +208,9 @@ function PublicContractSumIncreaseSection({
                   Изм. суммы
                 </SortableHeader>
               </TableHead>
-              <TableHead>Способ закупки</TableHead>
+              <TableHead className={METHOD_COLUMN_CLASS}>
+                Способ закупки
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -249,7 +238,7 @@ function PublicContractSumIncreaseSection({
                     ? `+${item.contractSumDiffPercent.toFixed(1)}%`
                     : "—"}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className={METHOD_CELL_CLASS}>
                   {item.faktTradeMethod || "—"}
                 </TableCell>
               </TableRow>
@@ -273,18 +262,14 @@ function PublicContractFragmentationSection({
   const [year, setYear] = useState<number | undefined>(initialYear);
   const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
-  const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
   const [truCode, setTruCode] = useState("");
   const [truCodeInput, setTruCodeInput] = useState("");
 
-  const { data: methodsData } =
-    usePublicContractFragmentationFaktTradeMethods();
   const { data, isLoading } = usePublicContractFragmentations({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
     status,
-    faktTradeMethod,
     truCode: truCode || undefined,
     sortCriteria: buildSortCriteria(sort, SortIndicator.CONTRACT_FRAGMENTATION),
   });
@@ -322,44 +307,34 @@ function PublicContractFragmentationSection({
       className="p-5"
       cardClassName="border-border/60 bg-background/75 shadow-none"
       extraFilters={
-        <div className="flex flex-wrap gap-3">
-          <MethodPicker
-            value={faktTradeMethod}
-            onChange={(v) => {
-              setFaktTradeMethod(v);
-              setPage(1);
+        <div className="flex gap-1">
+          <Input
+            className="h-9 w-32 font-mono text-sm"
+            placeholder="Код ТРУ..."
+            value={truCodeInput}
+            onChange={(e) => setTruCodeInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                setTruCode(truCodeInput.trim());
+                setPage(1);
+              }
             }}
-            methods={methodsData?.faktTradeMethods}
           />
-          <div className="flex gap-1">
-            <Input
-              className="h-9 w-32 font-mono text-sm"
-              placeholder="Код ТРУ..."
-              value={truCodeInput}
-              onChange={(e) => setTruCodeInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  setTruCode(truCodeInput.trim());
-                  setPage(1);
-                }
+          {truCode ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9"
+              onClick={() => {
+                setTruCode("");
+                setTruCodeInput("");
+                setPage(1);
               }}
-            />
-            {truCode ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9"
-                onClick={() => {
-                  setTruCode("");
-                  setTruCodeInput("");
-                  setPage(1);
-                }}
-              >
-                ×
-              </Button>
-            ) : null}
-          </div>
+            >
+              ×
+            </Button>
+          ) : null}
         </div>
       }
     >
@@ -375,7 +350,9 @@ function PublicContractFragmentationSection({
               <TableHead>Заказчик</TableHead>
               <TableHead>Поставщик</TableHead>
               <TableHead className="w-36 whitespace-nowrap">Код ТРУ</TableHead>
-              <TableHead>Способ закупки</TableHead>
+               <TableHead className={METHOD_COLUMN_CLASS}>
+                 Способ закупки
+               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
                   field="COUNT"
@@ -412,7 +389,7 @@ function PublicContractFragmentationSection({
                 <TableCell className="whitespace-nowrap">
                   {renderTruTooltip(item.refEnstruCode, item.refEnstruName)}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className={METHOD_CELL_CLASS}>
                   {item.faktTradeMethod || "—"}
                 </TableCell>
                 <TableCell className="text-right font-medium">
@@ -531,6 +508,7 @@ function PublicDumpingSection({
             setPage(1);
           }}
           methods={methods.data?.faktTradeMethods}
+          disableInternalFetch
         />
       }
     >
@@ -575,7 +553,9 @@ function PublicDumpingSection({
                   Демпинг
                 </SortableHeader>
               </TableHead>
-              <TableHead>Способ закупки</TableHead>
+               <TableHead className={METHOD_COLUMN_CLASS}>
+                 Способ закупки
+               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -611,7 +591,7 @@ function PublicDumpingSection({
                     ? formatPercent(-item.dumpingPercentage)
                     : "—"}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className={METHOD_CELL_CLASS}>
                   {item.faktTradeMethod || "—"}
                 </TableCell>
               </TableRow>
@@ -715,7 +695,9 @@ function PublicAcceleratedPaymentsSection({
                   Сумма оплаты
                 </SortableHeader>
               </TableHead>
-              <TableHead>Способ закупки</TableHead>
+               <TableHead className={METHOD_COLUMN_CLASS}>
+                 Способ закупки
+               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -748,7 +730,7 @@ function PublicAcceleratedPaymentsSection({
                 <TableCell className="text-right font-medium">
                   {item.paySum != null ? formatCurrency(item.paySum) : "—"}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className={METHOD_CELL_CLASS}>
                   {item.faktTradeMethod || "—"}
                 </TableCell>
               </TableRow>

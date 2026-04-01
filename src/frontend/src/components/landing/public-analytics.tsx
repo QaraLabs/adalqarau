@@ -3,6 +3,11 @@ import { Link } from "@tanstack/react-router";
 import * as echarts from "echarts";
 import { ArrowRight, Globe2, LockKeyhole, MapPin } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  applyLegendSelection,
+  getLegendItems,
+  WrappedChartLegend,
+} from "@/components/charts/wrapped-chart-legend";
 import { PublicIndicatorSections } from "@/components/landing/public-indicator-sections";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,6 +63,7 @@ const INDICATOR_COLORS: Record<string, string> = {
 type ChartScaleMode = "raw" | "normalized" | "log";
 
 export function PublicAnalyticsSection() {
+  const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(
     PUBLIC_VISUALIZATION_RANGE.toYear,
   );
@@ -115,6 +121,7 @@ export function PublicAnalyticsSection() {
     : isLogarithmic
       ? "log"
       : "raw";
+  const regionalTrendOption = buildRegionalTrendOption(regionalTrends, chartScaleMode);
 
   return (
     <section id="open-data" className="space-y-8">
@@ -148,7 +155,9 @@ export function PublicAnalyticsSection() {
             </div>
             <div className="space-y-3">
               <div>
-                <p className="font-medium">Полный доступ к данным 2020+</p>
+                <p className="font-medium">
+                  Полный доступ к данным 2016-{currentYear}
+                </p>
                 <p className="text-sm leading-6 text-muted-foreground">
                   Внутри системы доступны дополнительные годы, граф связей,
                   поиск компаний и рабочие разделы аналитика.
@@ -302,13 +311,11 @@ export function PublicAnalyticsSection() {
           </CardHeader>
           <CardContent>
             <ChartFrame loading={regionalTrendsLoading} height="420px">
-              <EChart
-                option={buildRegionalTrendOption(
-                  regionalTrends,
-                  chartScaleMode,
-                )}
+              <LegendAwareChart
+                option={regionalTrendOption}
                 className="w-full"
                 style={{ height: "420px" }}
+                getFallbackColor={colorByIndex}
               />
             </ChartFrame>
           </CardContent>
@@ -364,10 +371,65 @@ function ChartCard({
       </CardHeader>
       <CardContent>
         <ChartFrame loading={loading} height={height}>
-          <EChart option={option} className="w-full" style={{ height }} />
+          <LegendAwareChart
+            option={option}
+            className="w-full"
+            style={{ height }}
+            getFallbackColor={colorByIndex}
+          />
         </ChartFrame>
       </CardContent>
     </Card>
+  );
+}
+
+function LegendAwareChart({
+  option,
+  className,
+  style,
+  getFallbackColor,
+}: {
+  option: echarts.EChartsOption;
+  className?: string;
+  style?: CSSProperties;
+  getFallbackColor: (index: number) => string;
+}) {
+  const legendItems = getLegendItems(option, getFallbackColor);
+  const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const names = new Set(legendItems.map((item) => item.name));
+    setHiddenNames((prev) => {
+      const next = new Set(Array.from(prev).filter((name) => names.has(name)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [legendItems]);
+
+  return (
+    <>
+      {legendItems.length > 0 ? (
+        <WrappedChartLegend
+          items={legendItems}
+          hiddenNames={hiddenNames}
+          onToggle={(name) => {
+            setHiddenNames((prev) => {
+              const next = new Set(prev);
+              if (next.has(name)) {
+                next.delete(name);
+              } else {
+                next.add(name);
+              }
+              return next;
+            });
+          }}
+        />
+      ) : null}
+      <EChart
+        option={applyLegendSelection(option, hiddenNames)}
+        className={className}
+        style={style}
+      />
+    </>
   );
 }
 
@@ -448,6 +510,7 @@ function buildBaseOption(): echarts.EChartsOption {
     },
   };
 }
+
 
 function categoryAxis(values: Array<number | string>) {
   return {

@@ -1,11 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import {
-  Globe2,
-  LayoutDashboard,
-  LogOut,
-  Search,
-  Settings,
-} from "lucide-react";
+import { LayoutDashboard, LogOut, Search, Settings } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -119,13 +113,6 @@ export function AppHeader({ title }: { title?: string }) {
                 )}
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link to="/">
-                <Globe2 className="mr-2 h-4 w-4" />
-                Назад к открытой аналитике
-              </Link>
-            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to="/home">
                 <LayoutDashboard className="mr-2 h-4 w-4" />

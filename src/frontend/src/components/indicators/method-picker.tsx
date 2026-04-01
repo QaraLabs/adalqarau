@@ -13,14 +13,20 @@ interface MethodPickerProps {
   value: string | undefined;
   onChange: (v: string | undefined) => void;
   methods?: string[]; // when provided, skip internal fetch
+  disableInternalFetch?: boolean;
 }
 
 export function MethodPicker({
   value,
   onChange,
   methods: externalMethods,
+  disableInternalFetch = false,
 }: MethodPickerProps) {
-  const { data } = useContractFragmentationFaktTradeMethods();
+  const shouldUseInternalMethods =
+    !disableInternalFetch && externalMethods == null;
+  const { data } = useContractFragmentationFaktTradeMethods(
+    shouldUseInternalMethods,
+  );
   const methods = (externalMethods ?? data?.faktTradeMethods ?? []).filter(
     Boolean,
   );

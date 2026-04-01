@@ -4,6 +4,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as echarts from "echarts";
 import { AlertTriangle, FileText, MapPin, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  applyLegendSelection,
+  getLegendItems,
+  WrappedChartLegend,
+} from "@/components/charts/wrapped-chart-legend";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -236,6 +241,33 @@ function VisualizationPage() {
     tradeMethod?.tradeMethods.filter(
       (item) => item.tradeMethod && selectedMethods[item.tradeMethod],
     ) ?? [];
+  const indicatorYearOption = buildIndicatorYearChart(
+    byYear?.indicators ?? [],
+    marketStats?.years ?? [],
+    selectedIndicatorType,
+    showNormalizedIndicators,
+    showLogScaleIndicators,
+    showCurrentYear,
+    currentYear,
+  );
+  const regionStackedOption = buildRegionStackedChart(
+    byRegion?.regions ?? [],
+    selectedRegionIndicatorType,
+    showNormalizedRegions,
+    showLogScaleRegions,
+  );
+  const regionalTrendsOption = buildRegionalTrendsChart(
+    regionalTrends?.indicators ?? [],
+    regionalTrends?.contracts10mByYears ?? [],
+    regionalTrends?.directContractsByYears ?? [],
+    regionalTrends?.items100kByYears ?? [],
+    regionalTrends?.uniquePairsByYears ?? [],
+    selectedTrendsIndicatorType,
+    showNormalizedRegionTrends,
+    showLogScaleRegionTrends,
+    showCurrentYear,
+    currentYear,
+  );
 
   return (
     <div className="space-y-8 p-6">
@@ -373,16 +405,8 @@ function VisualizationPage() {
             {yearLoading ? (
               <Skeleton className="h-[450px] w-full" />
             ) : (
-              <EChart
-                option={buildIndicatorYearChart(
-                  byYear?.indicators ?? [],
-                  marketStats?.years ?? [],
-                  selectedIndicatorType,
-                  showNormalizedIndicators,
-                  showLogScaleIndicators,
-                  showCurrentYear,
-                  currentYear,
-                )}
+              <LegendAwareChart
+                option={indicatorYearOption}
                 className="h-[450px] w-full"
               />
             )}
@@ -425,13 +449,8 @@ function VisualizationPage() {
             {regionLoading ? (
               <Skeleton className="h-[450px] w-full" />
             ) : (
-              <EChart
-                option={buildRegionStackedChart(
-                  byRegion?.regions ?? [],
-                  selectedRegionIndicatorType,
-                  showNormalizedRegions,
-                  showLogScaleRegions,
-                )}
+              <LegendAwareChart
+                option={regionStackedOption}
                 className="h-[450px] w-full"
               />
             )}
@@ -496,19 +515,8 @@ function VisualizationPage() {
             ) : regionalTrendsLoading ? (
               <Skeleton className="h-[450px] w-full" />
             ) : (
-              <EChart
-                option={buildRegionalTrendsChart(
-                  regionalTrends?.indicators ?? [],
-                  regionalTrends?.contracts10mByYears ?? [],
-                  regionalTrends?.directContractsByYears ?? [],
-                  regionalTrends?.items100kByYears ?? [],
-                  regionalTrends?.uniquePairsByYears ?? [],
-                  selectedTrendsIndicatorType,
-                  showNormalizedRegionTrends,
-                  showLogScaleRegionTrends,
-                  showCurrentYear,
-                  currentYear,
-                )}
+              <LegendAwareChart
+                option={regionalTrendsOption}
                 className="h-[450px] w-full"
               />
             )}
@@ -748,10 +756,60 @@ function ChartCard({
         {loading ? (
           <Skeleton className="w-full rounded-lg" style={{ height }} />
         ) : (
-          <EChart option={option} className="w-full" style={{ height }} />
+          <LegendAwareChart option={option} className="w-full" style={{ height }} />
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function LegendAwareChart({
+  option,
+  className,
+  style,
+}: {
+  option: echarts.EChartsOption;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const legendItems = getLegendItems(option, (index) =>
+    generateDistinctColor(index, 12),
+  );
+  const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const names = new Set(legendItems.map((item) => item.name));
+    setHiddenNames((prev) => {
+      const next = new Set(Array.from(prev).filter((name) => names.has(name)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [legendItems]);
+
+  return (
+    <>
+      {legendItems.length > 0 ? (
+        <WrappedChartLegend
+          items={legendItems}
+          hiddenNames={hiddenNames}
+          onToggle={(name) => {
+            setHiddenNames((prev) => {
+              const next = new Set(prev);
+              if (next.has(name)) {
+                next.delete(name);
+              } else {
+                next.add(name);
+              }
+              return next;
+            });
+          }}
+        />
+      ) : null}
+      <EChart
+        option={applyLegendSelection(option, hiddenNames)}
+        className={className}
+        style={style}
+      />
+    </>
   );
 }
 

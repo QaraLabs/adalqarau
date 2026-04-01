@@ -8,6 +8,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { PublicAnalyticsSection } from "@/components/landing/public-analytics";
+import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 
@@ -48,7 +49,7 @@ function LandingPage() {
 
   return (
     <main className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.16),transparent_26%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.12),transparent_20%)]">
-      <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-6 py-8 sm:px-10">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[96rem] flex-col px-6 py-8 sm:px-10">
         <header className="flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -62,24 +63,27 @@ function LandingPage() {
             </div>
           </Link>
 
-          <div className="hidden items-center gap-3 sm:flex">
-            <Button asChild variant="ghost">
-              <Link to="/faq">Справка</Link>
-            </Button>
-            {isAuthenticated ? (
-              <Button asChild>
-                <Link to="/home">Продолжить работу</Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <div className="hidden items-center gap-3 sm:flex">
+              <Button asChild variant="ghost">
+                <Link to="/faq">Справка</Link>
               </Button>
-            ) : (
-              <Button asChild>
-                <Link to="/login">Войти</Link>
-              </Button>
-            )}
+              {isAuthenticated ? (
+                <Button asChild>
+                  <Link to="/home">Продолжить работу</Link>
+                </Button>
+              ) : (
+                <Button asChild>
+                  <Link to="/login">Войти</Link>
+                </Button>
+              )}
+            </div>
           </div>
         </header>
 
         <section className="flex flex-1 items-center justify-center py-12">
-          <div className="w-full max-w-5xl space-y-10">
+          <div className="w-full space-y-10">
             <div className="mx-auto max-w-3xl space-y-6 text-center">
               <span className="inline-flex rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
                 Честный взгляд на государственные закупки
