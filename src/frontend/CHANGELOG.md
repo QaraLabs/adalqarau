@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.2.0](https://github.com/DACA-Project/daca/compare/frontend-v5.1.1...frontend-v5.2.0) (2026-04-01)
+
+
+### Features
+
+* **frontend:** add public 2016-2019 analytics workspace ([#81](https://github.com/DACA-Project/daca/issues/81)) ([0a6f4df](https://github.com/DACA-Project/daca/commit/0a6f4dfd72eff72544680cea0f3e5458de2c0a71))
+
+
+### Bug Fixes
+
+* **frontend:** improve analytics legends and public navigation ([46e1f71](https://github.com/DACA-Project/daca/commit/46e1f71aee951fba6f2715a211781d33a9e8c5d1))
+* **frontend:** refine shell spacing and branding polish ([e75b2f3](https://github.com/DACA-Project/daca/commit/e75b2f38e6b4c0552e3c7f094340193552340c1b))
+
 ## [5.1.1](https://github.com/DACA-Project/daca/compare/frontend-v5.1.0...frontend-v5.1.1) (2026-03-24)
 
 
