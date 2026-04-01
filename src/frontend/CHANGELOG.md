@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.3.0](https://github.com/DACA-Project/daca/compare/frontend-v5.2.0...frontend-v5.3.0) (2026-04-01)
+
+
+### Features
+
+* update frontend ui ([6cec480](https://github.com/DACA-Project/daca/commit/6cec48048afb3646970d508852673bab6ec04aac))
+
+
+### Bug Fixes
+
+* update favicon ([22aed08](https://github.com/DACA-Project/daca/commit/22aed088a4e889807ec7d0538086027405ba3fca))
+
 ## [5.2.0](https://github.com/DACA-Project/daca/compare/frontend-v5.1.1...frontend-v5.2.0) (2026-04-01)
 
 
