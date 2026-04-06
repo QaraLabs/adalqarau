@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.0](https://github.com/DACA-Project/daca/compare/backend-v1.25.0...backend-v1.26.0) (2026-04-06)
+
+
+### Features
+
+* **backend:** add PgBouncer connection pooling and pg_cron support ([c5bec0d](https://github.com/DACA-Project/daca/commit/c5bec0dea6ef3d41d537047ea64f41fc29b1ca57))
+
 ## [1.25.0](https://github.com/DACA-Project/daca/compare/backend-v1.24.1...backend-v1.25.0) (2026-04-06)
 
 
