@@ -65,9 +65,8 @@ jobs:
     steps:
       - name: Copy infra files
         run: |
-          mkdir -p "${{ env.INFRA_DIR }}/postgres"
           cp "${{ env.REPO_DIR }}/infra/stage/docker-compose.yml" "${{ env.INFRA_DIR }}/docker-compose.yml"
-          cp "${{ env.REPO_DIR }}/infra/stage/postgres/postgresql.conf" "${{ env.INFRA_DIR }}/postgres/postgresql.conf"
+          cp -r "${{ env.REPO_DIR }}/infra/stage/postgres/" "${{ env.INFRA_DIR }}/postgres/"
 
       - name: Pull and deploy
         run: |
