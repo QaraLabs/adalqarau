@@ -1042,3 +1042,8 @@ func historicalReason(eventsCount int) string {
 func round2(v float64) float64 {
 	return math.Round(v*roundScale) / roundScale
 }
+
+func (r *Repository) RefreshCompanyRiskView(ctx context.Context) error {
+	_, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk")
+	return err
+}

@@ -12,8 +12,8 @@ func (r *Repository) GetNextUnloadRequest(ctx context.Context) (export.Unload, e
 		FROM unload_requests
 		WHERE status = $1
 		ORDER BY priority DESC, created_at
-		LIMIT 1
-		FOR UPDATE`
+		FOR UPDATE SKIP LOCKED
+		LIMIT 1`
 
 	var unload export.Unload
 	var requestJSON []byte

@@ -3,7 +3,9 @@ package home
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
@@ -201,102 +203,124 @@ func (r *Repository) GetIndicatorsSummary(
 	year int32,
 ) ([]IndicatorSummary, error) {
 	tables := getIndicatorTables()
+
+	countsMap, err := r.batchGetStatusCounts(ctx, tables, regions, year)
+	if err != nil {
+		return nil, err
+	}
+
+	jobNames := make([]string, len(tables))
+	for i, t := range tables {
+		jobNames[i] = t.JobName
+	}
+	lastUpdatedMap, err := r.batchGetLastUpdated(ctx, jobNames)
+	if err != nil {
+		lastUpdatedMap = map[string]*time.Time{}
+	}
+
 	results := make([]IndicatorSummary, 0, len(tables))
-
 	for _, table := range tables {
-		counts, err := r.getStatusCountsForTable(ctx, table.TableName, regions, year)
-		if err != nil {
-			return nil, err
-		}
-
-		lastUpdated, err := r.getLastUpdatedForJob(ctx, table.JobName)
-		if err != nil {
-			lastUpdated = nil
-		}
-
 		results = append(results, IndicatorSummary{
 			Indicator:   table.Indicator,
 			Label:       table.Label,
 			Route:       table.Route,
-			Counts:      counts,
-			LastUpdated: lastUpdated,
+			Counts:      countsMap[table.Indicator],
+			LastUpdated: lastUpdatedMap[table.JobName],
 		})
 	}
 
 	return results, nil
 }
 
-func (r *Repository) getStatusCountsForTable(
+func (r *Repository) batchGetStatusCounts(
 	ctx context.Context,
-	tableName string,
+	tables []indicatorTable,
 	regions region.Regions,
 	year int32,
-) (IndicatorStatusCounts, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+) (map[string]IndicatorStatusCounts, error) {
+	var args []any
+	var arms []string
 
-	query := psql.Select(
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
-			StatusPending,
-		)+" THEN 1 ELSE 0 END), 0) as pending",
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
-			StatusInProgress,
-		)+" THEN 1 ELSE 0 END), 0) as in_progress",
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
-			StatusResolved,
-		)+" THEN 1 ELSE 0 END), 0) as resolved",
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
-			StatusRejected,
-		)+" THEN 1 ELSE 0 END), 0) as rejected",
-	).From(tableName).
-		Where(sq.Eq{"hidden": false})
+	paramIdx := 1
+	for _, table := range tables {
+		yearVal := year
+		if table.IsAggregated {
+			yearVal = 0
+		}
 
-	if len(regions) > 0 {
-		query = query.Where(sq.Eq{"region_id": regions.ToInt32s()})
+		arm := fmt.Sprintf(
+			`SELECT '%s' AS indicator,`+
+				` COALESCE(SUM(CASE WHEN status = %d THEN 1 ELSE 0 END), 0) AS pending,`+
+				` COALESCE(SUM(CASE WHEN status = %d THEN 1 ELSE 0 END), 0) AS in_progress,`+
+				` COALESCE(SUM(CASE WHEN status = %d THEN 1 ELSE 0 END), 0) AS resolved,`+
+				` COALESCE(SUM(CASE WHEN status = %d THEN 1 ELSE 0 END), 0) AS rejected`+
+				` FROM %s WHERE hidden = false AND year = $%d`,
+			table.Indicator,
+			StatusPending, StatusInProgress, StatusResolved, StatusRejected,
+			table.TableName,
+			paramIdx,
+		)
+		args = append(args, yearVal)
+		paramIdx++
+
+		if len(regions) > 0 {
+			arm += fmt.Sprintf(` AND region_id = ANY($%d)`, paramIdx)
+			args = append(args, regions.ToInt32s())
+			paramIdx++
+		}
+
+		arms = append(arms, arm)
 	}
 
-	if year > 0 {
-		query = query.Where(sq.Eq{"year": year})
-	}
+	sql := strings.Join(arms, " UNION ALL ")
 
-	sql, args, err := query.ToSql()
+	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return IndicatorStatusCounts{}, err
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make(map[string]IndicatorStatusCounts, len(tables))
+	for rows.Next() {
+		var indicator string
+		var counts IndicatorStatusCounts
+		if scanErr := rows.Scan(&indicator, &counts.Pending, &counts.InProgress, &counts.Resolved, &counts.Rejected); scanErr != nil {
+			return nil, scanErr
+		}
+		result[indicator] = counts
 	}
 
-	var counts IndicatorStatusCounts
-	err = r.pool.QueryRow(ctx, sql, args...).Scan(
-		&counts.Pending,
-		&counts.InProgress,
-		&counts.Resolved,
-		&counts.Rejected,
-	)
-	if err != nil {
-		return IndicatorStatusCounts{}, err
-	}
-
-	return counts, nil
+	return result, nil
 }
 
-func (r *Repository) getLastUpdatedForJob(ctx context.Context, jobName string) (*time.Time, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-
-	sql, args, err := psql.Select("end_time").
-		From("job_telemetry").
-		Where(sq.Eq{"job_name": jobName, "status": "completed"}).
-		OrderBy("end_time DESC").
-		Limit(1).
-		ToSql()
+func (r *Repository) batchGetLastUpdated(
+	ctx context.Context,
+	jobNames []string,
+) (map[string]*time.Time, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT DISTINCT ON (job_name) job_name, end_time`+
+			` FROM job_telemetry`+
+			` WHERE job_name = ANY($1) AND status = 'completed'`+
+			` ORDER BY job_name, end_time DESC`,
+		jobNames,
+	)
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
-	var lastUpdated time.Time
-	err = r.pool.QueryRow(ctx, sql, args...).Scan(&lastUpdated)
-	if err != nil {
-		return nil, err
+	result := make(map[string]*time.Time, len(jobNames))
+	for rows.Next() {
+		var jobName string
+		var endTime time.Time
+		if scanErr := rows.Scan(&jobName, &endTime); scanErr != nil {
+			return nil, scanErr
+		}
+		t := endTime
+		result[jobName] = &t
 	}
 
-	return &lastUpdated, nil
+	return result, nil
 }
 
 // GetMyTasks returns tasks in progress assigned to a specific user.

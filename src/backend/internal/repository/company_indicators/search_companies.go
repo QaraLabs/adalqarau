@@ -111,25 +111,19 @@ func (r *Repository) buildCachedSearchQuery(
 	argIdx := 1
 
 	// Handle search filter (empty query = no filter, returns all companies)
-	if query == "" {
-		// No search filter - return all companies with indicators
+	switch {
+	case query == "":
 		whereClause = "TRUE"
-	} else {
-		// Escape special characters for LIKE patterns
+	case isBinSearch:
 		escapedQuery := strings.ReplaceAll(query, "%", "\\%")
 		escapedQuery = strings.ReplaceAll(escapedQuery, "_", "\\_")
-
-		if isBinSearch {
-			// BIN prefix search
-			whereClause = fmt.Sprintf("c.bin LIKE $%d", argIdx)
-			args = append(args, escapedQuery+"%")
-			argIdx++
-		} else {
-			// Name fuzzy search using trigram index
-			whereClause = fmt.Sprintf("(c.name_ru ILIKE $%d OR c.full_name_ru ILIKE $%d)", argIdx, argIdx)
-			args = append(args, "%"+escapedQuery+"%")
-			argIdx++
-		}
+		whereClause = fmt.Sprintf("c.bin LIKE $%d", argIdx)
+		args = append(args, escapedQuery+"%")
+		argIdx++
+	default:
+		whereClause = fmt.Sprintf("to_tsvector('russian', c.name_ru || ' ' || COALESCE(c.full_name_ru, '')) @@ plainto_tsquery('russian', $%d)", argIdx)
+		args = append(args, query)
+		argIdx++
 	}
 
 	// Add HAVING filter to exclude companies with 0 total count after exclusions
@@ -148,32 +142,7 @@ func (r *Repository) buildCachedSearchQuery(
 	}
 
 	sql := fmt.Sprintf(`
-WITH company_risk AS (
-    SELECT
-        company_bin,
-        LEAST(
-            100,
-            GREATEST(
-                0,
-                ROUND(AVG(score) * 0.6 + MAX(score) * 0.4)
-            )
-        )::int AS risk_score
-    FROM (
-        SELECT c.customer_bin AS company_bin, scs.score
-        FROM suspicious_contract_scores scs
-        INNER JOIN contracts c ON c.id = scs.contract_id
-        WHERE c.customer_bin <> ''
-
-        UNION ALL
-
-        SELECT c.supplier_bin AS company_bin, scs.score
-        FROM suspicious_contract_scores scs
-        INNER JOIN contracts c ON c.id = scs.contract_id
-        WHERE c.supplier_bin <> ''
-    ) risk_source
-    GROUP BY company_bin
-),
-matched_companies AS (
+WITH matched_companies AS (
     SELECT
         c.bin,
         c.name_ru,
@@ -196,7 +165,7 @@ matched_companies AS (
         (%s) AS total_count
     FROM company c
     INNER JOIN analytics_company_indicator_counts ic ON c.bin = ic.bin
-    LEFT JOIN company_risk cr ON cr.company_bin = c.bin
+    LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
     WHERE %s
       AND (%s) > 0
 ),

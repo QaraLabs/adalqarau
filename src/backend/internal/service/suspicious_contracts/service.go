@@ -14,6 +14,7 @@ type Repository interface {
 	RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
 	RecalculateWeights(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
 	CleanupHistory(ctx context.Context, keepDays int) error
+	RefreshCompanyRiskView(ctx context.Context) error
 	ListContracts(
 		ctx context.Context,
 		filter suspicious_contracts.ListFilter,
@@ -64,7 +65,10 @@ func (s *Service) RecalculateScores(ctx context.Context) error {
 	if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
 		return err
 	}
-	return s.repo.CleanupHistory(ctx, s.cfg.History.RetentionDays)
+	if err := s.repo.CleanupHistory(ctx, s.cfg.History.RetentionDays); err != nil {
+		return err
+	}
+	return s.repo.RefreshCompanyRiskView(ctx)
 }
 
 func (s *Service) ListContracts(
