@@ -26,6 +26,7 @@ x-app-depends: &app-depends
 
 services:
   db:
+    image: postgres:latest
     build:
       context: ./postgres
       dockerfile: Dockerfile
