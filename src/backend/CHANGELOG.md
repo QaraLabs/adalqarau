@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.1](https://github.com/DACA-Project/daca/compare/backend-v1.24.0...backend-v1.24.1) (2026-04-06)
+
+
+### Performance Improvements
+
+* **backend:** optimize postgres queries and caching ([2ce632e](https://github.com/DACA-Project/daca/commit/2ce632e4a70c5cb2cb4c34a9985fd6ad445d8834))
+
 ## [1.24.0](https://github.com/DACA-Project/daca/compare/backend-v1.23.2...backend-v1.24.0) (2026-04-01)
 
 
