@@ -1,5 +1,77 @@
 # Changelog
 
+## [1.25.0](https://github.com/DACA-Project/daca/compare/backend-v1.24.1...backend-v1.25.0) (2026-04-06)
+
+
+### Features
+
+* **backend:** add procurement method filter to suspicious contracts ([17e05f0](https://github.com/DACA-Project/daca/commit/17e05f0c920407f82fc0609cc8b378f83677d16e))
+* **backend:** add suspicious contract feedback learning ([#77](https://github.com/DACA-Project/daca/issues/77)) ([75c3a3a](https://github.com/DACA-Project/daca/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
+* **backend:** extend access token to 1h, make refresh token indefinite, remove remember me ([1289450](https://github.com/DACA-Project/daca/commit/1289450e4e8d397e6c7b3a54af26ec697d6707f0))
+* **backend:** harden suspicious contracts access and enrich case data ([e08fd41](https://github.com/DACA-Project/daca/commit/e08fd41d08933be75d7a2652b9baa834bd39fbba))
+* **frontend:** add company risk score ([#74](https://github.com/DACA-Project/daca/issues/74)) ([ed86c5e](https://github.com/DACA-Project/daca/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
+* **frontend:** add public 2016-2019 analytics workspace ([#81](https://github.com/DACA-Project/daca/issues/81)) ([0a6f4df](https://github.com/DACA-Project/daca/commit/0a6f4dfd72eff72544680cea0f3e5458de2c0a71))
+* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/DACA-Project/daca/issues/58)) ([a566f17](https://github.com/DACA-Project/daca/commit/a566f174c8b6956272cc5b9cec09cea101430adb))
+
+
+### Bug Fixes
+
+* **backend:** cache public analytics responses in memory ([b5e8d10](https://github.com/DACA-Project/daca/commit/b5e8d1070b2bce2288af7bce74177c5210ca09e7))
+* **backend:** correct suspicious history cleanup interval query ([6774229](https://github.com/DACA-Project/daca/commit/67742295435349195a459dcf1ec8f881d5e5c38f))
+* **backend:** disable statement timeout for anomalous price refresh ([98b10a3](https://github.com/DACA-Project/daca/commit/98b10a32d1784719d2a96ade1a8496df4c40f68b))
+* **backend:** filter unreliable anomalous price medians and restore id search ([eef8a64](https://github.com/DACA-Project/daca/commit/eef8a64c0e4394c311b903fffc3efac1c0bf3874))
+* **backend:** fix nil pointer panic in RequestIDConnectInterceptor on error responses ([031c4ab](https://github.com/DACA-Project/daca/commit/031c4ab39095d81a9a7a571fa53b1c49451c4377))
+* **backend:** fix swagger path in Dockerfile ([f0be5f7](https://github.com/DACA-Project/daca/commit/f0be5f7d2a29cce94fc87f06bcb594236f798ead))
+* **backend:** register process_suspicious_contracts in cron job registry switches ([adc8b39](https://github.com/DACA-Project/daca/commit/adc8b39e87c552c400adb7c20be8ce5d4c1502bf))
+* **backend:** restrict suspicious contracts to preventive statuses ([a215028](https://github.com/DACA-Project/daca/commit/a2150280d301e0f68eeac2774f6eeeaf0bb4614e))
+* **backend:** return auth token errors as unauthenticated ([479cd10](https://github.com/DACA-Project/daca/commit/479cd10ea8099cda792eabbcecde056a3c17a1e1))
+* update backend indicator queries ([5c34f25](https://github.com/DACA-Project/daca/commit/5c34f25443ecbe55ea4187ec7cce93e749b9c85b))
+
+
+### Performance Improvements
+
+* **backend:** cap suspicious recalculation batch size ([eeb34c1](https://github.com/DACA-Project/daca/commit/eeb34c1f703f323cffcc917b480b95d38dd51907))
+* **backend:** optimize postgres queries and caching ([2ce632e](https://github.com/DACA-Project/daca/commit/2ce632e4a70c5cb2cb4c34a9985fd6ad445d8834))
+* **backend:** optimize suspicious recalculation with candidate CTE ([5510054](https://github.com/DACA-Project/daca/commit/5510054a6d7f1626eb3218f6681bc8ad1754c4ec))
+
+
+### Documentation
+
+* add readme for backend ([013904e](https://github.com/DACA-Project/daca/commit/013904e26ae7dccde71df7e9ae0e1e3581a8c02c))
+* trigger release ([a091976](https://github.com/DACA-Project/daca/commit/a0919760e8b6043e6ec6af24693fc9bf3bc937c6))
+
+
+### Styles
+
+* **backend:** format connect_interceptors_test.go ([2a11ee0](https://github.com/DACA-Project/daca/commit/2a11ee0218bdda9665a03ea52275c114cdc0b8f4))
+
+
+### Miscellaneous Chores
+
+* **backend:** remove leftover swagger config ([8333bf6](https://github.com/DACA-Project/daca/commit/8333bf66c026e47c710f34133715e1f6ed23ebb4))
+* move protobuf definitions outside backend ([#68](https://github.com/DACA-Project/daca/issues/68)) ([44ba4cf](https://github.com/DACA-Project/daca/commit/44ba4cf7af97dcf439fd1a32c3ad223e5af86ce6))
+* remove leftovers ([65d9fbe](https://github.com/DACA-Project/daca/commit/65d9fbe9c334d37a741b82859d8b912e07afbc4e))
+* **trunk:** release backend 1.18.1 ([#56](https://github.com/DACA-Project/daca/issues/56)) ([08f1183](https://github.com/DACA-Project/daca/commit/08f11834b2cb88f8f985e3f8f5597aa894249a82))
+* **trunk:** release backend 1.19.0 ([#59](https://github.com/DACA-Project/daca/issues/59)) ([4384842](https://github.com/DACA-Project/daca/commit/43848424599330a3e5f28d3ae498889211c222da))
+* **trunk:** release backend 1.20.0 ([#60](https://github.com/DACA-Project/daca/issues/60)) ([8cf6893](https://github.com/DACA-Project/daca/commit/8cf68933431ad92bb173c69921dae17959e358a9))
+* **trunk:** release backend 1.21.0 ([#63](https://github.com/DACA-Project/daca/issues/63)) ([cfa0c4e](https://github.com/DACA-Project/daca/commit/cfa0c4e911895346531912c9cef04ec08db2a039))
+* **trunk:** release backend 1.21.1 ([#64](https://github.com/DACA-Project/daca/issues/64)) ([30b6bd1](https://github.com/DACA-Project/daca/commit/30b6bd1dadaa15ec8e118ceeba1023399f606d21))
+* **trunk:** release backend 1.22.0 ([#67](https://github.com/DACA-Project/daca/issues/67)) ([73135af](https://github.com/DACA-Project/daca/commit/73135af92644aca9f70d1691ffaf86eb028b0da2))
+* **trunk:** release backend 1.23.0 ([#76](https://github.com/DACA-Project/daca/issues/76)) ([3482a89](https://github.com/DACA-Project/daca/commit/3482a893723fa2c77bb0f9ad1b7fb5e0bc25a60f))
+* **trunk:** release backend 1.23.1 ([#83](https://github.com/DACA-Project/daca/issues/83)) ([231adb0](https://github.com/DACA-Project/daca/commit/231adb0f1f5baaf1763b0da2c690636badfff905))
+* **trunk:** release backend 1.23.2 ([#84](https://github.com/DACA-Project/daca/issues/84)) ([3daa9fc](https://github.com/DACA-Project/daca/commit/3daa9fcb9df860077ed1362964570b226453d4db))
+* **trunk:** release backend 1.24.0 ([#85](https://github.com/DACA-Project/daca/issues/85)) ([2b47bb5](https://github.com/DACA-Project/daca/commit/2b47bb556b9a47f7343e0a33bb5f1b84430894b7))
+* **trunk:** release backend 1.24.1 ([#88](https://github.com/DACA-Project/daca/issues/88)) ([ba0ed49](https://github.com/DACA-Project/daca/commit/ba0ed496d5675de06a23272f1006e8fb70e8290f))
+* update grpc gen ([8a7fce6](https://github.com/DACA-Project/daca/commit/8a7fce6fa28c76fd6a759c525cd1edcc258f67c8))
+
+
+### Code Refactoring
+
+* **backend:** optimize indicator reads and add sqlc query generation ([#73](https://github.com/DACA-Project/daca/issues/73)) ([9e0b8db](https://github.com/DACA-Project/daca/commit/9e0b8dbd850c6153fa637dd77605ebdafe49dfc6))
+* **backend:** remove inline nolint directives ([84aa1ab](https://github.com/DACA-Project/daca/commit/84aa1ab85e33de40e7a8bbd35cc68d1eb3fca676))
+* **backend:** remove obvious inline comments ([6e4ac69](https://github.com/DACA-Project/daca/commit/6e4ac69fce34cecf32f083affed334cebf9fe251))
+* streamline repository and service interactions, enhance error handling, and improve code clarity ([c02afb0](https://github.com/DACA-Project/daca/commit/c02afb05184b87236c306e2fb3216af14d8d7bdf))
+
 ## [1.24.1](https://github.com/DACA-Project/daca/compare/backend-v1.24.0...backend-v1.24.1) (2026-04-06)
 
 
