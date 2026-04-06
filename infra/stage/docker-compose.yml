@@ -4,7 +4,7 @@ x-app-env: &app-env
   DB_USER: ${DB_USER}
   DB_PASSWORD: ${DB_PASSWORD}
   DB_NAME: ${DB_NAME}
-  DB_HOST: db
+  DB_HOST: pgbouncer
   DB_PORT: 5432
   MINIO_ACCESS: ${MINIO_ACCESS}
   MINIO_SECRET: ${MINIO_SECRET}
@@ -19,14 +19,16 @@ x-app-env: &app-env
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
 
 x-app-depends: &app-depends
-  db:
+  pgbouncer:
     condition: service_healthy
   minio:
     condition: service_healthy
 
 services:
   db:
-    image: postgres:latest
+    build:
+      context: ./postgres
+      dockerfile: Dockerfile
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-db
     ports:
       - "${DB_PORT_EXTERNAL:-5432}:5432"
@@ -53,6 +55,33 @@ services:
         limits:
           cpus: '2.1'
           memory: 3648M
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-pgbouncer
+    environment:
+      DATABASE_URL: "postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 20
+      SERVER_RESET_QUERY: DISCARD ALL
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 64M
 
   minio:
     image: quay.io/minio/minio:latest

@@ -72,8 +72,8 @@ jobs:
       - name: Pull and deploy
         run: |
           cd "${{ env.INFRA_DIR }}"
-          docker compose pull api jobs sync-contracts telegram-bot
-          docker compose up -d api jobs sync-contracts telegram-bot
+          docker compose pull api jobs sync-contracts telegram-bot pgbouncer
+          docker compose up -d pgbouncer api jobs sync-contracts telegram-bot
           echo "Waiting for services to start..."
           sleep 10
 

@@ -16,6 +16,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -47,6 +48,7 @@ func main() {
 	parseConfig.MaxConnIdleTime = maxConnectionIdleTime
 	parseConfig.HealthCheckPeriod = 1 * time.Minute
 	parseConfig.ConnConfig.ConnectTimeout = databaseConnectTimeout
+	parseConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 
 	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {

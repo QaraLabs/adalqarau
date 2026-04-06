@@ -71,6 +71,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/service/token_blacklist"
 	"github.com/DACA-Project/daca/src/backend/internal/service/unload_excel"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/cron"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -191,6 +192,7 @@ func SetupDatabase(ctx context.Context, cfg config.Config) *database.Pool {
 	parseConfig.MaxConnIdleTime = MaxConnectionIdleTime
 	parseConfig.HealthCheckPeriod = 1 * time.Minute
 	parseConfig.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
+	parseConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 
 	pool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
