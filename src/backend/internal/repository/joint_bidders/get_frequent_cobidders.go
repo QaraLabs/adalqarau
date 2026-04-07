@@ -119,7 +119,7 @@ func (r *Repository) applyFilters(
 		qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
 	}
 	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions.ToInt32s()})
 	}
 
 	// year=0 in DB means all-time; year>0 is a specific year.
@@ -515,7 +515,7 @@ func (r *Repository) applyFiltersForTable(
 		qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
 	}
 	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions.ToInt32s()})
 	}
 
 	// year=0 in DB means all-time; year>0 is a specific year.

@@ -88,7 +88,7 @@ func (r *Repository) applyFilters(
 		qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
 	}
 	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions.ToInt32s()})
 	}
 
 	// Apply year filter based on YearFilterMode
