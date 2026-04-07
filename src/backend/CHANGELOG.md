@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.1](https://github.com/DACA-Project/daca/compare/backend-v1.26.0...backend-v1.26.1) (2026-04-07)
+
+
+### Bug Fixes
+
+* **backend:** convert Regions to int32s before SQL query to fix SimpleProtocol encoding ([412d9e9](https://github.com/DACA-Project/daca/commit/412d9e9751e06ef6cd824ab498f0d60215636dce))
+
 ## [1.26.0](https://github.com/DACA-Project/daca/compare/backend-v1.25.0...backend-v1.26.0) (2026-04-06)
 
 
