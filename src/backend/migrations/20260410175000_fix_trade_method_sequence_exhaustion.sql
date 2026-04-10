@@ -1,4 +1,5 @@
 -- +goose Up
+-- +goose StatementBegin
 
 CREATE OR REPLACE FUNCTION public.sync_contracts_trade_method_id()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
@@ -29,6 +30,8 @@ BEGIN
 END;
 $$;
 
+-- +goose StatementEnd
+
 SELECT setval(
     'public.ref_trade_methods_id_seq',
     GREATEST((SELECT COALESCE(MAX(id), 0) + 1 FROM public.ref_trade_methods), 1),
@@ -36,6 +39,7 @@ SELECT setval(
 );
 
 -- +goose Down
+-- +goose StatementBegin
 
 CREATE OR REPLACE FUNCTION public.sync_contracts_trade_method_id()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
@@ -54,3 +58,4 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- +goose StatementEnd
