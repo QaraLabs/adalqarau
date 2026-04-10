@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.4.0](https://github.com/DACA-Project/daca/compare/frontend-v5.3.0...frontend-v5.4.0) (2026-04-10)
+
+
+### Features
+
+* add frontend observability ([d14ca1c](https://github.com/DACA-Project/daca/commit/d14ca1c2236380c15cd4462c73df41a1c8a575aa))
+
+
+### Bug Fixes
+
+* update wrangler config ([d56e68e](https://github.com/DACA-Project/daca/commit/d56e68e014180ad3770be82da249548def128410))
+
 ## [5.3.0](https://github.com/DACA-Project/daca/compare/frontend-v5.2.0...frontend-v5.3.0) (2026-04-01)
 
 
