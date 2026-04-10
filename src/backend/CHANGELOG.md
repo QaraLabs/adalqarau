@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.2](https://github.com/DACA-Project/daca/compare/backend-v1.26.1...backend-v1.26.2) (2026-04-10)
+
+
+### Bug Fixes
+
+* **backend:** use typed status filters and JSONB unload payloads ([#92](https://github.com/DACA-Project/daca/issues/92)) ([17fb012](https://github.com/DACA-Project/daca/commit/17fb012a268fa2c0334c7190018478f7d1dde594))
+
 ## [1.26.1](https://github.com/DACA-Project/daca/compare/backend-v1.26.0...backend-v1.26.1) (2026-04-07)
 
 

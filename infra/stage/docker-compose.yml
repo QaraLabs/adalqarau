@@ -112,7 +112,7 @@ services:
           memory: 256M
 
   api:
-    image: localhost:5000/daca-backend:1.26.1 # x-release-please-version
+    image: localhost:5000/daca-backend:1.26.2 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-api
     command: ./daca-api
     ports:
@@ -131,7 +131,7 @@ services:
           memory: 256M
 
   jobs:
-    image: localhost:5000/daca-backend:1.26.1 # x-release-please-version
+    image: localhost:5000/daca-backend:1.26.2 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-jobs
     command: ./daca-jobs
     environment:
@@ -148,7 +148,7 @@ services:
           memory: 512M
 
   sync-contracts:
-    image: localhost:5000/daca-backend:1.26.1 # x-release-please-version
+    image: localhost:5000/daca-backend:1.26.2 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-sync-contracts
     command: ./daca-sync-contracts
     environment:
@@ -165,7 +165,7 @@ services:
           memory: 256M
 
   telegram-bot:
-    image: localhost:5000/daca-backend:1.26.1 # x-release-please-version
+    image: localhost:5000/daca-backend:1.26.2 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-telegram-bot
     command: ./daca-telegram-bot
     environment:
