@@ -2,6 +2,7 @@ package process_contract_fragmentation
 
 import (
 	"context"
+	"errors"
 
 	"github.com/DACA-Project/daca/src/backend/config"
 	fragmentationrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract_fragmentation"
@@ -12,12 +13,14 @@ import (
 )
 
 func RunContractFragmentationCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
-	defer cancel()
+	if err := RunContractFragmentationCronE(ctx, cfg, pool); err != nil {
+		logger.Error(ctx, "Error processing contract fragmentation", logger.WithError(err))
+	}
+}
 
+func RunContractFragmentationCronE(ctx context.Context, cfg *config.Config, pool database.DBPool) error {
 	if !cfg.Cron.Jobs.ProcessContractFragmentation.Enabled {
-		logger.Error(ctx, "Cron job disabled: processing contract fragmentation")
-		return
+		return errors.New("cron job disabled: processing contract fragmentation")
 	}
 
 	logger.Info(ctx, "Cron job started: processing contract fragmentation")
@@ -33,9 +36,11 @@ func RunContractFragmentationCron(ctx context.Context, cfg *config.Config, pool 
 	)
 
 	logger.Info(ctx, "Processing contract fragmentation...")
-	if err := service.ProcessContractFragmentations(taskCtx); err != nil {
-		logger.Error(ctx, "Error processing contract fragmentation", logger.WithError(err))
+	if err := service.ProcessContractFragmentations(ctx); err != nil {
+		return err
 	}
 
 	logger.Info(ctx, "Cron job completed: processing contract fragmentation")
+
+	return nil
 }

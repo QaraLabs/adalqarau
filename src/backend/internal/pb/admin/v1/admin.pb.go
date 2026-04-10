@@ -7,15 +7,14 @@
 package adminv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	v11 "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -24,538 +23,6 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
-
-// RefreshTarget identifies a refreshable admin data target.
-type RefreshTarget int32
-
-const (
-	// Unspecified target.
-	RefreshTarget_REFRESH_TARGET_UNSPECIFIED RefreshTarget = 0
-	// Indicator: contract sum increase.
-	RefreshTarget_REFRESH_TARGET_CONTRACT_SUM_INCREASE RefreshTarget = 1
-	// Indicator: contract fragmentation.
-	RefreshTarget_REFRESH_TARGET_CONTRACT_FRAGMENTATION RefreshTarget = 2
-	// Indicator: partnership intensity.
-	RefreshTarget_REFRESH_TARGET_PARTNERSHIP_INTENSITY RefreshTarget = 3
-	// Indicator: accelerated payments.
-	RefreshTarget_REFRESH_TARGET_ACCELERATED_PAYMENTS RefreshTarget = 4
-	// Indicator: super dumping.
-	RefreshTarget_REFRESH_TARGET_SUPER_DUMPING RefreshTarget = 5
-	// Indicator: minimal dumping.
-	RefreshTarget_REFRESH_TARGET_MINIMAL_DUMPING RefreshTarget = 6
-	// Indicator: joint bidders.
-	RefreshTarget_REFRESH_TARGET_JOINT_BIDDERS RefreshTarget = 7
-	// Indicator: anomalous prices.
-	RefreshTarget_REFRESH_TARGET_ANOMALOUS_PRICES RefreshTarget = 8
-	// Visualization datasets.
-	RefreshTarget_REFRESH_TARGET_VISUALIZATION RefreshTarget = 9
-	// Indicator: suspicious contracts.
-	RefreshTarget_REFRESH_TARGET_SUSPICIOUS_CONTRACTS RefreshTarget = 10
-)
-
-// Enum value maps for RefreshTarget.
-var (
-	RefreshTarget_name = map[int32]string{
-		0:  "REFRESH_TARGET_UNSPECIFIED",
-		1:  "REFRESH_TARGET_CONTRACT_SUM_INCREASE",
-		2:  "REFRESH_TARGET_CONTRACT_FRAGMENTATION",
-		3:  "REFRESH_TARGET_PARTNERSHIP_INTENSITY",
-		4:  "REFRESH_TARGET_ACCELERATED_PAYMENTS",
-		5:  "REFRESH_TARGET_SUPER_DUMPING",
-		6:  "REFRESH_TARGET_MINIMAL_DUMPING",
-		7:  "REFRESH_TARGET_JOINT_BIDDERS",
-		8:  "REFRESH_TARGET_ANOMALOUS_PRICES",
-		9:  "REFRESH_TARGET_VISUALIZATION",
-		10: "REFRESH_TARGET_SUSPICIOUS_CONTRACTS",
-	}
-	RefreshTarget_value = map[string]int32{
-		"REFRESH_TARGET_UNSPECIFIED":            0,
-		"REFRESH_TARGET_CONTRACT_SUM_INCREASE":  1,
-		"REFRESH_TARGET_CONTRACT_FRAGMENTATION": 2,
-		"REFRESH_TARGET_PARTNERSHIP_INTENSITY":  3,
-		"REFRESH_TARGET_ACCELERATED_PAYMENTS":   4,
-		"REFRESH_TARGET_SUPER_DUMPING":          5,
-		"REFRESH_TARGET_MINIMAL_DUMPING":        6,
-		"REFRESH_TARGET_JOINT_BIDDERS":          7,
-		"REFRESH_TARGET_ANOMALOUS_PRICES":       8,
-		"REFRESH_TARGET_VISUALIZATION":          9,
-		"REFRESH_TARGET_SUSPICIOUS_CONTRACTS":   10,
-	}
-)
-
-func (x RefreshTarget) Enum() *RefreshTarget {
-	p := new(RefreshTarget)
-	*p = x
-	return p
-}
-
-func (x RefreshTarget) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (RefreshTarget) Descriptor() protoreflect.EnumDescriptor {
-	return file_admin_v1_admin_proto_enumTypes[0].Descriptor()
-}
-
-func (RefreshTarget) Type() protoreflect.EnumType {
-	return &file_admin_v1_admin_proto_enumTypes[0]
-}
-
-func (x RefreshTarget) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use RefreshTarget.Descriptor instead.
-func (RefreshTarget) EnumDescriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{0}
-}
-
-// RefreshState describes current execution state for refresh target.
-type RefreshState int32
-
-const (
-	// Unknown state.
-	RefreshState_REFRESH_STATE_UNSPECIFIED RefreshState = 0
-	// Refresh is currently running.
-	RefreshState_REFRESH_STATE_RUNNING RefreshState = 1
-	// Last run finished successfully.
-	RefreshState_REFRESH_STATE_COMPLETED RefreshState = 2
-	// Last run failed.
-	RefreshState_REFRESH_STATE_FAILED RefreshState = 3
-	// No runs yet.
-	RefreshState_REFRESH_STATE_IDLE RefreshState = 4
-)
-
-// Enum value maps for RefreshState.
-var (
-	RefreshState_name = map[int32]string{
-		0: "REFRESH_STATE_UNSPECIFIED",
-		1: "REFRESH_STATE_RUNNING",
-		2: "REFRESH_STATE_COMPLETED",
-		3: "REFRESH_STATE_FAILED",
-		4: "REFRESH_STATE_IDLE",
-	}
-	RefreshState_value = map[string]int32{
-		"REFRESH_STATE_UNSPECIFIED": 0,
-		"REFRESH_STATE_RUNNING":     1,
-		"REFRESH_STATE_COMPLETED":   2,
-		"REFRESH_STATE_FAILED":      3,
-		"REFRESH_STATE_IDLE":        4,
-	}
-)
-
-func (x RefreshState) Enum() *RefreshState {
-	p := new(RefreshState)
-	*p = x
-	return p
-}
-
-func (x RefreshState) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (RefreshState) Descriptor() protoreflect.EnumDescriptor {
-	return file_admin_v1_admin_proto_enumTypes[1].Descriptor()
-}
-
-func (RefreshState) Type() protoreflect.EnumType {
-	return &file_admin_v1_admin_proto_enumTypes[1]
-}
-
-func (x RefreshState) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use RefreshState.Descriptor instead.
-func (RefreshState) EnumDescriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{1}
-}
-
-// TriggerRefreshRequest starts refresh for selected target.
-type TriggerRefreshRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target to refresh.
-	Target        RefreshTarget `protobuf:"varint,1,opt,name=target,proto3,enum=admin.v1.RefreshTarget" json:"target,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TriggerRefreshRequest) Reset() {
-	*x = TriggerRefreshRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TriggerRefreshRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TriggerRefreshRequest) ProtoMessage() {}
-
-func (x *TriggerRefreshRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TriggerRefreshRequest.ProtoReflect.Descriptor instead.
-func (*TriggerRefreshRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *TriggerRefreshRequest) GetTarget() RefreshTarget {
-	if x != nil {
-		return x.Target
-	}
-	return RefreshTarget_REFRESH_TARGET_UNSPECIFIED
-}
-
-// TriggerRefreshResponse contains operation result.
-type TriggerRefreshResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Human-readable result message.
-	Message       string `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TriggerRefreshResponse) Reset() {
-	*x = TriggerRefreshResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TriggerRefreshResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TriggerRefreshResponse) ProtoMessage() {}
-
-func (x *TriggerRefreshResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TriggerRefreshResponse.ProtoReflect.Descriptor instead.
-func (*TriggerRefreshResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *TriggerRefreshResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
-// GetRefreshStatusesRequest requests current refresh statuses.
-type GetRefreshStatusesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetRefreshStatusesRequest) Reset() {
-	*x = GetRefreshStatusesRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetRefreshStatusesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetRefreshStatusesRequest) ProtoMessage() {}
-
-func (x *GetRefreshStatusesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetRefreshStatusesRequest.ProtoReflect.Descriptor instead.
-func (*GetRefreshStatusesRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{2}
-}
-
-// RefreshStatus contains state and timestamps for target refresh.
-type RefreshStatus struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Data target.
-	Target RefreshTarget `protobuf:"varint,1,opt,name=target,proto3,enum=admin.v1.RefreshTarget" json:"target,omitempty"`
-	// Current state.
-	State RefreshState `protobuf:"varint,2,opt,name=state,proto3,enum=admin.v1.RefreshState" json:"state,omitempty"`
-	// Last successful completion time.
-	LastUpdated string `protobuf:"bytes,3,opt,name=last_updated,json=lastUpdated,proto3" json:"last_updated,omitempty"`
-	// Current run start time when state is RUNNING.
-	StartedAt     string `protobuf:"bytes,4,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RefreshStatus) Reset() {
-	*x = RefreshStatus{}
-	mi := &file_admin_v1_admin_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RefreshStatus) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RefreshStatus) ProtoMessage() {}
-
-func (x *RefreshStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RefreshStatus.ProtoReflect.Descriptor instead.
-func (*RefreshStatus) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *RefreshStatus) GetTarget() RefreshTarget {
-	if x != nil {
-		return x.Target
-	}
-	return RefreshTarget_REFRESH_TARGET_UNSPECIFIED
-}
-
-func (x *RefreshStatus) GetState() RefreshState {
-	if x != nil {
-		return x.State
-	}
-	return RefreshState_REFRESH_STATE_UNSPECIFIED
-}
-
-func (x *RefreshStatus) GetLastUpdated() string {
-	if x != nil {
-		return x.LastUpdated
-	}
-	return ""
-}
-
-func (x *RefreshStatus) GetStartedAt() string {
-	if x != nil {
-		return x.StartedAt
-	}
-	return ""
-}
-
-// GetRefreshStatusesResponse returns statuses for all refresh targets.
-type GetRefreshStatusesResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Status list.
-	Statuses      []*RefreshStatus `protobuf:"bytes,1,rep,name=statuses,proto3" json:"statuses,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetRefreshStatusesResponse) Reset() {
-	*x = GetRefreshStatusesResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetRefreshStatusesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetRefreshStatusesResponse) ProtoMessage() {}
-
-func (x *GetRefreshStatusesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetRefreshStatusesResponse.ProtoReflect.Descriptor instead.
-func (*GetRefreshStatusesResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *GetRefreshStatusesResponse) GetStatuses() []*RefreshStatus {
-	if x != nil {
-		return x.Statuses
-	}
-	return nil
-}
-
-// GetTableStatsRequest is the request message for getting table statistics.
-type GetTableStatsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetTableStatsRequest) Reset() {
-	*x = GetTableStatsRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetTableStatsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetTableStatsRequest) ProtoMessage() {}
-
-func (x *GetTableStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetTableStatsRequest.ProtoReflect.Descriptor instead.
-func (*GetTableStatsRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{5}
-}
-
-// TableStats represents statistics for a single database table.
-type TableStats struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Name of the database table.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Number of rows in the table.
-	RowCount      int64 `protobuf:"varint,2,opt,name=row_count,json=rowCount,proto3" json:"row_count,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TableStats) Reset() {
-	*x = TableStats{}
-	mi := &file_admin_v1_admin_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TableStats) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TableStats) ProtoMessage() {}
-
-func (x *TableStats) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TableStats.ProtoReflect.Descriptor instead.
-func (*TableStats) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *TableStats) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *TableStats) GetRowCount() int64 {
-	if x != nil {
-		return x.RowCount
-	}
-	return 0
-}
-
-// GetTableStatsResponse contains statistics for all database tables.
-type GetTableStatsResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// List of table statistics ordered by table name.
-	Tables        []*TableStats `protobuf:"bytes,1,rep,name=tables,proto3" json:"tables,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetTableStatsResponse) Reset() {
-	*x = GetTableStatsResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetTableStatsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetTableStatsResponse) ProtoMessage() {}
-
-func (x *GetTableStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetTableStatsResponse.ProtoReflect.Descriptor instead.
-func (*GetTableStatsResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *GetTableStatsResponse) GetTables() []*TableStats {
-	if x != nil {
-		return x.Tables
-	}
-	return nil
-}
 
 // GetRecentUserActionsRequest is the request for getting recent user actions.
 type GetRecentUserActionsRequest struct {
@@ -570,7 +37,7 @@ type GetRecentUserActionsRequest struct {
 
 func (x *GetRecentUserActionsRequest) Reset() {
 	*x = GetRecentUserActionsRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[8]
+	mi := &file_admin_v1_admin_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -582,7 +49,7 @@ func (x *GetRecentUserActionsRequest) String() string {
 func (*GetRecentUserActionsRequest) ProtoMessage() {}
 
 func (x *GetRecentUserActionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[8]
+	mi := &file_admin_v1_admin_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -595,7 +62,7 @@ func (x *GetRecentUserActionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecentUserActionsRequest.ProtoReflect.Descriptor instead.
 func (*GetRecentUserActionsRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *GetRecentUserActionsRequest) GetPagination() *v1.PaginationRequest {
@@ -639,7 +106,7 @@ type UserAction struct {
 
 func (x *UserAction) Reset() {
 	*x = UserAction{}
-	mi := &file_admin_v1_admin_proto_msgTypes[9]
+	mi := &file_admin_v1_admin_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -651,7 +118,7 @@ func (x *UserAction) String() string {
 func (*UserAction) ProtoMessage() {}
 
 func (x *UserAction) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[9]
+	mi := &file_admin_v1_admin_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -664,7 +131,7 @@ func (x *UserAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserAction.ProtoReflect.Descriptor instead.
 func (*UserAction) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *UserAction) GetId() int64 {
@@ -743,7 +210,7 @@ type GetRecentUserActionsResponse struct {
 
 func (x *GetRecentUserActionsResponse) Reset() {
 	*x = GetRecentUserActionsResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[10]
+	mi := &file_admin_v1_admin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -755,7 +222,7 @@ func (x *GetRecentUserActionsResponse) String() string {
 func (*GetRecentUserActionsResponse) ProtoMessage() {}
 
 func (x *GetRecentUserActionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[10]
+	mi := &file_admin_v1_admin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -768,7 +235,7 @@ func (x *GetRecentUserActionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecentUserActionsResponse.ProtoReflect.Descriptor instead.
 func (*GetRecentUserActionsResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetRecentUserActionsResponse) GetActions() []*UserAction {
@@ -796,7 +263,7 @@ type DeleteCompanyReportRequest struct {
 
 func (x *DeleteCompanyReportRequest) Reset() {
 	*x = DeleteCompanyReportRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[11]
+	mi := &file_admin_v1_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -808,7 +275,7 @@ func (x *DeleteCompanyReportRequest) String() string {
 func (*DeleteCompanyReportRequest) ProtoMessage() {}
 
 func (x *DeleteCompanyReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[11]
+	mi := &file_admin_v1_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -821,7 +288,7 @@ func (x *DeleteCompanyReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCompanyReportRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCompanyReportRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *DeleteCompanyReportRequest) GetId() int64 {
@@ -842,7 +309,7 @@ type DeleteCompanyReportResponse struct {
 
 func (x *DeleteCompanyReportResponse) Reset() {
 	*x = DeleteCompanyReportResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[12]
+	mi := &file_admin_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -854,7 +321,7 @@ func (x *DeleteCompanyReportResponse) String() string {
 func (*DeleteCompanyReportResponse) ProtoMessage() {}
 
 func (x *DeleteCompanyReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[12]
+	mi := &file_admin_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -867,7 +334,7 @@ func (x *DeleteCompanyReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCompanyReportResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCompanyReportResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{12}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DeleteCompanyReportResponse) GetMessage() string {
@@ -888,7 +355,7 @@ type DeleteUnloadRequest struct {
 
 func (x *DeleteUnloadRequest) Reset() {
 	*x = DeleteUnloadRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[13]
+	mi := &file_admin_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -900,7 +367,7 @@ func (x *DeleteUnloadRequest) String() string {
 func (*DeleteUnloadRequest) ProtoMessage() {}
 
 func (x *DeleteUnloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[13]
+	mi := &file_admin_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -913,7 +380,7 @@ func (x *DeleteUnloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUnloadRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUnloadRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{13}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DeleteUnloadRequest) GetId() int64 {
@@ -934,7 +401,7 @@ type DeleteUnloadResponse struct {
 
 func (x *DeleteUnloadResponse) Reset() {
 	*x = DeleteUnloadResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[14]
+	mi := &file_admin_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -946,7 +413,7 @@ func (x *DeleteUnloadResponse) String() string {
 func (*DeleteUnloadResponse) ProtoMessage() {}
 
 func (x *DeleteUnloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[14]
+	mi := &file_admin_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -959,7 +426,7 @@ func (x *DeleteUnloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUnloadResponse.ProtoReflect.Descriptor instead.
 func (*DeleteUnloadResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{14}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeleteUnloadResponse) GetMessage() string {
@@ -978,7 +445,7 @@ type ClearAllExportsRequest struct {
 
 func (x *ClearAllExportsRequest) Reset() {
 	*x = ClearAllExportsRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[15]
+	mi := &file_admin_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -990,7 +457,7 @@ func (x *ClearAllExportsRequest) String() string {
 func (*ClearAllExportsRequest) ProtoMessage() {}
 
 func (x *ClearAllExportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[15]
+	mi := &file_admin_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1003,7 +470,7 @@ func (x *ClearAllExportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearAllExportsRequest.ProtoReflect.Descriptor instead.
 func (*ClearAllExportsRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{15}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 // ClearAllExportsResponse contains cleanup summary.
@@ -1019,7 +486,7 @@ type ClearAllExportsResponse struct {
 
 func (x *ClearAllExportsResponse) Reset() {
 	*x = ClearAllExportsResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[16]
+	mi := &file_admin_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1031,7 +498,7 @@ func (x *ClearAllExportsResponse) String() string {
 func (*ClearAllExportsResponse) ProtoMessage() {}
 
 func (x *ClearAllExportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[16]
+	mi := &file_admin_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1044,7 +511,7 @@ func (x *ClearAllExportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearAllExportsResponse.ProtoReflect.Descriptor instead.
 func (*ClearAllExportsResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{16}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ClearAllExportsResponse) GetMessage() string {
@@ -1076,7 +543,7 @@ type GetCompanyReportsRequest struct {
 
 func (x *GetCompanyReportsRequest) Reset() {
 	*x = GetCompanyReportsRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[17]
+	mi := &file_admin_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1088,7 +555,7 @@ func (x *GetCompanyReportsRequest) String() string {
 func (*GetCompanyReportsRequest) ProtoMessage() {}
 
 func (x *GetCompanyReportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[17]
+	mi := &file_admin_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1101,7 +568,7 @@ func (x *GetCompanyReportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCompanyReportsRequest.ProtoReflect.Descriptor instead.
 func (*GetCompanyReportsRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{17}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetCompanyReportsRequest) GetPagination() *v1.PaginationRequest {
@@ -1156,7 +623,7 @@ type CompanyReport struct {
 
 func (x *CompanyReport) Reset() {
 	*x = CompanyReport{}
-	mi := &file_admin_v1_admin_proto_msgTypes[18]
+	mi := &file_admin_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1168,7 +635,7 @@ func (x *CompanyReport) String() string {
 func (*CompanyReport) ProtoMessage() {}
 
 func (x *CompanyReport) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[18]
+	mi := &file_admin_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1181,7 +648,7 @@ func (x *CompanyReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompanyReport.ProtoReflect.Descriptor instead.
 func (*CompanyReport) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{18}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CompanyReport) GetId() int64 {
@@ -1274,7 +741,7 @@ type GetCompanyReportsResponse struct {
 
 func (x *GetCompanyReportsResponse) Reset() {
 	*x = GetCompanyReportsResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[19]
+	mi := &file_admin_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1286,7 +753,7 @@ func (x *GetCompanyReportsResponse) String() string {
 func (*GetCompanyReportsResponse) ProtoMessage() {}
 
 func (x *GetCompanyReportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[19]
+	mi := &file_admin_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1299,7 +766,7 @@ func (x *GetCompanyReportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCompanyReportsResponse.ProtoReflect.Descriptor instead.
 func (*GetCompanyReportsResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{19}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetCompanyReportsResponse) GetReports() []*CompanyReport {
@@ -1329,7 +796,7 @@ type GetUnloadsRequest struct {
 
 func (x *GetUnloadsRequest) Reset() {
 	*x = GetUnloadsRequest{}
-	mi := &file_admin_v1_admin_proto_msgTypes[20]
+	mi := &file_admin_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1341,7 +808,7 @@ func (x *GetUnloadsRequest) String() string {
 func (*GetUnloadsRequest) ProtoMessage() {}
 
 func (x *GetUnloadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[20]
+	mi := &file_admin_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1354,7 +821,7 @@ func (x *GetUnloadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnloadsRequest.ProtoReflect.Descriptor instead.
 func (*GetUnloadsRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{20}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetUnloadsRequest) GetPagination() *v1.PaginationRequest {
@@ -1394,7 +861,7 @@ type AdminUnload struct {
 
 func (x *AdminUnload) Reset() {
 	*x = AdminUnload{}
-	mi := &file_admin_v1_admin_proto_msgTypes[21]
+	mi := &file_admin_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1406,7 +873,7 @@ func (x *AdminUnload) String() string {
 func (*AdminUnload) ProtoMessage() {}
 
 func (x *AdminUnload) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[21]
+	mi := &file_admin_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1419,7 +886,7 @@ func (x *AdminUnload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminUnload.ProtoReflect.Descriptor instead.
 func (*AdminUnload) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{21}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AdminUnload) GetId() int64 {
@@ -1484,7 +951,7 @@ type GetUnloadsResponse struct {
 
 func (x *GetUnloadsResponse) Reset() {
 	*x = GetUnloadsResponse{}
-	mi := &file_admin_v1_admin_proto_msgTypes[22]
+	mi := &file_admin_v1_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1496,7 +963,7 @@ func (x *GetUnloadsResponse) String() string {
 func (*GetUnloadsResponse) ProtoMessage() {}
 
 func (x *GetUnloadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_admin_proto_msgTypes[22]
+	mi := &file_admin_v1_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1509,7 +976,7 @@ func (x *GetUnloadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnloadsResponse.ProtoReflect.Descriptor instead.
 func (*GetUnloadsResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_admin_proto_rawDescGZIP(), []int{22}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetUnloadsResponse) GetUnloads() []*AdminUnload {
@@ -1530,27 +997,7 @@ var File_admin_v1_admin_proto protoreflect.FileDescriptor
 
 const file_admin_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x14admin/v1/admin.proto\x12\badmin.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x16shared/v1/shared.proto\x1a\"unload_excel/v1/unload_excel.proto\"M\n" +
-	"\x15TriggerRefreshRequest\x124\n" +
-	"\x06target\x18\x01 \x01(\x0e2\x17.admin.v1.RefreshTargetB\x03\xe0A\x02R\x06target\"7\n" +
-	"\x16TriggerRefreshResponse\x12\x1d\n" +
-	"\amessage\x18\x01 \x01(\tB\x03\xe0A\x02R\amessage\"\x1b\n" +
-	"\x19GetRefreshStatusesRequest\"\xc4\x01\n" +
-	"\rRefreshStatus\x124\n" +
-	"\x06target\x18\x01 \x01(\x0e2\x17.admin.v1.RefreshTargetB\x03\xe0A\x02R\x06target\x121\n" +
-	"\x05state\x18\x02 \x01(\x0e2\x16.admin.v1.RefreshStateB\x03\xe0A\x02R\x05state\x12&\n" +
-	"\flast_updated\x18\x03 \x01(\tB\x03\xe0A\x01R\vlastUpdated\x12\"\n" +
-	"\n" +
-	"started_at\x18\x04 \x01(\tB\x03\xe0A\x01R\tstartedAt\"V\n" +
-	"\x1aGetRefreshStatusesResponse\x128\n" +
-	"\bstatuses\x18\x01 \x03(\v2\x17.admin.v1.RefreshStatusB\x03\xe0A\x02R\bstatuses\"\x16\n" +
-	"\x14GetTableStatsRequest\"G\n" +
-	"\n" +
-	"TableStats\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\x02R\x04name\x12 \n" +
-	"\trow_count\x18\x02 \x01(\x03B\x03\xe0A\x02R\browCount\"J\n" +
-	"\x15GetTableStatsResponse\x121\n" +
-	"\x06tables\x18\x01 \x03(\v2\x14.admin.v1.TableStatsB\x03\xe0A\x02R\x06tables\"{\n" +
+	"\x14admin/v1/admin.proto\x12\badmin.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x16shared/v1/shared.proto\x1a\"unload_excel/v1/unload_excel.proto\"{\n" +
 	"\x1bGetRecentUserActionsRequest\x12A\n" +
 	"\n" +
 	"pagination\x18\x01 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
@@ -1630,37 +1077,15 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"updated_at\x18\a \x01(\tB\x03\xe0A\x02R\tupdatedAt\"~\n" +
 	"\x12GetUnloadsResponse\x124\n" +
 	"\aunloads\x18\x01 \x03(\v2\x15.admin.v1.AdminUnloadB\x03\xe0A\x02R\aunloads\x122\n" +
-	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page*\xaf\x03\n" +
-	"\rRefreshTarget\x12\x1e\n" +
-	"\x1aREFRESH_TARGET_UNSPECIFIED\x10\x00\x12(\n" +
-	"$REFRESH_TARGET_CONTRACT_SUM_INCREASE\x10\x01\x12)\n" +
-	"%REFRESH_TARGET_CONTRACT_FRAGMENTATION\x10\x02\x12(\n" +
-	"$REFRESH_TARGET_PARTNERSHIP_INTENSITY\x10\x03\x12'\n" +
-	"#REFRESH_TARGET_ACCELERATED_PAYMENTS\x10\x04\x12 \n" +
-	"\x1cREFRESH_TARGET_SUPER_DUMPING\x10\x05\x12\"\n" +
-	"\x1eREFRESH_TARGET_MINIMAL_DUMPING\x10\x06\x12 \n" +
-	"\x1cREFRESH_TARGET_JOINT_BIDDERS\x10\a\x12#\n" +
-	"\x1fREFRESH_TARGET_ANOMALOUS_PRICES\x10\b\x12 \n" +
-	"\x1cREFRESH_TARGET_VISUALIZATION\x10\t\x12'\n" +
-	"#REFRESH_TARGET_SUSPICIOUS_CONTRACTS\x10\n" +
-	"*\x97\x01\n" +
-	"\fRefreshState\x12\x1d\n" +
-	"\x19REFRESH_STATE_UNSPECIFIED\x10\x00\x12\x19\n" +
-	"\x15REFRESH_STATE_RUNNING\x10\x01\x12\x1b\n" +
-	"\x17REFRESH_STATE_COMPLETED\x10\x02\x12\x18\n" +
-	"\x14REFRESH_STATE_FAILED\x10\x03\x12\x16\n" +
-	"\x12REFRESH_STATE_IDLE\x10\x042\xe7\b\n" +
-	"\fAdminService\x12p\n" +
-	"\rGetTableStats\x12\x1e.admin.v1.GetTableStatsRequest\x1a\x1f.admin.v1.GetTableStatsResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/admin/tables/stats\x12\x85\x01\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page2\xf3\x05\n" +
+	"\fAdminService\x12\x85\x01\n" +
 	"\x14GetRecentUserActions\x12%.admin.v1.GetRecentUserActionsRequest\x1a&.admin.v1.GetRecentUserActionsResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/admin/user-actions\x12\x8a\x01\n" +
 	"\x13DeleteCompanyReport\x12$.admin.v1.DeleteCompanyReportRequest\x1a%.admin.v1.DeleteCompanyReportResponse\"&\x82\xd3\xe4\x93\x02 *\x1e/v1/admin/company-reports/{id}\x12m\n" +
 	"\fDeleteUnload\x12\x1d.admin.v1.DeleteUnloadRequest\x1a\x1e.admin.v1.DeleteUnloadResponse\"\x1e\x82\xd3\xe4\x93\x02\x18*\x16/v1/admin/unloads/{id}\x12z\n" +
 	"\x0fClearAllExports\x12 .admin.v1.ClearAllExportsRequest\x1a!.admin.v1.ClearAllExportsResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/admin/exports/clear\x12\x7f\n" +
 	"\x11GetCompanyReports\x12\".admin.v1.GetCompanyReportsRequest\x1a#.admin.v1.GetCompanyReportsResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/admin/company-reports\x12b\n" +
 	"\n" +
-	"GetUnloads\x12\x1b.admin.v1.GetUnloadsRequest\x1a\x1c.admin.v1.GetUnloadsResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/admin/unloads\x12z\n" +
-	"\x0eTriggerRefresh\x12\x1f.admin.v1.TriggerRefreshRequest\x1a .admin.v1.TriggerRefreshResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/admin/refresh/{target}\x12\x83\x01\n" +
-	"\x12GetRefreshStatuses\x12#.admin.v1.GetRefreshStatusesRequest\x1a$.admin.v1.GetRefreshStatusesResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/admin/refresh/statusesB\xa2\x01\n" +
+	"GetUnloads\x12\x1b.admin.v1.GetUnloadsRequest\x1a\x1c.admin.v1.GetUnloadsResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/admin/unloadsB\xa2\x01\n" +
 	"\fcom.admin.v1B\n" +
 	"AdminProtoP\x01ZEgithub.com/DACA-Project/daca/src/backend/internal/pb/admin/v1;adminv1\xa2\x02\x03AXX\xaa\x02\bAdmin.V1\xca\x02\bAdmin\\V1\xe2\x02\x14Admin\\V1\\GPBMetadata\xea\x02\tAdmin::V1b\x06proto3"
 
@@ -1676,83 +1101,61 @@ func file_admin_v1_admin_proto_rawDescGZIP() []byte {
 	return file_admin_v1_admin_proto_rawDescData
 }
 
-var file_admin_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_admin_v1_admin_proto_goTypes = []any{
-	(RefreshTarget)(0),                   // 0: admin.v1.RefreshTarget
-	(RefreshState)(0),                    // 1: admin.v1.RefreshState
-	(*TriggerRefreshRequest)(nil),        // 2: admin.v1.TriggerRefreshRequest
-	(*TriggerRefreshResponse)(nil),       // 3: admin.v1.TriggerRefreshResponse
-	(*GetRefreshStatusesRequest)(nil),    // 4: admin.v1.GetRefreshStatusesRequest
-	(*RefreshStatus)(nil),                // 5: admin.v1.RefreshStatus
-	(*GetRefreshStatusesResponse)(nil),   // 6: admin.v1.GetRefreshStatusesResponse
-	(*GetTableStatsRequest)(nil),         // 7: admin.v1.GetTableStatsRequest
-	(*TableStats)(nil),                   // 8: admin.v1.TableStats
-	(*GetTableStatsResponse)(nil),        // 9: admin.v1.GetTableStatsResponse
-	(*GetRecentUserActionsRequest)(nil),  // 10: admin.v1.GetRecentUserActionsRequest
-	(*UserAction)(nil),                   // 11: admin.v1.UserAction
-	(*GetRecentUserActionsResponse)(nil), // 12: admin.v1.GetRecentUserActionsResponse
-	(*DeleteCompanyReportRequest)(nil),   // 13: admin.v1.DeleteCompanyReportRequest
-	(*DeleteCompanyReportResponse)(nil),  // 14: admin.v1.DeleteCompanyReportResponse
-	(*DeleteUnloadRequest)(nil),          // 15: admin.v1.DeleteUnloadRequest
-	(*DeleteUnloadResponse)(nil),         // 16: admin.v1.DeleteUnloadResponse
-	(*ClearAllExportsRequest)(nil),       // 17: admin.v1.ClearAllExportsRequest
-	(*ClearAllExportsResponse)(nil),      // 18: admin.v1.ClearAllExportsResponse
-	(*GetCompanyReportsRequest)(nil),     // 19: admin.v1.GetCompanyReportsRequest
-	(*CompanyReport)(nil),                // 20: admin.v1.CompanyReport
-	(*GetCompanyReportsResponse)(nil),    // 21: admin.v1.GetCompanyReportsResponse
-	(*GetUnloadsRequest)(nil),            // 22: admin.v1.GetUnloadsRequest
-	(*AdminUnload)(nil),                  // 23: admin.v1.AdminUnload
-	(*GetUnloadsResponse)(nil),           // 24: admin.v1.GetUnloadsResponse
-	(*v1.PaginationRequest)(nil),         // 25: shared.v1.PaginationRequest
-	(v1.SortIndicator)(0),                // 26: shared.v1.SortIndicator
-	(v1.IndicatorStatus)(0),              // 27: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),            // 28: shared.v1.PageDescriptor
-	(v11.UnloadStatus)(0),                // 29: unload_excel.v1.UnloadStatus
-	(v11.Indicator)(0),                   // 30: unload_excel.v1.Indicator
+	(*GetRecentUserActionsRequest)(nil),  // 0: admin.v1.GetRecentUserActionsRequest
+	(*UserAction)(nil),                   // 1: admin.v1.UserAction
+	(*GetRecentUserActionsResponse)(nil), // 2: admin.v1.GetRecentUserActionsResponse
+	(*DeleteCompanyReportRequest)(nil),   // 3: admin.v1.DeleteCompanyReportRequest
+	(*DeleteCompanyReportResponse)(nil),  // 4: admin.v1.DeleteCompanyReportResponse
+	(*DeleteUnloadRequest)(nil),          // 5: admin.v1.DeleteUnloadRequest
+	(*DeleteUnloadResponse)(nil),         // 6: admin.v1.DeleteUnloadResponse
+	(*ClearAllExportsRequest)(nil),       // 7: admin.v1.ClearAllExportsRequest
+	(*ClearAllExportsResponse)(nil),      // 8: admin.v1.ClearAllExportsResponse
+	(*GetCompanyReportsRequest)(nil),     // 9: admin.v1.GetCompanyReportsRequest
+	(*CompanyReport)(nil),                // 10: admin.v1.CompanyReport
+	(*GetCompanyReportsResponse)(nil),    // 11: admin.v1.GetCompanyReportsResponse
+	(*GetUnloadsRequest)(nil),            // 12: admin.v1.GetUnloadsRequest
+	(*AdminUnload)(nil),                  // 13: admin.v1.AdminUnload
+	(*GetUnloadsResponse)(nil),           // 14: admin.v1.GetUnloadsResponse
+	(*v1.PaginationRequest)(nil),         // 15: shared.v1.PaginationRequest
+	(v1.SortIndicator)(0),                // 16: shared.v1.SortIndicator
+	(v1.IndicatorStatus)(0),              // 17: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),            // 18: shared.v1.PageDescriptor
+	(v11.UnloadStatus)(0),                // 19: unload_excel.v1.UnloadStatus
+	(v11.Indicator)(0),                   // 20: unload_excel.v1.Indicator
 }
 var file_admin_v1_admin_proto_depIdxs = []int32{
-	0,  // 0: admin.v1.TriggerRefreshRequest.target:type_name -> admin.v1.RefreshTarget
-	0,  // 1: admin.v1.RefreshStatus.target:type_name -> admin.v1.RefreshTarget
-	1,  // 2: admin.v1.RefreshStatus.state:type_name -> admin.v1.RefreshState
-	5,  // 3: admin.v1.GetRefreshStatusesResponse.statuses:type_name -> admin.v1.RefreshStatus
-	8,  // 4: admin.v1.GetTableStatsResponse.tables:type_name -> admin.v1.TableStats
-	25, // 5: admin.v1.GetRecentUserActionsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	26, // 6: admin.v1.UserAction.indicator:type_name -> shared.v1.SortIndicator
-	27, // 7: admin.v1.UserAction.status:type_name -> shared.v1.IndicatorStatus
-	11, // 8: admin.v1.GetRecentUserActionsResponse.actions:type_name -> admin.v1.UserAction
-	28, // 9: admin.v1.GetRecentUserActionsResponse.page:type_name -> shared.v1.PageDescriptor
-	25, // 10: admin.v1.GetCompanyReportsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	20, // 11: admin.v1.GetCompanyReportsResponse.reports:type_name -> admin.v1.CompanyReport
-	28, // 12: admin.v1.GetCompanyReportsResponse.page:type_name -> shared.v1.PageDescriptor
-	25, // 13: admin.v1.GetUnloadsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	29, // 14: admin.v1.AdminUnload.status:type_name -> unload_excel.v1.UnloadStatus
-	30, // 15: admin.v1.AdminUnload.indicator:type_name -> unload_excel.v1.Indicator
-	23, // 16: admin.v1.GetUnloadsResponse.unloads:type_name -> admin.v1.AdminUnload
-	28, // 17: admin.v1.GetUnloadsResponse.page:type_name -> shared.v1.PageDescriptor
-	7,  // 18: admin.v1.AdminService.GetTableStats:input_type -> admin.v1.GetTableStatsRequest
-	10, // 19: admin.v1.AdminService.GetRecentUserActions:input_type -> admin.v1.GetRecentUserActionsRequest
-	13, // 20: admin.v1.AdminService.DeleteCompanyReport:input_type -> admin.v1.DeleteCompanyReportRequest
-	15, // 21: admin.v1.AdminService.DeleteUnload:input_type -> admin.v1.DeleteUnloadRequest
-	17, // 22: admin.v1.AdminService.ClearAllExports:input_type -> admin.v1.ClearAllExportsRequest
-	19, // 23: admin.v1.AdminService.GetCompanyReports:input_type -> admin.v1.GetCompanyReportsRequest
-	22, // 24: admin.v1.AdminService.GetUnloads:input_type -> admin.v1.GetUnloadsRequest
-	2,  // 25: admin.v1.AdminService.TriggerRefresh:input_type -> admin.v1.TriggerRefreshRequest
-	4,  // 26: admin.v1.AdminService.GetRefreshStatuses:input_type -> admin.v1.GetRefreshStatusesRequest
-	9,  // 27: admin.v1.AdminService.GetTableStats:output_type -> admin.v1.GetTableStatsResponse
-	12, // 28: admin.v1.AdminService.GetRecentUserActions:output_type -> admin.v1.GetRecentUserActionsResponse
-	14, // 29: admin.v1.AdminService.DeleteCompanyReport:output_type -> admin.v1.DeleteCompanyReportResponse
-	16, // 30: admin.v1.AdminService.DeleteUnload:output_type -> admin.v1.DeleteUnloadResponse
-	18, // 31: admin.v1.AdminService.ClearAllExports:output_type -> admin.v1.ClearAllExportsResponse
-	21, // 32: admin.v1.AdminService.GetCompanyReports:output_type -> admin.v1.GetCompanyReportsResponse
-	24, // 33: admin.v1.AdminService.GetUnloads:output_type -> admin.v1.GetUnloadsResponse
-	3,  // 34: admin.v1.AdminService.TriggerRefresh:output_type -> admin.v1.TriggerRefreshResponse
-	6,  // 35: admin.v1.AdminService.GetRefreshStatuses:output_type -> admin.v1.GetRefreshStatusesResponse
-	27, // [27:36] is the sub-list for method output_type
-	18, // [18:27] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	15, // 0: admin.v1.GetRecentUserActionsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	16, // 1: admin.v1.UserAction.indicator:type_name -> shared.v1.SortIndicator
+	17, // 2: admin.v1.UserAction.status:type_name -> shared.v1.IndicatorStatus
+	1,  // 3: admin.v1.GetRecentUserActionsResponse.actions:type_name -> admin.v1.UserAction
+	18, // 4: admin.v1.GetRecentUserActionsResponse.page:type_name -> shared.v1.PageDescriptor
+	15, // 5: admin.v1.GetCompanyReportsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	10, // 6: admin.v1.GetCompanyReportsResponse.reports:type_name -> admin.v1.CompanyReport
+	18, // 7: admin.v1.GetCompanyReportsResponse.page:type_name -> shared.v1.PageDescriptor
+	15, // 8: admin.v1.GetUnloadsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	19, // 9: admin.v1.AdminUnload.status:type_name -> unload_excel.v1.UnloadStatus
+	20, // 10: admin.v1.AdminUnload.indicator:type_name -> unload_excel.v1.Indicator
+	13, // 11: admin.v1.GetUnloadsResponse.unloads:type_name -> admin.v1.AdminUnload
+	18, // 12: admin.v1.GetUnloadsResponse.page:type_name -> shared.v1.PageDescriptor
+	0,  // 13: admin.v1.AdminService.GetRecentUserActions:input_type -> admin.v1.GetRecentUserActionsRequest
+	3,  // 14: admin.v1.AdminService.DeleteCompanyReport:input_type -> admin.v1.DeleteCompanyReportRequest
+	5,  // 15: admin.v1.AdminService.DeleteUnload:input_type -> admin.v1.DeleteUnloadRequest
+	7,  // 16: admin.v1.AdminService.ClearAllExports:input_type -> admin.v1.ClearAllExportsRequest
+	9,  // 17: admin.v1.AdminService.GetCompanyReports:input_type -> admin.v1.GetCompanyReportsRequest
+	12, // 18: admin.v1.AdminService.GetUnloads:input_type -> admin.v1.GetUnloadsRequest
+	2,  // 19: admin.v1.AdminService.GetRecentUserActions:output_type -> admin.v1.GetRecentUserActionsResponse
+	4,  // 20: admin.v1.AdminService.DeleteCompanyReport:output_type -> admin.v1.DeleteCompanyReportResponse
+	6,  // 21: admin.v1.AdminService.DeleteUnload:output_type -> admin.v1.DeleteUnloadResponse
+	8,  // 22: admin.v1.AdminService.ClearAllExports:output_type -> admin.v1.ClearAllExportsResponse
+	11, // 23: admin.v1.AdminService.GetCompanyReports:output_type -> admin.v1.GetCompanyReportsResponse
+	14, // 24: admin.v1.AdminService.GetUnloads:output_type -> admin.v1.GetUnloadsResponse
+	19, // [19:25] is the sub-list for method output_type
+	13, // [13:19] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_admin_v1_admin_proto_init() }
@@ -1760,20 +1163,19 @@ func file_admin_v1_admin_proto_init() {
 	if File_admin_v1_admin_proto != nil {
 		return
 	}
-	file_admin_v1_admin_proto_msgTypes[17].OneofWrappers = []any{}
+	file_admin_v1_admin_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_v1_admin_proto_rawDesc), len(file_admin_v1_admin_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   23,
+			NumEnums:      0,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_admin_v1_admin_proto_goTypes,
 		DependencyIndexes: file_admin_v1_admin_proto_depIdxs,
-		EnumInfos:         file_admin_v1_admin_proto_enumTypes,
 		MessageInfos:      file_admin_v1_admin_proto_msgTypes,
 	}.Build()
 	File_admin_v1_admin_proto = out.File

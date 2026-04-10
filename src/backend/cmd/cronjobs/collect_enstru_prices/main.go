@@ -2,6 +2,7 @@ package collect_enstru_prices
 
 import (
 	"context"
+	"errors"
 
 	"github.com/DACA-Project/daca/src/backend/config"
 	"github.com/DACA-Project/daca/src/backend/internal/adapter/goszakup"
@@ -26,12 +27,18 @@ func RunCollectEnstruPricesCron(
 	cfg *config.Config,
 	pool database.DBPool,
 ) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
-	defer cancel()
+	if err := RunCollectEnstruPricesCronE(ctx, cfg, pool); err != nil {
+		logger.Error(ctx, "Error collecting ENSTRU prices", logger.WithError(err))
+	}
+}
 
+func RunCollectEnstruPricesCronE(
+	ctx context.Context,
+	cfg *config.Config,
+	pool database.DBPool,
+) error {
 	if !cfg.Cron.Jobs.CollectEnstruPrices.Enabled {
-		logger.Error(ctx, "Cron job disabled: collecting ENSTRU prices")
-		return
+		return errors.New("cron job disabled: collecting ENSTRU prices")
 	}
 
 	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from contract_plans")
@@ -43,35 +50,33 @@ func RunCollectEnstruPricesCron(
 	svc := enstru_price_collector.NewService(enstruPriceRepo, client)
 
 	// Get last processed plan ID from cron_info
-	lastProcessedPlanID, err := enstruPriceRepo.GetLastProcessedPlanID(taskCtx)
+	lastProcessedPlanID, err := enstruPriceRepo.GetLastProcessedPlanID(ctx)
 	if err != nil {
-		logger.Error(ctx, "Error getting last processed plan ID", logger.WithError(err))
-		return
+		return err
 	}
 
 	logger.Info(ctx, "Starting from plan ID", "last_processed_plan_id", lastProcessedPlanID)
 
 	// Fetch batch of contract_plans
 	plans, err := enstruPriceRepo.GetContractPlansBatch(
-		taskCtx,
+		ctx,
 		lastProcessedPlanID,
 		defaultBatchSize,
 	)
 	if err != nil {
-		logger.Error(ctx, "Error fetching contract plans batch", logger.WithError(err))
-		return
+		return err
 	}
 
 	if len(plans) == 0 {
 		logger.Info(ctx, "No more contract plans to process")
-		return
+		return nil
 	}
 
 	logger.Info(ctx, "Processing contract plans batch", "batch_size", len(plans))
 
 	// Process batch
 	proc := &syncProcessor{
-		ctx:             taskCtx,
+		ctx:             ctx,
 		registryRepo:    registryRepo,
 		enstruPriceRepo: enstruPriceRepo,
 		svc:             svc,
@@ -80,12 +85,16 @@ func RunCollectEnstruPricesCron(
 	processedCount, newEnstruCount, maxPlanID := proc.processBatch(ctx, plans, lastProcessedPlanID)
 
 	// Update progress
-	updateSyncProgress(taskCtx, ctx, enstruPriceRepo, maxPlanID, lastProcessedPlanID)
+	if updateErr := updateSyncProgress(ctx, enstruPriceRepo, maxPlanID, lastProcessedPlanID); updateErr != nil {
+		return updateErr
+	}
 
 	logger.Info(ctx, "Cron job completed: syncing ENSTRU registry from contract_plans",
 		"processed", processedCount,
 		"new_enstru_codes", newEnstruCount,
 	)
+
+	return nil
 }
 
 func (p *syncProcessor) processBatch(
@@ -171,15 +180,16 @@ func (p *syncProcessor) collectPricesForEnstru(ctx context.Context, enstruCode, 
 }
 
 func updateSyncProgress(
-	taskCtx, ctx context.Context,
+	ctx context.Context,
 	repo *enstru_price_data.Repository,
 	maxID, lastID int64,
-) {
+) error {
 	if maxID > lastID {
-		if err := repo.UpdateLastProcessedPlanID(taskCtx, maxID); err != nil {
-			logger.Error(ctx, "Error updating last processed plan ID", logger.WithError(err))
-			return
+		if err := repo.UpdateLastProcessedPlanID(ctx, maxID); err != nil {
+			return err
 		}
 		logger.Info(ctx, "Updated last processed plan ID", "old_id", lastID, "new_id", maxID)
 	}
+
+	return nil
 }

@@ -2,233 +2,76 @@
 // @generated from file admin/v1/admin.proto (package admin.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type {
+  GenFile,
+  GenMessage,
+  GenService,
+} from "@bufbuild/protobuf/codegenv2";
+import {
+  fileDesc,
+  messageDesc,
+  serviceDesc,
+} from "@bufbuild/protobuf/codegenv2";
 import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
-import type { IndicatorStatus, PageDescriptor, PaginationRequest, SortIndicator } from "../../shared/v1/shared_pb";
+import type {
+  IndicatorStatus,
+  PageDescriptor,
+  PaginationRequest,
+  SortIndicator,
+} from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
-import type { Indicator, UnloadStatus } from "../../unload_excel/v1/unload_excel_pb";
+import type {
+  Indicator,
+  UnloadStatus,
+} from "../../unload_excel/v1/unload_excel_pb";
 import { file_unload_excel_v1_unload_excel } from "../../unload_excel/v1/unload_excel_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file admin/v1/admin.proto.
  */
-export const file_admin_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiRQoVVHJpZ2dlclJlZnJlc2hSZXF1ZXN0EiwKBnRhcmdldBgBIAEoDjIXLmFkbWluLnYxLlJlZnJlc2hUYXJnZXRCA+BBAiIuChZUcmlnZ2VyUmVmcmVzaFJlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAiIbChlHZXRSZWZyZXNoU3RhdHVzZXNSZXF1ZXN0Ip0BCg1SZWZyZXNoU3RhdHVzEiwKBnRhcmdldBgBIAEoDjIXLmFkbWluLnYxLlJlZnJlc2hUYXJnZXRCA+BBAhIqCgVzdGF0ZRgCIAEoDjIWLmFkbWluLnYxLlJlZnJlc2hTdGF0ZUID4EECEhkKDGxhc3RfdXBkYXRlZBgDIAEoCUID4EEBEhcKCnN0YXJ0ZWRfYXQYBCABKAlCA+BBASJMChpHZXRSZWZyZXNoU3RhdHVzZXNSZXNwb25zZRIuCghzdGF0dXNlcxgBIAMoCzIXLmFkbWluLnYxLlJlZnJlc2hTdGF0dXNCA+BBAiIWChRHZXRUYWJsZVN0YXRzUmVxdWVzdCI3CgpUYWJsZVN0YXRzEhEKBG5hbWUYASABKAlCA+BBAhIWCglyb3dfY291bnQYAiABKANCA+BBAiJCChVHZXRUYWJsZVN0YXRzUmVzcG9uc2USKQoGdGFibGVzGAEgAygLMhQuYWRtaW4udjEuVGFibGVTdGF0c0ID4EECImgKG0dldFJlY2VudFVzZXJBY3Rpb25zUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEgoFbG9naW4YAiABKAlCA+BBASKNAgoKVXNlckFjdGlvbhIPCgJpZBgBIAEoA0ID4EECEhIKBWxvZ2luGAIgASgJQgPgQQISFgoJZnVsbF9uYW1lGAMgASgJQgPgQQISMAoJaW5kaWNhdG9yGAQgASgOMhguc2hhcmVkLnYxLlNvcnRJbmRpY2F0b3JCA+BBAhIZCgxpbmRpY2F0b3JfaWQYBSABKANCA+BBAhIvCgZzdGF0dXMYBiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISEwoGcmVhc29uGAcgASgJQgPgQQESFwoKY3JlYXRlZF9hdBgIIAEoCUID4EECEhYKCWlzX2xhdGVzdBgJIAEoCEID4EECIngKHEdldFJlY2VudFVzZXJBY3Rpb25zUmVzcG9uc2USKgoHYWN0aW9ucxgBIAMoCzIULmFkbWluLnYxLlVzZXJBY3Rpb25CA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiLQoaRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIzChtEZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2USFAoHbWVzc2FnZRgBIAEoCUID4EECIiYKE0RlbGV0ZVVubG9hZFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIsChREZWxldGVVbmxvYWRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiGAoWQ2xlYXJBbGxFeHBvcnRzUmVxdWVzdCJLChdDbGVhckFsbEV4cG9ydHNSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQISGgoNZGVsZXRlZF9maWxlcxgCIAEoA0ID4EECIpABChhHZXRDb21wYW55UmVwb3J0c1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhAKA2JpbhgCIAEoCUID4EEBEhwKCmlzX2RlbGV0ZWQYAyABKAhCA+BBAUgAiAEBQg0KC19pc19kZWxldGVkIpkCCg1Db21wYW55UmVwb3J0Eg8KAmlkGAEgASgDQgPgQQISEAoDYmluGAIgASgJQgPgQQISGAoLcmVwb3J0X2RhdGUYAyABKAlCA+BBAhIaCg1yZWdpb25zX3Njb3BlGAQgASgJQgPgQQISHQoQaW5kaWNhdG9yc19zY29wZRgFIAEoCUID4EECEhMKBmJ1Y2tldBgGIAEoCUID4EECEhcKCm9iamVjdF9rZXkYByABKAlCA+BBAhIXCgpjcmVhdGVkX2J5GAggASgJQgPgQQISFwoKY3JlYXRlZF9hdBgJIAEoCUID4EECEhcKCnVwZGF0ZWRfYXQYCiABKAlCA+BBAhIXCgppc19kZWxldGVkGAsgASgIQgPgQQIieAoZR2V0Q29tcGFueVJlcG9ydHNSZXNwb25zZRItCgdyZXBvcnRzGAEgAygLMhcuYWRtaW4udjEuQ29tcGFueVJlcG9ydEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiJfChFHZXRVbmxvYWRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGYXV0aG9yGAIgASgJQgPgQQEi3wEKC0FkbWluVW5sb2FkEg8KAmlkGAEgASgDQgPgQQISEwoGYXV0aG9yGAIgASgJQgPgQQISMgoGc3RhdHVzGAMgASgOMh0udW5sb2FkX2V4Y2VsLnYxLlVubG9hZFN0YXR1c0ID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAhIQCgN1cmwYBSABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAYgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgHIAEoCUID4EECIm8KEkdldFVubG9hZHNSZXNwb25zZRIrCgd1bmxvYWRzGAEgAygLMhUuYWRtaW4udjEuQWRtaW5VbmxvYWRCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIqrwMKDVJlZnJlc2hUYXJnZXQSHgoaUkVGUkVTSF9UQVJHRVRfVU5TUEVDSUZJRUQQABIoCiRSRUZSRVNIX1RBUkdFVF9DT05UUkFDVF9TVU1fSU5DUkVBU0UQARIpCiVSRUZSRVNIX1RBUkdFVF9DT05UUkFDVF9GUkFHTUVOVEFUSU9OEAISKAokUkVGUkVTSF9UQVJHRVRfUEFSVE5FUlNISVBfSU5URU5TSVRZEAMSJwojUkVGUkVTSF9UQVJHRVRfQUNDRUxFUkFURURfUEFZTUVOVFMQBBIgChxSRUZSRVNIX1RBUkdFVF9TVVBFUl9EVU1QSU5HEAUSIgoeUkVGUkVTSF9UQVJHRVRfTUlOSU1BTF9EVU1QSU5HEAYSIAocUkVGUkVTSF9UQVJHRVRfSk9JTlRfQklEREVSUxAHEiMKH1JFRlJFU0hfVEFSR0VUX0FOT01BTE9VU19QUklDRVMQCBIgChxSRUZSRVNIX1RBUkdFVF9WSVNVQUxJWkFUSU9OEAkSJwojUkVGUkVTSF9UQVJHRVRfU1VTUElDSU9VU19DT05UUkFDVFMQCiqXAQoMUmVmcmVzaFN0YXRlEh0KGVJFRlJFU0hfU1RBVEVfVU5TUEVDSUZJRUQQABIZChVSRUZSRVNIX1NUQVRFX1JVTk5JTkcQARIbChdSRUZSRVNIX1NUQVRFX0NPTVBMRVRFRBACEhgKFFJFRlJFU0hfU1RBVEVfRkFJTEVEEAMSFgoSUkVGUkVTSF9TVEFURV9JRExFEAQy5wgKDEFkbWluU2VydmljZRJwCg1HZXRUYWJsZVN0YXRzEh4uYWRtaW4udjEuR2V0VGFibGVTdGF0c1JlcXVlc3QaHy5hZG1pbi52MS5HZXRUYWJsZVN0YXRzUmVzcG9uc2UiHoLT5JMCGBIWL3YxL2FkbWluL3RhYmxlcy9zdGF0cxKFAQoUR2V0UmVjZW50VXNlckFjdGlvbnMSJS5hZG1pbi52MS5HZXRSZWNlbnRVc2VyQWN0aW9uc1JlcXVlc3QaJi5hZG1pbi52MS5HZXRSZWNlbnRVc2VyQWN0aW9uc1Jlc3BvbnNlIh6C0+STAhgSFi92MS9hZG1pbi91c2VyLWFjdGlvbnMSigEKE0RlbGV0ZUNvbXBhbnlSZXBvcnQSJC5hZG1pbi52MS5EZWxldGVDb21wYW55UmVwb3J0UmVxdWVzdBolLmFkbWluLnYxLkRlbGV0ZUNvbXBhbnlSZXBvcnRSZXNwb25zZSImgtPkkwIgKh4vdjEvYWRtaW4vY29tcGFueS1yZXBvcnRzL3tpZH0SbQoMRGVsZXRlVW5sb2FkEh0uYWRtaW4udjEuRGVsZXRlVW5sb2FkUmVxdWVzdBoeLmFkbWluLnYxLkRlbGV0ZVVubG9hZFJlc3BvbnNlIh6C0+STAhgqFi92MS9hZG1pbi91bmxvYWRzL3tpZH0SegoPQ2xlYXJBbGxFeHBvcnRzEiAuYWRtaW4udjEuQ2xlYXJBbGxFeHBvcnRzUmVxdWVzdBohLmFkbWluLnYxLkNsZWFyQWxsRXhwb3J0c1Jlc3BvbnNlIiKC0+STAhw6ASoiFy92MS9hZG1pbi9leHBvcnRzL2NsZWFyEn8KEUdldENvbXBhbnlSZXBvcnRzEiIuYWRtaW4udjEuR2V0Q29tcGFueVJlcG9ydHNSZXF1ZXN0GiMuYWRtaW4udjEuR2V0Q29tcGFueVJlcG9ydHNSZXNwb25zZSIhgtPkkwIbEhkvdjEvYWRtaW4vY29tcGFueS1yZXBvcnRzEmIKCkdldFVubG9hZHMSGy5hZG1pbi52MS5HZXRVbmxvYWRzUmVxdWVzdBocLmFkbWluLnYxLkdldFVubG9hZHNSZXNwb25zZSIZgtPkkwITEhEvdjEvYWRtaW4vdW5sb2FkcxJ6Cg5UcmlnZ2VyUmVmcmVzaBIfLmFkbWluLnYxLlRyaWdnZXJSZWZyZXNoUmVxdWVzdBogLmFkbWluLnYxLlRyaWdnZXJSZWZyZXNoUmVzcG9uc2UiJYLT5JMCHzoBKiIaL3YxL2FkbWluL3JlZnJlc2gve3RhcmdldH0SgwEKEkdldFJlZnJlc2hTdGF0dXNlcxIjLmFkbWluLnYxLkdldFJlZnJlc2hTdGF0dXNlc1JlcXVlc3QaJC5hZG1pbi52MS5HZXRSZWZyZXNoU3RhdHVzZXNSZXNwb25zZSIigtPkkwIcEhovdjEvYWRtaW4vcmVmcmVzaC9zdGF0dXNlc0I/Wj1naXRodWIuY29tL0RBQ0EtUHJvamVjdC9kYWNhL3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2FkbWluL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
-
-/**
- * TriggerRefreshRequest starts refresh for selected target.
- *
- * @generated from message admin.v1.TriggerRefreshRequest
- */
-export type TriggerRefreshRequest = Message<"admin.v1.TriggerRefreshRequest"> & {
-  /**
-   * Target to refresh.
-   *
-   * @generated from field: admin.v1.RefreshTarget target = 1;
-   */
-  target: RefreshTarget;
-};
-
-/**
- * Describes the message admin.v1.TriggerRefreshRequest.
- * Use `create(TriggerRefreshRequestSchema)` to create a new message.
- */
-export const TriggerRefreshRequestSchema: GenMessage<TriggerRefreshRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 0);
-
-/**
- * TriggerRefreshResponse contains operation result.
- *
- * @generated from message admin.v1.TriggerRefreshResponse
- */
-export type TriggerRefreshResponse = Message<"admin.v1.TriggerRefreshResponse"> & {
-  /**
-   * Human-readable result message.
-   *
-   * @generated from field: string message = 1;
-   */
-  message: string;
-};
-
-/**
- * Describes the message admin.v1.TriggerRefreshResponse.
- * Use `create(TriggerRefreshResponseSchema)` to create a new message.
- */
-export const TriggerRefreshResponseSchema: GenMessage<TriggerRefreshResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 1);
-
-/**
- * GetRefreshStatusesRequest requests current refresh statuses.
- *
- * @generated from message admin.v1.GetRefreshStatusesRequest
- */
-export type GetRefreshStatusesRequest = Message<"admin.v1.GetRefreshStatusesRequest"> & {
-};
-
-/**
- * Describes the message admin.v1.GetRefreshStatusesRequest.
- * Use `create(GetRefreshStatusesRequestSchema)` to create a new message.
- */
-export const GetRefreshStatusesRequestSchema: GenMessage<GetRefreshStatusesRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 2);
-
-/**
- * RefreshStatus contains state and timestamps for target refresh.
- *
- * @generated from message admin.v1.RefreshStatus
- */
-export type RefreshStatus = Message<"admin.v1.RefreshStatus"> & {
-  /**
-   * Data target.
-   *
-   * @generated from field: admin.v1.RefreshTarget target = 1;
-   */
-  target: RefreshTarget;
-
-  /**
-   * Current state.
-   *
-   * @generated from field: admin.v1.RefreshState state = 2;
-   */
-  state: RefreshState;
-
-  /**
-   * Last successful completion time.
-   *
-   * @generated from field: string last_updated = 3;
-   */
-  lastUpdated: string;
-
-  /**
-   * Current run start time when state is RUNNING.
-   *
-   * @generated from field: string started_at = 4;
-   */
-  startedAt: string;
-};
-
-/**
- * Describes the message admin.v1.RefreshStatus.
- * Use `create(RefreshStatusSchema)` to create a new message.
- */
-export const RefreshStatusSchema: GenMessage<RefreshStatus> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 3);
-
-/**
- * GetRefreshStatusesResponse returns statuses for all refresh targets.
- *
- * @generated from message admin.v1.GetRefreshStatusesResponse
- */
-export type GetRefreshStatusesResponse = Message<"admin.v1.GetRefreshStatusesResponse"> & {
-  /**
-   * Status list.
-   *
-   * @generated from field: repeated admin.v1.RefreshStatus statuses = 1;
-   */
-  statuses: RefreshStatus[];
-};
-
-/**
- * Describes the message admin.v1.GetRefreshStatusesResponse.
- * Use `create(GetRefreshStatusesResponseSchema)` to create a new message.
- */
-export const GetRefreshStatusesResponseSchema: GenMessage<GetRefreshStatusesResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 4);
-
-/**
- * GetTableStatsRequest is the request message for getting table statistics.
- *
- * @generated from message admin.v1.GetTableStatsRequest
- */
-export type GetTableStatsRequest = Message<"admin.v1.GetTableStatsRequest"> & {
-};
-
-/**
- * Describes the message admin.v1.GetTableStatsRequest.
- * Use `create(GetTableStatsRequestSchema)` to create a new message.
- */
-export const GetTableStatsRequestSchema: GenMessage<GetTableStatsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 5);
-
-/**
- * TableStats represents statistics for a single database table.
- *
- * @generated from message admin.v1.TableStats
- */
-export type TableStats = Message<"admin.v1.TableStats"> & {
-  /**
-   * Name of the database table.
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * Number of rows in the table.
-   *
-   * @generated from field: int64 row_count = 2;
-   */
-  rowCount: bigint;
-};
-
-/**
- * Describes the message admin.v1.TableStats.
- * Use `create(TableStatsSchema)` to create a new message.
- */
-export const TableStatsSchema: GenMessage<TableStats> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 6);
-
-/**
- * GetTableStatsResponse contains statistics for all database tables.
- *
- * @generated from message admin.v1.GetTableStatsResponse
- */
-export type GetTableStatsResponse = Message<"admin.v1.GetTableStatsResponse"> & {
-  /**
-   * List of table statistics ordered by table name.
-   *
-   * @generated from field: repeated admin.v1.TableStats tables = 1;
-   */
-  tables: TableStats[];
-};
-
-/**
- * Describes the message admin.v1.GetTableStatsResponse.
- * Use `create(GetTableStatsResponseSchema)` to create a new message.
- */
-export const GetTableStatsResponseSchema: GenMessage<GetTableStatsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 7);
+export const file_admin_v1_admin: GenFile =
+  /*@__PURE__*/
+  fileDesc(
+    "ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiaAobR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARISCgVsb2dpbhgCIAEoCUID4EEBIo0CCgpVc2VyQWN0aW9uEg8KAmlkGAEgASgDQgPgQQISEgoFbG9naW4YAiABKAlCA+BBAhIWCglmdWxsX25hbWUYAyABKAlCA+BBAhIwCglpbmRpY2F0b3IYBCABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhkKDGluZGljYXRvcl9pZBgFIAEoA0ID4EECEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhITCgZyZWFzb24YByABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAggASgJQgPgQQISFgoJaXNfbGF0ZXN0GAkgASgIQgPgQQIieAocR2V0UmVjZW50VXNlckFjdGlvbnNSZXNwb25zZRIqCgdhY3Rpb25zGAEgAygLMhQuYWRtaW4udjEuVXNlckFjdGlvbkID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiItChpEZWxldGVDb21wYW55UmVwb3J0UmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIjMKG0RlbGV0ZUNvbXBhbnlSZXBvcnRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiJgoTRGVsZXRlVW5sb2FkUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIiwKFERlbGV0ZVVubG9hZFJlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAiIYChZDbGVhckFsbEV4cG9ydHNSZXF1ZXN0IksKF0NsZWFyQWxsRXhwb3J0c1Jlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAhIaCg1kZWxldGVkX2ZpbGVzGAIgASgDQgPgQQIikAEKGEdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEAoDYmluGAIgASgJQgPgQQESHAoKaXNfZGVsZXRlZBgDIAEoCEID4EEBSACIAQFCDQoLX2lzX2RlbGV0ZWQimQIKDUNvbXBhbnlSZXBvcnQSDwoCaWQYASABKANCA+BBAhIQCgNiaW4YAiABKAlCA+BBAhIYCgtyZXBvcnRfZGF0ZRgDIAEoCUID4EECEhoKDXJlZ2lvbnNfc2NvcGUYBCABKAlCA+BBAhIdChBpbmRpY2F0b3JzX3Njb3BlGAUgASgJQgPgQQISEwoGYnVja2V0GAYgASgJQgPgQQISFwoKb2JqZWN0X2tleRgHIAEoCUID4EECEhcKCmNyZWF0ZWRfYnkYCCABKAlCA+BBAhIXCgpjcmVhdGVkX2F0GAkgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgKIAEoCUID4EECEhcKCmlzX2RlbGV0ZWQYCyABKAhCA+BBAiJ4ChlHZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlEi0KB3JlcG9ydHMYASADKAsyFy5hZG1pbi52MS5Db21wYW55UmVwb3J0QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIl8KEUdldFVubG9hZHNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARITCgZhdXRob3IYAiABKAlCA+BBASLfAQoLQWRtaW5VbmxvYWQSDwoCaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIyCgZzdGF0dXMYAyABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMgoJaW5kaWNhdG9yGAQgASgOMhoudW5sb2FkX2V4Y2VsLnYxLkluZGljYXRvckID4EECEhAKA3VybBgFIAEoCUID4EEBEhcKCmNyZWF0ZWRfYXQYBiABKAlCA+BBAhIXCgp1cGRhdGVkX2F0GAcgASgJQgPgQQIibwoSR2V0VW5sb2Fkc1Jlc3BvbnNlEisKB3VubG9hZHMYASADKAsyFS5hZG1pbi52MS5BZG1pblVubG9hZEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAjLzBQoMQWRtaW5TZXJ2aWNlEoUBChRHZXRSZWNlbnRVc2VyQWN0aW9ucxIlLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVxdWVzdBomLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVzcG9uc2UiHoLT5JMCGBIWL3YxL2FkbWluL3VzZXItYWN0aW9ucxKKAQoTRGVsZXRlQ29tcGFueVJlcG9ydBIkLmFkbWluLnYxLkRlbGV0ZUNvbXBhbnlSZXBvcnRSZXF1ZXN0GiUuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlc3BvbnNlIiaC0+STAiAqHi92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMve2lkfRJtCgxEZWxldGVVbmxvYWQSHS5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXF1ZXN0Gh4uYWRtaW4udjEuRGVsZXRlVW5sb2FkUmVzcG9uc2UiHoLT5JMCGCoWL3YxL2FkbWluL3VubG9hZHMve2lkfRJ6Cg9DbGVhckFsbEV4cG9ydHMSIC5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXF1ZXN0GiEuYWRtaW4udjEuQ2xlYXJBbGxFeHBvcnRzUmVzcG9uc2UiIoLT5JMCHDoBKiIXL3YxL2FkbWluL2V4cG9ydHMvY2xlYXISfwoRR2V0Q29tcGFueVJlcG9ydHMSIi5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1JlcXVlc3QaIy5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlIiGC0+STAhsSGS92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMSYgoKR2V0VW5sb2FkcxIbLmFkbWluLnYxLkdldFVubG9hZHNSZXF1ZXN0GhwuYWRtaW4udjEuR2V0VW5sb2Fkc1Jlc3BvbnNlIhmC0+STAhMSES92MS9hZG1pbi91bmxvYWRzQj9aPWdpdGh1Yi5jb20vREFDQS1Qcm9qZWN0L2RhY2Evc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvYWRtaW4vdjFiBnByb3RvMw",
+    [
+      file_google_api_annotations,
+      file_google_api_field_behavior,
+      file_shared_v1_shared,
+      file_unload_excel_v1_unload_excel,
+    ],
+  );
 
 /**
  * GetRecentUserActionsRequest is the request for getting recent user actions.
  *
  * @generated from message admin.v1.GetRecentUserActionsRequest
  */
-export type GetRecentUserActionsRequest = Message<"admin.v1.GetRecentUserActionsRequest"> & {
-  /**
-   * Pagination parameters.
-   *
-   * @generated from field: shared.v1.PaginationRequest pagination = 1;
-   */
-  pagination?: PaginationRequest;
+export type GetRecentUserActionsRequest =
+  Message<"admin.v1.GetRecentUserActionsRequest"> & {
+    /**
+     * Pagination parameters.
+     *
+     * @generated from field: shared.v1.PaginationRequest pagination = 1;
+     */
+    pagination?: PaginationRequest;
 
-  /**
-   * Optional filter by login (case-insensitive partial match).
-   *
-   * @generated from field: string login = 2;
-   */
-  login: string;
-};
+    /**
+     * Optional filter by login (case-insensitive partial match).
+     *
+     * @generated from field: string login = 2;
+     */
+    login: string;
+  };
 
 /**
  * Describes the message admin.v1.GetRecentUserActionsRequest.
  * Use `create(GetRecentUserActionsRequestSchema)` to create a new message.
  */
-export const GetRecentUserActionsRequestSchema: GenMessage<GetRecentUserActionsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 8);
+export const GetRecentUserActionsRequestSchema: GenMessage<GetRecentUserActionsRequest> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 0);
 
 /**
  * UserAction represents a single user action on an indicator.
@@ -304,78 +147,85 @@ export type UserAction = Message<"admin.v1.UserAction"> & {
  * Describes the message admin.v1.UserAction.
  * Use `create(UserActionSchema)` to create a new message.
  */
-export const UserActionSchema: GenMessage<UserAction> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 9);
+export const UserActionSchema: GenMessage<UserAction> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 1);
 
 /**
  * GetRecentUserActionsResponse contains the list of recent user actions.
  *
  * @generated from message admin.v1.GetRecentUserActionsResponse
  */
-export type GetRecentUserActionsResponse = Message<"admin.v1.GetRecentUserActionsResponse"> & {
-  /**
-   * List of user actions.
-   *
-   * @generated from field: repeated admin.v1.UserAction actions = 1;
-   */
-  actions: UserAction[];
+export type GetRecentUserActionsResponse =
+  Message<"admin.v1.GetRecentUserActionsResponse"> & {
+    /**
+     * List of user actions.
+     *
+     * @generated from field: repeated admin.v1.UserAction actions = 1;
+     */
+    actions: UserAction[];
 
-  /**
-   * Pagination metadata.
-   *
-   * @generated from field: shared.v1.PageDescriptor page = 2;
-   */
-  page?: PageDescriptor;
-};
+    /**
+     * Pagination metadata.
+     *
+     * @generated from field: shared.v1.PageDescriptor page = 2;
+     */
+    page?: PageDescriptor;
+  };
 
 /**
  * Describes the message admin.v1.GetRecentUserActionsResponse.
  * Use `create(GetRecentUserActionsResponseSchema)` to create a new message.
  */
-export const GetRecentUserActionsResponseSchema: GenMessage<GetRecentUserActionsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 10);
+export const GetRecentUserActionsResponseSchema: GenMessage<GetRecentUserActionsResponse> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 2);
 
 /**
  * DeleteCompanyReportRequest is the request for deleting a report by ID.
  *
  * @generated from message admin.v1.DeleteCompanyReportRequest
  */
-export type DeleteCompanyReportRequest = Message<"admin.v1.DeleteCompanyReportRequest"> & {
-  /**
-   * Report identifier in company_reports table.
-   *
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-};
+export type DeleteCompanyReportRequest =
+  Message<"admin.v1.DeleteCompanyReportRequest"> & {
+    /**
+     * Report identifier in company_reports table.
+     *
+     * @generated from field: int64 id = 1;
+     */
+    id: bigint;
+  };
 
 /**
  * Describes the message admin.v1.DeleteCompanyReportRequest.
  * Use `create(DeleteCompanyReportRequestSchema)` to create a new message.
  */
-export const DeleteCompanyReportRequestSchema: GenMessage<DeleteCompanyReportRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 11);
+export const DeleteCompanyReportRequestSchema: GenMessage<DeleteCompanyReportRequest> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 3);
 
 /**
  * DeleteCompanyReportResponse contains the operation result.
  *
  * @generated from message admin.v1.DeleteCompanyReportResponse
  */
-export type DeleteCompanyReportResponse = Message<"admin.v1.DeleteCompanyReportResponse"> & {
-  /**
-   * Human-readable success message.
-   *
-   * @generated from field: string message = 1;
-   */
-  message: string;
-};
+export type DeleteCompanyReportResponse =
+  Message<"admin.v1.DeleteCompanyReportResponse"> & {
+    /**
+     * Human-readable success message.
+     *
+     * @generated from field: string message = 1;
+     */
+    message: string;
+  };
 
 /**
  * Describes the message admin.v1.DeleteCompanyReportResponse.
  * Use `create(DeleteCompanyReportResponseSchema)` to create a new message.
  */
-export const DeleteCompanyReportResponseSchema: GenMessage<DeleteCompanyReportResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 12);
+export const DeleteCompanyReportResponseSchema: GenMessage<DeleteCompanyReportResponse> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 4);
 
 /**
  * DeleteUnloadRequest is the request for deleting unload by ID.
@@ -395,8 +245,9 @@ export type DeleteUnloadRequest = Message<"admin.v1.DeleteUnloadRequest"> & {
  * Describes the message admin.v1.DeleteUnloadRequest.
  * Use `create(DeleteUnloadRequestSchema)` to create a new message.
  */
-export const DeleteUnloadRequestSchema: GenMessage<DeleteUnloadRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 13);
+export const DeleteUnloadRequestSchema: GenMessage<DeleteUnloadRequest> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 5);
 
 /**
  * DeleteUnloadResponse contains the operation result.
@@ -416,86 +267,92 @@ export type DeleteUnloadResponse = Message<"admin.v1.DeleteUnloadResponse"> & {
  * Describes the message admin.v1.DeleteUnloadResponse.
  * Use `create(DeleteUnloadResponseSchema)` to create a new message.
  */
-export const DeleteUnloadResponseSchema: GenMessage<DeleteUnloadResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 14);
+export const DeleteUnloadResponseSchema: GenMessage<DeleteUnloadResponse> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 6);
 
 /**
  * ClearAllExportsRequest starts full cleanup of unloads and reports.
  *
  * @generated from message admin.v1.ClearAllExportsRequest
  */
-export type ClearAllExportsRequest = Message<"admin.v1.ClearAllExportsRequest"> & {
-};
+export type ClearAllExportsRequest =
+  Message<"admin.v1.ClearAllExportsRequest"> & {};
 
 /**
  * Describes the message admin.v1.ClearAllExportsRequest.
  * Use `create(ClearAllExportsRequestSchema)` to create a new message.
  */
-export const ClearAllExportsRequestSchema: GenMessage<ClearAllExportsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 15);
+export const ClearAllExportsRequestSchema: GenMessage<ClearAllExportsRequest> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 7);
 
 /**
  * ClearAllExportsResponse contains cleanup summary.
  *
  * @generated from message admin.v1.ClearAllExportsResponse
  */
-export type ClearAllExportsResponse = Message<"admin.v1.ClearAllExportsResponse"> & {
-  /**
-   * Human-readable success message.
-   *
-   * @generated from field: string message = 1;
-   */
-  message: string;
+export type ClearAllExportsResponse =
+  Message<"admin.v1.ClearAllExportsResponse"> & {
+    /**
+     * Human-readable success message.
+     *
+     * @generated from field: string message = 1;
+     */
+    message: string;
 
-  /**
-   * Number of storage objects deleted.
-   *
-   * @generated from field: int64 deleted_files = 2;
-   */
-  deletedFiles: bigint;
-};
+    /**
+     * Number of storage objects deleted.
+     *
+     * @generated from field: int64 deleted_files = 2;
+     */
+    deletedFiles: bigint;
+  };
 
 /**
  * Describes the message admin.v1.ClearAllExportsResponse.
  * Use `create(ClearAllExportsResponseSchema)` to create a new message.
  */
-export const ClearAllExportsResponseSchema: GenMessage<ClearAllExportsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 16);
+export const ClearAllExportsResponseSchema: GenMessage<ClearAllExportsResponse> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 8);
 
 /**
  * GetCompanyReportsRequest is the request for listing generated reports.
  *
  * @generated from message admin.v1.GetCompanyReportsRequest
  */
-export type GetCompanyReportsRequest = Message<"admin.v1.GetCompanyReportsRequest"> & {
-  /**
-   * Pagination parameters.
-   *
-   * @generated from field: shared.v1.PaginationRequest pagination = 1;
-   */
-  pagination?: PaginationRequest;
+export type GetCompanyReportsRequest =
+  Message<"admin.v1.GetCompanyReportsRequest"> & {
+    /**
+     * Pagination parameters.
+     *
+     * @generated from field: shared.v1.PaginationRequest pagination = 1;
+     */
+    pagination?: PaginationRequest;
 
-  /**
-   * Optional BIN filter (partial match).
-   *
-   * @generated from field: string bin = 2;
-   */
-  bin: string;
+    /**
+     * Optional BIN filter (partial match).
+     *
+     * @generated from field: string bin = 2;
+     */
+    bin: string;
 
-  /**
-   * Optional exact filter by deletion flag.
-   *
-   * @generated from field: optional bool is_deleted = 3;
-   */
-  isDeleted?: boolean;
-};
+    /**
+     * Optional exact filter by deletion flag.
+     *
+     * @generated from field: optional bool is_deleted = 3;
+     */
+    isDeleted?: boolean;
+  };
 
 /**
  * Describes the message admin.v1.GetCompanyReportsRequest.
  * Use `create(GetCompanyReportsRequestSchema)` to create a new message.
  */
-export const GetCompanyReportsRequestSchema: GenMessage<GetCompanyReportsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 17);
+export const GetCompanyReportsRequestSchema: GenMessage<GetCompanyReportsRequest> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 9);
 
 /**
  * CompanyReport represents report metadata entry.
@@ -585,36 +442,39 @@ export type CompanyReport = Message<"admin.v1.CompanyReport"> & {
  * Describes the message admin.v1.CompanyReport.
  * Use `create(CompanyReportSchema)` to create a new message.
  */
-export const CompanyReportSchema: GenMessage<CompanyReport> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 18);
+export const CompanyReportSchema: GenMessage<CompanyReport> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 10);
 
 /**
  * GetCompanyReportsResponse contains paginated report list.
  *
  * @generated from message admin.v1.GetCompanyReportsResponse
  */
-export type GetCompanyReportsResponse = Message<"admin.v1.GetCompanyReportsResponse"> & {
-  /**
-   * Report entries.
-   *
-   * @generated from field: repeated admin.v1.CompanyReport reports = 1;
-   */
-  reports: CompanyReport[];
+export type GetCompanyReportsResponse =
+  Message<"admin.v1.GetCompanyReportsResponse"> & {
+    /**
+     * Report entries.
+     *
+     * @generated from field: repeated admin.v1.CompanyReport reports = 1;
+     */
+    reports: CompanyReport[];
 
-  /**
-   * Pagination metadata.
-   *
-   * @generated from field: shared.v1.PageDescriptor page = 2;
-   */
-  page?: PageDescriptor;
-};
+    /**
+     * Pagination metadata.
+     *
+     * @generated from field: shared.v1.PageDescriptor page = 2;
+     */
+    page?: PageDescriptor;
+  };
 
 /**
  * Describes the message admin.v1.GetCompanyReportsResponse.
  * Use `create(GetCompanyReportsResponseSchema)` to create a new message.
  */
-export const GetCompanyReportsResponseSchema: GenMessage<GetCompanyReportsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 19);
+export const GetCompanyReportsResponseSchema: GenMessage<GetCompanyReportsResponse> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 11);
 
 /**
  * GetUnloadsRequest requests paginated unload list.
@@ -641,8 +501,9 @@ export type GetUnloadsRequest = Message<"admin.v1.GetUnloadsRequest"> & {
  * Describes the message admin.v1.GetUnloadsRequest.
  * Use `create(GetUnloadsRequestSchema)` to create a new message.
  */
-export const GetUnloadsRequestSchema: GenMessage<GetUnloadsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 20);
+export const GetUnloadsRequestSchema: GenMessage<GetUnloadsRequest> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 12);
 
 /**
  * AdminUnload contains unload metadata for admin management.
@@ -704,8 +565,9 @@ export type AdminUnload = Message<"admin.v1.AdminUnload"> & {
  * Describes the message admin.v1.AdminUnload.
  * Use `create(AdminUnloadSchema)` to create a new message.
  */
-export const AdminUnloadSchema: GenMessage<AdminUnload> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 21);
+export const AdminUnloadSchema: GenMessage<AdminUnload> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 13);
 
 /**
  * GetUnloadsResponse contains paginated unload list.
@@ -732,163 +594,14 @@ export type GetUnloadsResponse = Message<"admin.v1.GetUnloadsResponse"> & {
  * Describes the message admin.v1.GetUnloadsResponse.
  * Use `create(GetUnloadsResponseSchema)` to create a new message.
  */
-export const GetUnloadsResponseSchema: GenMessage<GetUnloadsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 22);
-
-/**
- * RefreshTarget identifies a refreshable admin data target.
- *
- * @generated from enum admin.v1.RefreshTarget
- */
-export enum RefreshTarget {
-  /**
-   * Unspecified target.
-   *
-   * @generated from enum value: REFRESH_TARGET_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * Indicator: contract sum increase.
-   *
-   * @generated from enum value: REFRESH_TARGET_CONTRACT_SUM_INCREASE = 1;
-   */
-  CONTRACT_SUM_INCREASE = 1,
-
-  /**
-   * Indicator: contract fragmentation.
-   *
-   * @generated from enum value: REFRESH_TARGET_CONTRACT_FRAGMENTATION = 2;
-   */
-  CONTRACT_FRAGMENTATION = 2,
-
-  /**
-   * Indicator: partnership intensity.
-   *
-   * @generated from enum value: REFRESH_TARGET_PARTNERSHIP_INTENSITY = 3;
-   */
-  PARTNERSHIP_INTENSITY = 3,
-
-  /**
-   * Indicator: accelerated payments.
-   *
-   * @generated from enum value: REFRESH_TARGET_ACCELERATED_PAYMENTS = 4;
-   */
-  ACCELERATED_PAYMENTS = 4,
-
-  /**
-   * Indicator: super dumping.
-   *
-   * @generated from enum value: REFRESH_TARGET_SUPER_DUMPING = 5;
-   */
-  SUPER_DUMPING = 5,
-
-  /**
-   * Indicator: minimal dumping.
-   *
-   * @generated from enum value: REFRESH_TARGET_MINIMAL_DUMPING = 6;
-   */
-  MINIMAL_DUMPING = 6,
-
-  /**
-   * Indicator: joint bidders.
-   *
-   * @generated from enum value: REFRESH_TARGET_JOINT_BIDDERS = 7;
-   */
-  JOINT_BIDDERS = 7,
-
-  /**
-   * Indicator: anomalous prices.
-   *
-   * @generated from enum value: REFRESH_TARGET_ANOMALOUS_PRICES = 8;
-   */
-  ANOMALOUS_PRICES = 8,
-
-  /**
-   * Visualization datasets.
-   *
-   * @generated from enum value: REFRESH_TARGET_VISUALIZATION = 9;
-   */
-  VISUALIZATION = 9,
-
-  /**
-   * Indicator: suspicious contracts.
-   *
-   * @generated from enum value: REFRESH_TARGET_SUSPICIOUS_CONTRACTS = 10;
-   */
-  SUSPICIOUS_CONTRACTS = 10,
-}
-
-/**
- * Describes the enum admin.v1.RefreshTarget.
- */
-export const RefreshTargetSchema: GenEnum<RefreshTarget> = /*@__PURE__*/
-  enumDesc(file_admin_v1_admin, 0);
-
-/**
- * RefreshState describes current execution state for refresh target.
- *
- * @generated from enum admin.v1.RefreshState
- */
-export enum RefreshState {
-  /**
-   * Unknown state.
-   *
-   * @generated from enum value: REFRESH_STATE_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * Refresh is currently running.
-   *
-   * @generated from enum value: REFRESH_STATE_RUNNING = 1;
-   */
-  RUNNING = 1,
-
-  /**
-   * Last run finished successfully.
-   *
-   * @generated from enum value: REFRESH_STATE_COMPLETED = 2;
-   */
-  COMPLETED = 2,
-
-  /**
-   * Last run failed.
-   *
-   * @generated from enum value: REFRESH_STATE_FAILED = 3;
-   */
-  FAILED = 3,
-
-  /**
-   * No runs yet.
-   *
-   * @generated from enum value: REFRESH_STATE_IDLE = 4;
-   */
-  IDLE = 4,
-}
-
-/**
- * Describes the enum admin.v1.RefreshState.
- */
-export const RefreshStateSchema: GenEnum<RefreshState> = /*@__PURE__*/
-  enumDesc(file_admin_v1_admin, 1);
+export const GetUnloadsResponseSchema: GenMessage<GetUnloadsResponse> =
+  /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 14);
 
 /**
  * @generated from service admin.v1.AdminService
  */
 export const AdminService: GenService<{
-  /**
-   * GetTableStats returns row counts for all database tables.
-   * Useful for monitoring data growth and system health.
-   * Requires ADMIN role to access.
-   *
-   * @generated from rpc admin.v1.AdminService.GetTableStats
-   */
-  getTableStats: {
-    methodKind: "unary";
-    input: typeof GetTableStatsRequestSchema;
-    output: typeof GetTableStatsResponseSchema;
-  },
   /**
    * GetRecentUserActions returns recent user actions across all indicators.
    * Supports pagination and optional filtering by username.
@@ -900,7 +613,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetRecentUserActionsRequestSchema;
     output: typeof GetRecentUserActionsResponseSchema;
-  },
+  };
   /**
    * DeleteCompanyReport deletes a generated company report file
    * and removes metadata from database.
@@ -912,7 +625,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof DeleteCompanyReportRequestSchema;
     output: typeof DeleteCompanyReportResponseSchema;
-  },
+  };
   /**
    * DeleteUnload deletes an unload entry and corresponding file in storage.
    * Requires ADMIN role to access.
@@ -923,7 +636,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof DeleteUnloadRequestSchema;
     output: typeof DeleteUnloadResponseSchema;
-  },
+  };
   /**
    * ClearAllExports deletes all unloads and company reports from database
    * and removes their files from S3-compatible storage.
@@ -935,7 +648,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof ClearAllExportsRequestSchema;
     output: typeof ClearAllExportsResponseSchema;
-  },
+  };
   /**
    * GetCompanyReports returns generated company reports with pagination.
    * Supports filtering by BIN and deletion flag.
@@ -947,7 +660,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetCompanyReportsRequestSchema;
     output: typeof GetCompanyReportsResponseSchema;
-  },
+  };
   /**
    * GetUnloads returns unload requests with pagination.
    * Supports optional filtering by author login.
@@ -959,31 +672,5 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetUnloadsRequestSchema;
     output: typeof GetUnloadsResponseSchema;
-  },
-  /**
-   * TriggerRefresh starts manual refresh for a specific indicator or
-   * visualization dataset.
-   * Requires ADMIN role to access.
-   *
-   * @generated from rpc admin.v1.AdminService.TriggerRefresh
-   */
-  triggerRefresh: {
-    methodKind: "unary";
-    input: typeof TriggerRefreshRequestSchema;
-    output: typeof TriggerRefreshResponseSchema;
-  },
-  /**
-   * GetRefreshStatuses returns current refresh state for indicators and
-   * visualizations.
-   * Requires ADMIN role to access.
-   *
-   * @generated from rpc admin.v1.AdminService.GetRefreshStatuses
-   */
-  getRefreshStatuses: {
-    methodKind: "unary";
-    input: typeof GetRefreshStatusesRequestSchema;
-    output: typeof GetRefreshStatusesResponseSchema;
-  },
-}> = /*@__PURE__*/
-  serviceDesc(file_admin_v1_admin, 0);
-
+  };
+}> = /*@__PURE__*/ serviceDesc(file_admin_v1_admin, 0);

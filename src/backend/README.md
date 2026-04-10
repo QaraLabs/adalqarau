@@ -7,8 +7,7 @@ Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics an
 | Binary | Description |
 |---|---|
 | `daca-api` | Connect RPC / gRPC API server |
-| `daca-jobs` | Cron jobs |
-| `daca-sync-contracts` | Contract sync from goszakup.gov.kz |
+| `daca-hatchet-worker` | Hatchet worker for scheduled jobs |
 | `daca-telegram-bot` | Telegram bot |
 
 ## Development

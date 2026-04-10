@@ -2,6 +2,7 @@ package process_unload_requests
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"github.com/DACA-Project/daca/src/backend/config"
@@ -68,6 +69,20 @@ func parseTelegramTopicIDs(
 }
 
 func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool database.DBPool) {
+	if err := RunProcessUnloadRequestsE(ctx, cfg, pool); err != nil {
+		logger.Error(ctx, "Error processing unload requests", logger.WithError(err))
+	}
+}
+
+func RunProcessUnloadRequestsE(
+	ctx context.Context,
+	cfg *config.Config,
+	pool database.DBPool,
+) error {
+	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {
+		return errors.New("cron job disabled: processing unload requests")
+	}
+
 	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
 
@@ -154,16 +169,14 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
-		logger.Error(ctx, "Error creating minio client", logger.WithError(err))
-		return
+		return err
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
 	telegramRepo := telegramrepo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
-		logger.Error(ctx, "Error parsing telegram chat ID", logger.WithError(err))
-		return
+		return err
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 
@@ -192,14 +205,13 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		cfg.AuthSecretKey,
 	)
 
-	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {
-		logger.Info(ctx, "Cron job disabled: processing unload requests")
-		return
-	}
-
 	logger.Info(ctx, "Cron job started: processing unload requests")
 
 	if err = unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
-		logger.Error(ctx, "Error processing unload requests", logger.WithError(err))
+		return err
 	}
+
+	logger.Info(ctx, "Cron job completed: processing unload requests")
+
+	return nil
 }

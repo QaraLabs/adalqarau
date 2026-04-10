@@ -136,6 +136,15 @@ cron:
       singleton: true
       timeout: "2h"
 
+    sync_contracts:
+      enabled: true
+      schedule: "0 */1 * * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
   scheduler:
     timezone: "UTC"
     max_concurrent_jobs: 2

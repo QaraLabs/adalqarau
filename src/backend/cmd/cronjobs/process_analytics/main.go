@@ -2,6 +2,7 @@ package process_analytics
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -17,10 +18,6 @@ import (
 const (
 	// Status constants for indicator records.
 	statusPending = 1
-
-	// Extended timeout for analytics cache refresh job (2 hours).
-	// This job runs heavy analytics queries that can take longer than the default 60 minutes.
-	extendedJobTimeout = 2 * time.Hour
 
 	// Session-local settings for heavy analytics statements.
 	analyticsStatementTimeout = "30min"
@@ -141,17 +138,23 @@ func RunProcessAnalyticsCron(
 	cfg *config.Config,
 	pool database.DBPool,
 ) {
-	taskCtx, cancel := context.WithTimeout(ctx, extendedJobTimeout)
-	defer cancel()
+	if err := RunProcessAnalyticsCronE(ctx, cfg, pool); err != nil {
+		logger.Error(ctx, "Error processing analytics", logger.WithError(err))
+	}
+}
 
+func RunProcessAnalyticsCronE(
+	ctx context.Context,
+	cfg *config.Config,
+	pool database.DBPool,
+) error {
 	if !cfg.Cron.Jobs.ProcessAnalytics.Enabled {
-		logger.Error(ctx, "Cron job disabled: process analytics")
-		return
+		return errors.New("cron job disabled: process analytics")
 	}
 
 	logger.Info(ctx, "Cron job started: process analytics")
 
-	businessCfg, cfgErr := serviceconfigrepo.NewRepository(pool).GetBusinessConfig(taskCtx)
+	businessCfg, cfgErr := serviceconfigrepo.NewRepository(pool).GetBusinessConfig(ctx)
 	if cfgErr != nil {
 		logger.Error(
 			ctx,
@@ -175,19 +178,22 @@ func RunProcessAnalyticsCron(
 		{"company_indicator_counts", refreshCompanyIndicatorCounts},
 	}
 
+	var runErr error
 	for _, r := range refreshers {
-		if err := r.fn(taskCtx, pool, businessCfg); err != nil {
+		if err := r.fn(ctx, pool, businessCfg); err != nil {
 			logger.Error(
 				ctx,
 				fmt.Sprintf("Error refreshing %s cache", r.name),
 				logger.WithError(err),
 			)
-			// Continue with other refreshers instead of stopping
+			runErr = errors.Join(runErr, fmt.Errorf("refresh %s: %w", r.name, err))
 			continue
 		}
 	}
 
 	logger.Info(ctx, "Cron job completed: process analytics")
+
+	return runErr
 }
 
 func refreshMarketStats(

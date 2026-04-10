@@ -2,6 +2,7 @@ package process_joint_bidders
 
 import (
 	"context"
+	"errors"
 
 	"github.com/DACA-Project/daca/src/backend/config"
 	frequentcobiddersrepo "github.com/DACA-Project/daca/src/backend/internal/repository/joint_bidders"
@@ -16,8 +17,19 @@ func RunProcessFrequentCobiddersCron(
 	cfg *config.Config,
 	pool database.DBPool,
 ) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
-	defer cancel()
+	if err := RunProcessFrequentCobiddersCronE(ctx, cfg, pool); err != nil {
+		logger.Error(ctx, "Error processing frequent cobidders", logger.WithError(err))
+	}
+}
+
+func RunProcessFrequentCobiddersCronE(
+	ctx context.Context,
+	cfg *config.Config,
+	pool database.DBPool,
+) error {
+	if !cfg.Cron.Jobs.ProcessFrequentCobidders.Enabled {
+		return errors.New("cron job disabled: processing frequent cobidders")
+	}
 
 	frequentCobiddersRepo := frequentcobiddersrepo.NewRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
@@ -29,22 +41,18 @@ func RunProcessFrequentCobiddersCron(
 		nil,
 	)
 
-	if !cfg.Cron.Jobs.ProcessFrequentCobidders.Enabled {
-		logger.Error(ctx, "Cron job disabled: processing frequent cobidders")
-		return
-	}
-
 	logger.Info(ctx, "Cron job started: processing frequent cobidders")
 
-	// Process pairs (2 participants)
-	if err := frequentCobiddersSvc.ProcessFrequentCobidders(taskCtx); err != nil {
-		logger.Error(ctx, "Error processing frequent cobidders pairs", logger.WithError(err))
+	var runErr error
+	if err := frequentCobiddersSvc.ProcessFrequentCobidders(ctx); err != nil {
+		runErr = errors.Join(runErr, err)
 	}
 
-	// Process triples (3 participants)
-	if err := frequentCobiddersSvc.ProcessFrequentCobidders3(taskCtx); err != nil {
-		logger.Error(ctx, "Error processing frequent cobidders triples", logger.WithError(err))
+	if err := frequentCobiddersSvc.ProcessFrequentCobidders3(ctx); err != nil {
+		runErr = errors.Join(runErr, err)
 	}
 
 	logger.Info(ctx, "Cron job completed: processing frequent cobidders")
+
+	return runErr
 }

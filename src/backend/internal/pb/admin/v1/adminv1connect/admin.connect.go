@@ -5,13 +5,12 @@
 package adminv1connect
 
 import (
+	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
+	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
 	http "net/http"
 	strings "strings"
-
-	connect "connectrpc.com/connect"
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
 )
 
 // This is a compile-time assertion to ensure that this generated file and the connect package are
@@ -34,9 +33,6 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AdminServiceGetTableStatsProcedure is the fully-qualified name of the AdminService's
-	// GetTableStats RPC.
-	AdminServiceGetTableStatsProcedure = "/admin.v1.AdminService/GetTableStats"
 	// AdminServiceGetRecentUserActionsProcedure is the fully-qualified name of the AdminService's
 	// GetRecentUserActions RPC.
 	AdminServiceGetRecentUserActionsProcedure = "/admin.v1.AdminService/GetRecentUserActions"
@@ -54,20 +50,10 @@ const (
 	AdminServiceGetCompanyReportsProcedure = "/admin.v1.AdminService/GetCompanyReports"
 	// AdminServiceGetUnloadsProcedure is the fully-qualified name of the AdminService's GetUnloads RPC.
 	AdminServiceGetUnloadsProcedure = "/admin.v1.AdminService/GetUnloads"
-	// AdminServiceTriggerRefreshProcedure is the fully-qualified name of the AdminService's
-	// TriggerRefresh RPC.
-	AdminServiceTriggerRefreshProcedure = "/admin.v1.AdminService/TriggerRefresh"
-	// AdminServiceGetRefreshStatusesProcedure is the fully-qualified name of the AdminService's
-	// GetRefreshStatuses RPC.
-	AdminServiceGetRefreshStatusesProcedure = "/admin.v1.AdminService/GetRefreshStatuses"
 )
 
 // AdminServiceClient is a client for the admin.v1.AdminService service.
 type AdminServiceClient interface {
-	// GetTableStats returns row counts for all database tables.
-	// Useful for monitoring data growth and system health.
-	// Requires ADMIN role to access.
-	GetTableStats(context.Context, *connect.Request[v1.GetTableStatsRequest]) (*connect.Response[v1.GetTableStatsResponse], error)
 	// GetRecentUserActions returns recent user actions across all indicators.
 	// Supports pagination and optional filtering by username.
 	// Requires ADMIN role to access.
@@ -91,14 +77,6 @@ type AdminServiceClient interface {
 	// Supports optional filtering by author login.
 	// Requires ADMIN role to access.
 	GetUnloads(context.Context, *connect.Request[v1.GetUnloadsRequest]) (*connect.Response[v1.GetUnloadsResponse], error)
-	// TriggerRefresh starts manual refresh for a specific indicator or
-	// visualization dataset.
-	// Requires ADMIN role to access.
-	TriggerRefresh(context.Context, *connect.Request[v1.TriggerRefreshRequest]) (*connect.Response[v1.TriggerRefreshResponse], error)
-	// GetRefreshStatuses returns current refresh state for indicators and
-	// visualizations.
-	// Requires ADMIN role to access.
-	GetRefreshStatuses(context.Context, *connect.Request[v1.GetRefreshStatusesRequest]) (*connect.Response[v1.GetRefreshStatusesResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the admin.v1.AdminService service. By default, it
@@ -112,12 +90,6 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminServiceMethods := v1.File_admin_v1_admin_proto.Services().ByName("AdminService").Methods()
 	return &adminServiceClient{
-		getTableStats: connect.NewClient[v1.GetTableStatsRequest, v1.GetTableStatsResponse](
-			httpClient,
-			baseURL+AdminServiceGetTableStatsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetTableStats")),
-			connect.WithClientOptions(opts...),
-		),
 		getRecentUserActions: connect.NewClient[v1.GetRecentUserActionsRequest, v1.GetRecentUserActionsResponse](
 			httpClient,
 			baseURL+AdminServiceGetRecentUserActionsProcedure,
@@ -154,37 +126,17 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("GetUnloads")),
 			connect.WithClientOptions(opts...),
 		),
-		triggerRefresh: connect.NewClient[v1.TriggerRefreshRequest, v1.TriggerRefreshResponse](
-			httpClient,
-			baseURL+AdminServiceTriggerRefreshProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("TriggerRefresh")),
-			connect.WithClientOptions(opts...),
-		),
-		getRefreshStatuses: connect.NewClient[v1.GetRefreshStatusesRequest, v1.GetRefreshStatusesResponse](
-			httpClient,
-			baseURL+AdminServiceGetRefreshStatusesProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetRefreshStatuses")),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	getTableStats        *connect.Client[v1.GetTableStatsRequest, v1.GetTableStatsResponse]
 	getRecentUserActions *connect.Client[v1.GetRecentUserActionsRequest, v1.GetRecentUserActionsResponse]
 	deleteCompanyReport  *connect.Client[v1.DeleteCompanyReportRequest, v1.DeleteCompanyReportResponse]
 	deleteUnload         *connect.Client[v1.DeleteUnloadRequest, v1.DeleteUnloadResponse]
 	clearAllExports      *connect.Client[v1.ClearAllExportsRequest, v1.ClearAllExportsResponse]
 	getCompanyReports    *connect.Client[v1.GetCompanyReportsRequest, v1.GetCompanyReportsResponse]
 	getUnloads           *connect.Client[v1.GetUnloadsRequest, v1.GetUnloadsResponse]
-	triggerRefresh       *connect.Client[v1.TriggerRefreshRequest, v1.TriggerRefreshResponse]
-	getRefreshStatuses   *connect.Client[v1.GetRefreshStatusesRequest, v1.GetRefreshStatusesResponse]
-}
-
-// GetTableStats calls admin.v1.AdminService.GetTableStats.
-func (c *adminServiceClient) GetTableStats(ctx context.Context, req *connect.Request[v1.GetTableStatsRequest]) (*connect.Response[v1.GetTableStatsResponse], error) {
-	return c.getTableStats.CallUnary(ctx, req)
 }
 
 // GetRecentUserActions calls admin.v1.AdminService.GetRecentUserActions.
@@ -217,22 +169,8 @@ func (c *adminServiceClient) GetUnloads(ctx context.Context, req *connect.Reques
 	return c.getUnloads.CallUnary(ctx, req)
 }
 
-// TriggerRefresh calls admin.v1.AdminService.TriggerRefresh.
-func (c *adminServiceClient) TriggerRefresh(ctx context.Context, req *connect.Request[v1.TriggerRefreshRequest]) (*connect.Response[v1.TriggerRefreshResponse], error) {
-	return c.triggerRefresh.CallUnary(ctx, req)
-}
-
-// GetRefreshStatuses calls admin.v1.AdminService.GetRefreshStatuses.
-func (c *adminServiceClient) GetRefreshStatuses(ctx context.Context, req *connect.Request[v1.GetRefreshStatusesRequest]) (*connect.Response[v1.GetRefreshStatusesResponse], error) {
-	return c.getRefreshStatuses.CallUnary(ctx, req)
-}
-
 // AdminServiceHandler is an implementation of the admin.v1.AdminService service.
 type AdminServiceHandler interface {
-	// GetTableStats returns row counts for all database tables.
-	// Useful for monitoring data growth and system health.
-	// Requires ADMIN role to access.
-	GetTableStats(context.Context, *connect.Request[v1.GetTableStatsRequest]) (*connect.Response[v1.GetTableStatsResponse], error)
 	// GetRecentUserActions returns recent user actions across all indicators.
 	// Supports pagination and optional filtering by username.
 	// Requires ADMIN role to access.
@@ -256,14 +194,6 @@ type AdminServiceHandler interface {
 	// Supports optional filtering by author login.
 	// Requires ADMIN role to access.
 	GetUnloads(context.Context, *connect.Request[v1.GetUnloadsRequest]) (*connect.Response[v1.GetUnloadsResponse], error)
-	// TriggerRefresh starts manual refresh for a specific indicator or
-	// visualization dataset.
-	// Requires ADMIN role to access.
-	TriggerRefresh(context.Context, *connect.Request[v1.TriggerRefreshRequest]) (*connect.Response[v1.TriggerRefreshResponse], error)
-	// GetRefreshStatuses returns current refresh state for indicators and
-	// visualizations.
-	// Requires ADMIN role to access.
-	GetRefreshStatuses(context.Context, *connect.Request[v1.GetRefreshStatusesRequest]) (*connect.Response[v1.GetRefreshStatusesResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -273,12 +203,6 @@ type AdminServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminServiceMethods := v1.File_admin_v1_admin_proto.Services().ByName("AdminService").Methods()
-	adminServiceGetTableStatsHandler := connect.NewUnaryHandler(
-		AdminServiceGetTableStatsProcedure,
-		svc.GetTableStats,
-		connect.WithSchema(adminServiceMethods.ByName("GetTableStats")),
-		connect.WithHandlerOptions(opts...),
-	)
 	adminServiceGetRecentUserActionsHandler := connect.NewUnaryHandler(
 		AdminServiceGetRecentUserActionsProcedure,
 		svc.GetRecentUserActions,
@@ -315,22 +239,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("GetUnloads")),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceTriggerRefreshHandler := connect.NewUnaryHandler(
-		AdminServiceTriggerRefreshProcedure,
-		svc.TriggerRefresh,
-		connect.WithSchema(adminServiceMethods.ByName("TriggerRefresh")),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceGetRefreshStatusesHandler := connect.NewUnaryHandler(
-		AdminServiceGetRefreshStatusesProcedure,
-		svc.GetRefreshStatuses,
-		connect.WithSchema(adminServiceMethods.ByName("GetRefreshStatuses")),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/admin.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AdminServiceGetTableStatsProcedure:
-			adminServiceGetTableStatsHandler.ServeHTTP(w, r)
 		case AdminServiceGetRecentUserActionsProcedure:
 			adminServiceGetRecentUserActionsHandler.ServeHTTP(w, r)
 		case AdminServiceDeleteCompanyReportProcedure:
@@ -343,10 +253,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceGetCompanyReportsHandler.ServeHTTP(w, r)
 		case AdminServiceGetUnloadsProcedure:
 			adminServiceGetUnloadsHandler.ServeHTTP(w, r)
-		case AdminServiceTriggerRefreshProcedure:
-			adminServiceTriggerRefreshHandler.ServeHTTP(w, r)
-		case AdminServiceGetRefreshStatusesProcedure:
-			adminServiceGetRefreshStatusesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -355,10 +261,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAdminServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminServiceHandler struct{}
-
-func (UnimplementedAdminServiceHandler) GetTableStats(context.Context, *connect.Request[v1.GetTableStatsRequest]) (*connect.Response[v1.GetTableStatsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.GetTableStats is not implemented"))
-}
 
 func (UnimplementedAdminServiceHandler) GetRecentUserActions(context.Context, *connect.Request[v1.GetRecentUserActionsRequest]) (*connect.Response[v1.GetRecentUserActionsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.GetRecentUserActions is not implemented"))
@@ -382,12 +284,4 @@ func (UnimplementedAdminServiceHandler) GetCompanyReports(context.Context, *conn
 
 func (UnimplementedAdminServiceHandler) GetUnloads(context.Context, *connect.Request[v1.GetUnloadsRequest]) (*connect.Response[v1.GetUnloadsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.GetUnloads is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) TriggerRefresh(context.Context, *connect.Request[v1.TriggerRefreshRequest]) (*connect.Response[v1.TriggerRefreshResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.TriggerRefresh is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) GetRefreshStatuses(context.Context, *connect.Request[v1.GetRefreshStatusesRequest]) (*connect.Response[v1.GetRefreshStatusesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.GetRefreshStatuses is not implemented"))
 }

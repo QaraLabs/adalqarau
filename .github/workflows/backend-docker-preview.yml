@@ -41,10 +41,11 @@ jobs:
 
       - name: Update compose and deploy
         run: |
+          cp "${{ env.REPO_DIR }}/infra/stage/docker-compose.yml" "${{ env.INFRA_DIR }}/docker-compose.yml"
           sed -i "s|${{ env.IMAGE }}:[^ ]*|${{ env.IMAGE_TAG }}|g" "${{ env.INFRA_DIR }}/docker-compose.yml"
 
           cd "${{ env.INFRA_DIR }}"
-          docker compose up -d api jobs sync-contracts telegram-bot
+          docker compose up -d api hatchet-worker telegram-bot
           echo "Waiting for services to start..."
           sleep 10
 

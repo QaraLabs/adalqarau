@@ -134,7 +134,7 @@ MinIO:
 src/backend/
 ├── cmd/
 │   ├── api/                # Connect API server
-│   └── cronjobs/           # Background job processors
+│   └── hatchet_worker/     # Hatchet worker for scheduled jobs
 ├── config/                 # Config schema and config.yaml template
 ├── internal/
 │   ├── app/                # RPC implementations

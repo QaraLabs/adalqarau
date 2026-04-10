@@ -133,6 +133,16 @@ type ConfigCronJobsProcessUnloadRequests struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsSyncContracts struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobs struct {
 	CollectEnstruPrices            ConfigCronJobsCollectEnstruPrices            `yaml:"collect_enstru_prices"`
 	ProcessAnalytics               ConfigCronJobsProcessAnalytics               `yaml:"process_analytics"`
@@ -146,6 +156,7 @@ type ConfigCronJobs struct {
 	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
 	ProcessSuspiciousContracts     ConfigCronJobsProcessSuspiciousContracts     `yaml:"process_suspicious_contracts"`
 	ProcessUnloadRequests          ConfigCronJobsProcessUnloadRequests          `yaml:"process_unload_requests"`
+	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
 }
 
 type ConfigCronScheduler struct {
@@ -261,6 +272,7 @@ func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return 
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }
 func (c ConfigCronJobsProcessSuspiciousContracts) IsEnabled() bool     { return c.Enabled }
 func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return c.Enabled }
+func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
 func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 
 // IsLocal determines if the application is running in local development mode

@@ -2,6 +2,7 @@ package process_accelerated_payments
 
 import (
 	"context"
+	"errors"
 
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 
@@ -13,8 +14,15 @@ import (
 )
 
 func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
-	defer cancel()
+	if err := RunProblematicContractsCronE(ctx, cfg, pool); err != nil {
+		logger.Error(ctx, "Error processing problematic contracts", logger.WithError(err))
+	}
+}
+
+func RunProblematicContractsCronE(ctx context.Context, cfg *config.Config, pool database.DBPool) error {
+	if !cfg.Cron.Jobs.ProcessProblematicContracts.Enabled {
+		return errors.New("cron job disabled: processing problematic contracts")
+	}
 
 	contractRepo := problematicrepo.NewProblematicContractRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
@@ -26,16 +34,13 @@ func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool d
 		nil,
 	)
 
-	if !cfg.Cron.Jobs.ProcessProblematicContracts.Enabled {
-		logger.Error(ctx, "Cron job disabled: processing problematic contracts")
-		return
-	}
-
 	logger.Info(ctx, "Cron job started: processing problematic contracts")
 
-	if err := contractService.ProcessProblematicContracts(taskCtx); err != nil {
-		logger.Error(ctx, "Error processing problematic contracts", logger.WithError(err))
+	if err := contractService.ProcessProblematicContracts(ctx); err != nil {
+		return err
 	}
 
 	logger.Info(ctx, "Cron job completed: Processing problematic contracts")
+
+	return nil
 }

@@ -106,7 +106,7 @@ release-please only includes commits that follow Conventional Commits.
 **Manual deploy (no GitHub pipeline):** stop containers first, then rebuild:
 
 ```bash
-ssh aq "cd ~/daca-api/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api jobs sync-contracts telegram-bot && docker compose up -d --build api jobs sync-contracts telegram-bot"
+ssh aq "cd ~/daca-api/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api hatchet-worker telegram-bot && docker compose up -d --build api hatchet-worker telegram-bot"
 ```
 
 ## Local Development

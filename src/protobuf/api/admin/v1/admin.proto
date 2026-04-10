@@ -11,17 +11,10 @@ option go_package =
   "github.com/DACA-Project/daca/src/backend/internal/pb/"
   "admin/v1";
 
-// AdminService provides administrative functionality for system monitoring
-// and database statistics. Requires administrator privileges.
+// AdminService provides administrative functionality for system monitoring.
+// Requires administrator privileges.
 
 service AdminService {
-  // GetTableStats returns row counts for all database tables.
-  // Useful for monitoring data growth and system health.
-  // Requires ADMIN role to access.
-  rpc GetTableStats(GetTableStatsRequest) returns (GetTableStatsResponse) {
-    option (google.api.http) = {get: "/v1/admin/tables/stats"};
-  }
-
   // GetRecentUserActions returns recent user actions across all indicators.
   // Supports pagination and optional filtering by username.
   // Requires ADMIN role to access.
@@ -66,114 +59,6 @@ service AdminService {
     option (google.api.http) = {get: "/v1/admin/unloads"};
   }
 
-  // TriggerRefresh starts manual refresh for a specific indicator or
-  // visualization dataset.
-  // Requires ADMIN role to access.
-  rpc TriggerRefresh(TriggerRefreshRequest) returns (TriggerRefreshResponse) {
-    option (google.api.http) = {
-      post: "/v1/admin/refresh/{target}"
-      body: "*"
-    };
-  }
-
-  // GetRefreshStatuses returns current refresh state for indicators and
-  // visualizations.
-  // Requires ADMIN role to access.
-  rpc GetRefreshStatuses(GetRefreshStatusesRequest) returns (GetRefreshStatusesResponse) {
-    option (google.api.http) = {get: "/v1/admin/refresh/statuses"};
-  }
-}
-
-// RefreshTarget identifies a refreshable admin data target.
-enum RefreshTarget {
-  // Unspecified target.
-  REFRESH_TARGET_UNSPECIFIED = 0;
-  // Indicator: contract sum increase.
-  REFRESH_TARGET_CONTRACT_SUM_INCREASE = 1;
-  // Indicator: contract fragmentation.
-  REFRESH_TARGET_CONTRACT_FRAGMENTATION = 2;
-  // Indicator: partnership intensity.
-  REFRESH_TARGET_PARTNERSHIP_INTENSITY = 3;
-  // Indicator: accelerated payments.
-  REFRESH_TARGET_ACCELERATED_PAYMENTS = 4;
-  // Indicator: super dumping.
-  REFRESH_TARGET_SUPER_DUMPING = 5;
-  // Indicator: minimal dumping.
-  REFRESH_TARGET_MINIMAL_DUMPING = 6;
-  // Indicator: joint bidders.
-  REFRESH_TARGET_JOINT_BIDDERS = 7;
-  // Indicator: anomalous prices.
-  REFRESH_TARGET_ANOMALOUS_PRICES = 8;
-  // Visualization datasets.
-  REFRESH_TARGET_VISUALIZATION = 9;
-  // Indicator: suspicious contracts.
-  REFRESH_TARGET_SUSPICIOUS_CONTRACTS = 10;
-}
-
-// RefreshState describes current execution state for refresh target.
-enum RefreshState {
-  // Unknown state.
-  REFRESH_STATE_UNSPECIFIED = 0;
-  // Refresh is currently running.
-  REFRESH_STATE_RUNNING = 1;
-  // Last run finished successfully.
-  REFRESH_STATE_COMPLETED = 2;
-  // Last run failed.
-  REFRESH_STATE_FAILED = 3;
-  // No runs yet.
-  REFRESH_STATE_IDLE = 4;
-}
-
-// TriggerRefreshRequest starts refresh for selected target.
-message TriggerRefreshRequest {
-  // Target to refresh.
-  RefreshTarget target = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-// TriggerRefreshResponse contains operation result.
-message TriggerRefreshResponse {
-  // Human-readable result message.
-  string message = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-// GetRefreshStatusesRequest requests current refresh statuses.
-message GetRefreshStatusesRequest {
-}
-
-// RefreshStatus contains state and timestamps for target refresh.
-message RefreshStatus {
-  // Data target.
-  RefreshTarget target = 1 [(google.api.field_behavior) = REQUIRED];
-  // Current state.
-  RefreshState state = 2 [(google.api.field_behavior) = REQUIRED];
-  // Last successful completion time.
-  string last_updated = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Current run start time when state is RUNNING.
-  string started_at = 4 [(google.api.field_behavior) = OPTIONAL];
-}
-
-// GetRefreshStatusesResponse returns statuses for all refresh targets.
-message GetRefreshStatusesResponse {
-  // Status list.
-  repeated RefreshStatus statuses = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-// GetTableStatsRequest is the request message for getting table statistics.
-message GetTableStatsRequest {
-}
-
-// TableStats represents statistics for a single database table.
-message TableStats {
-  // Name of the database table.
-  string name = 1 [(google.api.field_behavior) = REQUIRED];
-  // Number of rows in the table.
-  int64 row_count = 2 [(google.api.field_behavior) = REQUIRED];
-}
-
-// GetTableStatsResponse contains statistics for all database tables.
-message GetTableStatsResponse {
-  // List of table statistics ordered by table name.
-  repeated TableStats tables = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 // GetRecentUserActionsRequest is the request for getting recent user actions.

@@ -116,9 +116,8 @@ backend-build:
     cd "{{BACKEND_DIR}}"
     mkdir -p bin
     go build -v -ldflags "{{LDFLAGS}}" -o bin/daca-api ./cmd/api
-    go build -v -ldflags "{{LDFLAGS}}" -o bin/daca-cronjobs ./cmd/cronjobs
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/daca-hatchet-worker ./cmd/hatchet_worker
     go build -v -ldflags "{{LDFLAGS}}" -o bin/telegram-bot ./cmd/telegram_bot
-    go build -v -ldflags "{{LDFLAGS}}" -o bin/sync-contracts ./cmd/sync_contracts
     echo "✓ Backend build complete (version: {{GIT_VERSION}}, commit: {{GIT_COMMIT}})"
 
 # Run backend tests with coverage

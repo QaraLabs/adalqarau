@@ -12,9 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// MockRepository implements admin.Repository for testing.
 type MockRepository struct {
-	getTableStats        func(ctx context.Context) ([]adminrepo.TableStats, error)
 	getRecentUserActions func(ctx context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error)
 	getCompanyReports    func(ctx context.Context, filter adminrepo.CompanyReportsFilter) ([]adminrepo.CompanyReport, error)
 	countCompanyReports  func(ctx context.Context, filter adminrepo.CompanyReportsFilter) (int64, error)
@@ -27,15 +25,6 @@ type MockRepository struct {
 	listUnloadURLs       func(ctx context.Context) ([]string, error)
 	listReportObjects    func(ctx context.Context) ([]adminrepo.StorageObject, error)
 	truncateExports      func(ctx context.Context) error
-	hasRunningJob        func(ctx context.Context, jobName string) (bool, error)
-	getJobsState         func(ctx context.Context, jobNames []string) (map[string]adminrepo.JobState, error)
-}
-
-func (m *MockRepository) GetTableStats(ctx context.Context) ([]adminrepo.TableStats, error) {
-	if m.getTableStats != nil {
-		return m.getTableStats(ctx)
-	}
-	return nil, errors.New("not implemented")
 }
 
 func (m *MockRepository) GetRecentUserActions(
@@ -148,23 +137,6 @@ func (m *MockRepository) TruncateExportsTables(ctx context.Context) error {
 	return errors.New("not implemented")
 }
 
-func (m *MockRepository) HasRunningJob(ctx context.Context, jobName string) (bool, error) {
-	if m.hasRunningJob != nil {
-		return m.hasRunningJob(ctx, jobName)
-	}
-	return false, nil
-}
-
-func (m *MockRepository) GetJobsState(
-	ctx context.Context,
-	jobNames []string,
-) (map[string]adminrepo.JobState, error) {
-	if m.getJobsState != nil {
-		return m.getJobsState(ctx, jobNames)
-	}
-	return map[string]adminrepo.JobState{}, nil
-}
-
 func TestNewService(t *testing.T) {
 	t.Parallel()
 
@@ -172,70 +144,6 @@ func TestNewService(t *testing.T) {
 	service := admin.NewService(repo)
 
 	assert.NotNil(t, service)
-}
-
-func TestService_GetTableStats_Success(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	expectedStats := []adminrepo.TableStats{
-		{Name: "users", RowCount: 100},
-		{Name: "contracts", RowCount: 5000},
-		{Name: "indicators", RowCount: 200},
-	}
-
-	repo := &MockRepository{
-		getTableStats: func(_ context.Context) ([]adminrepo.TableStats, error) {
-			return expectedStats, nil
-		},
-	}
-
-	service := admin.NewService(repo)
-	result, err := service.GetTableStats(ctx)
-
-	require.NoError(t, err)
-	require.Len(t, result, 3)
-	assert.Equal(t, "users", result[0].Name)
-	assert.Equal(t, int64(100), result[0].RowCount)
-	assert.Equal(t, "contracts", result[1].Name)
-	assert.Equal(t, int64(5000), result[1].RowCount)
-	assert.Equal(t, "indicators", result[2].Name)
-	assert.Equal(t, int64(200), result[2].RowCount)
-}
-
-func TestService_GetTableStats_Empty(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	repo := &MockRepository{
-		getTableStats: func(_ context.Context) ([]adminrepo.TableStats, error) {
-			return []adminrepo.TableStats{}, nil
-		},
-	}
-
-	service := admin.NewService(repo)
-	result, err := service.GetTableStats(ctx)
-
-	require.NoError(t, err)
-	assert.Empty(t, result)
-}
-
-func TestService_GetTableStats_Error(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	repo := &MockRepository{
-		getTableStats: func(_ context.Context) ([]adminrepo.TableStats, error) {
-			return nil, errors.New("database connection error")
-		},
-	}
-
-	service := admin.NewService(repo)
-	result, err := service.GetTableStats(ctx)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-	assert.Contains(t, err.Error(), "database connection error")
 }
 
 func TestService_GetRecentUserActions_Success(t *testing.T) {
@@ -291,17 +199,13 @@ func TestService_GetRecentUserActions_Success(t *testing.T) {
 	assert.Len(t, result.Actions, 2)
 	assert.Equal(t, int64(50), result.TotalCount)
 	assert.Equal(t, int32(1), result.CurrentPage)
-	assert.Equal(t, int32(3), result.TotalPages) // ceil(50/20) = 3
+	assert.Equal(t, int32(3), result.TotalPages)
 	assert.Equal(t, int32(20), result.Limit)
-
-	// Check first action
 	assert.Equal(t, int64(1), result.Actions[0].ID)
 	assert.Equal(t, "user1", result.Actions[0].Login)
 	assert.Equal(t, "User One", result.Actions[0].FullName)
 	assert.Equal(t, "Test reason", result.Actions[0].Reason)
 	assert.True(t, result.Actions[0].IsLatest)
-
-	// Check second action (nil reason should become empty string)
 	assert.Equal(t, int64(2), result.Actions[1].ID)
 	assert.Equal(t, "", result.Actions[1].Reason)
 	assert.False(t, result.Actions[1].IsLatest)
@@ -321,18 +225,13 @@ func TestService_GetRecentUserActions_DefaultPagination(t *testing.T) {
 	}
 
 	service := admin.NewService(repo)
-
-	// Pass filter with zero/negative values to test defaults
-	filter := admin.UserActionsFilter{
-		Page:  0,
-		Limit: 0,
-	}
+	filter := admin.UserActionsFilter{Page: 0, Limit: 0}
 
 	_, err := service.GetRecentUserActions(ctx, filter)
 
 	require.NoError(t, err)
-	assert.Equal(t, int32(20), capturedFilter.Limit) // Default limit
-	assert.Equal(t, int32(0), capturedFilter.Offset) // (1-1) * 20 = 0
+	assert.Equal(t, int32(20), capturedFilter.Limit)
+	assert.Equal(t, int32(0), capturedFilter.Offset)
 }
 
 func TestService_GetRecentUserActions_WithLoginFilter(t *testing.T) {
@@ -349,11 +248,7 @@ func TestService_GetRecentUserActions_WithLoginFilter(t *testing.T) {
 	}
 
 	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{
-		Login: "testuser",
-		Page:  1,
-		Limit: 10,
-	}
+	filter := admin.UserActionsFilter{Login: "testuser", Page: 1, Limit: 10}
 
 	_, err := service.GetRecentUserActions(ctx, filter)
 
@@ -370,30 +265,10 @@ func TestService_GetRecentUserActions_Pagination(t *testing.T) {
 		limit          int32
 		expectedOffset int32
 	}{
-		{
-			name:           "first page",
-			page:           1,
-			limit:          20,
-			expectedOffset: 0,
-		},
-		{
-			name:           "second page",
-			page:           2,
-			limit:          20,
-			expectedOffset: 20,
-		},
-		{
-			name:           "third page with custom limit",
-			page:           3,
-			limit:          10,
-			expectedOffset: 20,
-		},
-		{
-			name:           "large page number",
-			page:           100,
-			limit:          25,
-			expectedOffset: 2475, // (100-1) * 25
-		},
+		{name: "first page", page: 1, limit: 20, expectedOffset: 0},
+		{name: "second page", page: 2, limit: 20, expectedOffset: 20},
+		{name: "third page with custom limit", page: 3, limit: 10, expectedOffset: 20},
+		{name: "large page number", page: 100, limit: 25, expectedOffset: 2475},
 	}
 
 	for _, tc := range testCases {
@@ -411,10 +286,7 @@ func TestService_GetRecentUserActions_Pagination(t *testing.T) {
 			}
 
 			service := admin.NewService(repo)
-			filter := admin.UserActionsFilter{
-				Page:  tc.page,
-				Limit: tc.limit,
-			}
+			filter := admin.UserActionsFilter{Page: tc.page, Limit: tc.limit}
 
 			_, err := service.GetRecentUserActions(ctx, filter)
 
@@ -434,36 +306,11 @@ func TestService_GetRecentUserActions_TotalPagesCalculation(t *testing.T) {
 		limit         int32
 		expectedPages int32
 	}{
-		{
-			name:          "exact division",
-			total:         100,
-			limit:         20,
-			expectedPages: 5,
-		},
-		{
-			name:          "with remainder",
-			total:         101,
-			limit:         20,
-			expectedPages: 6,
-		},
-		{
-			name:          "less than one page",
-			total:         5,
-			limit:         20,
-			expectedPages: 1,
-		},
-		{
-			name:          "zero items",
-			total:         0,
-			limit:         20,
-			expectedPages: 0,
-		},
-		{
-			name:          "single item",
-			total:         1,
-			limit:         20,
-			expectedPages: 1,
-		},
+		{name: "exact division", total: 100, limit: 20, expectedPages: 5},
+		{name: "with remainder", total: 101, limit: 20, expectedPages: 6},
+		{name: "less than one page", total: 5, limit: 20, expectedPages: 1},
+		{name: "zero items", total: 0, limit: 20, expectedPages: 0},
+		{name: "single item", total: 1, limit: 20, expectedPages: 1},
 	}
 
 	for _, tc := range testCases {
@@ -478,10 +325,7 @@ func TestService_GetRecentUserActions_TotalPagesCalculation(t *testing.T) {
 			}
 
 			service := admin.NewService(repo)
-			filter := admin.UserActionsFilter{
-				Page:  1,
-				Limit: tc.limit,
-			}
+			filter := admin.UserActionsFilter{Page: 1, Limit: tc.limit}
 
 			result, err := service.GetRecentUserActions(ctx, filter)
 
@@ -502,10 +346,7 @@ func TestService_GetRecentUserActions_Error(t *testing.T) {
 	}
 
 	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{
-		Page:  1,
-		Limit: 20,
-	}
+	filter := admin.UserActionsFilter{Page: 1, Limit: 20}
 
 	result, err := service.GetRecentUserActions(ctx, filter)
 
@@ -525,10 +366,7 @@ func TestService_GetRecentUserActions_EmptyResult(t *testing.T) {
 	}
 
 	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{
-		Page:  1,
-		Limit: 20,
-	}
+	filter := admin.UserActionsFilter{Page: 1, Limit: 20}
 
 	result, err := service.GetRecentUserActions(ctx, filter)
 

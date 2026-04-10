@@ -1,6 +1,5 @@
 import {
   IndicatorStatus,
-  RefreshTarget,
   Region,
   SortIndicator,
   UserRole,
@@ -65,18 +64,6 @@ export const SORT_INDICATOR_LABELS: Record<number, string> = {
   [SortIndicator.ANOMALOUS_PRICES]: INDICATOR_LABELS.anomalous_prices,
   [SortIndicator.PARTNERSHIP_INTENSITY]: INDICATOR_LABELS.partnership_intensity,
   [SortIndicator.JOINT_BIDDERS]: INDICATOR_LABELS.joint_bidders,
-};
-
-export const REFRESH_TARGET_LABELS: Partial<Record<RefreshTarget, string>> = {
-  [RefreshTarget.CONTRACT_SUM_INCREASE]: INDICATOR_LABELS.contract_sum_increase,
-  [RefreshTarget.CONTRACT_FRAGMENTATION]:
-    INDICATOR_LABELS.contract_fragmentation,
-  [RefreshTarget.SUPER_DUMPING]: INDICATOR_LABELS.super_dumping,
-  [RefreshTarget.MINIMAL_DUMPING]: INDICATOR_LABELS.minimal_dumping,
-  [RefreshTarget.ACCELERATED_PAYMENTS]: INDICATOR_LABELS.accelerated_payments,
-  [RefreshTarget.ANOMALOUS_PRICES]: INDICATOR_LABELS.anomalous_prices,
-  [RefreshTarget.PARTNERSHIP_INTENSITY]: INDICATOR_LABELS.partnership_intensity,
-  [RefreshTarget.JOINT_BIDDERS]: INDICATOR_LABELS.joint_bidders,
 };
 
 export const UNLOAD_INDICATOR_TOKEN_LABELS: Record<string, string> = {

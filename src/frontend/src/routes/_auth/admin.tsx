@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Minus,
   Plus,
-  RefreshCw,
   RotateCcw,
   Settings,
   Trash2,
@@ -21,6 +20,16 @@ import { STATUS_COLORS } from "@/components/indicators/status-actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Card,
   CardContent,
@@ -62,7 +71,6 @@ import {
   ALL_REGIONS,
   ALL_ROLES,
   INDICATOR_STATUS_LABELS,
-  REFRESH_TARGET_LABELS,
   REGION_LABELS,
   ROLE_LABELS,
   SORT_INDICATOR_LABELS,
@@ -71,10 +79,7 @@ import {
 import { formatDateTime, formatTimestamp } from "@/lib/formatters";
 import {
   IndicatorStatus,
-  useTableStats,
   useRecentUserActions,
-  useRefreshStatuses,
-  useTriggerRefresh,
   useAdminUnloads,
   useAdminCompanyReports,
   useDeleteUnload,
@@ -92,7 +97,6 @@ import {
   useAdminChangePassword,
   useUpdateUserName,
 } from "@/shared/api/auth";
-import { RefreshState, RefreshTarget } from "@/shared/api/proto";
 import {
   IndicatorLearningPhase,
   IndicatorWeightTrend,
@@ -118,42 +122,6 @@ const registerSchema = z.object({
   regions: z.array(z.number()).min(1),
 });
 
-const REFRESH_TARGETS: { value: RefreshTarget; label: string }[] = [
-  {
-    value: RefreshTarget.CONTRACT_SUM_INCREASE,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.CONTRACT_SUM_INCREASE]!,
-  },
-  {
-    value: RefreshTarget.CONTRACT_FRAGMENTATION,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.CONTRACT_FRAGMENTATION]!,
-  },
-  {
-    value: RefreshTarget.SUPER_DUMPING,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.SUPER_DUMPING]!,
-  },
-  {
-    value: RefreshTarget.MINIMAL_DUMPING,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.MINIMAL_DUMPING]!,
-  },
-  {
-    value: RefreshTarget.ACCELERATED_PAYMENTS,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.ACCELERATED_PAYMENTS]!,
-  },
-  {
-    value: RefreshTarget.ANOMALOUS_PRICES,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.ANOMALOUS_PRICES]!,
-  },
-  {
-    value: RefreshTarget.PARTNERSHIP_INTENSITY,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.PARTNERSHIP_INTENSITY]!,
-  },
-  {
-    value: RefreshTarget.JOINT_BIDDERS,
-    label: REFRESH_TARGET_LABELS[RefreshTarget.JOINT_BIDDERS]!,
-  },
-  { value: RefreshTarget.SUSPICIOUS_CONTRACTS, label: "Подозр. договоры" },
-  { value: RefreshTarget.VISUALIZATION, label: "Аналитика" },
-];
 const UNLOAD_INDICATOR_LABELS = UNLOAD_INDICATOR_TOKEN_LABELS;
 
 const UNLOAD_STATUS_LABELS: Record<number, string> = {
@@ -216,15 +184,16 @@ function EditUserDialog({
     passwordMutation.isPending;
 
   const handleSave = async () => {
+    const nextRoles = [...roles].sort((a, b) => a - b);
+    const prevRoles = [...user.roles].sort((a, b) => a - b);
+    const nextRegions = [...regions].sort((a, b) => a - b);
+    const prevRegions = [...user.regions].sort((a, b) => a - b);
     const ops: Promise<unknown>[] = [];
     if (name !== user.name)
       ops.push(nameMutation.mutateAsync({ username: user.username, name }));
-    if (JSON.stringify(roles.sort()) !== JSON.stringify([...user.roles].sort()))
+    if (JSON.stringify(nextRoles) !== JSON.stringify(prevRoles))
       ops.push(rolesMutation.mutateAsync({ username: user.username, roles }));
-    if (
-      JSON.stringify(regions.sort()) !==
-      JSON.stringify([...user.regions].sort())
-    )
+    if (JSON.stringify(nextRegions) !== JSON.stringify(prevRegions))
       ops.push(
         regionsMutation.mutateAsync({ username: user.username, regions }),
       );
@@ -236,8 +205,11 @@ function EditUserDialog({
       onClose();
       return;
     }
-    await Promise.all(ops).catch(() => {});
-    onClose();
+
+    try {
+      await Promise.all(ops);
+      onClose();
+    } catch {}
   };
 
   return (
@@ -444,7 +416,10 @@ function IndicatorWeightsTab() {
 function AdminPageContent() {
   const [registerOpen, setRegisterOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserInfo | null>(null);
+  const [userToDelete, setUserToDelete] = useState<UserInfo | null>(null);
   const [actionsPage, setActionsPage] = useState(1);
+  const [usersSearch, setUsersSearch] = useState("");
+  const [debouncedUsersSearch, setDebouncedUsersSearch] = useState("");
   const [actionsSearch, setActionsSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedAction, setSelectedAction] = useState<UserAction | null>(null);
@@ -456,6 +431,13 @@ function AdminPageContent() {
 
   useEffect(() => {
     const t = setTimeout(() => {
+      setDebouncedUsersSearch(usersSearch);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [usersSearch]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
       setDebouncedSearch(actionsSearch);
       setActionsPage(1);
     }, 300);
@@ -463,13 +445,20 @@ function AdminPageContent() {
   }, [actionsSearch]);
 
   const { data: usersData, isLoading: usersLoading } = useGetUsers();
-  const { data: tableStats, isLoading: statsLoading } = useTableStats();
   const { data: actionsData, isLoading: actionsLoading } = useRecentUserActions(
     { page: actionsPage, login: debouncedSearch },
   );
-  const { data: refreshStatuses } = useRefreshStatuses();
   const updateIndicatorStatus = useAdminUpdateIndicatorStatus();
 
+  const users = usersData?.users ?? [];
+  const usersSearchQuery = debouncedUsersSearch.trim().toLowerCase();
+  const filteredUsers = users.filter((user) => {
+    if (!usersSearchQuery) return true;
+
+    return [user.name, user.username].some((value) =>
+      value.toLowerCase().includes(usersSearchQuery),
+    );
+  });
   const userActions = actionsData?.actions ?? [];
   const actionsPagination = actionsData?.page;
 
@@ -505,7 +494,6 @@ function AdminPageContent() {
   const deleteUnloadMutation = useDeleteUnload();
   const deleteReportMutation = useDeleteCompanyReport();
   const clearAllMutation = useClearAllExports();
-  const triggerRefreshMutation = useTriggerRefresh();
   const registerMutation = useRegisterUser({
     onSuccess: () => {
       setRegisterOpen(false);
@@ -535,16 +523,20 @@ function AdminPageContent() {
       <Tabs defaultValue="users">
         <TabsList>
           <TabsTrigger value="users">Пользователи</TabsTrigger>
-          <TabsTrigger value="stats">Статистика БД</TabsTrigger>
           <TabsTrigger value="activity">Активность</TabsTrigger>
           <TabsTrigger value="weights">Веса индикаторов</TabsTrigger>
-          <TabsTrigger value="refresh">Обновление</TabsTrigger>
           <TabsTrigger value="exports">Экспорты</TabsTrigger>
         </TabsList>
 
         {/* Users tab */}
         <TabsContent value="users" className="mt-4 space-y-3">
-          <div className="flex justify-end">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Input
+              placeholder="Поиск по имени или логину..."
+              value={usersSearch}
+              onChange={(e) => setUsersSearch(e.target.value)}
+              className="h-9 w-full sm:max-w-sm"
+            />
             <Button size="sm" onClick={() => setRegisterOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Добавить
@@ -559,147 +551,122 @@ function AdminPageContent() {
                   ))}
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Пользователь</TableHead>
-                      <TableHead>Роли</TableHead>
-                      <TableHead>Регионы</TableHead>
-                      <TableHead>Telegram</TableHead>
-                      <TableHead />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {usersData?.users.map((u) => (
-                      <TableRow key={u.username}>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <Avatar className="h-7 w-7">
-                              <AvatarFallback className="text-[10px]">
-                                {u.name
-                                  ?.split(" ")
-                                  .map((n) => n[0])
-                                  .join("")
-                                  .slice(0, 2)
-                                  .toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="text-sm font-medium">{u.name}</p>
-                              <p className="text-xs text-muted-foreground">
-                                @{u.username}
-                              </p>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Пользователь</TableHead>
+                        <TableHead>Роли</TableHead>
+                        <TableHead className="hidden md:table-cell">
+                          Регионы
+                        </TableHead>
+                        <TableHead className="hidden md:table-cell">
+                          Telegram
+                        </TableHead>
+                        <TableHead />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredUsers.map((u) => (
+                        <TableRow key={u.username}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Avatar className="h-7 w-7">
+                                <AvatarFallback className="text-[10px]">
+                                  {u.name
+                                    ?.split(" ")
+                                    .map((n) => n[0])
+                                    .join("")
+                                    .slice(0, 2)
+                                    .toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <p className="text-sm font-medium">{u.name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  @{u.username}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {u.roles.map((r) => (
-                              <Badge
-                                key={r}
-                                variant="secondary"
-                                className="py-0 text-xs"
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {u.roles.map((r) => (
+                                <Badge
+                                  key={r}
+                                  variant="secondary"
+                                  className="py-0 text-xs"
+                                >
+                                  {ROLE_LABELS[r] ?? r}
+                                </Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <p className="text-xs text-muted-foreground">
+                              {u.regions
+                                .map((r) => REGION_LABELS[r])
+                                .filter(Boolean)
+                                .join(", ") || "—"}
+                            </p>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <span
+                              className={`text-xs ${u.telegramConnected ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                            >
+                              {u.telegramConnected ? "✓ Подключён" : "—"}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0"
+                                onClick={() =>
+                                  setEditingUser({
+                                    username: u.username,
+                                    name: u.name,
+                                    roles: u.roles,
+                                    regions: u.regions,
+                                  })
+                                }
                               >
-                                {ROLE_LABELS[r] ?? r}
-                              </Badge>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <p className="text-xs text-muted-foreground">
-                            {u.regions
-                              .map((r) => REGION_LABELS[r])
-                              .filter(Boolean)
-                              .join(", ") || "—"}
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            className={`text-xs ${u.telegramConnected ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                                <UserPen className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                                onClick={() =>
+                                  setUserToDelete({
+                                    username: u.username,
+                                    name: u.name,
+                                    roles: u.roles,
+                                    regions: u.regions,
+                                  })
+                                }
+                                disabled={deleteMutation.isPending}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {filteredUsers.length === 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={5}
+                            className="py-8 text-center text-sm text-muted-foreground"
                           >
-                            {u.telegramConnected ? "✓ Подключён" : "—"}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0"
-                              onClick={() =>
-                                setEditingUser({
-                                  username: u.username,
-                                  name: u.name,
-                                  roles: u.roles,
-                                  regions: u.regions,
-                                })
-                              }
-                            >
-                              <UserPen className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                              onClick={() => {
-                                if (confirm(`Удалить ${u.username}?`))
-                                  deleteMutation.mutate(u.username);
-                              }}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* DB Stats tab */}
-        <TabsContent value="stats" className="mt-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Статистика таблиц</CardTitle>
-              <CardDescription>
-                Количество записей в базе данных
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {statsLoading ? (
-                <div className="space-y-2 p-4">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-8 w-full" />
-                  ))}
+                            Ничего не найдено
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
                 </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Таблица</TableHead>
-                      <TableHead className="text-right">Строк</TableHead>
-                      <TableHead className="text-right">Размер</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {tableStats?.tables?.map((t) => (
-                      <TableRow key={t.name}>
-                        <TableCell className="font-mono text-sm">
-                          {t.name}
-                        </TableCell>
-                        <TableCell className="text-right text-sm">
-                          {t.rowCount?.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-right text-sm text-muted-foreground">
-                          —
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
               )}
             </CardContent>
           </Card>
@@ -834,65 +801,6 @@ function AdminPageContent() {
 
         <TabsContent value="weights" className="mt-4">
           <IndicatorWeightsTab />
-        </TabsContent>
-
-        {/* Refresh tab */}
-        <TabsContent value="refresh" className="mt-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Обновление данных</CardTitle>
-              <CardDescription>Запуск пересчёта индикаторов</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {REFRESH_TARGETS.map((target) => {
-                  const status = refreshStatuses?.statuses?.find(
-                    (s) => s.target === target.value,
-                  );
-                  const isRunning = status?.state === RefreshState.RUNNING;
-                  return (
-                    <div
-                      key={target.value}
-                      className="flex items-center justify-between rounded-lg border px-3 py-2.5"
-                    >
-                      <div>
-                        <p className="text-sm font-medium">{target.label}</p>
-                        {status && (
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            <span
-                              className={`${isRunning ? "text-blue-600 dark:text-blue-400" : status.state === RefreshState.COMPLETED ? "text-green-600 dark:text-green-400" : status.state === RefreshState.FAILED ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}
-                            >
-                              {isRunning
-                                ? "Запущено"
-                                : status.state === RefreshState.COMPLETED
-                                  ? "Завершено"
-                                  : status.state === RefreshState.FAILED
-                                    ? "Ошибка"
-                                    : "Ожидание"}
-                            </span>
-                          </p>
-                        )}
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
-                        onClick={() =>
-                          triggerRefreshMutation.mutate(target.value)
-                        }
-                        disabled={triggerRefreshMutation.isPending || isRunning}
-                      >
-                        <RefreshCw
-                          className={`mr-1 h-3 w-3 ${isRunning ? "animate-spin" : ""}`}
-                        />
-                        Запустить
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         {/* Exports tab */}
@@ -1056,6 +964,44 @@ function AdminPageContent() {
           onClose={() => setEditingUser(null)}
         />
       )}
+
+      <AlertDialog
+        open={!!userToDelete}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) {
+            setUserToDelete(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Удалить пользователя?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {userToDelete
+                ? `Пользователь @${userToDelete.username} будет удалён без возможности восстановления.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Отмена
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteMutation.isPending || !userToDelete}
+              onClick={(event) => {
+                event.preventDefault();
+                if (!userToDelete) return;
+
+                deleteMutation.mutate(userToDelete.username, {
+                  onSuccess: () => setUserToDelete(null),
+                });
+              }}
+            >
+              {deleteMutation.isPending ? "Удаление..." : "Удалить"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Status change dialog */}
       <Dialog

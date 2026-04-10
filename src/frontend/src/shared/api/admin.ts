@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AcceleratedPaymentsService } from "@/gen/accelerated_payments/v1/accelerated_payments_pb";
 import { AdminService } from "@/gen/admin/v1/admin_pb";
-import type { RefreshTarget, UserAction } from "@/gen/admin/v1/admin_pb";
+import type { UserAction } from "@/gen/admin/v1/admin_pb";
 import { AnomalousPricesService } from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
 import { ContractFragmentationService } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
 import { ContractSumIncreaseService } from "@/gen/contract_sum_increase/v1/contract_sum_increase_pb";
@@ -19,14 +19,7 @@ import { transport } from "./transport";
 const client = createClient(AdminService, transport);
 
 export { IndicatorStatus, SortIndicator };
-export type { RefreshTarget, UserAction };
-
-export function useTableStats() {
-  return useQuery({
-    queryKey: privateKey("admin", "table-stats"),
-    queryFn: () => client.getTableStats({}),
-  });
-}
+export type { UserAction };
 
 export function useRecentUserActions(req?: { page?: number; login?: string }) {
   const page = req?.page ?? 1;
@@ -99,22 +92,6 @@ export function useAdminUpdateIndicatorStatus() {
       qc.invalidateQueries({ queryKey: privateKey("admin", "user-actions") });
       toast.success("Статус обновлён");
     },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  });
-}
-
-export function useRefreshStatuses() {
-  return useQuery({
-    queryKey: privateKey("admin", "refresh-statuses"),
-    queryFn: () => client.getRefreshStatuses({}),
-    refetchInterval: 5000,
-  });
-}
-
-export function useTriggerRefresh() {
-  return useMutation({
-    mutationFn: (target: RefreshTarget) => client.triggerRefresh({ target }),
-    onSuccess: () => toast.success("Обновление запущено"),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

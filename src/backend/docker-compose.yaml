@@ -26,6 +26,8 @@ x-app-env: &app-env
   JWT_AUTH_KEY: ${JWT_AUTH_KEY}
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+  HATCHET_CLIENT_TOKEN: ${HATCHET_CLIENT_TOKEN}
+  HATCHET_CLIENT_TLS_STRATEGY: ${HATCHET_CLIENT_TLS_STRATEGY:-}
 
 x-app-depends: &app-depends
   db:
@@ -115,15 +117,15 @@ services:
           cpus: '0.5'
           memory: 256M
 
-  jobs:
+  hatchet-worker:
     build:
       context: .
       dockerfile: Dockerfile
       args:
         BUILD_VERSION: ${BUILD_VERSION:-dev}
         BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-jobs
-    command: ./daca-jobs
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-hatchet-worker
+    command: ./daca-hatchet-worker
     environment:
       <<: *app-env
     depends_on:
@@ -134,30 +136,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 512M
-
-  sync-contracts:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        BUILD_VERSION: ${BUILD_VERSION:-dev}
-        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-sync-contracts
-    command: ./daca-sync-contracts
-    environment:
-      <<: *app-env
-    depends_on:
-      <<: *app-depends
-    restart: unless-stopped
-    networks:
-      - daca-network
-    deploy:
-      resources:
-        limits:
-          cpus: '0.3'
-          memory: 256M
+          cpus: '1.3'
+          memory: 768M
 
   telegram-bot:
     build:
