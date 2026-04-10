@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.1](https://github.com/DACA-Project/daca/compare/backend-v1.27.0...backend-v1.27.1) (2026-04-10)
+
+
+### Bug Fixes
+
+* **backend:** make trade method migration goose-safe ([50dfe00](https://github.com/DACA-Project/daca/commit/50dfe0088182786ad6e05f0837efdb2a7ed83eb6))
+
 ## [1.27.0](https://github.com/DACA-Project/daca/compare/backend-v1.26.2...backend-v1.27.0) (2026-04-10)
 
 
