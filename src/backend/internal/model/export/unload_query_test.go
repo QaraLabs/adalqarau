@@ -35,6 +35,7 @@ func TestUnload_JSONBMethods(t *testing.T) {
 	// Test ToRequestJSONB
 	data, err := unload.ToRequestJSONB()
 	require.NoError(t, err)
+	assert.IsType(t, json.RawMessage{}, data)
 	assert.NotEmpty(t, data)
 
 	// Test FromRequestJSONB

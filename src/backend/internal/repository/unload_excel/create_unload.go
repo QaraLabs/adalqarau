@@ -11,7 +11,7 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 	const op = "repository.CreateUnload"
 	query := `
 		INSERT INTO unload_requests (priority, request, status, url, author, created_at, updated_at, indicator)
-		VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)
+		VALUES ($1, $2::jsonb, $3, $4, $5, NOW(), NOW(), $6)
 		RETURNING id`
 
 	var id int64

@@ -42,8 +42,13 @@ func (u *Unload) FromProto(req *pb.CreateUnloadRequest, filter GetIndicatorFilte
 	u.Request = filter
 }
 
-func (u *Unload) ToRequestJSONB() ([]byte, error) {
-	return json.Marshal(u.Request)
+func (u *Unload) ToRequestJSONB() (json.RawMessage, error) {
+	data, err := json.Marshal(u.Request)
+	if err != nil {
+		return nil, err
+	}
+
+	return json.RawMessage(data), nil
 }
 
 func (u *Unload) FromRequestJSONB(data []byte) error {

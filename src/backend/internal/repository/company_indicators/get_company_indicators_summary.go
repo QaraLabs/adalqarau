@@ -120,7 +120,7 @@ func (r *Repository) getIndicatorCount(
 
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From(tableName).
-		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"status": inReviewStatus}).
 		Where(squirrel.Eq{"hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
@@ -162,7 +162,7 @@ func (r *Repository) getPartnershipIntensityCount(
 	// year=0 means all-time aggregated, year>0 means yearly data
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("partnerships.partnership_intensity_years").
-		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"status": inReviewStatus}).
 		Where(squirrel.Eq{"hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
@@ -270,7 +270,7 @@ func (r *Repository) getJointBiddersCountForYearsTable(
 
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From(tableName).
-		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"status": inReviewStatus}).
 		Where(squirrel.Eq{"hidden": false}).
 		Where(binConditions)
 
@@ -310,7 +310,7 @@ func (r *Repository) getAnomalousPricesCount(
 
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("indicators.anomalous_prices").
-		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"status": inReviewStatus}).
 		Where(squirrel.Eq{"hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
