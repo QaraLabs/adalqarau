@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.0](https://github.com/DACA-Project/daca/compare/backend-v1.26.2...backend-v1.27.0) (2026-04-10)
+
+
+### Features
+
+* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/DACA-Project/daca/issues/95)) ([7daafc0](https://github.com/DACA-Project/daca/commit/7daafc05a0675c00904e1f12234b9f2de20f2b1f))
+
 ## [1.26.2](https://github.com/DACA-Project/daca/compare/backend-v1.26.1...backend-v1.26.2) (2026-04-10)
 
 
