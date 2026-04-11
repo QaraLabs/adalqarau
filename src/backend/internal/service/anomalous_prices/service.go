@@ -50,6 +50,10 @@ func NewService(
 }
 
 func (s *Service) ProcessAnomalousPrices(ctx context.Context) error {
+	return s.ProcessAnomalousPricesForYear(ctx, nil)
+}
+
+func (s *Service) ProcessAnomalousPricesForYear(ctx context.Context, year *int) error {
 	cfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		cfg = serviceconfig.DefaultBusinessConfig()
@@ -69,7 +73,7 @@ func (s *Service) ProcessAnomalousPrices(ctx context.Context) error {
 	})
 
 	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessAnomalousPrices(ctx, cfg.AnomalousPricePercentageThreshold, cfg.AnomalousPriceMinPrice)
+		return s.repo.ProcessAnomalousPrices(ctx, cfg.AnomalousPricePercentageThreshold, cfg.AnomalousPriceMinPrice, year)
 	}); processErr != nil {
 		return fmt.Errorf("process anomalous prices: %w", processErr)
 	}

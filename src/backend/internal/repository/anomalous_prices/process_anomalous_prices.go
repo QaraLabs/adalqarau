@@ -45,6 +45,7 @@ var processAnomalousPricesQuery = fmt.Sprintf(`
 		FROM enstru_price_data
 		WHERE median_price > 0
 			AND jsonb_array_length(data) >= %d
+			AND ($3::int IS NULL OR year = $3)
 	),
 	goszakup_medians AS (
 		SELECT
@@ -58,6 +59,7 @@ var processAnomalousPricesQuery = fmt.Sprintf(`
 			AND cp.ref_units_code IS NOT NULL
 			AND cp.price > 0
 			AND c.id = c.root_id
+			AND ($3::int IS NULL OR c.fin_year = $3)
 		GROUP BY cp.ref_enstru_code, cp.ref_units_code, c.fin_year
 		HAVING COUNT(*) >= 3
 	),
@@ -90,6 +92,7 @@ var processAnomalousPricesQuery = fmt.Sprintf(`
 			AND cp.ref_units_code IS NOT NULL
 			AND cp.price >= $2
 			AND c.id = c.root_id
+			AND ($3::int IS NULL OR c.fin_year = $3)
 	),
 	price_comparison AS (
 		SELECT
@@ -199,6 +202,7 @@ func (r *Repository) ProcessAnomalousPrices(
 	ctx context.Context,
 	threshold float64,
 	minPrice float64,
+	year *int,
 ) error {
 	start := time.Now()
 	tx, err := r.pool.Begin(ctx)
@@ -215,7 +219,7 @@ func (r *Repository) ProcessAnomalousPrices(
 	}
 
 	var hiddenCount, upsertedCount int
-	err = tx.QueryRow(ctx, processAnomalousPricesQuery, threshold, minPrice).
+	err = tx.QueryRow(ctx, processAnomalousPricesQuery, threshold, minPrice, year).
 		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process anomalous prices: %w", err)
@@ -234,4 +238,32 @@ func (r *Repository) ProcessAnomalousPrices(
 	)
 
 	return nil
+}
+
+func (r *Repository) ListAnomalousPricesYears(ctx context.Context) ([]int, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT fin_year
+		FROM contracts
+		WHERE fin_year IS NOT NULL
+		ORDER BY fin_year DESC
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("list anomalous years: %w", err)
+	}
+	defer rows.Close()
+
+	var years []int
+	for rows.Next() {
+		var year int
+		if scanErr := rows.Scan(&year); scanErr != nil {
+			return nil, fmt.Errorf("scan anomalous year: %w", scanErr)
+		}
+		years = append(years, year)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate anomalous years: %w", err)
+	}
+
+	return years, nil
 }

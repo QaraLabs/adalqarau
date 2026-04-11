@@ -10,7 +10,6 @@ import (
 	collectenstruprices "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/collect_enstru_prices"
 	processproblematiccontracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_accelerated_payments"
 	processanalytics "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_analytics"
-	processanomalousprices "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_anomalous_prices"
 	processcontractfragmentation "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_contract_fragmentation"
 	processcontractdiff "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_contract_sum_increase"
 	processfrequentcobidders "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_joint_bidders"
@@ -22,9 +21,12 @@ import (
 	"github.com/DACA-Project/daca/src/backend/config"
 	appsynccontracts "github.com/DACA-Project/daca/src/backend/internal/app/sync_contracts"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	anomalouspricesrepo "github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
 	contractrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract"
+	customersupplierrepo "github.com/DACA-Project/daca/src/backend/internal/repository/customer_supplier"
 	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
 	unloadexcelrepo "github.com/DACA-Project/daca/src/backend/internal/repository/unload_excel"
+	processanomalouspricesservice "github.com/DACA-Project/daca/src/backend/internal/service/anomalous_prices"
 	contractservice "github.com/DACA-Project/daca/src/backend/internal/service/contract"
 	crontelemetry "github.com/DACA-Project/daca/src/backend/internal/tools/cron"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
@@ -55,6 +57,10 @@ type unloadTaskInput struct {
 	UnloadID int64 `json:"unload_id"`
 }
 
+type anomalousPricesYearInput struct {
+	Year int `json:"year"`
+}
+
 type jobRuntimeConfig struct {
 	Enabled       bool
 	Schedule      string
@@ -83,9 +89,14 @@ func buildWorkflows(
 	if err != nil {
 		return nil, err
 	}
+	anomalousWorkflows, err := buildAnomalousPricesWorkflows(cfg, pool, client)
+	if err != nil {
+		return nil, err
+	}
 
-	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(unloadWorkflows))
+	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(unloadWorkflows)+len(anomalousWorkflows))
 	workflows = append(workflows, unloadWorkflows...)
+	workflows = append(workflows, anomalousWorkflows...)
 	for _, spec := range specs {
 		if !spec.Config.Enabled {
 			logger.Info(ctx, "Hatchet workflow disabled", logger.WithString("workflow", spec.Name))
@@ -234,22 +245,92 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []
 				return collectenstruprices.RunCollectEnstruPricesCronE(runCtx, cfg, pool)
 			},
 		},
-		{
-			Name:        "process_anomalous_prices",
-			Description: "Process anomalous prices indicators",
-			Config: newJobRuntimeConfig(
-				cfg.Cron.Jobs.ProcessAnomalousPrices.Enabled,
-				cfg.Cron.Jobs.ProcessAnomalousPrices.Schedule,
-				cfg.Cron.Jobs.ProcessAnomalousPrices.RetryAttempts,
-				cfg.Cron.Jobs.ProcessAnomalousPrices.RetryDelay,
-				cfg.Cron.Jobs.ProcessAnomalousPrices.Singleton,
-				cfg.Cron.Jobs.ProcessAnomalousPrices.Timeout,
-			),
-			Run: func(runCtx context.Context) error {
-				return processanomalousprices.RunProcessAnomalousPricesCronE(runCtx, cfg, pool)
-			},
-		},
 	}
+}
+
+func buildAnomalousPricesWorkflows(
+	cfg *config.Config,
+	pool *database.Pool,
+	client *hatchet.Client,
+) ([]hatchet.WorkflowBase, error) {
+	jobCfg := cfg.Cron.Jobs.ProcessAnomalousPrices
+	if !jobCfg.Enabled {
+		return nil, nil
+	}
+
+	timeout, err := time.ParseDuration(jobCfg.Timeout)
+	if err != nil {
+		return nil, fmt.Errorf("parse anomalous timeout: %w", err)
+	}
+
+	retryDelay := defaultRetryDelay
+	if jobCfg.RetryDelay != "" {
+		retryDelay, err = time.ParseDuration(jobCfg.RetryDelay)
+		if err != nil {
+			return nil, fmt.Errorf("parse anomalous retry delay: %w", err)
+		}
+	}
+
+	yearTask := client.NewStandaloneTask(
+		"process_anomalous_prices_year",
+		func(ctx hatchet.Context, input anomalousPricesYearInput) (*jobResult, error) {
+			if input.Year == 0 {
+				return nil, errors.New("year is required")
+			}
+
+			taskCtx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+
+			configRepo := serviceconfigrepo.NewRepository(pool)
+			customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
+			repo := anomalouspricesrepo.NewRepository(pool)
+			svc := processanomalouspricesservice.NewService(repo, configRepo, customerSupplierRepo, nil, nil)
+
+			if runErr := svc.ProcessAnomalousPricesForYear(taskCtx, &input.Year); runErr != nil {
+				return nil, runErr
+			}
+
+			return &jobResult{Status: "ok", RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
+		},
+		hatchet.WithWorkflowDescription("Process anomalous prices for a single year"),
+		hatchet.WithRetries(jobCfg.RetryAttempts),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithScheduleTimeout(timeout),
+		hatchet.WithExecutionTimeout(timeout),
+	)
+
+	dispatcher := client.NewStandaloneTask(
+		"process_anomalous_prices",
+		func(ctx hatchet.Context, _ jobInput) (*jobResult, error) {
+			taskCtx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+
+			repo := anomalouspricesrepo.NewRepository(pool)
+			years, yearsErr := repo.ListAnomalousPricesYears(taskCtx)
+			if yearsErr != nil {
+				return nil, yearsErr
+			}
+
+			dispatched := 0
+			for _, year := range years {
+				if _, runErr := yearTask.RunNoWait(taskCtx, anomalousPricesYearInput{Year: year}); runErr != nil {
+					return nil, runErr
+				}
+				dispatched++
+			}
+
+			return &jobResult{Status: fmt.Sprintf("dispatched_%d", dispatched), RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
+		},
+		hatchet.WithWorkflowCron(jobCfg.Schedule),
+		hatchet.WithWorkflowCronInput(jobInput{Source: "cron"}),
+		hatchet.WithWorkflowDescription("Dispatch anomalous prices processing into per-year Hatchet runs"),
+		hatchet.WithRetries(jobCfg.RetryAttempts),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithScheduleTimeout(timeout),
+		hatchet.WithExecutionTimeout(timeout),
+	)
+
+	return []hatchet.WorkflowBase{yearTask, dispatcher}, nil
 }
 
 func buildMaintenanceJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
@@ -334,6 +415,7 @@ func buildUnloadWorkflows(
 		hatchet.WithWorkflowDescription("Process a single unload request"),
 		hatchet.WithRetries(jobCfg.RetryAttempts),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithScheduleTimeout(timeout),
 		hatchet.WithExecutionTimeout(timeout),
 	)
 
@@ -374,6 +456,7 @@ func buildUnloadWorkflows(
 		hatchet.WithWorkflowDescription("Dispatch pending unload requests into dedicated Hatchet runs"),
 		hatchet.WithRetries(jobCfg.RetryAttempts),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithScheduleTimeout(timeout),
 		hatchet.WithExecutionTimeout(timeout),
 	)
 
@@ -443,6 +526,7 @@ func newCronTask(
 		hatchet.WithWorkflowDescription(spec.Description),
 		hatchet.WithRetries(spec.Config.RetryAttempts),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithScheduleTimeout(timeout),
 		hatchet.WithExecutionTimeout(timeout),
 	), nil
 }
