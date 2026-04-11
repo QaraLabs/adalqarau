@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.5.0](https://github.com/DACA-Project/daca/compare/frontend-v5.4.0...frontend-v5.5.0) (2026-04-10)
+
+
+### Features
+
+* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/DACA-Project/daca/issues/95)) ([7daafc0](https://github.com/DACA-Project/daca/commit/7daafc05a0675c00904e1f12234b9f2de20f2b1f))
+
 ## [5.4.0](https://github.com/DACA-Project/daca/compare/frontend-v5.3.0...frontend-v5.4.0) (2026-04-10)
 
 
