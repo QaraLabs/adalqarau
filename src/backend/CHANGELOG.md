@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.3](https://github.com/DACA-Project/daca/compare/backend-v1.27.2...backend-v1.27.3) (2026-04-11)
+
+
+### Performance Improvements
+
+* **backend:** parallelize anomalous prices in hatchet ([a377b51](https://github.com/DACA-Project/daca/commit/a377b51a51939679d9dbb48a5f18d5b068e7e991))
+
 ## [1.27.2](https://github.com/DACA-Project/daca/compare/backend-v1.27.1...backend-v1.27.2) (2026-04-11)
 
 
