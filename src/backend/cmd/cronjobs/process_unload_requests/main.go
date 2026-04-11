@@ -83,6 +83,28 @@ func RunProcessUnloadRequestsE(
 		return errors.New("cron job disabled: processing unload requests")
 	}
 
+	unloadExcelSvc, err := NewUnloadExcelService(ctx, cfg, pool)
+	if err != nil {
+		return err
+	}
+
+	logger.Info(ctx, "Cron job started: processing unload requests")
+
+	if err = unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
+		return err
+	}
+
+	logger.Info(ctx, "Cron job completed: processing unload requests")
+
+	return nil
+}
+
+func NewUnloadExcelService(
+	ctx context.Context,
+	cfg *config.Config,
+	pool database.DBPool,
+) (*unload_excel.Service, error) {
+
 	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
 
@@ -169,14 +191,14 @@ func RunProcessUnloadRequestsE(
 
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
 	telegramRepo := telegramrepo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 
@@ -205,13 +227,5 @@ func RunProcessUnloadRequestsE(
 		cfg.AuthSecretKey,
 	)
 
-	logger.Info(ctx, "Cron job started: processing unload requests")
-
-	if err = unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
-		return err
-	}
-
-	logger.Info(ctx, "Cron job completed: processing unload requests")
-
-	return nil
+	return unloadExcelSvc, nil
 }

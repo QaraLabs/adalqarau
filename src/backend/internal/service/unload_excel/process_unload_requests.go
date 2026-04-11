@@ -46,36 +46,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 			return err
 		}
 
-		reader, fileName, err := s.generateExcelFile(ctx, unload)
-		if err != nil {
-			logger.Error(ctx, "Excel file generation failed", logger.WithError(err))
-			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
-
-			// Send notification about failed unload
-			unload.Status = export.UnloadStatusFailed
-			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
-				logger.Error(
-					ctx,
-					"Failed to send personal telegram notification for unload failure",
-					logger.WithError(notifyErr),
-				)
-			}
-			continue
-		}
-
-		if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
-			logger.Error(ctx, "Failed to complete unload process", logger.WithError(err))
-			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
-
-			// Send notification about failed unload
-			unload.Status = export.UnloadStatusFailed
-			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
-				logger.Error(
-					ctx,
-					"Failed to send personal telegram notification for unload failure",
-					logger.WithError(notifyErr),
-				)
-			}
+		if err = s.ProcessSingleUnloadRequest(ctx, unload); err != nil {
 			continue
 		}
 
@@ -87,6 +58,45 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 			return ctx.Err()
 		case <-time.After(pollingDelay):
 		}
+	}
+}
+
+func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {
+	reader, fileName, err := s.generateExcelFile(ctx, unload)
+	if err != nil {
+		logger.Error(ctx, "Excel file generation failed", logger.WithError(err), "unload_id", unload.ID)
+		s.markUnloadFailed(ctx, unload)
+		return err
+	}
+
+	if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
+		logger.Error(ctx, "Failed to complete unload process", logger.WithError(err), "unload_id", unload.ID)
+		s.markUnloadFailed(ctx, unload)
+		return err
+	}
+
+	logger.Infof(ctx, "Successfully processed unload request ID: %d", unload.ID)
+	return nil
+}
+
+func (s *Service) ProcessSingleUnloadRequestByID(ctx context.Context, unloadID int64) error {
+	unload, err := s.repo.GetUnloadRequestByID(ctx, unloadID)
+	if err != nil {
+		return err
+	}
+
+	return s.ProcessSingleUnloadRequest(ctx, unload)
+}
+
+func (s *Service) markUnloadFailed(ctx context.Context, unload export.Unload) {
+	_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
+	unload.Status = export.UnloadStatusFailed
+	if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
+		logger.Error(
+			ctx,
+			"Failed to send personal telegram notification for unload failure",
+			logger.WithError(notifyErr),
+		)
 	}
 }
 

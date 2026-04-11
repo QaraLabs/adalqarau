@@ -20,6 +20,7 @@ type MockRepository struct {
 	getDownloadURL       func(ctx context.Context, unloadID int64) (string, error)
 	cancelUnload         func(ctx context.Context, unloadID int64) error
 	getNextUnloadRequest func(ctx context.Context) (export.Unload, error)
+	getUnloadRequestByID func(ctx context.Context, unloadID int64) (export.Unload, error)
 	updateUnloadStatus   func(ctx context.Context, unloadID int64, status export.Status) error
 	completeUnload       func(ctx context.Context, unloadID int64, url string) error
 }
@@ -65,6 +66,16 @@ func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64) error
 func (m *MockRepository) GetNextUnloadRequest(ctx context.Context) (export.Unload, error) {
 	if m.getNextUnloadRequest != nil {
 		return m.getNextUnloadRequest(ctx)
+	}
+	return export.Unload{}, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetUnloadRequestByID(
+	ctx context.Context,
+	unloadID int64,
+) (export.Unload, error) {
+	if m.getUnloadRequestByID != nil {
+		return m.getUnloadRequestByID(ctx, unloadID)
 	}
 	return export.Unload{}, errors.New("not implemented")
 }
@@ -163,6 +174,9 @@ func TestMockRepository_Methods(t *testing.T) {
 	require.Error(t, err)
 
 	_, err = repo.GetNextUnloadRequest(ctx)
+	require.Error(t, err)
+
+	_, err = repo.GetUnloadRequestByID(ctx, 1)
 	require.Error(t, err)
 
 	err = repo.UpdateUnloadStatus(ctx, 1, export.UnloadStatusCompleted)

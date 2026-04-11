@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"time"
@@ -20,14 +21,17 @@ import (
 	processunloadrequests "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_unload_requests"
 	"github.com/DACA-Project/daca/src/backend/config"
 	appsynccontracts "github.com/DACA-Project/daca/src/backend/internal/app/sync_contracts"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
 	contractrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract"
 	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	unloadexcelrepo "github.com/DACA-Project/daca/src/backend/internal/repository/unload_excel"
 	contractservice "github.com/DACA-Project/daca/src/backend/internal/service/contract"
 	crontelemetry "github.com/DACA-Project/daca/src/backend/internal/tools/cron"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/google/uuid"
 	hatchet "github.com/hatchet-dev/hatchet/sdks/go"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -45,6 +49,10 @@ type jobResult struct {
 	Status     string `json:"status"`
 	RetryCount int    `json:"retry_count"`
 	FinishedAt string `json:"finished_at"`
+}
+
+type unloadTaskInput struct {
+	UnloadID int64 `json:"unload_id"`
 }
 
 type jobRuntimeConfig struct {
@@ -71,8 +79,13 @@ func buildWorkflows(
 ) ([]hatchet.WorkflowBase, error) {
 	telemetry := crontelemetry.NewJobTelemetryManager(pool.Unwrap())
 	specs := buildJobSpecs(cfg, pool)
+	unloadWorkflows, err := buildUnloadWorkflows(cfg, pool, client)
+	if err != nil {
+		return nil, err
+	}
 
-	workflows := make([]hatchet.WorkflowBase, 0, len(specs))
+	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(unloadWorkflows))
+	workflows = append(workflows, unloadWorkflows...)
 	for _, spec := range specs {
 		if !spec.Config.Enabled {
 			logger.Info(ctx, "Hatchet workflow disabled", logger.WithString("workflow", spec.Name))
@@ -242,21 +255,6 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []
 func buildMaintenanceJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
 	return []jobSpec{
 		{
-			Name:        "process_unload_requests",
-			Description: "Process pending unload requests",
-			Config: newJobRuntimeConfig(
-				cfg.Cron.Jobs.ProcessUnloadRequests.Enabled,
-				cfg.Cron.Jobs.ProcessUnloadRequests.Schedule,
-				cfg.Cron.Jobs.ProcessUnloadRequests.RetryAttempts,
-				cfg.Cron.Jobs.ProcessUnloadRequests.RetryDelay,
-				cfg.Cron.Jobs.ProcessUnloadRequests.Singleton,
-				cfg.Cron.Jobs.ProcessUnloadRequests.Timeout,
-			),
-			Run: func(runCtx context.Context) error {
-				return processunloadrequests.RunProcessUnloadRequestsE(runCtx, cfg, pool)
-			},
-		},
-		{
 			Name:        "process_analytics",
 			Description: "Refresh analytics caches",
 			Config: newJobRuntimeConfig(
@@ -287,6 +285,99 @@ func buildMaintenanceJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec
 			},
 		},
 	}
+}
+
+func buildUnloadWorkflows(
+	cfg *config.Config,
+	pool *database.Pool,
+	client *hatchet.Client,
+) ([]hatchet.WorkflowBase, error) {
+	jobCfg := cfg.Cron.Jobs.ProcessUnloadRequests
+	if !jobCfg.Enabled {
+		return nil, nil
+	}
+
+	timeout, err := time.ParseDuration(jobCfg.Timeout)
+	if err != nil {
+		return nil, fmt.Errorf("parse unload timeout: %w", err)
+	}
+
+	retryDelay := defaultRetryDelay
+	if jobCfg.RetryDelay != "" {
+		retryDelay, err = time.ParseDuration(jobCfg.RetryDelay)
+		if err != nil {
+			return nil, fmt.Errorf("parse unload retry delay: %w", err)
+		}
+	}
+
+	processor := client.NewStandaloneTask(
+		"process_single_unload_request",
+		func(ctx hatchet.Context, input unloadTaskInput) (*jobResult, error) {
+			if input.UnloadID == 0 {
+				return nil, errors.New("unload_id is required")
+			}
+
+			taskCtx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+
+			svc, svcErr := processunloadrequests.NewUnloadExcelService(taskCtx, cfg, pool)
+			if svcErr != nil {
+				return nil, svcErr
+			}
+
+			if runErr := svc.ProcessSingleUnloadRequestByID(taskCtx, input.UnloadID); runErr != nil {
+				return nil, runErr
+			}
+
+			return &jobResult{Status: "ok", RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
+		},
+		hatchet.WithWorkflowDescription("Process a single unload request"),
+		hatchet.WithRetries(jobCfg.RetryAttempts),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithExecutionTimeout(timeout),
+	)
+
+	dispatcher := client.NewStandaloneTask(
+		"process_unload_requests",
+		func(ctx hatchet.Context, _ jobInput) (*jobResult, error) {
+			taskCtx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+
+			repo := unloadexcelrepo.NewUnloadExcelRepository(pool)
+			dispatched := 0
+
+			for {
+				unload, getErr := repo.GetNextUnloadRequest(taskCtx)
+				if getErr != nil {
+					if errors.Is(getErr, pgx.ErrNoRows) {
+						break
+					}
+					return nil, getErr
+				}
+
+				if updateErr := repo.UpdateUnloadStatus(taskCtx, unload.ID, export.UnloadStatusInProgress); updateErr != nil {
+					return nil, updateErr
+				}
+
+				if _, runErr := processor.RunNoWait(taskCtx, unloadTaskInput{UnloadID: unload.ID}); runErr != nil {
+					_ = repo.UpdateUnloadStatus(taskCtx, unload.ID, export.UnloadStatusCreated)
+					return nil, runErr
+				}
+
+				dispatched++
+			}
+
+			return &jobResult{Status: fmt.Sprintf("dispatched_%d", dispatched), RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
+		},
+		hatchet.WithWorkflowCron(jobCfg.Schedule),
+		hatchet.WithWorkflowCronInput(jobInput{Source: "cron"}),
+		hatchet.WithWorkflowDescription("Dispatch pending unload requests into dedicated Hatchet runs"),
+		hatchet.WithRetries(jobCfg.RetryAttempts),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithExecutionTimeout(timeout),
+	)
+
+	return []hatchet.WorkflowBase{processor, dispatcher}, nil
 }
 
 func buildSyncJobSpec(cfg *config.Config, pool *database.Pool) jobSpec {
@@ -352,6 +443,7 @@ func newCronTask(
 		hatchet.WithWorkflowDescription(spec.Description),
 		hatchet.WithRetries(spec.Config.RetryAttempts),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
+		hatchet.WithExecutionTimeout(timeout),
 	), nil
 }
 

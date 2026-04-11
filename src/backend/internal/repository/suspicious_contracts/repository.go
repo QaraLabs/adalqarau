@@ -284,7 +284,7 @@ func (r *Repository) RecalculateScores(
 				factor_breakdown = EXCLUDED.factor_breakdown,
 				top_reasons = EXCLUDED.top_reasons,
 				calculated_at = EXCLUDED.calculated_at
-		`, contractID, score, riskLevel, breakdownJSON, reasonsJSON); execErr != nil {
+		`, contractID, score, riskLevel, string(breakdownJSON), string(reasonsJSON)); execErr != nil {
 			return fmt.Errorf("failed to upsert suspicious score: %w", execErr)
 		}
 
