@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.2](https://github.com/DACA-Project/daca/compare/backend-v1.27.1...backend-v1.27.2) (2026-04-11)
+
+
+### Bug Fixes
+
+* **backend:** stabilize hatchet jobs and unload dispatch ([f0d0305](https://github.com/DACA-Project/daca/commit/f0d0305b85d5aeff5db1ac7ab4aeedfd7d4b9433))
+
 ## [1.27.1](https://github.com/DACA-Project/daca/compare/backend-v1.27.0...backend-v1.27.1) (2026-04-10)
 
 
