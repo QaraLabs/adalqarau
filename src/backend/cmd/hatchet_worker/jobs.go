@@ -32,6 +32,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/google/uuid"
+	"github.com/hatchet-dev/hatchet/pkg/client/types"
 	hatchet "github.com/hatchet-dev/hatchet/sdks/go"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -516,11 +517,7 @@ func newCronTask(
 		}
 	}
 
-	return client.NewStandaloneTask(
-		spec.Name,
-		func(ctx hatchet.Context, input jobInput) (*jobResult, error) {
-			return executeJob(ctx, pool, telemetry, spec, timeout, input)
-		},
+	options := []hatchet.StandaloneTaskOption{
 		hatchet.WithWorkflowCron(spec.Config.Schedule),
 		hatchet.WithWorkflowCronInput(jobInput{Source: "cron"}),
 		hatchet.WithWorkflowDescription(spec.Description),
@@ -528,7 +525,28 @@ func newCronTask(
 		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
 		hatchet.WithScheduleTimeout(timeout),
 		hatchet.WithExecutionTimeout(timeout),
+	}
+	if spec.Config.Singleton {
+		options = append(options, hatchet.WithConcurrency(singletonConcurrency()))
+	}
+
+	return client.NewStandaloneTask(
+		spec.Name,
+		func(ctx hatchet.Context, input jobInput) (*jobResult, error) {
+			return executeJob(ctx, pool, telemetry, spec, timeout, input)
+		},
+		options...,
 	), nil
+}
+
+func singletonConcurrency() *types.Concurrency {
+	maxRuns := int32(1)
+	strategy := types.GroupRoundRobin
+	return &types.Concurrency{
+		Expression:    "input.Source",
+		MaxRuns:       &maxRuns,
+		LimitStrategy: &strategy,
+	}
 }
 
 func executeJob(
