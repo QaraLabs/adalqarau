@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.4](https://github.com/DACA-Project/daca/compare/backend-v1.27.3...backend-v1.27.4) (2026-04-12)
+
+
+### Bug Fixes
+
+* **backend:** enforce hatchet singleton concurrency ([6bc794c](https://github.com/DACA-Project/daca/commit/6bc794cdd0f12228787e9ee8ba09e895571346a1))
+
 ## [1.27.3](https://github.com/DACA-Project/daca/compare/backend-v1.27.2...backend-v1.27.3) (2026-04-11)
 
 
