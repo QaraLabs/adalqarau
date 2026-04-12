@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.5](https://github.com/DACA-Project/daca/compare/backend-v1.27.4...backend-v1.27.5) (2026-04-12)
+
+
+### Bug Fixes
+
+* **backend:** correct hatchet singleton expression ([22be734](https://github.com/DACA-Project/daca/commit/22be734251f83528b3d931a372bc75c87959956b))
+
 ## [1.27.4](https://github.com/DACA-Project/daca/compare/backend-v1.27.3...backend-v1.27.4) (2026-04-12)
 
 
