@@ -543,7 +543,7 @@ func singletonConcurrency() *types.Concurrency {
 	maxRuns := int32(1)
 	strategy := types.GroupRoundRobin
 	return &types.Concurrency{
-		Expression:    "input.Source",
+		Expression:    "input.source",
 		MaxRuns:       &maxRuns,
 		LimitStrategy: &strategy,
 	}
