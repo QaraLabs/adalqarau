@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.6](https://github.com/DACA-Project/daca/compare/backend-v1.27.5...backend-v1.27.6) (2026-04-20)
+
+
+### Bug Fixes
+
+* **backend:** chunk hatchet contract sync ([d0a1c15](https://github.com/DACA-Project/daca/commit/d0a1c15310f9e9072002a40c94c43a9aadb1261c))
+
 ## [1.27.5](https://github.com/DACA-Project/daca/compare/backend-v1.27.4...backend-v1.27.5) (2026-04-12)
 
 
