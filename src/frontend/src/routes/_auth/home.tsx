@@ -1,7 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Clock, TrendingUp } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCheck,
+  Clock3,
+  Scale,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -12,8 +21,8 @@ import { useAuth } from "@/lib/auth-context";
 import { INDICATOR_LABELS } from "@/lib/bindings";
 import { formatTimestamp } from "@/lib/formatters";
 import {
-  useMyTasks,
   useMyActivity,
+  useMyTasks,
   useRecentDecisions,
 } from "@/shared/api/home";
 
@@ -56,134 +65,99 @@ function HomePage() {
   const greeting =
     hour < 12 ? "Доброе утро" : hour < 18 ? "Добрый день" : "Добрый вечер";
 
+  const summaryCards = [
+    {
+      label: "Задачи в работе",
+      value: tasksLoading ? "—" : String(tasksData?.tasks.length ?? 0),
+      description: "Активные сигналы, закреплённые за вами.",
+      icon: Clock3,
+    },
+    {
+      label: "Последние действия",
+      value: activityLoading ? "—" : String(activityData?.items.length ?? 0),
+      description: "История недавних решений и статусов.",
+      icon: TrendingUp,
+    },
+    {
+      label: "Командные решения",
+      value: decisionsLoading ? "—" : String(decisionsData?.items.length ?? 0),
+      description: "Резолюции по индикаторам за последнее время.",
+      icon: CheckCheck,
+    },
+  ] as const;
+
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight">
-          {greeting}, {user?.name?.split(" ")[0] ?? user?.username}
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Вот что происходит сегодня
-        </p>
-      </div>
+    <div className="flex flex-col gap-4 pb-6">
+      <section className="grid gap-4 md:grid-cols-3">
+        {summaryCards.map((item) => (
+          <Card key={item.label} size="sm">
+            <CardContent className="flex items-start justify-between gap-4 pt-1">
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-muted-foreground">{item.label}</p>
+                <p className="text-3xl font-semibold tracking-tight">
+                  {item.value}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {item.description}
+                </p>
+              </div>
+              <div className="flex size-10 items-center justify-center rounded-lg bg-secondary text-foreground">
+                <item.icon />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {/* My Tasks */}
-        <Card className="md:col-span-1">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Clock className="h-4 w-4 text-primary" />
-              Мои задачи
-            </CardTitle>
-            <CardDescription>Индикаторы в работе</CardDescription>
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(340px,0.88fr)]">
+        <Card className="min-h-[240px]">
+          <CardHeader className="gap-3">
+            <Badge variant="outline" className="w-fit rounded-full px-3 py-1">
+              <Sparkles data-icon="inline-start" />
+              Сегодня в работе
+            </Badge>
+            <div className="flex flex-col gap-2">
+              <CardTitle className="text-3xl">
+                {greeting}, {user?.name?.split(" ")[0] ?? user?.username}
+              </CardTitle>
+              <CardDescription>
+                Сводка по закреплённым сигналам, недавней активности и командным
+                решениям.
+              </CardDescription>
+            </div>
           </CardHeader>
-          <CardContent>
-            {tasksLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-14 w-full" />
-                ))}
-              </div>
-            ) : !tasksData?.tasks.length ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                Нет задач в работе
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {tasksData.tasks.map((task) => (
-                  <Link
-                    key={`${task.indicator}-${task.entityId}`}
-                    to={
-                      INDICATOR_PATHS[task.indicator.toLowerCase()] ?? "/home"
-                    }
-                    className="group flex items-start justify-between rounded-lg border p-3 transition-colors hover:bg-muted/50"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="truncate text-xs font-medium">
-                        {INDICATOR_LABELS[task.indicator.toLowerCase()] ??
-                          task.indicator}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {task.description}
-                      </p>
-                      {task.regionName && (
-                        <p className="text-[10px] text-muted-foreground">
-                          {task.regionName}
-                        </p>
-                      )}
-                    </div>
-                    <div className="ml-2 flex shrink-0 flex-col items-end gap-1">
-                      <span className="text-xs font-medium text-primary">
-                        {task.mainValue}
-                      </span>
-                      <ArrowRight className="h-3 w-3 text-muted-foreground transition-colors group-hover:text-foreground" />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-3">
+              <Badge variant="secondary" className="rounded-full px-3 py-1">
+                <Scale data-icon="inline-start" />
+                Единый аналитический контур
+              </Badge>
+              <Badge variant="outline" className="rounded-full px-3 py-1">
+                Решения и история изменений
+              </Badge>
+            </div>
+            <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
+              Следите за индикаторами, быстро возвращайтесь к своим кейсам и не
+              теряйте контекст между страницами.
+            </p>
           </CardContent>
         </Card>
 
-        {/* My Activity */}
-        <Card className="md:col-span-1">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <TrendingUp className="h-4 w-4 text-primary" />
-              Моя активность
-            </CardTitle>
-            <CardDescription>Последние действия</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {activityLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : !activityData?.items.length ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                Нет активности
-              </p>
-            ) : (
-              <div className="space-y-1.5">
-                {activityData.items.map((item) => (
-                  <div key={item.id} className="flex items-start gap-2 py-1.5">
-                    <ActionBadge
-                      action={item.action}
-                      label={item.actionLabel}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium">
-                        {item.entityLabel || item.indicator}
-                      </p>
-                      {item.comment && (
-                        <p className="truncate text-[10px] text-muted-foreground">
-                          {item.comment}
-                        </p>
-                      )}
-                    </div>
-                    <span className="shrink-0 pt-0.5 text-[10px] text-muted-foreground">
-                      {formatTimestamp(item.timestamp)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Recent Decisions */}
-        <Card className="md:col-span-2 xl:col-span-1">
-          <CardHeader className="pb-3">
+        <Card>
+          <CardHeader className="pb-0">
             <CardTitle className="text-base">Последние решения</CardTitle>
             <CardDescription>Командные решения по индикаторам</CardDescription>
+            <CardAction>
+              <Badge variant="outline" className="rounded-full px-3 py-1">
+                Team feed
+              </Badge>
+            </CardAction>
           </CardHeader>
           <CardContent>
             {decisionsLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
+              <div className="flex flex-col gap-2">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <Skeleton key={index} className="h-10 w-full" />
                 ))}
               </div>
             ) : !decisionsData?.items.length ? (
@@ -191,27 +165,27 @@ function HomePage() {
                 Нет решений
               </p>
             ) : (
-              <div className="space-y-1.5">
-                {decisionsData.items.map((item, i) => (
+              <div className="flex flex-col gap-2">
+                {decisionsData.items.slice(0, 6).map((item, index) => (
                   <div
-                    key={i}
-                    className="flex items-start gap-2 border-b py-1.5 last:border-0"
+                    key={index}
+                    className="flex items-start gap-3 rounded-lg border border-border bg-background/40 px-3 py-3"
                   >
-                    <StatusBadge status={item.status} />
+                    <DecisionBadge status={item.status} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium">
+                      <p className="truncate text-sm font-medium">
                         {item.indicatorLabel}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {item.resolvedBy}
                       </p>
-                      {item.comment && (
-                        <p className="truncate text-[10px] text-muted-foreground italic">
+                      {item.comment ? (
+                        <p className="truncate text-xs text-muted-foreground italic">
                           {item.comment}
                         </p>
-                      )}
+                      ) : null}
                     </div>
-                    <span className="shrink-0 pt-0.5 text-[10px] text-muted-foreground">
+                    <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
                       {formatTimestamp(item.resolvedAt)}
                     </span>
                   </div>
@@ -220,32 +194,154 @@ function HomePage() {
             )}
           </CardContent>
         </Card>
+      </section>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+        <Card>
+          <CardHeader className="pb-0">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Clock3 />
+              Мои задачи
+            </CardTitle>
+            <CardDescription>Индикаторы, закреплённые за вами</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {tasksLoading ? (
+              <div className="flex flex-col gap-2">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <Skeleton key={index} className="h-14 w-full" />
+                ))}
+              </div>
+            ) : !tasksData?.tasks.length ? (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                Нет задач в работе
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {tasksData.tasks.map((task) => (
+                  <Link
+                    key={`${task.indicator}-${task.entityId}`}
+                    to={
+                      INDICATOR_PATHS[task.indicator.toLowerCase()] ?? "/home"
+                    }
+                    className="group flex items-start justify-between gap-4 rounded-lg border border-border bg-background/45 px-4 py-4 transition-colors hover:bg-accent"
+                  >
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <p className="truncate text-sm font-medium">
+                        {INDICATOR_LABELS[task.indicator.toLowerCase()] ??
+                          task.indicator}
+                      </p>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {task.description}
+                      </p>
+                      {task.regionName ? (
+                        <p className="text-xs text-muted-foreground">
+                          {task.regionName}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <Badge
+                        variant="secondary"
+                        className="rounded-full px-3 py-1"
+                      >
+                        {task.mainValue}
+                      </Badge>
+                      <ArrowRight className="text-muted-foreground transition-colors group-hover:text-foreground" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-4">
+          <Card>
+            <CardHeader className="pb-0">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <TrendingUp />
+                Моя активность
+              </CardTitle>
+              <CardDescription>Последние действия</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {activityLoading ? (
+                <div className="flex flex-col gap-2">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Skeleton key={index} className="h-10 w-full" />
+                  ))}
+                </div>
+              ) : !activityData?.items.length ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  Нет активности
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {activityData.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-start gap-3 rounded-lg border border-border bg-background/40 px-3 py-3"
+                    >
+                      <ActionBadge
+                        action={item.action}
+                        label={item.actionLabel}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">
+                          {item.entityLabel || item.indicator}
+                        </p>
+                        {item.comment ? (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {item.comment}
+                          </p>
+                        ) : null}
+                      </div>
+                      <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
+                        {formatTimestamp(item.timestamp)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
 }
 
 function ActionBadge({ action, label }: { action: string; label: string }) {
-  const variants: Record<string, string> = {
-    resolved: "bg-emerald-600 text-white",
-    rejected: "bg-red-600 text-white",
-    took_in_progress: "bg-blue-600 text-white",
-    exported: "bg-violet-600 text-white",
+  const variants: Record<
+    string,
+    "default" | "destructive" | "secondary" | "outline"
+  > = {
+    resolved: "default",
+    rejected: "destructive",
+    took_in_progress: "secondary",
+    exported: "outline",
   };
+
   return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${variants[action] ?? "bg-muted text-muted-foreground"}`}
+    <Badge
+      variant={variants[action] ?? "outline"}
+      className="shrink-0 rounded-full px-2 py-1"
     >
       {label || action}
-    </span>
+    </Badge>
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
+function DecisionBadge({ status }: { status: string }) {
   const isDone = status === "DONE" || status === "RESOLVED";
+
   return (
-    <span
-      className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${isDone ? "bg-green-500" : "bg-red-500"}`}
-    />
+    <Badge
+      variant={isDone ? "secondary" : "destructive"}
+      className="shrink-0 rounded-full px-2 py-1"
+    >
+      {isDone ? "Решено" : "Отклонено"}
+    </Badge>
   );
 }

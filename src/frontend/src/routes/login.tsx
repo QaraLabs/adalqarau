@@ -5,16 +5,41 @@ import {
   redirect,
   useRouter,
 } from "@tanstack/react-router";
-import { BarChart3, Eye, EyeOff, Network, ShieldAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  Network,
+  ShieldAlert,
+  Workflow,
+} from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { authSession, useAuth } from "@/lib/auth-context";
-import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/shared/api/errors";
 import { publicAuth } from "@/shared/api/transport";
 
@@ -32,6 +57,7 @@ const schema = z.object({
   username: z.string().min(1, "Введите логин"),
   password: z.string().min(1, "Введите пароль"),
 });
+
 type FormValues = z.infer<typeof schema>;
 
 function LoginPage() {
@@ -63,150 +89,188 @@ function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.18),transparent_26%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.12),transparent_20%)] lg:grid-cols-[minmax(0,1.1fr)_minmax(420px,0.9fr)]">
-      {/* Left branding */}
-      <div className="hidden flex-col justify-between border-r bg-background/80 p-10 backdrop-blur lg:flex">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <ShieldAlert className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-lg font-semibold">AdalQarau</span>
-            <p className="text-sm text-muted-foreground">
-              Анализ госзакупок Казахстана
-            </p>
-          </div>
-        </Link>
-        <div className="space-y-8">
-          <div>
-            <blockquote className="max-w-xl text-3xl leading-relaxed font-medium tracking-tight text-foreground/85">
-              «Честный взгляд» на государственные закупки Казахстана
-            </blockquote>
-            <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground">
-              Платформа для визуализации, поиска компаний и выявления
-              коррупционных рисков по данным закупок.
-            </p>
-          </div>
-          <div className="grid gap-4">
-            <div className="flex items-start gap-3 rounded-2xl border bg-card/70 p-4">
-              <BarChart3 className="mt-0.5 h-5 w-5 text-primary" />
+    <main className="min-h-dvh bg-background">
+      <div className="mx-auto grid min-h-dvh max-w-[92rem] gap-6 px-5 py-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px]">
+        <section className="surface-glass flex flex-col justify-between rounded-[2rem] p-6 sm:p-8 lg:p-10">
+          <div className="flex items-center justify-between gap-4">
+            <Link to="/" className="flex items-center gap-3">
+              <div className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+                <ShieldAlert />
+              </div>
               <div>
-                <p className="font-medium">Визуализация и аналитика</p>
+                <span className="text-lg font-semibold tracking-tight">
+                  AdalQarau
+                </span>
                 <p className="text-sm text-muted-foreground">
-                  Графики, тренды и обзор структуры рынка.
+                  Аналитика госзакупок Казахстана
                 </p>
               </div>
-            </div>
-            <div className="flex items-start gap-3 rounded-2xl border bg-card/70 p-4">
-              <Network className="mt-0.5 h-5 w-5 text-primary" />
-              <div>
-                <p className="font-medium">Связи компаний</p>
-                <p className="text-sm text-muted-foreground">
-                  Анализ устойчивых связей между заказчиками и поставщиками.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="flex gap-4 text-xs text-muted-foreground">
-          <a
-            href="https://t.me/daca_news"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors hover:text-foreground"
-          >
-            Telegram
-          </a>
-          <a
-            href="https://t.me/daca_info_bot"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors hover:text-foreground"
-          >
-            Бот
-          </a>
-        </div>
-      </div>
-
-      {/* Right login form */}
-      <div className="flex items-center justify-center p-8">
-        <div className="w-full max-w-md space-y-8 rounded-[2rem] border bg-card/90 p-8 shadow-xl shadow-sky-950/5 backdrop-blur">
-          <div className="space-y-2">
-            <Link to="/" className="mb-6 flex items-center gap-2 lg:hidden">
-              <ShieldAlert className="h-5 w-5 text-primary" />
-              <span className="font-semibold">AdalQarau</span>
             </Link>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Вход в систему
-            </h1>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Введите учётные данные, чтобы перейти в рабочую часть системы.
-            </p>
+            <ThemeToggle />
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Логин</Label>
-              <Input
-                id="username"
-                autoComplete="username"
-                placeholder="Введите логин"
-                autoFocus
-                {...register("username")}
-                className={cn(errors.username && "border-destructive")}
-              />
-              {errors.username && (
-                <p className="text-xs text-destructive">
-                  {errors.username.message}
-                </p>
-              )}
+          <div className="flex max-w-2xl flex-col gap-6">
+            <div className="flex flex-col gap-4">
+              <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+                Analyst access
+              </p>
+              <h1 className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+                Спокойный вход в единое рабочее пространство аналитика.
+              </h1>
+              <p className="max-w-xl text-base leading-8 text-muted-foreground">
+                После авторизации доступны свежие годы данных, расследование
+                контрактов, графы связей, выгрузки и совместная работа по
+                индикаторам риска.
+              </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Пароль</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  {...register("password")}
-                  className={cn(
-                    "pr-10",
-                    errors.password && "border-destructive",
-                  )}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card size="sm">
+                <CardContent className="flex flex-col gap-3 pt-1">
+                  <div className="flex size-10 items-center justify-center rounded-2xl bg-secondary text-foreground">
+                    <Workflow />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <p className="font-medium">Сквозной рабочий поток</p>
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      От сигнала риска до принятого решения без переключения
+                      между разными модулями.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card size="sm">
+                <CardContent className="flex flex-col gap-3 pt-1">
+                  <div className="flex size-10 items-center justify-center rounded-2xl bg-secondary text-foreground">
+                    <Network />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <p className="font-medium">Компании и связи</p>
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      Профили поставщиков, история участия и сетевые связи в
+                      одном поисковом контуре.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+            <a
+              href="https://t.me/daca_news"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              Telegram
+            </a>
+            <a
+              href="https://t.me/daca_info_bot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              Бот
+            </a>
+          </div>
+        </section>
+
+        <div className="flex items-center justify-center">
+          <Card className="w-full max-w-md">
+            <CardHeader className="gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+                  <ArrowLeft />
+                  На главную
+                </Link>
               </div>
-              {errors.password && (
-                <p className="text-xs text-destructive">
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "Вход..." : "Войти"}
-            </Button>
-            <Button asChild variant="ghost" className="w-full">
-              <Link to="/">На главную</Link>
-            </Button>
-          </form>
+              <div className="flex flex-col gap-2">
+                <CardTitle className="text-2xl">Вход в систему</CardTitle>
+                <CardDescription>
+                  Введите учётные данные, чтобы перейти в рабочую часть
+                  платформы.
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-6">
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="flex flex-col gap-5"
+              >
+                <FieldGroup>
+                  <Field data-invalid={errors.username ? true : undefined}>
+                    <FieldLabel htmlFor="username">Логин</FieldLabel>
+                    <FieldContent>
+                      <InputGroup>
+                        <InputGroupInput
+                          id="username"
+                          autoComplete="username"
+                          placeholder="Введите логин"
+                          autoFocus
+                          aria-invalid={errors.username ? true : undefined}
+                          {...register("username")}
+                        />
+                      </InputGroup>
+                    </FieldContent>
+                    <FieldError errors={[errors.username]} />
+                  </Field>
 
-          <p className="text-center text-xs leading-5 text-muted-foreground">
-            Если доступ не работает, обратитесь к администратору системы.
-          </p>
+                  <Field data-invalid={errors.password ? true : undefined}>
+                    <FieldLabel htmlFor="password">Пароль</FieldLabel>
+                    <FieldContent>
+                      <InputGroup>
+                        <InputGroupInput
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          placeholder="••••••••"
+                          aria-invalid={errors.password ? true : undefined}
+                          {...register("password")}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupButton
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={
+                              showPassword ? "Скрыть пароль" : "Показать пароль"
+                            }
+                            onClick={() => setShowPassword((value) => !value)}
+                          >
+                            {showPassword ? <EyeOff /> : <Eye />}
+                          </InputGroupButton>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </FieldContent>
+                    <FieldError errors={[errors.password]} />
+                  </Field>
+                </FieldGroup>
+
+                <div className="flex flex-col gap-3">
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Вход..." : "Войти"}
+                  </Button>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link to="/">Вернуться на главную</Link>
+                  </Button>
+                </div>
+              </form>
+
+              <p className="text-center text-xs leading-6 text-muted-foreground">
+                Если доступ не работает, обратитесь к администратору системы.
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

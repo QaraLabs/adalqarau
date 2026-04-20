@@ -33,15 +33,9 @@ function MaintenancePage() {
   }, [checkHealth]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-b from-background via-background to-secondary/20 px-4">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/3 left-1/3 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute right-1/3 bottom-1/3 h-80 w-80 translate-x-1/2 translate-y-1/2 rounded-full bg-primary/3 blur-3xl" />
-      </div>
-
+    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background px-4">
       <div className="relative z-10 flex flex-col items-center">
         <div className="relative mb-8">
-          <div className="absolute -inset-8 rounded-full bg-gradient-to-br from-primary/10 to-transparent blur-2xl" />
           <div
             className="absolute -inset-4 animate-ping rounded-full bg-primary/5"
             style={{ animationDuration: "3s" }}
@@ -50,7 +44,7 @@ function MaintenancePage() {
             className="absolute -inset-2 animate-pulse rounded-full bg-primary/10"
             style={{ animationDuration: "2s" }}
           />
-          <div className="relative flex h-28 w-28 items-center justify-center rounded-3xl bg-gradient-to-br from-secondary to-secondary/60 shadow-lg ring-1 ring-border/50">
+          <div className="relative flex h-28 w-28 items-center justify-center rounded-xl border border-border bg-card">
             <Wrench
               className="h-12 w-12 text-muted-foreground/70"
               style={{ animation: "wiggle 1s ease-in-out infinite" }}

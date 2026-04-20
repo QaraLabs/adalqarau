@@ -218,11 +218,11 @@ function CompanySearchPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="overflow-hidden rounded-[1.75rem] border bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.12),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.10),transparent_18%)] p-6">
+    <div className="space-y-6 pb-6">
+      <div className="overflow-hidden rounded-xl border bg-card p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
+            <div className="inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
               <Sparkles className="h-3.5 w-3.5" />
               Исследование компаний
             </div>
@@ -240,7 +240,7 @@ function CompanySearchPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
-        <TabsList className="h-auto rounded-2xl border bg-card/80 p-1.5">
+        <TabsList className="h-auto rounded-lg border bg-card p-1">
           <TabsTrigger value="search">Топ компаний</TabsTrigger>
           <TabsTrigger value="indicators">По компании (БИН)</TabsTrigger>
         </TabsList>
@@ -340,12 +340,12 @@ function CompanySearchTab({
 
   return (
     <div className="space-y-5">
-      <Card className="rounded-[1.5rem] border bg-card/80 shadow-sm">
+      <Card className="rounded-xl border bg-card/80 shadow-sm">
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-1">
               <CardTitle className="flex items-center gap-2 text-base">
-                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Building2 className="h-4 w-4" />
                 </div>
                 Топ компаний по индикаторам
@@ -356,17 +356,17 @@ function CompanySearchTab({
               </p>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-2xl border bg-background/70 px-3 py-2">
+              <div className="rounded-lg border bg-background/70 px-3 py-2">
                 <p className="text-sm font-semibold">
                   {companies.length || "—"}
                 </p>
                 <p className="text-[11px] text-muted-foreground">В выдаче</p>
               </div>
-              <div className="rounded-2xl border bg-background/70 px-3 py-2">
+              <div className="rounded-lg border bg-background/70 px-3 py-2">
                 <p className="text-sm font-semibold">{enabled.size}</p>
                 <p className="text-[11px] text-muted-foreground">Активно</p>
               </div>
-              <div className="rounded-2xl border bg-background/70 px-3 py-2">
+              <div className="rounded-lg border bg-background/70 px-3 py-2">
                 <p className="text-sm font-semibold">
                   {pageInfo?.totalPages ?? 1}
                 </p>

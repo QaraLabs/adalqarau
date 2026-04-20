@@ -71,20 +71,14 @@ export default function ThemeToggle() {
 
   return (
     <Button
-      variant="ghost"
-      size="icon"
+      variant="outline"
+      size="icon-sm"
       onClick={toggleMode}
       aria-label={label}
       title={label}
-      className="h-8 w-8"
+      className="rounded-lg"
     >
-      {mode === "auto" ? (
-        <Monitor className="h-4 w-4" />
-      ) : mode === "dark" ? (
-        <Sun className="h-4 w-4" />
-      ) : (
-        <Moon className="h-4 w-4" />
-      )}
+      {mode === "auto" ? <Monitor /> : mode === "dark" ? <Sun /> : <Moon />}
     </Button>
   );
 }

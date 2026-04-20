@@ -7,11 +7,10 @@ import {
   HelpCircle,
   LayoutDashboard,
   Search,
-  Settings,
   ShieldAlert,
-  UserCog,
   Users,
 } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -21,8 +20,12 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
@@ -30,8 +33,19 @@ import { useAuth } from "@/lib/auth-context";
 import { INDICATOR_NAV } from "@/lib/bindings";
 
 export function AppSidebar() {
-  const { isAdmin } = useAuth();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { isAdmin, user } = useAuth();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+
+  const initials = user?.name
+    ? user.name
+        .split(" ")
+        .map((name) => name[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "?";
 
   const isActive = (to: string, exact = false) => {
     if (exact) return pathname === to;
@@ -39,85 +53,66 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader className="flex h-14 justify-center px-3">
-        <Link
-          to="/"
-          className="flex items-center gap-2.5 group-data-[collapsible=icon]:justify-center"
-        >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary/15 text-sidebar-primary">
-            <ShieldAlert className="size-4" />
-          </div>
-          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-sm leading-none font-semibold tracking-tight">
-              AdalQarau
-            </p>
-            <p className="truncate pt-1 text-[10px] tracking-[0.14em] text-sidebar-foreground/45 uppercase">
-              Госзакупки Казахстана
-            </p>
-          </div>
-        </Link>
+    <Sidebar collapsible="offcanvas" variant="inset">
+      <SidebarHeader className="pb-1">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              className="data-[slot=sidebar-menu-button]:h-auto data-[slot=sidebar-menu-button]:p-2"
+            >
+              <Link to="/">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
+                  <ShieldAlert />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold tracking-tight">
+                    AdalQarau
+                  </p>
+                  <p className="truncate text-xs text-sidebar-foreground/60">
+                    Аналитика госзакупок Казахстана
+                  </p>
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="py-2.5">
-        <SidebarGroup>
-          <SidebarGroupLabel>Навигация</SidebarGroupLabel>
+      <SidebarContent className="gap-0 px-2 pb-4">
+        <SidebarGroup className="px-2 py-1">
+          <SidebarGroupLabel>Обзор</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <NavLink
                 to="/home"
-                icon={<LayoutDashboard className="size-4" />}
+                icon={<LayoutDashboard />}
                 label="Кабинет аналитика"
                 active={isActive("/home", true)}
               />
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  isActive={isActive("/indicators")}
-                  tooltip="Индикаторы"
-                  className="cursor-default"
-                >
-                  <AlertTriangle className="size-4" />
-                  <span>Индикаторы</span>
-                </SidebarMenuButton>
-                <div className="ml-4 border-l border-sidebar-border pl-3 group-data-[collapsible=icon]:hidden">
-                  {INDICATOR_NAV.map((item) => (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      className={
-                        pathname === item.to
-                          ? "mt-1 block rounded-sm bg-sidebar-accent px-2.5 py-1.5 text-xs font-medium text-sidebar-accent-foreground"
-                          : "mt-1 block rounded-sm px-2.5 py-1.5 text-xs text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      }
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </SidebarMenuItem>
               <NavLink
-                to="/indicators/company-search"
-                icon={<Search className="size-4" />}
-                label="Поиск компаний"
-                active={isActive("/indicators/company-search")}
+                to="/visualization"
+                icon={<BarChart3 />}
+                label="Визуализация"
+                active={isActive("/visualization")}
               />
               <NavLink
                 to="/suspicious-contracts"
-                icon={<Eye className="size-4" />}
+                icon={<Eye />}
                 label="Подозрительные договоры"
                 active={isActive("/suspicious-contracts")}
               />
               <NavLink
                 to="/unloads"
-                icon={<Download className="size-4" />}
+                icon={<Download />}
                 label="Выгрузки"
                 active={isActive("/unloads")}
               />
               <NavLink
-                to="/visualization"
-                icon={<BarChart3 className="size-4" />}
-                label="Визуализация"
-                active={isActive("/visualization")}
+                to="/indicators/company-search"
+                icon={<Search />}
+                label="Поиск компаний"
+                active={isActive("/indicators/company-search")}
               />
             </SidebarMenu>
           </SidebarGroupContent>
@@ -125,21 +120,59 @@ export function AppSidebar() {
 
         <SidebarSeparator />
 
-        <SidebarGroup>
+        <SidebarGroup className="px-2 py-1">
+          <SidebarGroupLabel>Индикаторы</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive("/indicators")}
+                  tooltip="Индикаторы риска"
+                >
+                  <Link to="/indicators/contract-sum-increase">
+                    <AlertTriangle />
+                    <span>Индикаторы риска</span>
+                  </Link>
+                </SidebarMenuButton>
+                <SidebarMenuBadge>{INDICATOR_NAV.length}</SidebarMenuBadge>
+                <SidebarMenuSub>
+                  {INDICATOR_NAV.map((item) => (
+                    <SidebarMenuSubItem key={item.to}>
+                      <SidebarMenuSubButton
+                        asChild
+                        isActive={pathname === item.to}
+                        size="sm"
+                      >
+                        <Link to={item.to}>
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  ))}
+                </SidebarMenuSub>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarSeparator />
+
+        <SidebarGroup className="px-2 py-1">
           <SidebarGroupLabel>Система</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <NavLink
                 to="/faq"
-                icon={<HelpCircle className="size-4" />}
+                icon={<HelpCircle />}
                 label="Справка"
                 active={isActive("/faq")}
               />
               {isAdmin ? (
                 <NavLink
                   to="/admin"
-                  icon={<Users className="size-4" />}
-                  label="Администрация"
+                  icon={<Users />}
+                  label="Администрирование"
                   active={isActive("/admin")}
                 />
               ) : null}
@@ -148,20 +181,32 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border px-2 py-2">
+      <SidebarFooter className="px-3 pb-4">
         <SidebarMenu>
-          <NavLink
-            to="/account"
-            icon={
-              isAdmin ? (
-                <UserCog className="size-4" />
-              ) : (
-                <Settings className="size-4" />
-              )
-            }
-            label="Аккаунт"
-            active={isActive("/account")}
-          />
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              size="lg"
+              tooltip="Настройки аккаунта"
+              className="h-14 px-2.5"
+            >
+              <Link to="/account">
+                <Avatar className="size-9 rounded-full border border-sidebar-border">
+                  <AvatarFallback className="bg-sidebar-primary text-[11px] font-semibold text-sidebar-primary-foreground">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                  <span className="truncate text-sm font-medium">
+                    {user?.name ?? user?.username}
+                  </span>
+                  <span className="truncate text-xs text-sidebar-foreground/60">
+                    Настройки аккаунта
+                  </span>
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
 
@@ -184,7 +229,7 @@ function NavLink({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={label}>
-        <Link to={to} className="rounded-sm">
+        <Link to={to}>
           {icon}
           <span>{label}</span>
         </Link>

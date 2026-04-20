@@ -1,10 +1,11 @@
+import type { CSSProperties } from "react";
 import {
   createFileRoute,
   Link,
   Outlet,
   redirect,
 } from "@tanstack/react-router";
-import { BookOpen, HelpCircle, Newspaper, Send } from "lucide-react";
+import { BookOpen, Newspaper, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
@@ -35,11 +36,21 @@ function AuthLayout() {
   }
 
   return (
-    <SidebarProvider defaultOpen={defaultSidebarOpen} className="min-h-dvh">
+    <SidebarProvider
+      defaultOpen={defaultSidebarOpen}
+      className="min-h-dvh bg-sidebar"
+      style={
+        {
+          "--sidebar-width": "18rem",
+          "--sidebar-width-icon": "4.25rem",
+          "--header-height": "3.5rem",
+        } as CSSProperties
+      }
+    >
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="pb-4">
         <AppHeader />
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden px-3 pt-3 pb-3 sm:px-4 sm:pt-4 sm:pb-4">
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden px-4 py-4 lg:px-6 lg:py-6">
           <Outlet />
         </div>
         <AppFooter />
@@ -50,12 +61,12 @@ function AuthLayout() {
 
 function AppFooter() {
   return (
-    <footer className="border-t border-border bg-background">
-      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4 px-4 py-2">
-        <nav className="flex flex-wrap items-center gap-1">
+    <footer className="mt-auto border-t border-border px-4 py-3 lg:px-6">
+      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
+        <nav className="flex flex-wrap items-center gap-2">
           <Link
             to="/faq"
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <BookOpen className="h-4 w-4" />
             <span>Справка</span>
@@ -64,7 +75,7 @@ function AppFooter() {
             href="https://t.me/daca_news"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <Newspaper className="h-4 w-4" />
             <span>Новости</span>
@@ -73,21 +84,23 @@ function AppFooter() {
             href="https://t.me/daca_news_chat"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <HelpCircle className="h-4 w-4" />
             <span>Поддержка</span>
           </a>
           <a
             href="https://t.me/daca_info_bot"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <Send className="h-4 w-4" />
             <span>Telegram</span>
           </a>
         </nav>
+        <p className="text-xs text-muted-foreground">
+          DACA · единый интерфейс аналитика
+        </p>
       </div>
     </footer>
   );

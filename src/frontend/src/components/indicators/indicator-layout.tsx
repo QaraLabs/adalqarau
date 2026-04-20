@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -64,12 +65,31 @@ export function IndicatorLayout({
   children,
 }: IndicatorLayoutProps) {
   return (
-    <div className={cn("min-w-0 space-y-4 overflow-x-hidden py-4", className)}>
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold">{label}</h2>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-5 overflow-x-hidden pb-6",
+        className,
+      )}
+    >
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div className="flex flex-col gap-3">
+          <Badge variant="outline" className="w-fit rounded-full px-3 py-1">
+            Риск-индикатор
+          </Badge>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-2xl font-semibold tracking-tight">{label}</h2>
+            {totalCount != null ? (
+              <Badge variant="secondary" className="rounded-full px-3 py-1">
+                {totalCount.toString()} записей
+              </Badge>
+            ) : null}
+          </div>
+          <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
+            Сузьте выборку фильтрами и просматривайте результаты без визуального
+            шума и лишних переходов.
+          </p>
         </div>
-        {unloadIndicator != null && (
+        {unloadIndicator != null ? (
           <CreateUnloadButton
             indicator={unloadIndicator}
             disabled={isLoading}
@@ -81,103 +101,117 @@ export function IndicatorLayout({
             }
             searchVariant={searchVariant}
           />
-        )}
+        ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex max-w-md min-w-0 flex-1 overflow-hidden rounded-md border">
-          <Select
-            value={searchVariant}
-            onValueChange={(v: "id" | "customer" | "supplier") => {
-              onSearchVariantChange(v);
-              onPageChange(1);
-            }}
-          >
-            <SelectTrigger className="w-32 shrink-0 rounded-none border-0 border-r text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="customer">Заказчик</SelectItem>
-              <SelectItem value="supplier">Поставщик</SelectItem>
-              <SelectItem value="id">ID</SelectItem>
-            </SelectContent>
-          </Select>
-          <div className="relative flex-1">
-            <Search className="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="h-9 rounded-none border-0 pl-8 text-sm"
-              placeholder="Поиск..."
-              value={searchText}
-              onChange={(e) => {
-                onSearchTextChange(e.target.value);
+      <Card className="overflow-visible">
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <div className="grid gap-3 xl:grid-cols-[180px_minmax(0,1fr)_140px_180px]">
+            <Select
+              value={searchVariant}
+              onValueChange={(value: "id" | "customer" | "supplier") => {
+                onSearchVariantChange(value);
                 onPageChange(1);
               }}
-            />
+            >
+              <SelectTrigger className="w-full text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="customer">Заказчик</SelectItem>
+                <SelectItem value="supplier">Поставщик</SelectItem>
+                <SelectItem value="id">ID</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <div className="relative">
+              <Search className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-10"
+                placeholder="Поиск по текущей выборке"
+                value={searchText}
+                onChange={(event) => {
+                  onSearchTextChange(event.target.value);
+                  onPageChange(1);
+                }}
+              />
+            </div>
+
+            {years && years.length > 0 && onYearChange ? (
+              <Select
+                value={
+                  year?.toString() ??
+                  (allowAllYears ? "all" : (years[0]?.toString() ?? ""))
+                }
+                onValueChange={(value) => {
+                  onYearChange(value === "all" ? undefined : parseInt(value));
+                  onPageChange(1);
+                }}
+              >
+                <SelectTrigger className="w-full text-sm">
+                  <SelectValue placeholder="Год" />
+                </SelectTrigger>
+                <SelectContent>
+                  {allowAllYears ? (
+                    <SelectItem value="all">Все годы</SelectItem>
+                  ) : null}
+                  {years.map((currentYear) => (
+                    <SelectItem
+                      key={currentYear}
+                      value={currentYear.toString()}
+                    >
+                      {currentYear}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div />
+            )}
+
+            {onStatusChange ? (
+              <Select
+                value={status?.toString() ?? "all"}
+                onValueChange={(value) => {
+                  onStatusChange(value === "all" ? undefined : parseInt(value));
+                  onPageChange(1);
+                }}
+              >
+                <SelectTrigger className="w-full text-sm">
+                  <SelectValue placeholder="Статус" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Все статусы</SelectItem>
+                  {Object.entries(INDICATOR_STATUS_LABELS).map(
+                    ([key, item]) => (
+                      <SelectItem key={key} value={key}>
+                        {item}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div />
+            )}
           </div>
-        </div>
 
-        {years && years.length > 0 && onYearChange && (
-          <Select
-            value={
-              year?.toString() ??
-              (allowAllYears ? "all" : (years[0]?.toString() ?? ""))
-            }
-            onValueChange={(v) => {
-              onYearChange(v === "all" ? undefined : parseInt(v));
-              onPageChange(1);
-            }}
-          >
-            <SelectTrigger className="h-9 w-28 text-sm">
-              <SelectValue placeholder="Год" />
-            </SelectTrigger>
-            <SelectContent>
-              {allowAllYears ? (
-                <SelectItem value="all">Все годы</SelectItem>
-              ) : null}
-              {years.map((y) => (
-                <SelectItem key={y} value={y.toString()}>
-                  {y}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+          {!extraFiltersBelow && extraFilters ? (
+            <div className="flex flex-wrap gap-3">{extraFilters}</div>
+          ) : null}
 
-        {onStatusChange && (
-          <Select
-            value={status?.toString() ?? "all"}
-            onValueChange={(v) => {
-              onStatusChange(v === "all" ? undefined : parseInt(v));
-              onPageChange(1);
-            }}
-          >
-            <SelectTrigger className="h-9 w-40 text-sm">
-              <SelectValue placeholder="Статус" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Все статусы</SelectItem>
-              {Object.entries(INDICATOR_STATUS_LABELS).map(([k, label]) => (
-                <SelectItem key={k} value={k}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-
-        {!extraFiltersBelow && extraFilters}
-      </div>
-
-      {extraFiltersBelow && extraFilters && (
-        <div className="flex flex-wrap gap-4">{extraFilters}</div>
-      )}
+          {extraFiltersBelow && extraFilters ? (
+            <div className="flex flex-wrap gap-3">{extraFilters}</div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <Card className={cn("max-w-full min-w-0 overflow-hidden", cardClassName)}>
         <CardContent className="max-w-full min-w-0 p-0">
           {isLoading ? (
-            <div className="space-y-2 p-4">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+            <div className="flex flex-col gap-2 p-4">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <Skeleton key={index} className="h-12 w-full" />
               ))}
             </div>
           ) : (
@@ -186,8 +220,8 @@ export function IndicatorLayout({
         </CardContent>
       </Card>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+      {totalPages > 1 ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
             Страница {page} из {totalPages}
             {totalCount != null ? ` · ${totalCount.toString()} записей` : ""}
@@ -199,7 +233,7 @@ export function IndicatorLayout({
               onClick={() => onPageChange(Math.max(1, page - 1))}
               disabled={page <= 1}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft />
             </Button>
             <Button
               variant="outline"
@@ -207,11 +241,11 @@ export function IndicatorLayout({
               onClick={() => onPageChange(Math.min(totalPages, page + 1))}
               disabled={page >= totalPages}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight />
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

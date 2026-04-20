@@ -53,11 +53,11 @@ const FAQ_ITEMS = [
 
 function FaqPage() {
   return (
-    <div className="max-w-5xl space-y-6 p-6">
-      <section className="rounded-[2rem] border bg-[radial-gradient(circle_at_top_left,rgba(14,165,233,0.12),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.10),transparent_18%)] p-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-6">
+      <section className="rounded-xl border bg-card p-8">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-secondary text-foreground">
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
@@ -118,7 +118,7 @@ function FaqPage() {
                 href="https://t.me/daca_news_chat"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-xl border p-3 transition-colors hover:bg-muted/50"
+                className="block rounded-lg border p-3 transition-colors hover:bg-muted/50"
               >
                 Чат поддержки
               </a>
@@ -126,7 +126,7 @@ function FaqPage() {
                 href="https://t.me/daca_news"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-xl border p-3 transition-colors hover:bg-muted/50"
+                className="block rounded-lg border p-3 transition-colors hover:bg-muted/50"
               >
                 Канал новостей
               </a>
@@ -134,7 +134,7 @@ function FaqPage() {
                 href="https://t.me/daca_info_bot"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-xl border p-3 transition-colors hover:bg-muted/50"
+                className="block rounded-lg border p-3 transition-colors hover:bg-muted/50"
               >
                 <span className="flex items-center gap-2">
                   <Send className="h-4 w-4 text-primary" />

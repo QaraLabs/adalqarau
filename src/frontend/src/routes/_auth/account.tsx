@@ -81,15 +81,7 @@ function AccountPage() {
   const connectTgMutation = useConnectTelegram({ onSuccess: resetTg });
 
   return (
-    <div className="max-w-2xl space-y-6 p-6">
-      <div>
-        <h2 className="text-xl font-semibold">Аккаунт</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Управление профилем и настройками
-        </p>
-      </div>
-
-      {/* Profile info */}
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-6">
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -133,7 +125,6 @@ function AccountPage() {
         </CardContent>
       </Card>
 
-      {/* Change password */}
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -218,7 +209,6 @@ function AccountPage() {
         </CardContent>
       </Card>
 
-      {/* Telegram */}
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">

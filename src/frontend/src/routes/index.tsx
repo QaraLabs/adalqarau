@@ -9,7 +9,15 @@ import {
 } from "lucide-react";
 import { PublicAnalyticsSection } from "@/components/landing/public-analytics";
 import ThemeToggle from "@/components/theme-toggle";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/")({
@@ -43,17 +51,35 @@ const quickLinks = [
   },
 ] as const;
 
+const summary = [
+  {
+    label: "Публичные данные",
+    value: "2016-2019",
+    description: "Исторический срез без авторизации.",
+  },
+  {
+    label: "После входа",
+    value: "4 раздела",
+    description: "Индикаторы, графы, выгрузки и расследования.",
+  },
+  {
+    label: "Режим",
+    value: "Live",
+    description: "Единый интерфейс для ежедневной аналитики.",
+  },
+] as const;
+
 function LandingPage() {
   const { isAuthenticated } = useAuth();
   const currentYear = new Date().getFullYear();
 
   return (
     <main className="min-h-dvh bg-background">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[96rem] flex-col px-5 py-5 sm:px-8">
-        <header className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-3 py-2.5 sm:px-4">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[88rem] flex-col px-4 py-4 sm:px-6 lg:px-8">
+        <header className="surface-glass flex items-center justify-between gap-4 rounded-xl px-4 py-3 sm:px-5">
           <Link to="/" className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-primary/12 text-primary">
-              <ShieldAlert className="h-4.5 w-4.5" />
+            <div className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <ShieldAlert />
             </div>
             <div>
               <span className="text-base font-semibold tracking-tight">
@@ -84,71 +110,118 @@ function LandingPage() {
           </div>
         </header>
 
-        <section className="flex flex-1 items-center justify-center py-16 sm:py-20">
-          <div className="w-full space-y-10">
-            <div className="mx-auto max-w-3xl space-y-6 text-center">
-              <span className="inline-flex rounded-sm border border-border px-3 py-1 text-xs text-muted-foreground">
-                Честный взгляд на государственные закупки
-              </span>
-              <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                Платформа для поиска рисков и анализа закупок.
-              </h1>
-              <p className="mx-auto max-w-xl text-base leading-7 text-muted-foreground">
-                AdalQarau объединяет индикаторы коррупционных рисков,
-                аналитические графики и поиск компаний в одном интерфейсе для
-                аналитиков государственных закупок Казахстана.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                {isAuthenticated ? (
-                  <Button asChild size="lg">
-                    <Link to="/home">
-                      Продолжить работу
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button asChild size="lg">
-                    <Link to="/login">
-                      Перейти к входу
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                )}
-                <Button asChild size="lg" variant="outline">
-                  <Link to="/faq">Справка</Link>
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground/60">
-                При поддержке ТОО &ldquo;Astana IT University&rdquo;
-              </p>
-            </div>
-
-            <div className="grid gap-px border border-border bg-border md:grid-cols-2 xl:grid-cols-4">
-              {quickLinks.map((item) => (
-                <Link
-                  key={item.title}
-                  to={item.to}
-                  className="group flex flex-col gap-4 bg-card p-5 transition-colors hover:bg-accent"
+        <section className="flex flex-1 items-center py-12 sm:py-14">
+          <div className="flex w-full flex-col gap-12">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] lg:items-start">
+              <div className="flex flex-col gap-8">
+                <Badge
+                  variant="outline"
+                  className="w-fit rounded-full px-3 py-1 text-[11px] tracking-[0.16em] uppercase"
                 >
-                  <item.icon className="h-5 w-5 text-primary" />
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-medium">{item.title}</p>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                  Честный взгляд на закупки
+                </Badge>
+                <div className="flex max-w-4xl flex-col gap-5">
+                  <h1 className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                    Аналитика рисков в государственных закупках без
+                    перегруженного интерфейса.
+                  </h1>
+                  <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
+                    На главной доступны исторические данные 2016-2019. После
+                    входа открываются рабочие разделы аналитика: индикаторы,
+                    поиск компаний, визуализация и расследование контрактов.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {isAuthenticated ? (
+                    <Button asChild size="lg">
+                      <Link to="/home">
+                        Продолжить работу
+                        <ArrowRight data-icon="inline-end" />
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button asChild size="lg">
+                      <Link to="/login">
+                        Перейти к входу
+                        <ArrowRight data-icon="inline-end" />
+                      </Link>
+                    </Button>
+                  )}
+                  <Button asChild size="lg" variant="outline">
+                    <Link to="/faq">Справка</Link>
+                  </Button>
+                </div>
+                <div className="grid gap-4 border-t border-border pt-6 sm:grid-cols-3">
+                  {summary.map((item) => (
+                    <div key={item.label} className="flex flex-col gap-1">
+                      <p className="text-sm text-muted-foreground">
+                        {item.label}
+                      </p>
+                      <p className="text-2xl font-semibold tracking-tight">
+                        {item.value}
+                      </p>
+                      <p className="text-sm leading-6 text-muted-foreground">
+                        {item.description}
+                      </p>
                     </div>
-                    <p className="text-xs leading-5 text-muted-foreground">
-                      {item.description}
+                  ))}
+                </div>
+              </div>
+
+              <Card className="min-h-full rounded-xl">
+                <CardHeader className="gap-2">
+                  <div className="flex flex-col gap-2">
+                    <CardTitle className="text-2xl">
+                      Рабочие разделы после входа
+                    </CardTitle>
+                    <CardDescription>
+                      Основные инструменты собраны в одном кабинете без лишних
+                      переходов и дублирующих экранов.
+                    </CardDescription>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  {quickLinks.map((item) => (
+                    <Link
+                      key={item.title}
+                      to={item.to}
+                      className="flex items-start justify-between gap-4 rounded-[1.25rem] border border-border bg-background/55 px-4 py-4 transition-colors hover:bg-accent"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-foreground">
+                          <item.icon />
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          <p className="font-medium">{item.title}</p>
+                          <p className="text-sm leading-6 text-muted-foreground">
+                            {item.description}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="mt-1 text-muted-foreground" />
+                    </Link>
+                  ))}
+                  <div className="rounded-[1.25rem] border border-border bg-secondary px-4 py-4">
+                    <p className="text-sm font-medium">
+                      Публичные данные доступны сразу
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      Открытая историческая аналитика 2016-2019 остаётся
+                      доступной без регистрации. Рабочие инструменты и свежие
+                      годы доступны после входа.
                     </p>
                   </div>
-                </Link>
-              ))}
+                </CardContent>
+              </Card>
             </div>
 
-            <PublicAnalyticsSection />
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+              <PublicAnalyticsSection />
+            </div>
           </div>
         </section>
 
-        <footer className="mt-4 flex flex-col gap-2 border-t border-border py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-6 flex flex-col gap-2 border-t border-border py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <a
               href="https://t.me/daca_news"
@@ -168,7 +241,7 @@ function LandingPage() {
             </a>
             <span>AdalQarau 2024–{currentYear}</span>
           </div>
-          <p>Если доступ не работает, обратитесь к администратору системы.</p>
+          <p>При поддержке ТОО &ldquo;Astana IT University&rdquo;</p>
         </footer>
       </div>
     </main>
