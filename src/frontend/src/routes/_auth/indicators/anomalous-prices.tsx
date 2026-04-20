@@ -179,6 +179,7 @@ function AnomalousPricesPage() {
   return (
     <IndicatorLayout
       label="Аномальные цены"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -202,7 +203,7 @@ function AnomalousPricesPage() {
               })
             }
           >
-            <SelectTrigger className="h-9 w-52 rounded-full text-sm">
+            <SelectTrigger className="w-52 text-sm">
               <SelectValue placeholder="Тип отклонения" />
             </SelectTrigger>
             <SelectContent>

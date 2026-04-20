@@ -92,7 +92,7 @@ function HomePage() {
         {summaryCards.map((item) => (
           <Card key={item.label} size="sm">
             <CardContent className="flex items-start justify-between gap-4 pt-1">
-              <div className="flex flex-col gap-2">
+              <div className="min-w-0 flex-1 flex-col gap-2">
                 <p className="text-sm text-muted-foreground">{item.label}</p>
                 <p className="text-3xl font-semibold tracking-tight">
                   {item.value}
@@ -101,8 +101,8 @@ function HomePage() {
                   {item.description}
                 </p>
               </div>
-              <div className="flex size-10 items-center justify-center rounded-lg bg-secondary text-foreground">
-                <item.icon />
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+                <item.icon className="size-5 shrink-0" />
               </div>
             </CardContent>
           </Card>

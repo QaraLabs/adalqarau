@@ -94,6 +94,7 @@ function PartnershipIntensityPage() {
   return (
     <IndicatorLayout
       label="Интенсивность партнёрства"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

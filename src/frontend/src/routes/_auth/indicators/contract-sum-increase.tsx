@@ -101,6 +101,7 @@ function ContractSumIncreasePage() {
   return (
     <IndicatorLayout
       label="Изменение суммы контракта"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

@@ -175,7 +175,7 @@ function PublicContractSumIncreaseSection({
       isLoading={isLoading}
       allowAllYears={false}
       className="p-5"
-      cardClassName="border-border/60 bg-background/75 shadow-none"
+      contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
         <Table>
@@ -305,7 +305,7 @@ function PublicContractFragmentationSection({
       isLoading={isLoading}
       allowAllYears={false}
       className="p-5"
-      cardClassName="border-border/60 bg-background/75 shadow-none"
+      contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       extraFilters={
         <div className="flex gap-1">
           <Input
@@ -497,7 +497,7 @@ function PublicDumpingSection({
       isLoading={query.isLoading}
       allowAllYears={false}
       className="p-5"
-      cardClassName="border-border/60 bg-background/75 shadow-none"
+      contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       extraFilters={
         <MethodPicker
           value={faktTradeMethod}
@@ -651,7 +651,7 @@ function PublicAcceleratedPaymentsSection({
       isLoading={isLoading}
       allowAllYears={false}
       className="p-5"
-      cardClassName="border-border/60 bg-background/75 shadow-none"
+      contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
         <Table>
@@ -795,7 +795,7 @@ function PublicAnomalousPricesSection({
       isLoading={isLoading}
       allowAllYears={false}
       className="p-5"
-      cardClassName="border-border/60 bg-background/75 shadow-none"
+      contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       extraFilters={
         <div className="flex flex-wrap gap-3">
           <Select
@@ -993,7 +993,7 @@ function PublicPartnershipIntensitySection({
       isLoading={isLoading}
       allowAllYears={false}
       className="p-5"
-      cardClassName="border-border/60 bg-background/75 shadow-none"
+      contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
         <Table>
@@ -1213,7 +1213,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
       isLoading={isLoading}
       allowAllYears={false}
       className="p-5"
-      cardClassName="border-border/60 bg-background/75 shadow-none"
+      contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
         <Table>

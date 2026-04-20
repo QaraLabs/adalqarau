@@ -41,9 +41,9 @@ function AuthLayout() {
       className="min-h-dvh bg-sidebar"
       style={
         {
-          "--sidebar-width": "18rem",
-          "--sidebar-width-icon": "4.25rem",
-          "--header-height": "3.5rem",
+          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--sidebar-width-icon": "calc(var(--spacing) * 12)",
+          "--header-height": "calc(var(--spacing) * 12)",
         } as CSSProperties
       }
     >

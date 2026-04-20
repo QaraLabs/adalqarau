@@ -238,7 +238,7 @@ function UnloadsPage() {
     !unloads.length && !reports.length && !unloadsLoading && !reportsLoading;
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold">Выгрузки и отчёты</h2>

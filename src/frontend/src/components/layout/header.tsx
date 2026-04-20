@@ -1,6 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import {
-  CalendarDays,
   HelpCircle,
   LayoutDashboard,
   LogOut,
@@ -51,23 +50,17 @@ export function AppHeader({ title }: { title?: string }) {
     .filter(Boolean)
     .join(", ");
   const pageTitle = title ?? getPageTitle(pathname);
-  const today = new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric",
-    month: "long",
-  }).format(new Date());
 
   return (
-    <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background">
-      <div className="flex h-(--header-height) w-full items-center gap-2 px-4 lg:gap-3 lg:px-6">
+    <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
+      <div className="flex h-(--header-height) w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <SidebarTrigger className="-ml-1" />
           <Separator
             orientation="vertical"
-            className="mx-1 hidden h-4 sm:block"
+            className="mx-2 data-[orientation=vertical]:h-4"
           />
-          <h1 className="truncate text-lg font-semibold tracking-tight">
-            {pageTitle}
-          </h1>
+          <h1 className="truncate text-base font-medium">{pageTitle}</h1>
         </div>
 
         <Button
@@ -96,15 +89,6 @@ export function AppHeader({ title }: { title?: string }) {
         </Button>
 
         <div className="ml-auto flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="hidden rounded-lg md:inline-flex"
-          >
-            <CalendarDays data-icon="inline-start" />
-            {today}
-          </Button>
           <ThemeToggle />
           <Button
             asChild

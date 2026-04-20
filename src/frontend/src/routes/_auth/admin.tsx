@@ -517,7 +517,7 @@ function AdminPageContent() {
   const selectedRegions = watch("regions");
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <h2 className="text-xl font-semibold">Администрация</h2>
 
       <Tabs defaultValue="users">

@@ -97,6 +97,7 @@ function MinimalDumpingPage() {
   return (
     <IndicatorLayout
       label="Минимальный демпинг"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

@@ -270,7 +270,7 @@ function VisualizationPage() {
   );
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold">Аналитика</h2>
@@ -291,18 +291,18 @@ function VisualizationPage() {
       </div>
 
       <section className="space-y-4">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {marketLoading
             ? Array.from({ length: 3 }).map((_, index) => (
                 <Skeleton key={index} className="h-24 rounded-lg" />
               ))
             : summaryStats.map((stat) => (
-                <Card key={stat.label}>
-                  <CardContent className="pt-4 pb-3">
-                    <p className="text-xs text-muted-foreground">
+                <Card key={stat.label} size="sm" className="rounded-lg">
+                  <CardContent className="space-y-2 py-0">
+                    <p className="text-sm text-muted-foreground">
                       {stat.label}
                     </p>
-                    <p className="mt-1 truncate text-xl font-bold">
+                    <p className="text-2xl font-semibold tracking-tight sm:text-[2rem]">
                       {formatNumber(stat.value)}
                     </p>
                   </CardContent>

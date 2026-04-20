@@ -59,16 +59,14 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              className="data-[slot=sidebar-menu-button]:h-auto data-[slot=sidebar-menu-button]:p-2"
+              className="data-[slot=sidebar-menu-button]:h-auto data-[slot=sidebar-menu-button]:p-1.5"
             >
               <Link to="/">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
-                  <ShieldAlert />
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground">
+                  <ShieldAlert className="size-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-base font-semibold tracking-tight">
-                    AdalQarau
-                  </p>
+                  <p className="truncate text-base font-semibold">AdalQarau</p>
                   <p className="truncate text-xs text-sidebar-foreground/60">
                     Аналитика госзакупок Казахстана
                   </p>
@@ -79,8 +77,8 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="gap-0 px-2 pb-4">
-        <SidebarGroup className="px-2 py-1">
+      <SidebarContent className="gap-0 pb-4">
+        <SidebarGroup className="py-1">
           <SidebarGroupLabel>Обзор</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -120,7 +118,7 @@ export function AppSidebar() {
 
         <SidebarSeparator />
 
-        <SidebarGroup className="px-2 py-1">
+        <SidebarGroup className="py-1">
           <SidebarGroupLabel>Индикаторы</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -158,7 +156,7 @@ export function AppSidebar() {
 
         <SidebarSeparator />
 
-        <SidebarGroup className="px-2 py-1">
+        <SidebarGroup className="py-1">
           <SidebarGroupLabel>Система</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -181,18 +179,18 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="px-3 pb-4">
+      <SidebarFooter className="pb-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              size="lg"
+              size="default"
               tooltip="Настройки аккаунта"
-              className="h-14 px-2.5"
+              className="h-auto px-2"
             >
               <Link to="/account">
-                <Avatar className="size-9 rounded-full border border-sidebar-border">
-                  <AvatarFallback className="bg-sidebar-primary text-[11px] font-semibold text-sidebar-primary-foreground">
+                <Avatar className="size-8 rounded-lg border border-sidebar-border">
+                  <AvatarFallback className="rounded-lg bg-sidebar text-[11px] font-semibold text-sidebar-foreground">
                     {initials}
                   </AvatarFallback>
                 </Avatar>

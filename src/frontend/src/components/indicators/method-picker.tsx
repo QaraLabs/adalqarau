@@ -39,7 +39,7 @@ export function MethodPicker({
         value={value ?? "all"}
         onValueChange={(v) => onChange(v === "all" ? undefined : v)}
       >
-        <SelectTrigger className="h-9 w-48 text-sm">
+        <SelectTrigger className="w-48 text-sm">
           <SelectValue placeholder="Метод закупки" />
         </SelectTrigger>
         <SelectContent>
@@ -55,7 +55,7 @@ export function MethodPicker({
         <Button
           variant="ghost"
           size="sm"
-          className="h-9 w-9 p-0"
+          className="h-10 w-10 p-0"
           onClick={() => onChange(undefined)}
         >
           <X className="h-3.5 w-3.5" />

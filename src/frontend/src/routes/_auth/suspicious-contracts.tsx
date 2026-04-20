@@ -407,7 +407,7 @@ function SuspiciousContractsPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-4 p-6">
+    <div className="min-w-0 space-y-4">
       <div className="flex items-start justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-semibold">

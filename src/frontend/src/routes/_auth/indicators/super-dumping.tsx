@@ -97,6 +97,7 @@ function SuperDumpingPage() {
   return (
     <IndicatorLayout
       label="Супер-демпинг"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

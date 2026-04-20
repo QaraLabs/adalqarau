@@ -194,6 +194,7 @@ function JointBiddersPage() {
   return (
     <IndicatorLayout
       label="Совместные участники"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

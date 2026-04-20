@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -14,9 +13,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { INDICATOR_STATUS_LABELS } from "@/lib/bindings";
 import { cn } from "@/lib/utils";
 import { CreateUnloadButton } from "./create-unload-button";
+import { IndicatorFiltersPanel } from "./indicator-filters-panel";
 
 interface IndicatorLayoutProps {
   label: string;
+  showTitle?: boolean;
   totalCount?: number | bigint;
   searchVariant: "id" | "customer" | "supplier";
   searchText: string;
@@ -36,12 +37,13 @@ interface IndicatorLayoutProps {
   unloadIndicator?: number;
   allowAllYears?: boolean;
   className?: string;
-  cardClassName?: string;
+  contentClassName?: string;
   children: React.ReactNode;
 }
 
 export function IndicatorLayout({
   label,
+  showTitle = true,
   totalCount,
   searchVariant,
   searchText,
@@ -61,7 +63,7 @@ export function IndicatorLayout({
   unloadIndicator,
   allowAllYears = true,
   className,
-  cardClassName,
+  contentClassName,
   children,
 }: IndicatorLayoutProps) {
   return (
@@ -73,11 +75,13 @@ export function IndicatorLayout({
     >
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex flex-col gap-3">
-          <Badge variant="outline" className="w-fit rounded-full px-3 py-1">
-            Риск-индикатор
-          </Badge>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl font-semibold tracking-tight">{label}</h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge variant="outline" className="rounded-full px-3 py-1">
+              Риск-индикатор
+            </Badge>
+            {showTitle ? (
+              <h2 className="text-2xl font-semibold tracking-tight">{label}</h2>
+            ) : null}
             {totalCount != null ? (
               <Badge variant="secondary" className="rounded-full px-3 py-1">
                 {totalCount.toString()} записей
@@ -104,28 +108,30 @@ export function IndicatorLayout({
         ) : null}
       </div>
 
-      <Card className="overflow-visible">
-        <CardContent className="flex flex-col gap-4 pt-6">
-          <div className="grid gap-3 xl:grid-cols-[180px_minmax(0,1fr)_140px_180px]">
-            <Select
-              value={searchVariant}
-              onValueChange={(value: "id" | "customer" | "supplier") => {
-                onSearchVariantChange(value);
-                onPageChange(1);
-              }}
-            >
-              <SelectTrigger className="w-full text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="customer">Заказчик</SelectItem>
-                <SelectItem value="supplier">Поставщик</SelectItem>
-                <SelectItem value="id">ID</SelectItem>
-              </SelectContent>
-            </Select>
+      <IndicatorFiltersPanel>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="min-w-[180px] flex-1 md:max-w-[220px]">
+              <Select
+                value={searchVariant}
+                onValueChange={(value: "id" | "customer" | "supplier") => {
+                  onSearchVariantChange(value);
+                  onPageChange(1);
+                }}
+              >
+                <SelectTrigger className="w-full text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="customer">Заказчик</SelectItem>
+                  <SelectItem value="supplier">Поставщик</SelectItem>
+                  <SelectItem value="id">ID</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-            <div className="relative">
-              <Search className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+            <div className="relative min-w-[280px] flex-[1.8]">
+              <Search className="absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-10"
                 placeholder="Поиск по текущей выборке"
@@ -138,87 +144,85 @@ export function IndicatorLayout({
             </div>
 
             {years && years.length > 0 && onYearChange ? (
-              <Select
-                value={
-                  year?.toString() ??
-                  (allowAllYears ? "all" : (years[0]?.toString() ?? ""))
-                }
-                onValueChange={(value) => {
-                  onYearChange(value === "all" ? undefined : parseInt(value));
-                  onPageChange(1);
-                }}
-              >
-                <SelectTrigger className="w-full text-sm">
-                  <SelectValue placeholder="Год" />
-                </SelectTrigger>
-                <SelectContent>
-                  {allowAllYears ? (
-                    <SelectItem value="all">Все годы</SelectItem>
-                  ) : null}
-                  {years.map((currentYear) => (
-                    <SelectItem
-                      key={currentYear}
-                      value={currentYear.toString()}
-                    >
-                      {currentYear}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <div />
-            )}
+              <div className="min-w-[180px] flex-1 md:max-w-[220px]">
+                <Select
+                  value={
+                    year?.toString() ??
+                    (allowAllYears ? "all" : (years[0]?.toString() ?? ""))
+                  }
+                  onValueChange={(value) => {
+                    onYearChange(value === "all" ? undefined : parseInt(value));
+                    onPageChange(1);
+                  }}
+                >
+                  <SelectTrigger className="w-full text-sm">
+                    <SelectValue placeholder="Год" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allowAllYears ? (
+                      <SelectItem value="all">Все годы</SelectItem>
+                    ) : null}
+                    {years.map((currentYear) => (
+                      <SelectItem
+                        key={currentYear}
+                        value={currentYear.toString()}
+                      >
+                        {currentYear}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
 
             {onStatusChange ? (
-              <Select
-                value={status?.toString() ?? "all"}
-                onValueChange={(value) => {
-                  onStatusChange(value === "all" ? undefined : parseInt(value));
-                  onPageChange(1);
-                }}
-              >
-                <SelectTrigger className="w-full text-sm">
-                  <SelectValue placeholder="Статус" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Все статусы</SelectItem>
-                  {Object.entries(INDICATOR_STATUS_LABELS).map(
-                    ([key, item]) => (
-                      <SelectItem key={key} value={key}>
-                        {item}
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectContent>
-              </Select>
-            ) : (
-              <div />
-            )}
-          </div>
+              <div className="min-w-[180px] flex-1 md:max-w-[220px]">
+                <Select
+                  value={status?.toString() ?? "all"}
+                  onValueChange={(value) => {
+                    onStatusChange(
+                      value === "all" ? undefined : parseInt(value),
+                    );
+                    onPageChange(1);
+                  }}
+                >
+                  <SelectTrigger className="w-full text-sm">
+                    <SelectValue placeholder="Статус" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Все статусы</SelectItem>
+                    {Object.entries(INDICATOR_STATUS_LABELS).map(
+                      ([key, item]) => (
+                        <SelectItem key={key} value={key}>
+                          {item}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
 
-          {!extraFiltersBelow && extraFilters ? (
-            <div className="flex flex-wrap gap-3">{extraFilters}</div>
-          ) : null}
+            {!extraFiltersBelow && extraFilters ? extraFilters : null}
+          </div>
 
           {extraFiltersBelow && extraFilters ? (
             <div className="flex flex-wrap gap-3">{extraFilters}</div>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </IndicatorFiltersPanel>
 
-      <Card className={cn("max-w-full min-w-0 overflow-hidden", cardClassName)}>
-        <CardContent className="max-w-full min-w-0 p-0">
-          {isLoading ? (
-            <div className="flex flex-col gap-2 p-4">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <Skeleton key={index} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : (
-            children
-          )}
-        </CardContent>
-      </Card>
+      <div className={cn("max-w-full min-w-0", contentClassName)}>
+        {isLoading ? (
+          <div className="flex flex-col gap-2 p-4">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Skeleton key={index} className="h-12 w-full" />
+            ))}
+          </div>
+        ) : (
+          children
+        )}
+      </div>
 
       {totalPages > 1 ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

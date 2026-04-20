@@ -90,6 +90,7 @@ function AcceleratedPaymentsPage() {
   return (
     <IndicatorLayout
       label="Ускоренные платежи"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

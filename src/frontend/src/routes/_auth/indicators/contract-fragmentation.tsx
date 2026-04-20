@@ -138,6 +138,7 @@ function ContractFragmentationPage() {
   return (
     <IndicatorLayout
       label="Дробление контракта"
+      showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
