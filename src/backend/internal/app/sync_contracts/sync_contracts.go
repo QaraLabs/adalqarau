@@ -18,9 +18,10 @@ type SyncProgressStore interface {
 }
 
 const (
-	startYear     = 2016
-	checkInterval = 1 * time.Minute
-	syncBuffer    = 3 * 24 * time.Hour // 3 days buffer to catch missed updates
+	startYear      = 2016
+	checkInterval  = 1 * time.Minute
+	syncStepMonths = 1
+	syncBuffer     = 3 * 24 * time.Hour // 3 days buffer to catch missed updates
 )
 
 type yearSyncer struct {
@@ -118,16 +119,17 @@ func (s *yearSyncer) syncIteration() error {
 	}
 
 	syncFrom := s.getSyncFrom(lastSyncTime)
-	s.logSyncStart(syncFrom, endDate)
+	syncUntil := s.getSyncUntil(lastSyncTime, endDate)
+	s.logSyncStart(syncFrom, syncUntil)
 
-	if err = s.service.FetchContractsForDateRange(s.ctx, *s.cfg, syncFrom, endDate); err != nil {
+	if err = s.service.FetchContractsForDateRange(s.ctx, *s.cfg, syncFrom, syncUntil); err != nil {
 		logger.Error(s.ctx, "Failed to sync contracts",
 			logger.WithInt("year", s.year),
 			logger.WithError(err))
 		return err
 	}
 
-	if err = s.store.UpdateLastSyncTime(s.ctx, s.entityType, endDate); err != nil {
+	if err = s.store.UpdateLastSyncTime(s.ctx, s.entityType, syncUntil); err != nil {
 		logger.Error(s.ctx, "Failed to update sync time",
 			logger.WithInt("year", s.year),
 			logger.WithError(err))
@@ -136,10 +138,11 @@ func (s *yearSyncer) syncIteration() error {
 
 	logger.Info(s.ctx, "Sync iteration completed",
 		logger.WithInt("year", s.year),
-		logger.WithString("synced_to", endDate.Format("2006-01-02")))
+		logger.WithString("synced_to", syncUntil.Format("2006-01-02")))
 
 	return nil
 }
+
 func (s *yearSyncer) clampToYearStart(t time.Time) time.Time {
 	if t.Before(s.yearStart) {
 		return s.yearStart
@@ -175,6 +178,14 @@ func (s *yearSyncer) getSyncFrom(lastSyncTime time.Time) time.Time {
 		return s.yearStart
 	}
 	return syncFrom
+}
+
+func (s *yearSyncer) getSyncUntil(lastSyncTime, endDate time.Time) time.Time {
+	syncUntil := lastSyncTime.AddDate(0, syncStepMonths, 0)
+	if syncUntil.After(endDate) {
+		return endDate
+	}
+	return syncUntil
 }
 
 func (s *yearSyncer) logSyncStart(syncFrom, endDate time.Time) {
