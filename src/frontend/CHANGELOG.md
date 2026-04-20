@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.6.0](https://github.com/DACA-Project/daca/compare/frontend-v5.5.0...frontend-v5.6.0) (2026-04-20)
+
+
+### Features
+
+* update frontend layout ([64435ce](https://github.com/DACA-Project/daca/commit/64435cea649a96d339bae74750f65f1bc30962cf))
+* update frontend UI ([2894b2d](https://github.com/DACA-Project/daca/commit/2894b2df47fb38e6058c698cc43fd7126d73de7e))
+
+
+### Miscellaneous Chores
+
+* bump frontend dependecies ([3c6229b](https://github.com/DACA-Project/daca/commit/3c6229b233ee2d8a24b9b64083602e6d2466dd23))
+
 ## [5.5.0](https://github.com/DACA-Project/daca/compare/frontend-v5.4.0...frontend-v5.5.0) (2026-04-10)
 
 
