@@ -1,23 +1,22 @@
 ---
 name: frontend-design
-description: Use when refining DACA frontend layout and visual direction. Prioritize restrained, container-based layouts, minimal branding, lower corner radii, no decorative gradients, and shell patterns close to shadcn dashboard-01.
+description: Use when refining frontend layout and visual direction. Prioritize restrained, container-based layouts, minimal branding, lower corner radii, no decorative gradients, and shell patterns close to shadcn blocks.
 ---
 
 # Frontend Design
 
-Use this skill for DACA frontend visual work.
+Use this skill for frontend visual work.
 
 ## Defaults
 
 - Start from structure, not decoration.
-- Prefer the shell proportions and spacing from `dashboard-01`.
+- Prefer the shell proportions and spacing, for example from `dashboard-01`.
 - Keep public and auth pages inside clear containers.
 - Treat branding as supporting detail, not the layout itself.
 
 ## Layout Rules
 
 - Prefer one strong container over full-width sections.
-- For auth pages, use a clean sidebar + inset shell close to `dashboard-01`.
 - Header should read like a site header inside the inset, not a separate floating card.
 - Avoid stacking decorative cards inside other decorative cards.
 - Summary content should usually be a compact top row, not a giant hero plus side stats.
@@ -33,7 +32,7 @@ Use this skill for DACA frontend visual work.
 ## Branding Rules
 
 - Do not invent new branding language without being asked.
-- Do not rename workspace areas or add English labels like `Analyst Workspace`.
+- Do not rename workspace areas or add English labels.
 - Keep product identity simple: logo, product name, short descriptor.
 
 ## Shared UI Guidance
@@ -45,4 +44,3 @@ Use this skill for DACA frontend visual work.
 ## Reference Material
 
 - `junk/dashboard-01-reference/dashboard-01.json` stores the raw shadcn `dashboard-01` block reference for comparison.
-
