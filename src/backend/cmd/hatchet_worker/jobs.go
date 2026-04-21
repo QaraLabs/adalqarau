@@ -56,10 +56,6 @@ type anomalousPricesYearInput struct {
 	Year int `json:"year"`
 }
 
-type syncContractsYearInput struct {
-	Year int `json:"year"`
-}
-
 type jobRuntimeConfig struct {
 	Enabled       bool
 	Schedule      string
@@ -92,15 +88,9 @@ func buildWorkflows(
 	if err != nil {
 		return nil, err
 	}
-	syncWorkflows, err := buildSyncWorkflows(cfg, pool, client)
-	if err != nil {
-		return nil, err
-	}
-
-	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(unloadWorkflows)+len(anomalousWorkflows)+len(syncWorkflows))
+	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(unloadWorkflows)+len(anomalousWorkflows))
 	workflows = append(workflows, unloadWorkflows...)
 	workflows = append(workflows, anomalousWorkflows...)
-	workflows = append(workflows, syncWorkflows...)
 	for _, spec := range specs {
 		if !spec.Config.Enabled {
 			logger.Info(ctx, "Hatchet workflow disabled", logger.WithString("workflow", spec.Name))
@@ -122,6 +112,7 @@ func buildJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
 	specs := buildCoreIndicatorJobSpecs(cfg, pool)
 	specs = append(specs, buildSecondaryIndicatorJobSpecs(cfg, pool)...)
 	specs = append(specs, buildMaintenanceJobSpecs(cfg, pool)...)
+	specs = append(specs, buildSyncJobSpec(cfg, pool))
 	return specs
 }
 
@@ -464,91 +455,20 @@ func buildUnloadWorkflows(
 	return []hatchet.WorkflowBase{processor, dispatcher}, nil
 }
 
-func buildSyncWorkflows(
-	cfg *config.Config,
-	pool *database.Pool,
-	client *hatchet.Client,
-) ([]hatchet.WorkflowBase, error) {
-	jobCfg := cfg.Cron.Jobs.SyncContracts
-	if !jobCfg.Enabled {
-		return nil, nil
+func buildSyncJobSpec(cfg *config.Config, pool *database.Pool) jobSpec {
+	return jobSpec{
+		Name:        "sync_contracts",
+		Description: "Sync contracts updated in last day",
+		Config: newJobRuntimeConfig(
+			cfg.Cron.Jobs.SyncContracts.Enabled,
+			cfg.Cron.Jobs.SyncContracts.Schedule,
+			cfg.Cron.Jobs.SyncContracts.RetryAttempts,
+			cfg.Cron.Jobs.SyncContracts.RetryDelay,
+			cfg.Cron.Jobs.SyncContracts.Singleton,
+			cfg.Cron.Jobs.SyncContracts.Timeout,
+		),
+		Run: func(runCtx context.Context) error { return runSyncContractsOnce(runCtx, cfg, pool) },
 	}
-
-	timeout, err := time.ParseDuration(jobCfg.Timeout)
-	if err != nil {
-		return nil, fmt.Errorf("parse sync timeout: %w", err)
-	}
-
-	retryDelay := defaultRetryDelay
-	if jobCfg.RetryDelay != "" {
-		retryDelay, err = time.ParseDuration(jobCfg.RetryDelay)
-		if err != nil {
-			return nil, fmt.Errorf("parse sync retry delay: %w", err)
-		}
-	}
-
-	yearTask := client.NewStandaloneTask(
-		"sync_contracts_year",
-		func(ctx hatchet.Context, input syncContractsYearInput) (*jobResult, error) {
-			currentYear := time.Now().UTC().Year()
-			if input.Year < 2016 || input.Year > currentYear {
-				return nil, fmt.Errorf("year must be between 2016 and %d", currentYear)
-			}
-
-			taskCtx, cancel := context.WithTimeout(ctx, timeout)
-			defer cancel()
-
-			contractRepository := contractrepo.NewContractRepository(pool)
-			configRepository := serviceconfigrepo.NewRepository(pool)
-			service := contractservice.NewContractService(contractRepository, configRepository)
-
-			if runErr := appsynccontracts.RunSyncContractsForYear(taskCtx, cfg, service, contractRepository, input.Year); runErr != nil {
-				return nil, runErr
-			}
-
-			return &jobResult{Status: "ok", RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
-		},
-		hatchet.WithWorkflowDescription("Sync contracts from goszakup for a single year"),
-		hatchet.WithRetries(jobCfg.RetryAttempts),
-		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
-		hatchet.WithScheduleTimeout(timeout),
-		hatchet.WithExecutionTimeout(timeout),
-		hatchet.WithConcurrency(yearConcurrency()),
-	)
-
-	dispatcherOptions := []hatchet.StandaloneTaskOption{
-		hatchet.WithWorkflowCron(jobCfg.Schedule),
-		hatchet.WithWorkflowDescription("Dispatch yearly goszakup contract sync into dedicated Hatchet runs"),
-		hatchet.WithRetries(jobCfg.RetryAttempts),
-		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
-		hatchet.WithScheduleTimeout(timeout),
-		hatchet.WithExecutionTimeout(timeout),
-	}
-	if jobCfg.Singleton {
-		dispatcherOptions = append(dispatcherOptions, hatchet.WithConcurrency(singletonConcurrency("sync_contracts")))
-	}
-
-	dispatcher := client.NewStandaloneTask(
-		"sync_contracts",
-		func(ctx hatchet.Context, _ struct{}) (*jobResult, error) {
-			taskCtx, cancel := context.WithTimeout(ctx, timeout)
-			defer cancel()
-
-			currentYear := time.Now().UTC().Year()
-			dispatched := 0
-			for year := 2016; year <= currentYear; year++ {
-				if _, runErr := yearTask.RunNoWait(taskCtx, syncContractsYearInput{Year: year}); runErr != nil {
-					return nil, runErr
-				}
-				dispatched++
-			}
-
-			return &jobResult{Status: fmt.Sprintf("dispatched_%d", dispatched), RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
-		},
-		dispatcherOptions...,
-	)
-
-	return []hatchet.WorkflowBase{yearTask, dispatcher}, nil
 }
 
 func newJobRuntimeConfig(
@@ -619,16 +539,6 @@ func singletonConcurrency(key string) *types.Concurrency {
 	}
 }
 
-func yearConcurrency() *types.Concurrency {
-	maxRuns := int32(1)
-	strategy := types.GroupRoundRobin
-	return &types.Concurrency{
-		Expression:    "string(input.year)",
-		MaxRuns:       &maxRuns,
-		LimitStrategy: &strategy,
-	}
-}
-
 func executeJob(
 	ctx hatchet.Context,
 	telemetry *crontelemetry.JobTelemetryManager,
@@ -672,6 +582,14 @@ func executeJob(
 		RetryCount: ctx.RetryCount(),
 		FinishedAt: time.Now().UTC().Format(time.RFC3339),
 	}, nil
+}
+
+func runSyncContractsOnce(ctx context.Context, cfg *config.Config, pool *database.Pool) error {
+	contractRepository := contractrepo.NewContractRepository(pool)
+	configRepository := serviceconfigrepo.NewRepository(pool)
+	service := contractservice.NewContractService(contractRepository, configRepository)
+
+	return appsynccontracts.RunSyncContractsOnce(ctx, cfg, service)
 }
 
 func completeTelemetryRecord(
