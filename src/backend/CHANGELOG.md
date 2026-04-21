@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.27.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.6...backend-v1.27.7) (2026-04-21)
+
+
+### Bug Fixes
+
+* **backend:** let hatchet manage cron runs ([3e3b1a1](https://github.com/QaraLabs/adalqarau/commit/3e3b1a1f3f555f562305c3265559c57c30118885))
+
+
+### Build System
+
+* rename GitHub org and repo to QaraLabs/adalqarau ([a54e510](https://github.com/QaraLabs/adalqarau/commit/a54e51046cd791f186831bf2ff7d0e2f81635bd0))
+
 ## [1.27.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.5...backend-v1.27.6) (2026-04-20)
 
 
