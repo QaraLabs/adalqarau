@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.7...backend-v1.27.8) (2026-04-21)
+
+
+### Bug Fixes
+
+* **backend:** use string concurrency keys in hatchet sync ([94fb41a](https://github.com/QaraLabs/adalqarau/commit/94fb41afbbb9a93b42f04dfab7e47b5110e78ef0))
+
 ## [1.27.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.6...backend-v1.27.7) (2026-04-21)
 
 
