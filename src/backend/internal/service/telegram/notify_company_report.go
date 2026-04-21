@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (s *Service) NotifyCompanyReportGenerated(

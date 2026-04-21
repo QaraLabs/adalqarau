@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 )
 
 func (r *Repository) GetCompanyRiskSummary(

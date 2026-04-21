@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/unload_excel.S3 -o s3_mock.go -n S3Mock -p mocks
+//go:generate minimock -i github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel.S3 -o s3_mock.go -n S3Mock -p mocks
 
 import (
 	"context"

@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/company_indicators.ReportStorage -o report_storage_mock.go -n ReportStorageMock -p mocks
+//go:generate minimock -i github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators.ReportStorage -o report_storage_mock.go -n ReportStorageMock -p mocks
 
 import (
 	"context"

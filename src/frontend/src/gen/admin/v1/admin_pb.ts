@@ -2,75 +2,48 @@
 // @generated from file admin/v1/admin.proto (package admin.v1, syntax proto3)
 /* eslint-disable */
 
-import type {
-  GenFile,
-  GenMessage,
-  GenService,
-} from "@bufbuild/protobuf/codegenv2";
-import {
-  fileDesc,
-  messageDesc,
-  serviceDesc,
-} from "@bufbuild/protobuf/codegenv2";
+import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
-import type {
-  IndicatorStatus,
-  PageDescriptor,
-  PaginationRequest,
-  SortIndicator,
-} from "../../shared/v1/shared_pb";
+import type { IndicatorStatus, PageDescriptor, PaginationRequest, SortIndicator } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
-import type {
-  Indicator,
-  UnloadStatus,
-} from "../../unload_excel/v1/unload_excel_pb";
+import type { Indicator, UnloadStatus } from "../../unload_excel/v1/unload_excel_pb";
 import { file_unload_excel_v1_unload_excel } from "../../unload_excel/v1/unload_excel_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file admin/v1/admin.proto.
  */
-export const file_admin_v1_admin: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    "ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiaAobR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARISCgVsb2dpbhgCIAEoCUID4EEBIo0CCgpVc2VyQWN0aW9uEg8KAmlkGAEgASgDQgPgQQISEgoFbG9naW4YAiABKAlCA+BBAhIWCglmdWxsX25hbWUYAyABKAlCA+BBAhIwCglpbmRpY2F0b3IYBCABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhkKDGluZGljYXRvcl9pZBgFIAEoA0ID4EECEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhITCgZyZWFzb24YByABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAggASgJQgPgQQISFgoJaXNfbGF0ZXN0GAkgASgIQgPgQQIieAocR2V0UmVjZW50VXNlckFjdGlvbnNSZXNwb25zZRIqCgdhY3Rpb25zGAEgAygLMhQuYWRtaW4udjEuVXNlckFjdGlvbkID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiItChpEZWxldGVDb21wYW55UmVwb3J0UmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIjMKG0RlbGV0ZUNvbXBhbnlSZXBvcnRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiJgoTRGVsZXRlVW5sb2FkUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIiwKFERlbGV0ZVVubG9hZFJlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAiIYChZDbGVhckFsbEV4cG9ydHNSZXF1ZXN0IksKF0NsZWFyQWxsRXhwb3J0c1Jlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAhIaCg1kZWxldGVkX2ZpbGVzGAIgASgDQgPgQQIikAEKGEdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEAoDYmluGAIgASgJQgPgQQESHAoKaXNfZGVsZXRlZBgDIAEoCEID4EEBSACIAQFCDQoLX2lzX2RlbGV0ZWQimQIKDUNvbXBhbnlSZXBvcnQSDwoCaWQYASABKANCA+BBAhIQCgNiaW4YAiABKAlCA+BBAhIYCgtyZXBvcnRfZGF0ZRgDIAEoCUID4EECEhoKDXJlZ2lvbnNfc2NvcGUYBCABKAlCA+BBAhIdChBpbmRpY2F0b3JzX3Njb3BlGAUgASgJQgPgQQISEwoGYnVja2V0GAYgASgJQgPgQQISFwoKb2JqZWN0X2tleRgHIAEoCUID4EECEhcKCmNyZWF0ZWRfYnkYCCABKAlCA+BBAhIXCgpjcmVhdGVkX2F0GAkgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgKIAEoCUID4EECEhcKCmlzX2RlbGV0ZWQYCyABKAhCA+BBAiJ4ChlHZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlEi0KB3JlcG9ydHMYASADKAsyFy5hZG1pbi52MS5Db21wYW55UmVwb3J0QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIl8KEUdldFVubG9hZHNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARITCgZhdXRob3IYAiABKAlCA+BBASLfAQoLQWRtaW5VbmxvYWQSDwoCaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIyCgZzdGF0dXMYAyABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMgoJaW5kaWNhdG9yGAQgASgOMhoudW5sb2FkX2V4Y2VsLnYxLkluZGljYXRvckID4EECEhAKA3VybBgFIAEoCUID4EEBEhcKCmNyZWF0ZWRfYXQYBiABKAlCA+BBAhIXCgp1cGRhdGVkX2F0GAcgASgJQgPgQQIibwoSR2V0VW5sb2Fkc1Jlc3BvbnNlEisKB3VubG9hZHMYASADKAsyFS5hZG1pbi52MS5BZG1pblVubG9hZEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAjLzBQoMQWRtaW5TZXJ2aWNlEoUBChRHZXRSZWNlbnRVc2VyQWN0aW9ucxIlLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVxdWVzdBomLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVzcG9uc2UiHoLT5JMCGBIWL3YxL2FkbWluL3VzZXItYWN0aW9ucxKKAQoTRGVsZXRlQ29tcGFueVJlcG9ydBIkLmFkbWluLnYxLkRlbGV0ZUNvbXBhbnlSZXBvcnRSZXF1ZXN0GiUuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlc3BvbnNlIiaC0+STAiAqHi92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMve2lkfRJtCgxEZWxldGVVbmxvYWQSHS5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXF1ZXN0Gh4uYWRtaW4udjEuRGVsZXRlVW5sb2FkUmVzcG9uc2UiHoLT5JMCGCoWL3YxL2FkbWluL3VubG9hZHMve2lkfRJ6Cg9DbGVhckFsbEV4cG9ydHMSIC5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXF1ZXN0GiEuYWRtaW4udjEuQ2xlYXJBbGxFeHBvcnRzUmVzcG9uc2UiIoLT5JMCHDoBKiIXL3YxL2FkbWluL2V4cG9ydHMvY2xlYXISfwoRR2V0Q29tcGFueVJlcG9ydHMSIi5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1JlcXVlc3QaIy5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlIiGC0+STAhsSGS92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMSYgoKR2V0VW5sb2FkcxIbLmFkbWluLnYxLkdldFVubG9hZHNSZXF1ZXN0GhwuYWRtaW4udjEuR2V0VW5sb2Fkc1Jlc3BvbnNlIhmC0+STAhMSES92MS9hZG1pbi91bmxvYWRzQj9aPWdpdGh1Yi5jb20vREFDQS1Qcm9qZWN0L2RhY2Evc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvYWRtaW4vdjFiBnByb3RvMw",
-    [
-      file_google_api_annotations,
-      file_google_api_field_behavior,
-      file_shared_v1_shared,
-      file_unload_excel_v1_unload_excel,
-    ],
-  );
+export const file_admin_v1_admin: GenFile = /*@__PURE__*/
+  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiaAobR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARISCgVsb2dpbhgCIAEoCUID4EEBIo0CCgpVc2VyQWN0aW9uEg8KAmlkGAEgASgDQgPgQQISEgoFbG9naW4YAiABKAlCA+BBAhIWCglmdWxsX25hbWUYAyABKAlCA+BBAhIwCglpbmRpY2F0b3IYBCABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhkKDGluZGljYXRvcl9pZBgFIAEoA0ID4EECEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhITCgZyZWFzb24YByABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAggASgJQgPgQQISFgoJaXNfbGF0ZXN0GAkgASgIQgPgQQIieAocR2V0UmVjZW50VXNlckFjdGlvbnNSZXNwb25zZRIqCgdhY3Rpb25zGAEgAygLMhQuYWRtaW4udjEuVXNlckFjdGlvbkID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiItChpEZWxldGVDb21wYW55UmVwb3J0UmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIjMKG0RlbGV0ZUNvbXBhbnlSZXBvcnRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiJgoTRGVsZXRlVW5sb2FkUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIiwKFERlbGV0ZVVubG9hZFJlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAiIYChZDbGVhckFsbEV4cG9ydHNSZXF1ZXN0IksKF0NsZWFyQWxsRXhwb3J0c1Jlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAhIaCg1kZWxldGVkX2ZpbGVzGAIgASgDQgPgQQIikAEKGEdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEAoDYmluGAIgASgJQgPgQQESHAoKaXNfZGVsZXRlZBgDIAEoCEID4EEBSACIAQFCDQoLX2lzX2RlbGV0ZWQimQIKDUNvbXBhbnlSZXBvcnQSDwoCaWQYASABKANCA+BBAhIQCgNiaW4YAiABKAlCA+BBAhIYCgtyZXBvcnRfZGF0ZRgDIAEoCUID4EECEhoKDXJlZ2lvbnNfc2NvcGUYBCABKAlCA+BBAhIdChBpbmRpY2F0b3JzX3Njb3BlGAUgASgJQgPgQQISEwoGYnVja2V0GAYgASgJQgPgQQISFwoKb2JqZWN0X2tleRgHIAEoCUID4EECEhcKCmNyZWF0ZWRfYnkYCCABKAlCA+BBAhIXCgpjcmVhdGVkX2F0GAkgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgKIAEoCUID4EECEhcKCmlzX2RlbGV0ZWQYCyABKAhCA+BBAiJ4ChlHZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlEi0KB3JlcG9ydHMYASADKAsyFy5hZG1pbi52MS5Db21wYW55UmVwb3J0QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIl8KEUdldFVubG9hZHNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARITCgZhdXRob3IYAiABKAlCA+BBASLfAQoLQWRtaW5VbmxvYWQSDwoCaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIyCgZzdGF0dXMYAyABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMgoJaW5kaWNhdG9yGAQgASgOMhoudW5sb2FkX2V4Y2VsLnYxLkluZGljYXRvckID4EECEhAKA3VybBgFIAEoCUID4EEBEhcKCmNyZWF0ZWRfYXQYBiABKAlCA+BBAhIXCgp1cGRhdGVkX2F0GAcgASgJQgPgQQIibwoSR2V0VW5sb2Fkc1Jlc3BvbnNlEisKB3VubG9hZHMYASADKAsyFS5hZG1pbi52MS5BZG1pblVubG9hZEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAjLzBQoMQWRtaW5TZXJ2aWNlEoUBChRHZXRSZWNlbnRVc2VyQWN0aW9ucxIlLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVxdWVzdBomLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVzcG9uc2UiHoLT5JMCGBIWL3YxL2FkbWluL3VzZXItYWN0aW9ucxKKAQoTRGVsZXRlQ29tcGFueVJlcG9ydBIkLmFkbWluLnYxLkRlbGV0ZUNvbXBhbnlSZXBvcnRSZXF1ZXN0GiUuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlc3BvbnNlIiaC0+STAiAqHi92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMve2lkfRJtCgxEZWxldGVVbmxvYWQSHS5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXF1ZXN0Gh4uYWRtaW4udjEuRGVsZXRlVW5sb2FkUmVzcG9uc2UiHoLT5JMCGCoWL3YxL2FkbWluL3VubG9hZHMve2lkfRJ6Cg9DbGVhckFsbEV4cG9ydHMSIC5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXF1ZXN0GiEuYWRtaW4udjEuQ2xlYXJBbGxFeHBvcnRzUmVzcG9uc2UiIoLT5JMCHDoBKiIXL3YxL2FkbWluL2V4cG9ydHMvY2xlYXISfwoRR2V0Q29tcGFueVJlcG9ydHMSIi5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1JlcXVlc3QaIy5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlIiGC0+STAhsSGS92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMSYgoKR2V0VW5sb2FkcxIbLmFkbWluLnYxLkdldFVubG9hZHNSZXF1ZXN0GhwuYWRtaW4udjEuR2V0VW5sb2Fkc1Jlc3BvbnNlIhmC0+STAhMSES92MS9hZG1pbi91bmxvYWRzQkBaPmdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2FkbWluL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
 
 /**
  * GetRecentUserActionsRequest is the request for getting recent user actions.
  *
  * @generated from message admin.v1.GetRecentUserActionsRequest
  */
-export type GetRecentUserActionsRequest =
-  Message<"admin.v1.GetRecentUserActionsRequest"> & {
-    /**
-     * Pagination parameters.
-     *
-     * @generated from field: shared.v1.PaginationRequest pagination = 1;
-     */
-    pagination?: PaginationRequest;
+export type GetRecentUserActionsRequest = Message<"admin.v1.GetRecentUserActionsRequest"> & {
+  /**
+   * Pagination parameters.
+   *
+   * @generated from field: shared.v1.PaginationRequest pagination = 1;
+   */
+  pagination?: PaginationRequest;
 
-    /**
-     * Optional filter by login (case-insensitive partial match).
-     *
-     * @generated from field: string login = 2;
-     */
-    login: string;
-  };
+  /**
+   * Optional filter by login (case-insensitive partial match).
+   *
+   * @generated from field: string login = 2;
+   */
+  login: string;
+};
 
 /**
  * Describes the message admin.v1.GetRecentUserActionsRequest.
  * Use `create(GetRecentUserActionsRequestSchema)` to create a new message.
  */
-export const GetRecentUserActionsRequestSchema: GenMessage<GetRecentUserActionsRequest> =
-  /*@__PURE__*/
+export const GetRecentUserActionsRequestSchema: GenMessage<GetRecentUserActionsRequest> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 0);
 
 /**
@@ -147,8 +120,7 @@ export type UserAction = Message<"admin.v1.UserAction"> & {
  * Describes the message admin.v1.UserAction.
  * Use `create(UserActionSchema)` to create a new message.
  */
-export const UserActionSchema: GenMessage<UserAction> =
-  /*@__PURE__*/
+export const UserActionSchema: GenMessage<UserAction> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 1);
 
 /**
@@ -156,29 +128,27 @@ export const UserActionSchema: GenMessage<UserAction> =
  *
  * @generated from message admin.v1.GetRecentUserActionsResponse
  */
-export type GetRecentUserActionsResponse =
-  Message<"admin.v1.GetRecentUserActionsResponse"> & {
-    /**
-     * List of user actions.
-     *
-     * @generated from field: repeated admin.v1.UserAction actions = 1;
-     */
-    actions: UserAction[];
+export type GetRecentUserActionsResponse = Message<"admin.v1.GetRecentUserActionsResponse"> & {
+  /**
+   * List of user actions.
+   *
+   * @generated from field: repeated admin.v1.UserAction actions = 1;
+   */
+  actions: UserAction[];
 
-    /**
-     * Pagination metadata.
-     *
-     * @generated from field: shared.v1.PageDescriptor page = 2;
-     */
-    page?: PageDescriptor;
-  };
+  /**
+   * Pagination metadata.
+   *
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor;
+};
 
 /**
  * Describes the message admin.v1.GetRecentUserActionsResponse.
  * Use `create(GetRecentUserActionsResponseSchema)` to create a new message.
  */
-export const GetRecentUserActionsResponseSchema: GenMessage<GetRecentUserActionsResponse> =
-  /*@__PURE__*/
+export const GetRecentUserActionsResponseSchema: GenMessage<GetRecentUserActionsResponse> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 2);
 
 /**
@@ -186,22 +156,20 @@ export const GetRecentUserActionsResponseSchema: GenMessage<GetRecentUserActions
  *
  * @generated from message admin.v1.DeleteCompanyReportRequest
  */
-export type DeleteCompanyReportRequest =
-  Message<"admin.v1.DeleteCompanyReportRequest"> & {
-    /**
-     * Report identifier in company_reports table.
-     *
-     * @generated from field: int64 id = 1;
-     */
-    id: bigint;
-  };
+export type DeleteCompanyReportRequest = Message<"admin.v1.DeleteCompanyReportRequest"> & {
+  /**
+   * Report identifier in company_reports table.
+   *
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+};
 
 /**
  * Describes the message admin.v1.DeleteCompanyReportRequest.
  * Use `create(DeleteCompanyReportRequestSchema)` to create a new message.
  */
-export const DeleteCompanyReportRequestSchema: GenMessage<DeleteCompanyReportRequest> =
-  /*@__PURE__*/
+export const DeleteCompanyReportRequestSchema: GenMessage<DeleteCompanyReportRequest> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 3);
 
 /**
@@ -209,22 +177,20 @@ export const DeleteCompanyReportRequestSchema: GenMessage<DeleteCompanyReportReq
  *
  * @generated from message admin.v1.DeleteCompanyReportResponse
  */
-export type DeleteCompanyReportResponse =
-  Message<"admin.v1.DeleteCompanyReportResponse"> & {
-    /**
-     * Human-readable success message.
-     *
-     * @generated from field: string message = 1;
-     */
-    message: string;
-  };
+export type DeleteCompanyReportResponse = Message<"admin.v1.DeleteCompanyReportResponse"> & {
+  /**
+   * Human-readable success message.
+   *
+   * @generated from field: string message = 1;
+   */
+  message: string;
+};
 
 /**
  * Describes the message admin.v1.DeleteCompanyReportResponse.
  * Use `create(DeleteCompanyReportResponseSchema)` to create a new message.
  */
-export const DeleteCompanyReportResponseSchema: GenMessage<DeleteCompanyReportResponse> =
-  /*@__PURE__*/
+export const DeleteCompanyReportResponseSchema: GenMessage<DeleteCompanyReportResponse> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 4);
 
 /**
@@ -245,8 +211,7 @@ export type DeleteUnloadRequest = Message<"admin.v1.DeleteUnloadRequest"> & {
  * Describes the message admin.v1.DeleteUnloadRequest.
  * Use `create(DeleteUnloadRequestSchema)` to create a new message.
  */
-export const DeleteUnloadRequestSchema: GenMessage<DeleteUnloadRequest> =
-  /*@__PURE__*/
+export const DeleteUnloadRequestSchema: GenMessage<DeleteUnloadRequest> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 5);
 
 /**
@@ -267,8 +232,7 @@ export type DeleteUnloadResponse = Message<"admin.v1.DeleteUnloadResponse"> & {
  * Describes the message admin.v1.DeleteUnloadResponse.
  * Use `create(DeleteUnloadResponseSchema)` to create a new message.
  */
-export const DeleteUnloadResponseSchema: GenMessage<DeleteUnloadResponse> =
-  /*@__PURE__*/
+export const DeleteUnloadResponseSchema: GenMessage<DeleteUnloadResponse> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 6);
 
 /**
@@ -276,15 +240,14 @@ export const DeleteUnloadResponseSchema: GenMessage<DeleteUnloadResponse> =
  *
  * @generated from message admin.v1.ClearAllExportsRequest
  */
-export type ClearAllExportsRequest =
-  Message<"admin.v1.ClearAllExportsRequest"> & {};
+export type ClearAllExportsRequest = Message<"admin.v1.ClearAllExportsRequest"> & {
+};
 
 /**
  * Describes the message admin.v1.ClearAllExportsRequest.
  * Use `create(ClearAllExportsRequestSchema)` to create a new message.
  */
-export const ClearAllExportsRequestSchema: GenMessage<ClearAllExportsRequest> =
-  /*@__PURE__*/
+export const ClearAllExportsRequestSchema: GenMessage<ClearAllExportsRequest> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 7);
 
 /**
@@ -292,29 +255,27 @@ export const ClearAllExportsRequestSchema: GenMessage<ClearAllExportsRequest> =
  *
  * @generated from message admin.v1.ClearAllExportsResponse
  */
-export type ClearAllExportsResponse =
-  Message<"admin.v1.ClearAllExportsResponse"> & {
-    /**
-     * Human-readable success message.
-     *
-     * @generated from field: string message = 1;
-     */
-    message: string;
+export type ClearAllExportsResponse = Message<"admin.v1.ClearAllExportsResponse"> & {
+  /**
+   * Human-readable success message.
+   *
+   * @generated from field: string message = 1;
+   */
+  message: string;
 
-    /**
-     * Number of storage objects deleted.
-     *
-     * @generated from field: int64 deleted_files = 2;
-     */
-    deletedFiles: bigint;
-  };
+  /**
+   * Number of storage objects deleted.
+   *
+   * @generated from field: int64 deleted_files = 2;
+   */
+  deletedFiles: bigint;
+};
 
 /**
  * Describes the message admin.v1.ClearAllExportsResponse.
  * Use `create(ClearAllExportsResponseSchema)` to create a new message.
  */
-export const ClearAllExportsResponseSchema: GenMessage<ClearAllExportsResponse> =
-  /*@__PURE__*/
+export const ClearAllExportsResponseSchema: GenMessage<ClearAllExportsResponse> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 8);
 
 /**
@@ -322,36 +283,34 @@ export const ClearAllExportsResponseSchema: GenMessage<ClearAllExportsResponse> 
  *
  * @generated from message admin.v1.GetCompanyReportsRequest
  */
-export type GetCompanyReportsRequest =
-  Message<"admin.v1.GetCompanyReportsRequest"> & {
-    /**
-     * Pagination parameters.
-     *
-     * @generated from field: shared.v1.PaginationRequest pagination = 1;
-     */
-    pagination?: PaginationRequest;
+export type GetCompanyReportsRequest = Message<"admin.v1.GetCompanyReportsRequest"> & {
+  /**
+   * Pagination parameters.
+   *
+   * @generated from field: shared.v1.PaginationRequest pagination = 1;
+   */
+  pagination?: PaginationRequest;
 
-    /**
-     * Optional BIN filter (partial match).
-     *
-     * @generated from field: string bin = 2;
-     */
-    bin: string;
+  /**
+   * Optional BIN filter (partial match).
+   *
+   * @generated from field: string bin = 2;
+   */
+  bin: string;
 
-    /**
-     * Optional exact filter by deletion flag.
-     *
-     * @generated from field: optional bool is_deleted = 3;
-     */
-    isDeleted?: boolean;
-  };
+  /**
+   * Optional exact filter by deletion flag.
+   *
+   * @generated from field: optional bool is_deleted = 3;
+   */
+  isDeleted?: boolean;
+};
 
 /**
  * Describes the message admin.v1.GetCompanyReportsRequest.
  * Use `create(GetCompanyReportsRequestSchema)` to create a new message.
  */
-export const GetCompanyReportsRequestSchema: GenMessage<GetCompanyReportsRequest> =
-  /*@__PURE__*/
+export const GetCompanyReportsRequestSchema: GenMessage<GetCompanyReportsRequest> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 9);
 
 /**
@@ -442,8 +401,7 @@ export type CompanyReport = Message<"admin.v1.CompanyReport"> & {
  * Describes the message admin.v1.CompanyReport.
  * Use `create(CompanyReportSchema)` to create a new message.
  */
-export const CompanyReportSchema: GenMessage<CompanyReport> =
-  /*@__PURE__*/
+export const CompanyReportSchema: GenMessage<CompanyReport> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 10);
 
 /**
@@ -451,29 +409,27 @@ export const CompanyReportSchema: GenMessage<CompanyReport> =
  *
  * @generated from message admin.v1.GetCompanyReportsResponse
  */
-export type GetCompanyReportsResponse =
-  Message<"admin.v1.GetCompanyReportsResponse"> & {
-    /**
-     * Report entries.
-     *
-     * @generated from field: repeated admin.v1.CompanyReport reports = 1;
-     */
-    reports: CompanyReport[];
+export type GetCompanyReportsResponse = Message<"admin.v1.GetCompanyReportsResponse"> & {
+  /**
+   * Report entries.
+   *
+   * @generated from field: repeated admin.v1.CompanyReport reports = 1;
+   */
+  reports: CompanyReport[];
 
-    /**
-     * Pagination metadata.
-     *
-     * @generated from field: shared.v1.PageDescriptor page = 2;
-     */
-    page?: PageDescriptor;
-  };
+  /**
+   * Pagination metadata.
+   *
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor;
+};
 
 /**
  * Describes the message admin.v1.GetCompanyReportsResponse.
  * Use `create(GetCompanyReportsResponseSchema)` to create a new message.
  */
-export const GetCompanyReportsResponseSchema: GenMessage<GetCompanyReportsResponse> =
-  /*@__PURE__*/
+export const GetCompanyReportsResponseSchema: GenMessage<GetCompanyReportsResponse> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 11);
 
 /**
@@ -501,8 +457,7 @@ export type GetUnloadsRequest = Message<"admin.v1.GetUnloadsRequest"> & {
  * Describes the message admin.v1.GetUnloadsRequest.
  * Use `create(GetUnloadsRequestSchema)` to create a new message.
  */
-export const GetUnloadsRequestSchema: GenMessage<GetUnloadsRequest> =
-  /*@__PURE__*/
+export const GetUnloadsRequestSchema: GenMessage<GetUnloadsRequest> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 12);
 
 /**
@@ -565,8 +520,7 @@ export type AdminUnload = Message<"admin.v1.AdminUnload"> & {
  * Describes the message admin.v1.AdminUnload.
  * Use `create(AdminUnloadSchema)` to create a new message.
  */
-export const AdminUnloadSchema: GenMessage<AdminUnload> =
-  /*@__PURE__*/
+export const AdminUnloadSchema: GenMessage<AdminUnload> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 13);
 
 /**
@@ -594,8 +548,7 @@ export type GetUnloadsResponse = Message<"admin.v1.GetUnloadsResponse"> & {
  * Describes the message admin.v1.GetUnloadsResponse.
  * Use `create(GetUnloadsResponseSchema)` to create a new message.
  */
-export const GetUnloadsResponseSchema: GenMessage<GetUnloadsResponse> =
-  /*@__PURE__*/
+export const GetUnloadsResponseSchema: GenMessage<GetUnloadsResponse> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 14);
 
 /**
@@ -613,7 +566,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetRecentUserActionsRequestSchema;
     output: typeof GetRecentUserActionsResponseSchema;
-  };
+  },
   /**
    * DeleteCompanyReport deletes a generated company report file
    * and removes metadata from database.
@@ -625,7 +578,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof DeleteCompanyReportRequestSchema;
     output: typeof DeleteCompanyReportResponseSchema;
-  };
+  },
   /**
    * DeleteUnload deletes an unload entry and corresponding file in storage.
    * Requires ADMIN role to access.
@@ -636,7 +589,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof DeleteUnloadRequestSchema;
     output: typeof DeleteUnloadResponseSchema;
-  };
+  },
   /**
    * ClearAllExports deletes all unloads and company reports from database
    * and removes their files from S3-compatible storage.
@@ -648,7 +601,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof ClearAllExportsRequestSchema;
     output: typeof ClearAllExportsResponseSchema;
-  };
+  },
   /**
    * GetCompanyReports returns generated company reports with pagination.
    * Supports filtering by BIN and deletion flag.
@@ -660,7 +613,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetCompanyReportsRequestSchema;
     output: typeof GetCompanyReportsResponseSchema;
-  };
+  },
   /**
    * GetUnloads returns unload requests with pagination.
    * Supports optional filtering by author login.
@@ -672,5 +625,7 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetUnloadsRequestSchema;
     output: typeof GetUnloadsResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_admin_v1_admin, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_admin_v1_admin, 0);
+

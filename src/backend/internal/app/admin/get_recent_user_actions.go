@@ -5,10 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
-	sharedpb "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/service/admin"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
+	sharedpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) GetRecentUserActions(

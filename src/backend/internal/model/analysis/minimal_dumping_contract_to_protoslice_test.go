@@ -3,9 +3,9 @@ package analysis_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/minimal_dumping/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1"
 	"github.com/stretchr/testify/assert"
 )
 

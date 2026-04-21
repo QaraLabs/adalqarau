@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"time"
 
-	postgreskv "github.com/DACA-Project/daca/src/backend/internal/adapter/postgres_kv"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (

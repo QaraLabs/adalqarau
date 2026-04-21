@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	telegramRepo "github.com/DACA-Project/daca/src/backend/internal/repository/telegram"
-	"github.com/DACA-Project/daca/src/backend/internal/service/telegram"
-	"github.com/DACA-Project/daca/src/backend/internal/service/telegram/mocks"
+	telegramRepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

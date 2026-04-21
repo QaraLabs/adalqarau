@@ -7,15 +7,14 @@
 package contract_fragmentationv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -945,8 +944,8 @@ const file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc = "" +
 	"\x19GetContractFragmentations\x12;.contract_fragmentation.v1.GetContractFragmentationsRequest\x1a<.contract_fragmentation.v1.GetContractFragmentationsResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/contract_fragmentation\x12\xcc\x01\n" +
 	"\x1dGetContractFragmentationYears\x12?.contract_fragmentation.v1.GetContractFragmentationYearsRequest\x1a@.contract_fragmentation.v1.GetContractFragmentationYearsResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /v1/contract_fragmentation/years\x12\xfa\x01\n" +
 	"(GetContractFragmentationFaktTradeMethods\x12J.contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest\x1aK.contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse\"5\x82\xd3\xe4\x93\x02/\x12-/v1/contract_fragmentation/fakt_trade_methods\x12\xca\x01\n" +
-	"\x1bUpdateContractFragmentation\x12=.contract_fragmentation.v1.UpdateContractFragmentationRequest\x1a>.contract_fragmentation.v1.UpdateContractFragmentationResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/contract_fragmentation/updateB\xa5\x02\n" +
-	"\x1dcom.contract_fragmentation.v1B\x1aContractFragmentationProtoP\x01Zggithub.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1;contract_fragmentationv1\xa2\x02\x03CXX\xaa\x02\x18ContractFragmentation.V1\xca\x02\x18ContractFragmentation\\V1\xe2\x02$ContractFragmentation\\V1\\GPBMetadata\xea\x02\x19ContractFragmentation::V1b\x06proto3"
+	"\x1bUpdateContractFragmentation\x12=.contract_fragmentation.v1.UpdateContractFragmentationRequest\x1a>.contract_fragmentation.v1.UpdateContractFragmentationResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/contract_fragmentation/updateB\xa6\x02\n" +
+	"\x1dcom.contract_fragmentation.v1B\x1aContractFragmentationProtoP\x01Zhgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_fragmentation/v1;contract_fragmentationv1\xa2\x02\x03CXX\xaa\x02\x18ContractFragmentation.V1\xca\x02\x18ContractFragmentation\\V1\xe2\x02$ContractFragmentation\\V1\\GPBMetadata\xea\x02\x19ContractFragmentation::V1b\x06proto3"
 
 var (
 	file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescOnce sync.Once

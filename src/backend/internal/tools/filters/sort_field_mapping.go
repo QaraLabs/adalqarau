@@ -1,7 +1,7 @@
 package filters
 
 import (
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 // mapSortField maps frontend sort field names to actual database column names.

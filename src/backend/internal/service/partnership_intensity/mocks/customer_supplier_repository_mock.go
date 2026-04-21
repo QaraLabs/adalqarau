@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity.CustomerSupplierRepository -o customer_supplier_repository_mock.go -n CustomerSupplierRepositoryMock -p mocks
+//go:generate minimock -i github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity.CustomerSupplierRepository -o customer_supplier_repository_mock.go -n CustomerSupplierRepositoryMock -p mocks
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/gojuno/minimock/v3"
 )
 

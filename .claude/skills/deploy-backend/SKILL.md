@@ -8,12 +8,12 @@ Deploy backend to production. Steps:
 ## 1. Check for pending release PR
 
 ```bash
-gh pr list --repo DACA-Project/daca --label "autorelease: pending"
+gh pr list --repo QaraLabs/adalqarau --label "autorelease: pending"
 ```
 
 If a release PR exists — merge it (squash):
 ```bash
-gh pr merge <NUMBER> --repo DACA-Project/daca --squash
+gh pr merge <NUMBER> --repo QaraLabs/adalqarau --squash
 ```
 
 ## 2. Wait for release-please to create the tag
@@ -22,7 +22,7 @@ After merging, release-please runs and creates the git tag + GitHub release.
 
 Poll until the new release appears (max ~60s):
 ```bash
-gh release list --repo DACA-Project/daca --limit 3
+gh release list --repo QaraLabs/adalqarau --limit 3
 ```
 
 The new release will be `backend: vX.Y.Z` with tag `backend-vX.Y.Z`.
@@ -31,7 +31,7 @@ The new release will be `backend: vX.Y.Z` with tag `backend-vX.Y.Z`.
 
 ```bash
 gh workflow run backend-docker.yml \
-  --repo DACA-Project/daca \
+  --repo QaraLabs/adalqarau \
   --field version=X.Y.Z
 ```
 
@@ -40,13 +40,13 @@ gh workflow run backend-docker.yml \
 ## 4. Monitor the workflow run
 
 ```bash
-gh run list --repo DACA-Project/daca --workflow backend-docker.yml --limit 3
+gh run list --repo QaraLabs/adalqarau --workflow backend-docker.yml --limit 3
 ```
 
 Watch for the run to complete. Poll every 15s until status is `completed`.
 
 ```bash
-gh run view <RUN_ID> --repo DACA-Project/daca
+gh run view <RUN_ID> --repo QaraLabs/adalqarau
 ```
 
 ## 5. Verify deployment
@@ -63,7 +63,7 @@ Check that:
 ## Notes
 
 - The workflow runs on a **self-hosted runner** on the production server itself
-- Build context: `~/adalqarau/daca/src/backend/` (checked out from tag)
+- Build context: `~/adalqarau/adalqarau/src/backend/` (checked out from tag)
 - Image pushed to local registry: `localhost:5000/daca-backend:latest`
 - Deploy uses `--no-build` — only pulls from local registry
 - If the workflow_dispatch doesn't find a matching tag, it means release-please hasn't finished yet — wait longer

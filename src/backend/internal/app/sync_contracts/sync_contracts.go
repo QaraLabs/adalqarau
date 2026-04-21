@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 // SyncProgressStore is the minimal interface for tracking sync progress per entity type.

@@ -1,4 +1,4 @@
-module github.com/DACA-Project/daca/src/backend
+module github.com/QaraLabs/adalqarau/src/backend
 
 go 1.25.5
 

@@ -1,170 +1,170 @@
 # Changelog
 
-## [5.6.0](https://github.com/DACA-Project/daca/compare/frontend-v5.5.0...frontend-v5.6.0) (2026-04-20)
+## [5.6.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.5.0...frontend-v5.6.0) (2026-04-20)
 
 
 ### Features
 
-* update frontend layout ([64435ce](https://github.com/DACA-Project/daca/commit/64435cea649a96d339bae74750f65f1bc30962cf))
-* update frontend UI ([2894b2d](https://github.com/DACA-Project/daca/commit/2894b2df47fb38e6058c698cc43fd7126d73de7e))
+* update frontend layout ([64435ce](https://github.com/QaraLabs/adalqarau/commit/64435cea649a96d339bae74750f65f1bc30962cf))
+* update frontend UI ([2894b2d](https://github.com/QaraLabs/adalqarau/commit/2894b2df47fb38e6058c698cc43fd7126d73de7e))
 
 
 ### Miscellaneous Chores
 
-* bump frontend dependecies ([3c6229b](https://github.com/DACA-Project/daca/commit/3c6229b233ee2d8a24b9b64083602e6d2466dd23))
+* bump frontend dependecies ([3c6229b](https://github.com/QaraLabs/adalqarau/commit/3c6229b233ee2d8a24b9b64083602e6d2466dd23))
 
-## [5.5.0](https://github.com/DACA-Project/daca/compare/frontend-v5.4.0...frontend-v5.5.0) (2026-04-10)
-
-
-### Features
-
-* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/DACA-Project/daca/issues/95)) ([7daafc0](https://github.com/DACA-Project/daca/commit/7daafc05a0675c00904e1f12234b9f2de20f2b1f))
-
-## [5.4.0](https://github.com/DACA-Project/daca/compare/frontend-v5.3.0...frontend-v5.4.0) (2026-04-10)
+## [5.5.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.4.0...frontend-v5.5.0) (2026-04-10)
 
 
 ### Features
 
-* add frontend observability ([d14ca1c](https://github.com/DACA-Project/daca/commit/d14ca1c2236380c15cd4462c73df41a1c8a575aa))
+* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/QaraLabs/adalqarau/issues/95)) ([7daafc0](https://github.com/QaraLabs/adalqarau/commit/7daafc05a0675c00904e1f12234b9f2de20f2b1f))
 
-
-### Bug Fixes
-
-* update wrangler config ([d56e68e](https://github.com/DACA-Project/daca/commit/d56e68e014180ad3770be82da249548def128410))
-
-## [5.3.0](https://github.com/DACA-Project/daca/compare/frontend-v5.2.0...frontend-v5.3.0) (2026-04-01)
+## [5.4.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.3.0...frontend-v5.4.0) (2026-04-10)
 
 
 ### Features
 
-* update frontend ui ([6cec480](https://github.com/DACA-Project/daca/commit/6cec48048afb3646970d508852673bab6ec04aac))
+* add frontend observability ([d14ca1c](https://github.com/QaraLabs/adalqarau/commit/d14ca1c2236380c15cd4462c73df41a1c8a575aa))
 
 
 ### Bug Fixes
 
-* update favicon ([22aed08](https://github.com/DACA-Project/daca/commit/22aed088a4e889807ec7d0538086027405ba3fca))
+* update wrangler config ([d56e68e](https://github.com/QaraLabs/adalqarau/commit/d56e68e014180ad3770be82da249548def128410))
 
-## [5.2.0](https://github.com/DACA-Project/daca/compare/frontend-v5.1.1...frontend-v5.2.0) (2026-04-01)
+## [5.3.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.2.0...frontend-v5.3.0) (2026-04-01)
 
 
 ### Features
 
-* **frontend:** add public 2016-2019 analytics workspace ([#81](https://github.com/DACA-Project/daca/issues/81)) ([0a6f4df](https://github.com/DACA-Project/daca/commit/0a6f4dfd72eff72544680cea0f3e5458de2c0a71))
+* update frontend ui ([6cec480](https://github.com/QaraLabs/adalqarau/commit/6cec48048afb3646970d508852673bab6ec04aac))
 
 
 ### Bug Fixes
 
-* **frontend:** improve analytics legends and public navigation ([46e1f71](https://github.com/DACA-Project/daca/commit/46e1f71aee951fba6f2715a211781d33a9e8c5d1))
-* **frontend:** refine shell spacing and branding polish ([e75b2f3](https://github.com/DACA-Project/daca/commit/e75b2f38e6b4c0552e3c7f094340193552340c1b))
+* update favicon ([22aed08](https://github.com/QaraLabs/adalqarau/commit/22aed088a4e889807ec7d0538086027405ba3fca))
 
-## [5.1.1](https://github.com/DACA-Project/daca/compare/frontend-v5.1.0...frontend-v5.1.1) (2026-03-24)
+## [5.2.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.1.1...frontend-v5.2.0) (2026-04-01)
+
+
+### Features
+
+* **frontend:** add public 2016-2019 analytics workspace ([#81](https://github.com/QaraLabs/adalqarau/issues/81)) ([0a6f4df](https://github.com/QaraLabs/adalqarau/commit/0a6f4dfd72eff72544680cea0f3e5458de2c0a71))
 
 
 ### Bug Fixes
 
-* **frontend:** avoid auth layout hydration mismatch ([c3f887b](https://github.com/DACA-Project/daca/commit/c3f887b5d5a03f01647538c35c01fdb06d9ffaa2))
+* **frontend:** improve analytics legends and public navigation ([46e1f71](https://github.com/QaraLabs/adalqarau/commit/46e1f71aee951fba6f2715a211781d33a9e8c5d1))
+* **frontend:** refine shell spacing and branding polish ([e75b2f3](https://github.com/QaraLabs/adalqarau/commit/e75b2f38e6b4c0552e3c7f094340193552340c1b))
+
+## [5.1.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.1.0...frontend-v5.1.1) (2026-03-24)
+
+
+### Bug Fixes
+
+* **frontend:** avoid auth layout hydration mismatch ([c3f887b](https://github.com/QaraLabs/adalqarau/commit/c3f887b5d5a03f01647538c35c01fdb06d9ffaa2))
 
 
 ### Miscellaneous Chores
 
-* **trunk:** release  frontend (deploy-as: release-5.1.0) ([#78](https://github.com/DACA-Project/daca/issues/78)) ([5e8f3d4](https://github.com/DACA-Project/daca/commit/5e8f3d453307bb9b646426de45d93e38187040af))
+* **trunk:** release  frontend (deploy-as: release-5.1.0) ([#78](https://github.com/QaraLabs/adalqarau/issues/78)) ([5e8f3d4](https://github.com/QaraLabs/adalqarau/commit/5e8f3d453307bb9b646426de45d93e38187040af))
 
-## [5.1.0](https://github.com/DACA-Project/daca/compare/frontend-v5.0.0...frontend-v5.1.0) (2026-03-24)
+## [5.1.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.0.0...frontend-v5.1.0) (2026-03-24)
 
 
 ### Features
 
-* **backend:** add suspicious contract feedback learning ([#77](https://github.com/DACA-Project/daca/issues/77)) ([75c3a3a](https://github.com/DACA-Project/daca/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
-* **frontend:** add company risk score ([#74](https://github.com/DACA-Project/daca/issues/74)) ([ed86c5e](https://github.com/DACA-Project/daca/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
+* **backend:** add suspicious contract feedback learning ([#77](https://github.com/QaraLabs/adalqarau/issues/77)) ([75c3a3a](https://github.com/QaraLabs/adalqarau/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
+* **frontend:** add company risk score ([#74](https://github.com/QaraLabs/adalqarau/issues/74)) ([ed86c5e](https://github.com/QaraLabs/adalqarau/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
 
 
 ### Miscellaneous Chores
 
-* **trunk:** release  frontend (deploy-as: release-5.1.0) ([#75](https://github.com/DACA-Project/daca/issues/75)) ([67dafeb](https://github.com/DACA-Project/daca/commit/67dafeba956eebe9a807083550934d31f14739b1))
+* **trunk:** release  frontend (deploy-as: release-5.1.0) ([#75](https://github.com/QaraLabs/adalqarau/issues/75)) ([67dafeb](https://github.com/QaraLabs/adalqarau/commit/67dafeba956eebe9a807083550934d31f14739b1))
 
-## [5.1.0](https://github.com/DACA-Project/daca/compare/frontend-v5.0.0...frontend-v5.1.0) (2026-03-24)
-
-
-### Features
-
-* **backend:** add suspicious contract feedback learning ([#77](https://github.com/DACA-Project/daca/issues/77)) ([75c3a3a](https://github.com/DACA-Project/daca/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
-* **frontend:** add company risk score ([#74](https://github.com/DACA-Project/daca/issues/74)) ([ed86c5e](https://github.com/DACA-Project/daca/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
-
-## [5.0.0](https://github.com/DACA-Project/daca/compare/frontend-v5.0.0...frontend-v5.0.0) (2026-03-21)
+## [5.1.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.0.0...frontend-v5.1.0) (2026-03-24)
 
 
 ### Features
 
-* **admin:** add suspicious contracts manual refresh target ([f157661](https://github.com/DACA-Project/daca/commit/f15766136102a8e6be77fbdb94f6b985c0f0f720))
-* **backend:** add admin-triggered refresh status flow for indicators ([6fc016b](https://github.com/DACA-Project/daca/commit/6fc016b86fa3fae2acbba8c3b00ad28503456fa0))
-* **backend:** extend access token to 1h, make refresh token indefinite, remove remember me ([1289450](https://github.com/DACA-Project/daca/commit/1289450e4e8d397e6c7b3a54af26ec697d6707f0))
-* **backend:** harden suspicious contracts access and enrich case data ([e08fd41](https://github.com/DACA-Project/daca/commit/e08fd41d08933be75d7a2652b9baa834bd39fbba))
-* **frontend:** add suspicious contracts status filter ([a2f6ed1](https://github.com/DACA-Project/daca/commit/a2f6ed166254cd6ef427bf87752a45f499be8857))
-* **frontend:** implement suspicious contracts workspace ([#52](https://github.com/DACA-Project/daca/issues/52)) ([c6ef39d](https://github.com/DACA-Project/daca/commit/c6ef39d2f466e6565846a5d4ac93c3f6c7bf1b63))
-* **frontend:** link suspicious companies to company search ([c5f7df9](https://github.com/DACA-Project/daca/commit/c5f7df910955800e13267caf6f4baa80dc1df045))
-* **frontend:** refresh sessions automatically on access expiry ([df9cc6b](https://github.com/DACA-Project/daca/commit/df9cc6b0b05cdbd80c6fd6c22d53fb496be55a5b))
-* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/DACA-Project/daca/issues/58)) ([a566f17](https://github.com/DACA-Project/daca/commit/a566f174c8b6956272cc5b9cec09cea101430adb))
+* **backend:** add suspicious contract feedback learning ([#77](https://github.com/QaraLabs/adalqarau/issues/77)) ([75c3a3a](https://github.com/QaraLabs/adalqarau/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
+* **frontend:** add company risk score ([#74](https://github.com/QaraLabs/adalqarau/issues/74)) ([ed86c5e](https://github.com/QaraLabs/adalqarau/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
+
+## [5.0.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.0.0...frontend-v5.0.0) (2026-03-21)
+
+
+### Features
+
+* **admin:** add suspicious contracts manual refresh target ([f157661](https://github.com/QaraLabs/adalqarau/commit/f15766136102a8e6be77fbdb94f6b985c0f0f720))
+* **backend:** add admin-triggered refresh status flow for indicators ([6fc016b](https://github.com/QaraLabs/adalqarau/commit/6fc016b86fa3fae2acbba8c3b00ad28503456fa0))
+* **backend:** extend access token to 1h, make refresh token indefinite, remove remember me ([1289450](https://github.com/QaraLabs/adalqarau/commit/1289450e4e8d397e6c7b3a54af26ec697d6707f0))
+* **backend:** harden suspicious contracts access and enrich case data ([e08fd41](https://github.com/QaraLabs/adalqarau/commit/e08fd41d08933be75d7a2652b9baa834bd39fbba))
+* **frontend:** add suspicious contracts status filter ([a2f6ed1](https://github.com/QaraLabs/adalqarau/commit/a2f6ed166254cd6ef427bf87752a45f499be8857))
+* **frontend:** implement suspicious contracts workspace ([#52](https://github.com/QaraLabs/adalqarau/issues/52)) ([c6ef39d](https://github.com/QaraLabs/adalqarau/commit/c6ef39d2f466e6565846a5d4ac93c3f6c7bf1b63))
+* **frontend:** link suspicious companies to company search ([c5f7df9](https://github.com/QaraLabs/adalqarau/commit/c5f7df910955800e13267caf6f4baa80dc1df045))
+* **frontend:** refresh sessions automatically on access expiry ([df9cc6b](https://github.com/QaraLabs/adalqarau/commit/df9cc6b0b05cdbd80c6fd6c22d53fb496be55a5b))
+* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/QaraLabs/adalqarau/issues/58)) ([a566f17](https://github.com/QaraLabs/adalqarau/commit/a566f174c8b6956272cc5b9cec09cea101430adb))
 
 
 ### Bug Fixes
 
-* **backend,frontend:** ignore stale running jobs and show last update date ([22157b7](https://github.com/DACA-Project/daca/commit/22157b7d04989dc268fd560eb7953dfd63da480f))
-* **backend:** replace unbounded isFetchAll export with paginated limit ([2a45fe1](https://github.com/DACA-Project/daca/commit/2a45fe1e983ae7171581782763fee4ad19320794))
-* **frontend:** improve suspicious contracts table readability ([a650607](https://github.com/DACA-Project/daca/commit/a650607ceba9f624d5e62927650b1e84cc4b3547))
-* **frontend:** translate remaining English UI text to Russian ([094956e](https://github.com/DACA-Project/daca/commit/094956efa884932c975c0cf4f33c52f8572230b4))
+* **backend,frontend:** ignore stale running jobs and show last update date ([22157b7](https://github.com/QaraLabs/adalqarau/commit/22157b7d04989dc268fd560eb7953dfd63da480f))
+* **backend:** replace unbounded isFetchAll export with paginated limit ([2a45fe1](https://github.com/QaraLabs/adalqarau/commit/2a45fe1e983ae7171581782763fee4ad19320794))
+* **frontend:** improve suspicious contracts table readability ([a650607](https://github.com/QaraLabs/adalqarau/commit/a650607ceba9f624d5e62927650b1e84cc4b3547))
+* **frontend:** translate remaining English UI text to Russian ([094956e](https://github.com/QaraLabs/adalqarau/commit/094956efa884932c975c0cf4f33c52f8572230b4))
 
 
 ### Performance Improvements
 
-* **backend:** optimize analytics refresh and postgres tuning ([6915f92](https://github.com/DACA-Project/daca/commit/6915f92d7a307d59f719f58b7113a17cf3945616))
-* **frontend:** reduce initial bundle for heavy analytics pages ([a5d1e35](https://github.com/DACA-Project/daca/commit/a5d1e35e8c8114ef1b5dd12c99948deae3e5ea89))
+* **backend:** optimize analytics refresh and postgres tuning ([6915f92](https://github.com/QaraLabs/adalqarau/commit/6915f92d7a307d59f719f58b7113a17cf3945616))
+* **frontend:** reduce initial bundle for heavy analytics pages ([a5d1e35](https://github.com/QaraLabs/adalqarau/commit/a5d1e35e8c8114ef1b5dd12c99948deae3e5ea89))
 
 
 ### Miscellaneous Chores
 
-* initialize frontend rewrite ([d768055](https://github.com/DACA-Project/daca/commit/d768055689a2004484f1d1a32bf345d39e101339))
-* move protobuf definitions outside backend ([#68](https://github.com/DACA-Project/daca/issues/68)) ([44ba4cf](https://github.com/DACA-Project/daca/commit/44ba4cf7af97dcf439fd1a32c3ad223e5af86ce6))
-* **trunk:** release  frontend (deploy-as: release-4.27.0) ([#26](https://github.com/DACA-Project/daca/issues/26)) ([c5ae291](https://github.com/DACA-Project/daca/commit/c5ae2914522d9e838355cb208a35a5b6e2ab76b0))
-* **trunk:** release  frontend (deploy-as: release-4.27.1) ([#29](https://github.com/DACA-Project/daca/issues/29)) ([5801235](https://github.com/DACA-Project/daca/commit/5801235334a6d9b966664dbdc828afd5dd33c60a))
-* **trunk:** release  frontend (deploy-as: release-4.28.0) ([#31](https://github.com/DACA-Project/daca/issues/31)) ([df23a44](https://github.com/DACA-Project/daca/commit/df23a444691ab82b6ebfcd6a6d5a8dffbe0b6806))
-* **trunk:** release  frontend (deploy-as: release-4.28.1) ([#33](https://github.com/DACA-Project/daca/issues/33)) ([ea9ff0a](https://github.com/DACA-Project/daca/commit/ea9ff0ab1d820aede7d44eb3724127d0ea62f045))
-* **trunk:** release  frontend (deploy-as: release-4.28.2) ([#34](https://github.com/DACA-Project/daca/issues/34)) ([6c9f6c2](https://github.com/DACA-Project/daca/commit/6c9f6c2483c310584375e46fdb2f1df1b0eddb77))
-* **trunk:** release  frontend (deploy-as: release-4.28.3) ([#36](https://github.com/DACA-Project/daca/issues/36)) ([1385d1b](https://github.com/DACA-Project/daca/commit/1385d1b621dc5fdc28a2cd00524f634f312a8d63))
-* **trunk:** release  frontend (deploy-as: release-4.28.4) ([#38](https://github.com/DACA-Project/daca/issues/38)) ([b86be1d](https://github.com/DACA-Project/daca/commit/b86be1d0b14118273f2633de4005e506cb457860))
-* **trunk:** release  frontend (deploy-as: release-4.28.5) ([#49](https://github.com/DACA-Project/daca/issues/49)) ([bdcd0d6](https://github.com/DACA-Project/daca/commit/bdcd0d6c2b507204f8fa3cc9db50e01152a0cc6d))
-* **trunk:** release  frontend (deploy-as: release-4.29.0) ([#53](https://github.com/DACA-Project/daca/issues/53)) ([df57ac7](https://github.com/DACA-Project/daca/commit/df57ac71291cd0f9b1b42479769622d0afccf49e))
-* **trunk:** release  frontend (deploy-as: release-4.30.0) ([#61](https://github.com/DACA-Project/daca/issues/61)) ([d6c9d1d](https://github.com/DACA-Project/daca/commit/d6c9d1dda5f506f15de4cd780f98c027872e08b2))
-* **trunk:** release  frontend (deploy-as: release-4.31.0) ([#62](https://github.com/DACA-Project/daca/issues/62)) ([afcd307](https://github.com/DACA-Project/daca/commit/afcd30791f2086319f22b28fa3bc12fe5750514e))
-* **trunk:** release  frontend (deploy-as: release-4.32.0) ([#65](https://github.com/DACA-Project/daca/issues/65)) ([42b6a8a](https://github.com/DACA-Project/daca/commit/42b6a8a38dfa32dec2d610c7a543702c224fe71e))
-* **trunk:** release  frontend (deploy-as: release-4.33.0) ([#70](https://github.com/DACA-Project/daca/issues/70)) ([a1dfc67](https://github.com/DACA-Project/daca/commit/a1dfc678b7d1d1b9dd1a41a8d6c6c94016d36976))
-* update frontend version ([d7b9d78](https://github.com/DACA-Project/daca/commit/d7b9d788b262ab39361104bac9498ec0ddd030ef))
-* update grpc gen ([8a7fce6](https://github.com/DACA-Project/daca/commit/8a7fce6fa28c76fd6a759c525cd1edcc258f67c8))
+* initialize frontend rewrite ([d768055](https://github.com/QaraLabs/adalqarau/commit/d768055689a2004484f1d1a32bf345d39e101339))
+* move protobuf definitions outside backend ([#68](https://github.com/QaraLabs/adalqarau/issues/68)) ([44ba4cf](https://github.com/QaraLabs/adalqarau/commit/44ba4cf7af97dcf439fd1a32c3ad223e5af86ce6))
+* **trunk:** release  frontend (deploy-as: release-4.27.0) ([#26](https://github.com/QaraLabs/adalqarau/issues/26)) ([c5ae291](https://github.com/QaraLabs/adalqarau/commit/c5ae2914522d9e838355cb208a35a5b6e2ab76b0))
+* **trunk:** release  frontend (deploy-as: release-4.27.1) ([#29](https://github.com/QaraLabs/adalqarau/issues/29)) ([5801235](https://github.com/QaraLabs/adalqarau/commit/5801235334a6d9b966664dbdc828afd5dd33c60a))
+* **trunk:** release  frontend (deploy-as: release-4.28.0) ([#31](https://github.com/QaraLabs/adalqarau/issues/31)) ([df23a44](https://github.com/QaraLabs/adalqarau/commit/df23a444691ab82b6ebfcd6a6d5a8dffbe0b6806))
+* **trunk:** release  frontend (deploy-as: release-4.28.1) ([#33](https://github.com/QaraLabs/adalqarau/issues/33)) ([ea9ff0a](https://github.com/QaraLabs/adalqarau/commit/ea9ff0ab1d820aede7d44eb3724127d0ea62f045))
+* **trunk:** release  frontend (deploy-as: release-4.28.2) ([#34](https://github.com/QaraLabs/adalqarau/issues/34)) ([6c9f6c2](https://github.com/QaraLabs/adalqarau/commit/6c9f6c2483c310584375e46fdb2f1df1b0eddb77))
+* **trunk:** release  frontend (deploy-as: release-4.28.3) ([#36](https://github.com/QaraLabs/adalqarau/issues/36)) ([1385d1b](https://github.com/QaraLabs/adalqarau/commit/1385d1b621dc5fdc28a2cd00524f634f312a8d63))
+* **trunk:** release  frontend (deploy-as: release-4.28.4) ([#38](https://github.com/QaraLabs/adalqarau/issues/38)) ([b86be1d](https://github.com/QaraLabs/adalqarau/commit/b86be1d0b14118273f2633de4005e506cb457860))
+* **trunk:** release  frontend (deploy-as: release-4.28.5) ([#49](https://github.com/QaraLabs/adalqarau/issues/49)) ([bdcd0d6](https://github.com/QaraLabs/adalqarau/commit/bdcd0d6c2b507204f8fa3cc9db50e01152a0cc6d))
+* **trunk:** release  frontend (deploy-as: release-4.29.0) ([#53](https://github.com/QaraLabs/adalqarau/issues/53)) ([df57ac7](https://github.com/QaraLabs/adalqarau/commit/df57ac71291cd0f9b1b42479769622d0afccf49e))
+* **trunk:** release  frontend (deploy-as: release-4.30.0) ([#61](https://github.com/QaraLabs/adalqarau/issues/61)) ([d6c9d1d](https://github.com/QaraLabs/adalqarau/commit/d6c9d1dda5f506f15de4cd780f98c027872e08b2))
+* **trunk:** release  frontend (deploy-as: release-4.31.0) ([#62](https://github.com/QaraLabs/adalqarau/issues/62)) ([afcd307](https://github.com/QaraLabs/adalqarau/commit/afcd30791f2086319f22b28fa3bc12fe5750514e))
+* **trunk:** release  frontend (deploy-as: release-4.32.0) ([#65](https://github.com/QaraLabs/adalqarau/issues/65)) ([42b6a8a](https://github.com/QaraLabs/adalqarau/commit/42b6a8a38dfa32dec2d610c7a543702c224fe71e))
+* **trunk:** release  frontend (deploy-as: release-4.33.0) ([#70](https://github.com/QaraLabs/adalqarau/issues/70)) ([a1dfc67](https://github.com/QaraLabs/adalqarau/commit/a1dfc678b7d1d1b9dd1a41a8d6c6c94016d36976))
+* update frontend version ([d7b9d78](https://github.com/QaraLabs/adalqarau/commit/d7b9d788b262ab39361104bac9498ec0ddd030ef))
+* update grpc gen ([8a7fce6](https://github.com/QaraLabs/adalqarau/commit/8a7fce6fa28c76fd6a759c525cd1edcc258f67c8))
 
 
 ### Code Refactoring
 
-* **frontend:** replace vue app with react frontend ([5034c6d](https://github.com/DACA-Project/daca/commit/5034c6dba205fb57f708cd2682d66decb1ceff43))
+* **frontend:** replace vue app with react frontend ([5034c6d](https://github.com/QaraLabs/adalqarau/commit/5034c6dba205fb57f708cd2682d66decb1ceff43))
 
 
 ### Build System
 
-* **backend,frontend:** update Go to 1.25.5, bump all dependencies ([4e03928](https://github.com/DACA-Project/daca/commit/4e0392896aefea18cbfa8a7a29175dc7d43217a1))
+* **backend,frontend:** update Go to 1.25.5, bump all dependencies ([4e03928](https://github.com/QaraLabs/adalqarau/commit/4e0392896aefea18cbfa8a7a29175dc7d43217a1))
 
-## [4.33.0](https://github.com/DACA-Project/daca/compare/frontend-v4.32.0...frontend-v4.33.0) (2026-03-21)
+## [4.33.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v4.32.0...frontend-v4.33.0) (2026-03-21)
 
 
 ### Features
 
-* **backend:** extend access token to 1h, make refresh token indefinite, remove remember me ([1289450](https://github.com/DACA-Project/daca/commit/1289450e4e8d397e6c7b3a54af26ec697d6707f0))
+* **backend:** extend access token to 1h, make refresh token indefinite, remove remember me ([1289450](https://github.com/QaraLabs/adalqarau/commit/1289450e4e8d397e6c7b3a54af26ec697d6707f0))
 
 
 ### Miscellaneous Chores
 
-* initialize frontend rewrite ([d768055](https://github.com/DACA-Project/daca/commit/d768055689a2004484f1d1a32bf345d39e101339))
-* move protobuf definitions outside backend ([#68](https://github.com/DACA-Project/daca/issues/68)) ([44ba4cf](https://github.com/DACA-Project/daca/commit/44ba4cf7af97dcf439fd1a32c3ad223e5af86ce6))
-* update grpc gen ([8a7fce6](https://github.com/DACA-Project/daca/commit/8a7fce6fa28c76fd6a759c525cd1edcc258f67c8))
+* initialize frontend rewrite ([d768055](https://github.com/QaraLabs/adalqarau/commit/d768055689a2004484f1d1a32bf345d39e101339))
+* move protobuf definitions outside backend ([#68](https://github.com/QaraLabs/adalqarau/issues/68)) ([44ba4cf](https://github.com/QaraLabs/adalqarau/commit/44ba4cf7af97dcf439fd1a32c3ad223e5af86ce6))
+* update grpc gen ([8a7fce6](https://github.com/QaraLabs/adalqarau/commit/8a7fce6fa28c76fd6a759c525cd1edcc258f67c8))
 
 
 ### Code Refactoring
 
-* **frontend:** replace vue app with react frontend ([5034c6d](https://github.com/DACA-Project/daca/commit/5034c6dba205fb57f708cd2682d66decb1ceff43))
+* **frontend:** replace vue app with react frontend ([5034c6d](https://github.com/QaraLabs/adalqarau/commit/5034c6dba205fb57f708cd2682d66decb1ceff43))

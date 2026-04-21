@@ -3,9 +3,9 @@ package company_indicators_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
-	pbcompanyindicators "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	pbcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 )
 

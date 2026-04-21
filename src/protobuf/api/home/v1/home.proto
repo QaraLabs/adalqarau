@@ -7,7 +7,7 @@ import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package =
-  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
   "home/v1";
 
 // HomeService provides the main dashboard/workbench functionality.

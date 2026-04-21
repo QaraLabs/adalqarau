@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/middleware"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 	"github.com/stretchr/testify/assert"
 )
 

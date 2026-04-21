@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
-	contract_fragmentation "github.com/DACA-Project/daca/src/backend/internal/service/contract_fragmentation"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

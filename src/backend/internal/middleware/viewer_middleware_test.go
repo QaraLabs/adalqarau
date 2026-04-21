@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	mdw "github.com/DACA-Project/daca/src/backend/internal/middleware"
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	mdw "github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 )
 

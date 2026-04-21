@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/samber/lo"
 )
 

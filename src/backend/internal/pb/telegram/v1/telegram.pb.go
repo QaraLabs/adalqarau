@@ -7,13 +7,12 @@
 package telegramv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -136,8 +135,8 @@ const file_telegram_v1_telegram_proto_rawDesc = "" +
 	"\asuccess\x18\x01 \x01(\bB\x03\xe0A\x02R\asuccess\x12\x1d\n" +
 	"\amessage\x18\x02 \x01(\tB\x03\xe0A\x02R\amessage2}\n" +
 	"\x0fTelegramService\x12j\n" +
-	"\aConnect\x12\x1b.telegram.v1.ConnectRequest\x1a\x1c.telegram.v1.ConnectResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/telegram/auth/connectB\xba\x01\n" +
-	"\x0fcom.telegram.v1B\rTelegramProtoP\x01ZKgithub.com/DACA-Project/daca/src/backend/internal/pb/telegram/v1;telegramv1\xa2\x02\x03TXX\xaa\x02\vTelegram.V1\xca\x02\vTelegram\\V1\xe2\x02\x17Telegram\\V1\\GPBMetadata\xea\x02\fTelegram::V1b\x06proto3"
+	"\aConnect\x12\x1b.telegram.v1.ConnectRequest\x1a\x1c.telegram.v1.ConnectResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/telegram/auth/connectB\xbb\x01\n" +
+	"\x0fcom.telegram.v1B\rTelegramProtoP\x01ZLgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1;telegramv1\xa2\x02\x03TXX\xaa\x02\vTelegram.V1\xca\x02\vTelegram\\V1\xe2\x02\x17Telegram\\V1\\GPBMetadata\xea\x02\fTelegram::V1b\x06proto3"
 
 var (
 	file_telegram_v1_telegram_proto_rawDescOnce sync.Once

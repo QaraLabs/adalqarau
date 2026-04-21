@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/accelerated_payments/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/accelerated_payments/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) GetAcceleratedPaymentsFaktTradeMethods(

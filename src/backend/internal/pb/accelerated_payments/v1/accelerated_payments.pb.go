@@ -7,15 +7,14 @@
 package accelerated_paymentsv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -722,8 +721,8 @@ const file_accelerated_payments_v1_accelerated_payments_proto_rawDesc = "" +
 	"\x16GetAcceleratedPayments\x126.accelerated_payments.v1.GetAcceleratedPaymentsRequest\x1a7.accelerated_payments.v1.GetAcceleratedPaymentsResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/accelerated_payments\x12\xc0\x01\n" +
 	"\x1bGetAcceleratedPaymentsYears\x12;.accelerated_payments.v1.GetAcceleratedPaymentsYearsRequest\x1a<.accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse\"&\x82\xd3\xe4\x93\x02 \x12\x1e/v1/accelerated_payments/years\x12\xee\x01\n" +
 	"&GetAcceleratedPaymentsFaktTradeMethods\x12F.accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsRequest\x1aG.accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse\"3\x82\xd3\xe4\x93\x02-\x12+/v1/accelerated_payments/fakt_trade_methods\x12\xbb\x01\n" +
-	"\x18UpdateAcceleratedPayment\x128.accelerated_payments.v1.UpdateAcceleratedPaymentRequest\x1a9.accelerated_payments.v1.UpdateAcceleratedPaymentResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/accelerated_payments/updateB\x95\x02\n" +
-	"\x1bcom.accelerated_payments.v1B\x18AcceleratedPaymentsProtoP\x01Zcgithub.com/DACA-Project/daca/src/backend/internal/pb/accelerated_payments/v1;accelerated_paymentsv1\xa2\x02\x03AXX\xaa\x02\x16AcceleratedPayments.V1\xca\x02\x16AcceleratedPayments\\V1\xe2\x02\"AcceleratedPayments\\V1\\GPBMetadata\xea\x02\x17AcceleratedPayments::V1b\x06proto3"
+	"\x18UpdateAcceleratedPayment\x128.accelerated_payments.v1.UpdateAcceleratedPaymentRequest\x1a9.accelerated_payments.v1.UpdateAcceleratedPaymentResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/accelerated_payments/updateB\x96\x02\n" +
+	"\x1bcom.accelerated_payments.v1B\x18AcceleratedPaymentsProtoP\x01Zdgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/accelerated_payments/v1;accelerated_paymentsv1\xa2\x02\x03AXX\xaa\x02\x16AcceleratedPayments.V1\xca\x02\x16AcceleratedPayments\\V1\xe2\x02\"AcceleratedPayments\\V1\\GPBMetadata\xea\x02\x17AcceleratedPayments::V1b\x06proto3"
 
 var (
 	file_accelerated_payments_v1_accelerated_payments_proto_rawDescOnce sync.Once

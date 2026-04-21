@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	pairrepo "github.com/DACA-Project/daca/src/backend/internal/repository/partnership_intensity"
-	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
-	pairservice "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	pairrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 )
 
 func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {

@@ -1,7 +1,7 @@
 package repository
 
 import (
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/Masterminds/squirrel"
 )
 

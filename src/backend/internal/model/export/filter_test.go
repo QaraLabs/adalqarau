@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

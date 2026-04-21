@@ -14,7 +14,7 @@ on:
         type: string
 
 env:
-  REPO_DIR: /home/vm/adalqarau/daca
+  REPO_DIR: /home/vm/adalqarau/adalqarau
   INFRA_DIR: /home/vm/adalqarau
   REGISTRY: localhost:5000
   IMAGE: localhost:5000/daca-backend

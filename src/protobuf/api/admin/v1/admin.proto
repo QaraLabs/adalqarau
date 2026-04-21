@@ -8,7 +8,7 @@ import "shared/v1/shared.proto";
 import "unload_excel/v1/unload_excel.proto";
 
 option go_package =
-  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
   "admin/v1";
 
 // AdminService provides administrative functionality for system monitoring.

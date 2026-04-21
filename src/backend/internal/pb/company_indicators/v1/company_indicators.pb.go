@@ -7,15 +7,14 @@
 package company_indicatorsv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -2533,8 +2532,8 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	"\x1bGetCompanyIndicatorsSummary\x129.company_indicators.v1.GetCompanyIndicatorsSummaryRequest\x1a:.company_indicators.v1.GetCompanyIndicatorsSummaryResponse\",\x82\xd3\xe4\x93\x02&\x12$/v1/company_indicators/{bin}/summary\x12\x97\x01\n" +
 	"\x0fSearchCompanies\x12-.company_indicators.v1.SearchCompaniesRequest\x1a..company_indicators.v1.SearchCompaniesResponse\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/company_indicators/search\x12\xb5\x01\n" +
 	"\x15GenerateCompanyReport\x123.company_indicators.v1.GenerateCompanyReportRequest\x1a4.company_indicators.v1.GenerateCompanyReportResponse\"1\x82\xd3\xe4\x93\x02+:\x04body\"#/v1/company_indicators/{bin}/report\x12\xaa\x01\n" +
-	"\x14ListMyCompanyReports\x122.company_indicators.v1.ListMyCompanyReportsRequest\x1a3.company_indicators.v1.ListMyCompanyReportsResponse\")\x82\xd3\xe4\x93\x02#\x12!/v1/company_indicators/my-reportsB\x85\x02\n" +
-	"\x19com.company_indicators.v1B\x16CompanyIndicatorsProtoP\x01Z_github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1;company_indicatorsv1\xa2\x02\x03CXX\xaa\x02\x14CompanyIndicators.V1\xca\x02\x14CompanyIndicators\\V1\xe2\x02 CompanyIndicators\\V1\\GPBMetadata\xea\x02\x15CompanyIndicators::V1b\x06proto3"
+	"\x14ListMyCompanyReports\x122.company_indicators.v1.ListMyCompanyReportsRequest\x1a3.company_indicators.v1.ListMyCompanyReportsResponse\")\x82\xd3\xe4\x93\x02#\x12!/v1/company_indicators/my-reportsB\x86\x02\n" +
+	"\x19com.company_indicators.v1B\x16CompanyIndicatorsProtoP\x01Z`github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1;company_indicatorsv1\xa2\x02\x03CXX\xaa\x02\x14CompanyIndicators.V1\xca\x02\x14CompanyIndicators\\V1\xe2\x02 CompanyIndicators\\V1\\GPBMetadata\xea\x02\x15CompanyIndicators::V1b\x06proto3"
 
 var (
 	file_company_indicators_v1_company_indicators_proto_rawDescOnce sync.Once

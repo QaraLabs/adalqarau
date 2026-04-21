@@ -10,7 +10,7 @@ ENV CGO_ENABLED=0
 ENV GOOS=linux
 
 # Version package path for ldflags
-ENV VERSION_PKG=github.com/DACA-Project/daca/src/backend/internal/tools/version
+ENV VERSION_PKG=github.com/QaraLabs/adalqarau/src/backend/internal/tools/version
 
 # Copy dependency files first for better caching
 COPY go.mod go.sum ./

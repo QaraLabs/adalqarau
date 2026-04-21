@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 func (r *Repository) CancelUnload(ctx context.Context, id int64) error {

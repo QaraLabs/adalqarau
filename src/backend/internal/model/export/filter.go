@@ -3,9 +3,9 @@ package export
 import (
 	"encoding/json"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	shared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 )
 
 type GetIndicatorFilter struct {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/jackc/pgx/v5"
 )
 

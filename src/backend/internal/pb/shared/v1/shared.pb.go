@@ -7,13 +7,12 @@
 package sharedv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -1141,8 +1140,8 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"\x1aINDICATOR_STATUS_IN_REVIEW\x10\x01\x12 \n" +
 	"\x1cINDICATOR_STATUS_IN_PROGRESS\x10\x02\x12\x19\n" +
 	"\x15INDICATOR_STATUS_DONE\x10\x03\x12\x1e\n" +
-	"\x1aINDICATOR_STATUS_CANCELLED\x10\x04B\xaa\x01\n" +
-	"\rcom.shared.v1B\vSharedProtoP\x01ZGgithub.com/DACA-Project/daca/src/backend/internal/pb/shared/v1;sharedv1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
+	"\x1aINDICATOR_STATUS_CANCELLED\x10\x04B\xab\x01\n" +
+	"\rcom.shared.v1B\vSharedProtoP\x01ZHgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1;sharedv1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
 	"Shared::V1b\x06proto3"
 
 var (

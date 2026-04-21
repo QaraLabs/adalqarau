@@ -8,7 +8,7 @@ import (
 	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
 	http "net/http"
 	strings "strings"
 )

@@ -3,7 +3,7 @@ package logger_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
 	"github.com/stretchr/testify/assert"
 )

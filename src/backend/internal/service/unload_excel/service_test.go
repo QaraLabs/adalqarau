@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/service/unload_excel"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

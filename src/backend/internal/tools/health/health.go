@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	s3Adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/version"
+	s3Adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
 	"github.com/hellofresh/health-go/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

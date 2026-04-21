@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/jackc/pgx/v5"
 )
 

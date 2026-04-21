@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func ViewerAccessMiddleware(next http.Handler) http.Handler {

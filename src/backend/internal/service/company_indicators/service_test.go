@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	repocompanyindicators "github.com/DACA-Project/daca/src/backend/internal/repository/company_indicators"
-	svc "github.com/DACA-Project/daca/src/backend/internal/service/company_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	repocompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
+	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

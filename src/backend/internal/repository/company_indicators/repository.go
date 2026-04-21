@@ -1,8 +1,8 @@
 package company_indicators
 
 import (
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 )
 
 const inReviewStatus = int(common.InReview)

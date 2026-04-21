@@ -4,11 +4,11 @@ This file provides guidance to AI Agents when working with this repository.
 
 ## Project Overview
 
-DACA - **Адал Қарау** (каз. "честный взгляд") - система анализа государственных закупок Республики Казахстан с функциями выявления коррупционных рисков.
+AdalQarau - **Адал Қарау** (каз. "честный взгляд") - система анализа государственных закупок Республики Казахстан с функциями выявления коррупционных рисков.
 
 **Monorepo structure:**
 
-- **daca/** - Main monorepo
+- **adalqarau/** - Main monorepo
 	- **src/backend/** - Go backend (Connect RPC / gRPC)
 	- **src/protobuf/** - Shared protobuf contracts
 	- **src/frontend/** - React/TanStack Start frontend
@@ -28,7 +28,7 @@ For testing the live system at <https://adalqarau.kz>, use credentials from `.en
 
 ## Commands
 
-All commands are run from the `daca/` directory using `just`:
+All commands are run from the `adalqarau/` directory using `just`:
 
 ### Combined Commands
 
@@ -106,7 +106,7 @@ release-please only includes commits that follow Conventional Commits.
 **Manual deploy (no GitHub pipeline):** stop containers first, then rebuild:
 
 ```bash
-ssh aq "cd ~/daca-api/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api hatchet-worker telegram-bot && docker compose up -d --build api hatchet-worker telegram-bot"
+ssh aq "cd ~/adalqarau/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api hatchet-worker telegram-bot && docker compose up -d --build api hatchet-worker telegram-bot"
 ```
 
 ## Local Development
@@ -136,7 +136,7 @@ docker compose up -d --build
 
 **After proto changes:**
 
-1. Run `just generate` in daca/ (generates both backend proto and frontend types)
+1. Run `just generate` in adalqarau/ (generates both backend proto and frontend types)
 
 ## Server Access
 
@@ -150,7 +150,7 @@ ssh aq "docker exec -it daca-prod-db psql -U daca-admin -d daca"
 ssh aq "docker logs -f daca-prod-api"
 
 # Restart
-ssh aq "cd ~/daca-api/prod/src/backend && docker compose restart api"
+ssh aq "cd ~/adalqarau/prod/src/backend && docker compose restart api"
 ```
 
 ## Important Notes
@@ -168,7 +168,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_example ON table(column);
 ### Logger Usage
 
 ```go
-import "github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+import "github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
 logger.Info(ctx, "Processing", "key", value)
 logger.Error(ctx, "Failed", logger.WithError(err))

@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
-	custsupp "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
-	"github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity/mocks"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	custsupp "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

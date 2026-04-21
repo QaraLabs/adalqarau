@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/service/cache"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (s *Service) GetContractDiffs(

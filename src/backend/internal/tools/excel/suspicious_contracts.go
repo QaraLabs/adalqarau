@@ -8,7 +8,7 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
 const maxTopReasons = 3

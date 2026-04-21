@@ -1,8 +1,8 @@
 package auth
 
 import (
-	"github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1/authv1connect"
-	"github.com/DACA-Project/daca/src/backend/internal/service/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1/authv1connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 )
 
 type Implementation struct {

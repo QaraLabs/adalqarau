@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/adapter/telegram"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
-	telegramRepo "github.com/DACA-Project/daca/src/backend/internal/repository/telegram"
+	telegramRepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 )
 
 //go:generate minimock -i Adapter -o ./mocks/ -s "_mock.go"

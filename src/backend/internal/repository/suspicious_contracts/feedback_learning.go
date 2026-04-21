@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	model "github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
 const (

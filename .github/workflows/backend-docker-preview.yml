@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 env:
-  REPO_DIR: /home/vm/adalqarau/daca
+  REPO_DIR: /home/vm/adalqarau/adalqarau
   INFRA_DIR: /home/vm/adalqarau
   IMAGE: localhost:5000/daca-backend
 

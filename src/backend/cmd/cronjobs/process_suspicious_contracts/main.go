@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	suspiciouscontractsrepo "github.com/DACA-Project/daca/src/backend/internal/repository/suspicious_contracts"
-	suspiciouscontracts "github.com/DACA-Project/daca/src/backend/internal/service/suspicious_contracts"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
+	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func RunProcessSuspiciousContractsCron(

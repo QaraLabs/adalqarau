@@ -7,15 +7,14 @@
 package contract_sum_increasev1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -879,8 +878,8 @@ const file_contract_sum_increase_v1_contract_sum_increase_proto_rawDesc = "" +
 	"(GetContractSumIncreasesByRootContractIds\x12I.contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsRequest\x1aJ.contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse\"3\x82\xd3\xe4\x93\x02-\x12+/v1/contract_sum_increase/root_contract_ids\x12\xc3\x01\n" +
 	"\x1bGetContractSumIncreaseYears\x12<.contract_sum_increase.v1.GetContractSumIncreaseYearsRequest\x1a=.contract_sum_increase.v1.GetContractSumIncreaseYearsResponse\"'\x82\xd3\xe4\x93\x02!\x12\x1f/v1/contract_sum_increase/years\x12\xf1\x01\n" +
 	"&GetContractSumIncreaseFaktTradeMethods\x12G.contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsRequest\x1aH.contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse\"4\x82\xd3\xe4\x93\x02.\x12,/v1/contract_sum_increase/fakt_trade_methods\x12\xc1\x01\n" +
-	"\x19UpdateContractSumIncrease\x12:.contract_sum_increase.v1.UpdateContractSumIncreaseRequest\x1a;.contract_sum_increase.v1.UpdateContractSumIncreaseResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /v1/contract_sum_increase/updateB\x98\x02\n" +
-	"\x1ccom.contract_sum_increase.v1B\x18ContractSumIncreaseProtoP\x01Zegithub.com/DACA-Project/daca/src/backend/internal/pb/contract_sum_increase/v1;contract_sum_increasev1\xa2\x02\x03CXX\xaa\x02\x16ContractSumIncrease.V1\xca\x02\x16ContractSumIncrease\\V1\xe2\x02\"ContractSumIncrease\\V1\\GPBMetadata\xea\x02\x17ContractSumIncrease::V1b\x06proto3"
+	"\x19UpdateContractSumIncrease\x12:.contract_sum_increase.v1.UpdateContractSumIncreaseRequest\x1a;.contract_sum_increase.v1.UpdateContractSumIncreaseResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /v1/contract_sum_increase/updateB\x99\x02\n" +
+	"\x1ccom.contract_sum_increase.v1B\x18ContractSumIncreaseProtoP\x01Zfgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_sum_increase/v1;contract_sum_increasev1\xa2\x02\x03CXX\xaa\x02\x16ContractSumIncrease.V1\xca\x02\x16ContractSumIncrease\\V1\xe2\x02\"ContractSumIncrease\\V1\\GPBMetadata\xea\x02\x17ContractSumIncrease::V1b\x06proto3"
 
 var (
 	file_contract_sum_increase_v1_contract_sum_increase_proto_rawDescOnce sync.Once

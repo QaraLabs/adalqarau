@@ -7,14 +7,13 @@
 package suspicious_contractsv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -1708,8 +1707,8 @@ const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	"!GetSuspiciousContractScoreHistory\x12A.suspicious_contracts.v1.GetSuspiciousContractScoreHistoryRequest\x1aB.suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse\"A\x82\xd3\xe4\x93\x02;\x129/private/suspicious-contracts/{contract_id}/score-history\x12\xbd\x01\n" +
 	"\x12SetContractVerdict\x122.suspicious_contracts.v1.SetContractVerdictRequest\x1a3.suspicious_contracts.v1.SetContractVerdictResponse\">\x82\xd3\xe4\x93\x028:\x01*\"3/private/suspicious-contracts/{contract_id}/verdict\x12\xb9\x01\n" +
 	"\x13GetIndicatorWeights\x123.suspicious_contracts.v1.GetIndicatorWeightsRequest\x1a4.suspicious_contracts.v1.GetIndicatorWeightsResponse\"7\x82\xd3\xe4\x93\x021\x12//private/suspicious-contracts/indicator-weights\x12\xd4\x01\n" +
-	"\x14ResetIndicatorWeight\x124.suspicious_contracts.v1.ResetIndicatorWeightRequest\x1a5.suspicious_contracts.v1.ResetIndicatorWeightResponse\"O\x82\xd3\xe4\x93\x02I:\x01*\"D/private/suspicious-contracts/indicator-weights/{indicator_id}/resetB\x95\x02\n" +
-	"\x1bcom.suspicious_contracts.v1B\x18SuspiciousContractsProtoP\x01Zcgithub.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1;suspicious_contractsv1\xa2\x02\x03SXX\xaa\x02\x16SuspiciousContracts.V1\xca\x02\x16SuspiciousContracts\\V1\xe2\x02\"SuspiciousContracts\\V1\\GPBMetadata\xea\x02\x17SuspiciousContracts::V1b\x06proto3"
+	"\x14ResetIndicatorWeight\x124.suspicious_contracts.v1.ResetIndicatorWeightRequest\x1a5.suspicious_contracts.v1.ResetIndicatorWeightResponse\"O\x82\xd3\xe4\x93\x02I:\x01*\"D/private/suspicious-contracts/indicator-weights/{indicator_id}/resetB\x96\x02\n" +
+	"\x1bcom.suspicious_contracts.v1B\x18SuspiciousContractsProtoP\x01Zdgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1;suspicious_contractsv1\xa2\x02\x03SXX\xaa\x02\x16SuspiciousContracts.V1\xca\x02\x16SuspiciousContracts\\V1\xe2\x02\"SuspiciousContracts\\V1\\GPBMetadata\xea\x02\x17SuspiciousContracts::V1b\x06proto3"
 
 var (
 	file_suspicious_contracts_v1_suspicious_contracts_proto_rawDescOnce sync.Once

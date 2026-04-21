@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/middleware"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

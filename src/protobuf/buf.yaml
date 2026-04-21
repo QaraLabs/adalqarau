@@ -1,7 +1,7 @@
 version: v2
 modules:
   - path: api
-    name: buf.build/daca-project/daca-api
+    name: buf.build/qaralabs/adalqarau-api
 
 deps:
   - buf.build/googleapis/googleapis

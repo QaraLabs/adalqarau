@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

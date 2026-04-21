@@ -22,7 +22,7 @@ go run ./cmd/api
 
 ## Commands
 
-From the repo root (`daca/`):
+From the repo root (`adalqarau/`):
 
 ```bash
 just backend-generate   # regenerate protobuf + OpenAPI + config

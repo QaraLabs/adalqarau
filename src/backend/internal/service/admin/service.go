@@ -3,7 +3,7 @@ package admin
 import (
 	"context"
 
-	adminrepo "github.com/DACA-Project/daca/src/backend/internal/repository/admin"
+	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"

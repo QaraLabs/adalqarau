@@ -6,9 +6,9 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 const (

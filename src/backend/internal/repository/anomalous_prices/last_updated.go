@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/repository/telemetry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/telemetry"
 )
 
 const anomalousPricesJobName = "process_anomalous_prices"

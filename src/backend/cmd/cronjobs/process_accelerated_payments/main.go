@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	problematicrepo "github.com/DACA-Project/daca/src/backend/internal/repository/accelerated_payments"
-	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
-	problematicservice "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	problematicrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 )
 
 func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {

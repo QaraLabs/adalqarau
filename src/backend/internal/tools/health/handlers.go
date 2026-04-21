@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/cron"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 // Handler provides HTTP handlers for health check endpoints.

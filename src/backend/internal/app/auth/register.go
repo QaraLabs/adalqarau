@@ -5,11 +5,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/go-playground/validator/v10"
 )
 

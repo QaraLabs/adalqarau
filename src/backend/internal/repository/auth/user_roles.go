@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )

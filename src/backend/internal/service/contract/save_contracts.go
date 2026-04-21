@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 )
 

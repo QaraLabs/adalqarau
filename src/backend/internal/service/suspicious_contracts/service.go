@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
 const defaultStaleAfter = 2 * time.Hour

@@ -7,8 +7,8 @@ package adminv1
 import (
 	context "context"
 	fmt "fmt"
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	v11 "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	v11 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"

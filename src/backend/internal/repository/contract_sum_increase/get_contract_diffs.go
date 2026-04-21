@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/db"
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	contractmodel "github.com/DACA-Project/daca/src/backend/internal/model/contract"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/repository/sqlcutil"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/sqlcutil"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 

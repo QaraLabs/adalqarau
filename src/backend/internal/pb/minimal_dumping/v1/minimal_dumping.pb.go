@@ -7,15 +7,14 @@
 package minimal_dumpingv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -696,8 +695,8 @@ const file_minimal_dumping_v1_minimal_dumping_proto_rawDesc = "" +
 	"\x1aGetMinimalDumpingContracts\x125.minimal_dumping.v1.GetMinimalDumpingContractsRequest\x1a6.minimal_dumping.v1.GetMinimalDumpingContractsResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/minimal_dumping\x12\xa2\x01\n" +
 	"\x16GetMinimalDumpingYears\x121.minimal_dumping.v1.GetMinimalDumpingYearsRequest\x1a2.minimal_dumping.v1.GetMinimalDumpingYearsResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/minimal_dumping/years\x12\xd0\x01\n" +
 	"!GetMinimalDumpingFaktTradeMethods\x12<.minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsRequest\x1a=.minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse\".\x82\xd3\xe4\x93\x02(\x12&/v1/minimal_dumping/fakt_trade_methods\x12\xa0\x01\n" +
-	"\x14UpdateMinimalDumping\x12/.minimal_dumping.v1.UpdateMinimalDumpingRequest\x1a0.minimal_dumping.v1.UpdateMinimalDumpingResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/minimal_dumping/updateB\xed\x01\n" +
-	"\x16com.minimal_dumping.v1B\x13MinimalDumpingProtoP\x01ZYgithub.com/DACA-Project/daca/src/backend/internal/pb/minimal_dumping/v1;minimal_dumpingv1\xa2\x02\x03MXX\xaa\x02\x11MinimalDumping.V1\xca\x02\x11MinimalDumping\\V1\xe2\x02\x1dMinimalDumping\\V1\\GPBMetadata\xea\x02\x12MinimalDumping::V1b\x06proto3"
+	"\x14UpdateMinimalDumping\x12/.minimal_dumping.v1.UpdateMinimalDumpingRequest\x1a0.minimal_dumping.v1.UpdateMinimalDumpingResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/minimal_dumping/updateB\xee\x01\n" +
+	"\x16com.minimal_dumping.v1B\x13MinimalDumpingProtoP\x01ZZgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1;minimal_dumpingv1\xa2\x02\x03MXX\xaa\x02\x11MinimalDumping.V1\xca\x02\x11MinimalDumping\\V1\xe2\x02\x1dMinimalDumping\\V1\\GPBMetadata\xea\x02\x12MinimalDumping::V1b\x06proto3"
 
 var (
 	file_minimal_dumping_v1_minimal_dumping_proto_rawDescOnce sync.Once

@@ -3,7 +3,7 @@ package region
 import (
 	"github.com/samber/lo"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 // Region represents a Kazakhstan region or city.

@@ -7,14 +7,13 @@
 package authv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -1521,8 +1520,8 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\n" +
 	"DeleteUser\x12\x1a.auth.v1.DeleteUserRequest\x1a\x1b.auth.v1.DeleteUserResponse\"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/auth/users/{username}\x12|\n" +
 	"\x0eUpdateUserName\x12\x1e.auth.v1.UpdateUserNameRequest\x1a\x1f.auth.v1.UpdateUserNameResponse\")\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/v1/auth/users/{username}/name\x12g\n" +
-	"\vSearchUsers\x12\x1b.auth.v1.SearchUsersRequest\x1a\x1c.auth.v1.SearchUsersResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/auth/users/searchB\x9a\x01\n" +
-	"\vcom.auth.v1B\tAuthProtoP\x01ZCgithub.com/DACA-Project/daca/src/backend/internal/pb/auth/v1;authv1\xa2\x02\x03AXX\xaa\x02\aAuth.V1\xca\x02\aAuth\\V1\xe2\x02\x13Auth\\V1\\GPBMetadata\xea\x02\bAuth::V1b\x06proto3"
+	"\vSearchUsers\x12\x1b.auth.v1.SearchUsersRequest\x1a\x1c.auth.v1.SearchUsersResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/auth/users/searchB\x9b\x01\n" +
+	"\vcom.auth.v1B\tAuthProtoP\x01ZDgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1;authv1\xa2\x02\x03AXX\xaa\x02\aAuth.V1\xca\x02\aAuth\\V1\xe2\x02\x13Auth\\V1\\GPBMetadata\xea\x02\bAuth::V1b\x06proto3"
 
 var (
 	file_auth_v1_auth_proto_rawDescOnce sync.Once

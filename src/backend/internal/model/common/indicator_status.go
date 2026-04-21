@@ -3,7 +3,7 @@ package common
 import (
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 type IndicatorStatus int

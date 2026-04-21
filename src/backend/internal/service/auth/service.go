@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	"github.com/DACA-Project/daca/src/backend/internal/service/token_blacklist"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/token_blacklist"
 
 	"github.com/golang-jwt/jwt/v5"
 )

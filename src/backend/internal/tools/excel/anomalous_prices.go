@@ -8,10 +8,10 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	"github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/formatters"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 )
 
 func GenerateAnomalousPricesExcelStream(

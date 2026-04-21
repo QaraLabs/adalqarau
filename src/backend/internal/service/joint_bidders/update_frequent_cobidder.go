@@ -3,7 +3,7 @@ package joint_bidders
 import (
 	"context"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 )
 
 // UpdateFrequentCobidder updates the status and reason for a frequent co-bidder pair.

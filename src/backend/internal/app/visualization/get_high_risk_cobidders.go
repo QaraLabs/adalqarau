@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
+	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 

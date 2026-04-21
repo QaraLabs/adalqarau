@@ -7,15 +7,14 @@
 package super_dumpingv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -695,8 +694,8 @@ const file_super_dumping_v1_super_dumping_proto_rawDesc = "" +
 	"\x18GetSuperDumpingContracts\x121.super_dumping.v1.GetSuperDumpingContractsRequest\x1a2.super_dumping.v1.GetSuperDumpingContractsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/super_dumping\x12\x96\x01\n" +
 	"\x14GetSuperDumpingYears\x12-.super_dumping.v1.GetSuperDumpingYearsRequest\x1a..super_dumping.v1.GetSuperDumpingYearsResponse\"\x1f\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/super_dumping/years\x12\xc4\x01\n" +
 	"\x1fGetSuperDumpingFaktTradeMethods\x128.super_dumping.v1.GetSuperDumpingFaktTradeMethodsRequest\x1a9.super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse\",\x82\xd3\xe4\x93\x02&\x12$/v1/super_dumping/fakt_trade_methods\x12\x94\x01\n" +
-	"\x12UpdateSuperDumping\x12+.super_dumping.v1.UpdateSuperDumpingRequest\x1a,.super_dumping.v1.UpdateSuperDumpingResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/super_dumping/updateB\xdd\x01\n" +
-	"\x14com.super_dumping.v1B\x11SuperDumpingProtoP\x01ZUgithub.com/DACA-Project/daca/src/backend/internal/pb/super_dumping/v1;super_dumpingv1\xa2\x02\x03SXX\xaa\x02\x0fSuperDumping.V1\xca\x02\x0fSuperDumping\\V1\xe2\x02\x1bSuperDumping\\V1\\GPBMetadata\xea\x02\x10SuperDumping::V1b\x06proto3"
+	"\x12UpdateSuperDumping\x12+.super_dumping.v1.UpdateSuperDumpingRequest\x1a,.super_dumping.v1.UpdateSuperDumpingResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/super_dumping/updateB\xde\x01\n" +
+	"\x14com.super_dumping.v1B\x11SuperDumpingProtoP\x01ZVgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1;super_dumpingv1\xa2\x02\x03SXX\xaa\x02\x0fSuperDumping.V1\xca\x02\x0fSuperDumping\\V1\xe2\x02\x1bSuperDumping\\V1\\GPBMetadata\xea\x02\x10SuperDumping::V1b\x06proto3"
 
 var (
 	file_super_dumping_v1_super_dumping_proto_rawDescOnce sync.Once

@@ -8,7 +8,7 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (

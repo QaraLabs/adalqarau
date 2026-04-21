@@ -5,7 +5,7 @@ package shared.v1;
 import "google/api/field_behavior.proto";
 
 option go_package =
-  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
   "shared/v1";
 
 // Shared types and enums used across all DACA API services.

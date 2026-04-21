@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/password"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/password"
 )
 
 // AdminChangePassword allows administrators to change any user's password.

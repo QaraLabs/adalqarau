@@ -1,10 +1,10 @@
 package analysis
 
 import (
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/partnership_intensity/v1"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 type CustomerSupplierPair struct {

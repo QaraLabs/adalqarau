@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	contractmodel "github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 )
 
 func (r *Repository) GetContractPayments(

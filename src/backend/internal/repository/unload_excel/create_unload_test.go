@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"

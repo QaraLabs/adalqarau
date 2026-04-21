@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	adminrepo "github.com/DACA-Project/daca/src/backend/internal/repository/admin"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 type CompanyReport struct {

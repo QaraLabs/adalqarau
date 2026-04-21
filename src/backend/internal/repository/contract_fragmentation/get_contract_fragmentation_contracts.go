@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 )
 
 func (r *Repository) GetContractFragmentationContracts(

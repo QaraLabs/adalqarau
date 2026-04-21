@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

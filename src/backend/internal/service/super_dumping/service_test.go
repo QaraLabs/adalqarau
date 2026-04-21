@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 
-	dumping_contracts "github.com/DACA-Project/daca/src/backend/internal/service/super_dumping"
+	dumping_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	"github.com/stretchr/testify/assert"
 )
 

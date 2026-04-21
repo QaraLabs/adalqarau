@@ -6,10 +6,10 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/formatters"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/xuri/excelize/v2"
 )
 

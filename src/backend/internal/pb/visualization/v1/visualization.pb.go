@@ -7,14 +7,13 @@
 package visualizationv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -2693,8 +2692,8 @@ const file_visualization_v1_visualization_proto_rawDesc = "" +
 	"\x1bGetProcurementByTradeMethod\x124.visualization.v1.GetProcurementByTradeMethodRequest\x1a5.visualization.v1.GetProcurementByTradeMethodResponse\"5\x82\xd3\xe4\x93\x02/\x12-/v1/visualization/procurement-by-trade-method\x12\xa4\x01\n" +
 	"\x14GetHighRiskCobidders\x12-.visualization.v1.GetHighRiskCobiddersRequest\x1a..visualization.v1.GetHighRiskCobiddersResponse\"-\x82\xd3\xe4\x93\x02'\x12%/v1/visualization/high-risk-cobidders\x12\xcc\x01\n" +
 	"\x1eGetIndicatorStatusDistribution\x127.visualization.v1.GetIndicatorStatusDistributionRequest\x1a8.visualization.v1.GetIndicatorStatusDistributionResponse\"7\x82\xd3\xe4\x93\x021\x12//v1/visualization/indicator-status-distribution\x12\x92\x01\n" +
-	"\x0fGetCompanyGraph\x12(.visualization.v1.GetCompanyGraphRequest\x1a).visualization.v1.GetCompanyGraphResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/visualization/company-graphB\xe2\x01\n" +
-	"\x14com.visualization.v1B\x12VisualizationProtoP\x01ZUgithub.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1;visualizationv1\xa2\x02\x03VXX\xaa\x02\x10Visualization.V1\xca\x02\x10Visualization\\V1\xe2\x02\x1cVisualization\\V1\\GPBMetadata\xea\x02\x11Visualization::V1b\x06proto3"
+	"\x0fGetCompanyGraph\x12(.visualization.v1.GetCompanyGraphRequest\x1a).visualization.v1.GetCompanyGraphResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/visualization/company-graphB\xe3\x01\n" +
+	"\x14com.visualization.v1B\x12VisualizationProtoP\x01ZVgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1;visualizationv1\xa2\x02\x03VXX\xaa\x02\x10Visualization.V1\xca\x02\x10Visualization\\V1\xe2\x02\x1cVisualization\\V1\\GPBMetadata\xea\x02\x11Visualization::V1b\x06proto3"
 
 var (
 	file_visualization_v1_visualization_proto_rawDescOnce sync.Once

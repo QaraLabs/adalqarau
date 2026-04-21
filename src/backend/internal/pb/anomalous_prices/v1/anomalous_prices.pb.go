@@ -7,15 +7,14 @@
 package anomalous_pricesv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -730,8 +729,8 @@ const file_anomalous_prices_v1_anomalous_prices_proto_rawDesc = "" +
 	"\x16AnomalousPricesService\x12\x96\x01\n" +
 	"\x12GetAnomalousPrices\x12..anomalous_prices.v1.GetAnomalousPricesRequest\x1a/.anomalous_prices.v1.GetAnomalousPricesResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/anomalous_prices\x12\xa8\x01\n" +
 	"\x17GetAnomalousPricesYears\x123.anomalous_prices.v1.GetAnomalousPricesYearsRequest\x1a4.anomalous_prices.v1.GetAnomalousPricesYearsResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/anomalous_prices/years\x12\xa3\x01\n" +
-	"\x14UpdateAnomalousPrice\x120.anomalous_prices.v1.UpdateAnomalousPriceRequest\x1a1.anomalous_prices.v1.UpdateAnomalousPriceResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/anomalous_prices/updateB\xf5\x01\n" +
-	"\x17com.anomalous_prices.v1B\x14AnomalousPricesProtoP\x01Z[github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1;anomalous_pricesv1\xa2\x02\x03AXX\xaa\x02\x12AnomalousPrices.V1\xca\x02\x12AnomalousPrices\\V1\xe2\x02\x1eAnomalousPrices\\V1\\GPBMetadata\xea\x02\x13AnomalousPrices::V1b\x06proto3"
+	"\x14UpdateAnomalousPrice\x120.anomalous_prices.v1.UpdateAnomalousPriceRequest\x1a1.anomalous_prices.v1.UpdateAnomalousPriceResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/anomalous_prices/updateB\xf6\x01\n" +
+	"\x17com.anomalous_prices.v1B\x14AnomalousPricesProtoP\x01Z\\github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1;anomalous_pricesv1\xa2\x02\x03AXX\xaa\x02\x12AnomalousPrices.V1\xca\x02\x12AnomalousPrices\\V1\xe2\x02\x1eAnomalousPrices\\V1\\GPBMetadata\xea\x02\x13AnomalousPrices::V1b\x06proto3"
 
 var (
 	file_anomalous_prices_v1_anomalous_prices_proto_rawDescOnce sync.Once

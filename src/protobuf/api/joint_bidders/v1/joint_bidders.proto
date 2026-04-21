@@ -7,7 +7,7 @@ import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 import "shared/v1/shared.proto";
 
-option go_package = "github.com/DACA-Project/daca/src/backend/internal/pb/joint_bidders/v1";
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1";
 
 // JointBiddersService provides endpoints for managing joint bidders.
 // This indicator identifies pairs of companies that frequently appear together

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 
 	"github.com/jackc/pgx/v5"
 )

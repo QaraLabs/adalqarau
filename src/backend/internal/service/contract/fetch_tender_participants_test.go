@@ -3,8 +3,8 @@ package contract
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	contractModel "github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	contractModel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -3,7 +3,7 @@ package suspicious_contracts
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
 )
 
 func TestCalculateScore_AllFactorsZero(t *testing.T) {

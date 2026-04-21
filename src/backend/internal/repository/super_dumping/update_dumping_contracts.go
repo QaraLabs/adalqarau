@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 )
 
 func (r *Repository) UpdateDumpingContract(

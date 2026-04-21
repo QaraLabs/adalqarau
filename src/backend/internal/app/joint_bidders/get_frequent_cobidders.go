@@ -5,10 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/joint_bidders/v1"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) GetJointBidders(

@@ -6,7 +6,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1"
 )
 
 func (i *Implementation) ValidateToken(

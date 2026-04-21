@@ -3,9 +3,9 @@ package home
 import (
 	"context"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	homerepo "github.com/DACA-Project/daca/src/backend/internal/repository/home"
-	"github.com/DACA-Project/daca/src/backend/internal/service/cache"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
 // GraphNode represents a company node in the graph.

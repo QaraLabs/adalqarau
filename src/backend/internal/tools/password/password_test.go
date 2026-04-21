@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/password"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/password"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/formatters"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/error_notification"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/error_notification"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/golang-jwt/jwt/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

@@ -8,7 +8,7 @@ import "google/protobuf/timestamp.proto";
 import "shared/v1/shared.proto";
 
 option go_package =
-  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
   "contract_sum_increase/v1";
 
 // ContractSumIncreaseService analyzes differences between original

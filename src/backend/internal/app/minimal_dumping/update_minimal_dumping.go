@@ -5,10 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/minimal_dumping/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) UpdateMinimalDumping(

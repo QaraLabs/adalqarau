@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	pbcompany "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
+	pbcompany "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

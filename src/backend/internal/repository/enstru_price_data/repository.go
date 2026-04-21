@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/DACA-Project/daca/src/backend/internal/adapter/goszakup"
-	"github.com/DACA-Project/daca/src/backend/internal/model/enstru_price_data"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 )

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/formatters"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 	"github.com/xuri/excelize/v2"
 )
 

@@ -1,8 +1,8 @@
 package visualization
 
 import (
-	"github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1/visualizationv1connect"
-	homesvc "github.com/DACA-Project/daca/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1/visualizationv1connect"
+	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 )
 
 // Implementation provides the VisualizationService gRPC handlers.

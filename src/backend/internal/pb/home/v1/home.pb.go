@@ -7,14 +7,13 @@
 package homev1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -1410,8 +1409,8 @@ const file_home_v1_home_proto_rawDesc = "" +
 	"\rGetMyActivity\x12\x1d.home.v1.GetMyActivityRequest\x1a\x1e.home.v1.GetMyActivityResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/home/my-activity\x12\x80\x01\n" +
 	"\x12GetRecentDecisions\x12\".home.v1.GetRecentDecisionsRequest\x1a#.home.v1.GetRecentDecisionsResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/home/recent-decisions\x12d\n" +
 	"\vGetAllTasks\x12\x1b.home.v1.GetAllTasksRequest\x1a\x1c.home.v1.GetAllTasksResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/home/all-tasks\x12t\n" +
-	"\x0fGetTeamActivity\x12\x1f.home.v1.GetTeamActivityRequest\x1a .home.v1.GetTeamActivityResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/home/team-activityB\x9a\x01\n" +
-	"\vcom.home.v1B\tHomeProtoP\x01ZCgithub.com/DACA-Project/daca/src/backend/internal/pb/home/v1;homev1\xa2\x02\x03HXX\xaa\x02\aHome.V1\xca\x02\aHome\\V1\xe2\x02\x13Home\\V1\\GPBMetadata\xea\x02\bHome::V1b\x06proto3"
+	"\x0fGetTeamActivity\x12\x1f.home.v1.GetTeamActivityRequest\x1a .home.v1.GetTeamActivityResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/home/team-activityB\x9b\x01\n" +
+	"\vcom.home.v1B\tHomeProtoP\x01ZDgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1;homev1\xa2\x02\x03HXX\xaa\x02\aHome.V1\xca\x02\aHome\\V1\xe2\x02\x13Home\\V1\\GPBMetadata\xea\x02\bHome::V1b\x06proto3"
 
 var (
 	file_home_v1_home_proto_rawDescOnce sync.Once

@@ -5,8 +5,8 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	model "github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1"
+	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 )
 
 func toProtoContract(item model.Contract) *pb.SuspiciousContract {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"

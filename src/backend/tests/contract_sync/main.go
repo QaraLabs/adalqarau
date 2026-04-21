@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/machinebox/graphql"
 )
 

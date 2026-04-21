@@ -3,11 +3,11 @@ package filters_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/filters"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/stretchr/testify/assert"
 )
 

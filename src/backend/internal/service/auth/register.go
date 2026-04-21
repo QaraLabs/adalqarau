@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/password"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/password"
 )
 
 func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, error) {

@@ -3,7 +3,7 @@ package contract_fragmentation
 import (
 	"context"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 )
 
 func (s *Service) UpdateContractFragmentation(

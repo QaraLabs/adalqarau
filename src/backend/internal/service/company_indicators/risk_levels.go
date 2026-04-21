@@ -3,7 +3,7 @@ package company_indicators
 import (
 	"strings"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 )
 
 func riskLevelToProto(level string) pb.RiskLevel {

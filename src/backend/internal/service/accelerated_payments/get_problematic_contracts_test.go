@@ -5,12 +5,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	"github.com/DACA-Project/daca/src/backend/internal/model/company"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	problematic_contracts "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
-	"github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments/mocks"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	problematic_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

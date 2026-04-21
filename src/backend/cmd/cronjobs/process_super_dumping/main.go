@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
-	dumpingrepo "github.com/DACA-Project/daca/src/backend/internal/repository/super_dumping"
-	dumping "github.com/DACA-Project/daca/src/backend/internal/service/super_dumping"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	dumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
+	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func RunProcessDumpingContractsCron(

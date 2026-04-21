@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/jackc/pgx/v5"
 )
 

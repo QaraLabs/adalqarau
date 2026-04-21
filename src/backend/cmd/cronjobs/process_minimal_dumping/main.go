@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	minimaldumpingrepo "github.com/DACA-Project/daca/src/backend/internal/repository/minimal_dumping"
-	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
-	minimaldumping "github.com/DACA-Project/daca/src/backend/internal/service/minimal_dumping"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func RunProcessMinimalDumpingContractsCron(

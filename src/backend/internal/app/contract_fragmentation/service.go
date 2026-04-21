@@ -1,8 +1,8 @@
 package contract_fragmentation
 
 import (
-	"github.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1/contract_fragmentationv1connect"
-	contractfragmentation "github.com/DACA-Project/daca/src/backend/internal/service/contract_fragmentation"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_fragmentation/v1/contract_fragmentationv1connect"
+	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 )
 
 type Implementation struct {

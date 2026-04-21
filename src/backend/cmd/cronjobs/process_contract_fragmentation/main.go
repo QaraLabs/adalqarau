@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	"github.com/DACA-Project/daca/src/backend/config"
-	fragmentationrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract_fragmentation"
-	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
-	contract_fragmentation "github.com/DACA-Project/daca/src/backend/internal/service/contract_fragmentation"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	fragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func RunContractFragmentationCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {

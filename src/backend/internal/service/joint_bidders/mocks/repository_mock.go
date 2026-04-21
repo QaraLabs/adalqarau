@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/joint_bidders.Repository -o repository_mock.go -n RepositoryMock -p mocks
+//go:generate minimock -i github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders.Repository -o repository_mock.go -n RepositoryMock -p mocks
 
 import (
 	"context"
@@ -11,9 +11,9 @@ import (
 	"time"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
 

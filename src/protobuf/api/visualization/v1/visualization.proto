@@ -6,7 +6,7 @@ import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1";
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1";
 
 // VisualizationService provides analytics data for dashboard charts.
 // Historical aggregates for 2016-2019 may be served publicly.

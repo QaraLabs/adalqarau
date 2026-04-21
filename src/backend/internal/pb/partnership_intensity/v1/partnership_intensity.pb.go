@@ -7,15 +7,14 @@
 package partnership_intensityv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -508,8 +507,8 @@ const file_partnership_intensity_v1_partnership_intensity_proto_rawDesc = "" +
 	"\"UpdatePartnershipIntensityResponse2\xa1\x03\n" +
 	"\x1bPartnershipIntensityService\x12\xba\x01\n" +
 	"\x19GetPartnershipIntensities\x12:.partnership_intensity.v1.GetPartnershipIntensitiesRequest\x1a;.partnership_intensity.v1.GetPartnershipIntensitiesResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/partnership_intensity\x12\xc4\x01\n" +
-	"\x1aUpdatePartnershipIntensity\x12;.partnership_intensity.v1.UpdatePartnershipIntensityRequest\x1a<.partnership_intensity.v1.UpdatePartnershipIntensityResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /v1/partnership_intensity/updateB\x9d\x02\n" +
-	"\x1ccom.partnership_intensity.v1B\x19PartnershipIntensityProtoP\x01Zegithub.com/DACA-Project/daca/src/backend/internal/pb/partnership_intensity/v1;partnership_intensityv1\xa2\x02\x03PXX\xaa\x02\x17PartnershipIntensity.V1\xca\x02\x17PartnershipIntensity\\V1\xe2\x02#PartnershipIntensity\\V1\\GPBMetadata\xea\x02\x18PartnershipIntensity::V1b\x06proto3"
+	"\x1aUpdatePartnershipIntensity\x12;.partnership_intensity.v1.UpdatePartnershipIntensityRequest\x1a<.partnership_intensity.v1.UpdatePartnershipIntensityResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /v1/partnership_intensity/updateB\x9e\x02\n" +
+	"\x1ccom.partnership_intensity.v1B\x19PartnershipIntensityProtoP\x01Zfgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1;partnership_intensityv1\xa2\x02\x03PXX\xaa\x02\x17PartnershipIntensity.V1\xca\x02\x17PartnershipIntensity\\V1\xe2\x02#PartnershipIntensity\\V1\\GPBMetadata\xea\x02\x18PartnershipIntensity::V1b\x06proto3"
 
 var (
 	file_partnership_intensity_v1_partnership_intensity_proto_rawDescOnce sync.Once

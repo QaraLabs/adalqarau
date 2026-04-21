@@ -5,13 +5,12 @@
 package anomalous_pricesv1connect
 
 import (
+	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
 	http "net/http"
 	strings "strings"
-
-	connect "connectrpc.com/connect"
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1"
 )
 
 // This is a compile-time assertion to ensure that this generated file and the connect package are

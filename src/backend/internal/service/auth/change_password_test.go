@@ -5,14 +5,14 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	authService "github.com/DACA-Project/daca/src/backend/internal/service/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/service/auth/mocks"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/password"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	authService "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/password"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

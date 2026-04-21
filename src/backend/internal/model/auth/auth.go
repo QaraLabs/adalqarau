@@ -3,9 +3,9 @@ package auth
 import (
 	"github.com/samber/lo"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
-	pbauth "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	pbauth "github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 // UserRole представляет роль пользователя в системе.

@@ -1,11 +1,11 @@
-# DACA
+# AdalQarau
 
-> DACA — **Адал Қарау** (каз. "честный взгляд") — система анализа государственных закупок Республики Казахстан с функциями выявления коррупционных рисков.
+> AdalQarau — **Адал Қарау** (каз. "честный взгляд") — система анализа государственных закупок Республики Казахстан с функциями выявления коррупционных рисков.
 
 ## Репозиторий (монорепо)
 
 ```
-daca/
+adalqarau/
 ├── src/backend/         # Go backend, jobs, migrations, Docker Compose
 ├── src/protobuf/        # Shared protobuf contracts
 └── src/frontend/        # React 19 + TanStack Start frontend

@@ -3,9 +3,9 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 func (s *Service) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {

@@ -6,10 +6,10 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (s *Service) ListMyCompanyReports(

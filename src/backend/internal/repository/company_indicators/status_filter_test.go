@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"

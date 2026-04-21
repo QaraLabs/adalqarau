@@ -7,8 +7,8 @@
 package adminv1
 
 import (
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	v11 "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	v11 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -1085,9 +1085,9 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"\x0fClearAllExports\x12 .admin.v1.ClearAllExportsRequest\x1a!.admin.v1.ClearAllExportsResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/admin/exports/clear\x12\x7f\n" +
 	"\x11GetCompanyReports\x12\".admin.v1.GetCompanyReportsRequest\x1a#.admin.v1.GetCompanyReportsResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/admin/company-reports\x12b\n" +
 	"\n" +
-	"GetUnloads\x12\x1b.admin.v1.GetUnloadsRequest\x1a\x1c.admin.v1.GetUnloadsResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/admin/unloadsB\xa2\x01\n" +
+	"GetUnloads\x12\x1b.admin.v1.GetUnloadsRequest\x1a\x1c.admin.v1.GetUnloadsResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/admin/unloadsB\xa3\x01\n" +
 	"\fcom.admin.v1B\n" +
-	"AdminProtoP\x01ZEgithub.com/DACA-Project/daca/src/backend/internal/pb/admin/v1;adminv1\xa2\x02\x03AXX\xaa\x02\bAdmin.V1\xca\x02\bAdmin\\V1\xe2\x02\x14Admin\\V1\\GPBMetadata\xea\x02\tAdmin::V1b\x06proto3"
+	"AdminProtoP\x01ZFgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1;adminv1\xa2\x02\x03AXX\xaa\x02\bAdmin.V1\xca\x02\bAdmin\\V1\xe2\x02\x14Admin\\V1\\GPBMetadata\xea\x02\tAdmin::V1b\x06proto3"
 
 var (
 	file_admin_v1_admin_proto_rawDescOnce sync.Once

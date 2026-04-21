@@ -9,8 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	s3Adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/health"
+	s3Adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

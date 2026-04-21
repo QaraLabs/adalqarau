@@ -18,9 +18,9 @@ import (
 
 	"google.golang.org/protobuf/types/known/anypb"
 
-	sharedv1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	sharedv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 
-	unload_excelv1 "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
+	unload_excelv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 )
 
 // ensure the imports are used

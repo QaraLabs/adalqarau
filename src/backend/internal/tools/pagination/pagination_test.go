@@ -3,7 +3,7 @@ package pagination_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/pagination"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/pagination"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) AdminChangePassword(

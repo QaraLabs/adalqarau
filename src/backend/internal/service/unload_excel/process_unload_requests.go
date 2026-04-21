@@ -14,11 +14,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
-	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
-	"github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/excel"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (

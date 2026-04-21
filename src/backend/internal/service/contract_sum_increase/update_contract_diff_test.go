@@ -7,9 +7,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/common"
-	contract_diff "github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase"
-	"github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase/mocks"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

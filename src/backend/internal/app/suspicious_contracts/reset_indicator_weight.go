@@ -7,8 +7,8 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) ResetIndicatorWeight(

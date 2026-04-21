@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/retry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 )
 
 const (

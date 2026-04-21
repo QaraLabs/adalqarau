@@ -3,7 +3,7 @@ package telegram
 import (
 	"context"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 )
 
 type Repository interface {

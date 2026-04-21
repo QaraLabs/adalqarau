@@ -7,7 +7,7 @@ set shell := ["bash", "-c"]
 # Configuration
 # ==============================================================================
 
-PROJECT_MODULE := "github.com/DACA-Project/daca/src/backend"
+PROJECT_MODULE := "github.com/QaraLabs/adalqarau/src/backend"
 MAIN_BRANCH := "main"
 
 # Directories
@@ -272,7 +272,7 @@ _fix-imports:
     SED_INPLACE=(-i '')
     fi
     find internal/pb -name "*.pb.go" -exec sed "${SED_INPLACE[@]}" \
-    -e 's|github.com/DACA-Project/daca/src/backend/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
+    -e 's|github.com/QaraLabs/adalqarau/src/backend/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
     -e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
     -e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \
     {} +

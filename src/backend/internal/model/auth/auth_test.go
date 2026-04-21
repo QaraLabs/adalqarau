@@ -3,8 +3,8 @@ package auth_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
 	"github.com/stretchr/testify/assert"
 )

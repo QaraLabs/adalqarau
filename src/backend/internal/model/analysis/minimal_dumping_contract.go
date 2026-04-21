@@ -1,8 +1,8 @@
 package analysis
 
 import (
-	pb "github.com/DACA-Project/daca/src/backend/internal/pb/minimal_dumping/v1"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 type MinimalDumpingContract struct {

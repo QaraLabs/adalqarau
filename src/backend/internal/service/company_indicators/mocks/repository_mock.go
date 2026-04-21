@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/company_indicators.Repository -o repository_mock.go -n RepositoryMock -p mocks
+//go:generate minimock -i github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators.Repository -o repository_mock.go -n RepositoryMock -p mocks
 
 import (
 	"context"
@@ -11,9 +11,9 @@ import (
 	"time"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
-	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
-	repocompanyindicators "github.com/DACA-Project/daca/src/backend/internal/repository/company_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	repocompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
 	"github.com/gojuno/minimock/v3"
 )
 

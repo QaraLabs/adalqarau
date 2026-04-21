@@ -3,8 +3,8 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
-	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 func (s *Service) GetContracts(

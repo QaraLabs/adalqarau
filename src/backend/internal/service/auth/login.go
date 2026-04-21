@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
-	"github.com/DACA-Project/daca/src/backend/internal/tools/password"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/password"
 )
 
 func (s *Service) Login(

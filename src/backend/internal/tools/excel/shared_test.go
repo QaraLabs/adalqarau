@@ -3,7 +3,7 @@ package excel_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca/src/backend/internal/tools/excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/excel"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

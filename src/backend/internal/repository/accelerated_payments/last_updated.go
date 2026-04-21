@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca/src/backend/internal/repository/telemetry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/telemetry"
 )
 
 const acceleratedPaymentsJobName = "process_problematic_contracts"
