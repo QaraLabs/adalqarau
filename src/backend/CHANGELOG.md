@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.8...backend-v1.27.9) (2026-04-21)
+
+
+### Bug Fixes
+
+* **backend:** sync only contracts updated in the last day ([57566c0](https://github.com/QaraLabs/adalqarau/commit/57566c0199979c7199347cd35730fc9cc0cd183a))
+
 ## [1.27.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.7...backend-v1.27.8) (2026-04-21)
 
 
