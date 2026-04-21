@@ -19,7 +19,6 @@ type SyncProgressStore interface {
 
 const (
 	startYear      = 2016
-	checkInterval  = 1 * time.Minute
 	syncStepMonths = 1
 	syncBuffer     = 3 * 24 * time.Hour // 3 days buffer to catch missed updates
 )
@@ -33,34 +32,6 @@ type yearSyncer struct {
 	entityType string
 	yearStart  time.Time
 	yearEnd    time.Time
-}
-
-func RunSyncContracts(
-	ctx context.Context,
-	cfg *config.Config,
-	service *contract.Service,
-	store SyncProgressStore,
-) {
-	ticker := time.NewTicker(checkInterval)
-	defer ticker.Stop()
-
-	for {
-		if ctx.Err() != nil {
-			logger.Info(ctx, "Contract sync shutting down")
-			return
-		}
-
-		if err := RunSyncContractsOnce(ctx, cfg, service, store); err != nil {
-			logger.Error(ctx, "Contract sync iteration failed", logger.WithError(err))
-		}
-
-		select {
-		case <-ctx.Done():
-			logger.Info(ctx, "Contract sync shutting down")
-			return
-		case <-ticker.C:
-		}
-	}
 }
 
 func RunSyncContractsOnce(
@@ -77,22 +48,7 @@ func RunSyncContractsOnce(
 
 	var runErr error
 	for year := startYear; year <= currentYear; year++ {
-		syncer := &yearSyncer{
-			ctx:        ctx,
-			year:       year,
-			cfg:        cfg,
-			service:    service,
-			store:      store,
-			entityType: fmt.Sprintf("contract_%d", year),
-			yearStart:  time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC),
-			yearEnd:    time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC),
-		}
-
-		logger.Info(ctx, "Starting sync iteration",
-			logger.WithInt("year", year),
-			logger.WithString("entity_type", syncer.entityType))
-
-		if err := syncer.syncIteration(); err != nil {
+		if err := RunSyncContractsForYear(ctx, cfg, service, store, year); err != nil {
 			runErr = errors.Join(runErr, fmt.Errorf("year %d: %w", year, err))
 		}
 	}
@@ -100,6 +56,31 @@ func RunSyncContractsOnce(
 	logger.Info(ctx, "All yearly sync iterations completed")
 
 	return runErr
+}
+
+func RunSyncContractsForYear(
+	ctx context.Context,
+	cfg *config.Config,
+	service *contract.Service,
+	store SyncProgressStore,
+	year int,
+) error {
+	syncer := &yearSyncer{
+		ctx:        ctx,
+		year:       year,
+		cfg:        cfg,
+		service:    service,
+		store:      store,
+		entityType: fmt.Sprintf("contract_%d", year),
+		yearStart:  time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC),
+		yearEnd:    time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC),
+	}
+
+	logger.Info(ctx, "Starting sync iteration",
+		logger.WithInt("year", year),
+		logger.WithString("entity_type", syncer.entityType))
+
+	return syncer.syncIteration()
 }
 
 func (s *yearSyncer) syncIteration() error {
