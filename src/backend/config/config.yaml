@@ -22,7 +22,6 @@ cron:
     process_contract_diff:
       enabled: true
       schedule: "0 2 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -32,7 +31,6 @@ cron:
     process_contract_fragmentation:
       enabled: true
       schedule: "0 6 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -42,7 +40,6 @@ cron:
     process_pairs:
       enabled: true
       schedule: "0 10 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -52,7 +49,6 @@ cron:
     process_frequent_cobidders:
       enabled: true
       schedule: "0 14 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -62,7 +58,6 @@ cron:
     process_problematic_contracts:
       enabled: true
       schedule: "0 18 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -72,7 +67,6 @@ cron:
     process_dumping_contracts:
       enabled: true
       schedule: "0 22 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -82,7 +76,6 @@ cron:
     process_minimal_dumping_contracts:
       enabled: true
       schedule: "0 26 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -92,7 +85,6 @@ cron:
     collect_enstru_prices:
       enabled: true
       schedule: "0 */5 20-23 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -102,7 +94,6 @@ cron:
     process_anomalous_prices:
       enabled: true
       schedule: "0 30 20 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -121,7 +112,6 @@ cron:
     process_analytics:
       enabled: true
       schedule: "0 0 23 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -130,7 +120,6 @@ cron:
     process_suspicious_contracts:
       enabled: true
       schedule: "0 0 */12 * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "5m"
       singleton: true
@@ -139,7 +128,6 @@ cron:
     sync_contracts:
       enabled: true
       schedule: "0 */1 * * * *"
-      run_at_startup: false
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true

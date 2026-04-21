@@ -25,7 +25,6 @@ type JobMetadata struct {
 	Schedule     *ValidatedSchedule
 	Timeout      time.Duration
 	Enabled      bool
-	RunAtStartup bool
 	RegisteredAt time.Time
 }
 
@@ -101,7 +100,6 @@ func (jr *JobRegistry) RegisterJob(
 		Schedule:     validatedSchedule,
 		Timeout:      timeout,
 		Enabled:      cfg.IsEnabled(),
-		RunAtStartup: jr.GetRunAtStartup(cfg),
 		RegisteredAt: time.Now(),
 	}
 
@@ -269,36 +267,6 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 	}
 
 	return timeout
-}
-
-// GetRunAtStartup extracts run_at_startup from job config.
-func (jr *JobRegistry) GetRunAtStartup(jobConfig config.JobConfig) bool {
-	switch c := jobConfig.(type) {
-	case config.ConfigCronJobsCollectEnstruPrices:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessAnomalousPrices:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessContractDiff:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessContractFragmentation:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessDumpingContracts:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessFrequentCobidders:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessMinimalDumpingContracts:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessPairs:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessProblematicContracts:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessAnalytics:
-		return c.RunAtStartup
-	case config.ConfigCronJobsProcessSuspiciousContracts:
-		return c.RunAtStartup
-	default:
-		return false
-	}
 }
 
 // GetJobsCount returns the total number of registered jobs.

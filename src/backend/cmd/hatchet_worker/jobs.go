@@ -623,7 +623,7 @@ func yearConcurrency() *types.Concurrency {
 	maxRuns := int32(1)
 	strategy := types.GroupRoundRobin
 	return &types.Concurrency{
-		Expression:    "input.year",
+		Expression:    "string(input.year)",
 		MaxRuns:       &maxRuns,
 		LimitStrategy: &strategy,
 	}
