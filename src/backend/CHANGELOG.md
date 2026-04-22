@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.9...backend-v1.27.10) (2026-04-22)
+
+
+### Bug Fixes
+
+* **backend:** process unloads in background ([1f0b4e9](https://github.com/QaraLabs/adalqarau/commit/1f0b4e965623dcb5ecf9ea8361800e9349c5f315))
+
 ## [1.27.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.8...backend-v1.27.9) (2026-04-21)
 
 
