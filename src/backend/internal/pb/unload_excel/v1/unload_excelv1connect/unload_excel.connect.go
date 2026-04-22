@@ -53,7 +53,7 @@ const (
 // UnloadExcelServiceClient is a client for the unload_excel.v1.UnloadExcelService service.
 type UnloadExcelServiceClient interface {
 	// GetUnloadList retrieves Excel export requests for a specific user.
-	// Returns export history with status, priority, and completion details.
+	// Returns export history with status and completion details.
 	// Useful for tracking personal export requests and download availability.
 	GetUnloadList(context.Context, *connect.Request[v1.GetUnloadListRequest]) (*connect.Response[v1.GetUnloadListResponse], error)
 	// GetAllUnloadList retrieves all Excel export requests across users.
@@ -61,7 +61,7 @@ type UnloadExcelServiceClient interface {
 	// Includes queue status and processing performance metrics.
 	GetAllUnloadList(context.Context, *connect.Request[v1.GetAllUnloadListRequest]) (*connect.Response[v1.GetAllUnloadListResponse], error)
 	// CreateUnload initiates a new Excel export operation.
-	// Supports priority queuing and various analysis indicator types.
+	// Supports various analysis indicator types.
 	// Processing happens asynchronously with Telegram notifications.
 	CreateUnload(context.Context, *connect.Request[v1.CreateUnloadRequest]) (*connect.Response[v1.CreateUnloadResponse], error)
 	// DownloadUnload provides secure download URL for completed exports.
@@ -155,7 +155,7 @@ func (c *unloadExcelServiceClient) CancelUnload(ctx context.Context, req *connec
 // UnloadExcelServiceHandler is an implementation of the unload_excel.v1.UnloadExcelService service.
 type UnloadExcelServiceHandler interface {
 	// GetUnloadList retrieves Excel export requests for a specific user.
-	// Returns export history with status, priority, and completion details.
+	// Returns export history with status and completion details.
 	// Useful for tracking personal export requests and download availability.
 	GetUnloadList(context.Context, *connect.Request[v1.GetUnloadListRequest]) (*connect.Response[v1.GetUnloadListResponse], error)
 	// GetAllUnloadList retrieves all Excel export requests across users.
@@ -163,7 +163,7 @@ type UnloadExcelServiceHandler interface {
 	// Includes queue status and processing performance metrics.
 	GetAllUnloadList(context.Context, *connect.Request[v1.GetAllUnloadListRequest]) (*connect.Response[v1.GetAllUnloadListResponse], error)
 	// CreateUnload initiates a new Excel export operation.
-	// Supports priority queuing and various analysis indicator types.
+	// Supports various analysis indicator types.
 	// Processing happens asynchronously with Telegram notifications.
 	CreateUnload(context.Context, *connect.Request[v1.CreateUnloadRequest]) (*connect.Response[v1.CreateUnloadResponse], error)
 	// DownloadUnload provides secure download URL for completed exports.

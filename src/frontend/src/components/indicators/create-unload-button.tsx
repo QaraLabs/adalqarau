@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
-import { Priority, useCreateUnload } from "@/shared/api/unloads";
+import { useCreateUnload } from "@/shared/api/unloads";
 
 const PAGE_SIZE = 20;
 const MAX_PAGES = 200;
@@ -47,7 +47,6 @@ export function CreateUnloadButton({
     const isCurrentPage = tab === "current";
     mutation.mutate(
       {
-        priority: Priority.HIGH,
         indicator,
         author: user.username,
         request: {

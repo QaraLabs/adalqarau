@@ -8,7 +8,7 @@ import (
 
 func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error) {
 	query := `
-		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
+		SELECT id, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
 		ORDER BY updated_at DESC`
 
@@ -25,7 +25,6 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error)
 
 		err = rows.Scan(
 			&unload.ID,
-			&unload.Priority,
 			&requestJSON,
 			&unload.Status,
 			&unload.URL,

@@ -21,7 +21,6 @@ func TestUnload_JSONBMethods(t *testing.T) {
 
 	unload := export.Unload{
 		ID:          1,
-		Priority:    5,
 		Status:      export.UnloadStatusCreated,
 		URL:         "http://example.com",
 		Author:      "test_author",
@@ -109,7 +108,6 @@ func TestUnload_FieldValidation(t *testing.T) {
 
 	unload := export.Unload{
 		ID:          123,
-		Priority:    10,
 		Status:      export.UnloadStatusCompleted,
 		URL:         "https://api.example.com/unload/123",
 		Author:      "john_doe",
@@ -121,7 +119,6 @@ func TestUnload_FieldValidation(t *testing.T) {
 	}
 
 	assert.Equal(t, int64(123), unload.ID)
-	assert.Equal(t, int32(10), unload.Priority)
 	assert.Equal(t, export.UnloadStatusCompleted, unload.Status)
 	assert.Equal(t, "https://api.example.com/unload/123", unload.URL)
 	assert.Equal(t, "john_doe", unload.Author)
@@ -271,7 +268,6 @@ func TestUnload_JSONMarshalingWithAllFields(t *testing.T) {
 
 	unload := export.Unload{
 		ID:          456,
-		Priority:    8,
 		Status:      export.UnloadStatusCompleted,
 		URL:         "https://download.example.com/file.csv",
 		Author:      "data_analyst",
@@ -295,7 +291,6 @@ func TestUnload_JSONMarshalingWithAllFields(t *testing.T) {
 	err = json.Unmarshal(data, &unmarshaled)
 	require.NoError(t, err)
 	assert.Equal(t, unload.ID, unmarshaled.ID)
-	assert.Equal(t, unload.Priority, unmarshaled.Priority)
 	assert.Equal(t, unload.Status, unmarshaled.Status)
 	assert.Equal(t, unload.URL, unmarshaled.URL)
 	assert.Equal(t, unload.Author, unmarshaled.Author)
@@ -310,7 +305,6 @@ func TestUnload_ZeroValues(t *testing.T) {
 	var unload export.Unload
 
 	assert.Equal(t, int64(0), unload.ID)
-	assert.Equal(t, int32(0), unload.Priority)
 	assert.Equal(t, export.Status(0), unload.Status)
 	assert.Empty(t, unload.URL)
 	assert.Empty(t, unload.Author)

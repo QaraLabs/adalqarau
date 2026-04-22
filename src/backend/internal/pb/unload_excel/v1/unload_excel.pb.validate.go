@@ -569,8 +569,6 @@ func (m *CreateUnloadRequest) validate(all bool) error {
 
 	var errors []error
 
-	// no validation rules for Priority
-
 	if all {
 		switch v := interface{}(m.GetRequest()).(type) {
 		case interface{ ValidateAll() error }:
@@ -1227,8 +1225,6 @@ func (m *UnloadInfo) validate(all bool) error {
 	// no validation rules for UnloadId
 
 	// no validation rules for Author
-
-	// no validation rules for Priority
 
 	if all {
 		switch v := interface{}(m.GetRequest()).(type) {

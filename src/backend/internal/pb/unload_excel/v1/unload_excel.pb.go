@@ -90,63 +90,6 @@ func (UnloadStatus) EnumDescriptor() ([]byte, []int) {
 	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{0}
 }
 
-// Priority determines processing order for export requests.
-type Priority int32
-
-const (
-	// Default value, should not be used.
-	Priority_PRIORITY_UNSPECIFIED Priority = 0
-	// Low priority exports (processed when no higher priority requests).
-	Priority_PRIORITY_LOW Priority = 1
-	// Medium priority exports (standard processing).
-	Priority_PRIORITY_MEDIUM Priority = 2
-	// High priority exports (processed before lower priority requests).
-	Priority_PRIORITY_HIGH Priority = 3
-)
-
-// Enum value maps for Priority.
-var (
-	Priority_name = map[int32]string{
-		0: "PRIORITY_UNSPECIFIED",
-		1: "PRIORITY_LOW",
-		2: "PRIORITY_MEDIUM",
-		3: "PRIORITY_HIGH",
-	}
-	Priority_value = map[string]int32{
-		"PRIORITY_UNSPECIFIED": 0,
-		"PRIORITY_LOW":         1,
-		"PRIORITY_MEDIUM":      2,
-		"PRIORITY_HIGH":        3,
-	}
-)
-
-func (x Priority) Enum() *Priority {
-	p := new(Priority)
-	*p = x
-	return p
-}
-
-func (x Priority) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (Priority) Descriptor() protoreflect.EnumDescriptor {
-	return file_unload_excel_v1_unload_excel_proto_enumTypes[1].Descriptor()
-}
-
-func (Priority) Type() protoreflect.EnumType {
-	return &file_unload_excel_v1_unload_excel_proto_enumTypes[1]
-}
-
-func (x Priority) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use Priority.Descriptor instead.
-func (Priority) EnumDescriptor() ([]byte, []int) {
-	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{1}
-}
-
 // Indicator specifies the type of analysis data to export.
 type Indicator int32
 
@@ -216,11 +159,11 @@ func (x Indicator) String() string {
 }
 
 func (Indicator) Descriptor() protoreflect.EnumDescriptor {
-	return file_unload_excel_v1_unload_excel_proto_enumTypes[2].Descriptor()
+	return file_unload_excel_v1_unload_excel_proto_enumTypes[1].Descriptor()
 }
 
 func (Indicator) Type() protoreflect.EnumType {
-	return &file_unload_excel_v1_unload_excel_proto_enumTypes[2]
+	return &file_unload_excel_v1_unload_excel_proto_enumTypes[1]
 }
 
 func (x Indicator) Number() protoreflect.EnumNumber {
@@ -229,7 +172,7 @@ func (x Indicator) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Indicator.Descriptor instead.
 func (Indicator) EnumDescriptor() ([]byte, []int) {
-	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{2}
+	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{1}
 }
 
 // GetUnloadListRequest specifies the user for export history retrieval.
@@ -419,8 +362,6 @@ func (x *GetAllUnloadListResponse) GetUnloads() []*UnloadInfo {
 // CreateUnloadRequest contains parameters for initiating an Excel export.
 type CreateUnloadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Export processing priority (HIGH processes before LOW).
-	Priority Priority `protobuf:"varint,1,opt,name=priority,proto3,enum=unload_excel.v1.Priority" json:"priority,omitempty"`
 	// Data filtering and pagination parameters for the export.
 	Request *Request `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
 	// Username of the user requesting the export.
@@ -459,13 +400,6 @@ func (x *CreateUnloadRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use CreateUnloadRequest.ProtoReflect.Descriptor instead.
 func (*CreateUnloadRequest) Descriptor() ([]byte, []int) {
 	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *CreateUnloadRequest) GetPriority() Priority {
-	if x != nil {
-		return x.Priority
-	}
-	return Priority_PRIORITY_UNSPECIFIED
 }
 
 func (x *CreateUnloadRequest) GetRequest() *Request {
@@ -717,8 +651,6 @@ type UnloadInfo struct {
 	UnloadId int64 `protobuf:"varint,1,opt,name=unload_id,json=unloadId,proto3" json:"unload_id,omitempty"`
 	// Username who requested the export.
 	Author string `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
-	// Processing priority assigned to this export.
-	Priority Priority `protobuf:"varint,3,opt,name=priority,proto3,enum=unload_excel.v1.Priority" json:"priority,omitempty"`
 	// Original request parameters (filters, pagination, etc.).
 	Request *Request `protobuf:"bytes,4,opt,name=request,proto3" json:"request,omitempty"`
 	// Current processing status of the export.
@@ -775,13 +707,6 @@ func (x *UnloadInfo) GetAuthor() string {
 		return x.Author
 	}
 	return ""
-}
-
-func (x *UnloadInfo) GetPriority() Priority {
-	if x != nil {
-		return x.Priority
-	}
-	return Priority_PRIORITY_UNSPECIFIED
 }
 
 func (x *UnloadInfo) GetRequest() *Request {
@@ -922,12 +847,11 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\areports\x18\x02 \x03(\v2&.company_indicators.v1.MyCompanyReportB\x03\xe0A\x01R\areports\"\x19\n" +
 	"\x17GetAllUnloadListRequest\"V\n" +
 	"\x18GetAllUnloadListResponse\x12:\n" +
-	"\aunloads\x18\x01 \x03(\v2\x1b.unload_excel.v1.UnloadInfoB\x03\xe0A\x02R\aunloads\"\xe6\x01\n" +
-	"\x13CreateUnloadRequest\x12:\n" +
-	"\bpriority\x18\x01 \x01(\x0e2\x19.unload_excel.v1.PriorityB\x03\xe0A\x02R\bpriority\x127\n" +
+	"\aunloads\x18\x01 \x03(\v2\x1b.unload_excel.v1.UnloadInfoB\x03\xe0A\x02R\aunloads\"\xba\x01\n" +
+	"\x13CreateUnloadRequest\x127\n" +
 	"\arequest\x18\x02 \x01(\v2\x18.unload_excel.v1.RequestB\x03\xe0A\x02R\arequest\x12\x1b\n" +
 	"\x06author\x18\x03 \x01(\tB\x03\xe0A\x02R\x06author\x12=\n" +
-	"\tindicator\x18\x04 \x01(\x0e2\x1a.unload_excel.v1.IndicatorB\x03\xe0A\x02R\tindicator\"8\n" +
+	"\tindicator\x18\x04 \x01(\x0e2\x1a.unload_excel.v1.IndicatorB\x03\xe0A\x02R\tindicatorJ\x04\b\x01\x10\x02R\bpriority\"8\n" +
 	"\x14CreateUnloadResponse\x12 \n" +
 	"\tunload_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\bunloadId\"9\n" +
 	"\x15DownloadUnloadRequest\x12 \n" +
@@ -936,19 +860,18 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x03url\x18\x01 \x01(\tB\x03\xe0A\x02R\x03url\"7\n" +
 	"\x13CancelUnloadRequest\x12 \n" +
 	"\tunload_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\bunloadId\"\x16\n" +
-	"\x14CancelUnloadResponse\"\xbb\x03\n" +
+	"\x14CancelUnloadResponse\"\x8f\x03\n" +
 	"\n" +
 	"UnloadInfo\x12 \n" +
 	"\tunload_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\bunloadId\x12\x1b\n" +
-	"\x06author\x18\x02 \x01(\tB\x03\xe0A\x02R\x06author\x12:\n" +
-	"\bpriority\x18\x03 \x01(\x0e2\x19.unload_excel.v1.PriorityB\x03\xe0A\x02R\bpriority\x127\n" +
+	"\x06author\x18\x02 \x01(\tB\x03\xe0A\x02R\x06author\x127\n" +
 	"\arequest\x18\x04 \x01(\v2\x18.unload_excel.v1.RequestB\x03\xe0A\x02R\arequest\x12:\n" +
 	"\x06status\x18\x05 \x01(\x0e2\x1d.unload_excel.v1.UnloadStatusB\x03\xe0A\x02R\x06status\x12>\n" +
 	"\n" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x02R\tcreatedAt\x12>\n" +
 	"\n" +
 	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x02R\tupdatedAt\x12=\n" +
-	"\tindicator\x18\b \x01(\x0e2\x1a.unload_excel.v1.IndicatorB\x03\xe0A\x02R\tindicator\"\xfe\x01\n" +
+	"\tindicator\x18\b \x01(\x0e2\x1a.unload_excel.v1.IndicatorB\x03\xe0A\x02R\tindicatorJ\x04\b\x03\x10\x04R\bpriority\"\xfe\x01\n" +
 	"\aRequest\x12\x17\n" +
 	"\x04page\x18\x01 \x01(\x05B\x03\xe0A\x01R\x04page\x12\x19\n" +
 	"\x05limit\x18\x02 \x01(\x05B\x03\xe0A\x01R\x05limit\x12%\n" +
@@ -964,12 +887,7 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x18UNLOAD_STATUS_PROCESSING\x10\x02\x12\x1b\n" +
 	"\x17UNLOAD_STATUS_COMPLETED\x10\x03\x12\x18\n" +
 	"\x14UNLOAD_STATUS_FAILED\x10\x04\x12\x1b\n" +
-	"\x17UNLOAD_STATUS_CANCELLED\x10\x05*^\n" +
-	"\bPriority\x12\x18\n" +
-	"\x14PRIORITY_UNSPECIFIED\x10\x00\x12\x10\n" +
-	"\fPRIORITY_LOW\x10\x01\x12\x13\n" +
-	"\x0fPRIORITY_MEDIUM\x10\x02\x12\x11\n" +
-	"\rPRIORITY_HIGH\x10\x03*\xea\x02\n" +
+	"\x17UNLOAD_STATUS_CANCELLED\x10\x05*\xea\x02\n" +
 	"\tIndicator\x12\x19\n" +
 	"\x15INDICATOR_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fINDICATOR_CONTRACT_SUM_INCREASE\x10\x01\x12#\n" +
@@ -1004,59 +922,56 @@ func file_unload_excel_v1_unload_excel_proto_rawDescGZIP() []byte {
 	return file_unload_excel_v1_unload_excel_proto_rawDescData
 }
 
-var file_unload_excel_v1_unload_excel_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_unload_excel_v1_unload_excel_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_unload_excel_v1_unload_excel_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_unload_excel_v1_unload_excel_proto_goTypes = []any{
 	(UnloadStatus)(0),                // 0: unload_excel.v1.UnloadStatus
-	(Priority)(0),                    // 1: unload_excel.v1.Priority
-	(Indicator)(0),                   // 2: unload_excel.v1.Indicator
-	(*GetUnloadListRequest)(nil),     // 3: unload_excel.v1.GetUnloadListRequest
-	(*GetUnloadListResponse)(nil),    // 4: unload_excel.v1.GetUnloadListResponse
-	(*GetAllUnloadListRequest)(nil),  // 5: unload_excel.v1.GetAllUnloadListRequest
-	(*GetAllUnloadListResponse)(nil), // 6: unload_excel.v1.GetAllUnloadListResponse
-	(*CreateUnloadRequest)(nil),      // 7: unload_excel.v1.CreateUnloadRequest
-	(*CreateUnloadResponse)(nil),     // 8: unload_excel.v1.CreateUnloadResponse
-	(*DownloadUnloadRequest)(nil),    // 9: unload_excel.v1.DownloadUnloadRequest
-	(*DownloadUnloadResponse)(nil),   // 10: unload_excel.v1.DownloadUnloadResponse
-	(*CancelUnloadRequest)(nil),      // 11: unload_excel.v1.CancelUnloadRequest
-	(*CancelUnloadResponse)(nil),     // 12: unload_excel.v1.CancelUnloadResponse
-	(*UnloadInfo)(nil),               // 13: unload_excel.v1.UnloadInfo
-	(*Request)(nil),                  // 14: unload_excel.v1.Request
-	(*v1.MyCompanyReport)(nil),       // 15: company_indicators.v1.MyCompanyReport
-	(*timestamppb.Timestamp)(nil),    // 16: google.protobuf.Timestamp
-	(*v11.SortOptions)(nil),          // 17: shared.v1.SortOptions
-	(*v11.SortCriteria)(nil),         // 18: shared.v1.SortCriteria
+	(Indicator)(0),                   // 1: unload_excel.v1.Indicator
+	(*GetUnloadListRequest)(nil),     // 2: unload_excel.v1.GetUnloadListRequest
+	(*GetUnloadListResponse)(nil),    // 3: unload_excel.v1.GetUnloadListResponse
+	(*GetAllUnloadListRequest)(nil),  // 4: unload_excel.v1.GetAllUnloadListRequest
+	(*GetAllUnloadListResponse)(nil), // 5: unload_excel.v1.GetAllUnloadListResponse
+	(*CreateUnloadRequest)(nil),      // 6: unload_excel.v1.CreateUnloadRequest
+	(*CreateUnloadResponse)(nil),     // 7: unload_excel.v1.CreateUnloadResponse
+	(*DownloadUnloadRequest)(nil),    // 8: unload_excel.v1.DownloadUnloadRequest
+	(*DownloadUnloadResponse)(nil),   // 9: unload_excel.v1.DownloadUnloadResponse
+	(*CancelUnloadRequest)(nil),      // 10: unload_excel.v1.CancelUnloadRequest
+	(*CancelUnloadResponse)(nil),     // 11: unload_excel.v1.CancelUnloadResponse
+	(*UnloadInfo)(nil),               // 12: unload_excel.v1.UnloadInfo
+	(*Request)(nil),                  // 13: unload_excel.v1.Request
+	(*v1.MyCompanyReport)(nil),       // 14: company_indicators.v1.MyCompanyReport
+	(*timestamppb.Timestamp)(nil),    // 15: google.protobuf.Timestamp
+	(*v11.SortOptions)(nil),          // 16: shared.v1.SortOptions
+	(*v11.SortCriteria)(nil),         // 17: shared.v1.SortCriteria
 }
 var file_unload_excel_v1_unload_excel_proto_depIdxs = []int32{
-	13, // 0: unload_excel.v1.GetUnloadListResponse.unloads:type_name -> unload_excel.v1.UnloadInfo
-	15, // 1: unload_excel.v1.GetUnloadListResponse.reports:type_name -> company_indicators.v1.MyCompanyReport
-	13, // 2: unload_excel.v1.GetAllUnloadListResponse.unloads:type_name -> unload_excel.v1.UnloadInfo
-	1,  // 3: unload_excel.v1.CreateUnloadRequest.priority:type_name -> unload_excel.v1.Priority
-	14, // 4: unload_excel.v1.CreateUnloadRequest.request:type_name -> unload_excel.v1.Request
-	2,  // 5: unload_excel.v1.CreateUnloadRequest.indicator:type_name -> unload_excel.v1.Indicator
-	1,  // 6: unload_excel.v1.UnloadInfo.priority:type_name -> unload_excel.v1.Priority
-	14, // 7: unload_excel.v1.UnloadInfo.request:type_name -> unload_excel.v1.Request
-	0,  // 8: unload_excel.v1.UnloadInfo.status:type_name -> unload_excel.v1.UnloadStatus
-	16, // 9: unload_excel.v1.UnloadInfo.created_at:type_name -> google.protobuf.Timestamp
-	16, // 10: unload_excel.v1.UnloadInfo.updated_at:type_name -> google.protobuf.Timestamp
-	2,  // 11: unload_excel.v1.UnloadInfo.indicator:type_name -> unload_excel.v1.Indicator
-	17, // 12: unload_excel.v1.Request.search_text:type_name -> shared.v1.SortOptions
-	18, // 13: unload_excel.v1.Request.sort_criteria:type_name -> shared.v1.SortCriteria
-	3,  // 14: unload_excel.v1.UnloadExcelService.GetUnloadList:input_type -> unload_excel.v1.GetUnloadListRequest
-	5,  // 15: unload_excel.v1.UnloadExcelService.GetAllUnloadList:input_type -> unload_excel.v1.GetAllUnloadListRequest
-	7,  // 16: unload_excel.v1.UnloadExcelService.CreateUnload:input_type -> unload_excel.v1.CreateUnloadRequest
-	9,  // 17: unload_excel.v1.UnloadExcelService.DownloadUnload:input_type -> unload_excel.v1.DownloadUnloadRequest
-	11, // 18: unload_excel.v1.UnloadExcelService.CancelUnload:input_type -> unload_excel.v1.CancelUnloadRequest
-	4,  // 19: unload_excel.v1.UnloadExcelService.GetUnloadList:output_type -> unload_excel.v1.GetUnloadListResponse
-	6,  // 20: unload_excel.v1.UnloadExcelService.GetAllUnloadList:output_type -> unload_excel.v1.GetAllUnloadListResponse
-	8,  // 21: unload_excel.v1.UnloadExcelService.CreateUnload:output_type -> unload_excel.v1.CreateUnloadResponse
-	10, // 22: unload_excel.v1.UnloadExcelService.DownloadUnload:output_type -> unload_excel.v1.DownloadUnloadResponse
-	12, // 23: unload_excel.v1.UnloadExcelService.CancelUnload:output_type -> unload_excel.v1.CancelUnloadResponse
-	19, // [19:24] is the sub-list for method output_type
-	14, // [14:19] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	12, // 0: unload_excel.v1.GetUnloadListResponse.unloads:type_name -> unload_excel.v1.UnloadInfo
+	14, // 1: unload_excel.v1.GetUnloadListResponse.reports:type_name -> company_indicators.v1.MyCompanyReport
+	12, // 2: unload_excel.v1.GetAllUnloadListResponse.unloads:type_name -> unload_excel.v1.UnloadInfo
+	13, // 3: unload_excel.v1.CreateUnloadRequest.request:type_name -> unload_excel.v1.Request
+	1,  // 4: unload_excel.v1.CreateUnloadRequest.indicator:type_name -> unload_excel.v1.Indicator
+	13, // 5: unload_excel.v1.UnloadInfo.request:type_name -> unload_excel.v1.Request
+	0,  // 6: unload_excel.v1.UnloadInfo.status:type_name -> unload_excel.v1.UnloadStatus
+	15, // 7: unload_excel.v1.UnloadInfo.created_at:type_name -> google.protobuf.Timestamp
+	15, // 8: unload_excel.v1.UnloadInfo.updated_at:type_name -> google.protobuf.Timestamp
+	1,  // 9: unload_excel.v1.UnloadInfo.indicator:type_name -> unload_excel.v1.Indicator
+	16, // 10: unload_excel.v1.Request.search_text:type_name -> shared.v1.SortOptions
+	17, // 11: unload_excel.v1.Request.sort_criteria:type_name -> shared.v1.SortCriteria
+	2,  // 12: unload_excel.v1.UnloadExcelService.GetUnloadList:input_type -> unload_excel.v1.GetUnloadListRequest
+	4,  // 13: unload_excel.v1.UnloadExcelService.GetAllUnloadList:input_type -> unload_excel.v1.GetAllUnloadListRequest
+	6,  // 14: unload_excel.v1.UnloadExcelService.CreateUnload:input_type -> unload_excel.v1.CreateUnloadRequest
+	8,  // 15: unload_excel.v1.UnloadExcelService.DownloadUnload:input_type -> unload_excel.v1.DownloadUnloadRequest
+	10, // 16: unload_excel.v1.UnloadExcelService.CancelUnload:input_type -> unload_excel.v1.CancelUnloadRequest
+	3,  // 17: unload_excel.v1.UnloadExcelService.GetUnloadList:output_type -> unload_excel.v1.GetUnloadListResponse
+	5,  // 18: unload_excel.v1.UnloadExcelService.GetAllUnloadList:output_type -> unload_excel.v1.GetAllUnloadListResponse
+	7,  // 19: unload_excel.v1.UnloadExcelService.CreateUnload:output_type -> unload_excel.v1.CreateUnloadResponse
+	9,  // 20: unload_excel.v1.UnloadExcelService.DownloadUnload:output_type -> unload_excel.v1.DownloadUnloadResponse
+	11, // 21: unload_excel.v1.UnloadExcelService.CancelUnload:output_type -> unload_excel.v1.CancelUnloadResponse
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_unload_excel_v1_unload_excel_proto_init() }
@@ -1069,7 +984,7 @@ func file_unload_excel_v1_unload_excel_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_unload_excel_v1_unload_excel_proto_rawDesc), len(file_unload_excel_v1_unload_excel_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      2,
 			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,

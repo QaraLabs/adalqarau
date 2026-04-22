@@ -6,6 +6,8 @@ type Repository struct {
 	pool database.DBPool
 }
 
+const UnloadCreatedNotifyChannel = "unload_requests_created"
+
 func NewUnloadExcelRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }

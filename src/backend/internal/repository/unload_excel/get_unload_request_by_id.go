@@ -8,7 +8,7 @@ import (
 
 func (r *Repository) GetUnloadRequestByID(ctx context.Context, id int64) (export.Unload, error) {
 	query := `
-		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
+		SELECT id, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
 		WHERE id = $1
 		LIMIT 1`
@@ -18,7 +18,6 @@ func (r *Repository) GetUnloadRequestByID(ctx context.Context, id int64) (export
 
 	err := r.pool.QueryRow(ctx, query, id).Scan(
 		&unload.ID,
-		&unload.Priority,
 		&requestJSON,
 		&unload.Status,
 		&unload.URL,

@@ -718,7 +718,6 @@ function SuspiciousContractsPage() {
                 disabled={exportMutation.isPending}
                 onClick={() =>
                   exportMutation.mutate({
-                    priority: 3,
                     indicator: Indicator.SUSPICIOUS_CONTRACTS,
                     author: user?.username ?? "",
                   })

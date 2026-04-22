@@ -14,7 +14,6 @@ func TestUnload_ToProto(t *testing.T) {
 	now := time.Now()
 	u := export.Unload{
 		ID:        7,
-		Priority:  2,
 		Status:    export.UnloadStatusInProgress,
 		Author:    "alice",
 		CreatedAt: now,
@@ -30,7 +29,6 @@ func TestUnload_ToProto(t *testing.T) {
 	p := u.ToProto()
 	assert.Equal(t, int64(7), p.GetUnloadId())
 	assert.Equal(t, "alice", p.GetAuthor())
-	assert.Equal(t, pb.Priority(2), p.GetPriority())
 	assert.Equal(t, pb.UnloadStatus(export.UnloadStatusInProgress), p.GetStatus())
 	assert.Equal(t, pb.Indicator(export.IndicatorProblematicContracts), p.GetIndicator())
 	// timestamps present
@@ -44,7 +42,6 @@ func TestUnload_FromProto(t *testing.T) {
 	t.Parallel()
 	req := &pb.CreateUnloadRequest{
 		Author:    "bob",
-		Priority:  pb.Priority_PRIORITY_LOW,
 		Indicator: pb.Indicator_INDICATOR_MINIMAL_DUMPING,
 	}
 	var u export.Unload
@@ -52,7 +49,6 @@ func TestUnload_FromProto(t *testing.T) {
 
 	u.FromProto(req, filter)
 
-	assert.Equal(t, int32(pb.Priority_PRIORITY_LOW), u.Priority)
 	assert.Equal(t, export.UnloadStatusCreated, u.Status)
 	assert.Equal(t, "bob", u.Author)
 	assert.Equal(t, export.IndicatorMinimalDumpingContracts, u.Indicator)

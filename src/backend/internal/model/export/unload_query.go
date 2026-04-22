@@ -10,7 +10,6 @@ import (
 
 type Unload struct {
 	ID          int64              `json:"id"`
-	Priority    int32              `json:"priority"`
 	Status      Status             `json:"status"`
 	URL         string             `json:"url"`
 	Author      string             `json:"author"`
@@ -25,7 +24,6 @@ func (u *Unload) ToProto() *pb.UnloadInfo {
 	return &pb.UnloadInfo{
 		UnloadId:  u.ID,
 		Author:    u.Author,
-		Priority:  pb.Priority(u.Priority),
 		Request:   (&u.Request).ToProto(),
 		Status:    pb.UnloadStatus(u.Status),
 		CreatedAt: timestamppb.New(u.CreatedAt),
@@ -35,7 +33,6 @@ func (u *Unload) ToProto() *pb.UnloadInfo {
 }
 
 func (u *Unload) FromProto(req *pb.CreateUnloadRequest, filter GetIndicatorFilter) {
-	u.Priority = int32(req.GetPriority())
 	u.Status = UnloadStatusCreated
 	u.Author = req.GetAuthor()
 	u.Indicator = Indicator(req.GetIndicator())

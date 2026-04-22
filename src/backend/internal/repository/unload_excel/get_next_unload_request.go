@@ -8,10 +8,10 @@ import (
 
 func (r *Repository) GetNextUnloadRequest(ctx context.Context) (export.Unload, error) {
 	query := `
-		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
+		SELECT id, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
 		WHERE status = $1
-		ORDER BY priority DESC, created_at
+		ORDER BY created_at
 		FOR UPDATE SKIP LOCKED
 		LIMIT 1`
 
@@ -20,7 +20,6 @@ func (r *Repository) GetNextUnloadRequest(ctx context.Context) (export.Unload, e
 
 	err := r.pool.QueryRow(ctx, query, export.UnloadStatusCreated).Scan(
 		&unload.ID,
-		&unload.Priority,
 		&requestJSON,
 		&unload.Status,
 		&unload.URL,

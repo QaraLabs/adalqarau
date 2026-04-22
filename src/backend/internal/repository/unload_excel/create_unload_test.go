@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -24,31 +25,11 @@ func (r createUnloadRowStub) Scan(dest ...any) error {
 }
 
 type createUnloadPoolStub struct {
-	query     string
-	args      []any
-	returnID  int64
-	returnErr error
+	tx *createUnloadTxStub
 }
 
-func (p *createUnloadPoolStub) QueryRow(_ context.Context, query string, args ...any) pgx.Row {
-	p.query = query
-	p.args = args
-
-	return createUnloadRowStub{
-		scan: func(dest ...any) error {
-			if p.returnErr != nil {
-				return p.returnErr
-			}
-
-			id, ok := dest[0].(*int64)
-			if !ok {
-				return errors.New("unexpected scan destination")
-			}
-
-			*id = p.returnID
-			return nil
-		},
-	}
+func (p *createUnloadPoolStub) QueryRow(_ context.Context, _ string, _ ...any) pgx.Row {
+	return createUnloadRowStub{scan: func(_ ...any) error { return errors.New("unexpected call to QueryRow") }}
 }
 
 func (p *createUnloadPoolStub) Query(context.Context, string, ...any) (pgx.Rows, error) {
@@ -64,7 +45,7 @@ func (p *createUnloadPoolStub) Select(context.Context, any, string, ...any) erro
 }
 
 func (p *createUnloadPoolStub) Begin(context.Context) (pgx.Tx, error) {
-	return nil, errors.New("unexpected call to Begin")
+	return p.tx, nil
 }
 
 func (p *createUnloadPoolStub) BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error) {
@@ -99,14 +80,76 @@ func (p *createUnloadPoolStub) Stat() *pgxpool.Stat {
 	return nil
 }
 
+type createUnloadTxStub struct {
+	query     string
+	args      []any
+	notifySQL string
+	notifyArg []any
+	returnID  int64
+	returnErr error
+	committed bool
+}
+
+func (tx *createUnloadTxStub) Begin(context.Context) (pgx.Tx, error) {
+	return nil, errors.New("unexpected call to Begin")
+}
+func (tx *createUnloadTxStub) Commit(context.Context) error {
+	tx.committed = true
+	return nil
+}
+func (tx *createUnloadTxStub) Rollback(context.Context) error { return nil }
+func (tx *createUnloadTxStub) CopyFrom(context.Context, pgx.Identifier, []string, pgx.CopyFromSource) (int64, error) {
+	return 0, errors.New("unexpected call to CopyFrom")
+}
+func (tx *createUnloadTxStub) SendBatch(context.Context, *pgx.Batch) pgx.BatchResults {
+	return nil
+}
+func (tx *createUnloadTxStub) LargeObjects() pgx.LargeObjects { return pgx.LargeObjects{} }
+func (tx *createUnloadTxStub) Prepare(context.Context, string, string) (*pgconn.StatementDescription, error) {
+	return nil, errors.New("unexpected call to Prepare")
+}
+func (tx *createUnloadTxStub) Exec(_ context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	tx.notifySQL = sql
+	tx.notifyArg = args
+	return pgconn.NewCommandTag("SELECT 1"), nil
+}
+func (tx *createUnloadTxStub) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	return nil, errors.New("unexpected call to Query")
+}
+func (tx *createUnloadTxStub) QueryRow(_ context.Context, query string, args ...any) pgx.Row {
+	tx.query = query
+	tx.args = args
+
+	return createUnloadRowStub{
+		scan: func(dest ...any) error {
+			if tx.returnErr != nil {
+				return tx.returnErr
+			}
+
+			id, ok := dest[0].(*int64)
+			if !ok {
+				return errors.New("unexpected scan destination")
+			}
+
+			*id = tx.returnID
+			return nil
+		},
+	}
+}
+func (tx *createUnloadTxStub) Conn() *pgx.Conn { return nil }
+
+func (tx *createUnloadTxStub) String() string {
+	return fmt.Sprintf("query=%s notify=%s", tx.query, tx.notifySQL)
+}
+
 func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 	t.Parallel()
 
-	pool := &createUnloadPoolStub{returnID: 42}
+	tx := &createUnloadTxStub{returnID: 42}
+	pool := &createUnloadPoolStub{tx: tx}
 	repo := NewUnloadExcelRepository(pool)
 
 	id, err := repo.CreateUnload(t.Context(), export.Unload{
-		Priority:  5,
 		Status:    export.UnloadStatusCreated,
 		URL:       "https://example.com/report.xlsx",
 		Author:    "tester",
@@ -119,8 +162,13 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, int64(42), id)
-	assert.Contains(t, strings.ToLower(pool.query), "$2::jsonb")
-	require.Len(t, pool.args, 6)
-	assert.IsType(t, json.RawMessage{}, pool.args[1])
-	assert.JSONEq(t, `{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","supplier":"","id":""},"regions":null,"year":0,"faktTradeMethod":"","hidden":false,"status":0}`, string(pool.args[1].(json.RawMessage)))
+	assert.True(t, tx.committed)
+	assert.Contains(t, strings.ToLower(tx.query), "$1::jsonb")
+	require.Len(t, tx.args, 5)
+	assert.IsType(t, json.RawMessage{}, tx.args[0])
+	assert.JSONEq(t, `{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","supplier":"","id":""},"regions":null,"year":0,"faktTradeMethod":"","hidden":false,"status":0}`, string(tx.args[0].(json.RawMessage)))
+	assert.Equal(t, `SELECT pg_notify($1, $2)`, tx.notifySQL)
+	require.Len(t, tx.notifyArg, 2)
+	assert.Equal(t, UnloadCreatedNotifyChannel, tx.notifyArg[0])
+	assert.Equal(t, "42", tx.notifyArg[1])
 }

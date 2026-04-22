@@ -27,7 +27,7 @@ export type {
   SortCriteria,
   SortOptions,
 } from "@/gen/shared/v1/shared_pb";
-export { Indicator, Priority } from "@/gen/unload_excel/v1/unload_excel_pb";
+export { Indicator } from "@/gen/unload_excel/v1/unload_excel_pb";
 export type {
   HighRiskYearStats,
   IndicatorStatusCounts,

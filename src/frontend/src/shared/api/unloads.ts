@@ -4,7 +4,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
   Indicator,
-  Priority,
   UnloadExcelService,
 } from "@/gen/unload_excel/v1/unload_excel_pb";
 import type { Request as UnloadRequest } from "@/gen/unload_excel/v1/unload_excel_pb";
@@ -15,7 +14,7 @@ import { transport } from "./transport";
 
 const client = createClient(UnloadExcelService, transport);
 
-export { Indicator, Priority };
+export { Indicator };
 export type { UnloadRequest };
 export type UnloadSearchText = SortOptionsInput;
 export type UnloadRequestInput = {
@@ -27,7 +26,6 @@ export type UnloadRequestInput = {
   year?: number;
 };
 export type CreateUnloadParams = {
-  priority: Priority;
   indicator: Indicator;
   author: string;
   request?: UnloadRequestInput;

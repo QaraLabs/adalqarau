@@ -37,7 +37,7 @@ const _ = grpc.SupportPackageIsVersion7
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UnloadExcelServiceClient interface {
 	// GetUnloadList retrieves Excel export requests for a specific user.
-	// Returns export history with status, priority, and completion details.
+	// Returns export history with status and completion details.
 	// Useful for tracking personal export requests and download availability.
 	GetUnloadList(ctx context.Context, in *GetUnloadListRequest, opts ...grpc.CallOption) (*GetUnloadListResponse, error)
 	// GetAllUnloadList retrieves all Excel export requests across users.
@@ -45,7 +45,7 @@ type UnloadExcelServiceClient interface {
 	// Includes queue status and processing performance metrics.
 	GetAllUnloadList(ctx context.Context, in *GetAllUnloadListRequest, opts ...grpc.CallOption) (*GetAllUnloadListResponse, error)
 	// CreateUnload initiates a new Excel export operation.
-	// Supports priority queuing and various analysis indicator types.
+	// Supports various analysis indicator types.
 	// Processing happens asynchronously with Telegram notifications.
 	CreateUnload(ctx context.Context, in *CreateUnloadRequest, opts ...grpc.CallOption) (*CreateUnloadResponse, error)
 	// DownloadUnload provides secure download URL for completed exports.
@@ -116,7 +116,7 @@ func (c *unloadExcelServiceClient) CancelUnload(ctx context.Context, in *CancelU
 // for forward compatibility
 type UnloadExcelServiceServer interface {
 	// GetUnloadList retrieves Excel export requests for a specific user.
-	// Returns export history with status, priority, and completion details.
+	// Returns export history with status and completion details.
 	// Useful for tracking personal export requests and download availability.
 	GetUnloadList(context.Context, *GetUnloadListRequest) (*GetUnloadListResponse, error)
 	// GetAllUnloadList retrieves all Excel export requests across users.
@@ -124,7 +124,7 @@ type UnloadExcelServiceServer interface {
 	// Includes queue status and processing performance metrics.
 	GetAllUnloadList(context.Context, *GetAllUnloadListRequest) (*GetAllUnloadListResponse, error)
 	// CreateUnload initiates a new Excel export operation.
-	// Supports priority queuing and various analysis indicator types.
+	// Supports various analysis indicator types.
 	// Processing happens asynchronously with Telegram notifications.
 	CreateUnload(context.Context, *CreateUnloadRequest) (*CreateUnloadResponse, error)
 	// DownloadUnload provides secure download URL for completed exports.
@@ -531,11 +531,6 @@ func (m *CreateUnloadRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x12
 	}
-	if m.Priority != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Priority))
-		i--
-		dAtA[i] = 0x8
-	}
 	return len(dAtA) - i, nil
 }
 
@@ -796,11 +791,6 @@ func (m *UnloadInfo) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x22
 	}
-	if m.Priority != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Priority))
-		i--
-		dAtA[i] = 0x18
-	}
 	if len(m.Author) > 0 {
 		i -= len(m.Author)
 		copy(dAtA[i:], m.Author)
@@ -994,9 +984,6 @@ func (m *CreateUnloadRequest) SizeVT() (n int) {
 	}
 	var l int
 	_ = l
-	if m.Priority != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.Priority))
-	}
 	if m.Request != nil {
 		l = m.Request.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
@@ -1087,9 +1074,6 @@ func (m *UnloadInfo) SizeVT() (n int) {
 	l = len(m.Author)
 	if l > 0 {
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
-	}
-	if m.Priority != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.Priority))
 	}
 	if m.Request != nil {
 		l = m.Request.SizeVT()
@@ -1532,25 +1516,6 @@ func (m *CreateUnloadRequest) UnmarshalVT(dAtA []byte) error {
 			return fmt.Errorf("proto: CreateUnloadRequest: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
-		case 1:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Priority", wireType)
-			}
-			m.Priority = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.Priority |= Priority(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
 		case 2:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Request", wireType)
@@ -2084,25 +2049,6 @@ func (m *UnloadInfo) UnmarshalVT(dAtA []byte) error {
 			}
 			m.Author = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
-		case 3:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Priority", wireType)
-			}
-			m.Priority = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.Priority |= Priority(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
 		case 4:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Request", wireType)

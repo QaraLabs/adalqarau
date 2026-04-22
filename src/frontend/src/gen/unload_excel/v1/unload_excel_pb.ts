@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file unload_excel/v1/unload_excel.proto.
  */
 export const file_unload_excel_v1_unload_excel: GenFile = /*@__PURE__*/
-  fileDesc("CiJ1bmxvYWRfZXhjZWwvdjEvdW5sb2FkX2V4Y2VsLnByb3RvEg91bmxvYWRfZXhjZWwudjEiKgoUR2V0VW5sb2FkTGlzdFJlcXVlc3QSEgoFbG9naW4YASABKAlCA+BBAiKIAQoVR2V0VW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECEjwKB3JlcG9ydHMYAiADKAsyJi5jb21wYW55X2luZGljYXRvcnMudjEuTXlDb21wYW55UmVwb3J0QgPgQQEiGQoXR2V0QWxsVW5sb2FkTGlzdFJlcXVlc3QiTQoYR2V0QWxsVW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECIsABChNDcmVhdGVVbmxvYWRSZXF1ZXN0EjAKCHByaW9yaXR5GAEgASgOMhkudW5sb2FkX2V4Y2VsLnYxLlByaW9yaXR5QgPgQQISLgoHcmVxdWVzdBgCIAEoCzIYLnVubG9hZF9leGNlbC52MS5SZXF1ZXN0QgPgQQISEwoGYXV0aG9yGAMgASgJQgPgQQISMgoJaW5kaWNhdG9yGAQgASgOMhoudW5sb2FkX2V4Y2VsLnYxLkluZGljYXRvckID4EECIi4KFENyZWF0ZVVubG9hZFJlc3BvbnNlEhYKCXVubG9hZF9pZBgBIAEoA0ID4EECIi8KFURvd25sb2FkVW5sb2FkUmVxdWVzdBIWCgl1bmxvYWRfaWQYASABKANCA+BBAiIqChZEb3dubG9hZFVubG9hZFJlc3BvbnNlEhAKA3VybBgBIAEoCUID4EECIi0KE0NhbmNlbFVubG9hZFJlcXVlc3QSFgoJdW5sb2FkX2lkGAEgASgDQgPgQQIiFgoUQ2FuY2VsVW5sb2FkUmVzcG9uc2Ui7QIKClVubG9hZEluZm8SFgoJdW5sb2FkX2lkGAEgASgDQgPgQQISEwoGYXV0aG9yGAIgASgJQgPgQQISMAoIcHJpb3JpdHkYAyABKA4yGS51bmxvYWRfZXhjZWwudjEuUHJpb3JpdHlCA+BBAhIuCgdyZXF1ZXN0GAQgASgLMhgudW5sb2FkX2V4Y2VsLnYxLlJlcXVlc3RCA+BBAhIyCgZzdGF0dXMYBSABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMwoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAhIzCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECEjIKCWluZGljYXRvchgIIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAiLFAQoHUmVxdWVzdBIRCgRwYWdlGAEgASgFQgPgQQESEgoFbGltaXQYAiABKAVCA+BBARIZCgxpc19mZXRjaF9hbGwYAyABKAhCA+BBARIwCgtzZWFyY2hfdGV4dBgEIAEoCzIWLnNoYXJlZC52MS5Tb3J0T3B0aW9uc0ID4EEBEjMKDXNvcnRfY3JpdGVyaWEYBSADKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQESEQoEeWVhchgGIAEoBUID4EEBKroBCgxVbmxvYWRTdGF0dXMSHQoZVU5MT0FEX1NUQVRVU19VTlNQRUNJRklFRBAAEhkKFVVOTE9BRF9TVEFUVVNfUEVORElORxABEhwKGFVOTE9BRF9TVEFUVVNfUFJPQ0VTU0lORxACEhsKF1VOTE9BRF9TVEFUVVNfQ09NUExFVEVEEAMSGAoUVU5MT0FEX1NUQVRVU19GQUlMRUQQBBIbChdVTkxPQURfU1RBVFVTX0NBTkNFTExFRBAFKl4KCFByaW9yaXR5EhgKFFBSSU9SSVRZX1VOU1BFQ0lGSUVEEAASEAoMUFJJT1JJVFlfTE9XEAESEwoPUFJJT1JJVFlfTUVESVVNEAISEQoNUFJJT1JJVFlfSElHSBADKuoCCglJbmRpY2F0b3ISGQoVSU5ESUNBVE9SX1VOU1BFQ0lGSUVEEAASIwofSU5ESUNBVE9SX0NPTlRSQUNUX1NVTV9JTkNSRUFTRRABEiMKH0lORElDQVRPUl9QQVJUTkVSU0hJUF9JTlRFTlNJVFkQAhIiCh5JTkRJQ0FUT1JfQUNDRUxFUkFURURfUEFZTUVOVFMQAxIRCg1JTkRJQ0FUT1JfQUxMEAQSGwoXSU5ESUNBVE9SX1NVUEVSX0RVTVBJTkcQBRIdChlJTkRJQ0FUT1JfTUlOSU1BTF9EVU1QSU5HEAYSGwoXSU5ESUNBVE9SX0pPSU5UX0JJRERFUlMQBxIeChpJTkRJQ0FUT1JfQU5PTUFMT1VTX1BSSUNFUxAIEiQKIElORElDQVRPUl9DT05UUkFDVF9GUkFHTUVOVEFUSU9OEAkSIgoeSU5ESUNBVE9SX1NVU1BJQ0lPVVNfQ09OVFJBQ1RTEAoymgUKElVubG9hZEV4Y2VsU2VydmljZRJ6Cg1HZXRVbmxvYWRMaXN0EiUudW5sb2FkX2V4Y2VsLnYxLkdldFVubG9hZExpc3RSZXF1ZXN0GiYudW5sb2FkX2V4Y2VsLnYxLkdldFVubG9hZExpc3RSZXNwb25zZSIagtPkkwIUEhIvdjEvdW5sb2FkL3tsb2dpbn0SfwoQR2V0QWxsVW5sb2FkTGlzdBIoLnVubG9hZF9leGNlbC52MS5HZXRBbGxVbmxvYWRMaXN0UmVxdWVzdBopLnVubG9hZF9leGNlbC52MS5HZXRBbGxVbmxvYWRMaXN0UmVzcG9uc2UiFoLT5JMCEBIOL3YxL3VubG9hZC9hbGwScgoMQ3JlYXRlVW5sb2FkEiQudW5sb2FkX2V4Y2VsLnYxLkNyZWF0ZVVubG9hZFJlcXVlc3QaJS51bmxvYWRfZXhjZWwudjEuQ3JlYXRlVW5sb2FkUmVzcG9uc2UiFYLT5JMCDzoBKiIKL3YxL3VubG9hZBKKAQoORG93bmxvYWRVbmxvYWQSJi51bmxvYWRfZXhjZWwudjEuRG93bmxvYWRVbmxvYWRSZXF1ZXN0GicudW5sb2FkX2V4Y2VsLnYxLkRvd25sb2FkVW5sb2FkUmVzcG9uc2UiJ4LT5JMCIRIfL3YxL3VubG9hZC9kb3dubG9hZC97dW5sb2FkX2lkfRKFAQoMQ2FuY2VsVW5sb2FkEiQudW5sb2FkX2V4Y2VsLnYxLkNhbmNlbFVubG9hZFJlcXVlc3QaJS51bmxvYWRfZXhjZWwudjEuQ2FuY2VsVW5sb2FkUmVzcG9uc2UiKILT5JMCIjoBKiIdL3YxL3VubG9hZC97dW5sb2FkX2lkfS9jYW5jZWxCR1pFZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvdW5sb2FkX2V4Y2VsL3YxYgZwcm90bzM", [file_company_indicators_v1_company_indicators, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CiJ1bmxvYWRfZXhjZWwvdjEvdW5sb2FkX2V4Y2VsLnByb3RvEg91bmxvYWRfZXhjZWwudjEiKgoUR2V0VW5sb2FkTGlzdFJlcXVlc3QSEgoFbG9naW4YASABKAlCA+BBAiKIAQoVR2V0VW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECEjwKB3JlcG9ydHMYAiADKAsyJi5jb21wYW55X2luZGljYXRvcnMudjEuTXlDb21wYW55UmVwb3J0QgPgQQEiGQoXR2V0QWxsVW5sb2FkTGlzdFJlcXVlc3QiTQoYR2V0QWxsVW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECIp4BChNDcmVhdGVVbmxvYWRSZXF1ZXN0Ei4KB3JlcXVlc3QYAiABKAsyGC51bmxvYWRfZXhjZWwudjEuUmVxdWVzdEID4EECEhMKBmF1dGhvchgDIAEoCUID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAkoECAEQAlIIcHJpb3JpdHkiLgoUQ3JlYXRlVW5sb2FkUmVzcG9uc2USFgoJdW5sb2FkX2lkGAEgASgDQgPgQQIiLwoVRG93bmxvYWRVbmxvYWRSZXF1ZXN0EhYKCXVubG9hZF9pZBgBIAEoA0ID4EECIioKFkRvd25sb2FkVW5sb2FkUmVzcG9uc2USEAoDdXJsGAEgASgJQgPgQQIiLQoTQ2FuY2VsVW5sb2FkUmVxdWVzdBIWCgl1bmxvYWRfaWQYASABKANCA+BBAiIWChRDYW5jZWxVbmxvYWRSZXNwb25zZSLLAgoKVW5sb2FkSW5mbxIWCgl1bmxvYWRfaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIuCgdyZXF1ZXN0GAQgASgLMhgudW5sb2FkX2V4Y2VsLnYxLlJlcXVlc3RCA+BBAhIyCgZzdGF0dXMYBSABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMwoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAhIzCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECEjIKCWluZGljYXRvchgIIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAkoECAMQBFIIcHJpb3JpdHkixQEKB1JlcXVlc3QSEQoEcGFnZRgBIAEoBUID4EEBEhIKBWxpbWl0GAIgASgFQgPgQQESGQoMaXNfZmV0Y2hfYWxsGAMgASgIQgPgQQESMAoLc2VhcmNoX3RleHQYBCABKAsyFi5zaGFyZWQudjEuU29ydE9wdGlvbnNCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEhEKBHllYXIYBiABKAVCA+BBASq6AQoMVW5sb2FkU3RhdHVzEh0KGVVOTE9BRF9TVEFUVVNfVU5TUEVDSUZJRUQQABIZChVVTkxPQURfU1RBVFVTX1BFTkRJTkcQARIcChhVTkxPQURfU1RBVFVTX1BST0NFU1NJTkcQAhIbChdVTkxPQURfU1RBVFVTX0NPTVBMRVRFRBADEhgKFFVOTE9BRF9TVEFUVVNfRkFJTEVEEAQSGwoXVU5MT0FEX1NUQVRVU19DQU5DRUxMRUQQBSrqAgoJSW5kaWNhdG9yEhkKFUlORElDQVRPUl9VTlNQRUNJRklFRBAAEiMKH0lORElDQVRPUl9DT05UUkFDVF9TVU1fSU5DUkVBU0UQARIjCh9JTkRJQ0FUT1JfUEFSVE5FUlNISVBfSU5URU5TSVRZEAISIgoeSU5ESUNBVE9SX0FDQ0VMRVJBVEVEX1BBWU1FTlRTEAMSEQoNSU5ESUNBVE9SX0FMTBAEEhsKF0lORElDQVRPUl9TVVBFUl9EVU1QSU5HEAUSHQoZSU5ESUNBVE9SX01JTklNQUxfRFVNUElORxAGEhsKF0lORElDQVRPUl9KT0lOVF9CSURERVJTEAcSHgoaSU5ESUNBVE9SX0FOT01BTE9VU19QUklDRVMQCBIkCiBJTkRJQ0FUT1JfQ09OVFJBQ1RfRlJBR01FTlRBVElPThAJEiIKHklORElDQVRPUl9TVVNQSUNJT1VTX0NPTlRSQUNUUxAKMpoFChJVbmxvYWRFeGNlbFNlcnZpY2USegoNR2V0VW5sb2FkTGlzdBIlLnVubG9hZF9leGNlbC52MS5HZXRVbmxvYWRMaXN0UmVxdWVzdBomLnVubG9hZF9leGNlbC52MS5HZXRVbmxvYWRMaXN0UmVzcG9uc2UiGoLT5JMCFBISL3YxL3VubG9hZC97bG9naW59En8KEEdldEFsbFVubG9hZExpc3QSKC51bmxvYWRfZXhjZWwudjEuR2V0QWxsVW5sb2FkTGlzdFJlcXVlc3QaKS51bmxvYWRfZXhjZWwudjEuR2V0QWxsVW5sb2FkTGlzdFJlc3BvbnNlIhaC0+STAhASDi92MS91bmxvYWQvYWxsEnIKDENyZWF0ZVVubG9hZBIkLnVubG9hZF9leGNlbC52MS5DcmVhdGVVbmxvYWRSZXF1ZXN0GiUudW5sb2FkX2V4Y2VsLnYxLkNyZWF0ZVVubG9hZFJlc3BvbnNlIhWC0+STAg86ASoiCi92MS91bmxvYWQSigEKDkRvd25sb2FkVW5sb2FkEiYudW5sb2FkX2V4Y2VsLnYxLkRvd25sb2FkVW5sb2FkUmVxdWVzdBonLnVubG9hZF9leGNlbC52MS5Eb3dubG9hZFVubG9hZFJlc3BvbnNlIieC0+STAiESHy92MS91bmxvYWQvZG93bmxvYWQve3VubG9hZF9pZH0ShQEKDENhbmNlbFVubG9hZBIkLnVubG9hZF9leGNlbC52MS5DYW5jZWxVbmxvYWRSZXF1ZXN0GiUudW5sb2FkX2V4Y2VsLnYxLkNhbmNlbFVubG9hZFJlc3BvbnNlIiiC0+STAiI6ASoiHS92MS91bmxvYWQve3VubG9hZF9pZH0vY2FuY2VsQkdaRWdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3VubG9hZF9leGNlbC92MWIGcHJvdG8z", [file_company_indicators_v1_company_indicators, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * GetUnloadListRequest specifies the user for export history retrieval.
@@ -111,13 +111,6 @@ export const GetAllUnloadListResponseSchema: GenMessage<GetAllUnloadListResponse
  * @generated from message unload_excel.v1.CreateUnloadRequest
  */
 export type CreateUnloadRequest = Message<"unload_excel.v1.CreateUnloadRequest"> & {
-  /**
-   * Export processing priority (HIGH processes before LOW).
-   *
-   * @generated from field: unload_excel.v1.Priority priority = 1;
-   */
-  priority: Priority;
-
   /**
    * Data filtering and pagination parameters for the export.
    *
@@ -265,13 +258,6 @@ export type UnloadInfo = Message<"unload_excel.v1.UnloadInfo"> & {
    * @generated from field: string author = 2;
    */
   author: string;
-
-  /**
-   * Processing priority assigned to this export.
-   *
-   * @generated from field: unload_excel.v1.Priority priority = 3;
-   */
-  priority: Priority;
 
   /**
    * Original request parameters (filters, pagination, etc.).
@@ -428,47 +414,6 @@ export const UnloadStatusSchema: GenEnum<UnloadStatus> = /*@__PURE__*/
   enumDesc(file_unload_excel_v1_unload_excel, 0);
 
 /**
- * Priority determines processing order for export requests.
- *
- * @generated from enum unload_excel.v1.Priority
- */
-export enum Priority {
-  /**
-   * Default value, should not be used.
-   *
-   * @generated from enum value: PRIORITY_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * Low priority exports (processed when no higher priority requests).
-   *
-   * @generated from enum value: PRIORITY_LOW = 1;
-   */
-  LOW = 1,
-
-  /**
-   * Medium priority exports (standard processing).
-   *
-   * @generated from enum value: PRIORITY_MEDIUM = 2;
-   */
-  MEDIUM = 2,
-
-  /**
-   * High priority exports (processed before lower priority requests).
-   *
-   * @generated from enum value: PRIORITY_HIGH = 3;
-   */
-  HIGH = 3,
-}
-
-/**
- * Describes the enum unload_excel.v1.Priority.
- */
-export const PrioritySchema: GenEnum<Priority> = /*@__PURE__*/
-  enumDesc(file_unload_excel_v1_unload_excel, 1);
-
-/**
  * Indicator specifies the type of analysis data to export.
  *
  * @generated from enum unload_excel.v1.Indicator
@@ -556,7 +501,7 @@ export enum Indicator {
  * Describes the enum unload_excel.v1.Indicator.
  */
 export const IndicatorSchema: GenEnum<Indicator> = /*@__PURE__*/
-  enumDesc(file_unload_excel_v1_unload_excel, 2);
+  enumDesc(file_unload_excel_v1_unload_excel, 1);
 
 /**
  * @generated from service unload_excel.v1.UnloadExcelService
@@ -564,7 +509,7 @@ export const IndicatorSchema: GenEnum<Indicator> = /*@__PURE__*/
 export const UnloadExcelService: GenService<{
   /**
    * GetUnloadList retrieves Excel export requests for a specific user.
-   * Returns export history with status, priority, and completion details.
+   * Returns export history with status and completion details.
    * Useful for tracking personal export requests and download availability.
    *
    * @generated from rpc unload_excel.v1.UnloadExcelService.GetUnloadList
@@ -588,7 +533,7 @@ export const UnloadExcelService: GenService<{
   },
   /**
    * CreateUnload initiates a new Excel export operation.
-   * Supports priority queuing and various analysis indicator types.
+   * Supports various analysis indicator types.
    * Processing happens asynchronously with Telegram notifications.
    *
    * @generated from rpc unload_excel.v1.UnloadExcelService.CreateUnload

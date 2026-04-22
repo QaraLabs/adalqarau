@@ -12,12 +12,12 @@ option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unloa
 
 // UnloadExcelService manages Excel export operations for contract analysis
 // data.
-// Supports asynchronous processing with priority queuing and progress tracking.
+// Supports asynchronous processing and progress tracking.
 // Integrates with Telegram notifications for export completion alerts.
 
 service UnloadExcelService {
   // GetUnloadList retrieves Excel export requests for a specific user.
-  // Returns export history with status, priority, and completion details.
+  // Returns export history with status and completion details.
   // Useful for tracking personal export requests and download availability.
   rpc GetUnloadList(GetUnloadListRequest) returns (GetUnloadListResponse) {
     option (google.api.http) = {get: "/v1/unload/{login}"};
@@ -31,7 +31,7 @@ service UnloadExcelService {
   }
 
   // CreateUnload initiates a new Excel export operation.
-  // Supports priority queuing and various analysis indicator types.
+  // Supports various analysis indicator types.
   // Processing happens asynchronously with Telegram notifications.
   rpc CreateUnload(CreateUnloadRequest) returns (CreateUnloadResponse) {
     option (google.api.http) = {
@@ -73,8 +73,7 @@ message GetUnloadListResponse {
 }
 
 // GetAllUnloadListRequest requires no parameters (admin endpoint).
-message GetAllUnloadListRequest {
-}
+message GetAllUnloadListRequest {}
 
 // GetAllUnloadListResponse contains all system export requests.
 message GetAllUnloadListResponse {
@@ -84,8 +83,8 @@ message GetAllUnloadListResponse {
 
 // CreateUnloadRequest contains parameters for initiating an Excel export.
 message CreateUnloadRequest {
-  // Export processing priority (HIGH processes before LOW).
-  Priority priority = 1 [(google.api.field_behavior) = REQUIRED];
+  reserved 1;
+  reserved "priority";
   // Data filtering and pagination parameters for the export.
   Request request = 2 [(google.api.field_behavior) = REQUIRED];
   // Username of the user requesting the export.
@@ -119,8 +118,7 @@ message CancelUnloadRequest {
 }
 
 // CancelUnloadResponse confirms cancellation (empty response).
-message CancelUnloadResponse {
-}
+message CancelUnloadResponse {}
 
 // UnloadInfo contains comprehensive details about an export request.
 message UnloadInfo {
@@ -128,8 +126,8 @@ message UnloadInfo {
   int64 unload_id = 1 [(google.api.field_behavior) = REQUIRED];
   // Username who requested the export.
   string author = 2 [(google.api.field_behavior) = REQUIRED];
-  // Processing priority assigned to this export.
-  Priority priority = 3 [(google.api.field_behavior) = REQUIRED];
+  reserved 3;
+  reserved "priority";
   // Original request parameters (filters, pagination, etc.).
   Request request = 4 [(google.api.field_behavior) = REQUIRED];
   // Current processing status of the export.
@@ -172,18 +170,6 @@ enum UnloadStatus {
   UNLOAD_STATUS_FAILED = 4;
   // Export was cancelled by user or admin before completion.
   UNLOAD_STATUS_CANCELLED = 5;
-}
-
-// Priority determines processing order for export requests.
-enum Priority {
-  // Default value, should not be used.
-  PRIORITY_UNSPECIFIED = 0;
-  // Low priority exports (processed when no higher priority requests).
-  PRIORITY_LOW = 1;
-  // Medium priority exports (standard processing).
-  PRIORITY_MEDIUM = 2;
-  // High priority exports (processed before lower priority requests).
-  PRIORITY_HIGH = 3;
 }
 
 // Indicator specifies the type of analysis data to export.

@@ -92,12 +92,6 @@ const CREATE_UNLOAD_INDICATORS = [
   Indicator.SUSPICIOUS_CONTRACTS,
 ] as const;
 
-const PRIORITY_LABELS: Record<number, string> = {
-  1: "Низкий",
-  2: "Средний",
-  3: "Высокий",
-};
-
 const INDICATOR_COUNT_FIELDS: Array<{
   label: string;
   key: keyof IndicatorCounts;
@@ -182,7 +176,6 @@ function UnloadsPage() {
   const isViewer = useAuth().isViewer;
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedIndicator, setSelectedIndicator] = useState<string>("4");
-  const [selectedPriority, setSelectedPriority] = useState<string>("2");
   const [unloadsOpen, setUnloadsOpen] = useState(true);
   const [reportsOpen, setReportsOpen] = useState(true);
   const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
@@ -360,7 +353,6 @@ function UnloadsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Индикатор</TableHead>
-                    <TableHead>Приоритет</TableHead>
                     <TableHead>Создано</TableHead>
                     <TableHead>Обновлено</TableHead>
                     <TableHead>Статус</TableHead>
@@ -372,10 +364,6 @@ function UnloadsPage() {
                     <TableRow key={String(unload.unloadId)}>
                       <TableCell className="text-sm font-medium">
                         {getUnloadIndicatorLabel(unload.indicator)}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {PRIORITY_LABELS[unload.priority] ??
-                          String(unload.priority)}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {formatTimestamp(unload.createdAt)}
@@ -504,24 +492,6 @@ function UnloadsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Приоритет</label>
-              <Select
-                value={selectedPriority}
-                onValueChange={setSelectedPriority}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(PRIORITY_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>
-                      {v}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
@@ -530,7 +500,6 @@ function UnloadsPage() {
             <Button
               onClick={() =>
                 createMutation.mutate({
-                  priority: Number(selectedPriority),
                   indicator: Number(selectedIndicator),
                   author: user?.username ?? "",
                 })

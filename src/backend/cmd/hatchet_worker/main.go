@@ -33,6 +33,13 @@ func main() {
 	pool := setupDatabase(ctx, cfg)
 	defer pool.Close()
 
+	interruptCtx, cancel := cmdutils.NewInterruptContext()
+	defer cancel()
+
+	if err = startUnloadRequestListener(interruptCtx, cfg, pool); err != nil {
+		logger.Fatal(ctx, "Failed to start background unload processor", logger.WithError(err))
+	}
+
 	client, err := hatchet.NewClient()
 	if err != nil {
 		logger.Fatal(ctx, "Failed to create Hatchet client", logger.WithError(err))
@@ -56,9 +63,6 @@ func main() {
 	}
 
 	logger.Info(ctx, "Starting Hatchet worker", logger.WithInt("workflow_count", len(workflows)))
-
-	interruptCtx, cancel := cmdutils.NewInterruptContext()
-	defer cancel()
 
 	if err = worker.StartBlocking(interruptCtx); err != nil {
 		logger.Fatal(ctx, "Hatchet worker stopped with error", logger.WithError(err))

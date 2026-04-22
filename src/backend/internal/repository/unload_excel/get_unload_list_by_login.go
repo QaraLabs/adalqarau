@@ -11,7 +11,7 @@ func (r *Repository) GetUnloadListByLogin(
 	login string,
 ) ([]export.Unload, error) {
 	query := `
-		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
+		SELECT id, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
 		WHERE author = $1
 		ORDER BY id DESC`
@@ -29,7 +29,6 @@ func (r *Repository) GetUnloadListByLogin(
 
 		err = rows.Scan(
 			&unload.ID,
-			&unload.Priority,
 			&requestJSON,
 			&unload.Status,
 			&unload.URL,
