@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.6...backend-v1.28.7) (2026-04-28)
+
+
+### Bug Fixes
+
+* **backend:** keep search requests under one second ([6be5e8e](https://github.com/QaraLabs/adalqarau/commit/6be5e8e82968904d1983c01ca81776923f4ddfea))
+
 ## [1.28.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.5...backend-v1.28.6) (2026-04-28)
 
 
