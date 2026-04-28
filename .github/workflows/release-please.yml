@@ -17,7 +17,7 @@ jobs:
       backend-release-created: ${{ steps.release.outputs['src/backend--release_created'] }}
       backend-version: ${{ steps.release.outputs['src/backend--version'] }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         id: release
         with:
           config-file: .release-please/config.json
@@ -28,9 +28,9 @@ jobs:
     needs: release-please
     if: ${{ needs.release-please.outputs.frontend-release-created }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Push to frontend-production branch to trigger Cloudflare release
-        uses: ad-m/github-push-action@master
+        uses: ad-m/github-push-action@v1.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           branch: frontend-production
