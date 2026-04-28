@@ -503,12 +503,6 @@ func (r *Repository) ListContracts(
 		argPos++
 	}
 
-	countQuery := "SELECT COUNT(*) " + base
-	var total int64
-	if err := r.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
-		return nil, 0, nil, fmt.Errorf("failed counting suspicious contracts: %w", err)
-	}
-
 	sortField := "scs.score"
 	switch filter.SortBy {
 	case "lastUpdateDate":
@@ -521,7 +515,8 @@ func (r *Repository) ListContracts(
 		sortOrder = "ASC"
 	}
 
-	args = append(args, pageSize, offset)
+	limit := pageSize + 1
+	args = append(args, limit, offset)
 	query := `
 		SELECT
 			c.id,
@@ -666,7 +661,7 @@ func (r *Repository) ListContracts(
 	}
 	defer rows.Close()
 
-	items := make([]suspicious_contracts.Contract, 0)
+	items := make([]suspicious_contracts.Contract, 0, pageSize)
 	for rows.Next() {
 		var item suspicious_contracts.Contract
 		var reasonsRaw []byte
@@ -721,7 +716,9 @@ func (r *Repository) ListContracts(
 		}
 		item.ContractVerdict = normalizeContractVerdict(verdictRaw)
 		item.VerdictUpdatedAt = verdictUpdatedAt
-		items = append(items, item)
+		if len(items) < pageSize {
+			items = append(items, item)
+		}
 	}
 	if err = rows.Err(); err != nil {
 		return nil, 0, nil, fmt.Errorf("failed iterating suspicious contracts rows: %w", err)
@@ -731,6 +728,11 @@ func (r *Repository) ListContracts(
 	var ts time.Time
 	if err = r.pool.QueryRow(ctx, "SELECT MAX(calculated_at) FROM suspicious_contract_scores").Scan(&ts); err == nil {
 		freshness = &ts
+	}
+
+	total := int64(offset + len(items))
+	if len(items) == pageSize {
+		total++
 	}
 
 	return items, total, freshness, nil

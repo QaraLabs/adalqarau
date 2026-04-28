@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -43,12 +44,200 @@ func (r *Repository) GetContractFragmentations(
 		return mapContractFragmentationsAll(rows)
 	}
 
+	if isContractFragmentationDefaultSort(filter.SortCriteria) {
+		return r.getContractFragmentationsDefaultSort(ctx, filter)
+	}
+
 	rows, err := r.queries.GetContractFragmentations(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return mapContractFragmentations(rows)
+}
+
+func (r *Repository) getContractFragmentationsDefaultSort(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.ContractFragmentation, error) {
+	const op = "Repository.getContractFragmentationsDefaultSort"
+
+	query := `
+		SELECT
+			cf.id,
+			cf.customer_bin,
+			cf.supplier_bin,
+			cf.ref_enstru_code,
+			cf.ref_enstru_name,
+			cf.ref_enstru_desc,
+			cf.ref_enstru_extra_desc,
+			cf.fakt_trade_name,
+			cf.region_id,
+			cf.year,
+			cf.month_start,
+			cf.month_end,
+			cf.total_sum,
+			cf.avg_month_sum,
+			cf.months_count,
+			cf.contract_count,
+			cf.month_sums,
+			cf.status,
+			cf.reason,
+			cf.assigned_to,
+			cf.assigned_at,
+			u.name AS assigned_to_name
+		FROM indicators.contract_fragmentation cf
+		LEFT JOIN users u ON cf.assigned_to = u.username
+		WHERE cf.hidden = false
+	`
+	args := []any{}
+	argPos := 1
+
+	addFilter := func(condition string, value any) {
+		query += fmt.Sprintf(" AND "+condition, argPos)
+		args = append(args, value)
+		argPos++
+	}
+
+	if filter.Status > 0 {
+		addFilter("cf.status = $%d", filter.Status)
+	}
+	if filter.Year > 0 {
+		addFilter("cf.year = $%d", filter.Year)
+	}
+	regions := filter.Regions.ToInt32s()
+	if len(regions) > 0 {
+		addFilter("cf.region_id = ANY($%d::int[])", regions)
+	}
+	if filter.FaktTradeMethod != "" {
+		addFilter("cf.fakt_trade_name = $%d", filter.FaktTradeMethod)
+	}
+	if filter.TruCode != "" {
+		addFilter("cf.ref_enstru_code ILIKE $%d || '%'", filter.TruCode)
+	}
+	if filter.SearchText.Customer != "" {
+		addFilter("cf.customer_bin ILIKE $%d || '%'", filter.SearchText.Customer)
+	}
+	if filter.SearchText.Supplier != "" {
+		addFilter("cf.supplier_bin ILIKE $%d || '%'", filter.SearchText.Supplier)
+	}
+	if filter.SearchText.ID != "" {
+		id, err := strconv.ParseInt(strings.TrimSpace(filter.SearchText.ID), 10, 64)
+		if err == nil {
+			addFilter("cf.id = $%d", id)
+		} else {
+			addFilter("CAST(cf.id AS TEXT) ILIKE $%d || '%'", filter.SearchText.ID)
+		}
+	}
+
+	query += fmt.Sprintf(
+		" ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC LIMIT $%d OFFSET $%d",
+		argPos,
+		argPos+1,
+	)
+	args = append(args, filter.Limit, filter.Offset)
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	items := make([]analysis.ContractFragmentation, 0, filter.Limit)
+	for rows.Next() {
+		var (
+			id                 int64
+			customerBin        string
+			supplierBin        string
+			refEnstruCode      string
+			refEnstruName      *string
+			refEnstruDesc      *string
+			refEnstruExtraDesc *string
+			faktTradeName      string
+			regionID           int32
+			year               int32
+			monthStart         int32
+			monthEnd           int32
+			totalSum           float64
+			avgMonthSum        float64
+			monthsCount        int32
+			contractCount      int32
+			monthSumsRaw       []byte
+			status             int32
+			reason             *string
+			assignedTo         *string
+			assignedAt         pgtype.Timestamptz
+			assignedToName     *string
+		)
+
+		if err = rows.Scan(
+			&id,
+			&customerBin,
+			&supplierBin,
+			&refEnstruCode,
+			&refEnstruName,
+			&refEnstruDesc,
+			&refEnstruExtraDesc,
+			&faktTradeName,
+			&regionID,
+			&year,
+			&monthStart,
+			&monthEnd,
+			&totalSum,
+			&avgMonthSum,
+			&monthsCount,
+			&contractCount,
+			&monthSumsRaw,
+			&status,
+			&reason,
+			&assignedTo,
+			&assignedAt,
+			&assignedToName,
+		); err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		item, err := mapContractFragmentation(
+			id,
+			customerBin,
+			supplierBin,
+			refEnstruCode,
+			refEnstruName,
+			refEnstruDesc,
+			refEnstruExtraDesc,
+			faktTradeName,
+			regionID,
+			year,
+			monthStart,
+			monthEnd,
+			totalSum,
+			avgMonthSum,
+			monthsCount,
+			contractCount,
+			monthSumsRaw,
+			status,
+			reason,
+			assignedTo,
+			assignedAt,
+			assignedToName,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+		items = append(items, item)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return items, nil
+}
+
+func isContractFragmentationDefaultSort(criteria []string) bool {
+	if len(criteria) != 2 {
+		return false
+	}
+	return strings.Contains(criteria[0], "cf.has_invalid_bins") && strings.Contains(criteria[1], "cf.total_sum")
 }
 
 func (r *Repository) GetTotalContractFragmentationsCount(

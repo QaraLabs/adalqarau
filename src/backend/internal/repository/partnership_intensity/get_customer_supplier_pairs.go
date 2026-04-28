@@ -3,6 +3,8 @@ package repository
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -122,7 +124,7 @@ func (r *Repository) applyPagination(
 	}
 
 	for _, criterion := range filter.SortCriteria {
-		qb = qb.OrderBy(criterion)
+		qb = qb.OrderBy(normalizePartnershipSort(criterion))
 	}
 
 	return qb.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
@@ -146,10 +148,25 @@ func (r *Repository) buildSearchConditions(
 			squirrel.ILike{prefix + "supplier_bin": searchText.Supplier + "%"})
 	}
 	if searchText.ID != "" {
+		id, err := strconv.ParseInt(strings.TrimSpace(searchText.ID), 10, 64)
+		if err == nil {
+			conditions = append(conditions, squirrel.Eq{prefix + "id": id})
+			return conditions
+		}
 		conditions = append(conditions,
 			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
 	}
 	return conditions
+}
+
+func normalizePartnershipSort(criterion string) string {
+	if strings.Contains(criterion, "customer_percentage DESC NULLS LAST") {
+		return strings.ReplaceAll(criterion, "customer_percentage DESC NULLS LAST", "customer_percentage DESC")
+	}
+	if strings.Contains(criterion, "CASE WHEN customer_bin") {
+		return strings.ReplaceAll(criterion, " ASC NULLS LAST", " ASC")
+	}
+	return criterion
 }
 
 func (r *Repository) GetTotalCustomerSupplierPairsCount(
