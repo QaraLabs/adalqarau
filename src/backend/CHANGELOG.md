@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.5...backend-v1.28.6) (2026-04-28)
+
+
+### Bug Fixes
+
+* **backend:** speed up background unload polling ([7f89126](https://github.com/QaraLabs/adalqarau/commit/7f89126e54b328314a05f420aabb7b6152454920))
+
 ## [1.28.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.4...backend-v1.28.5) (2026-04-28)
 
 
