@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.2...backend-v1.28.3) (2026-04-28)
+
+
+### Bug Fixes
+
+* **backend:** ignore telegram notification failures ([29be5fe](https://github.com/QaraLabs/adalqarau/commit/29be5fecad839247c2f54a40377689ce7d54f3d1))
+
 ## [1.28.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.1...backend-v1.28.2) (2026-04-28)
 
 
