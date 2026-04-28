@@ -58,13 +58,12 @@ func (q *Queries) CountContractFragmentations(ctx context.Context, arg CountCont
 }
 
 const getAvailableTradeMethodsContractFragmentation = `-- name: GetAvailableTradeMethodsContractFragmentation :many
-SELECT tm.name
-FROM public.ref_trade_methods tm
-WHERE EXISTS (
-    SELECT 1 FROM indicators.contract_fragmentation
-    WHERE trade_method_id = tm.id AND hidden = false
-)
-ORDER BY tm.name
+SELECT DISTINCT fakt_trade_name
+FROM indicators.contract_fragmentation
+WHERE hidden = false
+    AND fakt_trade_name IS NOT NULL
+    AND fakt_trade_name <> ''
+ORDER BY fakt_trade_name
 `
 
 func (q *Queries) GetAvailableTradeMethodsContractFragmentation(ctx context.Context) ([]string, error) {

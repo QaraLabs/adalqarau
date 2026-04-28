@@ -148,7 +148,7 @@ func (s *Service) SetContractVerdict(
 		if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
 			return nil, err
 		}
-		if os.Getenv("SUSPICIOUS_CONTRACTS_SKIP_SCORE_RECALC_AFTER_VERDICT") != "1" {
+		if os.Getenv("SUSPICIOUS_CONTRACTS_SYNC_SCORE_RECALC_AFTER_VERDICT") == "1" {
 			if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
 				return nil, err
 			}

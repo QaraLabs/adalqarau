@@ -64,7 +64,6 @@ export default defineConfig({
             reuseExistingServer: true,
             timeout: 180_000,
             env: webServerEnv({
-              SUSPICIOUS_CONTRACTS_SKIP_SCORE_RECALC_AFTER_VERDICT: "1",
               TELEGRAM_DISABLED: "1",
             }),
           },

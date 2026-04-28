@@ -3,6 +3,8 @@ package anomalous_prices
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 
 	sq "github.com/Masterminds/squirrel"
 
@@ -55,7 +57,9 @@ func (r *Repository) GetAnomalousPrices(
 	baseQuery := r.buildBaseQuery()
 	baseQuery = r.applyFilters(baseQuery, params)
 
-	totalCount, err := r.getTotalCount(ctx, baseQuery)
+	countQuery := r.buildCountQuery()
+	countQuery = r.applyFilters(countQuery, params)
+	totalCount, err := r.getTotalCount(ctx, countQuery)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -82,6 +86,10 @@ func (r *Repository) buildBaseQuery() sq.SelectBuilder {
 		"ap.status", "ap.reason", "ap.assigned_to", "u.name AS assigned_to_name",
 	).From("indicators.anomalous_prices ap").
 		LeftJoin("users u ON ap.assigned_to = u.username")
+}
+
+func (r *Repository) buildCountQuery() sq.SelectBuilder {
+	return sq.Select("COUNT(*)").From("indicators.anomalous_prices ap")
 }
 
 func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
@@ -159,10 +167,17 @@ func (r *Repository) applySearchFilter(
 			case "SUPPLIER":
 				query = query.Where(sq.ILike{"ap.supplier_bin": searchValue})
 			case "ID":
-				query = query.Where(sq.Or{
-					sq.ILike{"CAST(ap.id AS TEXT)": searchValue},
-					sq.ILike{"CAST(ap.contract_id AS TEXT)": searchValue},
-				})
+				if id, err := strconv.ParseInt(strings.TrimSpace(*search), 10, 64); err == nil {
+					query = query.Where(sq.Or{
+						sq.Eq{"ap.id": id},
+						sq.Eq{"ap.contract_id": id},
+					})
+				} else {
+					query = query.Where(sq.Or{
+						sq.ILike{"CAST(ap.id AS TEXT)": searchValue},
+						sq.ILike{"CAST(ap.contract_id AS TEXT)": searchValue},
+					})
+				}
 			}
 		}
 	}
@@ -170,11 +185,13 @@ func (r *Repository) applySearchFilter(
 }
 
 func (r *Repository) getTotalCount(ctx context.Context, query sq.SelectBuilder) (int, error) {
-	countQuery, countArgs, _ := query.PlaceholderFormat(sq.Dollar).ToSql()
-	countQuery = "SELECT COUNT(*) FROM (" + countQuery + ") as cnt"
+	countQuery, countArgs, err := query.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("build count query: %w", err)
+	}
 	var totalCount int
-	if err := r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&totalCount); err != nil {
-		return 0, fmt.Errorf("count query: %w", err)
+	if scanErr := r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&totalCount); scanErr != nil {
+		return 0, fmt.Errorf("count query: %w", scanErr)
 	}
 	return totalCount, nil
 }
