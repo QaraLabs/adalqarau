@@ -18,6 +18,8 @@ dist-ssr
 .output
 .vinxi
 .eslintcache
+test-results/
+playwright-report/
 
 # Editor directories and files
 .vscode/*

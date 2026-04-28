@@ -13,9 +13,10 @@ type FactorBreakdown struct {
 type ContractVerdict string
 
 const (
-	ContractVerdictPending   ContractVerdict = "PENDING"
-	ContractVerdictResolved  ContractVerdict = "RESOLVED"
-	ContractVerdictDismissed ContractVerdict = "DISMISSED"
+	ContractVerdictInReview   ContractVerdict = "IN_REVIEW"
+	ContractVerdictInProgress ContractVerdict = "IN_PROGRESS"
+	ContractVerdictDone       ContractVerdict = "DONE"
+	ContractVerdictCancelled  ContractVerdict = "CANCELLED"
 )
 
 type IndicatorVerdict string

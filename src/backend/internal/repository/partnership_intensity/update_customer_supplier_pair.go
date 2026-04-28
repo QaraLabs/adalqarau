@@ -39,16 +39,16 @@ func (r *Repository) UpdateCustomerSupplierPair(
 	`
 
 	_, err := r.pool.Exec(ctx, query,
-		updateRequest.Status,
+		int(updateRequest.Status),
 		updateRequest.IndicatorID,
 		updateRequest.Indicator,
-		updateRequest.Status,
+		int(updateRequest.Status),
 		updateRequest.Login,
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
-		common.InProgress,
+		int(common.InProgress),
 		updateRequest.AssignedTo,
-		common.InReview,
+		int(common.InReview),
 	)
 	if err != nil {
 		return fmt.Errorf(

@@ -482,7 +482,6 @@ func executeJob(
 			logger.WithError(telemetryErr),
 		)
 	}
-
 	logger.Info(
 		taskCtx,
 		"Hatchet job started",

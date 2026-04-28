@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
+import {
+  StatusActions,
+  StatusBadge,
+} from "@/components/indicators/status-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -69,6 +73,7 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import { useContractSumIncreaseFaktTradeMethods } from "@/shared/api/indicators/contract-sum-increase";
+import { IndicatorStatus } from "@/shared/api/proto";
 import {
   ContractVerdict,
   IndicatorVerdict,
@@ -96,16 +101,16 @@ export const Route = createFileRoute("/_auth/suspicious-contracts")({
       page: z.number().optional().catch(undefined),
       pageSize: z.number().optional().catch(undefined),
       regionId: z.number().optional().catch(undefined),
-      riskLevel: z.string().optional(),
-      minScore: z.string().optional(),
-      fromDate: z.string().optional(),
-      toDate: z.string().optional(),
-      customerBin: z.string().optional(),
-      supplierBin: z.string().optional(),
-      sortBy: z.string().optional(),
+      riskLevel: z.coerce.string().optional(),
+      minScore: z.coerce.string().optional(),
+      fromDate: z.coerce.string().optional(),
+      toDate: z.coerce.string().optional(),
+      customerBin: z.coerce.string().optional(),
+      supplierBin: z.coerce.string().optional(),
+      sortBy: z.coerce.string().optional(),
       sortOrder: z.enum(["asc", "desc"]).optional(),
-      contractStatus: z.string().optional(),
-      faktTradeMethod: z.string().optional(),
+      contractStatus: z.coerce.string().optional(),
+      faktTradeMethod: z.coerce.string().optional(),
     }),
   ),
   component: SuspiciousContractsPage,
@@ -158,28 +163,6 @@ const RISK_LEVELS: Record<string, { label: string; class: string }> = {
   CRITICAL: {
     label: "Критический",
     class: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  },
-};
-
-const CONTRACT_VERDICT_STYLES: Record<
-  ContractVerdict,
-  { label: string; className: string }
-> = {
-  [ContractVerdict.UNSPECIFIED]: {
-    label: "Не задан",
-    className: "bg-muted text-muted-foreground",
-  },
-  [ContractVerdict.PENDING]: {
-    label: "На проверке",
-    className: "bg-slate-100 text-slate-700",
-  },
-  [ContractVerdict.RESOLVED]: {
-    label: "Решено",
-    className: "bg-emerald-100 text-emerald-700",
-  },
-  [ContractVerdict.DISMISSED]: {
-    label: "Отменено",
-    className: "bg-rose-100 text-rose-700",
   },
 };
 
@@ -375,14 +358,38 @@ function SuspiciousContractsPage() {
         .filter((factor) => factor.value > 0 || factor.contribution > 0)
         .map((factor) => [
           factor.factor,
-          currentSelections[factor.factor] ??
-            verdict === ContractVerdict.RESOLVED,
+          currentSelections[factor.factor] ?? verdict === ContractVerdict.DONE,
         ]),
     );
 
     setVerdictDialog({ contract, verdict });
     setVerdictComment(contract.verdictComment ?? "");
     setIndicatorSelection(defaultSelections);
+  }
+
+  async function updateContractStatus(
+    contract: SuspiciousContract,
+    status: number,
+    comment?: string,
+  ) {
+    await setVerdictMutation.mutateAsync({
+      contractId: contract.contractId,
+      verdict: status as unknown as ContractVerdict,
+      comment: comment?.trim() ?? "",
+      indicatorVerdicts: [],
+    });
+  }
+
+  function handleStatusChange(contract: SuspiciousContract, status: number) {
+    if (
+      status === IndicatorStatus.DONE ||
+      status === IndicatorStatus.CANCELLED
+    ) {
+      openVerdictDialog(contract, status as unknown as ContractVerdict);
+      return;
+    }
+
+    void updateContractStatus(contract, status);
   }
 
   async function submitVerdict() {
@@ -780,7 +787,8 @@ function SuspiciousContractsPage() {
                         </span>
                       </button>
                     </TableHead>
-                    <TableHead className="min-w-[130px]">Вердикт</TableHead>
+                    <TableHead className="min-w-[130px]">Статус</TableHead>
+                    {!isViewer && <TableHead className="w-14" />}
                     <TableHead className="min-w-[220px]">
                       Основные риски
                     </TableHead>
@@ -904,15 +912,24 @@ function SuspiciousContractsPage() {
                         </TableCell>
 
                         <TableCell>
-                          <span
-                            className={`rounded px-2 py-1 text-xs font-medium ${CONTRACT_VERDICT_STYLES[contract.contractVerdict].className}`}
-                          >
-                            {
-                              CONTRACT_VERDICT_STYLES[contract.contractVerdict]
-                                .label
-                            }
-                          </span>
+                          <StatusBadge
+                            status={contract.contractVerdict}
+                            reason={contract.verdictComment}
+                            assignedToName={contract.verdictUpdatedByName}
+                          />
                         </TableCell>
+
+                        {!isViewer && (
+                          <TableCell className="whitespace-nowrap">
+                            <StatusActions
+                              currentStatus={contract.contractVerdict}
+                              onStatusChange={(status) =>
+                                handleStatusChange(contract, status)
+                              }
+                              disabled={setVerdictMutation.isPending}
+                            />
+                          </TableCell>
+                        )}
 
                         {/* Top reasons */}
                         <TableCell>
@@ -1101,27 +1118,23 @@ function SuspiciousContractsPage() {
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm text-muted-foreground">
-                        Статус проверки
+                        Статус
                       </span>
-                      <span
-                        className={`rounded px-2 py-1 text-xs font-medium ${CONTRACT_VERDICT_STYLES[selectedContract.contractVerdict].className}`}
-                      >
-                        {
-                          CONTRACT_VERDICT_STYLES[
-                            selectedContract.contractVerdict
-                          ].label
-                        }
-                      </span>
+                      <StatusBadge
+                        status={selectedContract.contractVerdict}
+                        reason={selectedContract.verdictComment}
+                        assignedToName={selectedContract.verdictUpdatedByName}
+                      />
                     </div>
                     {selectedContract.verdictUpdatedAt ? (
                       <p className="text-xs text-muted-foreground">
-                        Последнее решение:{" "}
+                        Последнее изменение:{" "}
                         {selectedContract.verdictUpdatedByName || "аналитик"} ·{" "}
                         {formatTimestamp(selectedContract.verdictUpdatedAt)}
                       </p>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        Финальный вердикт ещё не выставлен.
+                        Статус ещё не изменялся.
                       </p>
                     )}
                     {selectedContract.verdictComment ? (
@@ -1131,31 +1144,13 @@ function SuspiciousContractsPage() {
                     ) : null}
                   </div>
                   {!isViewer && (
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          openVerdictDialog(
-                            selectedContract,
-                            ContractVerdict.DISMISSED,
-                          )
-                        }
-                      >
-                        Отменено
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={() =>
-                          openVerdictDialog(
-                            selectedContract,
-                            ContractVerdict.RESOLVED,
-                          )
-                        }
-                      >
-                        Решено
-                      </Button>
-                    </div>
+                    <StatusActions
+                      currentStatus={selectedContract.contractVerdict}
+                      onStatusChange={(status) =>
+                        handleStatusChange(selectedContract, status)
+                      }
+                      disabled={setVerdictMutation.isPending}
+                    />
                   )}
                 </div>
               </div>
@@ -1235,7 +1230,7 @@ function SuspiciousContractsPage() {
 
               {selectedContract.verdictHistory.length > 0 && (
                 <div>
-                  <h4 className="mb-2 text-sm font-medium">История решений</h4>
+                  <h4 className="mb-2 text-sm font-medium">История статусов</h4>
                   <div className="space-y-2">
                     {selectedContract.verdictHistory.map((entry, index) => (
                       <div
@@ -1244,11 +1239,7 @@ function SuspiciousContractsPage() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span
-                              className={`rounded px-2 py-1 text-xs font-medium ${CONTRACT_VERDICT_STYLES[entry.verdict].className}`}
-                            >
-                              {CONTRACT_VERDICT_STYLES[entry.verdict].label}
-                            </span>
+                            <StatusBadge status={entry.verdict} />
                             <span className="text-xs text-muted-foreground">
                               {entry.createdByName || "аналитик"}
                             </span>
@@ -1321,9 +1312,9 @@ function SuspiciousContractsPage() {
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>
-              {verdictDialog?.verdict === ContractVerdict.RESOLVED
-                ? "Подтвердить нарушение"
-                : "Отметить как ложную тревогу"}
+              {verdictDialog?.verdict === ContractVerdict.DONE
+                ? "Отметить как решено"
+                : "Отметить как отклонено"}
             </DialogTitle>
             <DialogDescription>
               {verdictDialog?.contract.contractNumber ||
@@ -1379,7 +1370,7 @@ function SuspiciousContractsPage() {
                 id="verdict-comment"
                 value={verdictComment}
                 onChange={(event) => setVerdictComment(event.target.value)}
-                placeholder="Коротко зафиксируйте решение аналитика"
+                placeholder="Коротко зафиксируйте изменение статуса"
                 rows={4}
               />
             </div>
@@ -1402,9 +1393,9 @@ function SuspiciousContractsPage() {
             >
               {setVerdictMutation.isPending
                 ? "Сохраняем..."
-                : verdictDialog?.verdict === ContractVerdict.RESOLVED
+                : verdictDialog?.verdict === ContractVerdict.DONE
                   ? "Сохранить как Решено"
-                  : "Сохранить как Отменено"}
+                  : "Сохранить как Отклонено"}
             </Button>
           </DialogFooter>
         </DialogContent>

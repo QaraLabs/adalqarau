@@ -462,7 +462,7 @@ func (r *Repository) countFinalVerdicts(ctx context.Context) (int, error) {
 	if err := r.pool.QueryRow(ctx, `
 		SELECT COUNT(*)::int
 		FROM suspicious_contract_verdicts
-		WHERE contract_verdict IN ('RESOLVED', 'DISMISSED')
+	WHERE contract_verdict IN ('DONE', 'CANCELLED', 'RESOLVED', 'DISMISSED')
 	`).Scan(&total); err != nil {
 		return 0, fmt.Errorf("failed counting final verdicts: %w", err)
 	}
@@ -493,7 +493,7 @@ func (r *Repository) trainLogisticWeights(
 			)
 		FROM suspicious_contract_verdicts v
 		LEFT JOIN latest_feedback lf ON lf.contract_id = v.contract_id
-		WHERE v.contract_verdict IN ('RESOLVED', 'DISMISSED')
+		WHERE v.contract_verdict IN ('DONE', 'CANCELLED', 'RESOLVED', 'DISMISSED')
 		GROUP BY v.contract_id, v.contract_verdict
 	`)
 	if err != nil {
@@ -526,7 +526,8 @@ func (r *Repository) trainLogisticWeights(
 			}
 		}
 		label := 0.0
-		if strings.EqualFold(verdict, string(model.ContractVerdictResolved)) {
+		if strings.EqualFold(verdict, string(model.ContractVerdictDone)) ||
+			strings.EqualFold(verdict, "RESOLVED") {
 			label = 1
 		}
 		samples = append(samples, logisticSample{features: features, label: label})

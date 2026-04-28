@@ -2,6 +2,7 @@ package suspicious_contracts
 
 import (
 	"context"
+	"os"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -142,11 +143,16 @@ func (s *Service) SetContractVerdict(
 	if err := s.repo.SetContractVerdict(ctx, update); err != nil {
 		return nil, err
 	}
-	if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
-		return nil, err
-	}
-	if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
-		return nil, err
+	if update.Verdict == suspicious_contracts.ContractVerdictDone ||
+		update.Verdict == suspicious_contracts.ContractVerdictCancelled {
+		if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
+			return nil, err
+		}
+		if os.Getenv("SUSPICIOUS_CONTRACTS_SKIP_SCORE_RECALC_AFTER_VERDICT") != "1" {
+			if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs)
 }

@@ -28,24 +28,27 @@ type ContractVerdict int32
 
 const (
 	ContractVerdict_CONTRACT_VERDICT_UNSPECIFIED ContractVerdict = 0
-	ContractVerdict_CONTRACT_VERDICT_PENDING     ContractVerdict = 1
-	ContractVerdict_CONTRACT_VERDICT_RESOLVED    ContractVerdict = 2
-	ContractVerdict_CONTRACT_VERDICT_DISMISSED   ContractVerdict = 3
+	ContractVerdict_CONTRACT_VERDICT_IN_REVIEW   ContractVerdict = 1
+	ContractVerdict_CONTRACT_VERDICT_IN_PROGRESS ContractVerdict = 2
+	ContractVerdict_CONTRACT_VERDICT_DONE        ContractVerdict = 3
+	ContractVerdict_CONTRACT_VERDICT_CANCELLED   ContractVerdict = 4
 )
 
 // Enum value maps for ContractVerdict.
 var (
 	ContractVerdict_name = map[int32]string{
 		0: "CONTRACT_VERDICT_UNSPECIFIED",
-		1: "CONTRACT_VERDICT_PENDING",
-		2: "CONTRACT_VERDICT_RESOLVED",
-		3: "CONTRACT_VERDICT_DISMISSED",
+		1: "CONTRACT_VERDICT_IN_REVIEW",
+		2: "CONTRACT_VERDICT_IN_PROGRESS",
+		3: "CONTRACT_VERDICT_DONE",
+		4: "CONTRACT_VERDICT_CANCELLED",
 	}
 	ContractVerdict_value = map[string]int32{
 		"CONTRACT_VERDICT_UNSPECIFIED": 0,
-		"CONTRACT_VERDICT_PENDING":     1,
-		"CONTRACT_VERDICT_RESOLVED":    2,
-		"CONTRACT_VERDICT_DISMISSED":   3,
+		"CONTRACT_VERDICT_IN_REVIEW":   1,
+		"CONTRACT_VERDICT_IN_PROGRESS": 2,
+		"CONTRACT_VERDICT_DONE":        3,
+		"CONTRACT_VERDICT_CANCELLED":   4,
 	}
 )
 
@@ -1684,12 +1687,13 @@ const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	"\x1bResetIndicatorWeightRequest\x12&\n" +
 	"\findicator_id\x18\x01 \x01(\tB\x03\xe0A\x02R\vindicatorId\"e\n" +
 	"\x1cResetIndicatorWeightResponse\x12E\n" +
-	"\x04item\x18\x01 \x01(\v2,.suspicious_contracts.v1.IndicatorWeightInfoB\x03\xe0A\x02R\x04item*\x90\x01\n" +
+	"\x04item\x18\x01 \x01(\v2,.suspicious_contracts.v1.IndicatorWeightInfoB\x03\xe0A\x02R\x04item*\xb0\x01\n" +
 	"\x0fContractVerdict\x12 \n" +
-	"\x1cCONTRACT_VERDICT_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18CONTRACT_VERDICT_PENDING\x10\x01\x12\x1d\n" +
-	"\x19CONTRACT_VERDICT_RESOLVED\x10\x02\x12\x1e\n" +
-	"\x1aCONTRACT_VERDICT_DISMISSED\x10\x03*x\n" +
+	"\x1cCONTRACT_VERDICT_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aCONTRACT_VERDICT_IN_REVIEW\x10\x01\x12 \n" +
+	"\x1cCONTRACT_VERDICT_IN_PROGRESS\x10\x02\x12\x19\n" +
+	"\x15CONTRACT_VERDICT_DONE\x10\x03\x12\x1e\n" +
+	"\x1aCONTRACT_VERDICT_CANCELLED\x10\x04*x\n" +
 	"\x10IndicatorVerdict\x12!\n" +
 	"\x1dINDICATOR_VERDICT_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bINDICATOR_VERDICT_CONFIRMED\x10\x01\x12 \n" +

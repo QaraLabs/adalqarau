@@ -94,7 +94,7 @@ export function useSetContractVerdict() {
       qc.invalidateQueries({
         queryKey: privateKey("suspicious-contracts", "weights"),
       });
-      toast.success("Вердикт сохранён");
+      toast.success("Статус обновлён");
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -72,6 +73,11 @@ func (a *Adapter) SendMessageWithFormat(
 	topicID *int,
 	parseMode string,
 ) error {
+	if os.Getenv("TELEGRAM_DISABLED") == "1" {
+		logger.Info(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1")
+		return nil
+	}
+
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		msg := Message{
 			ChatID:          a.chatID,

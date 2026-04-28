@@ -74,12 +74,16 @@ func toProtoContract(item model.Contract) *pb.SuspiciousContract {
 
 func toProtoContractVerdict(verdict model.ContractVerdict) pb.ContractVerdict {
 	switch verdict {
-	case model.ContractVerdictResolved:
-		return pb.ContractVerdict_CONTRACT_VERDICT_RESOLVED
-	case model.ContractVerdictDismissed:
-		return pb.ContractVerdict_CONTRACT_VERDICT_DISMISSED
+	case "PENDING", model.ContractVerdictInReview:
+		return pb.ContractVerdict_CONTRACT_VERDICT_IN_REVIEW
+	case model.ContractVerdictInProgress:
+		return pb.ContractVerdict_CONTRACT_VERDICT_IN_PROGRESS
+	case "RESOLVED", model.ContractVerdictDone:
+		return pb.ContractVerdict_CONTRACT_VERDICT_DONE
+	case "DISMISSED", model.ContractVerdictCancelled:
+		return pb.ContractVerdict_CONTRACT_VERDICT_CANCELLED
 	default:
-		return pb.ContractVerdict_CONTRACT_VERDICT_PENDING
+		return pb.ContractVerdict_CONTRACT_VERDICT_IN_REVIEW
 	}
 }
 
@@ -116,12 +120,14 @@ func toProtoWeightTrend(trend model.IndicatorWeightTrend) pb.IndicatorWeightTren
 
 func fromProtoContractVerdict(verdict pb.ContractVerdict) model.ContractVerdict {
 	switch verdict {
-	case pb.ContractVerdict_CONTRACT_VERDICT_RESOLVED:
-		return model.ContractVerdictResolved
-	case pb.ContractVerdict_CONTRACT_VERDICT_DISMISSED:
-		return model.ContractVerdictDismissed
+	case pb.ContractVerdict_CONTRACT_VERDICT_IN_PROGRESS:
+		return model.ContractVerdictInProgress
+	case pb.ContractVerdict_CONTRACT_VERDICT_DONE:
+		return model.ContractVerdictDone
+	case pb.ContractVerdict_CONTRACT_VERDICT_CANCELLED:
+		return model.ContractVerdictCancelled
 	default:
-		return model.ContractVerdictPending
+		return model.ContractVerdictInReview
 	}
 }
 

@@ -41,14 +41,14 @@ func (r *Repository) UpdateMinimalDumpingContract(
 	_, err := r.pool.Exec(
 		ctx,
 		query,
-		updateRequest.Status,
+		int(updateRequest.Status),
 		updateRequest.Reason,
 		updateRequest.IndicatorID,
 		updateRequest.Indicator,
 		updateRequest.Login,
 		updateRequest.CreatedAt,
-		common.InProgress,
-		common.InReview,
+		int(common.InProgress),
+		int(common.InReview),
 		updateRequest.AssignedTo,
 	)
 	if err != nil {

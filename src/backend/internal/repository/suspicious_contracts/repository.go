@@ -46,6 +46,21 @@ const (
 	recalculationBatchLimit      = 10000
 )
 
+func normalizeContractVerdict(raw string) suspicious_contracts.ContractVerdict {
+	switch strings.ToUpper(strings.TrimSpace(raw)) {
+	case "", "PENDING", string(suspicious_contracts.ContractVerdictInReview):
+		return suspicious_contracts.ContractVerdictInReview
+	case string(suspicious_contracts.ContractVerdictInProgress):
+		return suspicious_contracts.ContractVerdictInProgress
+	case "RESOLVED", string(suspicious_contracts.ContractVerdictDone):
+		return suspicious_contracts.ContractVerdictDone
+	case "DISMISSED", string(suspicious_contracts.ContractVerdictCancelled):
+		return suspicious_contracts.ContractVerdictCancelled
+	default:
+		return suspicious_contracts.ContractVerdictInReview
+	}
+}
+
 type Repository struct {
 	pool *pgxpool.Pool
 }
@@ -592,7 +607,7 @@ func (r *Repository) ListContracts(
 			scs.risk_level,
 			scs.top_reasons,
 			scs.factor_breakdown,
-			COALESCE((SELECT contract_verdict FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 'PENDING'),
+			COALESCE((SELECT contract_verdict FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 'IN_REVIEW'),
 			COALESCE((SELECT comment FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), ''),
 			(SELECT updated_at FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id),
 			COALESCE((SELECT updated_by FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 0)::bigint,
@@ -704,12 +719,7 @@ func (r *Repository) ListContracts(
 		if err = json.Unmarshal(indicatorFeedbackRaw, &item.IndicatorFeedback); err != nil {
 			return nil, 0, nil, fmt.Errorf("failed decoding indicator feedback: %w", err)
 		}
-		item.ContractVerdict = suspicious_contracts.ContractVerdict(
-			strings.ToUpper(strings.TrimSpace(verdictRaw)),
-		)
-		if item.ContractVerdict == "" {
-			item.ContractVerdict = suspicious_contracts.ContractVerdictPending
-		}
+		item.ContractVerdict = normalizeContractVerdict(verdictRaw)
 		item.VerdictUpdatedAt = verdictUpdatedAt
 		items = append(items, item)
 	}

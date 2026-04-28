@@ -27,8 +27,8 @@ func (impl *Implementation) SetContractVerdict(
 	}
 
 	verdict := fromProtoContractVerdict(req.Msg.GetVerdict())
-	if verdict != model.ContractVerdictResolved && verdict != model.ContractVerdictDismissed {
-		return nil, human_error.BadRequest(nil, "Нужно выбрать финальный вердикт")
+	if verdict == "" {
+		return nil, human_error.BadRequest(nil, "Нужно выбрать статус")
 	}
 
 	indicatorVerdicts := make(
@@ -71,7 +71,7 @@ func (impl *Implementation) SetContractVerdict(
 		CreatedByName:     strings.TrimSpace(ctxInfo.Name),
 	}, allowedRegionIDs)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось сохранить вердикт по договору")
+		return nil, human_error.Internal(err, "Не удалось сохранить статус договора")
 	}
 
 	return connect.NewResponse(

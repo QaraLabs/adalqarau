@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_auth/indicators/super-dumping")({
   validateSearch: zodValidator(
     z.object({
       page: z.number().optional().catch(undefined),
-      searchText: z.string().optional(),
+      searchText: z.coerce.string().optional(),
       searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
       year: z.number().optional().catch(undefined),
       status: z.number().optional().catch(undefined),
