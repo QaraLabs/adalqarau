@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.1...frontend-v5.7.2) (2026-04-28)
+
+
+### Bug Fixes
+
+* **backend:** cap status notification latency ([633b0b9](https://github.com/QaraLabs/adalqarau/commit/633b0b99450caf36ca8aa6318099d5bfcb7003f3))
+
 ## [5.7.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.0...frontend-v5.7.1) (2026-04-28)
 
 
