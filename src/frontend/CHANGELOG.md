@@ -1,5 +1,22 @@
 # Changelog
 
+## [5.7.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.6.0...frontend-v5.7.0) (2026-04-28)
+
+
+### Features
+
+* **frontend:** add e2e status workflow coverage ([83de0c6](https://github.com/QaraLabs/adalqarau/commit/83de0c676d0659a00e7c6aaf43386e68c2fc119c))
+
+
+### Bug Fixes
+
+* **backend:** process unloads in background ([1f0b4e9](https://github.com/QaraLabs/adalqarau/commit/1f0b4e965623dcb5ecf9ea8361800e9349c5f315))
+
+
+### Build System
+
+* rename GitHub org and repo to QaraLabs/adalqarau ([a54e510](https://github.com/QaraLabs/adalqarau/commit/a54e51046cd791f186831bf2ff7d0e2f81635bd0))
+
 ## [5.6.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.5.0...frontend-v5.6.0) (2026-04-20)
 
 
