@@ -32,17 +32,6 @@ func (impl *Implementation) GetUnloadList(
 		)
 	}
 
-	reports, err := impl.svc.GetUserCompanyReports(ctx, req.Msg.GetLogin())
-	if err != nil {
-		logger.Error(ctx, "Failed to retrieve company reports", logger.WithError(err))
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить отчеты по компаниям. Попробуйте позже.",
-			human_error.Internal,
-		)
-	}
-
 	var unloadInfos []*pb.UnloadInfo
 	for _, unload := range unloads {
 		unloadInfos = append(unloadInfos, unload.ToProto())
@@ -50,6 +39,5 @@ func (impl *Implementation) GetUnloadList(
 
 	return connect.NewResponse(&pb.GetUnloadListResponse{
 		Unloads: unloadInfos,
-		Reports: reports,
 	}), nil
 }

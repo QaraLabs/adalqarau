@@ -54,14 +54,6 @@ func (impl *Implementation) GetAnomalousPrices(
 		)
 	}
 
-	if len(results) == 0 && total == 0 {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op, nil,
-			"Не удалось найти 'Аномальные цены' по указанным критериям",
-			human_error.NotFound,
-		)
-	}
-
 	pbResults := make([]*pb.AnomalousPrice, 0, len(results))
 	for _, r := range results {
 		pbResults = append(pbResults, toProto(r))
