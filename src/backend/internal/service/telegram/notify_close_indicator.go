@@ -3,6 +3,7 @@ package telegram
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
@@ -10,6 +11,8 @@ import (
 )
 
 const unknownStatus = "Неизвестный статус"
+
+const indicatorNotificationTimeout = 250 * time.Millisecond
 
 func (s *Service) getUserActionTopicID() *int {
 	if s.topics.UserActions > 0 {
@@ -37,7 +40,10 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.Upd
 		message += fmt.Sprintf("\nПричина: %s", *updateReq.Reason)
 	}
 
-	err := s.telegram.SendMessage(ctx, message, s.getUserActionTopicID())
+	notifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), indicatorNotificationTimeout)
+	defer cancel()
+
+	err := s.telegram.SendMessage(notifyCtx, message, s.getUserActionTopicID())
 	if err != nil {
 		logger.Error(ctx, op, logger.WithError(err))
 	}

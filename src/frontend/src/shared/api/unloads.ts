@@ -37,6 +37,8 @@ export function useUnloadList(login: string, refetchInterval?: number | false) {
     queryFn: () => client.getUnloadList({ login }),
     enabled: !!login,
     refetchInterval,
+    refetchOnWindowFocus: false,
+    staleTime: 30_000,
   });
 }
 

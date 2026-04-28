@@ -3,6 +3,8 @@ package joint_bidders
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/Masterminds/squirrel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -178,8 +180,13 @@ func (r *Repository) buildSearchConditions(
 		)
 	}
 	if searchText.ID != "" {
-		conditions = append(conditions,
-			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
+		trimmedID := strings.TrimSpace(searchText.ID)
+		if id, err := strconv.ParseInt(trimmedID, 10, 64); err == nil {
+			conditions = append(conditions, squirrel.Eq{prefix + "id": id})
+		} else {
+			conditions = append(conditions,
+				squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), trimmedID+"%"))
+		}
 	}
 	return conditions
 }
@@ -571,8 +578,13 @@ func (r *Repository) buildSearchConditionsForTable(
 		}
 	}
 	if searchText.ID != "" {
-		conditions = append(conditions,
-			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
+		trimmedID := strings.TrimSpace(searchText.ID)
+		if id, err := strconv.ParseInt(trimmedID, 10, 64); err == nil {
+			conditions = append(conditions, squirrel.Eq{prefix + "id": id})
+		} else {
+			conditions = append(conditions,
+				squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), trimmedID+"%"))
+		}
 	}
 	return conditions
 }
