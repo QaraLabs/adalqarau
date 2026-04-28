@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.0...backend-v1.28.1) (2026-04-28)
+
+
+### Bug Fixes
+
+* **backend:** optimize status workflow endpoints ([2510632](https://github.com/QaraLabs/adalqarau/commit/2510632eb2f4ff30958aeff3114573e4e6db285d))
+
 ## [1.28.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.10...backend-v1.28.0) (2026-04-28)
 
 
