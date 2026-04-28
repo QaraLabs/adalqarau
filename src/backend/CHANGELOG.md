@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.3...backend-v1.28.4) (2026-04-28)
+
+
+### Bug Fixes
+
+* **backend:** reduce e2e workflow latency ([9428d5a](https://github.com/QaraLabs/adalqarau/commit/9428d5a1932392c7efef10aab88478d3ed0f3de4))
+
 ## [1.28.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.2...backend-v1.28.3) (2026-04-28)
 
 
