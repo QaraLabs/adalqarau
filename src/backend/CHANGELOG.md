@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.10...backend-v1.28.0) (2026-04-28)
+
+
+### Features
+
+* **frontend:** add e2e status workflow coverage ([83de0c6](https://github.com/QaraLabs/adalqarau/commit/83de0c676d0659a00e7c6aaf43386e68c2fc119c))
+
 ## [1.27.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.27.9...backend-v1.27.10) (2026-04-22)
 
 
