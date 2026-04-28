@@ -9,7 +9,7 @@ import (
 )
 
 func (r *Repository) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	query := "SELECT MAX(updated_at) FROM analytics_company_indicator_counts"
+	query := "SELECT updated_at FROM analytics_company_indicator_counts WHERE updated_at IS NOT NULL ORDER BY updated_at DESC LIMIT 1"
 	var updatedAt *time.Time
 	if err := r.pool.QueryRow(ctx, query).Scan(&updatedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

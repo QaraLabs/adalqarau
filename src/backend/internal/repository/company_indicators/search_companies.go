@@ -105,6 +105,44 @@ func (r *Repository) buildCachedSearchQuery(
 ) (string, []interface{}) {
 	// Build total count expression based on exclusions
 	totalExpr := buildTotalExpression(excludedSet)
+	if isBinSearch && len(query) == 12 {
+		havingExpr := totalExpr
+		if havingExpr == "0" {
+			havingExpr = "1"
+		}
+
+		sql := fmt.Sprintf(`
+SELECT
+    c.bin,
+    c.name_ru,
+    COALESCE(c.full_name_ru, '') AS full_name_ru,
+    c.pid,
+    COALESCE(cr.risk_score, 0) AS risk_score,
+    CASE
+        WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
+        WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
+        ELSE 'low'
+    END AS risk_level,
+    COALESCE(ic.contract_sum_increase, 0) AS contract_sum_increase,
+    COALESCE(ic.partnership_intensity, 0) AS partnership_intensity,
+    COALESCE(ic.accelerated_payments, 0) AS accelerated_payments,
+    COALESCE(ic.super_dumping, 0) AS super_dumping,
+    COALESCE(ic.minimal_dumping, 0) AS minimal_dumping,
+    COALESCE(ic.joint_bidders, 0) AS joint_bidders,
+    COALESCE(ic.anomalous_prices, 0) AS anomalous_prices,
+    COALESCE(ic.contract_fragmentation, 0) AS contract_fragmentation,
+    (%s) AS total_count,
+    COUNT(*) OVER()::int AS result_count
+FROM analytics_company_indicator_counts ic
+INNER JOIN company c ON c.bin = ic.bin
+LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
+WHERE ic.bin = $1
+  AND (%s) > 0
+LIMIT $2 OFFSET $3
+`, totalExpr, havingExpr)
+
+		return sql, []interface{}{query, limit, offset}
+	}
 
 	var whereClause string
 	var args []interface{}

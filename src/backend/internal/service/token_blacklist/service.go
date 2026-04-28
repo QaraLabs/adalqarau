@@ -47,10 +47,6 @@ func (s *Service) BlacklistToken(ctx context.Context, token string, expiresAt ti
 
 // IsBlacklisted checks if a token is blacklisted.
 func (s *Service) IsBlacklisted(ctx context.Context, token string) (bool, error) {
-	if err := s.cleanupExpired(ctx); err != nil {
-		return false, fmt.Errorf("failed to cleanup expired tokens: %w", err)
-	}
-
 	exists, err := s.queries.IsTokenBlacklisted(ctx, hashToken(token))
 	if err != nil {
 		return false, fmt.Errorf("failed to check token blacklist status: %w", err)
@@ -95,10 +91,6 @@ func (s *Service) IsUserTokenValid(
 	userID int64,
 	issuedAt time.Time,
 ) (bool, error) {
-	if err := s.cleanupExpired(ctx); err != nil {
-		return false, fmt.Errorf("failed to cleanup expired tokens: %w", err)
-	}
-
 	invalidatedAt, err := s.queries.GetUserTokenInvalidatedAt(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
