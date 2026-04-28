@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) UpdateContractFragmentation(
+func (impl *Implementation) UpdateContractFragmentation(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateContractFragmentationRequest],
 ) (*connect.Response[pb.UpdateContractFragmentationResponse], error) {
@@ -27,11 +27,11 @@ func (i *Implementation) UpdateContractFragmentation(
 		handlers.ContractUpdateRequest{
 			ID:         req.Msg.GetId(),
 			Status:     int32(req.Msg.GetStatus()),
-			Reason:     handlers.GetOptionalStringField(req.Msg, "reason"),
-			AssignedTo: handlers.GetOptionalStringField(req.Msg, "assigned_to"),
+			Reason:     req.Msg.Reason,
+			AssignedTo: req.Msg.AssignedTo,
 		},
 		export.IndicatorContractFragmentation,
-		i.svc.UpdateContractFragmentation,
+		impl.svc.UpdateContractFragmentation,
 		func() *pb.UpdateContractFragmentationResponse {
 			return &pb.UpdateContractFragmentationResponse{}
 		},

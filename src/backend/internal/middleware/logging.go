@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -18,8 +19,8 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 		start := time.Now()
 
 		logger.Info(ctx, "gRPC request started",
-			logger.WithString("method", info.FullMethod),
-			logger.WithString("type", "grpc"))
+			slog.String("method", info.FullMethod),
+			slog.String("type", "grpc"))
 
 		resp, err := handler(ctx, req)
 
@@ -28,17 +29,17 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 		if err != nil {
 			grpcStatus := status.Code(err)
 			logger.Error(ctx, "gRPC request completed with error",
-				logger.WithString("method", info.FullMethod),
-				logger.WithString("type", "grpc"),
-				logger.WithString("duration", duration.String()),
-				logger.WithString("status", grpcStatus.String()),
+				slog.String("method", info.FullMethod),
+				slog.String("type", "grpc"),
+				slog.String("duration", duration.String()),
+				slog.String("status", grpcStatus.String()),
 				logger.WithError(err))
 		} else {
 			logger.Info(ctx, "gRPC request completed successfully",
-				logger.WithString("method", info.FullMethod),
-				logger.WithString("type", "grpc"),
-				logger.WithString("duration", duration.String()),
-				logger.WithString("status", codes.OK.String()))
+				slog.String("method", info.FullMethod),
+				slog.String("type", "grpc"),
+				slog.String("duration", duration.String()),
+				slog.String("status", codes.OK.String()))
 		}
 
 		return resp, err
@@ -51,12 +52,12 @@ func LoggingHTTPMiddleware(next http.Handler) http.Handler {
 		start := time.Now()
 
 		logger.Info(r.Context(), "HTTP request started",
-			logger.WithString("method", r.Method),
-			logger.WithString("path", r.URL.Path),
-			logger.WithString("query", r.URL.RawQuery),
-			logger.WithString("remote_addr", r.RemoteAddr),
-			logger.WithString("user_agent", r.UserAgent()),
-			logger.WithString("type", "http"))
+			slog.String("method", r.Method),
+			slog.String("path", r.URL.Path),
+			slog.String("query", r.URL.RawQuery),
+			slog.String("remote_addr", r.RemoteAddr),
+			slog.String("user_agent", r.UserAgent()),
+			slog.String("type", "http"))
 
 		// Wrap the ResponseWriter to capture status code
 		wrapped := &responseWriter{ResponseWriter: w, statusCode: http.StatusOK}
@@ -66,14 +67,14 @@ func LoggingHTTPMiddleware(next http.Handler) http.Handler {
 		duration := time.Since(start)
 
 		logger.Info(r.Context(), "HTTP request completed",
-			logger.WithString("method", r.Method),
-			logger.WithString("path", r.URL.Path),
-			logger.WithString("query", r.URL.RawQuery),
-			logger.WithString("remote_addr", r.RemoteAddr),
-			logger.WithString("user_agent", r.UserAgent()),
-			logger.WithString("type", "http"),
-			logger.WithInt("status_code", wrapped.statusCode),
-			logger.WithString("duration", duration.String()))
+			slog.String("method", r.Method),
+			slog.String("path", r.URL.Path),
+			slog.String("query", r.URL.RawQuery),
+			slog.String("remote_addr", r.RemoteAddr),
+			slog.String("user_agent", r.UserAgent()),
+			slog.String("type", "http"),
+			slog.Int("status_code", wrapped.statusCode),
+			slog.String("duration", duration.String()))
 	})
 }
 

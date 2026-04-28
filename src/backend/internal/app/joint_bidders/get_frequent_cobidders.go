@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetJointBidders(
+func (impl *Implementation) GetJointBidders(
 	ctx context.Context,
 	req *connect.Request[pb.GetJointBiddersRequest],
 ) (*connect.Response[pb.GetJointBiddersResponse], error) {
@@ -30,16 +30,15 @@ func (i *Implementation) GetJointBidders(
 			ParticipantCount: req.Msg.GetParticipantCount(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-		i.svc.GetFrequentCobidders,
+		impl.svc.GetFrequentCobidders,
 		new(analysis.FrequentCobidder).ToProtoSlice,
 		func(pbCobidders []*pb.JointBidder, page *pbshared.PageDescriptor) *pb.GetJointBiddersResponse {
 			return &pb.GetJointBiddersResponse{
 				JointBidders: pbCobidders,
 				Page:         page,
-				LastUpdated:  handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
+				LastUpdated:  handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
 			}
 		},
-		"Нет доступных 'Частых совместных участников'",
 	)
 	if err != nil {
 		return nil, err

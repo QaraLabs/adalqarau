@@ -2,15 +2,15 @@ package contract_fragmentation
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	pool    database.DBPool
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
-func NewRepository(pool database.DBPool) *Repository {
+func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{
 		pool:    pool,
 		queries: db.New(pool),

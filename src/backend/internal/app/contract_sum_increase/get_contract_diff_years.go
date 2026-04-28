@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetContractSumIncreaseYears(
+func (impl *Implementation) GetContractSumIncreaseYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractSumIncreaseYearsRequest],
 ) (*connect.Response[pb.GetContractSumIncreaseYearsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetContractSumIncreaseYears(
 	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableYears,
+		impl.svc.GetAvailableYears,
 		func(years []int32) *pb.GetContractSumIncreaseYearsResponse {
 			return &pb.GetContractSumIncreaseYearsResponse{Years: years}
 		},

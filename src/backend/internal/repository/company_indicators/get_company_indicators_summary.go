@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/Masterminds/squirrel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	"github.com/Masterminds/squirrel"
 )
 
 // GetCompanyIndicatorsSummary retrieves summary statistics for a company's appearances.

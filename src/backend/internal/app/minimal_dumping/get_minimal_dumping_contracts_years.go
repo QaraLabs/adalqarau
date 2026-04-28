@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetMinimalDumpingYears(
+func (impl *Implementation) GetMinimalDumpingYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetMinimalDumpingYearsRequest],
 ) (*connect.Response[pb.GetMinimalDumpingYearsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetMinimalDumpingYears(
 	result, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableYears,
+		impl.svc.GetAvailableYears,
 		func(years []int32) *pb.GetMinimalDumpingYearsResponse {
 			return &pb.GetMinimalDumpingYearsResponse{Years: years}
 		},

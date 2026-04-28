@@ -9,10 +9,7 @@ import (
 	"strings"
 )
 
-// ContextKey is the key used to store logger in context.
-type ContextKey string
-
-const Key ContextKey = "logger"
+type contextKey struct{}
 
 // InitLogger initializes slog and stores it in the returned context.
 func InitLogger(ctx context.Context, isLocal bool) context.Context {
@@ -31,16 +28,23 @@ func InitLogger(ctx context.Context, isLocal bool) context.Context {
 	}
 
 	logger := slog.New(handler)
-	return context.WithValue(ctx, Key, logger)
+	return WithLogger(ctx, logger)
+}
+
+func WithLogger(ctx context.Context, logger *slog.Logger) context.Context {
+	return context.WithValue(ctx, contextKey{}, logger)
+}
+
+func FromContext(ctx context.Context) *slog.Logger {
+	if logger, ok := ctx.Value(contextKey{}).(*slog.Logger); ok {
+		return logger
+	}
+	return slog.Default()
 }
 
 // fromContext retrieves the logger from context or returns default logger.
 func fromContext(ctx context.Context) *slog.Logger {
-	if logger, ok := ctx.Value(Key).(*slog.Logger); ok {
-		return logger
-	}
-	// Return default logger if not found in context
-	return slog.Default()
+	return FromContext(ctx)
 }
 
 // Info logs an info level message.
@@ -108,26 +112,6 @@ func Warnf(ctx context.Context, format string, args ...any) {
 // WithError adds error to structured logging arguments.
 func WithError(err error) slog.Attr {
 	return slog.Any("error", err)
-}
-
-// WithString adds string field to structured logging arguments.
-func WithString(key, value string) slog.Attr {
-	return slog.String(key, value)
-}
-
-// WithInt adds int field to structured logging arguments.
-func WithInt(key string, value int) slog.Attr {
-	return slog.Int(key, value)
-}
-
-// WithBool adds bool field to structured logging arguments.
-func WithBool(key string, value bool) slog.Attr {
-	return slog.Bool(key, value)
-}
-
-// WithInt64 adds int64 field to structured logging arguments.
-func WithInt64(key string, value int64) slog.Attr {
-	return slog.Int64(key, value)
 }
 
 // PII Scrubbing patterns - improved and compiled once for performance.

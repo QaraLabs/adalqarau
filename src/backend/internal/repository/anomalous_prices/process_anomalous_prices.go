@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const minReliableEnstruMedianRecords = 3
@@ -191,11 +192,12 @@ var processAnomalousPricesQuery = fmt.Sprintf(`
 `, minReliableEnstruMedianRecords)
 
 type Repository struct {
-	pool database.DBPool
+	pool    *pgxpool.Pool
+	queries *db.Queries
 }
 
-func NewRepository(pool database.DBPool) *Repository {
-	return &Repository{pool: pool}
+func NewRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool, queries: db.New(pool)}
 }
 
 func (r *Repository) ProcessAnomalousPrices(
@@ -241,28 +243,14 @@ func (r *Repository) ProcessAnomalousPrices(
 }
 
 func (r *Repository) ListAnomalousPricesYears(ctx context.Context) ([]int, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT DISTINCT fin_year
-		FROM contracts
-		WHERE fin_year IS NOT NULL
-		ORDER BY fin_year DESC
-	`)
+	rows, err := r.queries.ListAnomalousPricesYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list anomalous years: %w", err)
 	}
-	defer rows.Close()
 
-	var years []int
-	for rows.Next() {
-		var year int
-		if scanErr := rows.Scan(&year); scanErr != nil {
-			return nil, fmt.Errorf("scan anomalous year: %w", scanErr)
-		}
-		years = append(years, year)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate anomalous years: %w", err)
+	years := make([]int, 0, len(rows))
+	for _, year := range rows {
+		years = append(years, int(year))
 	}
 
 	return years, nil

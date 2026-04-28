@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"log/slog"
 	"net/http"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -17,11 +18,12 @@ const (
 	idLength            = 8 // bytes, produces 16 character hex string
 )
 
-type contextKey string
+type requestIDContextKey struct{}
+type correlationIDContextKey struct{}
 
-const (
-	requestIDKey     contextKey = "request_id"
-	correlationIDKey contextKey = "correlation_id"
+var (
+	requestIDKey     = requestIDContextKey{}
+	correlationIDKey = correlationIDContextKey{}
 )
 
 func generateID() string {
@@ -54,8 +56,8 @@ func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
 		w.Header().Set(CorrelationIDHeader, correlationID)
 
 		logger.Debug(ctx, "Request IDs assigned",
-			logger.WithString("request_id", requestID),
-			logger.WithString("correlation_id", correlationID))
+			slog.String("request_id", requestID),
+			slog.String("correlation_id", correlationID))
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -89,9 +91,9 @@ func RequestIDGRPCInterceptor() grpc.UnaryServerInterceptor {
 		ctx = metadata.NewOutgoingContext(ctx, outgoingMD)
 
 		logger.Debug(ctx, "Request IDs assigned",
-			logger.WithString("request_id", requestID),
-			logger.WithString("correlation_id", correlationID),
-			logger.WithString("grpc_method", info.FullMethod))
+			slog.String("request_id", requestID),
+			slog.String("correlation_id", correlationID),
+			slog.String("grpc_method", info.FullMethod))
 
 		return handler(ctx, req)
 	}

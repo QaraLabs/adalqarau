@@ -2,12 +2,10 @@ package anomalous_prices
 
 import (
 	"context"
-	"errors"
 
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	repoap "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
@@ -17,7 +15,7 @@ import (
 
 const defaultLimit = 20
 
-func (i *Implementation) GetAnomalousPrices(
+func (impl *Implementation) GetAnomalousPrices(
 	ctx context.Context,
 	req *connect.Request[pb.GetAnomalousPricesRequest],
 ) (*connect.Response[pb.GetAnomalousPricesResponse], error) {
@@ -38,7 +36,7 @@ func (i *Implementation) GetAnomalousPrices(
 		params.Year = &resolvedYearInt
 	}
 
-	params.Regions, err = resolveRegions(req.Msg.GetRegions(), ctxInfo.Regions)
+	params.Regions, err = ctxInfo.Regions.ResolveRequestedInt32s(req.Msg.GetRegions())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,
@@ -47,7 +45,7 @@ func (i *Implementation) GetAnomalousPrices(
 		)
 	}
 
-	results, total, err := i.svc.GetAnomalousPrices(ctx, params)
+	results, total, err := impl.svc.GetAnomalousPrices(ctx, params)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,
@@ -80,7 +78,7 @@ func (i *Implementation) GetAnomalousPrices(
 	return connect.NewResponse(&pb.GetAnomalousPricesResponse{
 		AnomalousPrices: pbResults,
 		Page:            page,
-		LastUpdated:     handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
+		LastUpdated:     handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
 	}), nil
 }
 
@@ -124,7 +122,7 @@ func buildParams(req *pb.GetAnomalousPricesRequest) repoap.GetParams {
 	return params
 }
 
-func (i *Implementation) GetAnomalousPricesYears(
+func (impl *Implementation) GetAnomalousPricesYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAnomalousPricesYearsRequest],
 ) (*connect.Response[pb.GetAnomalousPricesYearsResponse], error) {
@@ -133,7 +131,7 @@ func (i *Implementation) GetAnomalousPricesYears(
 	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableYears,
+		impl.svc.GetAvailableYears,
 		func(years []int32) *pb.GetAnomalousPricesYearsResponse {
 			return &pb.GetAnomalousPricesYearsResponse{Years: years}
 		},
@@ -144,26 +142,6 @@ func (i *Implementation) GetAnomalousPricesYears(
 	}
 
 	return connect.NewResponse(resp), nil
-}
-
-func resolveRegions(requested []int32, allowed region.Regions) ([]int, error) {
-	if len(requested) == 0 {
-		result := make([]int, len(allowed))
-		for i, r := range allowed {
-			result[i] = int(r.ToInt32())
-		}
-		return result, nil
-	}
-
-	result := make([]int, 0, len(requested))
-	for _, reqRegion := range requested {
-		if !allowed.HasRegion(region.FromInt32(reqRegion)) {
-			return nil, errors.New("region access denied")
-		}
-		result = append(result, int(reqRegion))
-	}
-
-	return result, nil
 }
 
 func applySearchParams(params *repoap.GetParams, searchText *pbshared.SortOptions) {

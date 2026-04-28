@@ -2,6 +2,7 @@ package internal
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -9,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -65,7 +66,7 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 			defer wg.Done()
 			if err := shutdownFn(ctxShutdown); err != nil {
 				logger.Error(ctx, "Error during shutdown",
-					logger.WithString("function_index", string(rune(index))),
+					slog.String("function_index", string(rune(index))),
 					logger.WithError(err))
 			}
 		}(i, fn)
@@ -132,7 +133,7 @@ func ShutdownConnectServer(
 }
 
 // SetupDatabaseShutdown sets up proper database connection cleanup.
-func SetupDatabaseShutdown(shutdownManager *GracefulShutdownManager, pool *database.Pool) {
+func SetupDatabaseShutdown(shutdownManager *GracefulShutdownManager, pool *pgxpool.Pool) {
 	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
 		logger.Info(ctx, "Closing database connection pool...")
 		pool.Close()

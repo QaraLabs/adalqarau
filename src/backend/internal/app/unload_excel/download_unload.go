@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func (i *Implementation) DownloadUnload(
+func (impl *Implementation) DownloadUnload(
 	ctx context.Context,
 	req *connect.Request[pb.DownloadUnloadRequest],
 ) (*connect.Response[pb.DownloadUnloadResponse], error) {
@@ -26,7 +26,7 @@ func (i *Implementation) DownloadUnload(
 		return nil, human_error.BadRequest(nil, "ID выгрузки должен быть указан")
 	}
 
-	url, err := i.svc.GetDownloadURL(ctx, req.Msg.GetUnloadId())
+	url, err := impl.svc.GetDownloadURL(ctx, req.Msg.GetUnloadId())
 	if err != nil {
 		logger.Error(ctx, "Failed to generate download URL", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(

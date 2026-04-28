@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) UpdateMinimalDumping(
+func (impl *Implementation) UpdateMinimalDumping(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateMinimalDumpingRequest],
 ) (*connect.Response[pb.UpdateMinimalDumpingResponse], error) {
@@ -27,11 +27,11 @@ func (i *Implementation) UpdateMinimalDumping(
 		handlers.ContractUpdateRequest{
 			ID:         req.Msg.GetId(),
 			Status:     int32(req.Msg.GetStatus()),
-			Reason:     handlers.GetOptionalStringField(req.Msg, "reason"),
-			AssignedTo: handlers.GetOptionalStringField(req.Msg, "assigned_to"),
+			Reason:     req.Msg.Reason,
+			AssignedTo: req.Msg.AssignedTo,
 		},
 		export.IndicatorMinimalDumpingContracts,
-		i.svc.UpdateMinimalDumpingContract,
+		impl.svc.UpdateMinimalDumpingContract,
 		func() *pb.UpdateMinimalDumpingResponse {
 			return &pb.UpdateMinimalDumpingResponse{}
 		},

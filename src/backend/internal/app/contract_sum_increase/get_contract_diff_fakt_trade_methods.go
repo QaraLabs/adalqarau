@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetContractSumIncreaseFaktTradeMethods(
+func (impl *Implementation) GetContractSumIncreaseFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractSumIncreaseFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetContractSumIncreaseFaktTradeMethodsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetContractSumIncreaseFaktTradeMethods(
 	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableFaktTradeMethods,
+		impl.svc.GetAvailableFaktTradeMethods,
 		func(faktTradeMethods []string) *pb.GetContractSumIncreaseFaktTradeMethodsResponse {
 			return &pb.GetContractSumIncreaseFaktTradeMethodsResponse{
 				FaktTradeMethods: faktTradeMethods,

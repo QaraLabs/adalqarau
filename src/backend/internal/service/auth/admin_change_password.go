@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -77,7 +78,7 @@ func (s *Service) AdminChangePassword(
 		); invalidateErr != nil {
 			logger.Error(ctx, "Failed to invalidate user tokens after admin password change",
 				logger.WithError(invalidateErr),
-				logger.WithInt64("user_id", int64(targetUser.ID)))
+				slog.Int64("user_id", int64(targetUser.ID)))
 			// Don't fail the password change if token invalidation fails
 			// Password is already changed, user can still log in with new password
 		}

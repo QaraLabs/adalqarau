@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetContractFragmentationFaktTradeMethods(
+func (impl *Implementation) GetContractFragmentationFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractFragmentationFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetContractFragmentationFaktTradeMethodsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetContractFragmentationFaktTradeMethods(
 	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableFaktTradeMethods,
+		impl.svc.GetAvailableFaktTradeMethods,
 		func(methods []string) *pb.GetContractFragmentationFaktTradeMethodsResponse {
 			return &pb.GetContractFragmentationFaktTradeMethodsResponse{FaktTradeMethods: methods}
 		},

@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"context"
+	"log/slog"
+	"math"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -13,7 +15,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/pagination"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -111,7 +112,7 @@ func BuildPageDescriptor(
 	totalCount int,
 	filter *export.GetIndicatorFilter,
 ) *pbshared.PageDescriptor {
-	totalPages := pagination.GetTotalPages(totalCount, filter.Limit)
+	totalPages := int(math.Ceil(float64(totalCount) / float64(filter.Limit)))
 	return &pbshared.PageDescriptor{
 		CurrentPage:  filter.Page,
 		TotalPages:   int32(totalPages),
@@ -197,7 +198,7 @@ func ResolveLastUpdated(
 	updatedAt, err := fetch(ctx)
 	if err != nil {
 		logger.Warn(ctx, "Failed to load last updated timestamp",
-			logger.WithString("operation", operation),
+			slog.String("operation", operation),
 			logger.WithError(err))
 		return nil
 	}

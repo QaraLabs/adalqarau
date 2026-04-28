@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/Masterminds/squirrel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 )
 

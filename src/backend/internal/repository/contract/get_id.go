@@ -5,38 +5,37 @@ import (
 	"errors"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
-	var lastID int64
-	query := `SELECT last_processed_id FROM cron_info WHERE entity_type = $1`
-	err := r.pool.QueryRow(ctx, query, entityType).Scan(&lastID)
+	lastID, err := r.queries.GetLastProcessedID(ctx, entityType)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, nil
 		}
 		return 0, err
 	}
-	return lastID, nil
+	if lastID == nil {
+		return 0, nil
+	}
+	return *lastID, nil
 }
 
 func (r *Repository) GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error) {
-	var lastSyncTime *time.Time
-	query := `SELECT last_sync_time FROM cron_info WHERE entity_type = $1`
-	err := r.pool.QueryRow(ctx, query, entityType).Scan(&lastSyncTime)
+	lastSyncTime, err := r.queries.GetLastSyncTime(ctx, entityType)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			// Default to 7 days ago for first sync
 			return time.Now().AddDate(0, 0, -7), nil
 		}
 		return time.Time{}, err
 	}
-	if lastSyncTime == nil {
-		// Default to 7 days ago if null
+	if !lastSyncTime.Valid {
 		return time.Now().AddDate(0, 0, -7), nil
 	}
-	return *lastSyncTime, nil
+	return lastSyncTime.Time, nil
 }
 
 func (r *Repository) UpdateLastSyncTime(
@@ -44,33 +43,15 @@ func (r *Repository) UpdateLastSyncTime(
 	entityType string,
 	syncTime time.Time,
 ) error {
-	query := `
-		INSERT INTO cron_info (entity_type, last_sync_time)
-		VALUES ($1, $2)
-		ON CONFLICT (entity_type) DO UPDATE
-		SET last_sync_time = $2
-	`
-	_, err := r.pool.Exec(ctx, query, entityType, syncTime)
-	return err
+	return r.queries.UpsertLastSyncTime(ctx, db.UpsertLastSyncTimeParams{
+		EntityType: entityType,
+		LastSyncTime: pgtype.Timestamptz{
+			Time:  syncTime,
+			Valid: true,
+		},
+	})
 }
 
 func (r *Repository) GetAllContractIDs(ctx context.Context) ([]int64, error) {
-	var ids []int64
-	query := `SELECT id FROM contracts`
-	rows, err := r.pool.Query(ctx, query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int64
-		if err = rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, err
-	}
-	return ids, nil
+	return r.queries.ListContractIDs(ctx)
 }

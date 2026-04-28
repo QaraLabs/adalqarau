@@ -6,6 +6,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 )
 
@@ -255,71 +256,22 @@ func (r *Repository) UpdateStatus(
 	reason *string,
 	username string,
 ) error {
-	const (
-		statusInReview   = 1
-		statusInProgress = 2
-	)
 	const indicatorAnomalousPrices = 8
 
-	builder := sq.Update("indicators.anomalous_prices").
-		Set("status", status).
-		Where(sq.Eq{"id": id})
-
-	if reason != nil {
-		builder = builder.Set("reason", reason)
-	} else if status == statusInReview {
-		builder = builder.Set("reason", nil)
-	}
-
-	if status == statusInProgress {
-		builder = builder.Set("assigned_to", username)
-	} else if status == statusInReview {
-		builder = builder.Set("assigned_to", nil)
-	}
-
-	query, args, err := builder.PlaceholderFormat(sq.Dollar).ToSql()
-	if err != nil {
-		return fmt.Errorf("build query: %w", err)
-	}
-
-	_, err = r.pool.Exec(ctx, query, args...)
-	if err != nil {
-		return err
-	}
-
-	eventQuery := `
-		WITH last_event AS (
-			SELECT status, reason FROM indicator_events
-			WHERE indicator = $1 AND indicator_id = $2
-			ORDER BY id DESC LIMIT 1
-		)
-		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
-		SELECT $1, $2, $3, $4, NOW(), $5
-		WHERE NOT EXISTS (
-			SELECT 1 FROM last_event
-			WHERE last_event.status = $3
-			AND COALESCE(last_event.reason, '') = COALESCE($5, '')
-		)
-	`
-	_, err = r.pool.Exec(ctx, eventQuery, indicatorAnomalousPrices, id, status, username, reason)
-	return err
+	return r.queries.UpdateAnomalousPriceStatus(ctx, db.UpdateAnomalousPriceStatusParams{
+		Indicator: int32(indicatorAnomalousPrices),
+		ID:        id,
+		Status:    int32(status),
+		Username:  username,
+		Reason:    reason,
+		ReasonSet: reason != nil,
+	})
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := `SELECT DISTINCT year FROM indicators.anomalous_prices WHERE hidden = false ORDER BY year DESC`
-	rows, err := r.pool.Query(ctx, query)
+	years, err := r.queries.ListAvailableAnomalousPriceYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("query years: %w", err)
-	}
-	defer rows.Close()
-
-	var years []int32
-	for rows.Next() {
-		var year int32
-		if scanErr := rows.Scan(&year); scanErr != nil {
-			return nil, fmt.Errorf("scan year: %w", scanErr)
-		}
-		years = append(years, year)
 	}
 	return years, nil
 }

@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"log/slog"
 
 	"connectrpc.com/connect"
 	"github.com/go-playground/validator/v10"
@@ -41,8 +42,8 @@ func (i *Service) Connect(
 	}
 
 	logger.Info(ctx, "Processing telegram connect request",
-		logger.WithString("username", contextInfo.Username),
-		logger.WithString("code", req.Msg.GetCode()))
+		slog.String("username", contextInfo.Username),
+		slog.String("code", req.Msg.GetCode()))
 
 	err = i.ConnectUser(ctx, req.Msg.GetCode(), contextInfo.Username)
 	if err != nil {
@@ -56,7 +57,7 @@ func (i *Service) Connect(
 	}
 
 	logger.Info(ctx, "Successfully connected user to telegram",
-		logger.WithString("username", contextInfo.Username))
+		slog.String("username", contextInfo.Username))
 
 	return connect.NewResponse(&telegramPb.ConnectResponse{
 		Success: true,

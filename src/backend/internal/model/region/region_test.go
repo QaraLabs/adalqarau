@@ -54,6 +54,30 @@ func TestRegions_Helpers(t *testing.T) {
 		[]int32{int32(region.Astana), int32(region.Almaty), int32(region.Shymkent)},
 		ints,
 	)
+	assert.Equal(t, []int64{1, 2, 3}, regs.ToInt64s())
+
+	filterIDs, hasAllAccess := regs.AccessFilterInt64s()
+	assert.False(t, hasAllAccess)
+	assert.Equal(t, []int64{1, 2, 3}, filterIDs)
+
+	filterIDs, hasAllAccess = region.Regions{region.Unspecified}.AccessFilterInt64s()
+	assert.True(t, hasAllAccess)
+	assert.Nil(t, filterIDs)
+
+	filterIDs, hasAllAccess = region.Regions{}.AccessFilterInt64s()
+	assert.True(t, hasAllAccess)
+	assert.Nil(t, filterIDs)
+
+	resolved, err := regs.ResolveRequestedInt32s([]int32{1, 3})
+	assert.NoError(t, err)
+	assert.Equal(t, []int{1, 3}, resolved)
+
+	resolved, err = regs.ResolveRequestedInt32s(nil)
+	assert.NoError(t, err)
+	assert.Equal(t, []int{1, 2, 3}, resolved)
+
+	_, err = regs.ResolveRequestedInt32s([]int32{6})
+	assert.Error(t, err)
 
 	// FromInt32s
 	back := region.FromInt32s(ints)

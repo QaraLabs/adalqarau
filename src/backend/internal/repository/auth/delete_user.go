@@ -5,18 +5,15 @@ import (
 	"fmt"
 )
 
-// DeleteUser removes a user from the database by user ID.
 func (r *Repository) DeleteUser(ctx context.Context, userID int32) error {
 	const op = "Repository.DeleteUser"
 
-	const query = `DELETE FROM users WHERE id = $1;`
-
-	result, err := r.pool.Exec(ctx, query, userID)
+	rowsAffected, err := r.queries.DeleteUser(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("%s: exec failed: %w", op, err)
 	}
 
-	if result.RowsAffected() == 0 {
+	if rowsAffected == 0 {
 		return fmt.Errorf("%s: user not found", op)
 	}
 

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"time"
 
@@ -40,7 +41,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	const op = "ConnectCodeStore.GenerateCode"
 
 	logger.Info(ctx, "Generating connect code for Telegram user",
-		logger.WithInt64("telegram_id", telegramID))
+		slog.Int64("telegram_id", telegramID))
 
 	// Remove existing code for this user
 	userKey := fmt.Sprintf("%s%d", userKeyPrefix, telegramID)
@@ -51,8 +52,8 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 		if jsonErr := json.Unmarshal([]byte(existingData), &userData); jsonErr == nil &&
 			userData.Code != "" {
 			logger.Debug(ctx, "Removing existing code for user",
-				logger.WithInt64("telegram_id", telegramID),
-				logger.WithString("existing_code", userData.Code))
+				slog.Int64("telegram_id", telegramID),
+				slog.String("existing_code", userData.Code))
 			// Delete the old code
 			_ = s.kvStore.Delete(ctx, fmt.Sprintf("%s%s", codeKeyPrefix, userData.Code))
 		}
@@ -63,13 +64,13 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	if err != nil {
 		logger.Error(ctx, "Failed to generate six digit code",
 			logger.WithError(err),
-			logger.WithInt64("telegram_id", telegramID))
+			slog.Int64("telegram_id", telegramID))
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
 	logger.Debug(ctx, "Generated six digit code",
-		logger.WithInt64("telegram_id", telegramID),
-		logger.WithString("code", code))
+		slog.Int64("telegram_id", telegramID),
+		slog.String("code", code))
 
 	// Ensure code is unique
 	for {
@@ -79,7 +80,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 			break
 		}
 		logger.Debug(ctx, "Code already exists, generating new one",
-			logger.WithString("code", code))
+			slog.String("code", code))
 		code, err = s.generateSixDigitCode()
 		if err != nil {
 			logger.Error(ctx, "Failed to regenerate six digit code",
@@ -107,8 +108,8 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	if err != nil {
 		logger.Error(ctx, "Failed to store code",
 			logger.WithError(err),
-			logger.WithString("code", code),
-			logger.WithInt64("telegram_id", telegramID))
+			slog.String("code", code),
+			slog.Int64("telegram_id", telegramID))
 		return "", fmt.Errorf("%s: failed to store code: %w", op, err)
 	}
 
@@ -126,28 +127,28 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	if err != nil {
 		logger.Error(ctx, "Failed to store user code mapping",
 			logger.WithError(err),
-			logger.WithString("user_key", userKey),
-			logger.WithString("code", code))
+			slog.String("user_key", userKey),
+			slog.String("code", code))
 		return "", fmt.Errorf("%s: failed to store user code mapping: %w", op, err)
 	}
 
 	logger.Info(ctx, "Successfully generated and stored connect code",
-		logger.WithInt64("telegram_id", telegramID),
-		logger.WithString("code", code))
+		slog.Int64("telegram_id", telegramID),
+		slog.String("code", code))
 
 	return code, nil
 }
 
 func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) (int64, bool) {
 	logger.Info(ctx, "Validating and consuming connect code",
-		logger.WithString("code", code))
+		slog.String("code", code))
 
 	// Retrieve and validate code data
 	codeKey := fmt.Sprintf("%s%s", codeKeyPrefix, code)
 	codeData, err := s.kvStore.Get(ctx, codeKey)
 	if err != nil || codeData == "" {
 		logger.Warn(ctx, "Code not found",
-			logger.WithString("code", code))
+			slog.String("code", code))
 		return 0, false
 	}
 
@@ -155,29 +156,29 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 	if unmarshalErr := json.Unmarshal([]byte(codeData), &connectCode); unmarshalErr != nil {
 		logger.Error(ctx, "Failed to unmarshal connect code",
 			logger.WithError(unmarshalErr),
-			logger.WithString("code", code))
+			slog.String("code", code))
 		return 0, false
 	}
 
 	// Check if code has expired
 	if time.Now().After(connectCode.ExpiresAt) {
 		logger.Warn(ctx, "Connect code has expired",
-			logger.WithString("code", code),
-			logger.WithInt64("telegram_id", connectCode.TelegramID))
+			slog.String("code", code),
+			slog.Int64("telegram_id", connectCode.TelegramID))
 		s.cleanupCode(ctx, code, connectCode.TelegramID)
 		return 0, false
 	}
 
 	logger.Info(ctx, "Connect code is valid, consuming it",
-		logger.WithString("code", code),
-		logger.WithInt64("telegram_id", connectCode.TelegramID))
+		slog.String("code", code),
+		slog.Int64("telegram_id", connectCode.TelegramID))
 
 	// Code is valid, consume it
 	s.cleanupCode(ctx, code, connectCode.TelegramID)
 
 	logger.Info(ctx, "Successfully validated and consumed connect code",
-		logger.WithString("code", code),
-		logger.WithInt64("telegram_id", connectCode.TelegramID))
+		slog.String("code", code),
+		slog.Int64("telegram_id", connectCode.TelegramID))
 
 	return connectCode.TelegramID, true
 }

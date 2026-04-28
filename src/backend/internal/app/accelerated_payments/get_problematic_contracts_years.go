@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetAcceleratedPaymentsYears(
+func (impl *Implementation) GetAcceleratedPaymentsYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAcceleratedPaymentsYearsRequest],
 ) (*connect.Response[pb.GetAcceleratedPaymentsYearsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetAcceleratedPaymentsYears(
 	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableYears,
+		impl.svc.GetAvailableYears,
 		func(years []int32) *pb.GetAcceleratedPaymentsYearsResponse {
 			return &pb.GetAcceleratedPaymentsYearsResponse{Years: years}
 		},

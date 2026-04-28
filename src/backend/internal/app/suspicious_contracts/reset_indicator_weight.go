@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) ResetIndicatorWeight(
+func (impl *Implementation) ResetIndicatorWeight(
 	ctx context.Context,
 	req *connect.Request[pb.ResetIndicatorWeightRequest],
 ) (*connect.Response[pb.ResetIndicatorWeightResponse], error) {
@@ -20,7 +20,7 @@ func (i *Implementation) ResetIndicatorWeight(
 		return nil, human_error.BadRequest(nil, "indicatorId не может быть пустым")
 	}
 
-	item, err := i.svc.ResetIndicatorWeight(ctx, indicatorID)
+	item, err := impl.svc.ResetIndicatorWeight(ctx, indicatorID)
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось сбросить вес индикатора")
 	}

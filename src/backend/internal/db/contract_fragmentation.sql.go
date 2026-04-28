@@ -400,3 +400,49 @@ func (q *Queries) GetContractFragmentationsAll(ctx context.Context, arg GetContr
 	}
 	return items, nil
 }
+
+const getMaxContractID = `-- name: GetMaxContractID :one
+SELECT COALESCE(MAX(id), 0)::bigint
+FROM contracts
+`
+
+func (q *Queries) GetMaxContractID(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, getMaxContractID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const listContractFragmentationContracts = `-- name: ListContractFragmentationContracts :many
+SELECT
+    id,
+    COALESCE(contracts, '[]'::jsonb) AS contracts
+FROM indicators.contract_fragmentation
+WHERE id = ANY($1::bigint[])
+ORDER BY id
+`
+
+type ListContractFragmentationContractsRow struct {
+	ID        int64
+	Contracts []byte
+}
+
+func (q *Queries) ListContractFragmentationContracts(ctx context.Context, dollar_1 []int64) ([]ListContractFragmentationContractsRow, error) {
+	rows, err := q.db.Query(ctx, listContractFragmentationContracts, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListContractFragmentationContractsRow
+	for rows.Next() {
+		var i ListContractFragmentationContractsRow
+		if err := rows.Scan(&i.ID, &i.Contracts); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

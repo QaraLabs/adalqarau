@@ -9,8 +9,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/ref_enstru_registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const defaultBatchSize = 20
@@ -25,17 +25,7 @@ type syncProcessor struct {
 func RunCollectEnstruPricesCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool database.DBPool,
-) {
-	if err := RunCollectEnstruPricesCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error collecting ENSTRU prices", logger.WithError(err))
-	}
-}
-
-func RunCollectEnstruPricesCronE(
-	ctx context.Context,
-	cfg *config.Config,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) error {
 	if !cfg.Cron.Jobs.CollectEnstruPrices.Enabled {
 		return errors.New("cron job disabled: collecting ENSTRU prices")

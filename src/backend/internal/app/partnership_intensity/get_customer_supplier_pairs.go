@@ -12,7 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetPartnershipIntensities(
+func (impl *Implementation) GetPartnershipIntensities(
 	ctx context.Context,
 	req *connect.Request[pb.GetPartnershipIntensitiesRequest],
 ) (*connect.Response[pb.GetPartnershipIntensitiesResponse], error) {
@@ -22,8 +22,8 @@ func (i *Implementation) GetPartnershipIntensities(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            handlers.GetLegacyPage(req.Msg),
-			Limit:           handlers.GetLegacyLimit(req.Msg),
+			Page:            req.Msg.GetPage(),
+			Limit:           req.Msg.GetLimit(),
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),
@@ -32,16 +32,15 @@ func (i *Implementation) GetPartnershipIntensities(
 			Status:          int32(req.Msg.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-		i.svc.GetCustomerSupplierPairs,
+		impl.svc.GetCustomerSupplierPairs,
 		new(analysis.CustomerSupplierPair).ToProtoSlice,
 		func(pbPairs []*pb.PartnershipIntensity, page *pbshared.PageDescriptor) *pb.GetPartnershipIntensitiesResponse {
 			return &pb.GetPartnershipIntensitiesResponse{
 				Pairs:       pbPairs,
 				Page:        page,
-				LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
+				LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
 			}
 		},
-		"Нет пар 'Заказчик - Поставщик' для указанных параметров",
 	)
 	if err != nil {
 		return nil, err

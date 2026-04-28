@@ -10,11 +10,11 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetIndicatorWeights(
+func (impl *Implementation) GetIndicatorWeights(
 	ctx context.Context,
 	_ *connect.Request[pb.GetIndicatorWeightsRequest],
 ) (*connect.Response[pb.GetIndicatorWeightsResponse], error) {
-	items, err := i.svc.GetIndicatorWeights(ctx)
+	items, err := impl.svc.GetIndicatorWeights(ctx)
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось получить веса индикаторов")
 	}

@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetIndicatorStatusDistribution(
+func (impl *Implementation) GetIndicatorStatusDistribution(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorStatusDistributionRequest],
 ) (*connect.Response[pb.GetIndicatorStatusDistributionResponse], error) {
@@ -28,7 +28,7 @@ func (i *Implementation) GetIndicatorStatusDistribution(
 	}
 
 	// Get indicator summary for all regions
-	result, err := i.svc.GetIndicatorsSummary(ctx, region.Regions{}, year)
+	result, err := impl.svc.GetIndicatorsSummary(ctx, region.Regions{}, year)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -64,6 +64,6 @@ func (i *Implementation) GetIndicatorStatusDistribution(
 		Resolved:     totalResolved,
 		Rejected:     totalRejected,
 		ByIndicators: byIndicator,
-		LastUpdated:  handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:  handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

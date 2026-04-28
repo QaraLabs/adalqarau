@@ -9,13 +9,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) RefreshToken(
+func (impl *Implementation) RefreshToken(
 	ctx context.Context,
 	req *connect.Request[pb.RefreshTokenRequest],
 ) (*connect.Response[pb.RefreshTokenResponse], error) {
 	const op = "RefreshToken"
 
-	token, user, err := i.svc.RefreshToken(ctx, req.Msg.GetRefreshToken())
+	token, user, err := impl.svc.RefreshToken(ctx, req.Msg.GetRefreshToken())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

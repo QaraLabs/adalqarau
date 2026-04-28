@@ -10,14 +10,13 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetSuspiciousContracts(
+func (impl *Implementation) GetSuspiciousContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetSuspiciousContractsRequest],
 ) (*connect.Response[pb.GetSuspiciousContractsResponse], error) {
@@ -31,7 +30,7 @@ func (i *Implementation) GetSuspiciousContracts(
 		return nil, human_error.Internal(ctxErr, "Не удалось получить данные пользователя")
 	}
 
-	allowedRegionIDs, hasAllRegionsAccess := allowedRegionIDsFromContext(ctxInfo.Regions)
+	allowedRegionIDs, hasAllRegionsAccess := ctxInfo.Regions.AccessFilterInt64s()
 	if !hasAllRegionsAccess {
 		filter.AllowedRegionIDs = allowedRegionIDs
 	}
@@ -42,7 +41,7 @@ func (i *Implementation) GetSuspiciousContracts(
 		}
 	}
 
-	items, total, freshness, stale, err := i.svc.ListContracts(ctx, filter)
+	items, total, freshness, stale, err := impl.svc.ListContracts(ctx, filter)
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось получить список подозрительных договоров")
 	}
@@ -170,26 +169,4 @@ func parseOptionalDate(raw string) (time.Time, bool, error) {
 		return time.Time{}, false, err
 	}
 	return t, true, nil
-}
-
-func allowedRegionIDsFromContext(regions region.Regions) ([]int64, bool) {
-	rawRegionIDs := regions.ToInt32s()
-	if len(rawRegionIDs) == 0 {
-		return nil, true
-	}
-
-	allowedRegionIDs := make([]int64, 0, len(rawRegionIDs))
-	for _, regionID := range rawRegionIDs {
-		if regionID == int32(region.Unspecified) {
-			return nil, true
-		}
-
-		allowedRegionIDs = append(allowedRegionIDs, int64(regionID))
-	}
-
-	if len(allowedRegionIDs) == 0 {
-		return nil, true
-	}
-
-	return allowedRegionIDs, false
 }

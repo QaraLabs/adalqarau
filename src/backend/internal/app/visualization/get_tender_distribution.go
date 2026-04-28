@@ -13,7 +13,7 @@ import (
 
 const defaultMaxParticipants = 10
 
-func (i *Implementation) GetTenderDistribution(
+func (impl *Implementation) GetTenderDistribution(
 	ctx context.Context,
 	req *connect.Request[pb.GetTenderDistributionRequest],
 ) (*connect.Response[pb.GetTenderDistributionResponse], error) {
@@ -30,7 +30,7 @@ func (i *Implementation) GetTenderDistribution(
 		maxParticipants = defaultMaxParticipants
 	}
 
-	result, err := i.svc.GetTenderParticipantDistribution(
+	result, err := impl.svc.GetTenderParticipantDistribution(
 		ctx,
 		year,
 		maxParticipants,
@@ -59,6 +59,6 @@ func (i *Implementation) GetTenderDistribution(
 	return connect.NewResponse(&pb.GetTenderDistributionResponse{
 		Buckets:      buckets,
 		TotalTenders: result.TotalTenders,
-		LastUpdated:  handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:  handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

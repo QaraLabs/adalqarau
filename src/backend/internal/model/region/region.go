@@ -1,6 +1,8 @@
 package region
 
 import (
+	"errors"
+
 	"github.com/samber/lo"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -151,6 +153,34 @@ func (regions Regions) Strings() []string {
 // ToInt32s converts regions to int32 slice for database storage.
 func (regions Regions) ToInt32s() []int32 {
 	return lo.Map(regions, func(r Region, _ int) int32 { return r.ToInt32() })
+}
+
+func (regions Regions) ToInt64s() []int64 {
+	return lo.Map(regions, func(r Region, _ int) int64 { return int64(r.ToInt32()) })
+}
+
+func (regions Regions) AccessFilterInt64s() ([]int64, bool) {
+	if len(regions) == 0 || regions.HasRegion(Unspecified) {
+		return nil, true
+	}
+
+	return regions.ToInt64s(), false
+}
+
+func (regions Regions) ResolveRequestedInt32s(requested []int32) ([]int, error) {
+	if len(requested) == 0 {
+		return lo.Map(regions, func(r Region, _ int) int { return int(r.ToInt32()) }), nil
+	}
+
+	resolved := make([]int, 0, len(requested))
+	for _, requestedRegion := range requested {
+		if !regions.HasRegion(FromInt32(requestedRegion)) {
+			return nil, errors.New("region access denied")
+		}
+		resolved = append(resolved, int(requestedRegion))
+	}
+
+	return resolved, nil
 }
 
 // ToProto converts regions to protobuf format.

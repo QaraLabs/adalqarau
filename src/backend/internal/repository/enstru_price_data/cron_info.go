@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -28,27 +29,24 @@ func (r *Repository) UpdateLastProcessedOffset(ctx context.Context, offset int64
 
 // GetLastProcessedID returns the last processed ID for a specific entity type.
 func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
-	var lastID int64
-	query := `SELECT last_processed_id FROM cron_info WHERE entity_type = $1`
-	err := r.pool.QueryRow(ctx, query, entityType).Scan(&lastID)
+	lastID, err := r.queries.GetLastProcessedID(ctx, entityType)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, nil
 		}
 		return 0, fmt.Errorf("get last processed id: %w", err)
 	}
-	return lastID, nil
+	if lastID == nil {
+		return 0, nil
+	}
+	return *lastID, nil
 }
 
-// UpdateLastProcessedID saves the last processed ID for a specific entity type.
 func (r *Repository) UpdateLastProcessedID(ctx context.Context, entityType string, id int64) error {
-	query := `
-		INSERT INTO cron_info (entity_type, last_processed_id)
-		VALUES ($1, $2)
-		ON CONFLICT (entity_type) DO UPDATE
-		SET last_processed_id = $2
-	`
-	_, err := r.pool.Exec(ctx, query, entityType, id)
+	err := r.queries.UpsertLastProcessedID(ctx, db.UpsertLastProcessedIDParams{
+		EntityType:      entityType,
+		LastProcessedID: &id,
+	})
 	if err != nil {
 		return fmt.Errorf("update last processed id: %w", err)
 	}

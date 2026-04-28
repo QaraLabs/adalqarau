@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -73,8 +74,8 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 	})
 
 	logger.Info(ctx, "S3 client for MinIO created",
-		logger.WithString("endpoint", cfg.Endpoint),
-		logger.WithString("bucket", cfg.Bucket))
+		slog.String("endpoint", cfg.Endpoint),
+		slog.String("bucket", cfg.Bucket))
 
 	// Check if bucket exists, create if it doesn't
 	err = ensureBucketExists(ctx, client, cfg.Bucket)
@@ -92,7 +93,7 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 		return errors.New("bucket name cannot be empty - check MINIO_BUCKET environment variable")
 	}
 
-	logger.Info(ctx, "Checking if bucket exists", logger.WithString("bucket", bucketName))
+	logger.Info(ctx, "Checking if bucket exists", slog.String("bucket", bucketName))
 
 	// Try to check if bucket exists
 	_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{
@@ -108,14 +109,14 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 		return fmt.Errorf("failed to check bucket %s: %w", bucketName, err)
 	}
 
-	logger.Info(ctx, "Bucket already exists", logger.WithString("bucket", bucketName))
+	logger.Info(ctx, "Bucket already exists", slog.String("bucket", bucketName))
 	return nil
 }
 
 // createBucketIfNotExists attempts to create a bucket, handling race conditions.
 func createBucketIfNotExists(ctx context.Context, client *s3.Client, bucketName string) error {
 	logger.Info(ctx, "Bucket does not exist, creating it",
-		logger.WithString("bucket", bucketName))
+		slog.String("bucket", bucketName))
 
 	// Create the bucket
 	_, createErr := client.CreateBucket(ctx, &s3.CreateBucketInput{
@@ -125,13 +126,13 @@ func createBucketIfNotExists(ctx context.Context, client *s3.Client, bucketName 
 		// Check if bucket already exists (race condition)
 		if isBucketAlreadyExistsError(createErr) {
 			logger.Info(ctx, "Bucket was created by another process",
-				logger.WithString("bucket", bucketName))
+				slog.String("bucket", bucketName))
 			return nil
 		}
 		return fmt.Errorf("failed to create bucket %s: %w", bucketName, createErr)
 	}
 
-	logger.Info(ctx, "Bucket created successfully", logger.WithString("bucket", bucketName))
+	logger.Info(ctx, "Bucket created successfully", slog.String("bucket", bucketName))
 	return nil
 }
 

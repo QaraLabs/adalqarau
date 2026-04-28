@@ -121,7 +121,10 @@ func (r *Repository) buildCachedSearchQuery(
 		args = append(args, escapedQuery+"%")
 		argIdx++
 	default:
-		whereClause = fmt.Sprintf("to_tsvector('russian', c.name_ru || ' ' || COALESCE(c.full_name_ru, '')) @@ plainto_tsquery('russian', $%d)", argIdx)
+		whereClause = fmt.Sprintf(
+			"to_tsvector('russian', c.name_ru || ' ' || COALESCE(c.full_name_ru, '')) @@ plainto_tsquery('russian', $%d)",
+			argIdx,
+		)
 		args = append(args, query)
 		argIdx++
 	}

@@ -5,17 +5,17 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry/postgres"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	pool    database.DBPool
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
-func NewContractRepository(pool database.DBPool) *Repository {
+func NewContractRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool, queries: db.New(pool)}
 }
 

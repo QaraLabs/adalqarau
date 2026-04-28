@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetCompanyReports(
+func (impl *Implementation) GetCompanyReports(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyReportsRequest],
 ) (*connect.Response[pb.GetCompanyReportsResponse], error) {
@@ -30,7 +30,7 @@ func (i *Implementation) GetCompanyReports(
 		filter.IsDeleted = &value
 	}
 
-	result, err := i.svc.GetCompanyReports(ctx, filter)
+	result, err := impl.svc.GetCompanyReports(ctx, filter)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

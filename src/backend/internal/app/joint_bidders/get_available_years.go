@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetAvailableYears(
+func (impl *Implementation) GetAvailableYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAvailableYearsRequest],
 ) (*connect.Response[pb.GetAvailableYearsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetAvailableYears(
 	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableYears,
+		impl.svc.GetAvailableYears,
 		func(years []int32) *pb.GetAvailableYearsResponse {
 			return &pb.GetAvailableYearsResponse{Years: years}
 		},

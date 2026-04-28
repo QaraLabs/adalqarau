@@ -8,6 +8,7 @@ import (
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/sqlcutil"
+	"github.com/samber/lo"
 )
 
 func (r *Repository) GetContracts(
@@ -55,8 +56,8 @@ func buildGetContractsParams(filter export.GetIndicatorFilter) db.GetContractsPa
 
 	return db.GetContractsParams{
 		RegionIds:       filter.Regions.ToInt32s(),
-		Year:            sqlcutil.Int32Ptr(filter.Year),
-		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		Year:            lo.EmptyableToPtr(filter.Year),
+		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
 		SortField:       sortField,
 		SortAsc:         sortAsc,
 		OffsetCount:     filter.Offset,
@@ -72,8 +73,8 @@ func (r *Repository) getContractsCount(
 
 	total, err := r.queries.CountContracts(ctx, db.CountContractsParams{
 		RegionIds:       filter.Regions.ToInt32s(),
-		Year:            sqlcutil.Int32Ptr(filter.Year),
-		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
+		Year:            lo.EmptyableToPtr(filter.Year),
+		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)

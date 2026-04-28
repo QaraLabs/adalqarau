@@ -6,25 +6,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/samber/lo"
 )
-
-func Int32Ptr(value int32) *int32 {
-	if value == 0 {
-		return nil
-	}
-	return &value
-}
-
-func StringPtr(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
-}
-
-func BoolPtr(value bool) *bool {
-	return &value
-}
 
 func SelectSort(criteria []string, supportedFields map[string]string) (*string, *bool) {
 	for _, criterion := range criteria {
@@ -44,17 +27,10 @@ func SelectSort(criteria []string, supportedFields map[string]string) (*string, 
 		}
 
 		asc := !strings.EqualFold(parts[1], "DESC")
-		return StringPtr(mappedField), BoolPtr(asc)
+		return lo.ToPtr(mappedField), lo.ToPtr(asc)
 	}
 
 	return nil, nil
-}
-
-func StringOrNil(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }
 
 func AnyStringOrNil(value any) *string {
@@ -62,11 +38,11 @@ func AnyStringOrNil(value any) *string {
 	case nil:
 		return nil
 	case string:
-		return StringOrNil(v)
+		return lo.EmptyableToPtr(v)
 	case []byte:
-		return StringOrNil(string(v))
+		return lo.EmptyableToPtr(string(v))
 	default:
-		return StringOrNil(fmt.Sprint(v))
+		return lo.EmptyableToPtr(fmt.Sprint(v))
 	}
 }
 
@@ -74,8 +50,7 @@ func TimestamptzPtr(value pgtype.Timestamptz) *time.Time {
 	if !value.Valid {
 		return nil
 	}
-	t := value.Time
-	return &t
+	return lo.ToPtr(value.Time)
 }
 
 func NumericPtr(value pgtype.Numeric) (*float64, error) {

@@ -7,32 +7,10 @@ import (
 )
 
 func (r *Repository) GetUnloadRequestByID(ctx context.Context, id int64) (export.Unload, error) {
-	query := `
-		SELECT id, request, status, url, author, created_at, updated_at, indicator
-		FROM unload_requests
-		WHERE id = $1
-		LIMIT 1`
-
-	var unload export.Unload
-	var requestJSON []byte
-
-	err := r.pool.QueryRow(ctx, query, id).Scan(
-		&unload.ID,
-		&requestJSON,
-		&unload.Status,
-		&unload.URL,
-		&unload.Author,
-		&unload.CreatedAt,
-		&unload.UpdatedAt,
-		&unload.Indicator,
-	)
+	row, err := r.queries.GetUnloadRequestByID(ctx, int32(id))
 	if err != nil {
 		return export.Unload{}, err
 	}
 
-	if err = unload.FromRequestJSONB(requestJSON); err != nil {
-		return export.Unload{}, err
-	}
-
-	return unload, nil
+	return unloadFromDB(row.ID, row.Request, row.Status, row.Url, row.Author, row.CreatedAt, row.UpdatedAt, row.Indicator)
 }

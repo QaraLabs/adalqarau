@@ -5,42 +5,24 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/samber/lo"
 )
 
-// GetUser returns a user matching both username and password hash.
 func (r *Repository) GetUser(
 	ctx context.Context,
 	username, passwordHash string,
 ) (auth.User, error) {
 	const op = "Repository.GetUser"
 
-	const query = `
-		SELECT id, username, password, region_id, name, role_ids, telegram_id
-		FROM users
-		WHERE username = $1 AND password = $2;
-	`
-
-	var (
-		user        auth.User
-		regionArray pgtype.Array[int32]
-		roleArray   pgtype.Array[int32]
-		telegramID  pgtype.Int8
-	)
-
-	err := r.pool.QueryRow(ctx, query, username, passwordHash).Scan(
-		&user.ID,
-		&user.Username,
-		&user.Password,
-		&regionArray,
-		&user.Name,
-		&roleArray,
-		&telegramID,
-	)
+	row, err := r.queries.GetUserByCredentials(ctx, db.GetUserByCredentialsParams{
+		Username: username,
+		Password: passwordHash,
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return auth.User{}, human_error.Unauthorized(
@@ -51,50 +33,24 @@ func (r *Repository) GetUser(
 		return auth.User{}, fmt.Errorf("auth.GetUser: query failed: %w", err)
 	}
 
-	if regionArray.Valid {
-		user.Regions = region.FromInt32s(regionArray.Elements)
-	}
+	roles := auth.UserRoles(lo.Map(row.RoleIds, func(roleID int32, _ int) auth.UserRole { return auth.UserRole(roleID) }))
+	roles = lo.Ternary(len(roles) == 0, auth.UserRoles{auth.UserRoleUser}, roles)
 
-	if roleArray.Valid {
-		user.Roles = make(auth.UserRoles, len(roleArray.Elements))
-		for i, roleID := range roleArray.Elements {
-			user.Roles[i] = auth.UserRole(roleID)
-		}
-	} else {
-		user.Roles = auth.UserRoles{auth.UserRoleUser}
-	}
-
-	user.TelegramConnected = telegramID.Valid
-
-	return user, nil
+	return auth.User{
+		ID:                row.ID,
+		Username:          row.Username,
+		Password:          row.Password,
+		Regions:           region.FromInt32s(row.RegionID),
+		Name:              lo.FromPtr(row.Name),
+		Roles:             roles,
+		TelegramConnected: row.TelegramID != nil,
+	}, nil
 }
 
-// GetUserByUsername returns a user by username only (for hybrid authentication).
 func (r *Repository) GetUserByUsername(ctx context.Context, username string) (auth.User, error) {
 	const op = "Repository.GetUserByUsername"
 
-	const query = `
-		SELECT id, username, password, region_id, name, role_ids, telegram_id
-		FROM users
-		WHERE username = $1;
-	`
-
-	var (
-		user        auth.User
-		regionArray pgtype.Array[int32]
-		roleArray   pgtype.Array[int32]
-		telegramID  pgtype.Int8
-	)
-
-	err := r.pool.QueryRow(ctx, query, username).Scan(
-		&user.ID,
-		&user.Username,
-		&user.Password,
-		&regionArray,
-		&user.Name,
-		&roleArray,
-		&telegramID,
-	)
+	row, err := r.queries.GetAuthUserByUsername(ctx, username)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return auth.User{}, human_error.Unauthorized(
@@ -105,20 +61,16 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (au
 		return auth.User{}, fmt.Errorf("auth.GetUserByUsername: query failed: %w", err)
 	}
 
-	if regionArray.Valid {
-		user.Regions = region.FromInt32s(regionArray.Elements)
-	}
+	roles := auth.UserRoles(lo.Map(row.RoleIds, func(roleID int32, _ int) auth.UserRole { return auth.UserRole(roleID) }))
+	roles = lo.Ternary(len(roles) == 0, auth.UserRoles{auth.UserRoleUser}, roles)
 
-	if roleArray.Valid {
-		user.Roles = make(auth.UserRoles, len(roleArray.Elements))
-		for i, roleID := range roleArray.Elements {
-			user.Roles[i] = auth.UserRole(roleID)
-		}
-	} else {
-		user.Roles = auth.UserRoles{auth.UserRoleUser}
-	}
-
-	user.TelegramConnected = telegramID.Valid
-
-	return user, nil
+	return auth.User{
+		ID:                row.ID,
+		Username:          row.Username,
+		Password:          row.Password,
+		Regions:           region.FromInt32s(row.RegionID),
+		Name:              lo.FromPtr(row.Name),
+		Roles:             roles,
+		TelegramConnected: row.TelegramID != nil,
+	}, nil
 }

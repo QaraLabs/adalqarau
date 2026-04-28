@@ -10,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func (i *Implementation) GetUnloadList(
+func (impl *Implementation) GetUnloadList(
 	ctx context.Context,
 	req *connect.Request[pb.GetUnloadListRequest],
 ) (*connect.Response[pb.GetUnloadListResponse], error) {
@@ -21,7 +21,7 @@ func (i *Implementation) GetUnloadList(
 		return nil, human_error.BadRequest(nil, "Логин пользователя должен быть указан")
 	}
 
-	unloads, err := i.svc.GetUnloadListByLogin(ctx, req.Msg.GetLogin())
+	unloads, err := impl.svc.GetUnloadListByLogin(ctx, req.Msg.GetLogin())
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -32,7 +32,7 @@ func (i *Implementation) GetUnloadList(
 		)
 	}
 
-	reports, err := i.svc.GetUserCompanyReports(ctx, req.Msg.GetLogin())
+	reports, err := impl.svc.GetUserCompanyReports(ctx, req.Msg.GetLogin())
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve company reports", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(

@@ -67,3 +67,48 @@ WHERE
     AND (sqlc.narg('year')::int IS NULL OR fin_year = sqlc.narg('year'))
     AND (sqlc.narg('trade_method_name')::text IS NULL
         OR trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')));
+
+-- name: ListRegions :many
+SELECT region_id, values
+FROM regions;
+
+-- name: ListContractPayments :many
+SELECT contract_id, pay_date::text AS pay_date, pay_sum
+FROM contract_payments;
+
+-- name: GetLastProcessedID :one
+SELECT last_processed_id
+FROM cron_info
+WHERE entity_type = $1;
+
+-- name: GetLastSyncTime :one
+SELECT last_sync_time
+FROM cron_info
+WHERE entity_type = $1;
+
+-- name: UpsertLastSyncTime :exec
+INSERT INTO cron_info (entity_type, last_sync_time)
+VALUES ($1, $2)
+ON CONFLICT (entity_type) DO UPDATE
+SET last_sync_time = $2;
+
+-- name: ListContractIDs :many
+SELECT id
+FROM contracts;
+
+-- name: UpsertLastProcessedID :exec
+INSERT INTO cron_info (entity_type, last_processed_id)
+VALUES ($1, $2)
+ON CONFLICT (entity_type) DO UPDATE
+SET last_processed_id = $2;
+
+-- name: InsertAct :exec
+INSERT INTO acts (contract_id, type_act)
+VALUES ($1, $2)
+ON CONFLICT (contract_id, type_act) DO NOTHING;
+
+-- name: UpsertContractPayment :exec
+INSERT INTO contract_payments (contract_id, pay_date, pay_sum)
+VALUES ($1, sqlc.arg('pay_date')::text::timestamp, $2)
+ON CONFLICT (contract_id, pay_date)
+DO UPDATE SET pay_sum = EXCLUDED.pay_sum;

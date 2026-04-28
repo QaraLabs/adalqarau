@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) UpdateSuperDumping(
+func (impl *Implementation) UpdateSuperDumping(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateSuperDumpingRequest],
 ) (*connect.Response[pb.UpdateSuperDumpingResponse], error) {
@@ -27,11 +27,11 @@ func (i *Implementation) UpdateSuperDumping(
 		handlers.ContractUpdateRequest{
 			ID:         req.Msg.GetId(),
 			Status:     int32(req.Msg.GetStatus()),
-			Reason:     handlers.GetOptionalStringField(req.Msg, "reason"),
-			AssignedTo: handlers.GetOptionalStringField(req.Msg, "assigned_to"),
+			Reason:     req.Msg.Reason,
+			AssignedTo: req.Msg.AssignedTo,
 		},
 		export.IndicatorDumpingContracts,
-		i.svc.UpdateDumpingContract,
+		impl.svc.UpdateDumpingContract,
 		func() *pb.UpdateSuperDumpingResponse {
 			return &pb.UpdateSuperDumpingResponse{}
 		},

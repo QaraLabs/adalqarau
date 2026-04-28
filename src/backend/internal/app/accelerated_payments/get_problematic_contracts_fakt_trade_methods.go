@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetAcceleratedPaymentsFaktTradeMethods(
+func (impl *Implementation) GetAcceleratedPaymentsFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAcceleratedPaymentsFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetAcceleratedPaymentsFaktTradeMethodsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetAcceleratedPaymentsFaktTradeMethods(
 	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableFaktTradeMethods,
+		impl.svc.GetAvailableFaktTradeMethods,
 		func(faktTradeMethods []string) *pb.GetAcceleratedPaymentsFaktTradeMethodsResponse {
 			return &pb.GetAcceleratedPaymentsFaktTradeMethodsResponse{
 				FaktTradeMethods: faktTradeMethods,

@@ -9,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/sqlcutil"
+	"github.com/samber/lo"
 )
 
 func (r *Repository) GetProblematicContracts(
@@ -57,13 +58,13 @@ func buildProblematicContractsParams(
 	})
 
 	return db.GetProblematicContractsParams{
-		Status:          sqlcutil.Int32Ptr(filter.Status),
-		Year:            sqlcutil.Int32Ptr(filter.Year),
+		Status:          lo.EmptyableToPtr(filter.Status),
+		Year:            lo.EmptyableToPtr(filter.Year),
 		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
-		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
-		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
-		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
+		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
+		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
+		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
 		SortField:       sortField,
 		SortAsc:         sortAsc,
 		OffsetCount:     filter.Offset,
@@ -148,12 +149,12 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	return r.queries.CountProblematicContracts(ctx, db.CountProblematicContractsParams{
-		Status:          sqlcutil.Int32Ptr(filter.Status),
-		Year:            sqlcutil.Int32Ptr(filter.Year),
+		Status:          lo.EmptyableToPtr(filter.Status),
+		Year:            lo.EmptyableToPtr(filter.Year),
 		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: sqlcutil.StringPtr(filter.FaktTradeMethod),
-		CustomerSearch:  sqlcutil.StringPtr(filter.SearchText.Customer),
-		SupplierSearch:  sqlcutil.StringPtr(filter.SearchText.Supplier),
-		IDSearch:        sqlcutil.StringPtr(filter.SearchText.ID),
+		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
+		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
+		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
+		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
 	})
 }

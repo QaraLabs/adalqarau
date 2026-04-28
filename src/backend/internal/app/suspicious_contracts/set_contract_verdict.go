@@ -13,7 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) SetContractVerdict(
+func (impl *Implementation) SetContractVerdict(
 	ctx context.Context,
 	req *connect.Request[pb.SetContractVerdictRequest],
 ) (*connect.Response[pb.SetContractVerdictResponse], error) {
@@ -60,12 +60,9 @@ func (i *Implementation) SetContractVerdict(
 		})
 	}
 
-	allowedRegionIDs, hasAllRegionsAccess := allowedRegionIDsFromContext(ctxInfo.Regions)
-	if hasAllRegionsAccess {
-		allowedRegionIDs = nil
-	}
+	allowedRegionIDs, _ := ctxInfo.Regions.AccessFilterInt64s()
 
-	contract, err := i.svc.SetContractVerdict(ctx, model.ContractVerdictUpdate{
+	contract, err := impl.svc.SetContractVerdict(ctx, model.ContractVerdictUpdate{
 		ContractID:        req.Msg.GetContractId(),
 		Verdict:           verdict,
 		Comment:           strings.TrimSpace(req.Msg.GetComment()),

@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/samber/lo"
 )
 
 type Unload struct {
@@ -24,30 +27,18 @@ type StorageObject struct {
 func (r *Repository) GetUnloadByID(ctx context.Context, unloadID int64) (*Unload, error) {
 	const op = "Repository.GetUnloadByID"
 
-	const query = `
-		SELECT id, url
-		FROM unload_requests
-		WHERE id = $1
-		LIMIT 1`
-
-	var unload Unload
-	if err := r.pool.QueryRow(ctx, query, unloadID).Scan(&unload.ID, &unload.URL); err != nil {
+	row, err := r.queries.GetAdminUnloadByID(ctx, unloadID)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return &unload, nil
+	return &Unload{ID: row.ID, URL: row.Url}, nil
 }
 
 func (r *Repository) DeleteUnloadByID(ctx context.Context, unloadID int64) error {
 	const op = "Repository.DeleteUnloadByID"
 
-	const query = `
-		DELETE FROM unload_requests
-		WHERE id = $1
-		RETURNING id`
-
-	var deletedID int64
-	if err := r.pool.QueryRow(ctx, query, unloadID).Scan(&deletedID); err != nil {
+	if _, err := r.queries.DeleteAdminUnloadByID(ctx, unloadID); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -57,28 +48,9 @@ func (r *Repository) DeleteUnloadByID(ctx context.Context, unloadID int64) error
 func (r *Repository) ListUnloadURLs(ctx context.Context) ([]string, error) {
 	const op = "Repository.ListUnloadURLs"
 
-	const query = `
-		SELECT url
-		FROM unload_requests
-		WHERE url IS NOT NULL AND TRIM(url) <> ''`
-
-	rows, err := r.pool.Query(ctx, query)
+	urls, err := r.queries.ListAdminUnloadURLs(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: query unload urls: %w", op, err)
-	}
-	defer rows.Close()
-
-	urls := make([]string, 0)
-	for rows.Next() {
-		var rawURL string
-		if scanErr := rows.Scan(&rawURL); scanErr != nil {
-			return nil, fmt.Errorf("%s: scan unload url: %w", op, scanErr)
-		}
-		urls = append(urls, rawURL)
-	}
-
-	if rowsErr := rows.Err(); rowsErr != nil {
-		return nil, fmt.Errorf("%s: iterate unload urls: %w", op, rowsErr)
 	}
 
 	return urls, nil
@@ -87,40 +59,20 @@ func (r *Repository) ListUnloadURLs(ctx context.Context) ([]string, error) {
 func (r *Repository) ListCompanyReportStorageObjects(ctx context.Context) ([]StorageObject, error) {
 	const op = "Repository.ListCompanyReportStorageObjects"
 
-	const query = `
-		SELECT bucket, object_key
-		FROM company_reports
-		WHERE TRIM(object_key) <> ''`
-
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.queries.ListCompanyReportStorageObjects(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: query report objects: %w", op, err)
 	}
-	defer rows.Close()
 
-	objects := make([]StorageObject, 0)
-	for rows.Next() {
-		var object StorageObject
-		if scanErr := rows.Scan(&object.Bucket, &object.ObjectKey); scanErr != nil {
-			return nil, fmt.Errorf("%s: scan report object: %w", op, scanErr)
-		}
-		objects = append(objects, object)
-	}
-
-	if rowsErr := rows.Err(); rowsErr != nil {
-		return nil, fmt.Errorf("%s: iterate report objects: %w", op, rowsErr)
-	}
-
-	return objects, nil
+	return lo.Map(rows, func(row db.ListCompanyReportStorageObjectsRow, _ int) StorageObject {
+		return StorageObject{Bucket: row.Bucket, ObjectKey: row.ObjectKey}
+	}), nil
 }
 
 func (r *Repository) TruncateExportsTables(ctx context.Context) error {
 	const op = "Repository.TruncateExportsTables"
 
-	const query = `
-		TRUNCATE TABLE unload_requests, company_reports RESTART IDENTITY`
-
-	if _, err := r.pool.Exec(ctx, query); err != nil {
+	if err := r.queries.TruncateExportTables(ctx); err != nil {
 		return fmt.Errorf("%s: truncate export tables: %w", op, err)
 	}
 

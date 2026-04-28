@@ -5,25 +5,15 @@ import (
 	"errors"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	pairrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 )
 
-func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	if err := RunProcessPairsCronE(ctx, cfg, pool); err != nil {
-		logger.Error(
-			ctx,
-			"Error processing contracts for customer-supplier pairs",
-			logger.WithError(err),
-		)
-	}
-}
-
-func RunProcessPairsCronE(ctx context.Context, cfg *config.Config, pool database.DBPool) error {
+func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	if !cfg.Cron.Jobs.ProcessPairs.Enabled {
 		return errors.New("cron job disabled: processing contracts for customer-supplier pairs")
 	}

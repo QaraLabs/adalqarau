@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -114,7 +115,7 @@ func (a *Adapter) SendMessageWithFormat(
 	}
 
 	logger.Info(ctx, "Telegram message sent successfully",
-		logger.WithString("chat_id", strconv.FormatInt(a.chatID, 10)))
+		slog.String("chat_id", strconv.FormatInt(a.chatID, 10)))
 
 	return nil
 }

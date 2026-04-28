@@ -16,7 +16,6 @@ import (
 	telegramRepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	telegramService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	telegramBotService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -93,7 +92,7 @@ func main() {
 		logger.Error(ctx, "Failed to connect to database", logger.WithError(err))
 		panic(err)
 	}
-	pool := database.NewPool(pgxPool)
+	pool := pgxPool
 
 	// Initialize repositories and services
 	telegramRepository := telegramRepo.New(pool)
@@ -108,7 +107,7 @@ func main() {
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
 	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, kvStore, topicIDs)
-	failureRepository := job_failure.NewRepository(pool.Unwrap())
+	failureRepository := job_failure.NewRepository(pool)
 
 	// Initialize bot service
 	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc, chatID, failureRepository)

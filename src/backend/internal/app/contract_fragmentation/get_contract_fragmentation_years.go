@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetContractFragmentationYears(
+func (impl *Implementation) GetContractFragmentationYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractFragmentationYearsRequest],
 ) (*connect.Response[pb.GetContractFragmentationYearsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetContractFragmentationYears(
 	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableYears,
+		impl.svc.GetAvailableYears,
 		func(years []int32) *pb.GetContractFragmentationYearsResponse {
 			return &pb.GetContractFragmentationYearsResponse{Years: years}
 		},

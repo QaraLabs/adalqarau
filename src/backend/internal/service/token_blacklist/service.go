@@ -8,17 +8,20 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Service struct {
-	pool database.DBPool
+	pool    *pgxpool.Pool
+	queries *db.Queries
 }
 
-func NewService(pool database.DBPool) *Service {
-	return &Service{pool: pool}
+func NewService(pool *pgxpool.Pool) *Service {
+	return &Service{pool: pool, queries: db.New(pool)}
 }
 
 // BlacklistToken adds a token to the blacklist with an expiration time.
@@ -32,13 +35,10 @@ func (s *Service) BlacklistToken(ctx context.Context, token string, expiresAt ti
 		return fmt.Errorf("failed to cleanup expired tokens: %w", err)
 	}
 
-	const query = `
-		INSERT INTO auth_token_blacklist (token_hash, expires_at)
-		VALUES ($1, $2)
-		ON CONFLICT (token_hash) DO UPDATE SET expires_at = EXCLUDED.expires_at;
-	`
-
-	if _, err := s.pool.Exec(ctx, query, hashToken(token), expiresAt.UTC()); err != nil {
+	if err := s.queries.UpsertBlacklistedToken(ctx, db.UpsertBlacklistedTokenParams{
+		TokenHash: hashToken(token),
+		ExpiresAt: pgtype.Timestamptz{Time: expiresAt.UTC(), Valid: true},
+	}); err != nil {
 		return fmt.Errorf("failed to blacklist token: %w", err)
 	}
 
@@ -51,16 +51,8 @@ func (s *Service) IsBlacklisted(ctx context.Context, token string) (bool, error)
 		return false, fmt.Errorf("failed to cleanup expired tokens: %w", err)
 	}
 
-	const query = `
-		SELECT EXISTS(
-			SELECT 1
-			FROM auth_token_blacklist
-			WHERE token_hash = $1 AND expires_at > NOW()
-		);
-	`
-
-	var exists bool
-	if err := s.pool.QueryRow(ctx, query, hashToken(token)).Scan(&exists); err != nil {
+	exists, err := s.queries.IsTokenBlacklisted(ctx, hashToken(token))
+	if err != nil {
 		return false, fmt.Errorf("failed to check token blacklist status: %w", err)
 	}
 
@@ -81,26 +73,15 @@ func (s *Service) InvalidateUserTokens(ctx context.Context, userID int64, ttl ti
 		return fmt.Errorf("failed to cleanup expired tokens: %w", err)
 	}
 
-	const invalidateQuery = `
-		INSERT INTO auth_user_token_invalidations (user_id, invalidated_at, expires_at, updated_at)
-		VALUES ($1, $2, $3, NOW())
-		ON CONFLICT (user_id) DO UPDATE SET
-			invalidated_at = EXCLUDED.invalidated_at,
-			expires_at = EXCLUDED.expires_at,
-			updated_at = NOW();
-	`
-
-	if _, err := s.pool.Exec(ctx, invalidateQuery, userID, invalidationTime, expiresAt); err != nil {
+	if err := s.queries.UpsertUserTokenInvalidation(ctx, db.UpsertUserTokenInvalidationParams{
+		UserID:        userID,
+		InvalidatedAt: pgtype.Timestamptz{Time: invalidationTime, Valid: true},
+		ExpiresAt:     pgtype.Timestamptz{Time: expiresAt, Valid: true},
+	}); err != nil {
 		return fmt.Errorf("failed to store token invalidation marker: %w", err)
 	}
 
-	const revokeRefreshTokensQuery = `
-		UPDATE auth_refresh_sessions
-		SET revoked_at = NOW()
-		WHERE user_id = $1 AND revoked_at IS NULL;
-	`
-
-	if _, err := s.pool.Exec(ctx, revokeRefreshTokensQuery, userID); err != nil {
+	if err := s.queries.RevokeUserRefreshTokens(ctx, userID); err != nil {
 		return fmt.Errorf("failed to revoke user refresh tokens: %w", err)
 	}
 
@@ -118,14 +99,7 @@ func (s *Service) IsUserTokenValid(
 		return false, fmt.Errorf("failed to cleanup expired tokens: %w", err)
 	}
 
-	const query = `
-		SELECT invalidated_at
-		FROM auth_user_token_invalidations
-		WHERE user_id = $1 AND expires_at > NOW();
-	`
-
-	var invalidatedAt time.Time
-	err := s.pool.QueryRow(ctx, query, userID).Scan(&invalidatedAt)
+	invalidatedAt, err := s.queries.GetUserTokenInvalidatedAt(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return true, nil
@@ -133,7 +107,7 @@ func (s *Service) IsUserTokenValid(
 		return false, fmt.Errorf("failed to check user token validity: %w", err)
 	}
 
-	return !issuedAt.UTC().Before(invalidatedAt.UTC()), nil
+	return !issuedAt.UTC().Before(invalidatedAt.Time.UTC()), nil
 }
 
 // StoreRefreshToken persists a refresh token as an active server-managed session.
@@ -152,25 +126,12 @@ func (s *Service) StoreRefreshToken(
 		return fmt.Errorf("failed to cleanup expired tokens: %w", err)
 	}
 
-	const query = `
-		INSERT INTO auth_refresh_sessions (
-			token_hash,
-			user_id,
-			remember_me,
-			expires_at,
-			created_at,
-			last_used_at
-		)
-		VALUES ($1, $2, $3, $4, NOW(), NOW())
-		ON CONFLICT (token_hash) DO UPDATE SET
-			user_id = EXCLUDED.user_id,
-			remember_me = EXCLUDED.remember_me,
-			expires_at = EXCLUDED.expires_at,
-			revoked_at = NULL,
-			last_used_at = NOW();
-	`
-
-	if _, err := s.pool.Exec(ctx, query, hashToken(refreshToken), userID, rememberMe, expiresAt.UTC()); err != nil {
+	if err := s.queries.UpsertRefreshSession(ctx, db.UpsertRefreshSessionParams{
+		TokenHash:  hashToken(refreshToken),
+		UserID:     userID,
+		RememberMe: rememberMe,
+		ExpiresAt:  pgtype.Timestamptz{Time: expiresAt.UTC(), Valid: true},
+	}); err != nil {
 		return fmt.Errorf("failed to persist refresh token: %w", err)
 	}
 
@@ -205,20 +166,10 @@ func (s *Service) RotateRefreshToken(
 		}
 	}()
 
-	const selectQuery = `
-		SELECT 1
-		FROM auth_refresh_sessions
-		WHERE token_hash = $1
-			AND user_id = $2
-			AND revoked_at IS NULL
-			AND expires_at > NOW()
-		FOR UPDATE;
-	`
-
 	oldTokenHash := hashToken(oldRefreshToken)
-	var marker int
+	queries := s.queries.WithTx(tx)
 
-	err = tx.QueryRow(ctx, selectQuery, oldTokenHash, userID).Scan(&marker)
+	_, err = queries.LockRefreshSession(ctx, db.LockRefreshSessionParams{TokenHash: oldTokenHash, UserID: userID})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errors.New("refresh token session not found")
@@ -226,36 +177,16 @@ func (s *Service) RotateRefreshToken(
 		return fmt.Errorf("failed to lock refresh token session: %w", err)
 	}
 
-	const revokeOldQuery = `
-		UPDATE auth_refresh_sessions
-		SET revoked_at = NOW(), last_used_at = NOW()
-		WHERE token_hash = $1;
-	`
-
-	if _, err = tx.Exec(ctx, revokeOldQuery, oldTokenHash); err != nil {
+	if err = queries.RevokeRefreshSession(ctx, oldTokenHash); err != nil {
 		return fmt.Errorf("failed to revoke old refresh token: %w", err)
 	}
 
-	const insertNewQuery = `
-		INSERT INTO auth_refresh_sessions (
-			token_hash,
-			user_id,
-			remember_me,
-			expires_at,
-			created_at,
-			last_used_at
-		)
-		VALUES ($1, $2, $3, $4, NOW(), NOW());
-	`
-
-	if _, err = tx.Exec(
-		ctx,
-		insertNewQuery,
-		hashToken(newRefreshToken),
-		userID,
-		rememberMe,
-		newExpiresAt.UTC(),
-	); err != nil {
+	if err = queries.InsertRefreshSession(ctx, db.InsertRefreshSessionParams{
+		TokenHash:  hashToken(newRefreshToken),
+		UserID:     userID,
+		RememberMe: rememberMe,
+		ExpiresAt:  pgtype.Timestamptz{Time: newExpiresAt.UTC(), Valid: true},
+	}); err != nil {
 		return fmt.Errorf("failed to store new refresh token: %w", err)
 	}
 
@@ -267,17 +198,17 @@ func (s *Service) RotateRefreshToken(
 }
 
 func (s *Service) cleanupExpired(ctx context.Context) error {
-	if s == nil || s.pool == nil {
+	if s == nil || s.queries == nil {
 		return nil
 	}
 
-	const cleanupQuery = `
-		DELETE FROM auth_token_blacklist WHERE expires_at <= NOW();
-		DELETE FROM auth_user_token_invalidations WHERE expires_at <= NOW();
-		DELETE FROM auth_refresh_sessions WHERE expires_at <= NOW();
-	`
-
-	if _, err := s.pool.Exec(ctx, cleanupQuery); err != nil {
+	if err := s.queries.CleanupExpiredBlacklistedTokens(ctx); err != nil {
+		return err
+	}
+	if err := s.queries.CleanupExpiredUserTokenInvalidations(ctx); err != nil {
+		return err
+	}
+	if err := s.queries.CleanupExpiredRefreshSessions(ctx); err != nil {
 		return err
 	}
 

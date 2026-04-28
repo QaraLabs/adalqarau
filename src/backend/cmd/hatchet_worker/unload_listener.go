@@ -4,15 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_unload_requests"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const unloadListenerRetryDelay = 5 * time.Second
@@ -20,13 +21,13 @@ const unloadListenerRetryDelay = 5 * time.Second
 type unloadRequestListener struct {
 	repo    *unloadexcelrepo.Repository
 	service *unload_excel.Service
-	pool    *database.Pool
+	pool    *pgxpool.Pool
 }
 
 func startUnloadRequestListener(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *database.Pool,
+	pool *pgxpool.Pool,
 ) error {
 	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {
 		logger.Info(ctx, "Background unload processing disabled")
@@ -110,7 +111,12 @@ func (l *unloadRequestListener) drain(ctx context.Context) error {
 		}
 
 		if err = l.service.ProcessSingleUnloadRequestByID(ctx, unload.ID); err != nil {
-			logger.Error(ctx, "Background unload processing failed", logger.WithError(err), logger.WithInt64("unload_id", unload.ID))
+			logger.Error(
+				ctx,
+				"Background unload processing failed",
+				logger.WithError(err),
+				slog.Int64("unload_id", unload.ID),
+			)
 			continue
 		}
 	}

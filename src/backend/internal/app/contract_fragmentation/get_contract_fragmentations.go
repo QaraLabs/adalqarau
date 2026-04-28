@@ -12,7 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetContractFragmentations(
+func (impl *Implementation) GetContractFragmentations(
 	ctx context.Context,
 	req *connect.Request[pb.GetContractFragmentationsRequest],
 ) (*connect.Response[pb.GetContractFragmentationsResponse], error) {
@@ -22,8 +22,8 @@ func (i *Implementation) GetContractFragmentations(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            handlers.GetLegacyPage(req.Msg),
-			Limit:           handlers.GetLegacyLimit(req.Msg),
+			Page:            req.Msg.GetPage(),
+			Limit:           req.Msg.GetLimit(),
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),
@@ -33,7 +33,7 @@ func (i *Implementation) GetContractFragmentations(
 			TruCode:         req.Msg.GetTruCode(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-		i.svc.GetContractFragmentations,
+		impl.svc.GetContractFragmentations,
 		new(analysis.ContractFragmentation).ToProtoSlice,
 		func(pbItems []*pb.ContractFragmentation, page *pbshared.PageDescriptor) *pb.GetContractFragmentationsResponse {
 			return &pb.GetContractFragmentationsResponse{
@@ -41,12 +41,11 @@ func (i *Implementation) GetContractFragmentations(
 				Page:                   page,
 				LastUpdated: handlers.ResolveLastUpdated(
 					ctx,
-					i.svc.GetLastUpdatedAt,
+					impl.svc.GetLastUpdatedAt,
 					op,
 				),
 			}
 		},
-		"Нет доступных 'Фрагментация договора'",
 	)
 	if err != nil {
 		return nil, err

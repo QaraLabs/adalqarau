@@ -11,7 +11,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func (i *Implementation) GetIndicatorsByRegion(
+func (impl *Implementation) GetIndicatorsByRegion(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsByRegionRequest],
 ) (*connect.Response[pb.GetIndicatorsByRegionResponse], error) {
@@ -22,7 +22,7 @@ func (i *Implementation) GetIndicatorsByRegion(
 		return nil, err
 	}
 
-	result, err := i.svc.GetIndicatorsByRegion(ctx, year)
+	result, err := impl.svc.GetIndicatorsByRegion(ctx, year)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -56,6 +56,6 @@ func (i *Implementation) GetIndicatorsByRegion(
 
 	return connect.NewResponse(&pb.GetIndicatorsByRegionResponse{
 		Regions:     regions,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

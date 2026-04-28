@@ -11,7 +11,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func (i *Implementation) GetIndicatorsByYear(
+func (impl *Implementation) GetIndicatorsByYear(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsByYearRequest],
 ) (*connect.Response[pb.GetIndicatorsByYearResponse], error) {
@@ -27,7 +27,7 @@ func (i *Implementation) GetIndicatorsByYear(
 	}
 
 	// includeEarlyYearData = false for visualization (we want exact year range)
-	result, err := i.svc.GetIndicatorsByYear(ctx, fromYear, toYear, false)
+	result, err := impl.svc.GetIndicatorsByYear(ctx, fromYear, toYear, false)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -52,6 +52,6 @@ func (i *Implementation) GetIndicatorsByYear(
 
 	return connect.NewResponse(&pb.GetIndicatorsByYearResponse{
 		Indicators:  indicators,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

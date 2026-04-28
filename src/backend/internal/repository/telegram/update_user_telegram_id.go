@@ -1,13 +1,18 @@
 package telegram
 
-import "context"
+import (
+	"context"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+)
 
 func (r *repository) UpdateUserTelegramID(
 	ctx context.Context,
 	username string,
 	telegramID int64,
 ) error {
-	query := `UPDATE users SET telegram_id = $1, updated_at = NOW() WHERE username = $2`
-	_, err := r.pool.Exec(ctx, query, telegramID, username)
-	return err
+	return r.queries.UpdateUserTelegramID(ctx, db.UpdateUserTelegramIDParams{
+		TelegramID: &telegramID,
+		Username:   username,
+	})
 }

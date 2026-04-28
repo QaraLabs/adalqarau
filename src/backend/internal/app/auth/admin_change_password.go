@@ -9,13 +9,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) AdminChangePassword(
+func (impl *Implementation) AdminChangePassword(
 	ctx context.Context,
 	req *connect.Request[pb.AdminChangePasswordRequest],
 ) (*connect.Response[pb.AdminChangePasswordResponse], error) {
 	const op = "AdminChangePassword"
 
-	err := i.svc.AdminChangePassword(
+	err := impl.svc.AdminChangePassword(
 		ctx,
 		req.Msg.GetUsername(),
 		req.Msg.GetNewPassword(),

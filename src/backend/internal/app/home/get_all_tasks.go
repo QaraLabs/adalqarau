@@ -15,7 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (i *Implementation) GetAllTasks(
+func (impl *Implementation) GetAllTasks(
 	ctx context.Context,
 	req *connect.Request[pb.GetAllTasksRequest],
 ) (*connect.Response[pb.GetAllTasksResponse], error) {
@@ -55,7 +55,7 @@ func (i *Implementation) GetAllTasks(
 		assignedTo = &v
 	}
 
-	result, err := i.svc.GetAllTasks(ctx, regions, assignedTo, req.Msg.GetLimit())
+	result, err := impl.svc.GetAllTasks(ctx, regions, assignedTo, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

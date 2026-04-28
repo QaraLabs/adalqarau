@@ -1,6 +1,7 @@
 package logger_test
 
 import (
+	"log/slog"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -21,9 +22,9 @@ func TestLogger_InfoMethods(t *testing.T) {
 
 	// Test Info with structured fields
 	logger.Info(ctx, "Structured info",
-		logger.WithString("key", "value"),
-		logger.WithInt("number", 42),
-		logger.WithBool("flag", true))
+		slog.String("key", "value"),
+		slog.Int("number", 42),
+		slog.Bool("flag", true))
 }
 
 func TestLogger_ErrorMethods(t *testing.T) {
@@ -39,7 +40,7 @@ func TestLogger_ErrorMethods(t *testing.T) {
 
 	// Test Error with structured fields
 	logger.Error(ctx, "Structured error",
-		logger.WithString("component", "test"),
+		slog.String("component", "test"),
 		logger.WithError(assert.AnError))
 }
 
@@ -72,18 +73,18 @@ func TestLogger_StructuredFields(t *testing.T) {
 	ctx := logger.InitLogger(t.Context(), true)
 
 	// Test structured logging with actual call to verify context works
-	logger.Info(ctx, "Test message", logger.WithString("test_key", "test_value"))
+	logger.Info(ctx, "Test message", slog.String("test_key", "test_value"))
 
 	// Test structured logging helpers
-	stringAttr := logger.WithString("key", "value")
+	stringAttr := slog.String("key", "value")
 	assert.Equal(t, "key", stringAttr.Key)
 	assert.Equal(t, "value", stringAttr.Value.String())
 
-	intAttr := logger.WithInt("number", 42)
+	intAttr := slog.Int("number", 42)
 	assert.Equal(t, "number", intAttr.Key)
 	assert.Equal(t, int64(42), intAttr.Value.Int64())
 
-	boolAttr := logger.WithBool("flag", true)
+	boolAttr := slog.Bool("flag", true)
 	assert.Equal(t, "flag", boolAttr.Key)
 	assert.True(t, boolAttr.Value.Bool())
 

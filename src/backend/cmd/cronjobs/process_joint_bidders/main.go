@@ -8,24 +8,14 @@ import (
 	frequentcobiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessFrequentCobiddersCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool database.DBPool,
-) {
-	if err := RunProcessFrequentCobiddersCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing frequent cobidders", logger.WithError(err))
-	}
-}
-
-func RunProcessFrequentCobiddersCronE(
-	ctx context.Context,
-	cfg *config.Config,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) error {
 	if !cfg.Cron.Jobs.ProcessFrequentCobidders.Enabled {
 		return errors.New("cron job disabled: processing frequent cobidders")

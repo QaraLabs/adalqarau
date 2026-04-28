@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -93,7 +94,7 @@ func ErrorNotificationInterceptor(
 	if managerErr != nil {
 		logger.Error(context.Background(), "Failed to initialize error notification manager",
 			logger.WithError(managerErr),
-			logger.WithString("operation", op))
+			slog.String("operation", op))
 		notificationManager = &errorNotificationManager{enabled: false}
 	}
 
@@ -102,8 +103,8 @@ func ErrorNotificationInterceptor(
 		if err != nil {
 			logger.Error(ctx, "gRPC error occurred",
 				logger.WithError(err),
-				logger.WithString("operation", op),
-				logger.WithString("method", info.FullMethod))
+				slog.String("operation", op),
+				slog.String("method", info.FullMethod))
 
 			if shouldNotifyTelegram(err) {
 				go sendErrorNotification(
@@ -133,7 +134,7 @@ func ErrorNotificationHTTPMiddleware(
 	if managerErr != nil {
 		logger.Error(context.Background(), "Failed to initialize HTTP error notification manager",
 			logger.WithError(managerErr),
-			logger.WithString("operation", op))
+			slog.String("operation", op))
 		notificationManager = &errorNotificationManager{enabled: false}
 	}
 
@@ -151,10 +152,10 @@ func ErrorNotificationHTTPMiddleware(
 		// Log if an error status was captured
 		if wrapped.statusCode >= httpErrorThreshold {
 			logger.Error(r.Context(), "HTTP error occurred",
-				logger.WithString("operation", op),
-				logger.WithString("method", r.Method),
-				logger.WithString("path", r.URL.Path),
-				logger.WithInt("status_code", wrapped.statusCode))
+				slog.String("operation", op),
+				slog.String("method", r.Method),
+				slog.String("path", r.URL.Path),
+				slog.Int("status_code", wrapped.statusCode))
 		}
 	})
 }
@@ -205,8 +206,8 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 		logger.Debug(
 			notifyCtx,
 			"HTTP 5xx error notification suppressed due to context cancellation",
-			logger.WithString("operation", w.operation),
-			logger.WithString("path", w.request.URL.Path),
+			slog.String("operation", w.operation),
+			slog.String("path", w.request.URL.Path),
 		)
 		return
 	}
@@ -219,17 +220,17 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 		if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); err != nil {
 			logger.Error(notifyCtx, "Failed to send HTTP error notification to Telegram",
 				logger.WithError(err),
-				logger.WithString("operation", w.operation),
-				logger.WithString("path", w.request.URL.Path))
+				slog.String("operation", w.operation),
+				slog.String("path", w.request.URL.Path))
 		} else {
 			logger.Info(notifyCtx, "HTTP 5xx error notification sent to Telegram",
-				logger.WithString("operation", w.operation),
-				logger.WithString("path", w.request.URL.Path))
+				slog.String("operation", w.operation),
+				slog.String("path", w.request.URL.Path))
 		}
 	} else {
 		logger.Debug(notifyCtx, "HTTP 5xx error notification suppressed due to rate limiting or deduplication",
-			logger.WithString("operation", w.operation),
-			logger.WithString("path", w.request.URL.Path))
+			slog.String("operation", w.operation),
+			slog.String("path", w.request.URL.Path))
 	}
 }
 
@@ -498,16 +499,16 @@ func sendErrorNotification(
 		if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); notifyErr != nil {
 			logger.Error(notifyCtx, "Failed to send error notification to Telegram",
 				logger.WithError(notifyErr),
-				logger.WithString("operation", operation),
-				logger.WithString("method", method))
+				slog.String("operation", operation),
+				slog.String("method", method))
 		} else {
 			logger.Info(notifyCtx, "5xx error notification sent to Telegram",
-				logger.WithString("operation", operation),
-				logger.WithString("method", method))
+				slog.String("operation", operation),
+				slog.String("method", method))
 		}
 	} else {
 		logger.Debug(notifyCtx, "5xx error notification suppressed due to rate limiting or deduplication",
-			logger.WithString("operation", operation),
-			logger.WithString("method", method))
+			slog.String("operation", operation),
+			slog.String("method", method))
 	}
 }

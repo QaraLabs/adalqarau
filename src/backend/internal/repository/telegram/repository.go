@@ -3,7 +3,8 @@ package telegram
 import (
 	"context"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository interface {
@@ -18,11 +19,11 @@ type User struct {
 }
 
 type repository struct {
-	pool database.DBPool
+	queries *db.Queries
 }
 
-func New(pool database.DBPool) Repository {
+func New(pool *pgxpool.Pool) Repository {
 	return &repository{
-		pool: pool,
+		queries: db.New(pool),
 	}
 }

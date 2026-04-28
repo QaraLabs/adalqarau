@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -85,10 +86,10 @@ func (jr *JobRegistry) RegisterJob(
 		}
 
 		logger.Info(ctx, "Job schedule validated",
-			logger.WithString("job", name),
-			logger.WithString("original_schedule", validatedSchedule.Original),
-			logger.WithString("jittered_schedule", validatedSchedule.WithJitter),
-			logger.WithString("jitter_range", validatedSchedule.JitterRange.String()))
+			slog.String("job", name),
+			slog.String("original_schedule", validatedSchedule.Original),
+			slog.String("jittered_schedule", validatedSchedule.WithJitter),
+			slog.String("jitter_range", validatedSchedule.JitterRange.String()))
 	}
 
 	// Create job metadata
@@ -107,10 +108,10 @@ func (jr *JobRegistry) RegisterJob(
 	jr.jobs[name] = metadata
 
 	logger.Info(ctx, "Job registered successfully",
-		logger.WithString("job", name),
-		logger.WithString("job_id", jobID),
-		logger.WithBool("enabled", metadata.Enabled),
-		logger.WithString("timeout", timeout.String()))
+		slog.String("job", name),
+		slog.String("job_id", jobID),
+		slog.Bool("enabled", metadata.Enabled),
+		slog.String("timeout", timeout.String()))
 
 	return metadata, nil
 }
@@ -161,7 +162,7 @@ func (jr *JobRegistry) UnregisterJob(ctx context.Context, name string) error {
 	delete(jr.jobs, name)
 
 	logger.Info(ctx, "Job unregistered",
-		logger.WithString("job", name))
+		slog.String("job", name))
 
 	return nil
 }
@@ -261,7 +262,7 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 	timeout, err := time.ParseDuration(timeoutStr)
 	if err != nil {
 		logger.Warn(ctx, "Invalid timeout format, using no timeout",
-			logger.WithString("timeout", timeoutStr),
+			slog.String("timeout", timeoutStr),
 			logger.WithError(err))
 		return 0
 	}

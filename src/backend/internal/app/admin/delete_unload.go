@@ -9,13 +9,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) DeleteUnload(
+func (impl *Implementation) DeleteUnload(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteUnloadRequest],
 ) (*connect.Response[pb.DeleteUnloadResponse], error) {
 	const op = "DeleteUnload"
 
-	err := i.svc.DeleteUnload(ctx, req.Msg.GetId())
+	err := impl.svc.DeleteUnload(ctx, req.Msg.GetId())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

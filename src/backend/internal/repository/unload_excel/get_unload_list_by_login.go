@@ -10,42 +10,26 @@ func (r *Repository) GetUnloadListByLogin(
 	ctx context.Context,
 	login string,
 ) ([]export.Unload, error) {
-	query := `
-		SELECT id, request, status, url, author, created_at, updated_at, indicator
-		FROM unload_requests
-		WHERE author = $1
-		ORDER BY id DESC`
-
-	rows, err := r.pool.Query(ctx, query, login)
+	rows, err := r.queries.ListUnloadRequestsByAuthor(ctx, login)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
-	var unloads []export.Unload
-	for rows.Next() {
-		var unload export.Unload
-		var requestJSON []byte
-
-		err = rows.Scan(
-			&unload.ID,
-			&requestJSON,
-			&unload.Status,
-			&unload.URL,
-			&unload.Author,
-			&unload.CreatedAt,
-			&unload.UpdatedAt,
-			&unload.Indicator,
+	unloads := make([]export.Unload, 0, len(rows))
+	for _, row := range rows {
+		unload, err := unloadFromDB(
+			row.ID,
+			row.Request,
+			row.Status,
+			row.Url,
+			row.Author,
+			row.CreatedAt,
+			row.UpdatedAt,
+			row.Indicator,
 		)
 		if err != nil {
 			return nil, err
 		}
-
-		err = unload.FromRequestJSONB(requestJSON)
-		if err != nil {
-			return nil, err
-		}
-
 		unloads = append(unloads, unload)
 	}
 

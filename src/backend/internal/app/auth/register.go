@@ -19,7 +19,7 @@ type registerRequestValidation struct {
 	Name     string `validate:"required,min=2,max=100" json:"name"`
 }
 
-func (i *Implementation) Register(
+func (impl *Implementation) Register(
 	ctx context.Context,
 	req *connect.Request[pb.RegisterRequest],
 ) (*connect.Response[pb.RegisterResponse], error) {
@@ -57,7 +57,7 @@ func (i *Implementation) Register(
 		Regions:  region.FromProtoSlice(req.Msg.GetRegions()),
 		Roles:    toUserRoles(req.Msg.GetRoles()),
 	}
-	token, err := i.svc.Register(ctx, user)
+	token, err := impl.svc.Register(ctx, user)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

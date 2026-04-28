@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -28,8 +29,8 @@ func HumanErrorInterceptor() grpc.UnaryServerInterceptor {
 
 		logger.Error(ctx, "Non-human error caught by interceptor",
 			logger.WithError(err),
-			logger.WithString("operation", op),
-			logger.WithString("method", info.FullMethod))
+			slog.String("operation", op),
+			slog.String("method", info.FullMethod))
 
 		wrappedErr := human_error.Internal(err, "Произошла непредвиденная ошибка")
 		return resp, wrappedErr
@@ -69,10 +70,10 @@ func (w *humanErrorResponseWriter) WriteHeader(statusCode int) {
 		}
 
 		logger.Error(w.request.Context(), "Non-human HTTP error intercepted",
-			logger.WithString("operation", w.operation),
-			logger.WithString("method", w.request.Method),
-			logger.WithString("path", w.request.URL.Path),
-			logger.WithInt("status_code", statusCode))
+			slog.String("operation", w.operation),
+			slog.String("method", w.request.Method),
+			slog.String("path", w.request.URL.Path),
+			slog.Int("status_code", statusCode))
 
 		var err error
 		if statusCode >= http.StatusInternalServerError {

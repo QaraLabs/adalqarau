@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"fmt"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 )
 
 func (r *Repository) UpdateUserPassword(
@@ -12,10 +14,10 @@ func (r *Repository) UpdateUserPassword(
 ) error {
 	const op = "UpdateUserPassword"
 
-	query := `UPDATE users SET password = $1 WHERE id = $2`
-
-	_, err := r.pool.Exec(ctx, query, passwordHash, userID)
-	if err != nil {
+	if err := r.queries.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{
+		Password: passwordHash,
+		ID:       userID,
+	}); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 

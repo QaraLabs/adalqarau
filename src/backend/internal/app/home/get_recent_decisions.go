@@ -13,7 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (i *Implementation) GetRecentDecisions(
+func (impl *Implementation) GetRecentDecisions(
 	ctx context.Context,
 	req *connect.Request[pb.GetRecentDecisionsRequest],
 ) (*connect.Response[pb.GetRecentDecisionsResponse], error) {
@@ -29,7 +29,7 @@ func (i *Implementation) GetRecentDecisions(
 		)
 	}
 
-	items, err := i.svc.GetRecentDecisions(ctx, ctxInfo.Regions, req.Msg.GetLimit())
+	items, err := impl.svc.GetRecentDecisions(ctx, ctxInfo.Regions, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

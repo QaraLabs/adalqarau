@@ -10,10 +10,10 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 )
 
 const (
@@ -35,11 +35,11 @@ const (
 
 // Repository handles database operations for the home/dashboard functionality.
 type Repository struct {
-	pool database.DBPool
+	pool *pgxpool.Pool
 }
 
 // NewRepository creates a new home repository instance.
-func NewRepository(pool database.DBPool) *Repository {
+func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 

@@ -8,17 +8,11 @@ import (
 	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	if err := RunContractDiffCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing contracts diff", logger.WithError(err))
-	}
-}
-
-func RunContractDiffCronE(ctx context.Context, cfg *config.Config, pool database.DBPool) error {
+func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	if !cfg.Cron.Jobs.ProcessContractDiff.Enabled {
 		return errors.New("cron job disabled: processing contracts diff")
 	}

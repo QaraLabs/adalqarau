@@ -9,14 +9,14 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) SetUserRegions(
+func (impl *Implementation) SetUserRegions(
 	ctx context.Context,
 	req *pb.UpdateUserRegionsRequest,
 ) (*pb.UpdateUserRegionsResponse, error) {
 	const op = "SetUserRegions"
 
 	// Call the service to set user regions
-	updatedRegions, err := i.svc.SetUserRegions(
+	updatedRegions, err := impl.svc.SetUserRegions(
 		ctx,
 		req.GetUsername(),
 		region.FromProtoSlice(req.GetRegions()),

@@ -8,24 +8,14 @@ import (
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	dumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessDumpingContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool database.DBPool,
-) {
-	if err := RunProcessDumpingContractsCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing dumping contracts", logger.WithError(err))
-	}
-}
-
-func RunProcessDumpingContractsCronE(
-	ctx context.Context,
-	cfg *config.Config,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) error {
 	if !cfg.Cron.Jobs.ProcessDumpingContracts.Enabled {
 		return errors.New("cron job disabled: processing dumping contracts")

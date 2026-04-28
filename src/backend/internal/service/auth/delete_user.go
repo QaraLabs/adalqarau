@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -60,7 +61,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 		); invalidateErr != nil {
 			logger.Error(ctx, "Failed to invalidate user tokens before deletion",
 				logger.WithError(invalidateErr),
-				logger.WithInt64("user_id", int64(targetUser.ID)))
+				slog.Int64("user_id", int64(targetUser.ID)))
 			// Continue with deletion even if token invalidation fails
 		}
 	}

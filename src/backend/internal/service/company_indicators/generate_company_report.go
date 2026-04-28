@@ -15,7 +15,6 @@ import (
 	"github.com/gomutex/godocx"
 	"github.com/gomutex/godocx/docx"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -302,8 +301,8 @@ func reportRequestContext(ctx context.Context) (string, string) {
 		}
 
 		regionsScope = regionsScopeKey(info.Regions.ToInt32s())
-	} else {
-		regionsScope = regionsScopeFromContext(ctx)
+	} else if regions, ok := context_info.GetRegions(ctx); ok {
+		regionsScope = regionsScopeKey(regions.ToInt32s())
 	}
 
 	if regionsScope == "" {
@@ -311,22 +310,6 @@ func reportRequestContext(ctx context.Context) (string, string) {
 	}
 
 	return author, regionsScope
-}
-
-func regionsScopeFromContext(ctx context.Context) string {
-	regionsValue := ctx.Value(context_info.RegionsContextKey)
-	if regionsValue == nil {
-		return ""
-	}
-
-	switch typedRegions := regionsValue.(type) {
-	case []int32:
-		return regionsScopeKey(typedRegions)
-	case region.Regions:
-		return regionsScopeKey(typedRegions.ToInt32s())
-	default:
-		return ""
-	}
 }
 
 func regionsScopeKey(regions []int32) string {

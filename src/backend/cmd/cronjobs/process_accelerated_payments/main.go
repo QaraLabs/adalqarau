@@ -5,21 +5,19 @@ import (
 	"errors"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	problematicrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 )
 
-func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	if err := RunProblematicContractsCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing problematic contracts", logger.WithError(err))
-	}
-}
-
-func RunProblematicContractsCronE(ctx context.Context, cfg *config.Config, pool database.DBPool) error {
+func RunProblematicContractsCron(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) error {
 	if !cfg.Cron.Jobs.ProcessProblematicContracts.Enabled {
 		return errors.New("cron job disabled: processing problematic contracts")
 	}

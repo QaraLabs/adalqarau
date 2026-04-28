@@ -13,7 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func (i *Implementation) GetContractSumIncreasesByRootContractIds(
+func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 	ctx context.Context,
 	req *connect.Request[pb.GetContractSumIncreasesByRootContractIdsRequest],
 ) (*connect.Response[pb.GetContractSumIncreasesByRootContractIdsResponse], error) {
@@ -49,7 +49,7 @@ func (i *Implementation) GetContractSumIncreasesByRootContractIds(
 			len(rootContractIDs),
 			rootContractID,
 		)
-		if responseItem := i.processRootContractID(ctx, rootContractID, op); responseItem != nil {
+		if responseItem := impl.processRootContractID(ctx, rootContractID, op); responseItem != nil {
 			responseItems = append(responseItems, responseItem)
 			logger.Debugf(
 				ctx,
@@ -96,11 +96,11 @@ func (i *Implementation) GetContractSumIncreasesByRootContractIds(
 
 	return connect.NewResponse(&pb.GetContractSumIncreasesByRootContractIdsResponse{
 		Contracts:   responseItems,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
 	}), nil
 }
 
-func (i *Implementation) processRootContractID(
+func (impl *Implementation) processRootContractID(
 	ctx context.Context,
 	rootContractID int64,
 	op string,
@@ -129,7 +129,7 @@ func (i *Implementation) processRootContractID(
 		rootContractID,
 	)
 
-	contractDiff, contracts, err := i.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
+	contractDiff, contracts, err := impl.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
 	if err != nil {
 		logger.Errorf(
 			ctx,

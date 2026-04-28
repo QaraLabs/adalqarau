@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GenerateCompanyReport(
+func (impl *Implementation) GenerateCompanyReport(
 	ctx context.Context,
 	req *connect.Request[pb.GenerateCompanyReportRequest],
 ) (*connect.Response[pb.GenerateCompanyReportResponse], error) {
@@ -17,7 +17,7 @@ func (i *Implementation) GenerateCompanyReport(
 		return nil, err
 	}
 
-	resp, err := i.svc.GenerateCompanyReport(ctx, req.Msg)
+	resp, err := impl.svc.GenerateCompanyReport(ctx, req.Msg)
 	if err != nil {
 		return nil, err
 	}

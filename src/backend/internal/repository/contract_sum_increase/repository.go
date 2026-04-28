@@ -2,14 +2,14 @@ package contract_sum_increase
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	pool    database.DBPool
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
-func NewContractDiffRepository(pool database.DBPool) *Repository {
+func NewContractDiffRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool, queries: db.New(pool)}
 }

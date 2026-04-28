@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetSuperDumpingYears(
+func (impl *Implementation) GetSuperDumpingYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetSuperDumpingYearsRequest],
 ) (*connect.Response[pb.GetSuperDumpingYearsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetSuperDumpingYears(
 	result, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableYears,
+		impl.svc.GetAvailableYears,
 		func(years []int32) *pb.GetSuperDumpingYearsResponse {
 			return &pb.GetSuperDumpingYearsResponse{Years: years}
 		},

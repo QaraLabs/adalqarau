@@ -11,7 +11,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func (i *Implementation) GetProcurementByTradeMethod(
+func (impl *Implementation) GetProcurementByTradeMethod(
 	ctx context.Context,
 	req *connect.Request[pb.GetProcurementByTradeMethodRequest],
 ) (*connect.Response[pb.GetProcurementByTradeMethodResponse], error) {
@@ -26,7 +26,7 @@ func (i *Implementation) GetProcurementByTradeMethod(
 		return nil, err
 	}
 
-	result, err := i.svc.GetPartnershipByTradeMethod(ctx, fromYear, toYear)
+	result, err := impl.svc.GetPartnershipByTradeMethod(ctx, fromYear, toYear)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -56,7 +56,7 @@ func (i *Implementation) GetProcurementByTradeMethod(
 		AvailableTradeMethods: result.AvailableTradeMethods,
 		LastUpdated: handlers.ResolveLastUpdated(
 			ctx,
-			i.svc.GetAnalyticsLastUpdatedAt,
+			impl.svc.GetAnalyticsLastUpdatedAt,
 			op,
 		),
 	}), nil

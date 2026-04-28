@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
@@ -33,7 +34,7 @@ func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, header
 		err := f.SetColWidth(sheet, column, column, width)
 		if err != nil {
 			logger.Info(ctx, "failed to set column width",
-				logger.WithString("column", column),
+				slog.String("column", column),
 				logger.WithError(err))
 		}
 	}

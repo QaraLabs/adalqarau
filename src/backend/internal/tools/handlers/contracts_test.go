@@ -216,7 +216,6 @@ func TestProcessGetContracts_Success(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.NoError(t, err)
@@ -265,7 +264,6 @@ func TestProcessGetContracts_WithPagination(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.NoError(t, err)
@@ -302,7 +300,6 @@ func TestProcessGetContracts_MissingContextInfo(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.Error(t, err)
@@ -344,7 +341,6 @@ func TestProcessGetContracts_GetContractsError(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.Error(t, err)
@@ -390,7 +386,6 @@ func TestProcessGetContracts_EmptyResult(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.NoError(t, err)
@@ -436,7 +431,6 @@ func TestProcessGetContracts_InvalidSortCriteria(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.Error(t, err)
@@ -486,7 +480,6 @@ func TestProcessGetContracts_WithSearchText(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.NoError(t, err)
@@ -537,7 +530,6 @@ func TestProcessGetContracts_ZeroTotalCount(t *testing.T) {
 		getContractsFunc,
 		contractsToProto,
 		responseBuilder,
-		"Contracts not found",
 	)
 
 	require.NoError(t, err)

@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) SetUserRoles(
+func (impl *Implementation) SetUserRoles(
 	ctx context.Context,
 	req *connect.Request[pb.SetUserRolesRequest],
 ) (*connect.Response[pb.SetUserRolesResponse], error) {
@@ -17,7 +17,7 @@ func (i *Implementation) SetUserRoles(
 
 	roles := toUserRoles(req.Msg.GetRoles())
 
-	updatedRoles, err := i.svc.SetUserRoles(ctx, req.Msg.GetUsername(), roles)
+	updatedRoles, err := impl.svc.SetUserRoles(ctx, req.Msg.GetUsername(), roles)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

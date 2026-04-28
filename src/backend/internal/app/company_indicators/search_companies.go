@@ -8,9 +8,9 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 )
 
-func (i *Implementation) SearchCompanies(
+func (impl *Implementation) SearchCompanies(
 	ctx context.Context,
 	req *connect.Request[pb.SearchCompaniesRequest],
 ) (*connect.Response[pb.SearchCompaniesResponse], error) {
-	return i.svc.SearchCompanies(ctx, req)
+	return impl.svc.SearchCompanies(ctx, req)
 }

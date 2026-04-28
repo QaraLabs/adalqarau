@@ -11,8 +11,6 @@ import (
 
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 type ContractUpdateRequest struct {
@@ -89,47 +87,6 @@ type GetContractsRequest struct {
 	TruCode          string
 }
 
-func GetLegacyPage(msg proto.Message) int32 {
-	return getInt32Field(msg, "page")
-}
-
-func GetLegacyLimit(msg proto.Message) int32 {
-	return getInt32Field(msg, "limit")
-}
-
-func GetOptionalStringField(msg proto.Message, fieldName protoreflect.Name) *string {
-	fieldValue, ok := getField(msg, fieldName)
-	if !ok {
-		return nil
-	}
-
-	value := fieldValue.String()
-	return &value
-}
-
-func getInt32Field(msg proto.Message, fieldName protoreflect.Name) int32 {
-	fieldValue, ok := getField(msg, fieldName)
-	if !ok {
-		return 0
-	}
-
-	return int32(fieldValue.Int())
-}
-
-func getField(msg proto.Message, fieldName protoreflect.Name) (protoreflect.Value, bool) {
-	if msg == nil {
-		return protoreflect.Value{}, false
-	}
-
-	message := msg.ProtoReflect()
-	field := message.Descriptor().Fields().ByName(fieldName)
-	if field == nil || !message.Has(field) {
-		return protoreflect.Value{}, false
-	}
-
-	return message.Get(field), true
-}
-
 func ProcessGetContracts[Response any, Proto any, Contract any](
 	ctx context.Context,
 	operation string,
@@ -138,7 +95,6 @@ func ProcessGetContracts[Response any, Proto any, Contract any](
 	getContractsFunc func(context.Context, export.GetIndicatorFilter) ([]Contract, int, error),
 	contractsToProto func([]Contract) []*Proto,
 	responseBuilder func([]*Proto, *pbshared.PageDescriptor) Response,
-	_ string,
 ) (Response, error) {
 	var zero Response
 

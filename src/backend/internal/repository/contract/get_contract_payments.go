@@ -12,25 +12,18 @@ func (r *Repository) GetContractPayments(
 ) ([]contractmodel.Payment, int, error) {
 	const op = "contract.Repository.GetContractPayments"
 
-	const query = "SELECT contract_id, pay_date::text, pay_sum FROM contract_payments"
-
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.queries.ListContractPayments(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: execute query: %w", op, err)
 	}
-	defer rows.Close()
 
-	var payments []contractmodel.Payment
-	for rows.Next() {
-		var payment contractmodel.Payment
-		if err = rows.Scan(&payment.ContractID, &payment.PayDate, &payment.PaySum); err != nil {
-			return nil, 0, fmt.Errorf("%s: scan payment row: %w", op, err)
-		}
-		payments = append(payments, payment)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("%s: rows iteration: %w", op, err)
+	payments := make([]contractmodel.Payment, 0, len(rows))
+	for _, row := range rows {
+		payments = append(payments, contractmodel.Payment{
+			ContractID: row.ContractID,
+			PayDate:    row.PayDate,
+			PaySum:     row.PaySum,
+		})
 	}
 
 	return payments, len(payments), nil

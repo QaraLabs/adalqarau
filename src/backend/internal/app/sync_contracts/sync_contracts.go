@@ -2,6 +2,7 @@ package sync_contracts
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -20,8 +21,8 @@ func RunSyncContractsOnce(
 	syncFrom := syncUntil.Add(-syncWindow)
 
 	logger.Info(ctx, "Starting incremental contract sync",
-		logger.WithString("from", syncFrom.Format(time.RFC3339)),
-		logger.WithString("to", syncUntil.Format(time.RFC3339)))
+		slog.String("from", syncFrom.Format(time.RFC3339)),
+		slog.String("to", syncUntil.Format(time.RFC3339)))
 
 	return service.FetchContractsForDateRange(ctx, *cfg, syncFrom, syncUntil)
 }

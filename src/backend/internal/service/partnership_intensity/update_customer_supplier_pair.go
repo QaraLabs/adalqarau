@@ -11,9 +11,7 @@ func (s *Service) UpdateCustomerSupplierPair(ctx context.Context, req common.Upd
 		return err
 	}
 
-	_ = s.cache.Invalidate(ctx, "daca:partnership_intensity:*")
-	_ = s.cache.Invalidate(ctx, "daca:visualization:*")
-	_ = s.cache.Invalidate(ctx, "daca:home:*")
+	s.cache.InvalidateIndicator(ctx, "partnership_intensity")
 
 	if err := s.telegramService.NotifyCloseIndicator(ctx, req); err != nil {
 		return err

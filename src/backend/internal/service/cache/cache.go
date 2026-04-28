@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"log/slog"
 	"time"
 
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
@@ -42,7 +43,7 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 	data, err := c.store.Get(ctx, key)
 	if err != nil {
 		logger.Warn(ctx, "Cache get error",
-			logger.WithString("key", key),
+			slog.String("key", key),
 			logger.WithError(err))
 		return false, nil // Cache errors are non-fatal
 	}
@@ -53,12 +54,12 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 
 	if unmarshalErr := json.Unmarshal([]byte(data), dest); unmarshalErr != nil {
 		logger.Warn(ctx, "Cache unmarshal error",
-			logger.WithString("key", key),
+			slog.String("key", key),
 			logger.WithError(unmarshalErr))
 		return false, nil // Unmarshal errors are non-fatal
 	}
 
-	logger.Debug(ctx, "Cache hit", logger.WithString("key", key))
+	logger.Debug(ctx, "Cache hit", slog.String("key", key))
 	return true, nil
 }
 
@@ -71,19 +72,19 @@ func (c *Cache) Set(ctx context.Context, key string, value any) error {
 	data, err := json.Marshal(value)
 	if err != nil {
 		logger.Warn(ctx, "Cache marshal error",
-			logger.WithString("key", key),
+			slog.String("key", key),
 			logger.WithError(err))
 		return nil // Marshal errors are non-fatal
 	}
 
 	if setErr := c.store.Set(ctx, key, string(data), c.ttl); setErr != nil {
 		logger.Warn(ctx, "Cache set error",
-			logger.WithString("key", key),
+			slog.String("key", key),
 			logger.WithError(setErr))
 		return nil // Cache errors are non-fatal
 	}
 
-	logger.Debug(ctx, "Cache set", logger.WithString("key", key))
+	logger.Debug(ctx, "Cache set", slog.String("key", key))
 	return nil
 }
 
@@ -95,13 +96,21 @@ func (c *Cache) Invalidate(ctx context.Context, pattern string) error {
 
 	if err := c.store.DeletePattern(ctx, pattern); err != nil {
 		logger.Warn(ctx, "Cache invalidation error",
-			logger.WithString("pattern", pattern),
+			slog.String("pattern", pattern),
 			logger.WithError(err))
 		return nil // Cache errors are non-fatal
 	}
 
-	logger.Debug(ctx, "Cache invalidated", logger.WithString("pattern", pattern))
+	logger.Debug(ctx, "Cache invalidated", slog.String("pattern", pattern))
 	return nil
+}
+
+// InvalidateIndicator invalidates caches for a specific indicator and shared views.
+// Every indicator update must clear its own namespace plus visualization and home.
+func (c *Cache) InvalidateIndicator(ctx context.Context, indicator string) {
+	_ = c.Invalidate(ctx, KeyPrefix+indicator+":*")
+	_ = c.Invalidate(ctx, KeyPrefix+"visualization:*")
+	_ = c.Invalidate(ctx, KeyPrefix+"home:*")
 }
 
 // GenerateKey creates a cache key from a prefix and parameters.

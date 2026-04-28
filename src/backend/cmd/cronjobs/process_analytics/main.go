@@ -10,9 +10,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -106,7 +106,7 @@ const participantDistributionUpsertQuery = `
 	`
 
 // beginTxWithTimeout starts a transaction with 30 minute statement timeout for heavy queries.
-func beginTxWithTimeout(ctx context.Context, pool database.DBPool) (pgx.Tx, error) {
+func beginTxWithTimeout(ctx context.Context, pool *pgxpool.Pool) (pgx.Tx, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("begin transaction: %w", err)
@@ -136,17 +136,7 @@ func beginTxWithTimeout(ctx context.Context, pool database.DBPool) (pgx.Tx, erro
 func RunProcessAnalyticsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool database.DBPool,
-) {
-	if err := RunProcessAnalyticsCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing analytics", logger.WithError(err))
-	}
-}
-
-func RunProcessAnalyticsCronE(
-	ctx context.Context,
-	cfg *config.Config,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) error {
 	if !cfg.Cron.Jobs.ProcessAnalytics.Enabled {
 		return errors.New("cron job disabled: process analytics")
@@ -166,7 +156,7 @@ func RunProcessAnalyticsCronE(
 	// Refresh all cache tables
 	refreshers := []struct {
 		name string
-		fn   func(context.Context, database.DBPool, serviceconfig.BusinessConfig) error
+		fn   func(context.Context, *pgxpool.Pool, serviceconfig.BusinessConfig) error
 	}{
 		{"market_stats", refreshMarketStats},
 		{"regional_trends", refreshRegionalTrends},
@@ -198,7 +188,7 @@ func RunProcessAnalyticsCronE(
 
 func refreshMarketStats(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	businessCfg serviceconfig.BusinessConfig,
 ) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
@@ -291,7 +281,7 @@ func refreshMarketStats(
 
 func refreshRegionalTrends(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	businessCfg serviceconfig.BusinessConfig,
 ) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
@@ -384,7 +374,7 @@ func refreshRegionalTrends(
 
 func refreshTenderCompetition(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	_ serviceconfig.BusinessConfig,
 ) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
@@ -474,7 +464,7 @@ func refreshTenderCompetition(
 
 func refreshParticipantDistribution(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	_ serviceconfig.BusinessConfig,
 ) error {
 	const maxParticipants = 10
@@ -508,7 +498,7 @@ func refreshParticipantDistribution(
 
 func refreshIndicatorsByYear(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	_ serviceconfig.BusinessConfig,
 ) error {
 	// Clear existing data
@@ -562,7 +552,7 @@ func refreshIndicatorsByYear(
 
 func refreshIndicatorsByRegion(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	_ serviceconfig.BusinessConfig,
 ) error {
 	// Get regions
@@ -606,7 +596,7 @@ func refreshIndicatorsByRegion(
 
 func fetchIndicatorCountsByRegion(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	table indicatorTable,
 ) (map[int32]int64, error) {
 	query := buildIndicatorCountsQuery(table)
@@ -648,7 +638,7 @@ func buildIndicatorCountsQuery(table indicatorTable) string {
 
 func upsertIndicatorsByRegionTable(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	table indicatorTable,
 	regions []regionInfo,
 	normBases map[int32]*regionNormBases,
@@ -713,7 +703,7 @@ type regionNormBases struct {
 
 func getAllRegionNormBases(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) (map[int32]*regionNormBases, error) {
 	bases := make(map[int32]*regionNormBases)
 
@@ -763,7 +753,7 @@ type regionInfo struct {
 	name string
 }
 
-func getRegions(ctx context.Context, pool database.DBPool) ([]regionInfo, error) {
+func getRegions(ctx context.Context, pool *pgxpool.Pool) ([]regionInfo, error) {
 	rows, err := pool.Query(
 		ctx,
 		"SELECT region_id, COALESCE(values[1], 'Unknown') FROM regions WHERE cardinality(values) > 0 ORDER BY region_id",
@@ -881,7 +871,7 @@ func getAllIndicatorTables() []indicatorTable {
 
 func refreshPartnershipByTradeMethod(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	_ serviceconfig.BusinessConfig,
 ) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
@@ -940,7 +930,7 @@ func refreshPartnershipByTradeMethod(
 
 func refreshCompanyIndicatorCounts(
 	ctx context.Context,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 	_ serviceconfig.BusinessConfig,
 ) error {
 	tx, err := beginTxWithTimeout(ctx, pool)

@@ -103,11 +103,13 @@ func AuthInterceptor(
 			)
 		}
 
-		newCtx := context.WithValue(ctx, context_info.UserIDContextKey, user.ID)
-		newCtx = context.WithValue(newCtx, context_info.UsernameContextKey, user.Username)
-		newCtx = context.WithValue(newCtx, context_info.RegionsContextKey, user.Regions)
-		newCtx = context.WithValue(newCtx, context_info.NameContextKey, user.Name)
-		newCtx = context.WithValue(newCtx, context_info.RolesContextKey, user.Roles)
+		newCtx := context_info.SetContextInfo(ctx, context_info.ContextInfo{
+			UserID:   user.ID,
+			Username: user.Username,
+			Name:     user.Name,
+			Regions:  user.Regions,
+			Roles:    user.Roles,
+		})
 
 		return handler(newCtx, req)
 	}
@@ -208,12 +210,13 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.H
 			user.ID,
 			user.Roles.Strings())
 
-		// Add user info to the context
-		ctx := context.WithValue(r.Context(), context_info.UserIDContextKey, user.ID)
-		ctx = context.WithValue(ctx, context_info.UsernameContextKey, user.Username)
-		ctx = context.WithValue(ctx, context_info.RegionsContextKey, user.Regions)
-		ctx = context.WithValue(ctx, context_info.NameContextKey, user.Name)
-		ctx = context.WithValue(ctx, context_info.RolesContextKey, user.Roles)
+		ctx := context_info.SetContextInfo(r.Context(), context_info.ContextInfo{
+			UserID:   user.ID,
+			Username: user.Username,
+			Name:     user.Name,
+			Regions:  user.Regions,
+			Roles:    user.Roles,
+		})
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

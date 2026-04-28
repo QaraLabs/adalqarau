@@ -11,7 +11,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func (i *Implementation) GetTenderCompetition(
+func (impl *Implementation) GetTenderCompetition(
 	ctx context.Context,
 	req *connect.Request[pb.GetTenderCompetitionRequest],
 ) (*connect.Response[pb.GetTenderCompetitionResponse], error) {
@@ -26,7 +26,7 @@ func (i *Implementation) GetTenderCompetition(
 		return nil, err
 	}
 
-	result, err := i.svc.GetTenderCompetitionByYear(
+	result, err := impl.svc.GetTenderCompetitionByYear(
 		ctx,
 		fromYear,
 		toYear,
@@ -54,6 +54,6 @@ func (i *Implementation) GetTenderCompetition(
 
 	return connect.NewResponse(&pb.GetTenderCompetitionResponse{
 		Years:       years,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

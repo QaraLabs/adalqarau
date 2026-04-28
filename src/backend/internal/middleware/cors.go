@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -141,9 +142,9 @@ func setOriginHeader(w http.ResponseWriter, origin string, allowedOrigins []stri
 func handlePreflightRequest(w http.ResponseWriter, r *http.Request) {
 	origin := r.Header.Get("Origin")
 	logger.Debug(r.Context(), "CORS preflight request handled",
-		logger.WithString("origin", origin),
-		logger.WithString("method", r.Header.Get("Access-Control-Request-Method")),
-		logger.WithString("headers", r.Header.Get("Access-Control-Request-Headers")))
+		slog.String("origin", origin),
+		slog.String("method", r.Header.Get("Access-Control-Request-Method")),
+		slog.String("headers", r.Header.Get("Access-Control-Request-Headers")))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -182,9 +183,9 @@ func ConfigFromEnv(cfg *config.Config) *CORSConfig {
 	}
 
 	logger.Info(ctx, "CORS configuration loaded",
-		logger.WithString("allowed_origins", strings.Join(corsConfig.AllowedOrigins, ",")),
-		logger.WithBool("allow_credentials", corsConfig.AllowCredentials),
-		logger.WithBool("is_production", isProduction))
+		slog.String("allowed_origins", strings.Join(corsConfig.AllowedOrigins, ",")),
+		slog.Bool("allow_credentials", corsConfig.AllowCredentials),
+		slog.Bool("is_production", isProduction))
 
 	return corsConfig
 }

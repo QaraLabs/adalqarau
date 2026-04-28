@@ -10,13 +10,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) ClearAllExports(
+func (impl *Implementation) ClearAllExports(
 	ctx context.Context,
 	_ *connect.Request[pb.ClearAllExportsRequest],
 ) (*connect.Response[pb.ClearAllExportsResponse], error) {
 	const op = "ClearAllExports"
 
-	deletedFiles, err := i.svc.ClearAllExports(ctx)
+	deletedFiles, err := impl.svc.ClearAllExports(ctx)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

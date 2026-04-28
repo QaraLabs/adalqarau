@@ -12,7 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetAcceleratedPayments(
+func (impl *Implementation) GetAcceleratedPayments(
 	ctx context.Context,
 	req *connect.Request[pb.GetAcceleratedPaymentsRequest],
 ) (*connect.Response[pb.GetAcceleratedPaymentsResponse], error) {
@@ -22,8 +22,8 @@ func (i *Implementation) GetAcceleratedPayments(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            handlers.GetLegacyPage(req.Msg),
-			Limit:           handlers.GetLegacyLimit(req.Msg),
+			Page:            req.Msg.GetPage(),
+			Limit:           req.Msg.GetLimit(),
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),
@@ -32,16 +32,15 @@ func (i *Implementation) GetAcceleratedPayments(
 			Status:          int32(req.Msg.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-		i.svc.GetProblematicContracts,
+		impl.svc.GetProblematicContracts,
 		new(analysis.ProblematicContract).ToProtoSlice,
 		func(pbContracts []*pb.AcceleratedPayment, page *pbshared.PageDescriptor) *pb.GetAcceleratedPaymentsResponse {
 			return &pb.GetAcceleratedPaymentsResponse{
 				Payments:    pbContracts,
 				Page:        page,
-				LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
+				LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
 			}
 		},
-		"Нет доступных 'Ускоренное согласование оплаты'",
 	)
 	if err != nil {
 		return nil, err

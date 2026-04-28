@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) UpdateContractSumIncrease(
+func (impl *Implementation) UpdateContractSumIncrease(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateContractSumIncreaseRequest],
 ) (*connect.Response[pb.UpdateContractSumIncreaseResponse], error) {
@@ -27,11 +27,11 @@ func (i *Implementation) UpdateContractSumIncrease(
 		handlers.ContractUpdateRequest{
 			ID:         req.Msg.GetId(),
 			Status:     int32(req.Msg.GetStatus()),
-			Reason:     handlers.GetOptionalStringField(req.Msg, "reason"),
-			AssignedTo: handlers.GetOptionalStringField(req.Msg, "assigned_to"),
+			Reason:     req.Msg.Reason,
+			AssignedTo: req.Msg.AssignedTo,
 		},
 		export.IndicatorContractDiff,
-		i.svc.UpdateContractDiff,
+		impl.svc.UpdateContractDiff,
 		func() *pb.UpdateContractSumIncreaseResponse {
 			return &pb.UpdateContractSumIncreaseResponse{}
 		},

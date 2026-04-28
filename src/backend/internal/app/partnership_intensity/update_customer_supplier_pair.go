@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) UpdatePartnershipIntensity(
+func (impl *Implementation) UpdatePartnershipIntensity(
 	ctx context.Context,
 	req *connect.Request[pb.UpdatePartnershipIntensityRequest],
 ) (*connect.Response[pb.UpdatePartnershipIntensityResponse], error) {
@@ -33,7 +33,7 @@ func (i *Implementation) UpdatePartnershipIntensity(
 			AssignedTo: &assignedTo,
 		},
 		export.IndicatorCustomerSupplierPairs,
-		i.svc.UpdateCustomerSupplierPair,
+		impl.svc.UpdateCustomerSupplierPair,
 		func() *pb.UpdatePartnershipIntensityResponse {
 			return &pb.UpdatePartnershipIntensityResponse{}
 		},

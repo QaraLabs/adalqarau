@@ -22,7 +22,7 @@ const (
 	defaultCompanyGraphMaxEdgesAllYears      int32   = 5000
 )
 
-func (i *Implementation) GetCompanyGraph(
+func (impl *Implementation) GetCompanyGraph(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyGraphRequest],
 ) (*connect.Response[pb.GetCompanyGraphResponse], error) {
@@ -68,7 +68,7 @@ func (i *Implementation) GetCompanyGraph(
 		UserRegionIDs: ctxInfo.Regions.ToInt32s(),
 	}
 
-	result, err := i.svc.GetCompanyGraph(ctx, params)
+	result, err := impl.svc.GetCompanyGraph(ctx, params)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,
@@ -78,7 +78,7 @@ func (i *Implementation) GetCompanyGraph(
 	}
 
 	resp := companyGraphResultToProto(result)
-	resp.LastUpdated = handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op)
+	resp.LastUpdated = handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op)
 
 	return connect.NewResponse(resp), nil
 }

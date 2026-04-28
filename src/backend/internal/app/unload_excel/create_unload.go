@@ -20,7 +20,7 @@ type createUnloadRequestValidation struct {
 	Author string `validate:"required,min=3,max=50" json:"author"`
 }
 
-func (i *Implementation) CreateUnload(
+func (impl *Implementation) CreateUnload(
 	ctx context.Context,
 	req *connect.Request[pb.CreateUnloadRequest],
 ) (*connect.Response[pb.CreateUnloadResponse], error) {
@@ -101,7 +101,7 @@ func (i *Implementation) CreateUnload(
 	var unload export.Unload
 	unload.FromProto(req.Msg, filter)
 
-	unloadID, err := i.svc.CreateUnload(ctx, unload)
+	unloadID, err := impl.svc.CreateUnload(ctx, unload)
 	if err != nil {
 		logger.Error(ctx, "Failed to create unload", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(

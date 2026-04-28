@@ -10,13 +10,13 @@ import (
 )
 
 // UpdateUserName updates the display name for a specific user (admin only).
-func (i *Implementation) UpdateUserName(
+func (impl *Implementation) UpdateUserName(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateUserNameRequest],
 ) (*connect.Response[pb.UpdateUserNameResponse], error) {
 	const op = "UpdateUserName"
 
-	updatedName, err := i.svc.UpdateUserName(ctx, req.Msg.GetUsername(), req.Msg.GetName())
+	updatedName, err := impl.svc.UpdateUserName(ctx, req.Msg.GetUsername(), req.Msg.GetName())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

@@ -131,3 +131,15 @@ WHERE cf.hidden = false
         OR cf.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+
+-- name: GetMaxContractID :one
+SELECT COALESCE(MAX(id), 0)::bigint
+FROM contracts;
+
+-- name: ListContractFragmentationContracts :many
+SELECT
+    id,
+    COALESCE(contracts, '[]'::jsonb) AS contracts
+FROM indicators.contract_fragmentation
+WHERE id = ANY($1::bigint[])
+ORDER BY id;

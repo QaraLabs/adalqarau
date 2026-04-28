@@ -3,11 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/hatchet-dev/hatchet/pkg/cmdutils"
 	hatchet "github.com/hatchet-dev/hatchet/sdks/go"
@@ -62,14 +62,14 @@ func main() {
 		logger.Fatal(ctx, "Failed to create Hatchet worker", logger.WithError(err))
 	}
 
-	logger.Info(ctx, "Starting Hatchet worker", logger.WithInt("workflow_count", len(workflows)))
+	logger.Info(ctx, "Starting Hatchet worker", slog.Int("workflow_count", len(workflows)))
 
 	if err = worker.StartBlocking(interruptCtx); err != nil {
 		logger.Fatal(ctx, "Hatchet worker stopped with error", logger.WithError(err))
 	}
 }
 
-func setupDatabase(ctx context.Context, cfg *config.Config) *database.Pool {
+func setupDatabase(ctx context.Context, cfg *config.Config) *pgxpool.Pool {
 	hostPort := net.JoinHostPort(cfg.Database.Host, cfg.Database.Port)
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
@@ -90,7 +90,7 @@ func setupDatabase(ctx context.Context, cfg *config.Config) *database.Pool {
 		logger.Fatal(ctx, "Failed to connect to database", logger.WithError(err))
 	}
 
-	pool := database.NewPool(pgxPool)
+	pool := pgxPool
 	if err = pool.Ping(ctx); err != nil {
 		pool.Close()
 		logger.Fatal(ctx, "Failed to ping database", logger.WithError(err))

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -284,7 +285,7 @@ func (s *Service) handleResetFailureCommand(ctx context.Context, chatID int64, c
 	jobName := parts[1]
 	if err := s.failureResetter.ResetJob(ctx, jobName); err != nil {
 		logger.Error(ctx, "Failed to reset job failure tracking",
-			logger.WithString("job", jobName),
+			slog.String("job", jobName),
 			logger.WithError(err))
 		s.sendMessage(ctx, chatID, "Не удалось сбросить состояние ошибок для задания.")
 		return

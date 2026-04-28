@@ -8,17 +8,15 @@ import (
 	fragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func RunContractFragmentationCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	if err := RunContractFragmentationCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing contract fragmentation", logger.WithError(err))
-	}
-}
-
-func RunContractFragmentationCronE(ctx context.Context, cfg *config.Config, pool database.DBPool) error {
+func RunContractFragmentationCron(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) error {
 	if !cfg.Cron.Jobs.ProcessContractFragmentation.Enabled {
 		return errors.New("cron job disabled: processing contract fragmentation")
 	}

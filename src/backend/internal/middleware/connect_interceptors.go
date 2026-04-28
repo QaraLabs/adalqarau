@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -40,9 +41,9 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 			ctx = context.WithValue(ctx, correlationIDKey, correlationID)
 
 			logger.Debug(ctx, "Request IDs assigned",
-				logger.WithString("request_id", requestID),
-				logger.WithString("correlation_id", correlationID),
-				logger.WithString("procedure", req.Spec().Procedure))
+				slog.String("request_id", requestID),
+				slog.String("correlation_id", correlationID),
+				slog.String("procedure", req.Spec().Procedure))
 
 			resp, err := next(ctx, req)
 
@@ -135,11 +136,13 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 				)
 			}
 
-			ctx = context.WithValue(ctx, context_info.UserIDContextKey, user.ID)
-			ctx = context.WithValue(ctx, context_info.UsernameContextKey, user.Username)
-			ctx = context.WithValue(ctx, context_info.RegionsContextKey, user.Regions)
-			ctx = context.WithValue(ctx, context_info.NameContextKey, user.Name)
-			ctx = context.WithValue(ctx, context_info.RolesContextKey, user.Roles)
+			ctx = context_info.SetContextInfo(ctx, context_info.ContextInfo{
+				UserID:   user.ID,
+				Username: user.Username,
+				Name:     user.Name,
+				Regions:  user.Regions,
+				Roles:    user.Roles,
+			})
 
 			return next(ctx, req)
 		}
@@ -153,8 +156,8 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 			start := time.Now()
 
 			logger.Info(ctx, "Connect request started",
-				logger.WithString("procedure", req.Spec().Procedure),
-				logger.WithString("type", "connect"))
+				slog.String("procedure", req.Spec().Procedure),
+				slog.String("type", "connect"))
 
 			resp, err := next(ctx, req)
 
@@ -167,17 +170,17 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 					codeStr = connectErr.Code().String()
 				}
 				logger.Error(ctx, "Connect request completed with error",
-					logger.WithString("procedure", req.Spec().Procedure),
-					logger.WithString("type", "connect"),
-					logger.WithString("duration", duration.String()),
-					logger.WithString("status", codeStr),
+					slog.String("procedure", req.Spec().Procedure),
+					slog.String("type", "connect"),
+					slog.String("duration", duration.String()),
+					slog.String("status", codeStr),
 					logger.WithError(err))
 			} else {
 				logger.Info(ctx, "Connect request completed successfully",
-					logger.WithString("procedure", req.Spec().Procedure),
-					logger.WithString("type", "connect"),
-					logger.WithString("duration", duration.String()),
-					logger.WithString("status", "ok"))
+					slog.String("procedure", req.Spec().Procedure),
+					slog.String("type", "connect"),
+					slog.String("duration", duration.String()),
+					slog.String("status", "ok"))
 			}
 
 			return resp, err
@@ -212,8 +215,8 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 
 			logger.Error(ctx, "Non-human error caught by interceptor",
 				logger.WithError(err),
-				logger.WithString("operation", op),
-				logger.WithString("procedure", req.Spec().Procedure))
+				slog.String("operation", op),
+				slog.String("procedure", req.Spec().Procedure))
 
 			wrappedErr := human_error.Internal(err, "Произошла непредвиденная ошибка")
 			return resp, wrappedErr
@@ -232,7 +235,7 @@ func ErrorNotificationConnectInterceptor(
 	if managerErr != nil {
 		logger.Error(context.Background(), "Failed to initialize error notification manager",
 			logger.WithError(managerErr),
-			logger.WithString("operation", op))
+			slog.String("operation", op))
 		notificationManager = &errorNotificationManager{enabled: false}
 	}
 
@@ -243,8 +246,8 @@ func ErrorNotificationConnectInterceptor(
 			if err != nil {
 				logger.Error(ctx, "Connect error occurred",
 					logger.WithError(err),
-					logger.WithString("operation", op),
-					logger.WithString("procedure", req.Spec().Procedure))
+					slog.String("operation", op),
+					slog.String("procedure", req.Spec().Procedure))
 
 				if shouldNotifyTelegramConnect(err) {
 					go sendConnectErrorNotification(
@@ -315,8 +318,8 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 			}
 
 			logger.Warn(ctx, "Viewer attempted write operation",
-				logger.WithString("operation", op),
-				logger.WithString("procedure", procedure))
+				slog.String("operation", op),
+				slog.String("procedure", procedure))
 
 			return nil, human_error.Forbidden(
 				fmt.Errorf("%s: viewer access denied for procedure %s", op, procedure),
@@ -403,17 +406,17 @@ func sendConnectErrorNotification(
 		if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); notifyErr != nil {
 			logger.Error(notifyCtx, "Failed to send error notification to Telegram",
 				logger.WithError(notifyErr),
-				logger.WithString("operation", operation),
-				logger.WithString("procedure", procedure))
+				slog.String("operation", operation),
+				slog.String("procedure", procedure))
 		} else {
 			logger.Info(notifyCtx, "5xx error notification sent to Telegram",
-				logger.WithString("operation", operation),
-				logger.WithString("procedure", procedure))
+				slog.String("operation", operation),
+				slog.String("procedure", procedure))
 		}
 	} else {
 		logger.Debug(notifyCtx, "5xx error notification suppressed due to rate limiting or deduplication",
-			logger.WithString("operation", operation),
-			logger.WithString("procedure", procedure))
+			slog.String("operation", operation),
+			slog.String("procedure", procedure))
 	}
 }
 

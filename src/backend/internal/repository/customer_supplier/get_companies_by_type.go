@@ -4,12 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-
-	"github.com/Masterminds/squirrel"
 )
 
-// GetCompaniesByType retrieves companies based on their type (customer, supplier).
 func (r *Repository) GetCompaniesByType(
 	ctx context.Context,
 	isCustomer, isSupplier bool,
@@ -20,64 +18,33 @@ func (r *Repository) GetCompaniesByType(
 		return nil, nil
 	}
 
-	builder := squirrel.Select(
-		"pid",
-		"bin",
-		"name_ru",
-		"full_name_ru",
-		"email",
-		"phone",
-		"website",
-		"country_code",
-		"qvazi",
-		"customer",
-		"organizer",
-		"mark_national_company",
-		"year",
-		"supplier",
-		"type_supplier::INTEGER",
-	).
-		From("company").
-		OrderBy("name_ru").
-		PlaceholderFormat(squirrel.Dollar)
-
-	// Добавляем условия
-	predicates := squirrel.Or{}
-	if isCustomer {
-		predicates = append(predicates, squirrel.Eq{"customer": true})
-	}
-	if isSupplier {
-		predicates = append(predicates, squirrel.Eq{"supplier": true})
-	}
-	builder = builder.Where(predicates)
-
-	query, args, err := builder.ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("%s: failed to build query: %w", op, err)
-	}
-
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.queries.ListCompaniesByType(ctx, db.ListCompaniesByTypeParams{
+		IsCustomer: isCustomer,
+		IsSupplier: isSupplier,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: query failed: %w", op, err)
 	}
-	defer rows.Close()
 
-	var companies []company.Company
-	for rows.Next() {
-		var c company.Company
-		if err = rows.Scan(
-			&c.PID, &c.BIN,
-			&c.NameRu, &c.FullNameRu, &c.Email, &c.Phone, &c.Website,
-			&c.CountryCode, &c.Qvazi, &c.Customer, &c.Organizer,
-			&c.MarkNationalCompany, &c.Year, &c.Supplier, &c.TypeSupplier,
-		); err != nil {
-			return nil, fmt.Errorf("%s: scan failed: %w", op, err)
-		}
-		companies = append(companies, c)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: row iteration error: %w", op, err)
+	companies := make([]company.Company, 0, len(rows))
+	for _, row := range rows {
+		companies = append(companies, company.Company{
+			PID:                 row.Pid,
+			BIN:                 row.Bin,
+			NameRu:              row.NameRu,
+			FullNameRu:          row.FullNameRu,
+			Email:               row.Email,
+			Phone:               row.Phone,
+			Website:             row.Website,
+			CountryCode:         row.CountryCode,
+			Qvazi:               int(row.Qvazi),
+			Customer:            int(row.Customer),
+			Organizer:           int(row.Organizer),
+			MarkNationalCompany: int(row.MarkNationalCompany),
+			Year:                int(row.Year),
+			Supplier:            int(row.Supplier),
+			TypeSupplier:        int(row.TypeSupplier),
+		})
 	}
 
 	return companies, nil

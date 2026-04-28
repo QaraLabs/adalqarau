@@ -9,13 +9,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) DeleteCompanyReport(
+func (impl *Implementation) DeleteCompanyReport(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteCompanyReportRequest],
 ) (*connect.Response[pb.DeleteCompanyReportResponse], error) {
 	const op = "DeleteCompanyReport"
 
-	err := i.svc.DeleteCompanyReport(ctx, req.Msg.GetId())
+	err := impl.svc.DeleteCompanyReport(ctx, req.Msg.GetId())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

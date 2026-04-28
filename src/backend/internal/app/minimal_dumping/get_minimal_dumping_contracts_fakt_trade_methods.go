@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetMinimalDumpingFaktTradeMethods(
+func (impl *Implementation) GetMinimalDumpingFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetMinimalDumpingFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetMinimalDumpingFaktTradeMethodsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetMinimalDumpingFaktTradeMethods(
 	result, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableFaktTradeMethods,
+		impl.svc.GetAvailableFaktTradeMethods,
 		func(faktTradeMethods []string) *pb.GetMinimalDumpingFaktTradeMethodsResponse {
 			return &pb.GetMinimalDumpingFaktTradeMethodsResponse{
 				FaktTradeMethods: faktTradeMethods,

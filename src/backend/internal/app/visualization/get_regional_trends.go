@@ -11,7 +11,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func (i *Implementation) GetRegionalTrends(
+func (impl *Implementation) GetRegionalTrends(
 	ctx context.Context,
 	req *connect.Request[pb.GetRegionalTrendsRequest],
 ) (*connect.Response[pb.GetRegionalTrendsResponse], error) {
@@ -36,7 +36,7 @@ func (i *Implementation) GetRegionalTrends(
 		return nil, err
 	}
 
-	result, err := i.svc.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
+	result, err := impl.svc.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -82,7 +82,7 @@ func (i *Implementation) GetRegionalTrends(
 		UniquePairsByYears:     uniquePairsByYears,
 		LastUpdated: handlers.ResolveLastUpdated(
 			ctx,
-			i.svc.GetAnalyticsLastUpdatedAt,
+			impl.svc.GetAnalyticsLastUpdatedAt,
 			op,
 		),
 	}), nil

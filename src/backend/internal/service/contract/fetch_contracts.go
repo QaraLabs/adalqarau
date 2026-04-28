@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -206,8 +207,8 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	syncTo := time.Now()
 
 	logger.Info(ctx, "Sync date range",
-		logger.WithString("from", syncFrom.Format("2006-01-02")),
-		logger.WithString("to", syncTo.Format("2006-01-02")))
+		slog.String("from", syncFrom.Format("2006-01-02")),
+		slog.String("to", syncTo.Format("2006-01-02")))
 
 	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
@@ -228,7 +229,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	}
 
 	logger.Info(ctx, "Sync completed successfully",
-		logger.WithInt("total_synced", progress.totalSynced))
+		slog.Int("total_synced", progress.totalSynced))
 
 	return nil
 }
@@ -257,7 +258,7 @@ func (s *Service) fetchContractsByDateLoop(
 
 		if len(contracts) == 0 {
 			logger.Info(ctx, "No more contracts to fetch",
-				logger.WithInt("total_synced", progress.totalSynced))
+				slog.Int("total_synced", progress.totalSynced))
 			return nil
 		}
 
@@ -326,8 +327,8 @@ func (s *Service) FetchContractsForDateRange(
 	syncTo time.Time,
 ) error {
 	logger.Info(ctx, "Fetching contracts for date range",
-		logger.WithString("from", syncFrom.Format("2006-01-02")),
-		logger.WithString("to", syncTo.Format("2006-01-02")))
+		slog.String("from", syncFrom.Format("2006-01-02")),
+		slog.String("to", syncTo.Format("2006-01-02")))
 
 	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
@@ -342,7 +343,7 @@ func (s *Service) FetchContractsForDateRange(
 	}
 
 	logger.Info(ctx, "Date range sync completed",
-		logger.WithInt("total_synced", progress.totalSynced))
+		slog.Int("total_synced", progress.totalSynced))
 
 	return nil
 }
@@ -366,8 +367,8 @@ func (s *Service) initProgressTracker(ctx context.Context) *progressTracker {
 			case <-ticker.C:
 				if progress.batchSynced > 0 {
 					logger.Info(ctx, "Progress update",
-						logger.WithInt("synced_last_minute", progress.batchSynced),
-						logger.WithInt("total_synced", progress.totalSynced))
+						slog.Int("synced_last_minute", progress.batchSynced),
+						slog.Int("total_synced", progress.totalSynced))
 					progress.batchSynced = 0
 				}
 			case <-progress.done:

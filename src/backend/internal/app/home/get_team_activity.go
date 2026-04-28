@@ -14,7 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (i *Implementation) GetTeamActivity(
+func (impl *Implementation) GetTeamActivity(
 	ctx context.Context,
 	req *connect.Request[pb.GetTeamActivityRequest],
 ) (*connect.Response[pb.GetTeamActivityResponse], error) {
@@ -46,7 +46,7 @@ func (i *Implementation) GetTeamActivity(
 		username = &v
 	}
 
-	items, err := i.svc.GetTeamActivity(ctx, username, req.Msg.GetLimit())
+	items, err := impl.svc.GetTeamActivity(ctx, username, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

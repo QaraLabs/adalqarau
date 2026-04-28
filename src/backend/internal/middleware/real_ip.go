@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"log/slog"
 	"net"
 	"net/http"
 	"strconv"
@@ -21,11 +22,9 @@ const (
 	ipv6MaskSize = 128 // IPv6 mask size
 )
 
-type realIPContextKey string
+type realIPContextKey struct{}
 
-const (
-	realIPKey realIPContextKey = "real_ip"
-)
+var realIPKey = realIPContextKey{}
 
 // RealIPConfig represents the configuration for real IP extraction.
 type RealIPConfig struct {
@@ -83,9 +82,9 @@ func RealIPHTTPMiddleware(cfg *RealIPConfig) func(http.Handler) http.Handler {
 			r.Header.Set(RealIPHeader, realIP)
 
 			logger.Debug(ctx, "Real IP extracted",
-				logger.WithString("real_ip", realIP),
-				logger.WithString("remote_addr", r.RemoteAddr),
-				logger.WithString("x_forwarded_for", r.Header.Get(ForwardedForHeader)))
+				slog.String("real_ip", realIP),
+				slog.String("remote_addr", r.RemoteAddr),
+				slog.String("x_forwarded_for", r.Header.Get(ForwardedForHeader)))
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

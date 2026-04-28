@@ -12,7 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetUnloads(
+func (impl *Implementation) GetUnloads(
 	ctx context.Context,
 	req *connect.Request[pb.GetUnloadsRequest],
 ) (*connect.Response[pb.GetUnloadsResponse], error) {
@@ -26,7 +26,7 @@ func (i *Implementation) GetUnloads(
 		filter.Limit = req.Msg.GetPagination().GetLimit()
 	}
 
-	result, err := i.svc.GetUnloads(ctx, filter)
+	result, err := impl.svc.GetUnloads(ctx, filter)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

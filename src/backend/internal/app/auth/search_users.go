@@ -10,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) SearchUsers(
+func (impl *Implementation) SearchUsers(
 	ctx context.Context,
 	req *connect.Request[pb.SearchUsersRequest],
 ) (*connect.Response[pb.SearchUsersResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) SearchUsers(
 
 	role := auth.UserRole(req.Msg.GetRole())
 
-	users, err := i.svc.SearchUsers(ctx, req.Msg.GetSearch(), role)
+	users, err := impl.svc.SearchUsers(ctx, req.Msg.GetSearch(), role)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

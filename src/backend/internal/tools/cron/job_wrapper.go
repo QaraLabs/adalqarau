@@ -3,6 +3,7 @@ package cron
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -196,9 +197,9 @@ func (jw *JobWrapper) WrapJobWithLimits(
 		defer jw.scheduleExecutionCleanup(jobID)
 
 		logger.Info(ctx, "Job execution started",
-			logger.WithString("job", jobName),
-			logger.WithString("job_id", jobID),
-			logger.WithString("timeout", timeout.String()))
+			slog.String("job", jobName),
+			slog.String("job_id", jobID),
+			slog.String("timeout", timeout.String()))
 
 		// Execute job with timeout enforcement if configured
 		if timeout > 0 {
@@ -218,18 +219,18 @@ func (jw *JobWrapper) canExecuteJob(
 	// Check if job is dead-lettered
 	if jw.failureTracker != nil && jw.failureTracker.IsDeadLettered(jobName) {
 		logger.Warn(ctx, "Job is dead-lettered, skipping execution",
-			logger.WithString("job", jobName),
-			logger.WithString("job_id", jobID))
+			slog.String("job", jobName),
+			slog.String("job_id", jobID))
 		return false
 	}
 
 	// Check concurrency limits
 	if !jw.limiter.CanExecute(jobName, jobConfig) {
 		logger.Warn(ctx, "Job execution skipped due to concurrency limits",
-			logger.WithString("job", jobName),
-			logger.WithString("job_id", jobID),
-			logger.WithInt("running_count", int(jw.limiter.GetRunningCount(jobName))),
-			logger.WithInt("global_running", int(jw.limiter.GetGlobalRunningCount())))
+			slog.String("job", jobName),
+			slog.String("job_id", jobID),
+			slog.Int("running_count", int(jw.limiter.GetRunningCount(jobName))),
+			slog.Int("global_running", int(jw.limiter.GetGlobalRunningCount())))
 		return false
 	}
 
@@ -250,15 +251,15 @@ func (jw *JobWrapper) acquireDistributedLock(
 	acquired, err := jw.lockManager.TryAcquireLock(ctx, jobName)
 	if err != nil {
 		logger.Error(ctx, "Failed to acquire advisory lock",
-			logger.WithString("job", jobName),
-			logger.WithString("job_id", jobID),
+			slog.String("job", jobName),
+			slog.String("job_id", jobID),
 			logger.WithError(err))
 		return nil
 	}
 	if !acquired {
 		logger.Warn(ctx, "Job execution skipped - advisory lock held by another instance",
-			logger.WithString("job", jobName),
-			logger.WithString("job_id", jobID))
+			slog.String("job", jobName),
+			slog.String("job_id", jobID))
 		return nil
 	}
 
@@ -266,8 +267,8 @@ func (jw *JobWrapper) acquireDistributedLock(
 	return func() {
 		if releaseErr := jw.lockManager.ReleaseLock(ctx, jobName); releaseErr != nil {
 			logger.Error(ctx, "Failed to release advisory lock",
-				logger.WithString("job", jobName),
-				logger.WithString("job_id", jobID),
+				slog.String("job", jobName),
+				slog.String("job_id", jobID),
 				logger.WithError(releaseErr))
 		}
 	}
@@ -336,9 +337,9 @@ func (jw *JobWrapper) executeWithTimeout(
 			if r := recover(); r != nil {
 				err = fmt.Errorf("job panicked: %v", r)
 				logger.Error(ctx, "Job panicked during execution",
-					logger.WithString("job", jobName),
-					logger.WithString("job_id", jobID),
-					logger.WithString("panic", fmt.Sprintf("%v", r)))
+					slog.String("job", jobName),
+					slog.String("job_id", jobID),
+					slog.String("panic", fmt.Sprintf("%v", r)))
 			}
 			done <- err
 		}()
@@ -366,18 +367,18 @@ func (jw *JobWrapper) handleJobTimeout(
 	execution *JobExecution,
 ) {
 	logger.Warn(ctx, "Job timeout reached, waiting for graceful shutdown",
-		logger.WithString("job", jobName),
-		logger.WithString("job_id", jobID),
-		logger.WithString("timeout", timeout.String()),
-		logger.WithString("grace_period", GracefulShutdownGracePeriod.String()))
+		slog.String("job", jobName),
+		slog.String("job_id", jobID),
+		slog.String("timeout", timeout.String()),
+		slog.String("grace_period", GracefulShutdownGracePeriod.String()))
 
 	select {
 	case err := <-done:
 		if err == nil {
 			// Job finished cleanly - don't record as failure
 			logger.Info(ctx, "Job completed gracefully after timeout",
-				logger.WithString("job", jobName),
-				logger.WithString("job_id", jobID))
+				slog.String("job", jobName),
+				slog.String("job_id", jobID))
 			jw.completeExecution(ctx, execution, nil)
 			return
 		}
@@ -389,9 +390,9 @@ func (jw *JobWrapper) handleJobTimeout(
 		timeoutErr := fmt.Errorf("job timed out after %s (grace period %s exhausted)",
 			timeout, GracefulShutdownGracePeriod)
 		logger.Error(ctx, "Job execution timed out",
-			logger.WithString("job", jobName),
-			logger.WithString("job_id", jobID),
-			logger.WithString("timeout", timeout.String()))
+			slog.String("job", jobName),
+			slog.String("job_id", jobID),
+			slog.String("timeout", timeout.String()))
 		jw.recordJobFailure(ctx, jobName, jobID, timeoutErr)
 		jw.completeExecution(ctx, execution, timeoutErr)
 	}
@@ -412,9 +413,9 @@ func (jw *JobWrapper) executeWithoutTimeout(
 		if r := recover(); r != nil {
 			err = fmt.Errorf("job panicked: %v", r)
 			logger.Error(ctx, "Job panicked during execution",
-				logger.WithString("job", jobName),
-				logger.WithString("job_id", jobID),
-				logger.WithString("panic", fmt.Sprintf("%v", r)))
+				slog.String("job", jobName),
+				slog.String("job_id", jobID),
+				slog.String("panic", fmt.Sprintf("%v", r)))
 			jw.recordJobFailure(ctx, jobName, jobID, err)
 		}
 		jw.completeExecution(ctx, execution, err)
@@ -446,10 +447,10 @@ func (jw *JobWrapper) completeExecution(ctx context.Context, execution *JobExecu
 	}
 
 	logger.Info(ctx, "Job execution completed",
-		logger.WithString("job", execution.JobName),
-		logger.WithString("job_id", execution.JobID),
-		logger.WithString("status", string(execution.Status)),
-		logger.WithString("duration", duration.String()),
+		slog.String("job", execution.JobName),
+		slog.String("job_id", execution.JobID),
+		slog.String("status", string(execution.Status)),
+		slog.String("duration", duration.String()),
 		logger.WithError(err))
 }
 

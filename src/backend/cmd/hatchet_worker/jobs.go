@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/collect_enstru_prices"
@@ -25,11 +26,11 @@ import (
 	processanomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	crontelemetry "github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/google/uuid"
 	"github.com/hatchet-dev/hatchet/pkg/client/types"
 	hatchet "github.com/hatchet-dev/hatchet/sdks/go"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -67,10 +68,10 @@ type jobSpec struct {
 func buildWorkflows(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *database.Pool,
+	pool *pgxpool.Pool,
 	client *hatchet.Client,
 ) ([]hatchet.WorkflowBase, error) {
-	telemetry := crontelemetry.NewJobTelemetryManager(pool.Unwrap())
+	telemetry := crontelemetry.NewJobTelemetryManager(pool)
 	specs := buildJobSpecs(cfg, pool)
 	anomalousWorkflows, err := buildAnomalousPricesWorkflows(cfg, pool, client)
 	if err != nil {
@@ -80,7 +81,7 @@ func buildWorkflows(
 	workflows = append(workflows, anomalousWorkflows...)
 	for _, spec := range specs {
 		if !spec.Config.Enabled {
-			logger.Info(ctx, "Hatchet workflow disabled", logger.WithString("workflow", spec.Name))
+			logger.Info(ctx, "Hatchet workflow disabled", slog.String("workflow", spec.Name))
 			continue
 		}
 
@@ -95,7 +96,7 @@ func buildWorkflows(
 	return workflows, nil
 }
 
-func buildJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
+func buildJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
 	specs := buildCoreIndicatorJobSpecs(cfg, pool)
 	specs = append(specs, buildSecondaryIndicatorJobSpecs(cfg, pool)...)
 	specs = append(specs, buildMaintenanceJobSpecs(cfg, pool)...)
@@ -103,7 +104,7 @@ func buildJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
 	return specs
 }
 
-func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
+func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
 	return []jobSpec{
 		{
 			Name:        "process_contract_diff",
@@ -116,7 +117,7 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []jobSp
 				cfg.Cron.Jobs.ProcessContractDiff.Singleton,
 				cfg.Cron.Jobs.ProcessContractDiff.Timeout,
 			),
-			Run: func(runCtx context.Context) error { return processcontractdiff.RunContractDiffCronE(runCtx, cfg, pool) },
+			Run: func(runCtx context.Context) error { return processcontractdiff.RunContractDiffCron(runCtx, cfg, pool) },
 		},
 		{
 			Name:        "process_contract_fragmentation",
@@ -130,7 +131,7 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []jobSp
 				cfg.Cron.Jobs.ProcessContractFragmentation.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processcontractfragmentation.RunContractFragmentationCronE(runCtx, cfg, pool)
+				return processcontractfragmentation.RunContractFragmentationCron(runCtx, cfg, pool)
 			},
 		},
 		{
@@ -144,7 +145,7 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []jobSp
 				cfg.Cron.Jobs.ProcessPairs.Singleton,
 				cfg.Cron.Jobs.ProcessPairs.Timeout,
 			),
-			Run: func(runCtx context.Context) error { return processpairs.RunProcessPairsCronE(runCtx, cfg, pool) },
+			Run: func(runCtx context.Context) error { return processpairs.RunProcessPairsCron(runCtx, cfg, pool) },
 		},
 		{
 			Name:        "process_problematic_contracts",
@@ -158,13 +159,13 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []jobSp
 				cfg.Cron.Jobs.ProcessProblematicContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processproblematiccontracts.RunProblematicContractsCronE(runCtx, cfg, pool)
+				return processproblematiccontracts.RunProblematicContractsCron(runCtx, cfg, pool)
 			},
 		},
 	}
 }
 
-func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
+func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
 	return []jobSpec{
 		{
 			Name:        "process_dumping_contracts",
@@ -178,7 +179,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []
 				cfg.Cron.Jobs.ProcessDumpingContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processdumpingcontracts.RunProcessDumpingContractsCronE(runCtx, cfg, pool)
+				return processdumpingcontracts.RunProcessDumpingContractsCron(runCtx, cfg, pool)
 			},
 		},
 		{
@@ -193,7 +194,11 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []
 				cfg.Cron.Jobs.ProcessMinimalDumpingContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processminimaldumping.RunProcessMinimalDumpingContractsCronE(runCtx, cfg, pool)
+				return processminimaldumping.RunProcessMinimalDumpingContractsCron(
+					runCtx,
+					cfg,
+					pool,
+				)
 			},
 		},
 		{
@@ -208,7 +213,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []
 				cfg.Cron.Jobs.ProcessFrequentCobidders.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processfrequentcobidders.RunProcessFrequentCobiddersCronE(runCtx, cfg, pool)
+				return processfrequentcobidders.RunProcessFrequentCobiddersCron(runCtx, cfg, pool)
 			},
 		},
 		{
@@ -223,7 +228,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []
 				cfg.Cron.Jobs.CollectEnstruPrices.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return collectenstruprices.RunCollectEnstruPricesCronE(runCtx, cfg, pool)
+				return collectenstruprices.RunCollectEnstruPricesCron(runCtx, cfg, pool)
 			},
 		},
 	}
@@ -231,7 +236,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *database.Pool) []
 
 func buildAnomalousPricesWorkflows(
 	cfg *config.Config,
-	pool *database.Pool,
+	pool *pgxpool.Pool,
 	client *hatchet.Client,
 ) ([]hatchet.WorkflowBase, error) {
 	jobCfg := cfg.Cron.Jobs.ProcessAnomalousPrices
@@ -265,13 +270,23 @@ func buildAnomalousPricesWorkflows(
 			configRepo := serviceconfigrepo.NewRepository(pool)
 			customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
 			repo := anomalouspricesrepo.NewRepository(pool)
-			svc := processanomalouspricesservice.NewService(repo, configRepo, customerSupplierRepo, nil, nil)
+			svc := processanomalouspricesservice.NewService(
+				repo,
+				configRepo,
+				customerSupplierRepo,
+				nil,
+				nil,
+			)
 
 			if runErr := svc.ProcessAnomalousPricesForYear(taskCtx, &input.Year); runErr != nil {
 				return nil, runErr
 			}
 
-			return &jobResult{Status: "ok", RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
+			return &jobResult{
+				Status:     "ok",
+				RetryCount: ctx.RetryCount(),
+				FinishedAt: time.Now().UTC().Format(time.RFC3339),
+			}, nil
 		},
 		hatchet.WithWorkflowDescription("Process anomalous prices for a single year"),
 		hatchet.WithRetries(jobCfg.RetryAttempts),
@@ -300,10 +315,16 @@ func buildAnomalousPricesWorkflows(
 				dispatched++
 			}
 
-			return &jobResult{Status: fmt.Sprintf("dispatched_%d", dispatched), RetryCount: ctx.RetryCount(), FinishedAt: time.Now().UTC().Format(time.RFC3339)}, nil
+			return &jobResult{
+				Status:     fmt.Sprintf("dispatched_%d", dispatched),
+				RetryCount: ctx.RetryCount(),
+				FinishedAt: time.Now().UTC().Format(time.RFC3339),
+			}, nil
 		},
 		hatchet.WithWorkflowCron(jobCfg.Schedule),
-		hatchet.WithWorkflowDescription("Dispatch anomalous prices processing into per-year Hatchet runs"),
+		hatchet.WithWorkflowDescription(
+			"Dispatch anomalous prices processing into per-year Hatchet runs",
+		),
 		hatchet.WithRetries(jobCfg.RetryAttempts),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, max(int(retryDelay.Seconds()), 1)),
 		hatchet.WithScheduleTimeout(timeout),
@@ -313,7 +334,7 @@ func buildAnomalousPricesWorkflows(
 	return []hatchet.WorkflowBase{yearTask, dispatcher}, nil
 }
 
-func buildMaintenanceJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec {
+func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
 	return []jobSpec{
 		{
 			Name:        "process_analytics",
@@ -327,7 +348,7 @@ func buildMaintenanceJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec
 				cfg.Cron.Jobs.ProcessAnalytics.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processanalytics.RunProcessAnalyticsCronE(runCtx, cfg, pool)
+				return processanalytics.RunProcessAnalyticsCron(runCtx, cfg, pool)
 			},
 		},
 		{
@@ -342,13 +363,17 @@ func buildMaintenanceJobSpecs(cfg *config.Config, pool *database.Pool) []jobSpec
 				cfg.Cron.Jobs.ProcessSuspiciousContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processsuspiciouscontracts.RunProcessSuspiciousContractsCronE(runCtx, cfg, pool)
+				return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(
+					runCtx,
+					cfg,
+					pool,
+				)
 			},
 		},
 	}
 }
 
-func buildSyncJobSpec(cfg *config.Config, pool *database.Pool) jobSpec {
+func buildSyncJobSpec(cfg *config.Config, pool *pgxpool.Pool) jobSpec {
 	return jobSpec{
 		Name:        "sync_contracts",
 		Description: "Sync contracts updated in last day",
@@ -383,7 +408,7 @@ func newJobRuntimeConfig(
 }
 
 func newCronTask(
-	pool *database.Pool,
+	pool *pgxpool.Pool,
 	client *hatchet.Client,
 	telemetry *crontelemetry.JobTelemetryManager,
 	spec jobSpec,
@@ -451,10 +476,19 @@ func executeJob(
 		},
 	)
 	if telemetryErr != nil {
-		logger.Error(taskCtx, "Failed to start Hatchet job telemetry", logger.WithError(telemetryErr))
+		logger.Error(
+			taskCtx,
+			"Failed to start Hatchet job telemetry",
+			logger.WithError(telemetryErr),
+		)
 	}
 
-	logger.Info(taskCtx, "Hatchet job started", logger.WithString("job", spec.Name), logger.WithInt("retry_count", ctx.RetryCount()))
+	logger.Info(
+		taskCtx,
+		"Hatchet job started",
+		slog.String("job", spec.Name),
+		slog.Int("retry_count", ctx.RetryCount()),
+	)
 
 	runErr := spec.Run(taskCtx)
 	status := crontelemetry.JobStatusCompleted
@@ -464,11 +498,22 @@ func executeJob(
 	completeTelemetryRecord(taskCtx, telemetry, record, status, startedAt, runErr)
 
 	if runErr != nil {
-		logger.Error(taskCtx, "Hatchet job failed", logger.WithString("job", spec.Name), logger.WithInt("retry_count", ctx.RetryCount()), logger.WithError(runErr))
+		logger.Error(
+			taskCtx,
+			"Hatchet job failed",
+			slog.String("job", spec.Name),
+			slog.Int("retry_count", ctx.RetryCount()),
+			logger.WithError(runErr),
+		)
 		return nil, runErr
 	}
 
-	logger.Info(taskCtx, "Hatchet job completed", logger.WithString("job", spec.Name), logger.WithInt("retry_count", ctx.RetryCount()))
+	logger.Info(
+		taskCtx,
+		"Hatchet job completed",
+		slog.String("job", spec.Name),
+		slog.Int("retry_count", ctx.RetryCount()),
+	)
 
 	return &jobResult{
 		Status:     "ok",
@@ -477,7 +522,7 @@ func executeJob(
 	}, nil
 }
 
-func runSyncContractsOnce(ctx context.Context, cfg *config.Config, pool *database.Pool) error {
+func runSyncContractsOnce(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	contractRepository := contractrepo.NewContractRepository(pool)
 	configRepository := serviceconfigrepo.NewRepository(pool)
 	service := contractservice.NewContractService(contractRepository, configRepository)
@@ -506,10 +551,7 @@ func completeTelemetryRecord(
 }
 
 func detachedContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	cleanupCtx := context.Background()
-	if loggerValue := ctx.Value(logger.Key); loggerValue != nil {
-		cleanupCtx = context.WithValue(cleanupCtx, logger.Key, loggerValue)
-	}
+	cleanupCtx := logger.WithLogger(context.Background(), logger.FromContext(ctx))
 
 	return context.WithTimeout(cleanupCtx, cleanupTimeout)
 }

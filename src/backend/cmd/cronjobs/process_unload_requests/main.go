@@ -36,8 +36,8 @@ import (
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
@@ -68,16 +68,10 @@ func parseTelegramTopicIDs(
 	return result
 }
 
-func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	if err := RunProcessUnloadRequestsE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing unload requests", logger.WithError(err))
-	}
-}
-
-func RunProcessUnloadRequestsE(
+func RunProcessUnloadRequests(
 	ctx context.Context,
 	cfg *config.Config,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) error {
 	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {
 		return errors.New("cron job disabled: processing unload requests")
@@ -102,7 +96,7 @@ func RunProcessUnloadRequestsE(
 func NewUnloadExcelService(
 	ctx context.Context,
 	cfg *config.Config,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) (*unload_excel.Service, error) {
 
 	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)

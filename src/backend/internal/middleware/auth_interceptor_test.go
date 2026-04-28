@@ -186,18 +186,15 @@ func TestAuthInterceptor_Success(t *testing.T) {
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
 	handler := func(ctx context.Context, _ interface{}) (interface{}, error) {
-		// Verify context values are set correctly
-		userID := ctx.Value(context_info.UserIDContextKey)
-		username := ctx.Value(context_info.UsernameContextKey)
-		regions := ctx.Value(context_info.RegionsContextKey)
-		name := ctx.Value(context_info.NameContextKey)
-		roles := ctx.Value(context_info.RolesContextKey)
-
-		assert.Equal(t, int32(1), userID)
-		assert.Equal(t, "testuser", username)
-		assert.Equal(t, region.Regions{1, 2}, regions)
-		assert.Equal(t, "Test User", name)
-		assert.Equal(t, auth.UserRoles{auth.UserRoleAdmin}, roles)
+		info, err := context_info.GetContextInfo(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, &context_info.ContextInfo{
+			UserID:   1,
+			Username: "testuser",
+			Name:     "Test User",
+			Regions:  region.Regions{1, 2},
+			Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		}, info)
 
 		return "success", nil
 	}

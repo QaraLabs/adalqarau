@@ -1,16 +1,28 @@
 package company_indicators
 
 import (
+	"context"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const inReviewStatus = int(common.InReview)
 
-type Repository struct {
-	pool database.DBPool
+type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-func NewCompanyIndicatorsRepository(pool database.DBPool) *Repository {
+var _ querier = (*pgxpool.Pool)(nil)
+
+type Repository struct {
+	pool querier
+}
+
+func NewCompanyIndicatorsRepository(pool querier) *Repository {
 	return &Repository{pool: pool}
 }

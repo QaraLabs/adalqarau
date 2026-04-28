@@ -15,7 +15,7 @@ import (
 
 const defaultThreshold = 70.0
 
-func (i *Implementation) GetHighRiskCobidders(
+func (impl *Implementation) GetHighRiskCobidders(
 	ctx context.Context,
 	req *connect.Request[pb.GetHighRiskCobiddersRequest],
 ) (*connect.Response[pb.GetHighRiskCobiddersResponse], error) {
@@ -41,7 +41,7 @@ func (i *Implementation) GetHighRiskCobidders(
 		participantCount = 2
 	}
 
-	result, err := i.svc.GetHighRiskCobiddersByYear(
+	result, err := impl.svc.GetHighRiskCobiddersByYear(
 		ctx,
 		fromYear,
 		toYear,
@@ -71,6 +71,6 @@ func (i *Implementation) GetHighRiskCobidders(
 		Years:            years,
 		ParticipantCount: participantCount,
 		Threshold:        result.Threshold,
-		LastUpdated:      handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:      handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

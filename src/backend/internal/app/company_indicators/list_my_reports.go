@@ -8,11 +8,11 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 )
 
-func (i *Implementation) ListMyCompanyReports(
+func (impl *Implementation) ListMyCompanyReports(
 	ctx context.Context,
 	req *connect.Request[pb.ListMyCompanyReportsRequest],
 ) (*connect.Response[pb.ListMyCompanyReportsResponse], error) {
-	resp, err := i.svc.ListMyCompanyReports(ctx, req.Msg)
+	resp, err := impl.svc.ListMyCompanyReports(ctx, req.Msg)
 	if err != nil {
 		return nil, err
 	}

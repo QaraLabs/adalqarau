@@ -12,7 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetMinimalDumpingContracts(
+func (impl *Implementation) GetMinimalDumpingContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetMinimalDumpingContractsRequest],
 ) (*connect.Response[pb.GetMinimalDumpingContractsResponse], error) {
@@ -22,8 +22,8 @@ func (i *Implementation) GetMinimalDumpingContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            handlers.GetLegacyPage(req.Msg),
-			Limit:           handlers.GetLegacyLimit(req.Msg),
+			Page:            req.Msg.GetPage(),
+			Limit:           req.Msg.GetLimit(),
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),
@@ -32,16 +32,15 @@ func (i *Implementation) GetMinimalDumpingContracts(
 			Status:          int32(req.Msg.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
-		i.svc.GetMinimalDumpingContracts,
+		impl.svc.GetMinimalDumpingContracts,
 		new(analysis.MinimalDumpingContract).ToProtoSlice,
 		func(pbContracts []*pb.MinimalDumpingContract, page *pbshared.PageDescriptor) *pb.GetMinimalDumpingContractsResponse {
 			return &pb.GetMinimalDumpingContractsResponse{
 				Contracts:   pbContracts,
 				Page:        page,
-				LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
+				LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
 			}
 		},
-		"Нет доступных 'Сверх низкие демпинговые договора'",
 	)
 	if err != nil {
 		return nil, err

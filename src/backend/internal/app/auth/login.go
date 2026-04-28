@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -19,7 +20,7 @@ type loginRequestValidation struct {
 	Password string `validate:"required,min=6" json:"password"`
 }
 
-func (i *Implementation) Login(
+func (impl *Implementation) Login(
 	ctx context.Context,
 	req *connect.Request[pb.LoginRequest],
 ) (*connect.Response[pb.LoginResponse], error) {
@@ -35,7 +36,7 @@ func (i *Implementation) Login(
 		return nil, human_error.BadRequest(err, "Ошибка валидации данных входа")
 	}
 
-	token, user, err := i.svc.Login(ctx, auth.User{
+	token, user, err := impl.svc.Login(ctx, auth.User{
 		Username: req.Msg.GetUsername(),
 		Password: req.Msg.GetPassword(),
 	})
@@ -44,7 +45,7 @@ func (i *Implementation) Login(
 		if strings.Contains(errMsg, "invalid credentials") ||
 			strings.Contains(errMsg, "user not found") {
 			logger.Warn(ctx, "Failed login attempt",
-				logger.WithString("username", req.Msg.GetUsername()),
+				slog.String("username", req.Msg.GetUsername()),
 				logger.WithError(err))
 			return nil, human_error.Unauthorized(err, "Неверное имя пользователя или пароль")
 		}

@@ -9,13 +9,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetUsers(
+func (impl *Implementation) GetUsers(
 	ctx context.Context,
 	_ *connect.Request[pb.GetUsersRequest],
 ) (*connect.Response[pb.GetUsersResponse], error) {
 	const op = "GetUsers"
 
-	users, err := i.svc.GetUsers(ctx)
+	users, err := impl.svc.GetUsers(ctx)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

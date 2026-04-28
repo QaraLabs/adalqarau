@@ -10,13 +10,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func (i *Implementation) GetAllUnloadList(
+func (impl *Implementation) GetAllUnloadList(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAllUnloadListRequest],
 ) (*connect.Response[pb.GetAllUnloadListResponse], error) {
 	const op = "GetAllUnloadList"
 
-	unloads, err := i.svc.GetUnloadList(ctx)
+	unloads, err := impl.svc.GetUnloadList(ctx)
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(

@@ -3,6 +3,7 @@ package job_failure
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -124,8 +125,8 @@ func (ft *FailureTracker) LoadStateFromDB(ctx context.Context) error {
 	}
 
 	logger.Info(ctx, "Loaded job failure state from database",
-		logger.WithInt("dead_lettered_count", len(ft.deadLetterJobs)),
-		logger.WithInt("failure_summaries", len(ft.summaries)))
+		slog.Int("dead_lettered_count", len(ft.deadLetterJobs)),
+		slog.Int("failure_summaries", len(ft.summaries)))
 
 	return nil
 }
@@ -138,7 +139,7 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 	// Check if job is already dead-lettered
 	if ft.deadLetterJobs[record.JobName] {
 		logger.Warn(ctx, "Job is already dead-lettered, ignoring failure",
-			logger.WithString("job", record.JobName))
+			slog.String("job", record.JobName))
 		return true
 	}
 
@@ -152,7 +153,7 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 		dbRecord, err := ft.repository.RecordFailure(ctx, record.JobName, record.JobID, errorMsg)
 		if err != nil {
 			logger.Error(ctx, "Failed to persist job failure to database",
-				logger.WithString("job", record.JobName),
+				slog.String("job", record.JobName),
 				logger.WithError(err))
 		} else {
 			failureCount = dbRecord.FailureCount
@@ -182,10 +183,10 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 
 	// Log the failure
 	logger.Error(ctx, "Job failure recorded",
-		logger.WithString("job", record.JobName),
-		logger.WithString("job_id", record.JobID),
-		logger.WithInt("attempt", record.AttemptNum),
-		logger.WithInt("failure_count", summary.FailureCount),
+		slog.String("job", record.JobName),
+		slog.String("job_id", record.JobID),
+		slog.Int("attempt", record.AttemptNum),
+		slog.Int("failure_count", summary.FailureCount),
 		logger.WithError(record.Error))
 
 	return false
@@ -235,15 +236,15 @@ func (ft *FailureTracker) deadLetterJob(ctx context.Context, jobName string) {
 	if ft.persistent && ft.repository != nil {
 		if err := ft.repository.MarkDeadLettered(ctx, jobName); err != nil {
 			logger.Error(ctx, "Failed to persist dead-letter status to database",
-				logger.WithString("job", jobName),
+				slog.String("job", jobName),
 				logger.WithError(err))
 		}
 	}
 
 	logger.Error(ctx, "Job dead-lettered due to excessive failures",
-		logger.WithString("job", jobName),
-		logger.WithInt("failure_count", summary.FailureCount),
-		logger.WithInt("max_failures", ft.maxFailureCount))
+		slog.String("job", jobName),
+		slog.Int("failure_count", summary.FailureCount),
+		slog.Int("max_failures", ft.maxFailureCount))
 
 	// Send Telegram notification if available
 	if ft.telegramAdapter != nil {
@@ -265,7 +266,7 @@ func (ft *FailureTracker) deadLetterJob(ctx context.Context, jobName string) {
 		err := ft.telegramAdapter.SendMessageWithFormat(ctx, message, nil, "Markdown")
 		if err != nil {
 			logger.Error(ctx, "Failed to send dead-letter notification",
-				logger.WithString("job", jobName),
+				slog.String("job", jobName),
 				logger.WithError(err))
 		}
 	}
@@ -341,7 +342,7 @@ func (ft *FailureTracker) ResetJob(ctx context.Context, jobName string) {
 	if ft.persistent && ft.repository != nil {
 		if err := ft.repository.ResetJob(ctx, jobName); err != nil {
 			logger.Error(ctx, "Failed to persist job reset to database",
-				logger.WithString("job", jobName),
+				slog.String("job", jobName),
 				logger.WithError(err))
 		}
 	}
@@ -351,7 +352,7 @@ func (ft *FailureTracker) ResetJob(ctx context.Context, jobName string) {
 	delete(ft.deadLetterJobs, jobName)
 
 	logger.Info(ctx, "Job failure tracking reset",
-		logger.WithString("job", jobName))
+		slog.String("job", jobName))
 }
 
 // SendPeriodicSummary sends a summary of all job failures via Telegram.
@@ -416,5 +417,5 @@ func (ft *FailureTracker) StartPeriodicSummary(ctx context.Context) {
 	}()
 
 	logger.Info(ctx, "Periodic job failure summary started",
-		logger.WithString("interval", ft.summaryInterval.String()))
+		slog.String("interval", ft.summaryInterval.String()))
 }

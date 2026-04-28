@@ -13,7 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (i *Implementation) GetIndicatorsSummary(
+func (impl *Implementation) GetIndicatorsSummary(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsSummaryRequest],
 ) (*connect.Response[pb.GetIndicatorsSummaryResponse], error) {
@@ -31,7 +31,7 @@ func (i *Implementation) GetIndicatorsSummary(
 
 	year := req.Msg.GetYear()
 
-	result, err := i.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
+	result, err := impl.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

@@ -60,7 +60,11 @@ type statusFilterPoolStub struct {
 	rowCalls   []recordedCall
 }
 
-func (p *statusFilterPoolStub) Query(_ context.Context, query string, args ...any) (pgx.Rows, error) {
+func (p *statusFilterPoolStub) Query(
+	_ context.Context,
+	query string,
+	args ...any,
+) (pgx.Rows, error) {
 	p.queryCalls = append(p.queryCalls, recordedCall{query: query, args: args})
 	return statusFilterRowsStub{}, nil
 }

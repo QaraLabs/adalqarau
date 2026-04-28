@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetRecentUserActions(
+func (impl *Implementation) GetRecentUserActions(
 	ctx context.Context,
 	req *connect.Request[pb.GetRecentUserActionsRequest],
 ) (*connect.Response[pb.GetRecentUserActionsResponse], error) {
@@ -26,7 +26,7 @@ func (i *Implementation) GetRecentUserActions(
 		filter.Limit = req.Msg.GetPagination().GetLimit()
 	}
 
-	result, err := i.svc.GetRecentUserActions(ctx, filter)
+	result, err := impl.svc.GetRecentUserActions(ctx, filter)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

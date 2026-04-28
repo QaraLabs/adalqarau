@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	s3Adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
 	"github.com/hellofresh/health-go/v5"
@@ -28,7 +28,7 @@ type Checker struct {
 
 // NewChecker creates a new health checker with all components.
 func NewChecker(
-	dbPool *database.Pool,
+	dbPool *pgxpool.Pool,
 	s3Adapter *s3Adapter.Adapter,
 ) (*Checker, error) {
 	h, err := health.New(health.WithComponent(health.Component{
@@ -39,14 +39,9 @@ func NewChecker(
 		return nil, fmt.Errorf("failed to create health checker: %w", err)
 	}
 
-	var pgxPool *pgxpool.Pool
-	if dbPool != nil {
-		pgxPool = dbPool.Unwrap()
-	}
-
 	checker := &Checker{
 		health:    h,
-		dbPool:    pgxPool,
+		dbPool:    dbPool,
 		s3Adapter: s3Adapter,
 	}
 
@@ -107,9 +102,9 @@ func (hc *Checker) checkDatabase(ctx context.Context) error {
 	// Check pool stats for additional health info
 	stats := hc.dbPool.Stat()
 	logger.Debug(ctx, "Database health check passed",
-		logger.WithInt("active_connections", int(stats.AcquiredConns())),
-		logger.WithInt("idle_connections", int(stats.IdleConns())),
-		logger.WithInt("total_connections", int(stats.TotalConns())))
+		slog.Int("active_connections", int(stats.AcquiredConns())),
+		slog.Int("idle_connections", int(stats.IdleConns())),
+		slog.Int("total_connections", int(stats.TotalConns())))
 
 	return nil
 }

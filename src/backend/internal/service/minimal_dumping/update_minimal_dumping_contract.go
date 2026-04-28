@@ -15,9 +15,7 @@ func (s *Service) UpdateMinimalDumpingContract(
 		return err
 	}
 
-	_ = s.cache.Invalidate(ctx, "daca:minimal_dumping:*")
-	_ = s.cache.Invalidate(ctx, "daca:visualization:*")
-	_ = s.cache.Invalidate(ctx, "daca:home:*")
+	s.cache.InvalidateIndicator(ctx, "minimal_dumping")
 
 	if err = s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
 		return err

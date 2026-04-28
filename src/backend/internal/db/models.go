@@ -8,9 +8,72 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Act struct {
+	ContractID int64
+	TypeAct    string
+}
+
+type AppKvStore struct {
+	KvKey     string
+	KvValue   string
+	ExpiresAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type AuthRefreshSession struct {
+	TokenHash  string
+	UserID     int64
+	RememberMe bool
+	ExpiresAt  pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+	RevokedAt  pgtype.Timestamptz
+}
+
+type AuthTokenBlacklist struct {
+	TokenHash string
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
+type AuthUserTokenInvalidation struct {
+	UserID        int64
+	InvalidatedAt pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
 type Company struct {
-	Bin    string
-	NameRu string
+	Pid                 int64
+	Bin                 string
+	NameRu              string
+	FullNameRu          *string
+	Email               *string
+	Phone               *string
+	Website             *string
+	CountryCode         *string
+	Qvazi               *int32
+	Customer            *int32
+	Organizer           *int32
+	MarkNationalCompany *int32
+	Year                int32
+	Supplier            *int32
+	TypeSupplier        *string
+	CompanyType         *string
+}
+
+type CompanyReport struct {
+	ID              int64
+	Bin             string
+	ReportDate      pgtype.Date
+	RegionsScope    string
+	IndicatorsScope string
+	Bucket          string
+	ObjectKey       string
+	CreatedBy       string
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	IsDeleted       bool
 }
 
 type Contract struct {
@@ -38,6 +101,44 @@ type ContractPayment struct {
 	PaySum     float64
 }
 
+type ContractPlan struct {
+	ID            int64
+	ContractID    int64
+	RefEnstruCode *string
+	RefUnitsCode  *string
+	DescRu        *string
+	ExtraDescRu   *string
+	Price         float64
+}
+
+type CronInfo struct {
+	ID              int32
+	EntityType      string
+	LastProcessedID *int64
+	LastSyncTime    pgtype.Timestamptz
+}
+
+type EnstruPriceDatum struct {
+	ID            int64
+	RefEnstruCode string
+	RefUnitsCode  string
+	Year          int32
+	Data          []byte
+	MedianPrice   pgtype.Numeric
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type IndicatorEvent struct {
+	ID          int64
+	Indicator   int32
+	IndicatorID int64
+	Status      int32
+	Login       string
+	CreatedAt   pgtype.Timestamptz
+	Reason      *string
+}
+
 type IndicatorsAcceleratedPayment struct {
 	ID                int64
 	ContractNumberSys string
@@ -55,6 +156,29 @@ type IndicatorsAcceleratedPayment struct {
 	Year              int32
 	RegionID          int32
 	TradeMethodID     *int64
+}
+
+type IndicatorsAnomalousPrice struct {
+	ID                   int64
+	ContractID           int64
+	ContractPlanID       int64
+	RefEnstruCode        string
+	RefEnstruName        *string
+	RefUnitsCode         string
+	ActualPrice          float64
+	EnstruMedianPrice    pgtype.Numeric
+	EnstruDeviationPct   pgtype.Numeric
+	GoszakupMedianPrice  pgtype.Numeric
+	GoszakupDeviationPct pgtype.Numeric
+	CustomerBin          string
+	SupplierBin          string
+	RegionID             int32
+	Year                 int32
+	Month                int32
+	Status               int32
+	Reason               *string
+	AssignedTo           *string
+	Hidden               bool
 }
 
 type IndicatorsContractFragmentation struct {
@@ -155,12 +279,81 @@ type IndicatorsSuperDumping struct {
 	LastContractDate  pgtype.Timestamptz
 }
 
+type JobFailure struct {
+	ID             int64
+	JobName        string
+	JobID          string
+	ErrorMessage   string
+	FailureCount   int32
+	FirstFailureAt pgtype.Timestamptz
+	LastFailureAt  pgtype.Timestamptz
+	DeadLettered   bool
+	DeadLetteredAt pgtype.Timestamptz
+	ResetAt        pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type JobTelemetry struct {
+	ID           int64
+	JobName      string
+	JobID        string
+	StartTime    pgtype.Timestamptz
+	EndTime      pgtype.Timestamptz
+	Duration     pgtype.Interval
+	Status       string
+	ErrorMessage *string
+	Metadata     []byte
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type RefEnstruRegistry struct {
+	ID            int64
+	RefEnstruCode string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
 type RefTradeMethod struct {
 	ID   int64
 	Name string
 }
 
+type Region struct {
+	RegionID int32
+	Values   []string
+}
+
+type ServiceConfig struct {
+	Key         string
+	Value       string
+	ValueType   string
+	Description *string
+	UpdatedAt   pgtype.Timestamp
+}
+
+type UnloadRequest struct {
+	ID        int32
+	Request   []byte
+	Status    int32
+	Indicator int32
+	Url       string
+	Author    string
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
+	LockedAt  pgtype.Timestamptz
+	LockedBy  *string
+}
+
 type User struct {
-	Username string
-	Name     string
+	ID         int32
+	Username   string
+	Password   string
+	CreatedAt  pgtype.Timestamp
+	UpdatedAt  pgtype.Timestamp
+	RegionID   []int32
+	Name       *string
+	RoleIds    []int32
+	TelegramID *int64
 }

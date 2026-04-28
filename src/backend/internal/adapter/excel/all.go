@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -271,8 +272,8 @@ func createMultipleSheetsForContractPayments(
 	rowsPerSheet := maxExcelRows - 1
 	numSheets := (totalRows / rowsPerSheet) + 1
 	logger.Info(ctx, "Splitting contract payments into sheets",
-		logger.WithInt64("num_sheets", int64(numSheets)),
-		logger.WithInt64("total_rows", int64(totalRows)))
+		slog.Int64("num_sheets", int64(numSheets)),
+		slog.Int64("total_rows", int64(totalRows)))
 
 	for i := range numSheets {
 		startIdx := i * rowsPerSheet

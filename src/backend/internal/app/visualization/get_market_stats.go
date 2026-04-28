@@ -11,7 +11,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func (i *Implementation) GetMarketStats(
+func (impl *Implementation) GetMarketStats(
 	ctx context.Context,
 	req *connect.Request[pb.GetMarketStatsRequest],
 ) (*connect.Response[pb.GetMarketStatsResponse], error) {
@@ -26,7 +26,7 @@ func (i *Implementation) GetMarketStats(
 		return nil, err
 	}
 
-	result, err := i.svc.GetMarketStatsByYear(ctx, fromYear, toYear)
+	result, err := impl.svc.GetMarketStatsByYear(ctx, fromYear, toYear)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -54,6 +54,6 @@ func (i *Implementation) GetMarketStats(
 		TotalContracts: result.TotalContracts,
 		TotalCustomers: result.TotalCustomers,
 		TotalSuppliers: result.TotalSuppliers,
-		LastUpdated:    handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:    handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

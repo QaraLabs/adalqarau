@@ -10,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) UpdateUserRegions(
+func (impl *Implementation) UpdateUserRegions(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateUserRegionsRequest],
 ) (*connect.Response[pb.UpdateUserRegionsResponse], error) {
@@ -20,7 +20,7 @@ func (i *Implementation) UpdateUserRegions(
 	regions := region.FromProtoSlice(req.Msg.GetRegions())
 
 	// Call the service layer to update user regions
-	updatedRegions, err := i.svc.UpdateUserRegions(ctx, req.Msg.GetUsername(), regions)
+	updatedRegions, err := impl.svc.UpdateUserRegions(ctx, req.Msg.GetUsername(), regions)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

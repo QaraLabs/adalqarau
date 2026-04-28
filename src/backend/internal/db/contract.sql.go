@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countContracts = `-- name: CountContracts :one
@@ -225,4 +227,179 @@ func (q *Queries) GetContractsAll(ctx context.Context, arg GetContractsAllParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const getLastProcessedID = `-- name: GetLastProcessedID :one
+SELECT last_processed_id
+FROM cron_info
+WHERE entity_type = $1
+`
+
+func (q *Queries) GetLastProcessedID(ctx context.Context, entityType string) (*int64, error) {
+	row := q.db.QueryRow(ctx, getLastProcessedID, entityType)
+	var last_processed_id *int64
+	err := row.Scan(&last_processed_id)
+	return last_processed_id, err
+}
+
+const getLastSyncTime = `-- name: GetLastSyncTime :one
+SELECT last_sync_time
+FROM cron_info
+WHERE entity_type = $1
+`
+
+func (q *Queries) GetLastSyncTime(ctx context.Context, entityType string) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, getLastSyncTime, entityType)
+	var last_sync_time pgtype.Timestamptz
+	err := row.Scan(&last_sync_time)
+	return last_sync_time, err
+}
+
+const insertAct = `-- name: InsertAct :exec
+INSERT INTO acts (contract_id, type_act)
+VALUES ($1, $2)
+ON CONFLICT (contract_id, type_act) DO NOTHING
+`
+
+type InsertActParams struct {
+	ContractID int64
+	TypeAct    string
+}
+
+func (q *Queries) InsertAct(ctx context.Context, arg InsertActParams) error {
+	_, err := q.db.Exec(ctx, insertAct, arg.ContractID, arg.TypeAct)
+	return err
+}
+
+const listContractIDs = `-- name: ListContractIDs :many
+SELECT id
+FROM contracts
+`
+
+func (q *Queries) ListContractIDs(ctx context.Context) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listContractIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listContractPayments = `-- name: ListContractPayments :many
+SELECT contract_id, pay_date::text AS pay_date, pay_sum
+FROM contract_payments
+`
+
+type ListContractPaymentsRow struct {
+	ContractID int64
+	PayDate    string
+	PaySum     float64
+}
+
+func (q *Queries) ListContractPayments(ctx context.Context) ([]ListContractPaymentsRow, error) {
+	rows, err := q.db.Query(ctx, listContractPayments)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListContractPaymentsRow
+	for rows.Next() {
+		var i ListContractPaymentsRow
+		if err := rows.Scan(&i.ContractID, &i.PayDate, &i.PaySum); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRegions = `-- name: ListRegions :many
+SELECT region_id, values
+FROM regions
+`
+
+func (q *Queries) ListRegions(ctx context.Context) ([]Region, error) {
+	rows, err := q.db.Query(ctx, listRegions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Region
+	for rows.Next() {
+		var i Region
+		if err := rows.Scan(&i.RegionID, &i.Values); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const upsertContractPayment = `-- name: UpsertContractPayment :exec
+INSERT INTO contract_payments (contract_id, pay_date, pay_sum)
+VALUES ($1, $3::text::timestamp, $2)
+ON CONFLICT (contract_id, pay_date)
+DO UPDATE SET pay_sum = EXCLUDED.pay_sum
+`
+
+type UpsertContractPaymentParams struct {
+	ContractID int64
+	PaySum     float64
+	PayDate    string
+}
+
+func (q *Queries) UpsertContractPayment(ctx context.Context, arg UpsertContractPaymentParams) error {
+	_, err := q.db.Exec(ctx, upsertContractPayment, arg.ContractID, arg.PaySum, arg.PayDate)
+	return err
+}
+
+const upsertLastProcessedID = `-- name: UpsertLastProcessedID :exec
+INSERT INTO cron_info (entity_type, last_processed_id)
+VALUES ($1, $2)
+ON CONFLICT (entity_type) DO UPDATE
+SET last_processed_id = $2
+`
+
+type UpsertLastProcessedIDParams struct {
+	EntityType      string
+	LastProcessedID *int64
+}
+
+func (q *Queries) UpsertLastProcessedID(ctx context.Context, arg UpsertLastProcessedIDParams) error {
+	_, err := q.db.Exec(ctx, upsertLastProcessedID, arg.EntityType, arg.LastProcessedID)
+	return err
+}
+
+const upsertLastSyncTime = `-- name: UpsertLastSyncTime :exec
+INSERT INTO cron_info (entity_type, last_sync_time)
+VALUES ($1, $2)
+ON CONFLICT (entity_type) DO UPDATE
+SET last_sync_time = $2
+`
+
+type UpsertLastSyncTimeParams struct {
+	EntityType   string
+	LastSyncTime pgtype.Timestamptz
+}
+
+func (q *Queries) UpsertLastSyncTime(ctx context.Context, arg UpsertLastSyncTimeParams) error {
+	_, err := q.db.Exec(ctx, upsertLastSyncTime, arg.EntityType, arg.LastSyncTime)
+	return err
 }

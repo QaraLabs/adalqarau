@@ -5,17 +5,12 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
 	const op = "repository.CreateUnload"
-	query := `
-		INSERT INTO unload_requests (request, status, url, author, created_at, updated_at, indicator)
-		VALUES ($1::jsonb, $2, $3, $4, NOW(), NOW(), $5)
-		RETURNING id`
-
-	var id int64
 
 	requestJSON, err := unload.ToRequestJSONB()
 	if err != nil {
@@ -28,20 +23,22 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 	}
 	defer tx.Rollback(ctx)
 
-	err = tx.QueryRow(
-		ctx,
-		query,
-		requestJSON,
-		unload.Status,
-		unload.URL,
-		unload.Author,
-		unload.Indicator,
-	).Scan(&id)
+	queries := r.queries.WithTx(tx)
+	id, err := queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
+		Request:   requestJSON,
+		Status:    int32(unload.Status),
+		Url:       unload.URL,
+		Author:    unload.Author,
+		Indicator: int32(unload.Indicator),
+	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: insert unload request: %w", op, err)
 	}
 
-	if _, err = tx.Exec(ctx, `SELECT pg_notify($1, $2)`, UnloadCreatedNotifyChannel, strconv.FormatInt(id, 10)); err != nil {
+	if err = queries.NotifyUnloadCreated(ctx, db.NotifyUnloadCreatedParams{
+		PgNotify:   UnloadCreatedNotifyChannel,
+		PgNotify_2: strconv.FormatInt(id, 10),
+	}); err != nil {
 		return 0, fmt.Errorf("%s: notify unload request: %w", op, err)
 	}
 

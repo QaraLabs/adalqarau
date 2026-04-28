@@ -8,24 +8,14 @@ import (
 	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessMinimalDumpingContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool database.DBPool,
-) {
-	if err := RunProcessMinimalDumpingContractsCronE(ctx, cfg, pool); err != nil {
-		logger.Error(ctx, "Error processing minimal dumping contracts", logger.WithError(err))
-	}
-}
-
-func RunProcessMinimalDumpingContractsCronE(
-	ctx context.Context,
-	cfg *config.Config,
-	pool database.DBPool,
+	pool *pgxpool.Pool,
 ) error {
 	if !cfg.Cron.Jobs.ProcessMinimalDumpingContracts.Enabled {
 		return errors.New("cron job disabled: processing minimal dumping contracts")

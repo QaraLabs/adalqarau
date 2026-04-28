@@ -9,7 +9,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -118,7 +117,7 @@ type Dependencies struct {
 	CTX             context.Context
 	Cancel          context.CancelFunc
 	ShutdownManager *GracefulShutdownManager
-	Pool            *database.Pool
+	Pool            *pgxpool.Pool
 	HealthChecker   *health.Checker
 	HealthHandler   *health.Handler
 }
@@ -171,7 +170,7 @@ func InitializeApp() *config.Config {
 	return cfg
 }
 
-func SetupDatabase(ctx context.Context, cfg config.Config) *database.Pool {
+func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
 	hostPort := net.JoinHostPort(cfg.Database.Host, cfg.Database.Port)
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
@@ -195,13 +194,13 @@ func SetupDatabase(ctx context.Context, cfg config.Config) *database.Pool {
 	}
 
 	RunMigrations(ctx, dsn)
-	return database.NewPool(pool)
+	return pool
 }
 
 func SetupDependencies(
 	ctx context.Context,
 	cfg config.Config,
-	pool *database.Pool,
+	pool *pgxpool.Pool,
 ) *Dependencies {
 	// Create shutdown manager early
 	shutdownManager := NewGracefulShutdownManager()
@@ -245,7 +244,7 @@ func SetupDependencies(
 	}
 }
 
-func setupRepositories(pool *database.Pool) struct {
+func setupRepositories(pool *pgxpool.Pool) struct {
 	Admin                 *adminrepo.Repository
 	AnomalousPrices       *anomalouspricesrepo.Repository
 	Pair                  *pairrepo.Repository
@@ -306,7 +305,7 @@ func setupRepositories(pool *database.Pool) struct {
 	}
 }
 
-func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, repos struct {
+func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, repos struct {
 	Admin                 *adminrepo.Repository
 	AnomalousPrices       *anomalouspricesrepo.Repository
 	Pair                  *pairrepo.Repository

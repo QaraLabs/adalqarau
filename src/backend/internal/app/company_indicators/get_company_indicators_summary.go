@@ -8,11 +8,11 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 )
 
-func (i *Implementation) GetCompanyIndicatorsSummary(
+func (impl *Implementation) GetCompanyIndicatorsSummary(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyIndicatorsSummaryRequest],
 ) (*connect.Response[pb.GetCompanyIndicatorsSummaryResponse], error) {
-	resp, err := i.svc.GetCompanyIndicatorsSummary(ctx, req.Msg)
+	resp, err := impl.svc.GetCompanyIndicatorsSummary(ctx, req.Msg)
 	if err != nil {
 		return nil, err
 	}

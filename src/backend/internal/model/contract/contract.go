@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -96,8 +97,8 @@ func parseFloat(fieldName string, val any) (float64, error) {
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil {
 			logger.Warn(context.Background(), "Failed to parse float from string",
-				logger.WithString("field", fieldName),
-				logger.WithString("value", v),
+				slog.String("field", fieldName),
+				slog.String("value", v),
 				logger.WithError(err))
 			return 0, fmt.Errorf("invalid float value for field %s: %s", fieldName, v)
 		}
@@ -110,9 +111,9 @@ func parseFloat(fieldName string, val any) (float64, error) {
 		return 0, nil
 	default:
 		logger.Warn(context.Background(), "Unexpected type for float field",
-			logger.WithString("field", fieldName),
-			logger.WithString("type", fmt.Sprintf("%T", v)),
-			logger.WithString("value", fmt.Sprintf("%v", v)))
+			slog.String("field", fieldName),
+			slog.String("type", fmt.Sprintf("%T", v)),
+			slog.String("value", fmt.Sprintf("%v", v)))
 		return 0, fmt.Errorf("unsupported type %T for field %s", v, fieldName)
 	}
 }

@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -29,7 +28,9 @@ type createUnloadPoolStub struct {
 }
 
 func (p *createUnloadPoolStub) QueryRow(_ context.Context, _ string, _ ...any) pgx.Row {
-	return createUnloadRowStub{scan: func(_ ...any) error { return errors.New("unexpected call to QueryRow") }}
+	return createUnloadRowStub{
+		scan: func(_ ...any) error { return errors.New("unexpected call to QueryRow") },
+	}
 }
 
 func (p *createUnloadPoolStub) Query(context.Context, string, ...any) (pgx.Rows, error) {
@@ -98,17 +99,33 @@ func (tx *createUnloadTxStub) Commit(context.Context) error {
 	return nil
 }
 func (tx *createUnloadTxStub) Rollback(context.Context) error { return nil }
-func (tx *createUnloadTxStub) CopyFrom(context.Context, pgx.Identifier, []string, pgx.CopyFromSource) (int64, error) {
+
+func (tx *createUnloadTxStub) CopyFrom(
+	context.Context,
+	pgx.Identifier,
+	[]string,
+	pgx.CopyFromSource,
+) (int64, error) {
 	return 0, errors.New("unexpected call to CopyFrom")
 }
 func (tx *createUnloadTxStub) SendBatch(context.Context, *pgx.Batch) pgx.BatchResults {
 	return nil
 }
 func (tx *createUnloadTxStub) LargeObjects() pgx.LargeObjects { return pgx.LargeObjects{} }
-func (tx *createUnloadTxStub) Prepare(context.Context, string, string) (*pgconn.StatementDescription, error) {
+
+func (tx *createUnloadTxStub) Prepare(
+	context.Context,
+	string,
+	string,
+) (*pgconn.StatementDescription, error) {
 	return nil, errors.New("unexpected call to Prepare")
 }
-func (tx *createUnloadTxStub) Exec(_ context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+
+func (tx *createUnloadTxStub) Exec(
+	_ context.Context,
+	sql string,
+	args ...any,
+) (pgconn.CommandTag, error) {
 	tx.notifySQL = sql
 	tx.notifyArg = args
 	return pgconn.NewCommandTag("SELECT 1"), nil
@@ -165,9 +182,13 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 	assert.True(t, tx.committed)
 	assert.Contains(t, strings.ToLower(tx.query), "$1::jsonb")
 	require.Len(t, tx.args, 5)
-	assert.IsType(t, json.RawMessage{}, tx.args[0])
-	assert.JSONEq(t, `{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","supplier":"","id":""},"regions":null,"year":0,"faktTradeMethod":"","hidden":false,"status":0}`, string(tx.args[0].(json.RawMessage)))
-	assert.Equal(t, `SELECT pg_notify($1, $2)`, tx.notifySQL)
+	assert.IsType(t, []byte{}, tx.args[0])
+	assert.JSONEq(
+		t,
+		`{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","supplier":"","id":""},"regions":null,"year":0,"faktTradeMethod":"","hidden":false,"status":0}`,
+		string(tx.args[0].([]byte)),
+	)
+	assert.Contains(t, tx.notifySQL, `SELECT pg_notify($1, $2)`)
 	require.Len(t, tx.notifyArg, 2)
 	assert.Equal(t, UnloadCreatedNotifyChannel, tx.notifyArg[0])
 	assert.Equal(t, "42", tx.notifyArg[1])

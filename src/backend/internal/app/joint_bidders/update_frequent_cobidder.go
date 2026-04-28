@@ -10,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) UpdateJointBidder(
+func (impl *Implementation) UpdateJointBidder(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateJointBidderRequest],
 ) (*connect.Response[pb.UpdateJointBidderResponse], error) {
@@ -26,12 +26,12 @@ func (i *Implementation) UpdateJointBidder(
 		handlers.ContractUpdateRequest{
 			ID:               req.Msg.GetId(),
 			Status:           int32(req.Msg.GetStatus()),
-			Reason:           handlers.GetOptionalStringField(req.Msg, "reason"),
-			AssignedTo:       handlers.GetOptionalStringField(req.Msg, "assigned_to"),
+			Reason:           req.Msg.Reason,
+			AssignedTo:       req.Msg.AssignedTo,
 			ParticipantCount: req.Msg.GetParticipantCount(),
 		},
 		export.IndicatorFrequentCobidders,
-		i.svc.UpdateFrequentCobidder,
+		impl.svc.UpdateFrequentCobidder,
 		func() *pb.UpdateJointBidderResponse {
 			return &pb.UpdateJointBidderResponse{}
 		},

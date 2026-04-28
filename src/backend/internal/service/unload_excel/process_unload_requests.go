@@ -14,10 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -64,13 +64,25 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {
 	reader, fileName, err := s.generateExcelFile(ctx, unload)
 	if err != nil {
-		logger.Error(ctx, "Excel file generation failed", logger.WithError(err), "unload_id", unload.ID)
+		logger.Error(
+			ctx,
+			"Excel file generation failed",
+			logger.WithError(err),
+			"unload_id",
+			unload.ID,
+		)
 		s.markUnloadFailed(ctx, unload)
 		return err
 	}
 
 	if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
-		logger.Error(ctx, "Failed to complete unload process", logger.WithError(err), "unload_id", unload.ID)
+		logger.Error(
+			ctx,
+			"Failed to complete unload process",
+			logger.WithError(err),
+			"unload_id",
+			unload.ID,
+		)
 		s.markUnloadFailed(ctx, unload)
 		return err
 	}

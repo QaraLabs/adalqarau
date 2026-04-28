@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -62,7 +63,7 @@ func (s *Service) fetchAndSaveTenderParticipants(
 	}
 
 	logger.Debug(ctx, "Fetching tender participants",
-		logger.WithInt("unique_trd_buy_ids", len(trdBuyIDs)))
+		slog.Int("unique_trd_buy_ids", len(trdBuyIDs)))
 
 	// Fetch participants for each trdBuyId
 	var allParticipants []contract.TenderParticipant
@@ -70,7 +71,7 @@ func (s *Service) fetchAndSaveTenderParticipants(
 		participants, err := s.queryTenderParticipants(ctx, cfg, trdBuyID)
 		if err != nil {
 			logger.Warn(ctx, "Failed to fetch tender participants",
-				logger.WithInt64("trd_buy_id", trdBuyID),
+				slog.Int64("trd_buy_id", trdBuyID),
 				logger.WithError(err))
 			continue // Don't fail the whole batch, just log and continue
 		}
@@ -90,7 +91,7 @@ func (s *Service) fetchAndSaveTenderParticipants(
 	}
 
 	logger.Debug(ctx, "Saved tender participants",
-		logger.WithInt("count", len(enrichedParticipants)))
+		slog.Int("count", len(enrichedParticipants)))
 
 	return nil
 }

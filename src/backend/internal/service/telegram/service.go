@@ -3,6 +3,7 @@ package telegram
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
@@ -141,7 +142,7 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 		return fmt.Errorf("%s: failed to send admin notification: %w", op, err)
 	}
 
-	logger.Info(ctx, "Admin notification sent successfully", logger.WithString("operation", op))
+	logger.Info(ctx, "Admin notification sent successfully", slog.String("operation", op))
 
 	return nil
 }

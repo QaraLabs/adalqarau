@@ -149,31 +149,24 @@ func (r *Repository) GetCompanyReportByID(
 ) (*CompanyReport, error) {
 	const op = "Repository.GetCompanyReportByID"
 
-	const query = `
-		SELECT id, bin, report_date, regions_scope, indicators_scope,
-		       bucket, object_key, created_by, created_at, updated_at, is_deleted
-		FROM company_reports
-		WHERE id = $1
-		LIMIT 1`
-
-	var report CompanyReport
-	if err := r.pool.QueryRow(ctx, query, reportID).Scan(
-		&report.ID,
-		&report.Bin,
-		&report.ReportDate,
-		&report.RegionsScope,
-		&report.IndicatorsScope,
-		&report.Bucket,
-		&report.ObjectKey,
-		&report.CreatedBy,
-		&report.CreatedAt,
-		&report.UpdatedAt,
-		&report.IsDeleted,
-	); err != nil {
+	row, err := r.queries.GetCompanyReportByID(ctx, reportID)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return &report, nil
+	return &CompanyReport{
+		ID:              row.ID,
+		Bin:             row.Bin,
+		ReportDate:      row.ReportDate.Time,
+		RegionsScope:    row.RegionsScope,
+		IndicatorsScope: row.IndicatorsScope,
+		Bucket:          row.Bucket,
+		ObjectKey:       row.ObjectKey,
+		CreatedBy:       row.CreatedBy,
+		CreatedAt:       row.CreatedAt.Time,
+		UpdatedAt:       row.UpdatedAt.Time,
+		IsDeleted:       row.IsDeleted,
+	}, nil
 }
 
 func (r *Repository) DeleteCompanyReportByID(
@@ -182,13 +175,7 @@ func (r *Repository) DeleteCompanyReportByID(
 ) error {
 	const op = "Repository.DeleteCompanyReportByID"
 
-	const query = `
-		DELETE FROM company_reports
-		WHERE id = $1
-		RETURNING id`
-
-	var returnedID int64
-	if err := r.pool.QueryRow(ctx, query, reportID).Scan(&returnedID); err != nil {
+	if _, err := r.queries.DeleteCompanyReportByID(ctx, reportID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}

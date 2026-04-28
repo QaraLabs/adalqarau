@@ -9,13 +9,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) DeleteUser(
+func (impl *Implementation) DeleteUser(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteUserRequest],
 ) (*connect.Response[pb.DeleteUserResponse], error) {
 	const op = "DeleteUser"
 
-	err := i.svc.DeleteUser(ctx, req.Msg.GetUsername())
+	err := impl.svc.DeleteUser(ctx, req.Msg.GetUsername())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

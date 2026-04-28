@@ -13,7 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (i *Implementation) GetMyTasks(
+func (impl *Implementation) GetMyTasks(
 	ctx context.Context,
 	req *connect.Request[pb.GetMyTasksRequest],
 ) (*connect.Response[pb.GetMyTasksResponse], error) {
@@ -29,7 +29,7 @@ func (i *Implementation) GetMyTasks(
 		)
 	}
 
-	result, err := i.svc.GetMyTasks(ctx, ctxInfo.Username, ctxInfo.Regions, req.Msg.GetLimit())
+	result, err := impl.svc.GetMyTasks(ctx, ctxInfo.Username, ctxInfo.Regions, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

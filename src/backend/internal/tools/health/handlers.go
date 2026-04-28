@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
@@ -93,8 +94,8 @@ func (h *Handler) writeHealthResponse(
 		status = s
 	}
 	logger.Info(ctx, "Health check completed",
-		logger.WithString("status", status),
-		logger.WithInt("status_code", statusCode))
+		slog.String("status", status),
+		slog.Int("status_code", statusCode))
 }
 
 // JobMetricsHandler handles GET /jobs/metrics requests.

@@ -3,9 +3,10 @@ package auth
 import (
 	"context"
 	"fmt"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 )
 
-// UpdateUserName updates the display name for a specific user.
 func (r *Repository) UpdateUserName(
 	ctx context.Context,
 	userID int32,
@@ -17,13 +18,10 @@ func (r *Repository) UpdateUserName(
 		return fmt.Errorf("%s: name cannot be empty", op)
 	}
 
-	const query = `
-		UPDATE users
-		SET name = $2
-		WHERE id = $1;
-	`
-
-	if _, err := r.pool.Exec(ctx, query, userID, name); err != nil {
+	if err := r.queries.UpdateUserName(ctx, db.UpdateUserNameParams{
+		ID:   userID,
+		Name: &name,
+	}); err != nil {
 		return fmt.Errorf("%s: failed to update name for user %d: %w", op, userID, err)
 	}
 

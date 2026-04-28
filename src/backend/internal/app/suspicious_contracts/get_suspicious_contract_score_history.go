@@ -12,7 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetSuspiciousContractScoreHistory(
+func (impl *Implementation) GetSuspiciousContractScoreHistory(
 	ctx context.Context,
 	req *connect.Request[pb.GetSuspiciousContractScoreHistoryRequest],
 ) (*connect.Response[pb.GetSuspiciousContractScoreHistoryResponse], error) {
@@ -43,12 +43,9 @@ func (i *Implementation) GetSuspiciousContractScoreHistory(
 		return nil, human_error.Internal(ctxErr, "Не удалось получить данные пользователя")
 	}
 
-	allowedRegionIDs, hasAllRegionsAccess := allowedRegionIDsFromContext(ctxInfo.Regions)
-	if hasAllRegionsAccess {
-		allowedRegionIDs = nil
-	}
+	allowedRegionIDs, _ := ctxInfo.Regions.AccessFilterInt64s()
 
-	items, err := i.svc.GetScoreHistory(
+	items, err := impl.svc.GetScoreHistory(
 		ctx,
 		req.Msg.GetContractId(),
 		fromDatePtr,

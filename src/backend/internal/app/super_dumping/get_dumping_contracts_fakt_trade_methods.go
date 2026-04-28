@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (i *Implementation) GetSuperDumpingFaktTradeMethods(
+func (impl *Implementation) GetSuperDumpingFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetSuperDumpingFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetSuperDumpingFaktTradeMethodsResponse], error) {
@@ -18,7 +18,7 @@ func (i *Implementation) GetSuperDumpingFaktTradeMethods(
 	result, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
-		i.svc.GetAvailableFaktTradeMethods,
+		impl.svc.GetAvailableFaktTradeMethods,
 		func(faktTradeMethods []string) *pb.GetSuperDumpingFaktTradeMethodsResponse {
 			return &pb.GetSuperDumpingFaktTradeMethodsResponse{
 				FaktTradeMethods: faktTradeMethods,

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -148,8 +149,8 @@ func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
 			cacheKey := buildPublicHTTPCacheKey(r, bodyBytes)
 			if entry, found := cache.get(cacheKey); found {
 				logger.Debug(r.Context(), "Public HTTP cache hit",
-					logger.WithString("path", r.URL.Path),
-					logger.WithString("cache_key", cacheKey),
+					slog.String("path", r.URL.Path),
+					slog.String("cache_key", cacheKey),
 				)
 				writeCachedHTTPResponse(w, entry)
 				return
@@ -158,15 +159,16 @@ func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
 			recorder := &publicHTTPRecorder{header: make(http.Header)}
 			next.ServeHTTP(recorder, r)
 
-			if recorder.statusCode >= http.StatusOK && recorder.statusCode < http.StatusMultipleChoices {
+			if recorder.statusCode >= http.StatusOK &&
+				recorder.statusCode < http.StatusMultipleChoices {
 				cache.set(cacheKey, publicHTTPCacheEntry{
 					statusCode: recorder.statusCode,
 					header:     recorder.header,
 					body:       recorder.body.Bytes(),
 				})
 				logger.Debug(r.Context(), "Public HTTP cache set",
-					logger.WithString("path", r.URL.Path),
-					logger.WithString("cache_key", cacheKey),
+					slog.String("path", r.URL.Path),
+					slog.String("cache_key", cacheKey),
 				)
 			}
 

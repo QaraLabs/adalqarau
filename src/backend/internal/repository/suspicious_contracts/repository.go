@@ -12,8 +12,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/database"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 )
 
@@ -47,10 +47,10 @@ const (
 )
 
 type Repository struct {
-	pool database.DBPool
+	pool *pgxpool.Pool
 }
 
-func NewRepository(pool database.DBPool) *Repository {
+func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 

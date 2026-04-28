@@ -3,6 +3,7 @@ package job_failure
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -37,8 +38,8 @@ func (je *JobExecutor) ExecuteWithRetry(
 	// Check if job is dead-lettered
 	if je.tracker.IsDeadLettered(jobName) {
 		logger.Warn(ctx, "Job is dead-lettered, skipping execution",
-			logger.WithString("job", jobName),
-			logger.WithString("job_id", jobID))
+			slog.String("job", jobName),
+			slog.String("job_id", jobID))
 		return fmt.Errorf("job %s is dead-lettered", jobName)
 	}
 
@@ -94,10 +95,10 @@ func (je *JobExecutor) ExecuteWithRetry(
 			// Simple exponential backoff
 			delay := time.Duration(attempt) * time.Second
 			logger.Info(ctx, "Job failed, retrying after delay",
-				logger.WithString("job", jobName),
-				logger.WithString("job_id", jobID),
-				logger.WithInt("attempt", attempt),
-				logger.WithString("delay", delay.String()),
+				slog.String("job", jobName),
+				slog.String("job_id", jobID),
+				slog.Int("attempt", attempt),
+				slog.String("delay", delay.String()),
 				logger.WithError(lastErr))
 
 			select {

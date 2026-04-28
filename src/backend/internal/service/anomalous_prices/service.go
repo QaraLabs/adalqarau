@@ -189,9 +189,7 @@ func (s *Service) UpdateAnomalousPrice(
 		return err
 	}
 
-	_ = s.cache.Invalidate(ctx, "daca:anomalous_prices:*")
-	_ = s.cache.Invalidate(ctx, "daca:visualization:*")
-	_ = s.cache.Invalidate(ctx, "daca:home:*")
+	s.cache.InvalidateIndicator(ctx, "anomalous_prices")
 
 	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
 		return err

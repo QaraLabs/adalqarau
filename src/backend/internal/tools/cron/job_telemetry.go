@@ -5,12 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/samber/lo"
 )
 
 // Constants for telemetry calculations and thresholds.
@@ -58,12 +62,13 @@ type JobMetrics struct {
 
 // TelemetryRepository handles persistence of job telemetry data.
 type TelemetryRepository struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	queries *db.Queries
 }
 
 // NewTelemetryRepository creates a new telemetry repository.
 func NewTelemetryRepository(pool *pgxpool.Pool) *TelemetryRepository {
-	return &TelemetryRepository{pool: pool}
+	return &TelemetryRepository{pool: pool, queries: db.New(pool)}
 }
 
 // CreateJobExecution creates a new job execution record.
@@ -81,24 +86,37 @@ func (tr *TelemetryRepository) CreateJobExecution(
 		metadataJSON = data
 	}
 
-	query := `
-		INSERT INTO job_telemetry (job_name, job_id, start_time, status, metadata, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		RETURNING id, job_name, job_id, start_time, end_time, duration, status, error_message, metadata, created_at, updated_at
-	`
-
 	now := time.Now()
-	var record JobTelemetryRecord
-
-	err := tr.pool.QueryRow(ctx, query,
-		jobName, jobID, now, JobStatusRunning, metadataJSON, now, now,
-	).Scan(
-		&record.ID, &record.JobName, &record.JobID, &record.StartTime, &record.EndTime,
-		&record.Duration, &record.Status, &record.ErrorMsg, &record.Metadata,
-		&record.CreatedAt, &record.UpdatedAt,
-	)
+	row, err := tr.queries.CreateTelemetryJobExecution(ctx, db.CreateTelemetryJobExecutionParams{
+		JobName:   jobName,
+		JobID:     jobID,
+		StartTime: pgtype.Timestamptz{Time: now, Valid: true},
+		Status:    string(JobStatusRunning),
+		Metadata:  metadataJSON,
+		CreatedAt: pgtype.Timestamptz{Time: now, Valid: true},
+		UpdatedAt: pgtype.Timestamptz{Time: now, Valid: true},
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create job execution record: %w", err)
+	}
+
+	record := JobTelemetryRecord{
+		ID:        row.ID,
+		JobName:   row.JobName,
+		JobID:     row.JobID,
+		StartTime: row.StartTime.Time,
+		Status:    JobStatus(row.Status),
+		ErrorMsg:  row.ErrorMessage,
+		Metadata:  row.Metadata,
+		CreatedAt: row.CreatedAt.Time,
+		UpdatedAt: row.UpdatedAt.Time,
+	}
+	if row.EndTime.Valid {
+		record.EndTime = lo.ToPtr(row.EndTime.Time)
+	}
+	if row.Duration.Valid {
+		duration := time.Duration(row.Duration.Microseconds) * time.Microsecond
+		record.Duration = &duration
 	}
 
 	return &record, nil
@@ -112,14 +130,19 @@ func (tr *TelemetryRepository) UpdateJobExecution(
 	duration *time.Duration,
 	errorMsg *string,
 ) error {
-	query := `
-		UPDATE job_telemetry
-		SET end_time = $2, duration = $3, status = $4, error_message = $5, updated_at = $6
-		WHERE id = $1
-	`
-
 	endTime := time.Now()
-	_, err := tr.pool.Exec(ctx, query, id, endTime, duration, status, errorMsg, endTime)
+	durationValue := pgtype.Interval{}
+	if duration != nil {
+		durationValue = pgtype.Interval{Microseconds: duration.Microseconds(), Valid: true}
+	}
+	err := tr.queries.UpdateTelemetryJobExecution(ctx, db.UpdateTelemetryJobExecutionParams{
+		ID:           id,
+		EndTime:      pgtype.Timestamptz{Time: endTime, Valid: true},
+		Duration:     durationValue,
+		Status:       string(status),
+		ErrorMessage: errorMsg,
+		UpdatedAt:    pgtype.Timestamptz{Time: endTime, Valid: true},
+	})
 	if err != nil {
 		return fmt.Errorf("failed to update job execution record: %w", err)
 	}
@@ -133,43 +156,12 @@ func (tr *TelemetryRepository) GetJobMetrics(
 	jobName string,
 	since time.Time,
 ) (*JobMetrics, error) {
-	query := `
-		SELECT
-			job_name,
-			MAX(start_time) as last_run,
-			MAX(CASE WHEN status = 'completed' THEN start_time END) as last_successful_run,
-			MAX(CASE WHEN status IN ('failed', 'timeout') THEN start_time END) as last_failed_run,
-			COUNT(*) as total_runs,
-			COUNT(CASE WHEN status = 'completed' THEN 1 END) as successful_runs,
-			COUNT(CASE WHEN status = 'failed' THEN 1 END) as failed_runs,
-			COUNT(CASE WHEN status = 'timeout' THEN 1 END) as timeout_runs,
-			AVG(EXTRACT(EPOCH FROM duration)) as avg_duration_seconds,
-			(SELECT error_message FROM job_telemetry
-			 WHERE job_name = $1 AND status IN ('failed', 'timeout') AND start_time >= $2
-			 ORDER BY start_time DESC LIMIT 1) as last_error
-		FROM job_telemetry
-		WHERE job_name = $1 AND start_time >= $2
-		GROUP BY job_name
-	`
-
-	var metrics JobMetrics
-	var avgDuration *float64
-
-	err := tr.pool.QueryRow(ctx, query, jobName, since).Scan(
-		&metrics.JobName,
-		&metrics.LastRun,
-		&metrics.LastSuccessfulRun,
-		&metrics.LastFailedRun,
-		&metrics.TotalRuns,
-		&metrics.SuccessfulRuns,
-		&metrics.FailedRuns,
-		&metrics.TimeoutRuns,
-		&avgDuration,
-		&metrics.LastError,
-	)
+	row, err := tr.queries.GetTelemetryJobMetrics(ctx, db.GetTelemetryJobMetricsParams{
+		JobName:   jobName,
+		StartTime: pgtype.Timestamptz{Time: since, Valid: true},
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			// No records found, return empty metrics
 			return &JobMetrics{
 				JobName:     jobName,
 				SuccessRate: 0.0,
@@ -179,9 +171,25 @@ func (tr *TelemetryRepository) GetJobMetrics(
 		return nil, fmt.Errorf("failed to get job metrics: %w", err)
 	}
 
-	metrics.AverageDuration = avgDuration
+	metrics := JobMetrics{
+		JobName:         row.JobName,
+		TotalRuns:       row.TotalRuns,
+		SuccessfulRuns:  row.SuccessfulRuns,
+		FailedRuns:      row.FailedRuns,
+		TimeoutRuns:     row.TimeoutRuns,
+		AverageDuration: lo.ToPtr(row.AvgDurationSeconds),
+		LastError:       row.LastError,
+	}
+	if row.LastRun.Valid {
+		metrics.LastRun = lo.ToPtr(row.LastRun.Time)
+	}
+	if row.LastSuccessfulRun.Valid {
+		metrics.LastSuccessfulRun = lo.ToPtr(row.LastSuccessfulRun.Time)
+	}
+	if row.LastFailedRun.Valid {
+		metrics.LastFailedRun = lo.ToPtr(row.LastFailedRun.Time)
+	}
 
-	// Calculate success rate
 	if metrics.TotalRuns > 0 {
 		metrics.SuccessRate = float64(
 			metrics.SuccessfulRuns,
@@ -190,7 +198,6 @@ func (tr *TelemetryRepository) GetJobMetrics(
 		) * PercentageBase
 	}
 
-	// Determine health status
 	metrics.IsHealthy = tr.isJobHealthy(&metrics)
 
 	return &metrics, nil
@@ -201,53 +208,32 @@ func (tr *TelemetryRepository) GetAllJobMetrics(
 	ctx context.Context,
 	since time.Time,
 ) (map[string]*JobMetrics, error) {
-	query := `
-		SELECT
-			job_name,
-			MAX(start_time) as last_run,
-			MAX(CASE WHEN status = 'completed' THEN start_time END) as last_successful_run,
-			MAX(CASE WHEN status IN ('failed', 'timeout') THEN start_time END) as last_failed_run,
-			COUNT(*) as total_runs,
-			COUNT(CASE WHEN status = 'completed' THEN 1 END) as successful_runs,
-			COUNT(CASE WHEN status = 'failed' THEN 1 END) as failed_runs,
-			COUNT(CASE WHEN status = 'timeout' THEN 1 END) as timeout_runs,
-			AVG(EXTRACT(EPOCH FROM duration)) as avg_duration_seconds
-		FROM job_telemetry
-		WHERE start_time >= $1
-		GROUP BY job_name
-		ORDER BY job_name
-	`
-
-	rows, err := tr.pool.Query(ctx, query, since)
+	rows, err := tr.queries.ListTelemetryJobMetrics(ctx, pgtype.Timestamptz{Time: since, Valid: true})
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all job metrics: %w", err)
 	}
-	defer rows.Close()
 
 	result := make(map[string]*JobMetrics)
 
-	for rows.Next() {
-		var metrics JobMetrics
-		var avgDuration *float64
-
-		err = rows.Scan(
-			&metrics.JobName,
-			&metrics.LastRun,
-			&metrics.LastSuccessfulRun,
-			&metrics.LastFailedRun,
-			&metrics.TotalRuns,
-			&metrics.SuccessfulRuns,
-			&metrics.FailedRuns,
-			&metrics.TimeoutRuns,
-			&avgDuration,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("failed to scan job metrics: %w", err)
+	for _, row := range rows {
+		metrics := JobMetrics{
+			JobName:         row.JobName,
+			TotalRuns:       row.TotalRuns,
+			SuccessfulRuns:  row.SuccessfulRuns,
+			FailedRuns:      row.FailedRuns,
+			TimeoutRuns:     row.TimeoutRuns,
+			AverageDuration: lo.ToPtr(row.AvgDurationSeconds),
+		}
+		if row.LastRun.Valid {
+			metrics.LastRun = lo.ToPtr(row.LastRun.Time)
+		}
+		if row.LastSuccessfulRun.Valid {
+			metrics.LastSuccessfulRun = lo.ToPtr(row.LastSuccessfulRun.Time)
+		}
+		if row.LastFailedRun.Valid {
+			metrics.LastFailedRun = lo.ToPtr(row.LastFailedRun.Time)
 		}
 
-		metrics.AverageDuration = avgDuration
-
-		// Calculate success rate
 		if metrics.TotalRuns > 0 {
 			metrics.SuccessRate = float64(
 				metrics.SuccessfulRuns,
@@ -256,13 +242,11 @@ func (tr *TelemetryRepository) GetAllJobMetrics(
 			) * PercentageBase
 		}
 
-		// Get last error for failed jobs
 		if metrics.FailedRuns > 0 || metrics.TimeoutRuns > 0 {
 			lastError, _ := tr.getLastError(ctx, metrics.JobName, since)
 			metrics.LastError = lastError
 		}
 
-		// Determine health status
 		metrics.IsHealthy = tr.isJobHealthy(&metrics)
 
 		result[metrics.JobName] = &metrics
@@ -277,16 +261,10 @@ func (tr *TelemetryRepository) getLastError(
 	jobName string,
 	since time.Time,
 ) (*string, error) {
-	query := `
-		SELECT error_message
-		FROM job_telemetry
-		WHERE job_name = $1 AND status IN ('failed', 'timeout') AND start_time >= $2
-		ORDER BY start_time DESC
-		LIMIT 1
-	`
-
-	var errorMsg *string
-	err := tr.pool.QueryRow(ctx, query, jobName, since).Scan(&errorMsg)
+	errorMsg, err := tr.queries.GetTelemetryLastError(ctx, db.GetTelemetryLastErrorParams{
+		JobName:   jobName,
+		StartTime: pgtype.Timestamptz{Time: since, Valid: true},
+	})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
@@ -318,12 +296,11 @@ func (tr *TelemetryRepository) CleanupOldRecords(
 	ctx context.Context,
 	olderThan time.Time,
 ) (int64, error) {
-	query := `DELETE FROM job_telemetry WHERE created_at < $1`
-	result, err := tr.pool.Exec(ctx, query, olderThan)
+	rowsAffected, err := tr.queries.CleanupOldTelemetryRecords(ctx, pgtype.Timestamptz{Time: olderThan, Valid: true})
 	if err != nil {
 		return 0, fmt.Errorf("failed to cleanup old records: %w", err)
 	}
-	return result.RowsAffected(), nil
+	return rowsAffected, nil
 }
 
 // JobTelemetryManager manages job telemetry collection and persistence.
@@ -370,7 +347,7 @@ func (jtm *JobTelemetryManager) CompleteJobExecution(
 	updateErr := jtm.repository.UpdateJobExecution(ctx, id, status, duration, errorMsg)
 	if updateErr != nil {
 		logger.Error(ctx, "Failed to update job execution record",
-			logger.WithInt64("record_id", id),
+			slog.Int64("record_id", id),
 			logger.WithError(updateErr))
 		return updateErr
 	}
@@ -500,8 +477,8 @@ func (jtm *JobTelemetryManager) StartCleanupJob(
 						logger.WithError(err))
 				} else if deleted > 0 {
 					logger.Info(ctx, "Cleaned up old telemetry records",
-						logger.WithInt64("deleted_count", deleted),
-						logger.WithString("cutoff", cutoff.Format(time.RFC3339)))
+						slog.Int64("deleted_count", deleted),
+						slog.String("cutoff", cutoff.Format(time.RFC3339)))
 				}
 			}
 		}

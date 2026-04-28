@@ -47,8 +47,6 @@ func New(config Config) *Retrier {
 	return &Retrier{config: config}
 }
 
-// NewWithDefaults creates a new Retrier with default configuration.
-
 // Do executes an operation with retry logic.
 func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error) error {
 	options := []retry.Option{
@@ -95,27 +93,3 @@ func (r *Retrier) DoWithResult(
 
 	return result, err
 }
-
-// OperationRetrier handles retries for a specific operation (backward compatibility).
-type OperationRetrier struct {
-	retrier       *Retrier
-	operationName string
-}
-
-// WithOp returns a retrier configured for a specific operation (backward compatibility).
-func (r *Retrier) WithOp(operationName string) *OperationRetrier {
-	return &OperationRetrier{
-		retrier:       r,
-		operationName: operationName,
-	}
-}
-
-// Do executes the operation with retry logic.
-func (or *OperationRetrier) Do(ctx context.Context, operation func() error) error {
-	return or.retrier.Do(ctx, func(_ context.Context) error {
-		return operation()
-	})
-}
-
-// Operation represents a function that can be retried (backward compatibility).
-type Operation func() error

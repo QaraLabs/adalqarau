@@ -8,6 +8,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	repocompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
@@ -133,8 +134,9 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 		reportNotifier:  notifier,
 	}
 
-	ctx := t.Context()
-	ctx = context.WithValue(ctx, context_info.RegionsContextKey, []int32{3, 1, 3, 2})
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		Regions: region.Regions{3, 1, 3, 2},
+	})
 
 	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
 		Bin: "971240017311",
@@ -237,10 +239,11 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 		reportNotifier:       notifier,
 	}
 
-	ctx := t.Context()
-	ctx = context.WithValue(ctx, context_info.UserIDContextKey, int32(1))
-	ctx = context.WithValue(ctx, context_info.UsernameContextKey, "tester")
-	ctx = context.WithValue(ctx, context_info.RegionsContextKey, []int32{2, 1, 2})
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID:   1,
+		Username: "tester",
+		Regions:  region.Regions{2, 1, 2},
+	})
 
 	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
 		Bin: "971240017311",
