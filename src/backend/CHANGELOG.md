@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.1...backend-v1.28.2) (2026-04-28)
+
+
+### Build System
+
+* **backend:** update go to 1.26.1 ([347e1ac](https://github.com/QaraLabs/adalqarau/commit/347e1ac3c3903630930aaeac53392610380ad5d1))
+
 ## [1.28.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.0...backend-v1.28.1) (2026-04-28)
 
 
