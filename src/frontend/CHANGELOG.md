@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.0...frontend-v5.7.1) (2026-04-28)
+
+
+### Bug Fixes
+
+* **backend:** optimize status workflow endpoints ([2510632](https://github.com/QaraLabs/adalqarau/commit/2510632eb2f4ff30958aeff3114573e4e6db285d))
+
 ## [5.7.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.6.0...frontend-v5.7.0) (2026-04-28)
 
 
