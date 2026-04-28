@@ -70,7 +70,7 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 			wantErr: assert.NoError,
 		},
 		{
-			name: "telegram adapter error",
+			name: "telegram adapter error is ignored",
 			args: args{
 				ctx: t.Context(),
 				updateReq: common.UpdateRequest{
@@ -86,7 +86,7 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 				adapter.SendMessageMock.Return(errors.New("telegram error"))
 				return adapter
 			},
-			wantErr: assert.Error,
+			wantErr: assert.NoError,
 		},
 		{
 			name: "notification with different statuses",

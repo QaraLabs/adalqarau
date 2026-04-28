@@ -6,6 +6,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const unknownStatus = "Неизвестный статус"
@@ -38,7 +39,7 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.Upd
 
 	err := s.telegram.SendMessage(ctx, message, s.getUserActionTopicID())
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		logger.Error(ctx, op, logger.WithError(err))
 	}
 
 	return nil
