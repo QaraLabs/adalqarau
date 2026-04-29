@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.7.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.2...frontend-v5.7.3) (2026-04-29)
+
+
+### Bug Fixes
+
+* **backend:** keep search requests under one second ([6be5e8e](https://github.com/QaraLabs/adalqarau/commit/6be5e8e82968904d1983c01ca81776923f4ddfea))
+* **frontend:** clarify company indicator yearly counts ([0810b4d](https://github.com/QaraLabs/adalqarau/commit/0810b4d32be5083885f17ba60a6ac0ca785d7bef))
+
 ## [5.7.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.1...frontend-v5.7.2) (2026-04-28)
 
 
