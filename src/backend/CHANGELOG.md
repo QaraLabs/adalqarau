@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.11](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.10...backend-v1.28.11) (2026-04-29)
+
+
+### Performance Improvements
+
+* **backend:** cache company risk summaries ([db30188](https://github.com/QaraLabs/adalqarau/commit/db30188238be52ff590060e8101406117fb2d5e8))
+
 ## [1.28.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.9...backend-v1.28.10) (2026-04-29)
 
 
