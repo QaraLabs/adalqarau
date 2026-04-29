@@ -2,12 +2,85 @@ package company_indicators
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) GetCompanyRiskSummary(
+	ctx context.Context,
+	bin string,
+	year int32,
+) (*company_indicators.RiskSummary, error) {
+	if year == 0 {
+		return r.getCachedCompanyRiskSummary(ctx, bin)
+	}
+
+	return r.getLiveCompanyRiskSummary(ctx, bin, year)
+}
+
+func (r *Repository) getCachedCompanyRiskSummary(
+	ctx context.Context,
+	bin string,
+) (*company_indicators.RiskSummary, error) {
+	const op = "Repository.getCachedCompanyRiskSummary"
+
+	summary := &company_indicators.RiskSummary{}
+
+	err := r.pool.QueryRow(ctx, `
+		SELECT
+			risk_score,
+			suspicious_contracts_count,
+			high_risk_contracts_count,
+			medium_risk_contracts_count,
+			low_risk_contracts_count
+		FROM mv_company_risk
+		WHERE company_bin = $1
+	`, bin).Scan(
+		&summary.RiskScore,
+		&summary.SuspiciousContracts,
+		&summary.HighRiskContracts,
+		&summary.MediumRiskContracts,
+		&summary.LowRiskContracts,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s: summary: %w", op, err)
+	}
+
+	summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
+
+	rows, err := r.pool.Query(ctx, `
+		SELECT period, risk_score, contracts_count
+		FROM mv_company_risk_trend
+		WHERE company_bin = $1
+		ORDER BY period
+	`, bin)
+	if err != nil {
+		return nil, fmt.Errorf("%s: trend: %w", op, err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var point company_indicators.RiskTrendPoint
+		if err = rows.Scan(&point.Period, &point.RiskScore, &point.ContractsCount); err != nil {
+			return nil, fmt.Errorf("%s: trend scan: %w", op, err)
+		}
+		point.RiskLevel = riskLevelForCompanyScore(point.RiskScore)
+		summary.Trend = append(summary.Trend, point)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: trend rows: %w", op, err)
+	}
+
+	return summary, nil
+}
+
+func (r *Repository) getLiveCompanyRiskSummary(
 	ctx context.Context,
 	bin string,
 	year int32,

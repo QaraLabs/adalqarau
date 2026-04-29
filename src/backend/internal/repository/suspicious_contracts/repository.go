@@ -1056,6 +1056,9 @@ func round2(v float64) float64 {
 }
 
 func (r *Repository) RefreshCompanyRiskView(ctx context.Context) error {
-	_, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk")
+	if _, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk"); err != nil {
+		return err
+	}
+	_, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk_trend")
 	return err
 }
