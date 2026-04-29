@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.8...backend-v1.28.9) (2026-04-29)
+
+
+### Performance Improvements
+
+* **backend:** speed up top company search ([f83f6db](https://github.com/QaraLabs/adalqarau/commit/f83f6db2c95da5c19f0bec80088e0f31db1b0976))
+
 ## [1.28.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.7...backend-v1.28.8) (2026-04-29)
 
 
