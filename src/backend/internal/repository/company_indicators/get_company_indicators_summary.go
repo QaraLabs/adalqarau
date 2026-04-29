@@ -2,14 +2,29 @@ package company_indicators
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
-	"github.com/Masterminds/squirrel"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/jackc/pgx/v5"
 )
 
-// GetCompanyIndicatorsSummary retrieves summary statistics for a company's appearances.
+type companyIndicatorCountsRow struct {
+	Year                  int32
+	ContractSumIncrease   int32
+	PartnershipIntensity  int32
+	AcceleratedPayments   int32
+	SuperDumping          int32
+	MinimalDumping        int32
+	JointBidders          int32
+	JointBiddersPairs     int32
+	JointBiddersTriples   int32
+	AnomalousPrices       int32
+	ContractFragmentation int32
+	TotalCount            int32
+}
+
 func (r *Repository) GetCompanyIndicatorsSummary(
 	ctx context.Context,
 	bin string,
@@ -17,320 +32,314 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 ) (*company_indicators.IndicatorSummary, error) {
 	const op = "Repository.GetCompanyIndicatorsSummary"
 
-	summary := &company_indicators.IndicatorSummary{}
-
-	// Get dumping contracts count
-	dumpingCount, err := r.getIndicatorCount(ctx, "indicators.super_dumping", bin, year)
+	allTime, err := r.getCompanyIndicatorAllTimeCounts(ctx, bin)
 	if err != nil {
-		return nil, fmt.Errorf("%s: dumping contracts: %w", op, err)
+		return nil, fmt.Errorf("%s: all-time cache: %w", op, err)
 	}
-	summary.DumpingContractsCount = dumpingCount
 
-	// Get minimal dumping contracts count
-	minimalDumpingCount, err := r.getIndicatorCount(ctx, "indicators.minimal_dumping", bin, year)
+	yearly, err := r.getCompanyIndicatorYearlyCounts(ctx, bin)
 	if err != nil {
-		return nil, fmt.Errorf("%s: minimal dumping contracts: %w", op, err)
+		return nil, fmt.Errorf("%s: yearly cache: %w", op, err)
 	}
-	summary.MinimalDumpingContractsCount = minimalDumpingCount
 
-	// Get contract diffs count
-	contractDiffCount, err := r.getIndicatorCount(
-		ctx,
-		"indicators.contract_sum_increase",
-		bin,
-		year,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("%s: contract diffs: %w", op, err)
-	}
-	summary.ContractDiffCount = contractDiffCount
-
-	// Get contract fragmentation count
-	contractFragmentationCount, err := r.getIndicatorCount(
-		ctx,
-		"indicators.contract_fragmentation",
-		bin,
-		year,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("%s: contract fragmentation: %w", op, err)
-	}
-	summary.ContractFragmentationCount = contractFragmentationCount
-
-	// Get partnership intensity count (all-time from partnership_intensity table)
-	pairCount, err := r.getPartnershipIntensityCount(ctx, bin, false, 0)
-	if err != nil {
-		return nil, fmt.Errorf("%s: partnership intensity all-time: %w", op, err)
-	}
-	summary.CustomerSupplierPairCount = pairCount
-
-	// Get partnership intensity yearly count (from partnership_intensity_years table)
-	pairYearlyCount, err := r.getPartnershipIntensityCount(ctx, bin, true, year)
-	if err != nil {
-		return nil, fmt.Errorf("%s: partnership intensity yearly: %w", op, err)
-	}
-	summary.CustomerSupplierPairYearlyCount = pairYearlyCount
-
-	// Get problematic contracts count
-	problematicCount, err := r.getIndicatorCount(ctx, "indicators.accelerated_payments", bin, year)
-	if err != nil {
-		return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
-	}
-	summary.ProblematicContractsCount = problematicCount
-
-	// Get frequent cobidders counts (all-time and yearly, broken down by group size)
-	cobiddersCounts, err := r.getFrequentCobiddersCountsDetailed(ctx, bin, year)
-	if err != nil {
-		return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
-	}
-	summary.FrequentCobiddersPairsCount = cobiddersCounts.PairsAllTime
-	summary.FrequentCobiddersTriplesCount = cobiddersCounts.TriplesAllTime
-	summary.FrequentCobiddersPairsYearlyCount = cobiddersCounts.PairsYearly
-	summary.FrequentCobiddersTriplesYearlyCount = cobiddersCounts.TriplesYearly
-	summary.FrequentCobiddersCount = cobiddersCounts.PairsAllTime + cobiddersCounts.TriplesAllTime
-
-	// Get anomalous prices count
-	anomalousPricesCount, err := r.getAnomalousPricesCount(ctx, bin, year)
-	if err != nil {
-		return nil, fmt.Errorf("%s: anomalous prices: %w", op, err)
-	}
-	summary.AnomalousPricesCount = anomalousPricesCount
-
-	// Calculate total (using all-time values for partnership and joint bidders)
-	summary.TotalCount = summary.DumpingContractsCount +
-		summary.MinimalDumpingContractsCount +
-		summary.ContractDiffCount +
-		summary.ContractFragmentationCount +
-		summary.CustomerSupplierPairCount +
-		summary.ProblematicContractsCount +
-		summary.FrequentCobiddersCount +
-		summary.AnomalousPricesCount
-
-	return summary, nil
-}
-
-// getIndicatorCount is a helper function to get count from a specific indicator table.
-func (r *Repository) getIndicatorCount(
-	ctx context.Context,
-	tableName string,
-	bin string,
-	year int32,
-) (int32, error) {
-	const op = "Repository.getIndicatorCount"
-
-	queryBuilder := squirrel.Select("COUNT(*)").
-		From(tableName).
-		Where(squirrel.Eq{"status": inReviewStatus}).
-		Where(squirrel.Eq{"hidden": false}).
-		Where(squirrel.Or{
-			squirrel.Eq{"customer_bin": bin},
-			squirrel.Eq{"supplier_bin": bin},
-		})
-
+	selected := companyIndicatorCountsRow{}
 	if year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
-	}
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
-	}
-
-	var count int32
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return count, nil
-}
-
-// getPartnershipIntensityCount gets count from partnership_intensity_years table.
-// All data (including all-time with year=0) is stored in partnership_intensity_years.
-// If yearly=false, counts records with year=0 (all-time aggregated records).
-// If yearly=true and year=0, counts all records with year>0 (all yearly records).
-// If yearly=true and year>0, counts records with that specific year.
-func (r *Repository) getPartnershipIntensityCount(
-	ctx context.Context,
-	bin string,
-	yearly bool,
-	year int32,
-) (int32, error) {
-	const op = "Repository.getPartnershipIntensityCount"
-
-	// All data is in partnership_intensity_years table
-	// year=0 means all-time aggregated, year>0 means yearly data
-	queryBuilder := squirrel.Select("COUNT(*)").
-		From("partnerships.partnership_intensity_years").
-		Where(squirrel.Eq{"status": inReviewStatus}).
-		Where(squirrel.Eq{"hidden": false}).
-		Where(squirrel.Or{
-			squirrel.Eq{"customer_bin": bin},
-			squirrel.Eq{"supplier_bin": bin},
-		})
-
-	if yearly {
-		// Yearly count: either specific year or all years > 0
-		if year != 0 {
-			queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
-		} else {
-			queryBuilder = queryBuilder.Where(squirrel.Gt{"year": 0})
+		for _, row := range yearly {
+			if row.Year == year {
+				selected = row
+				break
+			}
 		}
-	} else {
-		// All-time count: year = 0
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": 0})
 	}
 
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+	counts := allTime
+	if year != 0 {
+		counts = selected
 	}
 
-	var count int32
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+	legacyYearly := selected
+	if year == 0 {
+		legacyYearly = sumCompanyIndicatorRows(yearly)
 	}
 
-	return count, nil
+	return &company_indicators.IndicatorSummary{
+		TotalCount:                          counts.TotalCount,
+		SelectedYearCount:                   selected.TotalCount,
+		DumpingContractsCount:               counts.SuperDumping,
+		MinimalDumpingContractsCount:        counts.MinimalDumping,
+		ContractDiffCount:                   counts.ContractSumIncrease,
+		ContractFragmentationCount:          counts.ContractFragmentation,
+		CustomerSupplierPairCount:           counts.PartnershipIntensity,
+		ProblematicContractsCount:           counts.AcceleratedPayments,
+		FrequentCobiddersCount:              counts.JointBidders,
+		AnomalousPricesCount:                counts.AnomalousPrices,
+		CustomerSupplierPairYearlyCount:     legacyYearly.PartnershipIntensity,
+		FrequentCobiddersPairsCount:         counts.JointBiddersPairs,
+		FrequentCobiddersTriplesCount:       counts.JointBiddersTriples,
+		FrequentCobiddersPairsYearlyCount:   legacyYearly.JointBiddersPairs,
+		FrequentCobiddersTriplesYearlyCount: legacyYearly.JointBiddersTriples,
+		IndicatorStats:                      buildIndicatorSummaryStats(allTime, selected, yearly),
+	}, nil
 }
 
-// frequentCobiddersCounts holds detailed counts for joint bidders (pairs and triples only).
-type frequentCobiddersCounts struct {
-	PairsAllTime   int32
-	TriplesAllTime int32
-	PairsYearly    int32
-	TriplesYearly  int32
-}
-
-// getFrequentCobiddersCountsDetailed returns all joint bidders counts.
-func (r *Repository) getFrequentCobiddersCountsDetailed(
+func (r *Repository) getCompanyIndicatorAllTimeCounts(
 	ctx context.Context,
 	bin string,
-	year int32,
-) (*frequentCobiddersCounts, error) {
-	const op = "Repository.getFrequentCobiddersCountsDetailed"
+) (companyIndicatorCountsRow, error) {
+	const query = `
+SELECT
+	contract_sum_increase,
+	partnership_intensity,
+	accelerated_payments,
+	super_dumping,
+	minimal_dumping,
+	joint_bidders,
+	joint_bidders_pairs,
+	joint_bidders_triples,
+	anomalous_prices,
+	contract_fragmentation,
+	total_count
+FROM analytics_company_indicator_counts
+WHERE bin = $1`
 
-	counts := &frequentCobiddersCounts{}
-
-	// All-time counts (from _years tables with year=0)
-	pairsAllTime, err := r.getJointBiddersCountForYearsTable(
-		ctx, "partnerships.joint_bidders_2_years", bin, false, 0, common.ParticipantCountPairs)
-	if err != nil {
-		return nil, fmt.Errorf("%s: pairs all-time: %w", op, err)
+	row := companyIndicatorCountsRow{}
+	err := r.pool.QueryRow(ctx, query, bin).Scan(
+		&row.ContractSumIncrease,
+		&row.PartnershipIntensity,
+		&row.AcceleratedPayments,
+		&row.SuperDumping,
+		&row.MinimalDumping,
+		&row.JointBidders,
+		&row.JointBiddersPairs,
+		&row.JointBiddersTriples,
+		&row.AnomalousPrices,
+		&row.ContractFragmentation,
+		&row.TotalCount,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return companyIndicatorCountsRow{}, nil
 	}
-	counts.PairsAllTime = pairsAllTime
-
-	triplesAllTime, err := r.getJointBiddersCountForYearsTable(
-		ctx, "partnerships.joint_bidders_3_years", bin, false, 0, common.ParticipantCountTriples)
 	if err != nil {
-		return nil, fmt.Errorf("%s: triples all-time: %w", op, err)
+		return companyIndicatorCountsRow{}, err
 	}
-	counts.TriplesAllTime = triplesAllTime
 
-	// Yearly counts (from _years tables with year>0)
-	pairsYearly, err := r.getJointBiddersCountForYearsTable(
-		ctx, "partnerships.joint_bidders_2_years", bin, true, year, common.ParticipantCountPairs)
-	if err != nil {
-		return nil, fmt.Errorf("%s: pairs yearly: %w", op, err)
-	}
-	counts.PairsYearly = pairsYearly
+	return row, nil
+}
 
-	triplesYearly, err := r.getJointBiddersCountForYearsTable(
-		ctx, "partnerships.joint_bidders_3_years", bin, true, year, common.ParticipantCountTriples)
+func (r *Repository) getCompanyIndicatorYearlyCounts(
+	ctx context.Context,
+	bin string,
+) ([]companyIndicatorCountsRow, error) {
+	const query = `
+SELECT
+	year,
+	contract_sum_increase,
+	partnership_intensity,
+	accelerated_payments,
+	super_dumping,
+	minimal_dumping,
+	joint_bidders,
+	joint_bidders_pairs,
+	joint_bidders_triples,
+	anomalous_prices,
+	contract_fragmentation,
+	total_count
+FROM analytics_company_indicator_yearly_counts
+WHERE bin = $1
+ORDER BY year DESC`
+
+	rows, err := r.pool.Query(ctx, query, bin)
 	if err != nil {
-		return nil, fmt.Errorf("%s: triples yearly: %w", op, err)
+		return nil, err
 	}
-	counts.TriplesYearly = triplesYearly
+	defer rows.Close()
+
+	counts := []companyIndicatorCountsRow{}
+	for rows.Next() {
+		row := companyIndicatorCountsRow{}
+		err = rows.Scan(
+			&row.Year,
+			&row.ContractSumIncrease,
+			&row.PartnershipIntensity,
+			&row.AcceleratedPayments,
+			&row.SuperDumping,
+			&row.MinimalDumping,
+			&row.JointBidders,
+			&row.JointBiddersPairs,
+			&row.JointBiddersTriples,
+			&row.AnomalousPrices,
+			&row.ContractFragmentation,
+			&row.TotalCount,
+		)
+		if err != nil {
+			return nil, err
+		}
+		counts = append(counts, row)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
 
 	return counts, nil
 }
 
-// getJointBiddersCountForYearsTable gets count from joint_bidders _years tables.
-// All data (including all-time with year=0) is stored in _years tables.
-// If yearly=false, counts records with year=0 (all-time aggregated records).
-// If yearly=true and year=0, counts all records with year>0 (all yearly records).
-// If yearly=true and year>0, counts records with that specific year.
-func (r *Repository) getJointBiddersCountForYearsTable(
-	ctx context.Context,
-	tableName string,
-	bin string,
-	yearly bool,
-	year int32,
-	participantCount int32,
-) (int32, error) {
-	// Build OR condition for all participant BIN columns
-	binConditions := squirrel.Or{
-		squirrel.Eq{"participant_bin_1": bin},
-		squirrel.Eq{"participant_bin_2": bin},
+func sumCompanyIndicatorRows(rows []companyIndicatorCountsRow) companyIndicatorCountsRow {
+	total := companyIndicatorCountsRow{}
+	for _, row := range rows {
+		total.ContractSumIncrease += row.ContractSumIncrease
+		total.PartnershipIntensity += row.PartnershipIntensity
+		total.AcceleratedPayments += row.AcceleratedPayments
+		total.SuperDumping += row.SuperDumping
+		total.MinimalDumping += row.MinimalDumping
+		total.JointBidders += row.JointBidders
+		total.JointBiddersPairs += row.JointBiddersPairs
+		total.JointBiddersTriples += row.JointBiddersTriples
+		total.AnomalousPrices += row.AnomalousPrices
+		total.ContractFragmentation += row.ContractFragmentation
+		total.TotalCount += row.TotalCount
 	}
-	if participantCount >= common.ParticipantCountTriples {
-		binConditions = append(binConditions, squirrel.Eq{"participant_bin_3": bin})
-	}
-
-	queryBuilder := squirrel.Select("COUNT(*)").
-		From(tableName).
-		Where(squirrel.Eq{"status": inReviewStatus}).
-		Where(squirrel.Eq{"hidden": false}).
-		Where(binConditions)
-
-	if yearly {
-		// Yearly count: either specific year or all years > 0
-		if year != 0 {
-			queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
-		} else {
-			queryBuilder = queryBuilder.Where(squirrel.Gt{"year": 0})
-		}
-	} else {
-		// All-time count: year = 0
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": 0})
-	}
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return 0, err
-	}
-
-	var count int32
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	if err != nil {
-		return 0, err
-	}
-
-	return count, nil
+	return total
 }
 
-// getAnomalousPricesCount is a helper function to get count from anomalous_prices table.
-func (r *Repository) getAnomalousPricesCount(
-	ctx context.Context,
-	bin string,
-	year int32,
-) (int32, error) {
-	const op = "Repository.getAnomalousPricesCount"
+func buildIndicatorSummaryStats(
+	allTime companyIndicatorCountsRow,
+	selected companyIndicatorCountsRow,
+	yearly []companyIndicatorCountsRow,
+) []company_indicators.IndicatorSummaryStat {
+	return []company_indicators.IndicatorSummaryStat{
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+			allTime.ContractSumIncrease,
+			selected.ContractSumIncrease,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.ContractSumIncrease },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+			allTime.PartnershipIntensity,
+			selected.PartnershipIntensity,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.PartnershipIntensity },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+			allTime.AcceleratedPayments,
+			selected.AcceleratedPayments,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.AcceleratedPayments },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			allTime.SuperDumping,
+			selected.SuperDumping,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.SuperDumping },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+			allTime.MinimalDumping,
+			selected.MinimalDumping,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.MinimalDumping },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+			allTime.JointBidders,
+			selected.JointBidders,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.JointBidders },
+			[]company_indicators.IndicatorSummaryBreakdown{
+				buildIndicatorSummaryBreakdown(
+					"pairs",
+					"Пары",
+					allTime.JointBiddersPairs,
+					selected.JointBiddersPairs,
+					yearly,
+					func(row companyIndicatorCountsRow) int32 { return row.JointBiddersPairs },
+				),
+				buildIndicatorSummaryBreakdown(
+					"triples",
+					"Тройки",
+					allTime.JointBiddersTriples,
+					selected.JointBiddersTriples,
+					yearly,
+					func(row companyIndicatorCountsRow) int32 { return row.JointBiddersTriples },
+				),
+			},
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			allTime.AnomalousPrices,
+			selected.AnomalousPrices,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.AnomalousPrices },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			allTime.ContractFragmentation,
+			selected.ContractFragmentation,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.ContractFragmentation },
+			nil,
+		),
+	}
+}
 
-	queryBuilder := squirrel.Select("COUNT(*)").
-		From("indicators.anomalous_prices").
-		Where(squirrel.Eq{"status": inReviewStatus}).
-		Where(squirrel.Eq{"hidden": false}).
-		Where(squirrel.Or{
-			squirrel.Eq{"customer_bin": bin},
-			squirrel.Eq{"supplier_bin": bin},
+func buildIndicatorSummaryStat(
+	indicator pbshared.SortIndicator,
+	totalCount int32,
+	selectedYearCount int32,
+	yearly []companyIndicatorCountsRow,
+	count func(companyIndicatorCountsRow) int32,
+	breakdown []company_indicators.IndicatorSummaryBreakdown,
+) company_indicators.IndicatorSummaryStat {
+	return company_indicators.IndicatorSummaryStat{
+		IndicatorType:     indicator,
+		TotalCount:        totalCount,
+		SelectedYearCount: selectedYearCount,
+		YearlyCounts:      buildIndicatorYearCounts(yearly, count),
+		Breakdown:         breakdown,
+	}
+}
+
+func buildIndicatorSummaryBreakdown(
+	key string,
+	label string,
+	totalCount int32,
+	selectedYearCount int32,
+	yearly []companyIndicatorCountsRow,
+	count func(companyIndicatorCountsRow) int32,
+) company_indicators.IndicatorSummaryBreakdown {
+	return company_indicators.IndicatorSummaryBreakdown{
+		Key:               key,
+		Label:             label,
+		TotalCount:        totalCount,
+		SelectedYearCount: selectedYearCount,
+		YearlyCounts:      buildIndicatorYearCounts(yearly, count),
+	}
+}
+
+func buildIndicatorYearCounts(
+	yearly []companyIndicatorCountsRow,
+	count func(companyIndicatorCountsRow) int32,
+) []company_indicators.IndicatorYearCount {
+	counts := make([]company_indicators.IndicatorYearCount, 0, len(yearly))
+	for _, row := range yearly {
+		value := count(row)
+		if value == 0 {
+			continue
+		}
+		counts = append(counts, company_indicators.IndicatorYearCount{
+			Year:  row.Year,
+			Count: value,
 		})
-
-	if year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
 	}
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
-	}
-
-	var count int32
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return count, nil
+	return counts
 }

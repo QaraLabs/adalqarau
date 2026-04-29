@@ -1667,6 +1667,42 @@ func (m *IndicatorSummary) validate(all bool) error {
 
 	// no validation rules for ContractFragmentationCount
 
+	for idx, item := range m.GetIndicatorStats() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, IndicatorSummaryValidationError{
+						field:  fmt.Sprintf("IndicatorStats[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, IndicatorSummaryValidationError{
+						field:  fmt.Sprintf("IndicatorStats[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return IndicatorSummaryValidationError{
+					field:  fmt.Sprintf("IndicatorStats[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for SelectedYearCount
+
 	if len(errors) > 0 {
 		return IndicatorSummaryMultiError(errors)
 	}
@@ -1744,6 +1780,432 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = IndicatorSummaryValidationError{}
+
+// Validate checks the field values on IndicatorSummaryStat with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *IndicatorSummaryStat) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorSummaryStat with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// IndicatorSummaryStatMultiError, or nil if none found.
+func (m *IndicatorSummaryStat) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorSummaryStat) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for IndicatorType
+
+	// no validation rules for TotalCount
+
+	// no validation rules for SelectedYearCount
+
+	for idx, item := range m.GetYearlyCounts() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, IndicatorSummaryStatValidationError{
+						field:  fmt.Sprintf("YearlyCounts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, IndicatorSummaryStatValidationError{
+						field:  fmt.Sprintf("YearlyCounts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return IndicatorSummaryStatValidationError{
+					field:  fmt.Sprintf("YearlyCounts[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	for idx, item := range m.GetBreakdown() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, IndicatorSummaryStatValidationError{
+						field:  fmt.Sprintf("Breakdown[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, IndicatorSummaryStatValidationError{
+						field:  fmt.Sprintf("Breakdown[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return IndicatorSummaryStatValidationError{
+					field:  fmt.Sprintf("Breakdown[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return IndicatorSummaryStatMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorSummaryStatMultiError is an error wrapping multiple validation
+// errors returned by IndicatorSummaryStat.ValidateAll() if the designated
+// constraints aren't met.
+type IndicatorSummaryStatMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorSummaryStatMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorSummaryStatMultiError) AllErrors() []error { return m }
+
+// IndicatorSummaryStatValidationError is the validation error returned by
+// IndicatorSummaryStat.Validate if the designated constraints aren't met.
+type IndicatorSummaryStatValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorSummaryStatValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorSummaryStatValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorSummaryStatValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorSummaryStatValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorSummaryStatValidationError) ErrorName() string {
+	return "IndicatorSummaryStatValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e IndicatorSummaryStatValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorSummaryStat.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorSummaryStatValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorSummaryStatValidationError{}
+
+// Validate checks the field values on IndicatorYearCount with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *IndicatorYearCount) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorYearCount with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// IndicatorYearCountMultiError, or nil if none found.
+func (m *IndicatorYearCount) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorYearCount) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Year
+
+	// no validation rules for Count
+
+	if len(errors) > 0 {
+		return IndicatorYearCountMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorYearCountMultiError is an error wrapping multiple validation errors
+// returned by IndicatorYearCount.ValidateAll() if the designated constraints
+// aren't met.
+type IndicatorYearCountMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorYearCountMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorYearCountMultiError) AllErrors() []error { return m }
+
+// IndicatorYearCountValidationError is the validation error returned by
+// IndicatorYearCount.Validate if the designated constraints aren't met.
+type IndicatorYearCountValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorYearCountValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorYearCountValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorYearCountValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorYearCountValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorYearCountValidationError) ErrorName() string {
+	return "IndicatorYearCountValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e IndicatorYearCountValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorYearCount.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorYearCountValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorYearCountValidationError{}
+
+// Validate checks the field values on IndicatorSummaryBreakdown with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *IndicatorSummaryBreakdown) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorSummaryBreakdown with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// IndicatorSummaryBreakdownMultiError, or nil if none found.
+func (m *IndicatorSummaryBreakdown) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorSummaryBreakdown) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Key
+
+	// no validation rules for Label
+
+	// no validation rules for TotalCount
+
+	// no validation rules for SelectedYearCount
+
+	for idx, item := range m.GetYearlyCounts() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, IndicatorSummaryBreakdownValidationError{
+						field:  fmt.Sprintf("YearlyCounts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, IndicatorSummaryBreakdownValidationError{
+						field:  fmt.Sprintf("YearlyCounts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return IndicatorSummaryBreakdownValidationError{
+					field:  fmt.Sprintf("YearlyCounts[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return IndicatorSummaryBreakdownMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorSummaryBreakdownMultiError is an error wrapping multiple validation
+// errors returned by IndicatorSummaryBreakdown.ValidateAll() if the
+// designated constraints aren't met.
+type IndicatorSummaryBreakdownMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorSummaryBreakdownMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorSummaryBreakdownMultiError) AllErrors() []error { return m }
+
+// IndicatorSummaryBreakdownValidationError is the validation error returned by
+// IndicatorSummaryBreakdown.Validate if the designated constraints aren't met.
+type IndicatorSummaryBreakdownValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorSummaryBreakdownValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorSummaryBreakdownValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorSummaryBreakdownValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorSummaryBreakdownValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorSummaryBreakdownValidationError) ErrorName() string {
+	return "IndicatorSummaryBreakdownValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e IndicatorSummaryBreakdownValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorSummaryBreakdown.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorSummaryBreakdownValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorSummaryBreakdownValidationError{}
 
 // Validate checks the field values on Counterparty with the rules defined in
 // the proto definition for this message. If any rules are violated, the first

@@ -946,9 +946,19 @@ func refreshCompanyIndicatorCounts(
 		return fmt.Errorf("truncate existing data: %w", err)
 	}
 
+	_, err = tx.Exec(ctx, "TRUNCATE TABLE analytics_company_indicator_yearly_counts")
+	if err != nil {
+		return fmt.Errorf("truncate existing yearly data: %w", err)
+	}
+
 	_, err = tx.Exec(ctx, companyIndicatorCountsQuery, statusPending)
 	if err != nil {
 		return fmt.Errorf("insert company indicator counts: %w", err)
+	}
+
+	_, err = tx.Exec(ctx, companyIndicatorYearlyCountsQuery, statusPending)
+	if err != nil {
+		return fmt.Errorf("insert company indicator yearly counts: %w", err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
@@ -964,7 +974,8 @@ func refreshCompanyIndicatorCounts(
 const companyIndicatorCountsQuery = `
 INSERT INTO analytics_company_indicator_counts (
 	bin, contract_sum_increase, partnership_intensity, accelerated_payments,
-	super_dumping, minimal_dumping, joint_bidders, anomalous_prices,
+	super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs,
+	joint_bidders_triples, anomalous_prices,
 	contract_fragmentation, total_count, updated_at
 )
 SELECT
@@ -975,6 +986,8 @@ SELECT
 	SUM(super_dumping)::int,
 	SUM(minimal_dumping)::int,
 	SUM(joint_bidders)::int,
+	SUM(joint_bidders_pairs)::int,
+	SUM(joint_bidders_triples)::int,
 	SUM(anomalous_prices)::int,
 	SUM(contract_fragmentation)::int,
 	(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
@@ -984,64 +997,155 @@ SELECT
 FROM (
 	SELECT customer_bin AS bin, 1 AS contract_sum_increase, 0 AS partnership_intensity,
 		   0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
-		   0 AS joint_bidders, 0 AS anomalous_prices, 0 AS contract_fragmentation
+		   0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
+		   0 AS anomalous_prices, 0 AS contract_fragmentation
 	FROM indicators.contract_sum_increase WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT supplier_bin, 1, 0, 0, 0, 0, 0, 0, 0
+	SELECT supplier_bin, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	FROM indicators.contract_sum_increase WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT customer_bin, 0, 1, 0, 0, 0, 0, 0, 0
+	SELECT customer_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
 	FROM partnerships.partnership_intensity_years WHERE status = $1 AND hidden = false AND year = 0
 	UNION ALL
-	SELECT supplier_bin, 0, 1, 0, 0, 0, 0, 0, 0
+	SELECT supplier_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
 	FROM partnerships.partnership_intensity_years WHERE status = $1 AND hidden = false AND year = 0
 	UNION ALL
-	SELECT customer_bin, 0, 0, 1, 0, 0, 0, 0, 0
+	SELECT customer_bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
 	FROM indicators.accelerated_payments WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT supplier_bin, 0, 0, 1, 0, 0, 0, 0, 0
+	SELECT supplier_bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
 	FROM indicators.accelerated_payments WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 1, 0, 0, 0, 0
+	SELECT customer_bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
 	FROM indicators.super_dumping WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 1, 0, 0, 0, 0
+	SELECT supplier_bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
 	FROM indicators.super_dumping WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 0, 1, 0, 0, 0
+	SELECT customer_bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
 	FROM indicators.minimal_dumping WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 0, 1, 0, 0, 0
+	SELECT supplier_bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
 	FROM indicators.minimal_dumping WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 0
+	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
 	FROM partnerships.joint_bidders_2_years WHERE status = $1 AND hidden = false AND year = 0
 	UNION ALL
-	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 0
+	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
 	FROM partnerships.joint_bidders_2_years WHERE status = $1 AND hidden = false AND year = 0
 	UNION ALL
-	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 0
+	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
 	FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year = 0
 	UNION ALL
-	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 0
+	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
 	FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year = 0
 	UNION ALL
-	SELECT participant_bin_3, 0, 0, 0, 0, 0, 1, 0, 0
+	SELECT participant_bin_3, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
 	FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year = 0
 	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 1, 0
+	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
 	FROM indicators.anomalous_prices WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 1, 0
+	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
 	FROM indicators.anomalous_prices WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 1
+	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
 	FROM indicators.contract_fragmentation WHERE status = $1 AND hidden = false
 	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 1
+	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
 	FROM indicators.contract_fragmentation WHERE status = $1 AND hidden = false
 ) AS all_indicators
 GROUP BY bin
+HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+		SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
+`
+
+const companyIndicatorYearlyCountsQuery = `
+INSERT INTO analytics_company_indicator_yearly_counts (
+	bin, year, contract_sum_increase, partnership_intensity, accelerated_payments,
+	super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs,
+	joint_bidders_triples, anomalous_prices, contract_fragmentation, total_count, updated_at
+)
+SELECT
+	bin,
+	year,
+	SUM(contract_sum_increase)::int,
+	SUM(partnership_intensity)::int,
+	SUM(accelerated_payments)::int,
+	SUM(super_dumping)::int,
+	SUM(minimal_dumping)::int,
+	SUM(joint_bidders)::int,
+	SUM(joint_bidders_pairs)::int,
+	SUM(joint_bidders_triples)::int,
+	SUM(anomalous_prices)::int,
+	SUM(contract_fragmentation)::int,
+	(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+	 SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+	 SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
+	NOW()
+FROM (
+	SELECT customer_bin AS bin, year, 1 AS contract_sum_increase, 0 AS partnership_intensity,
+		   0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
+		   0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
+		   0 AS anomalous_prices, 0 AS contract_fragmentation
+	FROM indicators.contract_sum_increase WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT supplier_bin, year, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	FROM indicators.contract_sum_increase WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT customer_bin, year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
+	FROM partnerships.partnership_intensity_years WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT supplier_bin, year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
+	FROM partnerships.partnership_intensity_years WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT customer_bin, year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
+	FROM indicators.accelerated_payments WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT supplier_bin, year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
+	FROM indicators.accelerated_payments WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT customer_bin, year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
+	FROM indicators.super_dumping WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT supplier_bin, year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
+	FROM indicators.super_dumping WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT customer_bin, year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
+	FROM indicators.minimal_dumping WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT supplier_bin, year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
+	FROM indicators.minimal_dumping WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT participant_bin_1, year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
+	FROM partnerships.joint_bidders_2_years WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT participant_bin_2, year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
+	FROM partnerships.joint_bidders_2_years WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT participant_bin_1, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT participant_bin_2, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT participant_bin_3, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT customer_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
+	FROM indicators.anomalous_prices WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT supplier_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
+	FROM indicators.anomalous_prices WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT customer_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+	FROM indicators.contract_fragmentation WHERE status = $1 AND hidden = false AND year > 0
+	UNION ALL
+	SELECT supplier_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+	FROM indicators.contract_fragmentation WHERE status = $1 AND hidden = false AND year > 0
+) AS all_indicators
+GROUP BY bin, year
 HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
 		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
 		SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0

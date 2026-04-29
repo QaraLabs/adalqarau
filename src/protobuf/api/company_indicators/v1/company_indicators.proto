@@ -195,6 +195,43 @@ message IndicatorSummary {
   int32 frequent_cobidders_triples_yearly_count = 13 [(google.api.field_behavior) = REQUIRED];
   // Count in contract fragmentation indicator.
   int32 contract_fragmentation_count = 14 [(google.api.field_behavior) = REQUIRED];
+  // Structured counts by indicator with total and selected-year values.
+  repeated IndicatorSummaryStat indicator_stats = 15 [(google.api.field_behavior) = REQUIRED];
+  // Count across all indicators for the selected year. Zero when year is not selected.
+  int32 selected_year_count = 16 [(google.api.field_behavior) = REQUIRED];
+}
+
+message IndicatorSummaryStat {
+  // Indicator type this statistic describes.
+  shared.v1.SortIndicator indicator_type = 1 [(google.api.field_behavior) = REQUIRED];
+  // All-time count for this indicator.
+  int32 total_count = 2 [(google.api.field_behavior) = REQUIRED];
+  // Count for the selected year. Zero when year is not selected.
+  int32 selected_year_count = 3 [(google.api.field_behavior) = REQUIRED];
+  // Yearly counts for this indicator.
+  repeated IndicatorYearCount yearly_counts = 4 [(google.api.field_behavior) = REQUIRED];
+  // Optional nested counts, for example pairs/triples in joint bidders.
+  repeated IndicatorSummaryBreakdown breakdown = 5 [(google.api.field_behavior) = REQUIRED];
+}
+
+message IndicatorYearCount {
+  // Financial year.
+  int32 year = 1 [(google.api.field_behavior) = REQUIRED];
+  // Count for this year.
+  int32 count = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message IndicatorSummaryBreakdown {
+  // Stable machine-readable key.
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  // Human-readable label.
+  string label = 2 [(google.api.field_behavior) = REQUIRED];
+  // All-time count for this breakdown item.
+  int32 total_count = 3 [(google.api.field_behavior) = REQUIRED];
+  // Count for the selected year. Zero when year is not selected.
+  int32 selected_year_count = 4 [(google.api.field_behavior) = REQUIRED];
+  // Yearly counts for this breakdown item.
+  repeated IndicatorYearCount yearly_counts = 5 [(google.api.field_behavior) = REQUIRED];
 }
 
 // CompanyRole defines the role of the company in an indicator.

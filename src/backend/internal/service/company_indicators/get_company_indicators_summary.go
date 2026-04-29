@@ -3,6 +3,7 @@ package company_indicators
 import (
 	"context"
 
+	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -52,6 +53,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		},
 		Summary: &pb.IndicatorSummary{
 			TotalCount:                          summary.TotalCount,
+			SelectedYearCount:                   summary.SelectedYearCount,
 			DumpingContractsCount:               summary.DumpingContractsCount,
 			MinimalDumpingContractsCount:        summary.MinimalDumpingContractsCount,
 			ContractDiffCount:                   summary.ContractDiffCount,
@@ -65,6 +67,9 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			FrequentCobiddersTriplesCount:       summary.FrequentCobiddersTriplesCount,
 			FrequentCobiddersPairsYearlyCount:   summary.FrequentCobiddersPairsYearlyCount,
 			FrequentCobiddersTriplesYearlyCount: summary.FrequentCobiddersTriplesYearlyCount,
+			IndicatorStats: buildIndicatorSummaryStatsResponse(
+				summary.IndicatorStats,
+			),
 		},
 		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
 		Risk: &pb.CompanyRiskSummary{
@@ -88,4 +93,49 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			}(),
 		},
 	}, nil
+}
+
+func buildIndicatorSummaryStatsResponse(
+	stats []modelcompanyindicators.IndicatorSummaryStat,
+) []*pb.IndicatorSummaryStat {
+	items := make([]*pb.IndicatorSummaryStat, 0, len(stats))
+	for _, stat := range stats {
+		items = append(items, &pb.IndicatorSummaryStat{
+			IndicatorType:     stat.IndicatorType,
+			TotalCount:        stat.TotalCount,
+			SelectedYearCount: stat.SelectedYearCount,
+			YearlyCounts:      buildIndicatorYearCountsResponse(stat.YearlyCounts),
+			Breakdown:         buildIndicatorSummaryBreakdownResponse(stat.Breakdown),
+		})
+	}
+	return items
+}
+
+func buildIndicatorSummaryBreakdownResponse(
+	breakdown []modelcompanyindicators.IndicatorSummaryBreakdown,
+) []*pb.IndicatorSummaryBreakdown {
+	items := make([]*pb.IndicatorSummaryBreakdown, 0, len(breakdown))
+	for _, item := range breakdown {
+		items = append(items, &pb.IndicatorSummaryBreakdown{
+			Key:               item.Key,
+			Label:             item.Label,
+			TotalCount:        item.TotalCount,
+			SelectedYearCount: item.SelectedYearCount,
+			YearlyCounts:      buildIndicatorYearCountsResponse(item.YearlyCounts),
+		})
+	}
+	return items
+}
+
+func buildIndicatorYearCountsResponse(
+	counts []modelcompanyindicators.IndicatorYearCount,
+) []*pb.IndicatorYearCount {
+	items := make([]*pb.IndicatorYearCount, 0, len(counts))
+	for _, count := range counts {
+		items = append(items, &pb.IndicatorYearCount{
+			Year:  count.Year,
+			Count: count.Count,
+		})
+	}
+	return items
 }

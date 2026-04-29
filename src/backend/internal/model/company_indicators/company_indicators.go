@@ -72,6 +72,7 @@ type ProblematicContractAppearance struct {
 // IndicatorSummary provides count statistics by indicator type.
 type IndicatorSummary struct {
 	TotalCount                   int32
+	SelectedYearCount            int32
 	DumpingContractsCount        int32
 	MinimalDumpingContractsCount int32
 	ContractDiffCount            int32
@@ -88,6 +89,28 @@ type IndicatorSummary struct {
 	// Breakdown by group size (yearly).
 	FrequentCobiddersPairsYearlyCount   int32
 	FrequentCobiddersTriplesYearlyCount int32
+	IndicatorStats                      []IndicatorSummaryStat
+}
+
+type IndicatorSummaryStat struct {
+	IndicatorType     pbshared.SortIndicator
+	TotalCount        int32
+	SelectedYearCount int32
+	YearlyCounts      []IndicatorYearCount
+	Breakdown         []IndicatorSummaryBreakdown
+}
+
+type IndicatorYearCount struct {
+	Year  int32
+	Count int32
+}
+
+type IndicatorSummaryBreakdown struct {
+	Key               string
+	Label             string
+	TotalCount        int32
+	SelectedYearCount int32
+	YearlyCounts      []IndicatorYearCount
 }
 
 type RiskSummary struct {

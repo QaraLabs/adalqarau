@@ -120,29 +120,80 @@ func (r *Repository) getCompanyIndicatorsAll(
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "Repository.GetCompanyIndicators"
-
-	var appearances []company_indicators.IndicatorAppearance
-	for _, fetcher := range r.indicatorFetchers() {
-		apps, err := fetcher.fetch(ctx, bin, year, 0, 0)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, err)
+	if limit == 0 {
+		var appearances []company_indicators.IndicatorAppearance
+		for _, fetcher := range r.indicatorFetchers() {
+			apps, err := fetcher.fetch(ctx, bin, year, 0, 0)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, err)
+			}
+			appearances = append(appearances, apps...)
 		}
-		appearances = append(appearances, apps...)
+		return appearances, nil
 	}
 
-	if limit > 0 {
-		start := offset
-		end := offset + limit
-		if start > uint64(len(appearances)) {
-			return []company_indicators.IndicatorAppearance{}, nil
+	summary, err := r.GetCompanyIndicatorsSummary(ctx, bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: summary: %w", op, err)
+	}
+
+	var appearances []company_indicators.IndicatorAppearance
+	remainingOffset := offset
+	remainingLimit := limit
+	for _, fetcher := range r.indicatorFetchers() {
+		count := uint64(indicatorCountFromSummary(summary, fetcher.indicator))
+		if remainingOffset >= count {
+			remainingOffset -= count
+			continue
 		}
-		if end > uint64(len(appearances)) {
-			end = uint64(len(appearances))
+
+		fetchLimit := remainingLimit
+		available := count - remainingOffset
+		if available < fetchLimit {
+			fetchLimit = available
 		}
-		appearances = appearances[start:end]
+
+		apps, fetchErr := fetcher.fetch(ctx, bin, year, fetchLimit, remainingOffset)
+		if fetchErr != nil {
+			return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, fetchErr)
+		}
+		appearances = append(appearances, apps...)
+		remainingLimit -= uint64(len(apps))
+		remainingOffset = 0
+		if remainingLimit == 0 {
+			break
+		}
 	}
 
 	return appearances, nil
+}
+
+func indicatorCountFromSummary(
+	summary *company_indicators.IndicatorSummary,
+	indicator pbshared.SortIndicator,
+) int32 {
+	switch indicator {
+	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+		return summary.DumpingContractsCount
+	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+		return summary.MinimalDumpingContractsCount
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+		return summary.ContractDiffCount
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+		return summary.ContractFragmentationCount
+	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+		return summary.CustomerSupplierPairCount
+	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+		return summary.ProblematicContractsCount
+	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+		return summary.FrequentCobiddersCount
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		return summary.AnomalousPricesCount
+	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+		pbshared.SortIndicator_SORT_INDICATOR_ALL:
+		return summary.TotalCount
+	}
+	return 0
 }
 
 func (r *Repository) getDumpingContractAppearances(
@@ -839,50 +890,93 @@ func (r *Repository) getFrequentCobiddersAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "Repository.getFrequentCobiddersAppearances"
 
+	if limit == 0 {
+		var allAppearances []company_indicators.IndicatorAppearance
+
+		apps1, err := r.getFrequentCobiddersAppearancesForTable(
+			ctx,
+			"partnerships.joint_bidders_2_years",
+			bin,
+			year,
+			common.ParticipantCountPairs,
+			0,
+			0,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: pairs: %w", op, err)
+		}
+		allAppearances = append(allAppearances, apps1...)
+
+		apps2, err := r.getFrequentCobiddersAppearancesForTable(
+			ctx,
+			"partnerships.joint_bidders_3_years",
+			bin,
+			year,
+			common.ParticipantCountTriples,
+			0,
+			0,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: triples: %w", op, err)
+		}
+		return append(allAppearances, apps2...), nil
+	}
+
+	summary, err := r.GetCompanyIndicatorsSummary(ctx, bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: summary: %w", op, err)
+	}
+
+	counts := []struct {
+		table            string
+		participantCount int32
+		count            uint64
+	}{
+		{
+			table:            "partnerships.joint_bidders_2_years",
+			participantCount: common.ParticipantCountPairs,
+			count:            uint64(summary.FrequentCobiddersPairsCount),
+		},
+		{
+			table:            "partnerships.joint_bidders_3_years",
+			participantCount: common.ParticipantCountTriples,
+			count:            uint64(summary.FrequentCobiddersTriplesCount),
+		},
+	}
+
 	var allAppearances []company_indicators.IndicatorAppearance
-
-	// Query pairs table (_years table with year filter)
-	// All data is in _years tables: year=0 for all-time, year>0 for yearly
-	apps1, err := r.getFrequentCobiddersAppearancesForTable(
-		ctx,
-		"partnerships.joint_bidders_2_years",
-		bin,
-		year,
-		common.ParticipantCountPairs,
-		0,
-		0,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("%s: pairs: %w", op, err)
-	}
-	allAppearances = append(allAppearances, apps1...)
-
-	// Query triples table (_years table with year filter)
-	apps2, err := r.getFrequentCobiddersAppearancesForTable(
-		ctx,
-		"partnerships.joint_bidders_3_years",
-		bin,
-		year,
-		common.ParticipantCountTriples,
-		0,
-		0,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("%s: triples: %w", op, err)
-	}
-	allAppearances = append(allAppearances, apps2...)
-
-	// Apply pagination to combined results
-	if limit > 0 {
-		start := offset
-		end := offset + limit
-		if start > uint64(len(allAppearances)) {
-			return []company_indicators.IndicatorAppearance{}, nil
+	remainingOffset := offset
+	remainingLimit := limit
+	for _, item := range counts {
+		if remainingOffset >= item.count {
+			remainingOffset -= item.count
+			continue
 		}
-		if end > uint64(len(allAppearances)) {
-			end = uint64(len(allAppearances))
+
+		fetchLimit := remainingLimit
+		available := item.count - remainingOffset
+		if available < fetchLimit {
+			fetchLimit = available
 		}
-		return allAppearances[start:end], nil
+
+		apps, fetchErr := r.getFrequentCobiddersAppearancesForTable(
+			ctx,
+			item.table,
+			bin,
+			year,
+			item.participantCount,
+			fetchLimit,
+			remainingOffset,
+		)
+		if fetchErr != nil {
+			return nil, fmt.Errorf("%s: %s: %w", op, item.table, fetchErr)
+		}
+		allAppearances = append(allAppearances, apps...)
+		remainingLimit -= uint64(len(apps))
+		remainingOffset = 0
+		if remainingLimit == 0 {
+			break
+		}
 	}
 
 	return allAppearances, nil
