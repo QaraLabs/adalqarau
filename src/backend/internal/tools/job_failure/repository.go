@@ -235,7 +235,10 @@ func (r *Repository) LoadState(ctx context.Context) (map[string]*JobFailureRecor
 
 // CleanupOldRecords removes old failure records that were reset.
 func (r *Repository) CleanupOldRecords(ctx context.Context, olderThan time.Time) (int64, error) {
-	rowsAffected, err := r.queries.CleanupOldJobFailureRecords(ctx, pgtype.Timestamptz{Time: olderThan, Valid: true})
+	rowsAffected, err := r.queries.CleanupOldJobFailureRecords(
+		ctx,
+		pgtype.Timestamptz{Time: olderThan, Valid: true},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("failed to cleanup old records: %w", err)
 	}

@@ -33,7 +33,12 @@ func (r *Repository) GetUser(
 		return auth.User{}, fmt.Errorf("auth.GetUser: query failed: %w", err)
 	}
 
-	roles := auth.UserRoles(lo.Map(row.RoleIds, func(roleID int32, _ int) auth.UserRole { return auth.UserRole(roleID) }))
+	roles := auth.UserRoles(
+		lo.Map(
+			row.RoleIds,
+			func(roleID int32, _ int) auth.UserRole { return auth.UserRole(roleID) },
+		),
+	)
 	roles = lo.Ternary(len(roles) == 0, auth.UserRoles{auth.UserRoleUser}, roles)
 
 	return auth.User{
@@ -61,7 +66,12 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (au
 		return auth.User{}, fmt.Errorf("auth.GetUserByUsername: query failed: %w", err)
 	}
 
-	roles := auth.UserRoles(lo.Map(row.RoleIds, func(roleID int32, _ int) auth.UserRole { return auth.UserRole(roleID) }))
+	roles := auth.UserRoles(
+		lo.Map(
+			row.RoleIds,
+			func(roleID int32, _ int) auth.UserRole { return auth.UserRole(roleID) },
+		),
+	)
 	roles = lo.Ternary(len(roles) == 0, auth.UserRoles{auth.UserRoleUser}, roles)
 
 	return auth.User{

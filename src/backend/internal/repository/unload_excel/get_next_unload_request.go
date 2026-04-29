@@ -12,5 +12,14 @@ func (r *Repository) GetNextUnloadRequest(ctx context.Context) (export.Unload, e
 		return export.Unload{}, err
 	}
 
-	return unloadFromDB(row.ID, row.Request, row.Status, row.Url, row.Author, row.CreatedAt, row.UpdatedAt, row.Indicator)
+	return unloadFromDB(
+		row.ID,
+		row.Request,
+		row.Status,
+		row.Url,
+		row.Author,
+		row.CreatedAt,
+		row.UpdatedAt,
+		row.Indicator,
+	)
 }

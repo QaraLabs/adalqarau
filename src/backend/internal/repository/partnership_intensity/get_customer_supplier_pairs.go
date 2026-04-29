@@ -161,7 +161,11 @@ func (r *Repository) buildSearchConditions(
 
 func normalizePartnershipSort(criterion string) string {
 	if strings.Contains(criterion, "customer_percentage DESC NULLS LAST") {
-		return strings.ReplaceAll(criterion, "customer_percentage DESC NULLS LAST", "customer_percentage DESC")
+		return strings.ReplaceAll(
+			criterion,
+			"customer_percentage DESC NULLS LAST",
+			"customer_percentage DESC",
+		)
 	}
 	if strings.Contains(criterion, "CASE WHEN customer_bin") {
 		return strings.ReplaceAll(criterion, " ASC NULLS LAST", " ASC")

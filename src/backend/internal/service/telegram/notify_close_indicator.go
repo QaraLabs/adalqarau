@@ -40,7 +40,10 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.Upd
 		message += fmt.Sprintf("\nПричина: %s", *updateReq.Reason)
 	}
 
-	notifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), indicatorNotificationTimeout)
+	notifyCtx, cancel := context.WithTimeout(
+		context.WithoutCancel(ctx),
+		indicatorNotificationTimeout,
+	)
 	defer cancel()
 
 	err := s.telegram.SendMessage(notifyCtx, message, s.getUserActionTopicID())

@@ -161,7 +161,10 @@ func (s *Service) RotateRefreshToken(
 	oldTokenHash := hashToken(oldRefreshToken)
 	queries := s.queries.WithTx(tx)
 
-	_, err = queries.LockRefreshSession(ctx, db.LockRefreshSessionParams{TokenHash: oldTokenHash, UserID: userID})
+	_, err = queries.LockRefreshSession(
+		ctx,
+		db.LockRefreshSessionParams{TokenHash: oldTokenHash, UserID: userID},
+	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errors.New("refresh token session not found")

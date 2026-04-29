@@ -208,7 +208,10 @@ func (tr *TelemetryRepository) GetAllJobMetrics(
 	ctx context.Context,
 	since time.Time,
 ) (map[string]*JobMetrics, error) {
-	rows, err := tr.queries.ListTelemetryJobMetrics(ctx, pgtype.Timestamptz{Time: since, Valid: true})
+	rows, err := tr.queries.ListTelemetryJobMetrics(
+		ctx,
+		pgtype.Timestamptz{Time: since, Valid: true},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all job metrics: %w", err)
 	}
@@ -296,7 +299,10 @@ func (tr *TelemetryRepository) CleanupOldRecords(
 	ctx context.Context,
 	olderThan time.Time,
 ) (int64, error) {
-	rowsAffected, err := tr.queries.CleanupOldTelemetryRecords(ctx, pgtype.Timestamptz{Time: olderThan, Valid: true})
+	rowsAffected, err := tr.queries.CleanupOldTelemetryRecords(
+		ctx,
+		pgtype.Timestamptz{Time: olderThan, Valid: true},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("failed to cleanup old records: %w", err)
 	}

@@ -38,7 +38,11 @@ func (impl *Implementation) GetContractSumIncreases(
 			return &pb.GetContractSumIncreasesResponse{
 				ContractSumIncreases: pbContractDiffs,
 				Page:                 page,
-				LastUpdated:          handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
+				LastUpdated: handlers.ResolveLastUpdated(
+					ctx,
+					impl.svc.GetLastUpdatedAt,
+					op,
+				),
 			}
 		},
 	)

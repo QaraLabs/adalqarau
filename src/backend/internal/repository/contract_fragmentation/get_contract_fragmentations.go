@@ -237,7 +237,8 @@ func isContractFragmentationDefaultSort(criteria []string) bool {
 	if len(criteria) != 2 {
 		return false
 	}
-	return strings.Contains(criteria[0], "cf.has_invalid_bins") && strings.Contains(criteria[1], "cf.total_sum")
+	return strings.Contains(criteria[0], "cf.has_invalid_bins") &&
+		strings.Contains(criteria[1], "cf.total_sum")
 }
 
 func (r *Repository) GetTotalContractFragmentationsCount(

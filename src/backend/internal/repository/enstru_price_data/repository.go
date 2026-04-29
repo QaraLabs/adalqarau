@@ -35,12 +35,15 @@ func (r *Repository) GetDistinctEnstruCodes(
 		return nil, fmt.Errorf("query distinct enstru codes: %w", err)
 	}
 
-	return lo.Map(rows, func(row db.ListDistinctEnstruCodesRow, _ int) enstru_price_data.EnstruWithUnit {
-		return enstru_price_data.EnstruWithUnit{
-			RefEnstruCode: lo.FromPtr(row.RefEnstruCode),
-			RefUnitsCode:  lo.FromPtr(row.RefUnitsCode),
-		}
-	}), nil
+	return lo.Map(
+		rows,
+		func(row db.ListDistinctEnstruCodesRow, _ int) enstru_price_data.EnstruWithUnit {
+			return enstru_price_data.EnstruWithUnit{
+				RefEnstruCode: lo.FromPtr(row.RefEnstruCode),
+				RefUnitsCode:  lo.FromPtr(row.RefUnitsCode),
+			}
+		},
+	), nil
 }
 
 func (r *Repository) GetExistingYears(ctx context.Context, enstru, unit string) ([]int, error) {
