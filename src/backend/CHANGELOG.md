@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.7...backend-v1.28.8) (2026-04-29)
+
+
+### Performance Improvements
+
+* **backend:** speed up company indicator summaries ([2248363](https://github.com/QaraLabs/adalqarau/commit/2248363a770b5fc182abf29e6e5aeafb93288e92))
+
 ## [1.28.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.6...backend-v1.28.7) (2026-04-28)
 
 
