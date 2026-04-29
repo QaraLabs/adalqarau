@@ -8,6 +8,25 @@ import { loginViaApi } from "./support/auth";
 import { readE2EEnv } from "./support/env";
 
 const maxSearchDurationMs = 1_000;
+const maxApiSetupAttempts = 3;
+
+async function withApiSetupRetry<T>(operation: () => Promise<T>) {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= maxApiSetupAttempts; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+
+      if (attempt === maxApiSetupAttempts) break;
+
+      await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+    }
+  }
+
+  throw lastError;
+}
 
 function createAuthenticatedTransport(accessToken: string) {
   const env = readE2EEnv();
@@ -42,9 +61,11 @@ async function findSearchSeed(
   superDumping: ReturnType<typeof createClient<typeof SuperDumpingService>>,
 ) {
   for (let page = 1; page <= 5; page += 1) {
-    const contractsPage = await superDumping.getSuperDumpingContracts({
-      pagination: { page, limit: 20 },
-    });
+    const contractsPage = await withApiSetupRetry(() =>
+      superDumping.getSuperDumpingContracts({
+        pagination: { page, limit: 20 },
+      }),
+    );
     const contract = contractsPage.contracts.find(
       (item) =>
         item.id &&
