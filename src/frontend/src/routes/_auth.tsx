@@ -99,7 +99,7 @@ function AppFooter() {
           </a>
         </nav>
         <p className="text-xs text-muted-foreground">
-          DACA · единый интерфейс аналитика
+          AdalQarau · единый интерфейс аналитика
         </p>
       </div>
     </footer>
