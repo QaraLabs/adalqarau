@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.7](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.6...frontend-v5.7.7) (2026-04-29)
+
+
+### Tests
+
+* **frontend:** retry production performance seed ([4b7d659](https://github.com/QaraLabs/adalqarau/commit/4b7d6590bb7c524d66aee54a5b82fcc69d4b68dd))
+
 ## [5.7.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.5...frontend-v5.7.6) (2026-04-29)
 
 
