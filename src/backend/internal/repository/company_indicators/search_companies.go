@@ -144,6 +144,10 @@ LIMIT $2 OFFSET $3
 		return sql, []interface{}{query, limit, offset}
 	}
 
+	if query == "" {
+		return buildTopCompaniesQuery(totalExpr, sortBy), []interface{}{limit, offset}
+	}
+
 	var whereClause string
 	var args []interface{}
 	argIdx := 1
@@ -241,6 +245,116 @@ LIMIT %s OFFSET %s
 		limitParam, offsetParam)
 
 	return sql, args
+}
+
+func buildTopCompaniesQuery(totalExpr string, sortBy int32) string {
+	havingExpr := totalExpr
+	if havingExpr == "0" {
+		havingExpr = "1"
+	}
+
+	if sortBy == 2 {
+		return fmt.Sprintf(`
+WITH page AS (
+    SELECT
+        ic.bin,
+        COALESCE(cr.risk_score, 0) AS risk_score,
+        COALESCE(ic.contract_sum_increase, 0) AS contract_sum_increase,
+        COALESCE(ic.partnership_intensity, 0) AS partnership_intensity,
+        COALESCE(ic.accelerated_payments, 0) AS accelerated_payments,
+        COALESCE(ic.super_dumping, 0) AS super_dumping,
+        COALESCE(ic.minimal_dumping, 0) AS minimal_dumping,
+        COALESCE(ic.joint_bidders, 0) AS joint_bidders,
+        COALESCE(ic.anomalous_prices, 0) AS anomalous_prices,
+        COALESCE(ic.contract_fragmentation, 0) AS contract_fragmentation,
+        (%s) AS total_count
+    FROM analytics_company_indicator_counts ic
+    LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
+    WHERE (%s) > 0
+    ORDER BY COALESCE(cr.risk_score, 0) DESC, (%s) DESC, ic.bin ASC
+    LIMIT $1 OFFSET $2
+), total AS (
+    SELECT COUNT(*)::int AS cnt
+    FROM analytics_company_indicator_counts ic
+    WHERE (%s) > 0
+)
+SELECT
+    c.bin,
+    c.name_ru,
+    COALESCE(c.full_name_ru, '') AS full_name_ru,
+    c.pid,
+    p.risk_score,
+    CASE
+        WHEN p.risk_score >= 66 THEN 'high'
+        WHEN p.risk_score >= 31 THEN 'medium'
+        ELSE 'low'
+    END AS risk_level,
+    p.contract_sum_increase,
+    p.partnership_intensity,
+    p.accelerated_payments,
+    p.super_dumping,
+    p.minimal_dumping,
+    p.joint_bidders,
+    p.anomalous_prices,
+    p.contract_fragmentation,
+    p.total_count,
+    t.cnt AS total_count
+FROM page p
+INNER JOIN company c ON c.bin = p.bin
+CROSS JOIN total t
+ORDER BY p.risk_score DESC, p.total_count DESC, c.name_ru ASC
+`, totalExpr, havingExpr, totalExpr, havingExpr)
+	}
+
+	return fmt.Sprintf(`
+WITH page AS (
+    SELECT
+        ic.bin,
+        COALESCE(ic.contract_sum_increase, 0) AS contract_sum_increase,
+        COALESCE(ic.partnership_intensity, 0) AS partnership_intensity,
+        COALESCE(ic.accelerated_payments, 0) AS accelerated_payments,
+        COALESCE(ic.super_dumping, 0) AS super_dumping,
+        COALESCE(ic.minimal_dumping, 0) AS minimal_dumping,
+        COALESCE(ic.joint_bidders, 0) AS joint_bidders,
+        COALESCE(ic.anomalous_prices, 0) AS anomalous_prices,
+        COALESCE(ic.contract_fragmentation, 0) AS contract_fragmentation,
+        (%s) AS total_count
+    FROM analytics_company_indicator_counts ic
+    WHERE (%s) > 0
+    ORDER BY (%s) DESC, ic.bin ASC
+    LIMIT $1 OFFSET $2
+), total AS (
+    SELECT COUNT(*)::int AS cnt
+    FROM analytics_company_indicator_counts ic
+    WHERE (%s) > 0
+)
+SELECT
+    c.bin,
+    c.name_ru,
+    COALESCE(c.full_name_ru, '') AS full_name_ru,
+    c.pid,
+    COALESCE(cr.risk_score, 0) AS risk_score,
+    CASE
+        WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
+        WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
+        ELSE 'low'
+    END AS risk_level,
+    p.contract_sum_increase,
+    p.partnership_intensity,
+    p.accelerated_payments,
+    p.super_dumping,
+    p.minimal_dumping,
+    p.joint_bidders,
+    p.anomalous_prices,
+    p.contract_fragmentation,
+    p.total_count,
+    t.cnt AS total_count
+FROM page p
+INNER JOIN company c ON c.bin = p.bin
+LEFT JOIN mv_company_risk cr ON cr.company_bin = p.bin
+CROSS JOIN total t
+ORDER BY p.total_count DESC, COALESCE(cr.risk_score, 0) DESC, c.name_ru ASC
+`, totalExpr, havingExpr, totalExpr, havingExpr)
 }
 
 // buildTotalExpression creates SQL expression for total count based on excluded indicators.
