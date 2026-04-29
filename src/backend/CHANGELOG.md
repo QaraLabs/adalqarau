@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.9...backend-v1.28.10) (2026-04-29)
+
+
+### Styles
+
+* **backend:** format remaining backend files ([caa0884](https://github.com/QaraLabs/adalqarau/commit/caa0884b1c5d5d75e9d02c9a3ac009071788d6c0))
+
 ## [1.28.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.8...backend-v1.28.9) (2026-04-29)
 
 
