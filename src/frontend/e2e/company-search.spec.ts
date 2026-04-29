@@ -32,7 +32,7 @@ test("top companies and BIN deep link render company indicators", async ({
   );
   await expect(page.getByText(`БИН: ${YEARLY_COMPANY_BIN}`)).toBeVisible();
 
-  await page.getByText("Все годы").click();
+  await page.getByRole("combobox").filter({ hasText: "Все годы" }).click();
   await page.getByRole("option", { name: YEAR_WITH_DATA }).click();
 
   await expect(page.getByText("за выбранный год").first()).toBeVisible();
