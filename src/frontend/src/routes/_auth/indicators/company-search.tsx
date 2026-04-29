@@ -72,6 +72,7 @@ import {
 import type {
   CompanyRiskSummary,
   IndicatorDetails,
+  IndicatorSummaryStat,
 } from "@/shared/api/company-indicators";
 import { SortIndicator } from "@/shared/api/proto";
 import { useSuspiciousContracts } from "@/shared/api/suspicious-contracts";
@@ -738,6 +739,78 @@ const CARD_KEY_TO_SORT_INDICATOR: Record<string, number> = {
   contract_fragmentation: SortIndicator.CONTRACT_FRAGMENTATION,
 };
 
+type SummaryCard = {
+  key: string;
+  label: string;
+  count: number;
+  totalCount: number;
+  selectedYearCount: number;
+  yearlyCounts: IndicatorSummaryStat["yearlyCounts"];
+  breakdown: IndicatorSummaryStat["breakdown"];
+  icon: (typeof INDICATOR_CONFIG)[number]["icon"];
+  color: string;
+  bgColor: string;
+  ringColor: string;
+};
+
+function formatYearlyCounts(
+  yearlyCounts: IndicatorSummaryStat["yearlyCounts"],
+) {
+  return yearlyCounts
+    .slice(0, 3)
+    .map((item) => `${item.year}: ${item.count}`)
+    .join(", ");
+}
+
+const SUMMARY_CARD_TO_SORT_INDICATOR: Record<string, SortIndicator> = {
+  contract_diff: SortIndicator.CONTRACT_SUM_INCREASE,
+  problematic: SortIndicator.ACCELERATED_PAYMENTS,
+  customer_supplier: SortIndicator.PARTNERSHIP_INTENSITY,
+  dumping: SortIndicator.SUPER_DUMPING,
+  minimal_dumping: SortIndicator.MINIMAL_DUMPING,
+  frequent_cobidders: SortIndicator.JOINT_BIDDERS,
+  anomalous_prices: SortIndicator.ANOMALOUS_PRICES,
+  contract_fragmentation: SortIndicator.CONTRACT_FRAGMENTATION,
+};
+
+function findSummaryStat(
+  stats: IndicatorSummaryStat[],
+  indicator: SortIndicator,
+) {
+  return stats.find((stat) => stat.indicatorType === indicator);
+}
+
+function buildSummaryCard(params: {
+  key: string;
+  label: string;
+  fallbackCount: number;
+  stat?: IndicatorSummaryStat;
+  year?: number;
+  icon: SummaryCard["icon"];
+  color: string;
+  bgColor: string;
+  ringColor: string;
+}): SummaryCard {
+  const totalCount = params.stat?.totalCount ?? params.fallbackCount;
+  const selectedYearCount = params.year
+    ? (params.stat?.selectedYearCount ?? params.fallbackCount)
+    : 0;
+
+  return {
+    key: params.key,
+    label: params.label,
+    count: params.year ? selectedYearCount : totalCount,
+    totalCount,
+    selectedYearCount,
+    yearlyCounts: params.stat?.yearlyCounts ?? [],
+    breakdown: params.stat?.breakdown ?? [],
+    icon: params.icon,
+    color: params.color,
+    bgColor: params.bgColor,
+    ringColor: params.ringColor,
+  };
+}
+
 type IndicatorRoutePath =
   | "/indicators/accelerated-payments"
   | "/indicators/anomalous-prices"
@@ -902,89 +975,119 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const summary = summaryData?.summary;
   const summaryCards = useMemo(() => {
     if (!summary) return [];
+    const stats = summary.indicatorStats ?? [];
     return [
-      {
+      buildSummaryCard({
         key: "contract_diff",
         label: INDICATOR_LABELS.contract_sum_increase,
-        count: summary.contractDiffCount,
-        display: String(summary.contractDiffCount),
+        fallbackCount: summary.contractDiffCount,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.contract_diff,
+        ),
         icon: ArrowDownUp,
         color: "text-blue-500",
         bgColor: "bg-blue-500/10",
         ringColor: "ring-blue-500",
-      },
-      {
+        year,
+      }),
+      buildSummaryCard({
         key: "problematic",
         label: INDICATOR_LABELS.accelerated_payments,
-        count: summary.problematicContractsCount,
-        display: String(summary.problematicContractsCount),
+        fallbackCount: summary.problematicContractsCount,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.problematic,
+        ),
         icon: AlertTriangle,
         color: "text-amber-500",
         bgColor: "bg-amber-500/10",
         ringColor: "ring-amber-500",
-      },
-      {
+        year,
+      }),
+      buildSummaryCard({
         key: "customer_supplier",
         label: INDICATOR_LABELS.partnership_intensity,
-        count: summary.customerSupplierPairCount,
-        display: `${summary.customerSupplierPairCount} (${summary.customerSupplierPairYearlyCount})`,
+        fallbackCount: summary.customerSupplierPairCount,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.customer_supplier,
+        ),
         icon: Users,
         color: "text-purple-500",
         bgColor: "bg-purple-500/10",
         ringColor: "ring-purple-500",
-      },
-      {
+        year,
+      }),
+      buildSummaryCard({
         key: "dumping",
         label: INDICATOR_LABELS.super_dumping,
-        count: summary.dumpingContractsCount,
-        display: String(summary.dumpingContractsCount),
+        fallbackCount: summary.dumpingContractsCount,
+        stat: findSummaryStat(stats, SUMMARY_CARD_TO_SORT_INDICATOR.dumping),
         icon: TrendingDown,
         color: "text-red-500",
         bgColor: "bg-red-500/10",
         ringColor: "ring-red-500",
-      },
-      {
+        year,
+      }),
+      buildSummaryCard({
         key: "minimal_dumping",
         label: INDICATOR_LABELS.minimal_dumping,
-        count: summary.minimalDumpingContractsCount,
-        display: String(summary.minimalDumpingContractsCount),
+        fallbackCount: summary.minimalDumpingContractsCount,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.minimal_dumping,
+        ),
         icon: FileWarning,
         color: "text-orange-500",
         bgColor: "bg-orange-500/10",
         ringColor: "ring-orange-500",
-      },
-      {
+        year,
+      }),
+      buildSummaryCard({
         key: "frequent_cobidders",
         label: INDICATOR_LABELS.joint_bidders,
-        count: summary.frequentCobiddersCount,
-        display: `${summary.frequentCobiddersPairsCount}/${summary.frequentCobiddersTriplesCount} (${summary.frequentCobiddersPairsYearlyCount}/${summary.frequentCobiddersTriplesYearlyCount})`,
+        fallbackCount: summary.frequentCobiddersCount,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.frequent_cobidders,
+        ),
         icon: UserCheck,
         color: "text-green-500",
         bgColor: "bg-green-500/10",
         ringColor: "ring-green-500",
-      },
-      {
+        year,
+      }),
+      buildSummaryCard({
         key: "anomalous_prices",
         label: INDICATOR_LABELS.anomalous_prices,
-        count: summary.anomalousPricesCount,
-        display: String(summary.anomalousPricesCount),
+        fallbackCount: summary.anomalousPricesCount,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.anomalous_prices,
+        ),
         icon: CircleDollarSign,
         color: "text-pink-500",
         bgColor: "bg-pink-500/10",
         ringColor: "ring-pink-500",
-      },
-      {
+        year,
+      }),
+      buildSummaryCard({
         key: "contract_fragmentation",
         label: INDICATOR_LABELS.contract_fragmentation,
-        count: summary.contractFragmentationCount,
-        display: String(summary.contractFragmentationCount),
+        fallbackCount: summary.contractFragmentationCount,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.contract_fragmentation,
+        ),
         icon: Scissors,
         color: "text-cyan-500",
         bgColor: "bg-cyan-500/10",
         ringColor: "ring-cyan-500",
-      },
+        year,
+      }),
     ].filter((c) => c.count > 0);
-  }, [summary]);
+  }, [summary, year]);
 
   const selectedCardLabel = selectedCardKey
     ? summaryCards.find((c) => c.key === selectedCardKey)?.label
@@ -1129,15 +1232,52 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                     }}
                   >
                     <CardContent className="p-4">
-                      <div
-                        className={`mb-2 flex h-8 w-8 items-center justify-center rounded-lg ${card.bgColor}`}
-                      >
-                        <card.icon className={`h-4 w-4 ${card.color}`} />
+                      <div className="mb-3 flex items-start justify-between gap-3">
+                        <div
+                          className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.bgColor}`}
+                        >
+                          <card.icon className={`h-4 w-4 ${card.color}`} />
+                        </div>
+                        {year && (
+                          <Badge variant="outline" className="text-[11px]">
+                            {year}
+                          </Badge>
+                        )}
                       </div>
-                      <div className="text-2xl font-bold">{card.display}</div>
+                      <div className="text-2xl font-bold">{card.count}</div>
                       <div className="text-xs text-muted-foreground">
+                        {year ? "за выбранный год" : "за все годы"}
+                      </div>
+                      <div className="mt-2 text-xs font-medium">
                         {card.label}
                       </div>
+                      {year && (
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          Всего за все годы: {card.totalCount}
+                        </div>
+                      )}
+                      {!year && card.yearlyCounts.length > 0 && (
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          По годам: {formatYearlyCounts(card.yearlyCounts)}
+                        </div>
+                      )}
+                      {card.breakdown.length > 0 && (
+                        <div className="mt-2 space-y-1 border-t pt-2 text-xs text-muted-foreground">
+                          {card.breakdown.map((item) => (
+                            <div
+                              key={item.key}
+                              className="flex justify-between gap-3"
+                            >
+                              <span>{item.label}</span>
+                              <span className="font-medium text-foreground">
+                                {year
+                                  ? `${item.selectedYearCount} за год, ${item.totalCount} всего`
+                                  : item.totalCount}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 );

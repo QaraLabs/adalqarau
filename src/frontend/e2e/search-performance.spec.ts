@@ -94,6 +94,26 @@ test("company and contract searches complete within one second", async ({
     query: companyName,
     pagination: { page: 1, limit: 10 },
   });
+  await companies.searchCompanies({
+    query: "",
+    pagination: { page: 1, limit: 20 },
+  });
+  await companies.getCompanyIndicatorsSummary({ bin });
+  await companies.getCompanyIndicators({
+    bin,
+    pagination: { page: 1, limit: 20 },
+  });
+
+  const topCompaniesSearch = await expectCompletesWithin(
+    "top companies search",
+    () =>
+      companies.searchCompanies({
+        query: "",
+        pagination: { page: 1, limit: 20 },
+      }),
+  );
+
+  expect(topCompaniesSearch.companies.length).toBeGreaterThan(0);
 
   const binSearch = await expectCompletesWithin("BIN search", () =>
     companies.searchCompanies({
@@ -125,4 +145,23 @@ test("company and contract searches complete within one second", async ({
   expect(
     idSearch.contracts.some((item) => item.id === contractId),
   ).toBeTruthy();
+
+  const companySummary = await expectCompletesWithin(
+    "company indicators summary",
+    () => companies.getCompanyIndicatorsSummary({ bin }),
+  );
+
+  expect(companySummary.company?.bin).toBe(bin);
+  expect(companySummary.summary?.indicatorStats.length ?? 0).toBeGreaterThan(0);
+
+  const companyIndicators = await expectCompletesWithin(
+    "company indicators page",
+    () =>
+      companies.getCompanyIndicators({
+        bin,
+        pagination: { page: 1, limit: 20 },
+      }),
+  );
+
+  expect(companyIndicators.company?.bin).toBe(bin);
 });

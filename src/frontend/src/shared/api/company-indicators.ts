@@ -12,6 +12,7 @@ import type {
   CompanyRiskSummary,
   IndicatorCounts,
   IndicatorDetails,
+  IndicatorSummaryStat,
   MyCompanyReport,
 } from "@/gen/company_indicators/v1/company_indicators_pb";
 import { getErrorMessage } from "./errors";
@@ -26,6 +27,7 @@ export type {
   CompanyRiskSummary,
   IndicatorCounts,
   IndicatorDetails,
+  IndicatorSummaryStat,
   MyCompanyReport,
 };
 
@@ -44,7 +46,7 @@ export function useSearchCompanies(req: {
         excludedIndicators: req.excludedIndicators ?? [],
         sortBy: req.sortBy,
       }),
-    enabled: req.query.length >= 2,
+    enabled: req.query.length === 0 || req.query.length >= 2,
     placeholderData: (prev) => prev,
     staleTime: 2 * 60 * 1000,
   });
