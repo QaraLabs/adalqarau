@@ -81,9 +81,9 @@ import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
 export const Route = createFileRoute("/_auth/indicators/company-search")({
   validateSearch: zodValidator(
     z.object({
-      bin: z.string().optional(),
-      tab: z.string().optional(),
-      query: z.string().optional(),
+      bin: z.coerce.string().optional(),
+      tab: z.coerce.string().optional(),
+      query: z.coerce.string().optional(),
     }),
   ),
   component: CompanySearchPage,
