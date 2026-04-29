@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.3...frontend-v5.7.4) (2026-04-29)
+
+
+### Bug Fixes
+
+* **frontend:** handle numeric BIN deep links ([f099c57](https://github.com/QaraLabs/adalqarau/commit/f099c57e2de7b3bd228683f7e4dc2f5f1ddaaeeb))
+
 ## [5.7.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.2...frontend-v5.7.3) (2026-04-29)
 
 
