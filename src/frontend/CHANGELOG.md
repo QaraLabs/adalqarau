@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.5...frontend-v5.7.6) (2026-04-29)
+
+
+### Tests
+
+* **frontend:** cover primary app routes with e2e ([d6a45bb](https://github.com/QaraLabs/adalqarau/commit/d6a45bb74dd4338ead3c1db762b6ec511f3b6550))
+
 ## [5.7.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.4...frontend-v5.7.5) (2026-04-29)
 
 
