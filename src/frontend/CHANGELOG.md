@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.4...frontend-v5.7.5) (2026-04-29)
+
+
+### Tests
+
+* **frontend:** stabilize company search year selector ([7559cc4](https://github.com/QaraLabs/adalqarau/commit/7559cc49c16cdd9ded6fcb4a7792b1d07ec94b7b))
+
 ## [5.7.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.3...frontend-v5.7.4) (2026-04-29)
 
 
