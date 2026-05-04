@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.8](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.7...frontend-v5.7.8) (2026-04-29)
+
+
+### Bug Fixes
+
+* **frontend:** update footer branding ([077619e](https://github.com/QaraLabs/adalqarau/commit/077619e4d45a7d9085f3adea5dc66296a6fba0d7))
+
 ## [5.7.7](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.6...frontend-v5.7.7) (2026-04-29)
 
 
