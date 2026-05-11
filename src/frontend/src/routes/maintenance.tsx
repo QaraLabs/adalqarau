@@ -1,36 +1,35 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { RefreshCw, Wrench } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { publicKey } from "@/shared/api/query-keys";
 import { API_HEALTH_URL } from "@/shared/config";
 
 export const Route = createFileRoute("/maintenance")({
   component: MaintenancePage,
 });
 
+async function getHealth({ signal }: { signal: AbortSignal }) {
+  const res = await fetch(API_HEALTH_URL, { signal });
+  if (!res.ok) throw new Error("Health check failed");
+  return res.json() as Promise<{ status?: string }>;
+}
+
 function MaintenancePage() {
   const router = useRouter();
-  const [isFetching, setIsFetching] = useState(false);
-
-  const checkHealth = useCallback(async () => {
-    setIsFetching(true);
-    try {
-      const res = await fetch(API_HEALTH_URL);
-      const data = await res.json();
-      if (data?.status !== "DOWN") {
-        void router.navigate({ to: "/" });
-      }
-    } catch {
-      // still down
-    } finally {
-      setIsFetching(false);
-    }
-  }, [router]);
+  const health = useQuery({
+    queryKey: publicKey("health"),
+    queryFn: getHealth,
+    retry: false,
+    refetchInterval: 10_000,
+  });
 
   useEffect(() => {
-    const interval = setInterval(checkHealth, 10000);
-    return () => clearInterval(interval);
-  }, [checkHealth]);
+    if (health.data?.status && health.data.status !== "DOWN") {
+      void router.navigate({ to: "/" });
+    }
+  }, [health.data?.status, router]);
 
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background px-4">
@@ -74,11 +73,11 @@ function MaintenancePage() {
           variant="outline"
           size="lg"
           className="mt-8 gap-2"
-          disabled={isFetching}
-          onClick={checkHealth}
+          disabled={health.isFetching}
+          onClick={() => void health.refetch()}
         >
           <RefreshCw
-            className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+            className={`h-4 w-4 ${health.isFetching ? "animate-spin" : ""}`}
           />
           Проверить сейчас
         </Button>

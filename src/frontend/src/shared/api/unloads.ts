@@ -31,13 +31,20 @@ export type CreateUnloadParams = {
   request?: UnloadRequestInput;
 };
 
-export function useUnloadList(login: string, refetchInterval?: number | false) {
+export function useUnloadList(
+  login: string,
+  pollWhileActive = false,
+  enabled = true,
+) {
   return useQuery({
     queryKey: privateKey("unloads", login),
-    queryFn: () => client.getUnloadList({ login }),
-    enabled: !!login,
-    refetchInterval,
-    refetchOnWindowFocus: false,
+    queryFn: ({ signal }) => client.getUnloadList({ login }, { signal }),
+    enabled: enabled && !!login,
+    refetchInterval: (query) =>
+      pollWhileActive &&
+      query.state.data?.unloads.some((u) => u.status === 1 || u.status === 2)
+        ? 3_000
+        : false,
     staleTime: 30_000,
   });
 }

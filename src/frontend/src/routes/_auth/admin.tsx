@@ -1,4 +1,4 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -14,8 +14,6 @@ import {
   UserPen,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { STATUS_COLORS } from "@/components/indicators/status-actions";
 import {
   AlertDialog,
@@ -46,6 +44,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -114,14 +113,6 @@ export const Route = createFileRoute("/_auth/admin")({
   component: AdminPageContent,
 });
 
-const registerSchema = z.object({
-  username: z.string().min(3),
-  name: z.string().min(1),
-  password: z.string().min(8),
-  roles: z.array(z.number()).min(1),
-  regions: z.array(z.number()).min(1),
-});
-
 const UNLOAD_INDICATOR_LABELS = UNLOAD_INDICATOR_TOKEN_LABELS;
 
 const UNLOAD_STATUS_LABELS: Record<number, string> = {
@@ -159,6 +150,10 @@ type UserInfo = {
   roles: number[];
   regions: number[];
 };
+
+function fieldErrors(errors: unknown[]) {
+  return errors.map((error) => ({ message: String(error) }));
+}
 
 function EditUserDialog({
   user,
@@ -494,27 +489,24 @@ function AdminPageContent() {
   const deleteUnloadMutation = useDeleteUnload();
   const deleteReportMutation = useDeleteCompanyReport();
   const clearAllMutation = useClearAllExports();
+  const registerForm = useForm({
+    defaultValues: {
+      username: "",
+      name: "",
+      password: "",
+      roles: [1],
+      regions: [] as number[],
+    },
+    onSubmit: async ({ value }) => {
+      await registerMutation.mutateAsync(value);
+    },
+  });
   const registerMutation = useRegisterUser({
     onSuccess: () => {
       setRegisterOpen(false);
-      reset();
+      registerForm.reset();
     },
   });
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    reset,
-    formState: { isSubmitting },
-  } = useForm({
-    resolver: zodResolver(registerSchema),
-    defaultValues: { roles: [1], regions: [] },
-  });
-
-  const selectedRoles = watch("roles");
-  const selectedRegions = watch("regions");
 
   return (
     <div className="space-y-4">
@@ -1113,89 +1105,174 @@ function AdminPageContent() {
             <DialogTitle>Добавить пользователя</DialogTitle>
           </DialogHeader>
           <form
-            onSubmit={handleSubmit((d) => registerMutation.mutate(d))}
+            onSubmit={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              void registerForm.handleSubmit();
+            }}
             className="space-y-4 py-2"
           >
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Логин</Label>
-                <Input {...register("username")} placeholder="username" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Имя</Label>
-                <Input {...register("name")} placeholder="Иванов Иван" />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Пароль</Label>
-              <Input type="password" {...register("password")} />
-            </div>
-            <div className="space-y-2">
-              <Label>Роли</Label>
-              <div className="flex gap-3">
-                {ALL_ROLES.map((r) => (
-                  <label
-                    key={r}
-                    className="flex cursor-pointer items-center gap-1.5"
-                  >
-                    <Checkbox
-                      checked={selectedRoles.includes(r)}
-                      onCheckedChange={(checked) => {
-                        if (checked) setValue("roles", [...selectedRoles, r]);
-                        else
-                          setValue(
-                            "roles",
-                            selectedRoles.filter((x) => x !== r),
-                          );
-                      }}
+              <registerForm.Field
+                name="username"
+                validators={{
+                  onSubmit: ({ value }) =>
+                    value.trim().length >= 3 ? undefined : "Минимум 3 символа",
+                }}
+              >
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor={field.name}>Логин</Label>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      value={field.state.value}
+                      placeholder="username"
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
                     />
-                    <span className="text-sm">{ROLE_LABELS[r]}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Регионы</Label>
-              <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto">
-                {ALL_REGIONS.map((r) => (
-                  <label
-                    key={r}
-                    className="flex cursor-pointer items-center gap-1.5"
-                  >
-                    <Checkbox
-                      checked={selectedRegions.includes(r)}
-                      onCheckedChange={(checked) => {
-                        if (checked)
-                          setValue("regions", [...selectedRegions, r]);
-                        else
-                          setValue(
-                            "regions",
-                            selectedRegions.filter((x) => x !== r),
-                          );
-                      }}
+                    <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                  </div>
+                )}
+              </registerForm.Field>
+              <registerForm.Field
+                name="name"
+                validators={{
+                  onSubmit: ({ value }) =>
+                    value.trim() ? undefined : "Введите имя",
+                }}
+              >
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor={field.name}>Имя</Label>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      value={field.state.value}
+                      placeholder="Иванов Иван"
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
                     />
-                    <span className="text-xs">{REGION_LABELS[r]}</span>
-                  </label>
-                ))}
-              </div>
+                    <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                  </div>
+                )}
+              </registerForm.Field>
             </div>
+            <registerForm.Field
+              name="password"
+              validators={{
+                onSubmit: ({ value }) =>
+                  value.length >= 8 ? undefined : "Минимум 8 символов",
+              }}
+            >
+              {(field) => (
+                <div className="space-y-1.5">
+                  <Label htmlFor={field.name}>Пароль</Label>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="password"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                </div>
+              )}
+            </registerForm.Field>
+            <registerForm.Field
+              name="roles"
+              validators={{
+                onSubmit: ({ value }) =>
+                  value.length ? undefined : "Выберите роль",
+              }}
+            >
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>Роли</Label>
+                  <div className="flex gap-3">
+                    {ALL_ROLES.map((r) => (
+                      <label
+                        key={r}
+                        className="flex cursor-pointer items-center gap-1.5"
+                      >
+                        <Checkbox
+                          checked={field.state.value.includes(r)}
+                          onCheckedChange={(checked) => {
+                            field.handleChange(
+                              checked
+                                ? [...field.state.value, r]
+                                : field.state.value.filter((x) => x !== r),
+                            );
+                          }}
+                        />
+                        <span className="text-sm">{ROLE_LABELS[r]}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                </div>
+              )}
+            </registerForm.Field>
+            <registerForm.Field
+              name="regions"
+              validators={{
+                onSubmit: ({ value }) =>
+                  value.length ? undefined : "Выберите регион",
+              }}
+            >
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>Регионы</Label>
+                  <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto">
+                    {ALL_REGIONS.map((r) => (
+                      <label
+                        key={r}
+                        className="flex cursor-pointer items-center gap-1.5"
+                      >
+                        <Checkbox
+                          checked={field.state.value.includes(r)}
+                          onCheckedChange={(checked) => {
+                            field.handleChange(
+                              checked
+                                ? [...field.state.value, r]
+                                : field.state.value.filter((x) => x !== r),
+                            );
+                          }}
+                        />
+                        <span className="text-xs">{REGION_LABELS[r]}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                </div>
+              )}
+            </registerForm.Field>
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => {
                   setRegisterOpen(false);
-                  reset();
+                  registerForm.reset();
                 }}
               >
                 Отмена
               </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting || registerMutation.isPending}
-              >
-                {registerMutation.isPending ? "Создание..." : "Создать"}
-              </Button>
+              <registerForm.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting || registerMutation.isPending}
+                  >
+                    {registerMutation.isPending ? "Создание..." : "Создать"}
+                  </Button>
+                )}
+              </registerForm.Subscribe>
             </DialogFooter>
           </form>
         </DialogContent>

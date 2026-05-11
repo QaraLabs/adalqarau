@@ -33,27 +33,15 @@ export function AsyncJobNotifier() {
   const previousUnloadStatuses = useRef<Map<string, number>>(new Map());
   const previousReportUrls = useRef<Map<string, string>>(new Map());
 
-  const { data: unloadData } = useUnloadList(user?.username ?? "");
-  const unloads = unloadData?.unloads ?? [];
-  const pendingUnloads = unloads.some((unload) =>
-    PENDING_STATUSES.has(unload.status),
-  );
-
-  const { data: pollingUnloadData } = useUnloadList(
+  const { data: unloadData } = useUnloadList(
     user?.username ?? "",
-    pendingUnloads ? 5_000 : false,
-  );
-  const polledUnloads = pollingUnloadData?.unloads ?? unloads;
-
-  const { data: reportsData } = useListMyCompanyReports(false, isAuthenticated);
-  const reports = reportsData?.reports ?? [];
-  const generatingReports = reports.some((report) => !report.url);
-
-  const { data: pollingReportsData } = useListMyCompanyReports(
-    generatingReports ? 5_000 : false,
+    true,
     isAuthenticated,
   );
-  const polledReports = pollingReportsData?.reports ?? reports;
+  const polledUnloads = unloadData?.unloads;
+
+  const { data: reportsData } = useListMyCompanyReports(true, isAuthenticated);
+  const polledReports = reportsData?.reports;
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -61,13 +49,15 @@ export function AsyncJobNotifier() {
       return;
     }
 
-    if (!polledUnloads.length && previousUnloadStatuses.current.size === 0) {
+    const unloads = polledUnloads ?? [];
+
+    if (!unloads.length && previousUnloadStatuses.current.size === 0) {
       return;
     }
 
     const nextStatuses = new Map<string, number>();
 
-    for (const unload of polledUnloads) {
+    for (const unload of unloads) {
       const unloadId = String(unload.unloadId);
       const previousStatus = previousUnloadStatuses.current.get(unloadId);
       nextStatuses.set(unloadId, unload.status);
@@ -95,13 +85,15 @@ export function AsyncJobNotifier() {
       return;
     }
 
-    if (!polledReports.length && previousReportUrls.current.size === 0) {
+    const reports = polledReports ?? [];
+
+    if (!reports.length && previousReportUrls.current.size === 0) {
       return;
     }
 
     const nextUrls = new Map<string, string>();
 
-    for (const report of polledReports) {
+    for (const report of reports) {
       const reportId = String(report.id);
       const previousUrl = previousReportUrls.current.get(reportId);
       const currentUrl = report.url?.trim() ?? "";

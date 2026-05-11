@@ -1,4 +1,4 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "@tanstack/react-form";
 import {
   createFileRoute,
   Link,
@@ -14,9 +14,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,23 +51,23 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-const schema = z.object({
-  username: z.string().min(1, "Введите логин"),
-  password: z.string().min(1, "Введите пароль"),
-});
-
-type FormValues = z.infer<typeof schema>;
+type FormValues = {
+  username: string;
+  password: string;
+};
 
 function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm({
+    defaultValues: {
+      username: "",
+      password: "",
+    } satisfies FormValues,
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
   });
 
   async function onSubmit(data: FormValues) {
@@ -198,66 +196,128 @@ function LoginPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
               <form
-                onSubmit={handleSubmit(onSubmit)}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void form.handleSubmit();
+                }}
                 className="flex flex-col gap-5"
               >
                 <FieldGroup>
-                  <Field data-invalid={errors.username ? true : undefined}>
-                    <FieldLabel htmlFor="username">Логин</FieldLabel>
-                    <FieldContent>
-                      <InputGroup>
-                        <InputGroupInput
-                          id="username"
-                          autoComplete="username"
-                          placeholder="Введите логин"
-                          autoFocus
-                          aria-invalid={errors.username ? true : undefined}
-                          {...register("username")}
-                        />
-                      </InputGroup>
-                    </FieldContent>
-                    <FieldError errors={[errors.username]} />
-                  </Field>
+                  <form.Field
+                    name="username"
+                    validators={{
+                      onSubmit: ({ value }) =>
+                        value.trim() ? undefined : "Введите логин",
+                    }}
+                  >
+                    {(field) => {
+                      const invalid =
+                        field.state.meta.isTouched &&
+                        field.state.meta.errors.length > 0;
 
-                  <Field data-invalid={errors.password ? true : undefined}>
-                    <FieldLabel htmlFor="password">Пароль</FieldLabel>
-                    <FieldContent>
-                      <InputGroup>
-                        <InputGroupInput
-                          id="password"
-                          type={showPassword ? "text" : "password"}
-                          autoComplete="current-password"
-                          placeholder="••••••••"
-                          aria-invalid={errors.password ? true : undefined}
-                          {...register("password")}
-                        />
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupButton
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            aria-label={
-                              showPassword ? "Скрыть пароль" : "Показать пароль"
-                            }
-                            onClick={() => setShowPassword((value) => !value)}
-                          >
-                            {showPassword ? <EyeOff /> : <Eye />}
-                          </InputGroupButton>
-                        </InputGroupAddon>
-                      </InputGroup>
-                    </FieldContent>
-                    <FieldError errors={[errors.password]} />
-                  </Field>
+                      return (
+                        <Field data-invalid={invalid ? true : undefined}>
+                          <FieldLabel htmlFor={field.name}>Логин</FieldLabel>
+                          <FieldContent>
+                            <InputGroup>
+                              <InputGroupInput
+                                id={field.name}
+                                name={field.name}
+                                value={field.state.value}
+                                autoComplete="username"
+                                placeholder="Введите логин"
+                                autoFocus
+                                aria-invalid={invalid ? true : undefined}
+                                onBlur={field.handleBlur}
+                                onChange={(event) =>
+                                  field.handleChange(event.target.value)
+                                }
+                              />
+                            </InputGroup>
+                          </FieldContent>
+                          <FieldError
+                            errors={field.state.meta.errors.map((error) => ({
+                              message: String(error),
+                            }))}
+                          />
+                        </Field>
+                      );
+                    }}
+                  </form.Field>
+
+                  <form.Field
+                    name="password"
+                    validators={{
+                      onSubmit: ({ value }) =>
+                        value ? undefined : "Введите пароль",
+                    }}
+                  >
+                    {(field) => {
+                      const invalid =
+                        field.state.meta.isTouched &&
+                        field.state.meta.errors.length > 0;
+
+                      return (
+                        <Field data-invalid={invalid ? true : undefined}>
+                          <FieldLabel htmlFor={field.name}>Пароль</FieldLabel>
+                          <FieldContent>
+                            <InputGroup>
+                              <InputGroupInput
+                                id={field.name}
+                                name={field.name}
+                                value={field.state.value}
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="current-password"
+                                placeholder="••••••••"
+                                aria-invalid={invalid ? true : undefined}
+                                onBlur={field.handleBlur}
+                                onChange={(event) =>
+                                  field.handleChange(event.target.value)
+                                }
+                              />
+                              <InputGroupAddon align="inline-end">
+                                <InputGroupButton
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  aria-label={
+                                    showPassword
+                                      ? "Скрыть пароль"
+                                      : "Показать пароль"
+                                  }
+                                  onClick={() =>
+                                    setShowPassword((value) => !value)
+                                  }
+                                >
+                                  {showPassword ? <EyeOff /> : <Eye />}
+                                </InputGroupButton>
+                              </InputGroupAddon>
+                            </InputGroup>
+                          </FieldContent>
+                          <FieldError
+                            errors={field.state.meta.errors.map((error) => ({
+                              message: String(error),
+                            }))}
+                          />
+                        </Field>
+                      );
+                    }}
+                  </form.Field>
                 </FieldGroup>
 
                 <div className="flex flex-col gap-3">
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Вход..." : "Войти"}
-                  </Button>
+                  <form.Subscribe selector={(state) => state.isSubmitting}>
+                    {(isSubmitting) => (
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={isSubmitting}
+                      >
+                        {isSubmitting ? "Вход..." : "Войти"}
+                      </Button>
+                    )}
+                  </form.Subscribe>
                   <Button asChild variant="outline" className="w-full">
                     <Link to="/">Вернуться на главную</Link>
                   </Button>

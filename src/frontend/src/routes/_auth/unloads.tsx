@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, Download, List, Loader2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -181,17 +181,13 @@ function UnloadsPage() {
   const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
     null,
   );
-  const unloadPollStep = useRef(0);
-  const reportPollStep = useRef(0);
-  const [unloadRefetch, setUnloadRefetch] = useState<number | false>(false);
-  const [reportRefetch, setReportRefetch] = useState<number | false>(false);
 
   const { data: unloadData, isLoading: unloadsLoading } = useUnloadList(
     user?.username ?? "",
-    unloadRefetch,
+    true,
   );
   const { data: reportsData, isLoading: reportsLoading } =
-    useListMyCompanyReports(reportRefetch);
+    useListMyCompanyReports(true);
   const createMutation = useCreateUnload({
     onSuccess: () => setCreateOpen(false),
   });
@@ -200,33 +196,6 @@ function UnloadsPage() {
 
   const unloads = unloadData?.unloads ?? [];
   const reports = reportsData?.reports ?? [];
-  const hasPendingUnloads = unloads.some(
-    (u) => u.status === 1 || u.status === 2,
-  );
-  const hasGeneratingReports = reports.some((r) => !r.url);
-
-  // Adaptive poll while unloads are processing: 1s → 2s → 3s back-off
-  useEffect(() => {
-    if (!hasPendingUnloads) {
-      unloadPollStep.current = 0;
-      setUnloadRefetch(false);
-    } else {
-      unloadPollStep.current = Math.min(unloadPollStep.current + 1, 3);
-      setUnloadRefetch(unloadPollStep.current * 1000);
-    }
-  }, [hasPendingUnloads, unloadData]);
-
-  // Adaptive poll while reports are generating
-  useEffect(() => {
-    if (!hasGeneratingReports) {
-      reportPollStep.current = 0;
-      setReportRefetch(false);
-    } else {
-      reportPollStep.current = Math.min(reportPollStep.current + 1, 3);
-      setReportRefetch(reportPollStep.current * 1000);
-    }
-  }, [hasGeneratingReports, reportsData]);
-
   const isEmpty =
     !unloads.length && !reports.length && !unloadsLoading && !reportsLoading;
 
@@ -420,7 +389,6 @@ function UnloadsPage() {
         </div>
       )}
 
-      {/* Indicators detail modal */}
       <Dialog
         open={!!selectedReport}
         onOpenChange={(open) => !open && setSelectedReport(null)}
@@ -467,7 +435,6 @@ function UnloadsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Create unload dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>

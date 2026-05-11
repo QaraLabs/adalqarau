@@ -91,15 +91,18 @@ export function useCompanyIndicatorsSummary(
 }
 
 export function useListMyCompanyReports(
-  refetchInterval?: number | false,
+  pollWhileGenerating = false,
   enabled = true,
 ) {
   return useQuery({
     queryKey: privateKey("my-company-reports"),
-    queryFn: () => client.listMyCompanyReports({}),
+    queryFn: ({ signal }) => client.listMyCompanyReports({}, { signal }),
     enabled,
     staleTime: 30 * 1000,
-    refetchInterval,
+    refetchInterval: (query) =>
+      pollWhileGenerating && query.state.data?.reports.some((r) => !r.url)
+        ? 3_000
+        : false,
   });
 }
 

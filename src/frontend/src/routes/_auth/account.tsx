@@ -1,8 +1,6 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { KeyRound, RefreshCw, Shield, User } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -26,20 +25,9 @@ export const Route = createFileRoute("/_auth/account")({
   component: AccountPage,
 });
 
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Введите текущий пароль"),
-    newPassword: z.string().min(8, "Минимум 8 символов"),
-    confirmPassword: z.string().min(1, "Подтвердите пароль"),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Пароли не совпадают",
-    path: ["confirmPassword"],
-  });
-
-const telegramSchema = z.object({
-  code: z.string().length(6, "Код должен быть 6 цифр"),
-});
+function fieldErrors(errors: unknown[]) {
+  return errors.map((error) => ({ message: String(error) }));
+}
 
 function AccountPage() {
   const user = useAuth().user;
@@ -52,22 +40,32 @@ function AccountPage() {
       .toUpperCase()
       .slice(0, 2) ?? "?";
 
-  const {
-    register: registerPwd,
-    handleSubmit: handlePwdSubmit,
-    reset: resetPwd,
-    setValue: setPwdValue,
-    formState: { errors: pwdErrors, isSubmitting: pwdSubmitting },
-  } = useForm({ resolver: zodResolver(passwordSchema) });
+  const passwordForm = useForm({
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+    onSubmit: async ({ value }) => {
+      await changePwdMutation.mutateAsync({
+        currentPassword: value.currentPassword,
+        newPassword: value.newPassword,
+      });
+    },
+  });
 
-  const {
-    register: registerTg,
-    handleSubmit: handleTgSubmit,
-    reset: resetTg,
-    formState: { errors: tgErrors, isSubmitting: tgSubmitting },
-  } = useForm({ resolver: zodResolver(telegramSchema) });
+  const telegramForm = useForm({
+    defaultValues: {
+      code: "",
+    },
+    onSubmit: async ({ value }) => {
+      await connectTgMutation.mutateAsync(value.code);
+    },
+  });
 
-  const changePwdMutation = useChangePassword({ onSuccess: resetPwd });
+  const changePwdMutation = useChangePassword({
+    onSuccess: () => passwordForm.reset(),
+  });
 
   const generatePassword = () => {
     const chars =
@@ -75,10 +73,12 @@ function AccountPage() {
     const arr = new Uint8Array(12);
     crypto.getRandomValues(arr);
     const pwd = Array.from(arr, (b) => chars[b % chars.length]).join("");
-    setPwdValue("newPassword", pwd);
-    setPwdValue("confirmPassword", pwd);
+    passwordForm.setFieldValue("newPassword", pwd);
+    passwordForm.setFieldValue("confirmPassword", pwd);
   };
-  const connectTgMutation = useConnectTelegram({ onSuccess: resetTg });
+  const connectTgMutation = useConnectTelegram({
+    onSuccess: () => telegramForm.reset(),
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-6">
@@ -135,76 +135,118 @@ function AccountPage() {
         </CardHeader>
         <CardContent>
           <form
-            onSubmit={handlePwdSubmit(({ currentPassword, newPassword }) =>
-              changePwdMutation.mutate({ currentPassword, newPassword }),
-            )}
+            onSubmit={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              void passwordForm.handleSubmit();
+            }}
             className="space-y-4"
           >
-            <div className="space-y-2">
-              <Label>Текущий пароль</Label>
-              <Input
-                type="password"
-                {...registerPwd("currentPassword")}
-                className={cn(
-                  pwdErrors.currentPassword && "border-destructive",
-                )}
-              />
-              {pwdErrors.currentPassword && (
-                <p className="text-xs text-destructive">
-                  {String(pwdErrors.currentPassword.message)}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>Новый пароль</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="password"
-                  {...registerPwd("newPassword")}
-                  className={cn(
-                    "flex-1",
-                    pwdErrors.newPassword && "border-destructive",
-                  )}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={generatePassword}
-                  title="Сгенерировать пароль"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-              </div>
-              {pwdErrors.newPassword && (
-                <p className="text-xs text-destructive">
-                  {String(pwdErrors.newPassword.message)}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>Подтверждение пароля</Label>
-              <Input
-                type="password"
-                {...registerPwd("confirmPassword")}
-                className={cn(
-                  pwdErrors.confirmPassword && "border-destructive",
-                )}
-              />
-              {pwdErrors.confirmPassword && (
-                <p className="text-xs text-destructive">
-                  {String(pwdErrors.confirmPassword.message)}
-                </p>
-              )}
-            </div>
-            <Button
-              type="submit"
-              disabled={pwdSubmitting || changePwdMutation.isPending}
+            <passwordForm.Field
+              name="currentPassword"
+              validators={{
+                onSubmit: ({ value }) =>
+                  value ? undefined : "Введите текущий пароль",
+              }}
             >
-              {changePwdMutation.isPending
-                ? "Сохранение..."
-                : "Изменить пароль"}
-            </Button>
+              {(field) => (
+                <div className="space-y-2">
+                  <Label htmlFor={field.name}>Текущий пароль</Label>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="password"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    className={cn(
+                      field.state.meta.errors.length && "border-destructive",
+                    )}
+                  />
+                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                </div>
+              )}
+            </passwordForm.Field>
+            <passwordForm.Field
+              name="newPassword"
+              validators={{
+                onSubmit: ({ value }) =>
+                  value.length >= 8 ? undefined : "Минимум 8 символов",
+              }}
+            >
+              {(field) => (
+                <div className="space-y-2">
+                  <Label htmlFor={field.name}>Новый пароль</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      type="password"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                      className={cn(
+                        "flex-1",
+                        field.state.meta.errors.length && "border-destructive",
+                      )}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={generatePassword}
+                      title="Сгенерировать пароль"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                </div>
+              )}
+            </passwordForm.Field>
+            <passwordForm.Field
+              name="confirmPassword"
+              validators={{
+                onSubmit: ({ value, fieldApi }) => {
+                  if (!value) return "Подтвердите пароль";
+                  return value === fieldApi.form.getFieldValue("newPassword")
+                    ? undefined
+                    : "Пароли не совпадают";
+                },
+              }}
+            >
+              {(field) => (
+                <div className="space-y-2">
+                  <Label htmlFor={field.name}>Подтверждение пароля</Label>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="password"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    className={cn(
+                      field.state.meta.errors.length && "border-destructive",
+                    )}
+                  />
+                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                </div>
+              )}
+            </passwordForm.Field>
+            <passwordForm.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || changePwdMutation.isPending}
+                >
+                  {changePwdMutation.isPending
+                    ? "Сохранение..."
+                    : "Изменить пароль"}
+                </Button>
+              )}
+            </passwordForm.Subscribe>
           </form>
         </CardContent>
       </Card>
@@ -224,28 +266,55 @@ function AccountPage() {
         {!user?.telegramConnected && (
           <CardContent>
             <form
-              onSubmit={handleTgSubmit((d) => connectTgMutation.mutate(d.code))}
+              onSubmit={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                void telegramForm.handleSubmit();
+              }}
               className="flex items-start gap-2"
             >
-              <div className="flex-1 space-y-1">
-                <Input
-                  placeholder="6-значный код"
-                  maxLength={6}
-                  className={cn("w-40", tgErrors.code && "border-destructive")}
-                  {...registerTg("code")}
-                />
-                {tgErrors.code && (
-                  <p className="text-xs text-destructive">
-                    {String(tgErrors.code.message)}
-                  </p>
-                )}
-              </div>
-              <Button
-                type="submit"
-                disabled={tgSubmitting || connectTgMutation.isPending}
+              <telegramForm.Field
+                name="code"
+                validators={{
+                  onSubmit: ({ value }) =>
+                    /^\d{6}$/.test(value)
+                      ? undefined
+                      : "Код должен быть 6 цифр",
+                }}
               >
-                {connectTgMutation.isPending ? "Подключение..." : "Подключить"}
-              </Button>
+                {(field) => (
+                  <div className="flex-1 space-y-1">
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      value={field.state.value}
+                      placeholder="6-значный код"
+                      maxLength={6}
+                      className={cn(
+                        "w-40",
+                        field.state.meta.errors.length && "border-destructive",
+                      )}
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                    />
+                    <FieldError errors={fieldErrors(field.state.meta.errors)} />
+                  </div>
+                )}
+              </telegramForm.Field>
+              <telegramForm.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting || connectTgMutation.isPending}
+                  >
+                    {connectTgMutation.isPending
+                      ? "Подключение..."
+                      : "Подключить"}
+                  </Button>
+                )}
+              </telegramForm.Subscribe>
             </form>
             <p className="mt-2 text-xs text-muted-foreground">
               Бот:{" "}
