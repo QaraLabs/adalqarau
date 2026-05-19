@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.10](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.9...frontend-v5.7.10) (2026-05-19)
+
+
+### Miscellaneous Chores
+
+* **trunk:** release  frontend (deploy-as: release-5.7.9) ([#134](https://github.com/QaraLabs/adalqarau/issues/134)) ([0413b05](https://github.com/QaraLabs/adalqarau/commit/0413b05b544051c797ea75dd861adf393017e0f9))
+
 ## [5.7.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.8...frontend-v5.7.9) (2026-05-19)
 
 
