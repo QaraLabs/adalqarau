@@ -32,12 +32,24 @@ func GenerateCustomerSupplierPairsMultiSheetExcelStream(
 	f := excelize.NewFile()
 
 	// Create all-time sheet
-	if err := createNamedSheetCustomerSupplierPairs(ctx, f, "За все время", allTimePairs, true); err != nil {
+	if err := createNamedSheetCustomerSupplierPairs(
+		ctx,
+		f,
+		"За все время",
+		allTimePairs,
+		true,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create all-time sheet: %w", err)
 	}
 
 	// Create yearly sheet
-	if err := createNamedSheetCustomerSupplierPairs(ctx, f, "По годам", yearlyPairs, false); err != nil {
+	if err := createNamedSheetCustomerSupplierPairs(
+		ctx,
+		f,
+		"По годам",
+		yearlyPairs,
+		false,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create yearly sheet: %w", err)
 	}
 
@@ -118,7 +130,12 @@ func createNamedSheetCustomerSupplierPairs(
 				return err
 			}
 
-			if err = applyCustomerSupplierPairCellStylesWithYear(f, currentSheetName, rowIndex, styles); err != nil {
+			if err = applyCustomerSupplierPairCellStylesWithYear(
+				f,
+				currentSheetName,
+				rowIndex,
+				styles,
+			); err != nil {
 				return err
 			}
 		}
@@ -175,7 +192,12 @@ func createSheetCustomerSupplierPairs(
 				return err
 			}
 
-			if err = applyCustomerSupplierPairCellStyles(f, sheetName, rowIndex, styles); err != nil {
+			if err = applyCustomerSupplierPairCellStyles(
+				f,
+				sheetName,
+				rowIndex,
+				styles,
+			); err != nil {
 				return err
 			}
 		}

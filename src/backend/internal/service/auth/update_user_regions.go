@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -66,20 +65,11 @@ func (s *Service) UpdateUserRegions(
 // - Values must be valid Region enum values.
 // - No duplicate values allowed.
 func validateUserRegions(regions region.Regions) error {
-	if len(regions) == 0 {
-		return errors.New("список регионов не может быть пустым")
-	}
-
 	seen := make(map[region.Region]bool)
 	for _, r := range regions {
 		// Check if region is valid
 		if !r.IsValid() {
 			return fmt.Errorf("регион '%s' недопустим", r.String())
-		}
-
-		// Skip REGION_UNSPECIFIED
-		if r == region.Unspecified {
-			return fmt.Errorf("регион '%s' не может быть использован", r.String())
 		}
 
 		// Check for duplicates

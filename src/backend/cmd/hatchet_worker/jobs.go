@@ -309,7 +309,10 @@ func buildAnomalousPricesWorkflows(
 
 			dispatched := 0
 			for _, year := range years {
-				if _, runErr := yearTask.RunNoWait(taskCtx, anomalousPricesYearInput{Year: year}); runErr != nil {
+				if _, runErr := yearTask.RunNoWait(
+					taskCtx,
+					anomalousPricesYearInput{Year: year},
+				); runErr != nil {
 					return nil, runErr
 				}
 				dispatched++
@@ -544,7 +547,13 @@ func completeTelemetryRecord(
 	cleanupCtx, cancel := detachedContext(ctx)
 	defer cancel()
 	duration := time.Since(startedAt)
-	if err := telemetry.CompleteJobExecution(cleanupCtx, record.ID, status, &duration, runErr); err != nil {
+	if err := telemetry.CompleteJobExecution(
+		cleanupCtx,
+		record.ID,
+		status,
+		&duration,
+		runErr,
+	); err != nil {
 		logger.Error(cleanupCtx, "Failed to complete Hatchet job telemetry", logger.WithError(err))
 	}
 }

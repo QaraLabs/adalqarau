@@ -403,7 +403,10 @@ func sendConnectErrorNotification(
 	shouldSend, processedMessage := notificationManager.shouldSendNotification(rawMessage)
 
 	if shouldSend {
-		if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); notifyErr != nil {
+		if notifyErr := telegramSvc.SendNotificationToAdminChat(
+			notifyCtx,
+			processedMessage,
+		); notifyErr != nil {
 			logger.Error(notifyCtx, "Failed to send error notification to Telegram",
 				logger.WithError(notifyErr),
 				slog.String("operation", operation),
@@ -414,9 +417,12 @@ func sendConnectErrorNotification(
 				slog.String("procedure", procedure))
 		}
 	} else {
-		logger.Debug(notifyCtx, "5xx error notification suppressed due to rate limiting or deduplication",
+		logger.Debug(
+			notifyCtx,
+			"5xx error notification suppressed due to rate limiting or deduplication",
 			slog.String("operation", operation),
-			slog.String("procedure", procedure))
+			slog.String("procedure", procedure),
+		)
 	}
 }
 

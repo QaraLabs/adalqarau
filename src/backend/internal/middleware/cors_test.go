@@ -130,7 +130,13 @@ func TestCORSMiddleware(t *testing.T) {
 				if expectedValue == "" {
 					assert.Empty(t, actualValue, "Header %s should be empty", headerName)
 				} else {
-					assert.Equal(t, expectedValue, actualValue, "Header %s should match", headerName)
+					assert.Equal(
+						t,
+						expectedValue,
+						actualValue,
+						"Header %s should match",
+						headerName,
+					)
 				}
 			}
 		})

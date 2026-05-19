@@ -120,7 +120,13 @@ func (s *Service) GenerateCompanyReport(
 		createdAt.Unix(),
 	)
 
-	if _, err = s.reportStorage.UploadFile(ctx, bucket, key, reportBytes, reportContentTypeDOCX); err != nil {
+	if _, err = s.reportStorage.UploadFile(
+		ctx,
+		bucket,
+		key,
+		reportBytes,
+		reportContentTypeDOCX,
+	); err != nil {
 		return nil, human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
 	}
 
@@ -609,7 +615,10 @@ func indicatorSummaryCounters() map[pbshared.SortIndicator]func(*pb.IndicatorSum
 }
 
 func writeIndicatorSections(doc *docx.RootDoc, appearances []*pb.IndicatorAppearance) error {
-	if _, err := doc.AddHeading("Детализация по индикаторам", reportSectionHeadingLevel); err != nil {
+	if _, err := doc.AddHeading(
+		"Детализация по индикаторам",
+		reportSectionHeadingLevel,
+	); err != nil {
 		return fmt.Errorf("add details heading: %w", err)
 	}
 

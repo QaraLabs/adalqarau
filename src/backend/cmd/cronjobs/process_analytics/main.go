@@ -580,7 +580,14 @@ func refreshIndicatorsByRegion(
 			continue
 		}
 
-		if upsertErr := upsertIndicatorsByRegionTable(ctx, pool, table, regions, normBases, counts); upsertErr != nil {
+		if upsertErr := upsertIndicatorsByRegionTable(
+			ctx,
+			pool,
+			table,
+			regions,
+			normBases,
+			counts,
+		); upsertErr != nil {
 			logger.Error(
 				ctx,
 				fmt.Sprintf("Error refreshing indicators by region for table %s", table.TableName),

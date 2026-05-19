@@ -284,7 +284,13 @@ func (r *Repository) batchGetStatusCounts(
 	for rows.Next() {
 		var indicator string
 		var counts IndicatorStatusCounts
-		if scanErr := rows.Scan(&indicator, &counts.Pending, &counts.InProgress, &counts.Resolved, &counts.Rejected); scanErr != nil {
+		if scanErr := rows.Scan(
+			&indicator,
+			&counts.Pending,
+			&counts.InProgress,
+			&counts.Resolved,
+			&counts.Rejected,
+		); scanErr != nil {
 			return nil, scanErr
 		}
 		result[indicator] = counts
@@ -394,7 +400,13 @@ func (r *Repository) getTasksFromTable(
 		var desc string
 		var mainVal float64
 
-		if scanErr := rows.Scan(&task.EntityID, &desc, &mainVal, &task.AssignedAt, &task.RegionID); scanErr != nil {
+		if scanErr := rows.Scan(
+			&task.EntityID,
+			&desc,
+			&mainVal,
+			&task.AssignedAt,
+			&task.RegionID,
+		); scanErr != nil {
 			return nil, 0, scanErr
 		}
 
@@ -533,7 +545,15 @@ func (r *Repository) GetRecentDecisions(
 		var createdAt time.Time
 		var reason *string
 
-		if scanErr := rows.Scan(&id, &indicator, &indicatorID, &status, &login, &createdAt, &reason); scanErr != nil {
+		if scanErr := rows.Scan(
+			&id,
+			&indicator,
+			&indicatorID,
+			&status,
+			&login,
+			&createdAt,
+			&reason,
+		); scanErr != nil {
 			return nil, scanErr
 		}
 
@@ -636,7 +656,14 @@ func (r *Repository) getAllTasksFromTable(
 		var mainVal float64
 		var assignedToVal string
 
-		if scanErr := rows.Scan(&task.EntityID, &desc, &mainVal, &task.AssignedAt, &task.RegionID, &assignedToVal); scanErr != nil {
+		if scanErr := rows.Scan(
+			&task.EntityID,
+			&desc,
+			&mainVal,
+			&task.AssignedAt,
+			&task.RegionID,
+			&assignedToVal,
+		); scanErr != nil {
 			return nil, 0, scanErr
 		}
 
@@ -1199,8 +1226,14 @@ func (r *Repository) tryMarketStatsFromCache(
 	for rows.Next() {
 		var ys MarketYearStats
 		if scanErr := rows.Scan(
-			&ys.Year, &ys.ContractCount, &ys.UniqueSuppliers, &ys.UniqueCustomers,
-			&ys.Contracts10MCount, &ys.DirectContractsCount, &ys.Items100KCount, &ys.UniquePairsCount,
+			&ys.Year,
+			&ys.ContractCount,
+			&ys.UniqueSuppliers,
+			&ys.UniqueCustomers,
+			&ys.Contracts10MCount,
+			&ys.DirectContractsCount,
+			&ys.Items100KCount,
+			&ys.UniquePairsCount,
 		); scanErr != nil {
 			return nil
 		}
@@ -1237,7 +1270,12 @@ func (r *Repository) GetTenderCompetitionByYear(
 	fromYear, toYear int32,
 	excludeDirectProcurement bool,
 ) ([]TenderCompetitionYearStats, error) {
-	if stats := r.tryTenderCompetitionFromCache(ctx, fromYear, toYear, excludeDirectProcurement); len(
+	if stats := r.tryTenderCompetitionFromCache(
+		ctx,
+		fromYear,
+		toYear,
+		excludeDirectProcurement,
+	); len(
 		stats,
 	) > 0 {
 		return stats, nil
@@ -1305,7 +1343,10 @@ func (r *Repository) GetTenderParticipantDistribution(
 	_ = maxParticipants
 
 	if year == nil {
-		if result := r.tryParticipantDistributionFromCache(ctx, excludeDirectProcurement); result != nil {
+		if result := r.tryParticipantDistributionFromCache(
+			ctx,
+			excludeDirectProcurement,
+		); result != nil {
 			return result, nil
 		}
 	}
@@ -1339,7 +1380,12 @@ func (r *Repository) tryParticipantDistributionFromCache(
 	for rows.Next() {
 		var bucket ParticipantCountBucket
 		var total int64
-		if scanErr := rows.Scan(&bucket.ParticipantCount, &bucket.TenderCount, &bucket.Label, &total); scanErr != nil {
+		if scanErr := rows.Scan(
+			&bucket.ParticipantCount,
+			&bucket.TenderCount,
+			&bucket.Label,
+			&total,
+		); scanErr != nil {
 			return nil
 		}
 		buckets = append(buckets, bucket)
@@ -1609,7 +1655,14 @@ func (r *Repository) tryRegionalTrendsFromCache(
 	for rows.Next() {
 		var finYear int32
 		var contracts, c10m, direct, i100k, pairs int64
-		if scanErr := rows.Scan(&finYear, &contracts, &c10m, &direct, &i100k, &pairs); scanErr != nil {
+		if scanErr := rows.Scan(
+			&finYear,
+			&contracts,
+			&c10m,
+			&direct,
+			&i100k,
+			&pairs,
+		); scanErr != nil {
 			return nil
 		}
 		contractsByYear = append(contractsByYear, YearCount{Year: finYear, Count: contracts})

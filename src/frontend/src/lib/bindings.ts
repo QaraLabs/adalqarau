@@ -80,7 +80,7 @@ export const UNLOAD_INDICATOR_TOKEN_LABELS: Record<string, string> = {
 };
 
 export const ALL_REGIONS = Object.values(Region).filter(
-  (v) => typeof v === "number" && v !== Region.UNSPECIFIED,
+  (v) => typeof v === "number",
 ) as number[];
 
 export const INDICATOR_NAV = [

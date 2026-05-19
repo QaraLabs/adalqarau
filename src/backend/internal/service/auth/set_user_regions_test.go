@@ -106,7 +106,7 @@ func TestService_SetUserRegions(t *testing.T) {
 			wantErr:     assert.Error,
 		},
 		{
-			name: "failed region assignment with empty regions",
+			name: "successful region assignment with empty regions",
 			args: args{
 				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
@@ -117,10 +117,15 @@ func TestService_SetUserRegions(t *testing.T) {
 				regions:  region.Regions{},
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				return mocks.NewRepositoryMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "targetuser").
+					Return(authmodel.User{ID: 5, Username: "targetuser"}, nil)
+				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(5), region.Regions{}).
+					Return(nil)
+				return repo
 			},
-			wantRegions: nil,
-			wantErr:     assert.Error,
+			wantRegions: region.Regions{},
+			wantErr:     assert.NoError,
 		},
 		{
 			name: "failed region assignment with out-of-range region (negative)",

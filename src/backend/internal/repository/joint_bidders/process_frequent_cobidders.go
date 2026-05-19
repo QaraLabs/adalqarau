@@ -431,34 +431,76 @@ func (r *Repository) ProcessFrequentCobidders3(
 ) error {
 	start := time.Now()
 
-	if err := r.executeTripleStep(ctx, "Step 1: Inserting base triple data by year", insertBaseTripleDataByYear); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 1: Inserting base triple data by year",
+		insertBaseTripleDataByYear,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 2: Updating totals by year", updateTripleTotalsByYear); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 2: Updating totals by year",
+		updateTripleTotalsByYear,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 2b: Updating percentages by year", updateTriplePercentagesByYear); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 2b: Updating percentages by year",
+		updateTriplePercentagesByYear,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 3: Updating max percentage by year", updateTripleMaxPercentageByYear); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 3: Updating max percentage by year",
+		updateTripleMaxPercentageByYear,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 4: Updating hidden flag by year", updateTripleHiddenByYear, threshold); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 4: Updating hidden flag by year",
+		updateTripleHiddenByYear,
+		threshold,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 5: Inserting base triple data all-time", insertBaseTripleDataAllTime); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 5: Inserting base triple data all-time",
+		insertBaseTripleDataAllTime,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 6: Updating totals all-time", updateTripleTotalsAndPercentagesAllTime); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 6: Updating totals all-time",
+		updateTripleTotalsAndPercentagesAllTime,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 6b: Updating percentages all-time", updateTriplePercentagesAllTime); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 6b: Updating percentages all-time",
+		updateTriplePercentagesAllTime,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 7: Updating max percentage all-time", updateTripleMaxPercentageAllTime); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 7: Updating max percentage all-time",
+		updateTripleMaxPercentageAllTime,
+	); err != nil {
 		return err
 	}
-	if err := r.executeTripleStep(ctx, "Step 8: Updating hidden flag all-time", updateTripleHiddenAllTime, threshold); err != nil {
+	if err := r.executeTripleStep(
+		ctx,
+		"Step 8: Updating hidden flag all-time",
+		updateTripleHiddenAllTime,
+		threshold,
+	); err != nil {
 		return err
 	}
 

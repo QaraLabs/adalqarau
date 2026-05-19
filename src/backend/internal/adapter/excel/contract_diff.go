@@ -48,7 +48,17 @@ func createSheetContractDiff(
 	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
 
 	for sheetIndex := range numSheets {
-		if err = processSheet(ctx, f, baseSheet, sheetIndex, maxRowsPerSheet, total, contractDiffs, headers, styles); err != nil {
+		if err = processSheet(
+			ctx,
+			f,
+			baseSheet,
+			sheetIndex,
+			maxRowsPerSheet,
+			total,
+			contractDiffs,
+			headers,
+			styles,
+		); err != nil {
 			return err
 		}
 	}

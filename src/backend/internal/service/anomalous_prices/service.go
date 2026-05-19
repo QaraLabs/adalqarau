@@ -73,7 +73,12 @@ func (s *Service) ProcessAnomalousPricesForYear(ctx context.Context, year *int) 
 	})
 
 	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessAnomalousPrices(ctx, cfg.AnomalousPricePercentageThreshold, cfg.AnomalousPriceMinPrice, year)
+		return s.repo.ProcessAnomalousPrices(
+			ctx,
+			cfg.AnomalousPricePercentageThreshold,
+			cfg.AnomalousPriceMinPrice,
+			year,
+		)
 	}); processErr != nil {
 		return fmt.Errorf("process anomalous prices: %w", processErr)
 	}

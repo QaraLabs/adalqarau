@@ -1141,10 +1141,23 @@ func (r *Repository) scanFrequentCobidderRowForTable(
 		}
 	default: // participantCount == ParticipantCountQuadruples
 		scanArgs = []any{
-			&rowID, &participantBin1, &participantBin2, &participantBin3, &participantBin4,
-			&jointTenderCount, &participant1Total, &participant2Total, &participant3Total, &participant4Total,
-			&participant1Percentage, &participant2Percentage, &participant3Percentage, &participant4Percentage,
-			&maxPercentage, &yearVal, &createdAt,
+			&rowID,
+			&participantBin1,
+			&participantBin2,
+			&participantBin3,
+			&participantBin4,
+			&jointTenderCount,
+			&participant1Total,
+			&participant2Total,
+			&participant3Total,
+			&participant4Total,
+			&participant1Percentage,
+			&participant2Percentage,
+			&participant3Percentage,
+			&participant4Percentage,
+			&maxPercentage,
+			&yearVal,
+			&createdAt,
 		}
 	}
 

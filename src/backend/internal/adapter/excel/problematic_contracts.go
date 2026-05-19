@@ -31,7 +31,18 @@ func createSheetProblematicContracts(
 	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
 
 	headers := []string{
-		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя", "Статус", "Причина", "Дата заключения последнего договора",
+		"ID",
+		"Номер договора",
+		"Дата создания договора",
+		"Дата оплаты договора",
+		"Сумма оплаты",
+		"Типа актов",
+		"Фактическое торговое наименование",
+		"БИН Заказчика",
+		"БИН Исполнителя",
+		"Статус",
+		"Причина",
+		"Дата заключения последнего договора",
 	}
 
 	total := len(contracts)
@@ -67,7 +78,12 @@ func createSheetProblematicContracts(
 				return err
 			}
 
-			if err = applyProblematicContractCellStyles(f, sheetName, rowIndex, styles); err != nil {
+			if err = applyProblematicContractCellStyles(
+				f,
+				sheetName,
+				rowIndex,
+				styles,
+			); err != nil {
 				return err
 			}
 		}

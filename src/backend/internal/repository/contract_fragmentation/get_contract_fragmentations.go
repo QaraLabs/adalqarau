@@ -62,80 +62,7 @@ func (r *Repository) getContractFragmentationsDefaultSort(
 ) ([]analysis.ContractFragmentation, error) {
 	const op = "Repository.getContractFragmentationsDefaultSort"
 
-	query := `
-		SELECT
-			cf.id,
-			cf.customer_bin,
-			cf.supplier_bin,
-			cf.ref_enstru_code,
-			cf.ref_enstru_name,
-			cf.ref_enstru_desc,
-			cf.ref_enstru_extra_desc,
-			cf.fakt_trade_name,
-			cf.region_id,
-			cf.year,
-			cf.month_start,
-			cf.month_end,
-			cf.total_sum,
-			cf.avg_month_sum,
-			cf.months_count,
-			cf.contract_count,
-			cf.month_sums,
-			cf.status,
-			cf.reason,
-			cf.assigned_to,
-			cf.assigned_at,
-			u.name AS assigned_to_name
-		FROM indicators.contract_fragmentation cf
-		LEFT JOIN users u ON cf.assigned_to = u.username
-		WHERE cf.hidden = false
-	`
-	args := []any{}
-	argPos := 1
-
-	addFilter := func(condition string, value any) {
-		query += fmt.Sprintf(" AND "+condition, argPos)
-		args = append(args, value)
-		argPos++
-	}
-
-	if filter.Status > 0 {
-		addFilter("cf.status = $%d", filter.Status)
-	}
-	if filter.Year > 0 {
-		addFilter("cf.year = $%d", filter.Year)
-	}
-	regions := filter.Regions.ToInt32s()
-	if len(regions) > 0 {
-		addFilter("cf.region_id = ANY($%d::int[])", regions)
-	}
-	if filter.FaktTradeMethod != "" {
-		addFilter("cf.fakt_trade_name = $%d", filter.FaktTradeMethod)
-	}
-	if filter.TruCode != "" {
-		addFilter("cf.ref_enstru_code ILIKE $%d || '%'", filter.TruCode)
-	}
-	if filter.SearchText.Customer != "" {
-		addFilter("cf.customer_bin ILIKE $%d || '%'", filter.SearchText.Customer)
-	}
-	if filter.SearchText.Supplier != "" {
-		addFilter("cf.supplier_bin ILIKE $%d || '%'", filter.SearchText.Supplier)
-	}
-	if filter.SearchText.ID != "" {
-		id, err := strconv.ParseInt(strings.TrimSpace(filter.SearchText.ID), 10, 64)
-		if err == nil {
-			addFilter("cf.id = $%d", id)
-		} else {
-			addFilter("CAST(cf.id AS TEXT) ILIKE $%d || '%'", filter.SearchText.ID)
-		}
-	}
-
-	query += fmt.Sprintf(
-		" ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC LIMIT $%d OFFSET $%d",
-		argPos,
-		argPos+1,
-	)
-	args = append(args, filter.Limit, filter.Offset)
+	query, args := buildContractFragmentationsDefaultSortQuery(filter)
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -231,6 +158,91 @@ func (r *Repository) getContractFragmentationsDefaultSort(
 	}
 
 	return items, nil
+}
+
+func buildContractFragmentationsDefaultSortQuery(
+	filter export.GetIndicatorFilter,
+) (string, []any) {
+	query := `
+		SELECT
+			cf.id,
+			cf.customer_bin,
+			cf.supplier_bin,
+			cf.ref_enstru_code,
+			cf.ref_enstru_name,
+			cf.ref_enstru_desc,
+			cf.ref_enstru_extra_desc,
+			cf.fakt_trade_name,
+			cf.region_id,
+			cf.year,
+			cf.month_start,
+			cf.month_end,
+			cf.total_sum,
+			cf.avg_month_sum,
+			cf.months_count,
+			cf.contract_count,
+			cf.month_sums,
+			cf.status,
+			cf.reason,
+			cf.assigned_to,
+			cf.assigned_at,
+			u.name AS assigned_to_name
+		FROM indicators.contract_fragmentation cf
+		LEFT JOIN users u ON cf.assigned_to = u.username
+		WHERE cf.hidden = false
+	`
+	args := []any{}
+	argPos := 1
+
+	addFilter := func(condition string, value any) {
+		query += " AND " + strings.ReplaceAll(
+			condition,
+			"$?",
+			fmt.Sprintf("$%d", argPos),
+		)
+		args = append(args, value)
+		argPos++
+	}
+
+	if filter.Status > 0 {
+		addFilter("cf.status = $?", filter.Status)
+	}
+	if filter.Year > 0 {
+		addFilter("cf.year = $?", filter.Year)
+	}
+	regions := filter.Regions.ToInt32s()
+	if len(regions) > 0 {
+		addFilter("cf.region_id = ANY($?::int[])", regions)
+	}
+	if filter.FaktTradeMethod != "" {
+		addFilter("cf.fakt_trade_name = $?", filter.FaktTradeMethod)
+	}
+	if filter.TruCode != "" {
+		addFilter("cf.ref_enstru_code ILIKE $? || '%'", filter.TruCode)
+	}
+	if filter.SearchText.Customer != "" {
+		addFilter("cf.customer_bin ILIKE $? || '%'", filter.SearchText.Customer)
+	}
+	if filter.SearchText.Supplier != "" {
+		addFilter("cf.supplier_bin ILIKE $? || '%'", filter.SearchText.Supplier)
+	}
+	if filter.SearchText.ID != "" {
+		id, err := strconv.ParseInt(strings.TrimSpace(filter.SearchText.ID), 10, 64)
+		if err == nil {
+			addFilter("cf.id = $?", id)
+		} else {
+			addFilter("CAST(cf.id AS TEXT) ILIKE $? || '%'", filter.SearchText.ID)
+		}
+	}
+
+	query += fmt.Sprintf(
+		" ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC LIMIT $%d OFFSET $%d",
+		argPos,
+		argPos+1,
+	)
+	args = append(args, filter.Limit, filter.Offset)
+
+	return query, args
 }
 
 func isContractFragmentationDefaultSort(criteria []string) bool {

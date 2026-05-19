@@ -17,7 +17,10 @@ func (impl *Implementation) DownloadUnload(
 ) (*connect.Response[pb.DownloadUnloadResponse], error) {
 	const op = "DownloadUnload"
 
-	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' не может скачивать выгрузки"); err != nil {
+	if err := handlers.EnsureNotViewer(
+		ctx,
+		"Роль 'viewer' не может скачивать выгрузки",
+	); err != nil {
 		return nil, err
 	}
 

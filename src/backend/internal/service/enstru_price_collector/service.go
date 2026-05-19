@@ -107,7 +107,12 @@ func (s *Service) collectForEnstru(ctx context.Context, enstru struct {
 			continue
 		}
 
-		if fetchErr := s.fetchAndSaveYear(ctx, enstru.RefEnstruCode, enstru.RefUnitsCode, year); fetchErr != nil {
+		if fetchErr := s.fetchAndSaveYear(
+			ctx,
+			enstru.RefEnstruCode,
+			enstru.RefUnitsCode,
+			year,
+		); fetchErr != nil {
 			logger.Error(ctx, "Failed to fetch year",
 				"enstru", enstru.RefEnstruCode,
 				"unit", enstru.RefUnitsCode,

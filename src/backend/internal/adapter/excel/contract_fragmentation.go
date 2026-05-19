@@ -74,7 +74,12 @@ func createSheetContractFragmentation(
 				return err
 			}
 
-			if err = applyContractFragmentationCellStyles(f, sheetName, rowIndex, styles); err != nil {
+			if err = applyContractFragmentationCellStyles(
+				f,
+				sheetName,
+				rowIndex,
+				styles,
+			); err != nil {
 				return err
 			}
 		}

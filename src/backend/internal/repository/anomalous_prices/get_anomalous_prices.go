@@ -220,7 +220,9 @@ func (r *Repository) applySorting(query sq.SelectBuilder, params GetParams) sq.S
 		}
 		query = query.OrderBy(columnExpr + " " + order)
 	} else {
-		query = query.OrderBy("GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0)) DESC")
+		query = query.OrderBy(
+			"GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0)) DESC",
+		)
 	}
 
 	return query

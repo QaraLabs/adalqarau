@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -61,20 +60,5 @@ func (s *Service) SetUserRegions(
 
 // validateRegions validates that regions are in range 0-20 and have no duplicates.
 func validateRegions(regions region.Regions) error {
-	if len(regions) == 0 {
-		return errors.New("регионы не могут быть пустыми")
-	}
-
-	seen := make(map[region.Region]bool)
-	for _, r := range regions {
-		if r < 0 || r > 20 {
-			return fmt.Errorf("регион %d должен быть в диапазоне от 0 до 20", r)
-		}
-		if seen[r] {
-			return fmt.Errorf("регион %d дублируется в списке", r)
-		}
-		seen[r] = true
-	}
-
-	return nil
+	return validateUserRegions(regions)
 }

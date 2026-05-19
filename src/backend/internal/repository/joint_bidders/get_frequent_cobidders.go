@@ -345,8 +345,12 @@ func buildMultiBINResult(
 	totals map[string]int,
 ) analysis.FrequentCobidder {
 	result := analysis.FrequentCobidder{
-		ParticipantBIN1: bins[0], ParticipantBIN2: bins[1],
-		JointTenderCount: jointCount, Participant1Total: totals[bins[0]], Participant2Total: totals[bins[1]], Status: 1,
+		ParticipantBIN1:   bins[0],
+		ParticipantBIN2:   bins[1],
+		JointTenderCount:  jointCount,
+		Participant1Total: totals[bins[0]],
+		Participant2Total: totals[bins[1]],
+		Status:            1,
 	}
 	if result.Participant1Total > 0 {
 		result.Participant1Percentage = float64(

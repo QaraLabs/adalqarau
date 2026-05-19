@@ -27,7 +27,11 @@ func (s *Service) SaveContracts(
 	enrichedContracts := s.enrichRegionData(ctx, filteredContracts)
 	updatedContracts := s.updateBins(enrichedContracts)
 
-	if saveErr := s.saveContractsBatches(ctx, updatedContracts, businessCfg.SaveContractsBatchSize); saveErr != nil {
+	if saveErr := s.saveContractsBatches(
+		ctx,
+		updatedContracts,
+		businessCfg.SaveContractsBatchSize,
+	); saveErr != nil {
 		return saveErr
 	}
 

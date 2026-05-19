@@ -15,10 +15,6 @@ func (r *Repository) UpdateUserRegions(
 ) error {
 	const op = "Repository.UpdateUserRegions"
 
-	if len(regions) == 0 {
-		return fmt.Errorf("%s: regions array cannot be empty", op)
-	}
-
 	if err := r.queries.UpdateUserRegions(ctx, db.UpdateUserRegionsParams{
 		ID:       userID,
 		RegionID: regions.ToInt32s(),

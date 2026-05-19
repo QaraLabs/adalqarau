@@ -26,7 +26,10 @@ func (impl *Implementation) CreateUnload(
 ) (*connect.Response[pb.CreateUnloadResponse], error) {
 	const op = "CreateUnload"
 
-	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' не может создавать выгрузки"); err != nil {
+	if err := handlers.EnsureNotViewer(
+		ctx,
+		"Роль 'viewer' не может создавать выгрузки",
+	); err != nil {
 		return nil, err
 	}
 

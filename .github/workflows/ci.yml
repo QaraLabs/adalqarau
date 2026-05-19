@@ -92,7 +92,7 @@ jobs:
           cache-dependency-path: "src/frontend/pnpm-lock.yaml"
 
       - name: Install dependencies
-        run: cd src/frontend && pnpm install
+        run: cd src/frontend && pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Check types
         run: cd src/frontend && pnpm type-check

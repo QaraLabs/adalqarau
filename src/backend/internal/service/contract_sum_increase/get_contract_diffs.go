@@ -299,7 +299,12 @@ func (s *Service) EnrichSingleContractDiff(
 				contractDiff.SupplierBIN,
 			)
 		} else {
-			logger.Debugf(ctx, "%s: No supplier company found for BIN=%s", op, contractDiff.SupplierBIN)
+			logger.Debugf(
+				ctx,
+				"%s: No supplier company found for BIN=%s",
+				op,
+				contractDiff.SupplierBIN,
+			)
 		}
 	}
 
@@ -329,7 +334,12 @@ func (s *Service) EnrichSingleContractDiff(
 				contractDiff.CustomerBIN,
 			)
 		} else {
-			logger.Debugf(ctx, "%s: No customer company found for BIN=%s", op, contractDiff.CustomerBIN)
+			logger.Debugf(
+				ctx,
+				"%s: No customer company found for BIN=%s",
+				op,
+				contractDiff.CustomerBIN,
+			)
 		}
 	}
 

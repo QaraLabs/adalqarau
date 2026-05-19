@@ -29,7 +29,11 @@ func (s *Service) ProcessMinimalDumpingContracts(ctx context.Context) error {
 	})
 
 	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessMinimalDumpingContracts(ctx, cfg.MinimalDumpingPercentageThreshold, cfg.IndicatorSumThreshold)
+		return s.repo.ProcessMinimalDumpingContracts(
+			ctx,
+			cfg.MinimalDumpingPercentageThreshold,
+			cfg.IndicatorSumThreshold,
+		)
 	}); processErr != nil {
 		return fmt.Errorf("process minimal dumping contracts: %w", processErr)
 	}

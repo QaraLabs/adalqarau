@@ -57,19 +57,39 @@ func GenerateAllIndicatorsExcelStream(
 	if err := createSheetCustomerSupplierPairs(ctx, f, sheetCustomerSupplier, pairs); err != nil {
 		return nil, fmt.Errorf("failed to create customer supplier pairs sheet: %w", err)
 	}
-	if err := createSheetProblematicContracts(ctx, f, sheetProblematic, problematicContracts); err != nil {
+	if err := createSheetProblematicContracts(
+		ctx,
+		f,
+		sheetProblematic,
+		problematicContracts,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create problematic contracts sheet: %w", err)
 	}
-	if err := createSheetDumpingContracts(ctx, f, sheetDumpingContracts, dumpingContracts); err != nil {
+	if err := createSheetDumpingContracts(
+		ctx,
+		f,
+		sheetDumpingContracts,
+		dumpingContracts,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create dumping contracts sheet: %w", err)
 	}
-	if err := createSheetMinimalDumpingContracts(ctx, f, sheetMinimalDumpingContract, minimalDumpingContracts); err != nil {
+	if err := createSheetMinimalDumpingContracts(
+		ctx,
+		f,
+		sheetMinimalDumpingContract,
+		minimalDumpingContracts,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create minimal dumping contracts sheet: %w", err)
 	}
 	if err := createSheetContracts(ctx, f, sheetContracts, contracts); err != nil {
 		return nil, fmt.Errorf("failed to create contracts sheet: %w", err)
 	}
-	if err := createMultipleSheetsForContractPayments(ctx, f, sheetPaymentsBase, contractPayments); err != nil {
+	if err := createMultipleSheetsForContractPayments(
+		ctx,
+		f,
+		sheetPaymentsBase,
+		contractPayments,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create contract payments sheet: %w", err)
 	}
 
@@ -103,9 +123,21 @@ func createSheetContracts(
 
 func getContractHeaders() []string {
 	return []string{
-		"ID", "Номер договора", "Дата создания", "Дата обновления", "Сумма договора", "Фактическая сумма",
-		"ID основного договора", "ID родительского договора", "Год", "БИН заказчика", "БИН поставщика", "Адрес заказчика", "Адрес поставщика",
-		"Регион ID", "Фактическое торговое наименование",
+		"ID",
+		"Номер договора",
+		"Дата создания",
+		"Дата обновления",
+		"Сумма договора",
+		"Фактическая сумма",
+		"ID основного договора",
+		"ID родительского договора",
+		"Год",
+		"БИН заказчика",
+		"БИН поставщика",
+		"Адрес заказчика",
+		"Адрес поставщика",
+		"Регион ID",
+		"Фактическое торговое наименование",
 	}
 }
 
@@ -219,19 +251,39 @@ func applyContractRowStyles(
 	styles *contractStyles,
 ) error {
 	// Currency style for contract amounts
-	if err := f.SetCellStyle(sheetName, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.currency); err != nil {
+	if err := f.SetCellStyle(
+		sheetName,
+		fmt.Sprintf("E%d", rowIndex),
+		fmt.Sprintf("F%d", rowIndex),
+		styles.currency,
+	); err != nil {
 		return fmt.Errorf("failed to set currency style: %w", err)
 	}
 	// Text style for IDs and dates
-	if err := f.SetCellStyle(sheetName, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), styles.text); err != nil {
+	if err := f.SetCellStyle(
+		sheetName,
+		fmt.Sprintf("A%d", rowIndex),
+		fmt.Sprintf("D%d", rowIndex),
+		styles.text,
+	); err != nil {
 		return fmt.Errorf("failed to set text style: %w", err)
 	}
 	// Text style for BINs and addresses
-	if err := f.SetCellStyle(sheetName, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("M%d", rowIndex), styles.text); err != nil {
+	if err := f.SetCellStyle(
+		sheetName,
+		fmt.Sprintf("J%d", rowIndex),
+		fmt.Sprintf("M%d", rowIndex),
+		styles.text,
+	); err != nil {
 		return fmt.Errorf("failed to set text style: %w", err)
 	}
 	// Number style for region ID
-	if err := f.SetCellStyle(sheetName, fmt.Sprintf("O%d", rowIndex), fmt.Sprintf("O%d", rowIndex), styles.number); err != nil {
+	if err := f.SetCellStyle(
+		sheetName,
+		fmt.Sprintf("O%d", rowIndex),
+		fmt.Sprintf("O%d", rowIndex),
+		styles.number,
+	); err != nil {
 		return fmt.Errorf("failed to set number style: %w", err)
 	}
 	return nil
@@ -283,7 +335,12 @@ func createMultipleSheetsForContractPayments(
 		}
 
 		sheetName := fmt.Sprintf("%s_%d", baseSheetName, i+1)
-		if err := createSheetContractPayments(ctx, f, sheetName, contractPayments[startIdx:endIdx]); err != nil {
+		if err := createSheetContractPayments(
+			ctx,
+			f,
+			sheetName,
+			contractPayments[startIdx:endIdx],
+		); err != nil {
 			return fmt.Errorf("error creating sheet %s: %w", sheetName, err)
 		}
 	}
@@ -321,10 +378,20 @@ func createSheetContractPayments(
 		if err = f.SetSheetRow(sheet, cell, &row); err != nil {
 			return err
 		}
-		if err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle); err != nil {
+		if err = f.SetCellStyle(
+			sheet,
+			fmt.Sprintf("A%d", rowIndex),
+			fmt.Sprintf("B%d", rowIndex),
+			textStyle,
+		); err != nil {
 			return fmt.Errorf("failed to set text style: %w", err)
 		}
-		if err = f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), currencyStyle); err != nil {
+		if err = f.SetCellStyle(
+			sheet,
+			fmt.Sprintf("C%d", rowIndex),
+			fmt.Sprintf("C%d", rowIndex),
+			currencyStyle,
+		); err != nil {
 			return fmt.Errorf("failed to set currency style: %w", err)
 		}
 	}

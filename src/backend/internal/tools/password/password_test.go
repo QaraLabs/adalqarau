@@ -56,7 +56,11 @@ func TestHashPasswordBcrypt(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 				assert.NotEmpty(t, hash)
-				assert.True(t, strings.HasPrefix(hash, "$2a$12$"), "bcrypt hash should start with $2a$12$")
+				assert.True(
+					t,
+					strings.HasPrefix(hash, "$2a$12$"),
+					"bcrypt hash should start with $2a$12$",
+				)
 			}
 		})
 	}

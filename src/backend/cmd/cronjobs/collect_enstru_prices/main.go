@@ -75,7 +75,12 @@ func RunCollectEnstruPricesCron(
 	processedCount, newEnstruCount, maxPlanID := proc.processBatch(ctx, plans, lastProcessedPlanID)
 
 	// Update progress
-	if updateErr := updateSyncProgress(ctx, enstruPriceRepo, maxPlanID, lastProcessedPlanID); updateErr != nil {
+	if updateErr := updateSyncProgress(
+		ctx,
+		enstruPriceRepo,
+		maxPlanID,
+		lastProcessedPlanID,
+	); updateErr != nil {
 		return updateErr
 	}
 

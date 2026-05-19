@@ -217,7 +217,10 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 	shouldSend, processedMessage := w.notificationManager.shouldSendNotification(rawMessage)
 
 	if shouldSend {
-		if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); err != nil {
+		if err := w.telegramSvc.SendNotificationToAdminChat(
+			notifyCtx,
+			processedMessage,
+		); err != nil {
 			logger.Error(notifyCtx, "Failed to send HTTP error notification to Telegram",
 				logger.WithError(err),
 				slog.String("operation", w.operation),
@@ -228,9 +231,12 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 				slog.String("path", w.request.URL.Path))
 		}
 	} else {
-		logger.Debug(notifyCtx, "HTTP 5xx error notification suppressed due to rate limiting or deduplication",
+		logger.Debug(
+			notifyCtx,
+			"HTTP 5xx error notification suppressed due to rate limiting or deduplication",
 			slog.String("operation", w.operation),
-			slog.String("path", w.request.URL.Path))
+			slog.String("path", w.request.URL.Path),
+		)
 	}
 }
 
@@ -496,7 +502,10 @@ func sendErrorNotification(
 	shouldSend, processedMessage := notificationManager.shouldSendNotification(rawMessage)
 
 	if shouldSend {
-		if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); notifyErr != nil {
+		if notifyErr := telegramSvc.SendNotificationToAdminChat(
+			notifyCtx,
+			processedMessage,
+		); notifyErr != nil {
 			logger.Error(notifyCtx, "Failed to send error notification to Telegram",
 				logger.WithError(notifyErr),
 				slog.String("operation", operation),
@@ -507,8 +516,11 @@ func sendErrorNotification(
 				slog.String("method", method))
 		}
 	} else {
-		logger.Debug(notifyCtx, "5xx error notification suppressed due to rate limiting or deduplication",
+		logger.Debug(
+			notifyCtx,
+			"5xx error notification suppressed due to rate limiting or deduplication",
 			slog.String("operation", operation),
-			slog.String("method", method))
+			slog.String("method", method),
+		)
 	}
 }

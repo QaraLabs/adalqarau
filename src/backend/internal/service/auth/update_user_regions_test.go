@@ -103,17 +103,24 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			expectedError: "недопустим",
 		},
 		{
-			name:     "error_invalid_regions_unspecified",
+			name:     "success_update_unspecified_region",
 			username: "testuser",
-			regions:  region.Regions{region.Unspecified}, // unspecified not allowed
+			regions:  region.Regions{region.Unspecified},
 			setupContext: func() context.Context {
 				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:     func(_ *mocks.RepositoryMock) {},
-			expectedError: "не может быть использован",
+			setupMock: func(repo *mocks.RepositoryMock) {
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(auth.User{
+					ID:       1,
+					Username: "testuser",
+				}, nil)
+				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(1), region.Regions{region.Unspecified}).
+					Return(nil)
+			},
+			expectedResult: region.Regions{region.Unspecified},
 		},
 		{
 			name:     "error_duplicate_regions",
@@ -133,7 +140,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			expectedError: "повторяется",
 		},
 		{
-			name:     "error_empty_regions",
+			name:     "success_update_empty_regions",
 			username: "testuser",
 			regions:  region.Regions{},
 			setupContext: func() context.Context {
@@ -142,8 +149,15 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:     func(_ *mocks.RepositoryMock) {},
-			expectedError: "список регионов не может быть пустым",
+			setupMock: func(repo *mocks.RepositoryMock) {
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(auth.User{
+					ID:       1,
+					Username: "testuser",
+				}, nil)
+				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(1), region.Regions{}).
+					Return(nil)
+			},
+			expectedResult: region.Regions{},
 		},
 		{
 			name:     "error_user_not_found",
@@ -234,19 +248,17 @@ func TestValidateUserRegions(t *testing.T) {
 			},
 		},
 		{
-			name:          "empty_regions",
-			regions:       region.Regions{},
-			expectedError: "список регионов не может быть пустым",
-		},
-		{
 			name:          "invalid_region",
 			regions:       region.Regions{region.Region(999)},
 			expectedError: "недопустим",
 		},
 		{
-			name:          "unspecified_region",
-			regions:       region.Regions{region.Unspecified},
-			expectedError: "не может быть использован",
+			name:    "empty_regions",
+			regions: region.Regions{},
+		},
+		{
+			name:    "unspecified_region",
+			regions: region.Regions{region.Unspecified},
 		},
 		{
 			name: "duplicate_regions",

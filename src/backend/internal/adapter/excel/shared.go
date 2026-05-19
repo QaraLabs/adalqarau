@@ -125,7 +125,13 @@ func GenerateDumpingContractsExcelStreamGeneric[T DumpingContractLike](
 	sheetPrefix string,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
-	if err := createSheetDumpingContractsGeneric(ctx, f, "Sheet1", contracts, sheetPrefix); err != nil {
+	if err := createSheetDumpingContractsGeneric(
+		ctx,
+		f,
+		"Sheet1",
+		contracts,
+		sheetPrefix,
+	); err != nil {
 		return nil, err
 	}
 	return CreatePipeAndWrite(f)
@@ -180,7 +186,12 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 				return err
 			}
 
-			if err = applyDumpingContractCellStylesGeneric(f, sheetName, rowIndex, styles); err != nil {
+			if err = applyDumpingContractCellStylesGeneric(
+				f,
+				sheetName,
+				rowIndex,
+				styles,
+			); err != nil {
 				return err
 			}
 		}

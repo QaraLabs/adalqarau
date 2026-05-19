@@ -113,7 +113,11 @@ func (r *Repository) RecalculateWeights(
 					candidate = logisticWeight
 				}
 			} else {
-				candidate = clampFloat(baseWeight+((precision-0.5)*learningRate), minimumLearnedWeight, maximumLearnedWeight)
+				candidate = clampFloat(
+					baseWeight+((precision-0.5)*learningRate),
+					minimumLearnedWeight,
+					maximumLearnedWeight,
+				)
 			}
 		}
 
@@ -393,7 +397,16 @@ func (r *Repository) loadIndicatorWeights(
 	for rows.Next() {
 		var record indicatorWeightRecord
 		var phase string
-		if err = rows.Scan(&record.IndicatorID, &record.BaseWeight, &record.LearnedWeight, &record.PreviousLearned, &record.FeedbackCount, &record.Precision, &phase, &record.UpdatedAt); err != nil {
+		if err = rows.Scan(
+			&record.IndicatorID,
+			&record.BaseWeight,
+			&record.LearnedWeight,
+			&record.PreviousLearned,
+			&record.FeedbackCount,
+			&record.Precision,
+			&phase,
+			&record.UpdatedAt,
+		); err != nil {
 			return nil, fmt.Errorf("failed scanning indicator weight: %w", err)
 		}
 		record.Label = labels[record.IndicatorID]
@@ -445,7 +458,13 @@ func (r *Repository) loadFeedbackAggregates(
 	for rows.Next() {
 		var indicatorID string
 		var aggregate feedbackAggregate
-		if err = rows.Scan(&indicatorID, &aggregate.Confirmed, &aggregate.Irrelevant, &aggregate.FeedbackCount, &aggregate.DistinctUsers); err != nil {
+		if err = rows.Scan(
+			&indicatorID,
+			&aggregate.Confirmed,
+			&aggregate.Irrelevant,
+			&aggregate.FeedbackCount,
+			&aggregate.DistinctUsers,
+		); err != nil {
 			return nil, fmt.Errorf("failed scanning feedback aggregate: %w", err)
 		}
 		aggregates[indicatorID] = aggregate

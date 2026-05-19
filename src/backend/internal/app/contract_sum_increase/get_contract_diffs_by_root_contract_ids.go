@@ -49,7 +49,11 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 			len(rootContractIDs),
 			rootContractID,
 		)
-		if responseItem := impl.processRootContractID(ctx, rootContractID, op); responseItem != nil {
+		if responseItem := impl.processRootContractID(
+			ctx,
+			rootContractID,
+			op,
+		); responseItem != nil {
 			responseItems = append(responseItems, responseItem)
 			logger.Debugf(
 				ctx,
@@ -59,7 +63,12 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 				len(responseItems),
 			)
 		} else {
-			logger.Debugf(ctx, "%s: No response item returned for root_contract_id=%d", op, rootContractID)
+			logger.Debugf(
+				ctx,
+				"%s: No response item returned for root_contract_id=%d",
+				op,
+				rootContractID,
+			)
 		}
 	}
 

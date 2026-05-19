@@ -18,7 +18,13 @@ func GenerateFrequentCobiddersExcelStream(
 	participantCount int32,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
-	if err := createSheetFrequentCobidders(ctx, f, "Sheet1", cobidders, participantCount); err != nil {
+	if err := createSheetFrequentCobidders(
+		ctx,
+		f,
+		"Sheet1",
+		cobidders,
+		participantCount,
+	); err != nil {
 		return nil, err
 	}
 	return CreatePipeAndWrite(f)
@@ -44,22 +50,50 @@ func GenerateFrequentCobiddersMultiSheetExcelStream(
 	f := excelize.NewFile()
 
 	// Sheet 1: Pairs all-time
-	if err := createNamedSheetFrequentCobidders(ctx, f, "Пары (за все время)", data.PairsAllTime, common.ParticipantCountPairs, true); err != nil {
+	if err := createNamedSheetFrequentCobidders(
+		ctx,
+		f,
+		"Пары (за все время)",
+		data.PairsAllTime,
+		common.ParticipantCountPairs,
+		true,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create pairs all-time sheet: %w", err)
 	}
 
 	// Sheet 2: Triples all-time
-	if err := createNamedSheetFrequentCobidders(ctx, f, "Тройки (за все время)", data.TriplesAllTime, common.ParticipantCountTriples, false); err != nil {
+	if err := createNamedSheetFrequentCobidders(
+		ctx,
+		f,
+		"Тройки (за все время)",
+		data.TriplesAllTime,
+		common.ParticipantCountTriples,
+		false,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create triples all-time sheet: %w", err)
 	}
 
 	// Sheet 3: Pairs yearly
-	if err := createNamedSheetFrequentCobidders(ctx, f, "Пары (по годам)", data.PairsYearly, common.ParticipantCountPairs, false); err != nil {
+	if err := createNamedSheetFrequentCobidders(
+		ctx,
+		f,
+		"Пары (по годам)",
+		data.PairsYearly,
+		common.ParticipantCountPairs,
+		false,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create pairs yearly sheet: %w", err)
 	}
 
 	// Sheet 4: Triples yearly
-	if err := createNamedSheetFrequentCobidders(ctx, f, "Тройки (по годам)", data.TriplesYearly, common.ParticipantCountTriples, false); err != nil {
+	if err := createNamedSheetFrequentCobidders(
+		ctx,
+		f,
+		"Тройки (по годам)",
+		data.TriplesYearly,
+		common.ParticipantCountTriples,
+		false,
+	); err != nil {
 		return nil, fmt.Errorf("failed to create triples yearly sheet: %w", err)
 	}
 
@@ -137,7 +171,13 @@ func createNamedSheetFrequentCobidders(
 				return err
 			}
 
-			if err = applyFrequentCobidderCellStyles(f, currentSheetName, rowIndex, styles, participantCount); err != nil {
+			if err = applyFrequentCobidderCellStyles(
+				f,
+				currentSheetName,
+				rowIndex,
+				styles,
+				participantCount,
+			); err != nil {
 				return err
 			}
 		}
@@ -191,7 +231,13 @@ func createSheetFrequentCobidders(
 				return err
 			}
 
-			if err = applyFrequentCobidderCellStyles(f, sheetName, rowIndex, styles, participantCount); err != nil {
+			if err = applyFrequentCobidderCellStyles(
+				f,
+				sheetName,
+				rowIndex,
+				styles,
+				participantCount,
+			); err != nil {
 				return err
 			}
 		}

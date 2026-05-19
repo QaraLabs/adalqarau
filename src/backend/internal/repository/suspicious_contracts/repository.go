@@ -726,7 +726,8 @@ func (r *Repository) ListContracts(
 
 	var freshness *time.Time
 	var ts time.Time
-	if err = r.pool.QueryRow(ctx, "SELECT MAX(calculated_at) FROM suspicious_contract_scores").Scan(&ts); err == nil {
+	if err = r.pool.QueryRow(ctx, "SELECT MAX(calculated_at) FROM suspicious_contract_scores").
+		Scan(&ts); err == nil {
 		freshness = &ts
 	}
 
@@ -1056,7 +1057,10 @@ func round2(v float64) float64 {
 }
 
 func (r *Repository) RefreshCompanyRiskView(ctx context.Context) error {
-	if _, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk"); err != nil {
+	if _, err := r.pool.Exec(
+		ctx,
+		"REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk",
+	); err != nil {
 		return err
 	}
 	_, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk_trend")
