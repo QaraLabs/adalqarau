@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.8...frontend-v5.7.9) (2026-05-18)
+
+
+### Code Refactoring
+
+* update stuff ([87937f1](https://github.com/QaraLabs/adalqarau/commit/87937f1f92029aa16eb79209c0bc70f68e6da9c7))
+
 ## [5.7.8](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.7...frontend-v5.7.8) (2026-04-29)
 
 
