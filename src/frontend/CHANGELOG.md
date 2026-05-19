@@ -1,5 +1,22 @@
 # Changelog
 
+## [5.7.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.8...frontend-v5.7.9) (2026-05-19)
+
+
+### Bug Fixes
+
+* **backend:** repair contract fragmentation and region flows ([ebfd311](https://github.com/QaraLabs/adalqarau/commit/ebfd3114e8b6252e3190bf4e4e822776848b859d))
+
+
+### Miscellaneous Chores
+
+* **trunk:** release  frontend (deploy-as: release-5.7.9) ([#131](https://github.com/QaraLabs/adalqarau/issues/131)) ([26fddaa](https://github.com/QaraLabs/adalqarau/commit/26fddaa86d0a8ba5cec2ed0828a86d1a70e55061))
+
+
+### Code Refactoring
+
+* update stuff ([87937f1](https://github.com/QaraLabs/adalqarau/commit/87937f1f92029aa16eb79209c0bc70f68e6da9c7))
+
 ## [5.7.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.8...frontend-v5.7.9) (2026-05-18)
 
 
