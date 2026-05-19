@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.13](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.12...backend-v1.28.13) (2026-05-19)
+
+
+### Miscellaneous Chores
+
+* **trunk:** release backend 1.28.12 ([#133](https://github.com/QaraLabs/adalqarau/issues/133)) ([2736a91](https://github.com/QaraLabs/adalqarau/commit/2736a918e91ad198643b699aa1fdb26ef7acb437))
+
 ## [1.28.12](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.11...backend-v1.28.12) (2026-05-19)
 
 
