@@ -1,11 +1,12 @@
 # Changelog
 
-## [1.28.12](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.11...backend-v1.28.12) (2026-05-18)
+## [1.28.12](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.11...backend-v1.28.12) (2026-05-19)
 
 
 ### Bug Fixes
 
 * **backend:** insert unload requests as json text ([b156948](https://github.com/QaraLabs/adalqarau/commit/b156948ccf698149368a1393b2cfb34d668854a5))
+* **backend:** repair contract fragmentation and region flows ([ebfd311](https://github.com/QaraLabs/adalqarau/commit/ebfd3114e8b6252e3190bf4e4e822776848b859d))
 
 ## [1.28.11](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.10...backend-v1.28.11) (2026-04-29)
 
