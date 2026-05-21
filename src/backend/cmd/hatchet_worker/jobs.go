@@ -25,9 +25,7 @@ import (
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	processanomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
-	crontelemetry "github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/google/uuid"
 	"github.com/hatchet-dev/hatchet/pkg/client/types"
 	hatchet "github.com/hatchet-dev/hatchet/sdks/go"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,7 +34,6 @@ import (
 const (
 	hatchetRetryFactor          = 2
 	defaultRetryDelay           = 30 * time.Second
-	cleanupTimeout              = 5 * time.Second
 	manualTaskTimeout           = 2 * time.Hour
 	manualRegionBackfillRetries = 1
 )
@@ -87,7 +84,6 @@ func buildWorkflows(
 	pool *pgxpool.Pool,
 	client *hatchet.Client,
 ) ([]hatchet.WorkflowBase, error) {
-	telemetry := crontelemetry.NewJobTelemetryManager(pool)
 	specs := buildJobSpecs(cfg, pool)
 	anomalousWorkflows, err := buildAnomalousPricesWorkflows(cfg, pool, client)
 	if err != nil {
@@ -103,7 +99,7 @@ func buildWorkflows(
 			continue
 		}
 
-		workflow, err := newCronTask(pool, client, telemetry, spec)
+		workflow, err := newCronTask(pool, client, spec)
 		if err != nil {
 			return nil, fmt.Errorf("create workflow %s: %w", spec.Name, err)
 		}
@@ -464,7 +460,6 @@ func newJobRuntimeConfig(
 func newCronTask(
 	pool *pgxpool.Pool,
 	client *hatchet.Client,
-	telemetry *crontelemetry.JobTelemetryManager,
 	spec jobSpec,
 ) (*hatchet.StandaloneTask, error) {
 	timeout, err := time.ParseDuration(spec.Config.Timeout)
@@ -495,7 +490,7 @@ func newCronTask(
 	return client.NewStandaloneTask(
 		spec.Name,
 		func(ctx hatchet.Context, _ struct{}) (*jobResult, error) {
-			return executeJob(ctx, telemetry, spec, timeout)
+			return executeJob(ctx, spec, timeout)
 		},
 		options...,
 	), nil
@@ -513,29 +508,12 @@ func singletonConcurrency(key string) *types.Concurrency {
 
 func executeJob(
 	ctx hatchet.Context,
-	telemetry *crontelemetry.JobTelemetryManager,
 	spec jobSpec,
 	timeout time.Duration,
 ) (*jobResult, error) {
 	taskCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	startedAt := time.Now()
 
-	record, telemetryErr := telemetry.StartJobExecution(
-		taskCtx,
-		spec.Name,
-		uuid.NewString(),
-		map[string]any{
-			"worker": "hatchet",
-		},
-	)
-	if telemetryErr != nil {
-		logger.Error(
-			taskCtx,
-			"Failed to start Hatchet job telemetry",
-			logger.WithError(telemetryErr),
-		)
-	}
 	logger.Info(
 		taskCtx,
 		"Hatchet job started",
@@ -544,11 +522,6 @@ func executeJob(
 	)
 
 	runErr := spec.Run(taskCtx)
-	status := crontelemetry.JobStatusCompleted
-	if runErr != nil {
-		status = crontelemetry.JobStatusFailed
-	}
-	completeTelemetryRecord(taskCtx, telemetry, record, status, startedAt, runErr)
 
 	if runErr != nil {
 		logger.Error(
@@ -593,36 +566,4 @@ func runBackfillContractRegionIDs(
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
 	return service.BackfillContractRegionIDs(ctx, batchSize)
-}
-
-func completeTelemetryRecord(
-	ctx context.Context,
-	telemetry *crontelemetry.JobTelemetryManager,
-	record *crontelemetry.JobTelemetryRecord,
-	status crontelemetry.JobStatus,
-	startedAt time.Time,
-	runErr error,
-) {
-	if record == nil {
-		return
-	}
-
-	cleanupCtx, cancel := detachedContext(ctx)
-	defer cancel()
-	duration := time.Since(startedAt)
-	if err := telemetry.CompleteJobExecution(
-		cleanupCtx,
-		record.ID,
-		status,
-		&duration,
-		runErr,
-	); err != nil {
-		logger.Error(cleanupCtx, "Failed to complete Hatchet job telemetry", logger.WithError(err))
-	}
-}
-
-func detachedContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	cleanupCtx := logger.WithLogger(context.Background(), logger.FromContext(ctx))
-
-	return context.WithTimeout(cleanupCtx, cleanupTimeout)
 }
