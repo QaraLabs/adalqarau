@@ -34,9 +34,11 @@ import (
 )
 
 const (
-	hatchetRetryFactor = 2
-	defaultRetryDelay  = 30 * time.Second
-	cleanupTimeout     = 5 * time.Second
+	hatchetRetryFactor          = 2
+	defaultRetryDelay           = 30 * time.Second
+	cleanupTimeout              = 5 * time.Second
+	manualTaskTimeout           = 2 * time.Hour
+	manualRegionBackfillRetries = 1
 )
 
 type jobResult struct {
@@ -47,6 +49,20 @@ type jobResult struct {
 
 type anomalousPricesYearInput struct {
 	Year int `json:"year"`
+}
+
+type regionBackfillInput struct {
+	BatchSize int `json:"batch_size"`
+}
+
+type regionBackfillResult struct {
+	Status     string `json:"status"`
+	RetryCount int    `json:"retry_count"`
+	FinishedAt string `json:"finished_at"`
+	Scanned    int64  `json:"scanned"`
+	Resolved   int64  `json:"resolved"`
+	Updated    int64  `json:"updated"`
+	Unresolved int64  `json:"unresolved"`
 }
 
 type jobRuntimeConfig struct {
@@ -77,8 +93,10 @@ func buildWorkflows(
 	if err != nil {
 		return nil, err
 	}
-	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(anomalousWorkflows))
+	manualWorkflows := buildManualWorkflows(pool, client)
+	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(anomalousWorkflows)+len(manualWorkflows))
 	workflows = append(workflows, anomalousWorkflows...)
+	workflows = append(workflows, manualWorkflows...)
 	for _, spec := range specs {
 		if !spec.Config.Enabled {
 			logger.Info(ctx, "Hatchet workflow disabled", slog.String("workflow", spec.Name))
@@ -337,6 +355,39 @@ func buildAnomalousPricesWorkflows(
 	return []hatchet.WorkflowBase{yearTask, dispatcher}, nil
 }
 
+func buildManualWorkflows(pool *pgxpool.Pool, client *hatchet.Client) []hatchet.WorkflowBase {
+	regionBackfillTask := client.NewStandaloneTask(
+		"backfill_contract_region_ids",
+		func(ctx hatchet.Context, input regionBackfillInput) (*regionBackfillResult, error) {
+			taskCtx, cancel := context.WithTimeout(ctx, manualTaskTimeout)
+			defer cancel()
+
+			result, err := runBackfillContractRegionIDs(taskCtx, pool, input.BatchSize)
+			if err != nil {
+				return nil, err
+			}
+
+			return &regionBackfillResult{
+				Status:     "ok",
+				RetryCount: ctx.RetryCount(),
+				FinishedAt: time.Now().UTC().Format(time.RFC3339),
+				Scanned:    result.Scanned,
+				Resolved:   result.Resolved,
+				Updated:    result.Updated,
+				Unresolved: result.Unresolved,
+			}, nil
+		},
+		hatchet.WithWorkflowDescription("Backfill contracts.region_id for existing contracts"),
+		hatchet.WithRetries(manualRegionBackfillRetries),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
+		hatchet.WithScheduleTimeout(manualTaskTimeout),
+		hatchet.WithExecutionTimeout(manualTaskTimeout),
+		hatchet.WithConcurrency(singletonConcurrency("backfill_contract_region_ids")),
+	)
+
+	return []hatchet.WorkflowBase{regionBackfillTask}
+}
+
 func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
 	return []jobSpec{
 		{
@@ -530,6 +581,18 @@ func runSyncContractsOnce(ctx context.Context, cfg *config.Config, pool *pgxpool
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
 	return appsynccontracts.RunSyncContractsOnce(ctx, cfg, service)
+}
+
+func runBackfillContractRegionIDs(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	batchSize int,
+) (contractservice.RegionBackfillResult, error) {
+	contractRepository := contractrepo.NewContractRepository(pool)
+	configRepository := serviceconfigrepo.NewRepository(pool)
+	service := contractservice.NewContractService(contractRepository, configRepository)
+
+	return service.BackfillContractRegionIDs(ctx, batchSize)
 }
 
 func completeTelemetryRecord(

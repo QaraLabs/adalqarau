@@ -195,65 +195,29 @@ func (s *Service) buildRegionMap(ctx context.Context) map[string]int32 {
 		return nil
 	}
 
-	regionMap := make(map[string]int32)
-	for _, region := range regions {
-		for _, name := range region.Values {
-			regionMap[name] = region.RegionID
-		}
-	}
-	return regionMap
+	return s.buildSaveContractRegionMap(regions)
 }
 
 func (s *Service) determineRegionID(address string, regionMap map[string]int32) int32 {
-	address = strings.TrimSpace(address)
-	if address == "" || isNumeric(address) {
+	normalizedAddress := normalizeRegionAlias(address)
+	if normalizedAddress == "" {
 		return 0
 	}
 
-	firstValidPart := s.extractFirstValidPart(address)
-	if firstValidPart == "" {
+	for _, part := range splitAddressParts(address) {
+		if regionID, exists := regionMap[part]; exists {
+			return regionID
+		}
+	}
+
+	if isNumeric(normalizedAddress) {
+		if regionID, exists := regionMap[normalizedAddress]; exists {
+			return regionID
+		}
 		return 0
 	}
 
-	regionName := s.buildRegionName(firstValidPart)
-	if regionID, exists := regionMap[regionName]; exists {
-		return regionID
-	}
-
-	return 0
-}
-
-func (s *Service) extractFirstValidPart(address string) string {
-	parts := strings.Split(address, ",")
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if part != "Казахстан" && !isNumeric(part) && part != "" {
-			return part
-		}
-	}
-	return ""
-}
-
-func (s *Service) buildRegionName(firstValidPart string) string {
-	words := strings.Fields(firstValidPart)
-	var regionWords []string
-
-	for j := 0; j < len(words); j++ {
-		word := words[j]
-		if word == "Казахстан" || isNumeric(word) {
-			continue
-		}
-		if len(word) < 3 && j+1 < len(words) {
-			word = word + " " + words[j+1]
-			j++
-		}
-		regionWords = append(regionWords, word)
-	}
-
-	if len(regionWords) > 0 {
-		return strings.Join(regionWords, " ")
-	}
-	return ""
+	return findRegionIDInAddress(normalizedAddress, regionMap)
 }
 
 func isNumeric(s string) bool {

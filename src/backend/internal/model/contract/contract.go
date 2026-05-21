@@ -50,6 +50,11 @@ type Contract struct {
 	TrdBuy                TrdBuy           `json:"TrdBuy"                db:"-"`
 }
 
+type RegionBackfillCandidate struct {
+	ID                   int64
+	CustomerLegalAddress string
+}
+
 type TrdBuy struct {
 	TotalSum float64 `json:"totalSum" db:"plan_sum"`
 }
