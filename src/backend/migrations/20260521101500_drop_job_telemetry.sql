@@ -1,14 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
-DO $$
-BEGIN
-    IF to_regclass('cron.job') IS NOT NULL THEN
-        EXECUTE $sql$
-            DELETE FROM cron.job WHERE jobname = 'cleanup-job-telemetry'
-        $sql$;
-    END IF;
-END $$;
-
 DROP TABLE IF EXISTS job_telemetry;
 -- +goose StatementEnd
 
