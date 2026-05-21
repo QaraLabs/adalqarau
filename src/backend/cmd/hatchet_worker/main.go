@@ -19,7 +19,7 @@ const (
 	maxConnectionLifetime  = 30 * time.Minute
 	maxConnectionIdleTime  = 5 * time.Minute
 	databaseConnectTimeout = 10 * time.Second
-	statementTimeout       = "55min"
+	statementTimeout       = "115min"
 )
 
 func main() {

@@ -25,7 +25,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Fragmentation (night window 01:00-04:00 UTC+5)
     process_contract_fragmentation:
@@ -34,7 +34,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Pairs (night window 01:00-04:00 UTC+5)
     process_pairs:
@@ -43,7 +43,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Cobidders (night window 01:00-04:00 UTC+5)
     process_frequent_cobidders:
@@ -52,7 +52,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Problematic contracts (night window 01:00-04:00 UTC+5)
     process_problematic_contracts:
@@ -61,7 +61,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Dumping (night window 01:00-04:00 UTC+5)
     process_dumping_contracts:
@@ -70,7 +70,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Minimal dumping (night window 01:00-04:00 UTC+5)
     process_minimal_dumping_contracts:
@@ -79,7 +79,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Enstru prices (night window 01:00-04:00 UTC+5)
     collect_enstru_prices:
@@ -88,7 +88,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Anomalous prices (night window 01:00-04:00 UTC+5)
     process_anomalous_prices:
@@ -97,7 +97,7 @@ cron:
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
     # Unload requests (every minute)
     process_unload_requests:
