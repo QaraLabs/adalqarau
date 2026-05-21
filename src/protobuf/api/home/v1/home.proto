@@ -116,7 +116,7 @@ message IndicatorSummary {
   int64 resolved = 5;
   // Count of records with REJECTED status (false positive).
   int64 rejected = 6;
-  // Timestamp of last data update from job_telemetry.
+  // Timestamp of last successful data update.
   google.protobuf.Timestamp last_updated = 7;
   // Route path for navigation to indicator page.
   string route = 8;

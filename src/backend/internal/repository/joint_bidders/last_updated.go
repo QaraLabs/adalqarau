@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/telemetry"
+	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/hatchet"
 )
 
 const jointBiddersJobName = "process_frequent_cobidders"
 
 func (r *Repository) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return telemetry.GetLastCompletedJobTime(ctx, r.pool, jointBiddersJobName)
+	return hatchetrepo.GetLastSucceededRunTime(ctx, jointBiddersJobName)
 }

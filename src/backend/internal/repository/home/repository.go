@@ -14,6 +14,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/hatchet"
 )
 
 const (
@@ -209,11 +210,7 @@ func (r *Repository) GetIndicatorsSummary(
 		return nil, err
 	}
 
-	jobNames := make([]string, len(tables))
-	for i, t := range tables {
-		jobNames[i] = t.JobName
-	}
-	lastUpdatedMap, err := r.batchGetLastUpdated(ctx, jobNames)
+	lastUpdatedMap, err := r.batchGetLastUpdated(ctx, tables)
 	if err != nil {
 		lastUpdatedMap = map[string]*time.Time{}
 	}
@@ -301,29 +298,20 @@ func (r *Repository) batchGetStatusCounts(
 
 func (r *Repository) batchGetLastUpdated(
 	ctx context.Context,
-	jobNames []string,
+	tables []indicatorTable,
 ) (map[string]*time.Time, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT ON (job_name) job_name, end_time`+
-			` FROM job_telemetry`+
-			` WHERE job_name = ANY($1) AND status = 'completed'`+
-			` ORDER BY job_name, end_time DESC`,
-		jobNames,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+	result := make(map[string]*time.Time, len(tables))
+	cache := make(map[string]*time.Time, len(tables))
 
-	result := make(map[string]*time.Time, len(jobNames))
-	for rows.Next() {
-		var jobName string
-		var endTime time.Time
-		if scanErr := rows.Scan(&jobName, &endTime); scanErr != nil {
-			return nil, scanErr
+	for _, table := range tables {
+		if _, exists := cache[table.JobName]; !exists {
+			updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, table.JobName)
+			if err != nil {
+				return result, err
+			}
+			cache[table.JobName] = updatedAt
 		}
-		t := endTime
-		result[jobName] = &t
+		result[table.JobName] = cache[table.JobName]
 	}
 
 	return result, nil

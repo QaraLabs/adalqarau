@@ -19,7 +19,11 @@ func TestNormalizeAddressPart(t *testing.T) {
 		{name: "city abbreviation without dot", in: "г Алматы", want: "алматы"},
 		{name: "city word", in: "город Астана", want: "астана"},
 		{name: "Kazakh oblast", in: "Алматы облысы", want: "алматы облысы"},
-		{name: "punctuation", in: "Восточно-Казахстанская область", want: "восточно казахстанская область"},
+		{
+			name: "punctuation",
+			in:   "Восточно-Казахстанская область",
+			want: "восточно казахстанская область",
+		},
 	}
 
 	for _, tt := range tests {
@@ -42,12 +46,28 @@ func TestDetermineRegionID(t *testing.T) {
 		address string
 		want    int32
 	}{
-		{name: "leading Kazakhstan and city abbreviation", address: "Казахстан, г. Алматы, проспект Достык, 10", want: 2},
+		{
+			name:    "leading Kazakhstan and city abbreviation",
+			address: "Казахстан, г. Алматы, проспект Достык, 10",
+			want:    2,
+		},
 		{name: "city word", address: "Республика Казахстан, город Астана, район Есиль", want: 1},
-		{name: "Kazakh oblast form", address: "Қазақстан Республикасы, Алматы облысы, Талғар қаласы", want: 7},
-		{name: "full address substring", address: "050000, Республика Казахстан, Карагандинская область, г. Караганда, ул. Абая", want: 13},
+		{
+			name:    "Kazakh oblast form",
+			address: "Қазақстан Республикасы, Алматы облысы, Талғар қаласы",
+			want:    7,
+		},
+		{
+			name:    "full address substring",
+			address: "050000, Республика Казахстан, Карагандинская область, г. Караганда, ул. Абая",
+			want:    13,
+		},
 		{name: "KATO code only", address: "710000000", want: 1},
-		{name: "KATO code in address", address: "Казахстан, 631010000, Усть-Каменогорск, Кабанбай батыра", want: 9},
+		{
+			name:    "KATO code in address",
+			address: "Казахстан, 631010000, Усть-Каменогорск, Кабанбай батыра",
+			want:    9,
+		},
 		{name: "numeric only", address: "123456", want: 0},
 	}
 
@@ -75,11 +95,19 @@ func TestDetermineRegionIDLocalityAliases(t *testing.T) {
 		{name: "Kokshetau", address: "Казахстан, город Кокшетау, ул. Абая", want: 5},
 		{name: "Taldykorgan", address: "Казахстан, Талдыкорган, мкр. Жастар", want: 11},
 		{name: "Uralsk", address: "РК, г. Уральск, пр. Евразия", want: 12},
-		{name: "Petropavlovsk", address: "Казахстан, Петропавловск, ул. Конституции Казахстана", want: 18},
+		{
+			name:    "Petropavlovsk",
+			address: "Казахстан, Петропавловск, ул. Конституции Казахстана",
+			want:    18,
+		},
 		{name: "Zhezkazgan", address: "Қазақстан, Жезқазған қаласы, Алаш алаңы", want: 20},
 		{name: "Jarkent", address: "Казахстан, г. Жаркент, Головацкого, 2", want: 11},
 		{name: "Shubarkuduk", address: "Казахстан, Шубаркудук, Желтоксан, 5", want: 6},
-		{name: "South Kazakhstan old name", address: "Оңтүстік қазақстан облысы, ЖЕТЫСАЙ, М.Ауезова, 20", want: 19},
+		{
+			name:    "South Kazakhstan old name",
+			address: "Оңтүстік қазақстан облысы, ЖЕТЫСАЙ, М.Ауезова, 20",
+			want:    19,
+		},
 	}
 
 	for _, tt := range tests {

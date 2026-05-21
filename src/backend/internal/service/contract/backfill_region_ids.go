@@ -25,7 +25,10 @@ type contractRegionBackfillRepository interface {
 		afterID int64,
 		limit int,
 	) ([]contractmodel.RegionBackfillCandidate, error)
-	UpdateContractRegionIDs(ctx context.Context, regionIDsByContractID map[int64]int32) (int64, error)
+	UpdateContractRegionIDs(
+		ctx context.Context,
+		regionIDsByContractID map[int64]int32,
+	) (int64, error)
 }
 
 func (s *Service) BackfillContractRegionIDs(
@@ -34,7 +37,9 @@ func (s *Service) BackfillContractRegionIDs(
 ) (RegionBackfillResult, error) {
 	backfillRepo, ok := s.repo.(contractRegionBackfillRepository)
 	if !ok {
-		return RegionBackfillResult{}, errors.New("repository does not support contract region backfill")
+		return RegionBackfillResult{}, errors.New(
+			"repository does not support contract region backfill",
+		)
 	}
 
 	if batchSize <= 0 {

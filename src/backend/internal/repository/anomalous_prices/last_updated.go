@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/telemetry"
+	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/hatchet"
 )
 
 const anomalousPricesJobName = "process_anomalous_prices"
 
 func (r *Repository) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return telemetry.GetLastCompletedJobTime(ctx, r.pool, anomalousPricesJobName)
+	return hatchetrepo.GetLastSucceededRunTime(ctx, anomalousPricesJobName)
 }

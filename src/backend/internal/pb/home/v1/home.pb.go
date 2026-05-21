@@ -398,7 +398,7 @@ type IndicatorSummary struct {
 	Resolved int64 `protobuf:"varint,5,opt,name=resolved,proto3" json:"resolved,omitempty"`
 	// Count of records with REJECTED status (false positive).
 	Rejected int64 `protobuf:"varint,6,opt,name=rejected,proto3" json:"rejected,omitempty"`
-	// Timestamp of last data update from job_telemetry.
+	// Timestamp of last successful data update.
 	LastUpdated *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=last_updated,json=lastUpdated,proto3" json:"last_updated,omitempty"`
 	// Route path for navigation to indicator page.
 	Route         string `protobuf:"bytes,8,opt,name=route,proto3" json:"route,omitempty"`

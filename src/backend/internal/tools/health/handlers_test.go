@@ -127,54 +127,6 @@ func TestRegisterRoutes_KubernetesEndpoints(t *testing.T) {
 	}
 }
 
-func TestJobMetricsHandler_NilTelemetryManager(t *testing.T) {
-	t.Parallel()
-
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	h := health.NewHandler(checker)
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/jobs/metrics", nil)
-
-	h.JobMetricsHandler(rec, req)
-
-	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
-	assert.Contains(t, rec.Body.String(), "Job telemetry not available")
-}
-
-func TestJobHealthHandler_NilTelemetryManager(t *testing.T) {
-	t.Parallel()
-
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	h := health.NewHandler(checker)
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/jobs/health", nil)
-
-	h.JobHealthHandler(rec, req)
-
-	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
-	assert.Contains(t, rec.Body.String(), "Job telemetry not available")
-}
-
-func TestJobStatusHandler_NilJobWrapper(t *testing.T) {
-	t.Parallel()
-
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	h := health.NewHandler(checker)
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/jobs/status", nil)
-
-	h.JobStatusHandler(rec, req)
-
-	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
-	assert.Contains(t, rec.Body.String(), "Job wrapper not available")
-}
-
 func TestNewHandler(t *testing.T) {
 	t.Parallel()
 

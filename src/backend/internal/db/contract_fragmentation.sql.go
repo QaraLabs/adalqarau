@@ -74,11 +74,11 @@ func (q *Queries) GetAvailableTradeMethodsContractFragmentation(ctx context.Cont
 	defer rows.Close()
 	var items []string
 	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
+		var fakt_trade_name string
+		if err := rows.Scan(&fakt_trade_name); err != nil {
 			return nil, err
 		}
-		items = append(items, name)
+		items = append(items, fakt_trade_name)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

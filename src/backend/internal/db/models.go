@@ -294,20 +294,6 @@ type JobFailure struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
-type JobTelemetry struct {
-	ID           int64
-	JobName      string
-	JobID        string
-	StartTime    pgtype.Timestamptz
-	EndTime      pgtype.Timestamptz
-	Duration     pgtype.Interval
-	Status       string
-	ErrorMessage *string
-	Metadata     []byte
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
-}
-
 type RefEnstruRegistry struct {
 	ID            int64
 	RefEnstruCode string

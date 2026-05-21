@@ -90,7 +90,11 @@ func buildWorkflows(
 		return nil, err
 	}
 	manualWorkflows := buildManualWorkflows(pool, client)
-	workflows := make([]hatchet.WorkflowBase, 0, len(specs)+len(anomalousWorkflows)+len(manualWorkflows))
+	workflows := make(
+		[]hatchet.WorkflowBase,
+		0,
+		len(specs)+len(anomalousWorkflows)+len(manualWorkflows),
+	)
 	workflows = append(workflows, anomalousWorkflows...)
 	workflows = append(workflows, manualWorkflows...)
 	for _, spec := range specs {
