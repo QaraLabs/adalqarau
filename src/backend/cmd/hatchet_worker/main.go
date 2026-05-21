@@ -20,6 +20,7 @@ const (
 	maxConnectionIdleTime  = 5 * time.Minute
 	databaseConnectTimeout = 10 * time.Second
 	statementTimeout       = "115min"
+	lockTimeout            = "10min"
 )
 
 func main() {
@@ -86,6 +87,7 @@ func setupDatabase(ctx context.Context, cfg *config.Config) *pgxpool.Pool {
 	parseConfig.ConnConfig.ConnectTimeout = databaseConnectTimeout
 	parseConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 	parseConfig.ConnConfig.RuntimeParams["statement_timeout"] = statementTimeout
+	parseConfig.ConnConfig.RuntimeParams["lock_timeout"] = lockTimeout
 
 	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
