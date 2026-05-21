@@ -2,12 +2,9 @@
 -- +goose StatementBegin
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'cron') THEN
+    IF to_regclass('cron.job') IS NOT NULL THEN
         EXECUTE $sql$
-            SELECT cron.unschedule('cleanup-job-telemetry')
-            WHERE EXISTS (
-                SELECT 1 FROM cron.job WHERE jobname = 'cleanup-job-telemetry'
-            )
+            DELETE FROM cron.job WHERE jobname = 'cleanup-job-telemetry'
         $sql$;
     END IF;
 END $$;
