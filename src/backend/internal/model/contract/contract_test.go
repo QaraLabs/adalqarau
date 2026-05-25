@@ -234,6 +234,7 @@ func TestContract_ToContractsProto(t *testing.T) {
 			CrDate:         "2023-01-01",
 			LastUpdateDate: "2023-01-02",
 			FinYear:        2023,
+			FaktTradeName:  "Из одного источника",
 		},
 		{
 			ID:             2,
@@ -246,6 +247,7 @@ func TestContract_ToContractsProto(t *testing.T) {
 			CrDate:         "2023-02-01",
 			LastUpdateDate: "2023-02-02",
 			FinYear:        2023,
+			FaktTradeName:  "Открытый конкурс",
 		},
 	}
 
@@ -265,6 +267,7 @@ func TestContract_ToContractsProto(t *testing.T) {
 	assert.Equal(t, "2023-01-01", pbContracts[0].GetCrdate())
 	assert.Equal(t, "2023-01-02", pbContracts[0].GetLastUpdateDate())
 	assert.Equal(t, int32(2023), pbContracts[0].GetFinYear())
+	assert.Equal(t, "Из одного источника", pbContracts[0].GetFaktTradeMethod())
 
 	// Test second c
 	assert.Equal(t, int64(2), pbContracts[1].GetId())
@@ -277,6 +280,7 @@ func TestContract_ToContractsProto(t *testing.T) {
 	assert.Equal(t, "2023-02-01", pbContracts[1].GetCrdate())
 	assert.Equal(t, "2023-02-02", pbContracts[1].GetLastUpdateDate())
 	assert.Equal(t, int32(2023), pbContracts[1].GetFinYear())
+	assert.Equal(t, "Открытый конкурс", pbContracts[1].GetFaktTradeMethod())
 }
 
 func TestContract_ToContractsProto_EmptySlice(t *testing.T) {

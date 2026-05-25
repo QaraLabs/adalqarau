@@ -193,16 +193,17 @@ func (c *Contract) ToContractsProto(
 	pbContracts := make([]*pbshared.Contract, len(contracts))
 	for i, contract := range contracts {
 		pbContracts[i] = &pbshared.Contract{
-			Id:             contract.ID,
-			ContractSum:    contract.ContractSum,
-			FaktSum:        contract.FaktSum,
-			RootId:         contract.RootID,
-			ParentId:       contract.ParentID,
-			CustomerBin:    contract.CustomerBIN,
-			SupplierBin:    contract.SupplierBIN,
-			Crdate:         contract.CrDate,
-			LastUpdateDate: contract.LastUpdateDate,
-			FinYear:        int32(contract.FinYear),
+			Id:              contract.ID,
+			ContractSum:     contract.ContractSum,
+			FaktSum:         contract.FaktSum,
+			RootId:          contract.RootID,
+			ParentId:        contract.ParentID,
+			CustomerBin:     contract.CustomerBIN,
+			SupplierBin:     contract.SupplierBIN,
+			Crdate:          contract.CrDate,
+			LastUpdateDate:  contract.LastUpdateDate,
+			FinYear:         int32(contract.FinYear),
+			FaktTradeMethod: contract.FaktTradeName,
 		}
 	}
 	return pbContracts
