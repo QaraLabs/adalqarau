@@ -122,7 +122,8 @@ const INDICATOR_COLORS: Record<string, string> = {
   JOINT_BIDDERS: CHART_COLORS.cyan,
 };
 
-const DEFAULT_HIDDEN_INDICATOR = "Аномальные цены";
+const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены"];
+const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
 const AXIS_COLOR = "#9ca3af";
 const SPLIT_LINE_COLOR = "rgba(255,255,255,0.12)";
@@ -410,6 +411,7 @@ function VisualizationPage() {
               <LegendAwareChart
                 option={indicatorYearOption}
                 className="h-[450px] w-full"
+                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
               />
             )}
           </CardContent>
@@ -520,6 +522,7 @@ function VisualizationPage() {
               <LegendAwareChart
                 option={regionalTrendsOption}
                 className="h-[450px] w-full"
+                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
               />
             )}
           </CardContent>
@@ -741,12 +744,14 @@ function ChartCard({
   option,
   height,
   loading,
+  defaultHiddenNames,
 }: {
   title: string;
   description: string;
   option: echarts.EChartsOption;
   height: string;
   loading?: boolean;
+  defaultHiddenNames?: readonly string[];
 }) {
   return (
     <Card>
@@ -762,6 +767,7 @@ function ChartCard({
             option={option}
             className="w-full"
             style={{ height }}
+            defaultHiddenNames={defaultHiddenNames}
           />
         )}
       </CardContent>
@@ -773,29 +779,29 @@ function LegendAwareChart({
   option,
   className,
   style,
+  defaultHiddenNames = EMPTY_DEFAULT_HIDDEN_NAMES,
 }: {
   option: echarts.EChartsOption;
   className?: string;
   style?: CSSProperties;
+  defaultHiddenNames?: readonly string[];
 }) {
   const legendItems = getLegendItems(option, (index) =>
     generateDistinctColor(index, 12),
   );
   const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
-  const defaultHiddenApplied = useRef(false);
+  const previousLegendNames = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const names = new Set(legendItems.map((item) => item.name));
-    const shouldHideDefault =
-      names.has(DEFAULT_HIDDEN_INDICATOR) && !defaultHiddenApplied.current;
-    if (names.has(DEFAULT_HIDDEN_INDICATOR)) {
-      defaultHiddenApplied.current = true;
-    }
+    const defaultsToHide = defaultHiddenNames.filter(
+      (name) => names.has(name) && !previousLegendNames.current.has(name),
+    );
+    previousLegendNames.current = names;
+
     setHiddenNames((prev) => {
       const next = new Set(Array.from(prev).filter((name) => names.has(name)));
-      if (shouldHideDefault) {
-        next.add(DEFAULT_HIDDEN_INDICATOR);
-      }
+      defaultsToHide.forEach((name) => next.add(name));
       if (
         next.size === prev.size &&
         Array.from(next).every((name) => prev.has(name))
@@ -804,7 +810,7 @@ function LegendAwareChart({
       }
       return next;
     });
-  }, [legendItems]);
+  }, [defaultHiddenNames, legendItems]);
 
   return (
     <>
