@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.1...backend-v1.29.2) (2026-05-25)
+
+
+### Bug Fixes
+
+* **backend:** return trade method for related contracts ([0837d76](https://github.com/QaraLabs/adalqarau/commit/0837d7626ab359aa26388bb9672c29939648c429))
+
 ## [1.29.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.0...backend-v1.29.1) (2026-05-25)
 
 
