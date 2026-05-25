@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.0...backend-v1.29.1) (2026-05-25)
+
+
+### Bug Fixes
+
+* **backend:** stabilize joint bidder contracts release ([179c34d](https://github.com/QaraLabs/adalqarau/commit/179c34d4e5e48e04af095f9c31fd21077c7af03a))
+
 ## [1.29.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.13...backend-v1.29.0) (2026-05-25)
 
 
