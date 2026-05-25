@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.29.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.13...backend-v1.29.0) (2026-05-25)
+
+
+### Features
+
+* **frontend:** expose linked contracts in risk indicators ([bcee234](https://github.com/QaraLabs/adalqarau/commit/bcee2343739ee332a3114919fff5d22d92b6410b))
+
+
+### Bug Fixes
+
+* **backend:** allow long running hatchet indicator jobs ([56cdc47](https://github.com/QaraLabs/adalqarau/commit/56cdc47a20b303dc27cb624654dd3be85141c22d))
+* **backend:** avoid pg cron function in telemetry drop migration ([7c53c5f](https://github.com/QaraLabs/adalqarau/commit/7c53c5f326a5f0a9a8eedd93fffc9bbb38743d25))
+* **backend:** backfill contract region ids ([b6b9c81](https://github.com/QaraLabs/adalqarau/commit/b6b9c81a15371926c5881192f9421b2d7f801a71))
+* **backend:** drop telemetry table without cron cleanup ([fab71e1](https://github.com/QaraLabs/adalqarau/commit/fab71e1686add02b5aca1ef242e74d2b347db3e9))
+* **backend:** extend hatchet worker statement timeout ([ab1775e](https://github.com/QaraLabs/adalqarau/commit/ab1775ea86b64860207095a73f357aa417b26500))
+* **backend:** recover failed hatchet indicator jobs ([619af0b](https://github.com/QaraLabs/adalqarau/commit/619af0ba5d07f449ef1ecdfce47f88e07cf350f9))
+* **backend:** relax hatchet worker lock timeout ([1b255e9](https://github.com/QaraLabs/adalqarau/commit/1b255e951b4e70754606c659a07ea9350db2febe))
+* **backend:** remove job telemetry usage ([16aab2b](https://github.com/QaraLabs/adalqarau/commit/16aab2b36de72bb87d94a2c2c738043eb2b5a9a4))
+* **backend:** stop writing hatchet job telemetry ([ed98e75](https://github.com/QaraLabs/adalqarau/commit/ed98e7568c996389725d0d69d604762a9b5d08d4))
+
 ## [1.28.13](https://github.com/QaraLabs/adalqarau/compare/backend-v1.28.12...backend-v1.28.13) (2026-05-19)
 
 
