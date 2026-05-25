@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.0...backend-v1.30.1) (2026-05-25)
+
+
+### Bug Fixes
+
+* **backend:** skip cache for anomalous price lists ([7215415](https://github.com/QaraLabs/adalqarau/commit/7215415b13c5fbd5de1dd283a4f92b61bf610818))
+
 ## [1.30.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.2...backend-v1.30.0) (2026-05-25)
 
 
