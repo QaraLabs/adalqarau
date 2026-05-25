@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
@@ -127,7 +128,8 @@ func (r *Repository) UpsertPriceData(
 ) error {
 	var medianPrice pgtype.Numeric
 	if data.MedianPrice != nil {
-		if err := medianPrice.Scan(*data.MedianPrice); err != nil {
+		value := strconv.FormatFloat(*data.MedianPrice, 'f', -1, 64)
+		if err := medianPrice.Scan(value); err != nil {
 			return fmt.Errorf("scan median price: %w", err)
 		}
 	}
