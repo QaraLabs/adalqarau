@@ -109,3 +109,27 @@ func TestPublicHTTPCacheMiddleware_SkipsAuthorizedRequests(t *testing.T) {
 
 	require.Equal(t, int32(2), calls.Load())
 }
+
+func TestPublicHTTPCacheMiddleware_SkipsAnomalousPricesList(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+	handler := middleware.PublicHTTPCacheMiddleware()(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			count := calls.Add(1)
+			_, _ = w.Write([]byte{byte('0' + count)})
+		}),
+	)
+
+	for range 2 {
+		req := httptest.NewRequest(
+			http.MethodPost,
+			"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices",
+			strings.NewReader(`{"pagination":{"page":1,"limit":20},"deviationType":"DEVIATION_TYPE_UNDERPRICED"}`),
+		)
+		req.Header.Set("Content-Type", "application/json")
+		handler.ServeHTTP(httptest.NewRecorder(), req)
+	}
+
+	require.Equal(t, int32(2), calls.Load())
+}
