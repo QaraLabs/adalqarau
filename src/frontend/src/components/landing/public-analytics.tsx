@@ -800,8 +800,8 @@ function buildIndicatorYearOption(
       itemStyle: {
         color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
       },
-      data: scaleSeries(rawBySeries[indicator.label] ?? [], mode).map(
-        (value) => (mode === "log" && value <= 0 ? 1 : value),
+      data: scaleSeries(rawBySeries[indicator.label] ?? [], mode).map((value) =>
+        mode === "log" && value <= 0 ? 1 : value,
       ),
     })),
   } as echarts.EChartsOption;
