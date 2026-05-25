@@ -60,6 +60,9 @@ const INDICATOR_COLORS: Record<string, string> = {
   JOINT_BIDDERS: "#1d4ed8",
 };
 
+const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены", "ANOMALOUS_PRICES"];
+const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
+
 type ChartScaleMode = "raw" | "normalized" | "log";
 
 export function PublicAnalyticsSection() {
@@ -261,6 +264,7 @@ export function PublicAnalyticsSection() {
             chartScaleMode,
           )}
           height="520px"
+          defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
         />
 
         <Card className="rounded-[1.5rem] border bg-card/85">
@@ -322,6 +326,7 @@ export function PublicAnalyticsSection() {
                 className="w-full"
                 style={{ height: "420px" }}
                 getFallbackColor={colorByIndex}
+                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
               />
             </ChartFrame>
           </CardContent>
@@ -362,12 +367,14 @@ function ChartCard({
   option,
   height,
   loading,
+  defaultHiddenNames = EMPTY_DEFAULT_HIDDEN_NAMES,
 }: {
   title: string;
   description: string;
   option: echarts.EChartsOption;
   height: string;
   loading?: boolean;
+  defaultHiddenNames?: readonly string[];
 }) {
   return (
     <Card className="overflow-hidden rounded-[1.5rem] border bg-card/85">
@@ -382,6 +389,7 @@ function ChartCard({
             className="w-full"
             style={{ height }}
             getFallbackColor={colorByIndex}
+            defaultHiddenNames={defaultHiddenNames}
           />
         </ChartFrame>
       </CardContent>
@@ -394,22 +402,43 @@ function LegendAwareChart({
   className,
   style,
   getFallbackColor,
+  defaultHiddenNames = EMPTY_DEFAULT_HIDDEN_NAMES,
 }: {
   option: echarts.EChartsOption;
   className?: string;
   style?: CSSProperties;
   getFallbackColor: (index: number) => string;
+  defaultHiddenNames?: readonly string[];
 }) {
   const legendItems = getLegendItems(option, getFallbackColor);
   const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
+  const appliedDefaultHiddenNames = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const names = new Set(legendItems.map((item) => item.name));
+    const defaultsToHide = legendItems
+      .map((item) => item.name)
+      .filter(
+        (name) =>
+          isDefaultHiddenLegendName(name, defaultHiddenNames) &&
+          !appliedDefaultHiddenNames.current.has(name),
+      );
+    defaultsToHide.forEach((name) =>
+      appliedDefaultHiddenNames.current.add(name),
+    );
+
     setHiddenNames((prev) => {
       const next = new Set(Array.from(prev).filter((name) => names.has(name)));
-      return next.size === prev.size ? prev : next;
+      defaultsToHide.forEach((name) => next.add(name));
+      if (
+        next.size === prev.size &&
+        Array.from(next).every((name) => prev.has(name))
+      ) {
+        return prev;
+      }
+      return next;
     });
-  }, [legendItems]);
+  }, [defaultHiddenNames, legendItems]);
 
   return (
     <>
@@ -437,6 +466,20 @@ function LegendAwareChart({
       />
     </>
   );
+}
+
+function isDefaultHiddenLegendName(
+  name: string,
+  defaultHiddenNames: readonly string[],
+) {
+  const normalizedName = normalizeLegendName(name);
+  return defaultHiddenNames.some(
+    (defaultName) => normalizeLegendName(defaultName) === normalizedName,
+  );
+}
+
+function normalizeLegendName(name: string) {
+  return name.trim().toLowerCase();
 }
 
 function ChartFrame({
@@ -757,8 +800,8 @@ function buildIndicatorYearOption(
       itemStyle: {
         color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
       },
-      data: scaleSeries(rawBySeries[indicator.label] ?? [], mode).map((value) =>
-        mode === "log" && value <= 0 ? 1 : value,
+      data: scaleSeries(rawBySeries[indicator.label] ?? [], mode).map(
+        (value) => (mode === "log" && value <= 0 ? 1 : value),
       ),
     })),
   } as echarts.EChartsOption;

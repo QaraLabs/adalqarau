@@ -149,9 +149,9 @@ function AnomalousPricesPage() {
 
   const truFilter = (
     <div className="flex flex-col gap-1">
-      <div className="flex gap-1">
+      <div className="flex items-center gap-1">
         <Input
-          className="h-9 w-52 rounded-full font-mono text-sm"
+          className="h-10 w-52 font-mono text-sm"
           placeholder="Код ТРУ..."
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
@@ -164,7 +164,7 @@ function AnomalousPricesPage() {
         />
         {truCode && (
           <button
-            className="h-9 rounded-full border px-3 text-sm text-muted-foreground hover:bg-muted"
+            className="h-10 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
               setTruCodeInput("");
               update({ truCode: undefined });
@@ -192,7 +192,7 @@ function AnomalousPricesPage() {
       status={status}
       onStatusChange={(v) => update({ status: v || undefined })}
       extraFilters={
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           <Select
             value={deviationType.toString()}
             onValueChange={(v) =>

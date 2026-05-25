@@ -1,5 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, Download, List, Loader2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  Clock,
+  Download,
+  List,
+  Loader2,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,14 +38,20 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import {
   INDICATOR_LABELS,
+  SORT_INDICATOR_LABELS,
   UNLOAD_INDICATOR_TOKEN_LABELS,
 } from "@/lib/bindings";
-import { formatTimestamp } from "@/lib/formatters";
+import {
+  formatRelativeTime,
+  formatTimestamp,
+  timestampToDate,
+} from "@/lib/formatters";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
 import type {
   IndicatorCounts,
   MyCompanyReport,
 } from "@/shared/api/company-indicators";
+import { SortOrder } from "@/shared/api/proto";
 import {
   useUnloadList,
   useCreateUnload,
@@ -44,6 +59,7 @@ import {
   useDownloadUnload,
   Indicator,
 } from "@/shared/api/unloads";
+import type { UnloadRequest } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/unloads")({
   component: UnloadsPage,
@@ -112,6 +128,8 @@ const INDICATOR_COUNT_FIELDS: Array<{
   },
 ];
 
+const STALE_ACTIVE_UNLOAD_MS = 15 * 60 * 1000;
+
 function indicatorLabel(token: string): string {
   return UNLOAD_INDICATOR_TOKEN_LABELS[token.trim()] ?? token.trim();
 }
@@ -136,6 +154,109 @@ function reportIndicators(
     .split(",")
     .filter(Boolean)
     .map((t) => ({ name: indicatorLabel(t), count: 1 }));
+}
+
+function formatSortField(field: string): string {
+  return field.replaceAll("_", " ");
+}
+
+function getRequestChips(
+  request: UnloadRequest | undefined,
+): Array<{ label: string; muted?: boolean }> {
+  if (!request) return [{ label: "Параметры не сохранены", muted: true }];
+
+  const chips: Array<{ label: string; muted?: boolean }> = [];
+  if (request.isFetchAll) {
+    chips.push({ label: "Все найденные записи" });
+  } else if (request.page || request.limit) {
+    chips.push({
+      label: `Страница ${request.page || 1}, лимит ${request.limit || "—"}`,
+    });
+  }
+
+  if (request.year) chips.push({ label: `Год: ${request.year}` });
+
+  const search = request.searchText;
+  if (search?.customer) chips.push({ label: `Заказчик: ${search.customer}` });
+  if (search?.supplier) chips.push({ label: `Поставщик: ${search.supplier}` });
+  if (search?.id) chips.push({ label: `ID: ${search.id}` });
+
+  request.sortCriteria.slice(0, 2).forEach((criteria) => {
+    const direction =
+      criteria.sortOrder === SortOrder.ASC ? "по возрастанию" : "по убыванию";
+    const indicator = SORT_INDICATOR_LABELS[criteria.indicator];
+    chips.push({
+      label: `Сортировка: ${formatSortField(criteria.sortField)} ${direction}${
+        indicator ? `, ${indicator}` : ""
+      }`,
+    });
+  });
+
+  if (request.sortCriteria.length > 2) {
+    chips.push({ label: `Ещё сортировок: ${request.sortCriteria.length - 2}` });
+  }
+
+  return chips.length ? chips : [{ label: "Без дополнительных фильтров" }];
+}
+
+function getUnloadAgeCue(unload: {
+  status: number;
+  createdAt?: { seconds?: bigint; nanos?: number };
+  updatedAt?: { seconds?: bigint; nanos?: number };
+}): {
+  label: string;
+  variant: "default" | "warning" | "muted";
+  icon: typeof Clock | typeof AlertTriangle;
+} {
+  const updatedAt = timestampToDate(unload.updatedAt);
+  const createdAt = timestampToDate(unload.createdAt);
+  const referenceDate = updatedAt ?? createdAt;
+  const active = unload.status === 1 || unload.status === 2;
+
+  if (!referenceDate) {
+    return {
+      label: "Нет времени обновления",
+      variant: "muted",
+      icon: AlertTriangle,
+    };
+  }
+
+  const ageMs = Date.now() - referenceDate.getTime();
+  if (active && ageMs > STALE_ACTIVE_UNLOAD_MS) {
+    return {
+      label: `Нет обновлений ${formatRelativeTime(referenceDate)}`,
+      variant: "warning",
+      icon: AlertTriangle,
+    };
+  }
+
+  if (active) {
+    return {
+      label: `Обновлено ${formatRelativeTime(referenceDate)}`,
+      variant: "default",
+      icon: Clock,
+    };
+  }
+
+  return {
+    label: `Изменено ${formatRelativeTime(referenceDate)}`,
+    variant: "muted",
+    icon: Clock,
+  };
+}
+
+function getUnloadStatusHint(status: number): string {
+  if (status === 1)
+    return "Задача в очереди, список обновляется автоматически.";
+  if (status === 2)
+    return "Файл формируется, скачивание появится после готовности.";
+  if (status === 3)
+    return "Файл готов. Ссылка на скачивание откроется в новой вкладке.";
+  if (status === 4)
+    return "Выгрузка завершилась ошибкой, её можно запустить повторно.";
+  if (status === 5)
+    return "Выгрузка отменена, параметры можно использовать снова.";
+  return "Статус выгрузки получен от сервера.";
 }
 
 function CollapsibleSection({
@@ -322,66 +443,129 @@ function UnloadsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Индикатор</TableHead>
+                    <TableHead>Параметры</TableHead>
                     <TableHead>Создано</TableHead>
                     <TableHead>Обновлено</TableHead>
                     <TableHead>Статус</TableHead>
-                    <TableHead>Действие</TableHead>
+                    <TableHead className="text-right">Действие</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {unloads.map((unload) => (
-                    <TableRow key={String(unload.unloadId)}>
-                      <TableCell className="text-sm font-medium">
-                        {getUnloadIndicatorLabel(unload.indicator)}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatTimestamp(unload.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatTimestamp(unload.updatedAt)}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[unload.status] ?? "bg-muted text-muted-foreground"}`}
-                        >
-                          {unload.status === 2 && (
-                            <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />
-                          )}
-                          {UNLOAD_STATUS_LABELS[unload.status] ??
-                            String(unload.status)}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {unload.status === 3 ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs"
-                            onClick={() =>
-                              downloadMutation.mutate(unload.unloadId)
-                            }
-                            disabled={downloadMutation.isPending}
+                  {unloads.map((unload) => {
+                    const ageCue = getUnloadAgeCue(unload);
+                    const AgeIcon = ageCue.icon;
+                    const canRepeat = !isViewer && unload.indicator !== 0;
+                    return (
+                      <TableRow key={String(unload.unloadId)}>
+                        <TableCell className="min-w-48 text-sm font-medium">
+                          {getUnloadIndicatorLabel(unload.indicator)}
+                        </TableCell>
+                        <TableCell className="max-w-md">
+                          <div className="flex flex-wrap gap-1.5">
+                            {getRequestChips(unload.request).map((chip) => (
+                              <span
+                                key={chip.label}
+                                className={`rounded border px-2 py-0.5 text-xs ${
+                                  chip.muted
+                                    ? "border-dashed text-muted-foreground"
+                                    : "bg-muted/40"
+                                }`}
+                              >
+                                {chip.label}
+                              </span>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          <div>{formatTimestamp(unload.createdAt)}</div>
+                          <div className="text-xs">
+                            {formatRelativeTime(
+                              timestampToDate(unload.createdAt),
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          <div>{formatTimestamp(unload.updatedAt)}</div>
+                          <div
+                            className={`flex items-center gap-1 text-xs ${
+                              ageCue.variant === "warning"
+                                ? "text-amber-700 dark:text-amber-400"
+                                : ""
+                            }`}
                           >
-                            <Download className="mr-1 h-3 w-3" />
-                            Скачать
-                          </Button>
-                        ) : unload.status === 1 || unload.status === 2 ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 text-xs text-muted-foreground"
-                            onClick={() =>
-                              cancelMutation.mutate(unload.unloadId)
-                            }
-                            disabled={cancelMutation.isPending}
-                          >
-                            <X className="mr-1 h-3 w-3" />
-                            Отмена
-                          </Button>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                            <AgeIcon className="h-3 w-3" />
+                            {ageCue.label}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[unload.status] ?? "bg-muted text-muted-foreground"}`}
+                            >
+                              {unload.status === 2 && (
+                                <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />
+                              )}
+                              {UNLOAD_STATUS_LABELS[unload.status] ??
+                                String(unload.status)}
+                            </span>
+                            <div className="max-w-56 text-xs text-muted-foreground">
+                              {getUnloadStatusHint(unload.status)}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            {unload.status === 3 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs"
+                                onClick={() =>
+                                  downloadMutation.mutate(unload.unloadId)
+                                }
+                                disabled={downloadMutation.isPending}
+                              >
+                                <Download className="mr-1 h-3 w-3" />
+                                Скачать
+                              </Button>
+                            )}
+                            {unload.status === 1 || unload.status === 2 ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 text-xs text-muted-foreground"
+                                onClick={() =>
+                                  cancelMutation.mutate(unload.unloadId)
+                                }
+                                disabled={cancelMutation.isPending}
+                              >
+                                <X className="mr-1 h-3 w-3" />
+                                Отмена
+                              </Button>
+                            ) : null}
+                            {canRepeat && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 text-xs"
+                                onClick={() =>
+                                  createMutation.mutate({
+                                    indicator: unload.indicator,
+                                    author: user?.username ?? "",
+                                    request: unload.request,
+                                  })
+                                }
+                                disabled={createMutation.isPending}
+                              >
+                                <RotateCcw className="mr-1 h-3 w-3" />
+                                Повторить
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             )}

@@ -3,16 +3,20 @@ import { zodValidator } from "@tanstack/zod-adapter";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowDownUp,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Database,
   Download,
   ExternalLink,
+  Filter,
   Link2,
   Loader2,
   ShieldAlert,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
@@ -95,6 +99,31 @@ const CONTRACT_STATUS_OPTIONS = [
   },
 ] as const;
 
+const QUEUE_MODES = [
+  {
+    value: "risk",
+    label: "Сначала высокий риск",
+    description: "Максимальный балл и активные факторы",
+  },
+  {
+    value: "review",
+    label: "Очередь разбора",
+    description: "Неразобранные договоры с баллом от 60",
+  },
+  {
+    value: "fresh",
+    label: "Недавно обновлены",
+    description: "Свежие пересчёты сверху",
+  },
+  {
+    value: "amount",
+    label: "Крупные суммы",
+    description: "Финансово значимые договоры",
+  },
+] as const;
+
+type QueueMode = (typeof QUEUE_MODES)[number]["value"];
+
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
   validateSearch: zodValidator(
     z.object({
@@ -111,6 +140,7 @@ export const Route = createFileRoute("/_auth/suspicious-contracts")({
       sortOrder: z.enum(["asc", "desc"]).optional(),
       contractStatus: z.coerce.string().optional(),
       faktTradeMethod: z.coerce.string().optional(),
+      queueMode: z.enum(["risk", "review", "fresh", "amount"]).optional(),
     }),
   ),
   component: SuspiciousContractsPage,
@@ -184,6 +214,58 @@ function formatPrecision(precision: number) {
   return `${Math.round(precision * 100)}%`;
 }
 
+function getRiskInfo(riskLevel: string) {
+  return (
+    RISK_LEVELS[riskLevel] ??
+    RISK_LEVELS[riskLevel?.toLowerCase()] ?? {
+      label: riskLevel || "Не определён",
+      class: "bg-muted text-muted-foreground",
+    }
+  );
+}
+
+function getActiveFactors(contract: SuspiciousContract) {
+  return [...contract.factorBreakdowns]
+    .filter((factor) => factor.value > 0 || factor.contribution > 0)
+    .sort((a, b) => b.contribution - a.contribution);
+}
+
+function getFactorLabel(factor: string) {
+  return FACTOR_LABELS[factor] ?? factor;
+}
+
+function formatContribution(value: number) {
+  return `+${value.toFixed(1)}`;
+}
+
+function getQueueModeConfig(mode: QueueMode) {
+  if (mode === "review") {
+    return { sortBy: "score", sortOrder: "desc" as const, minScore: "60" };
+  }
+  if (mode === "fresh") {
+    return {
+      sortBy: "lastUpdateDate",
+      sortOrder: "desc" as const,
+      minScore: undefined,
+    };
+  }
+  if (mode === "amount") {
+    return {
+      sortBy: "contractSum",
+      sortOrder: "desc" as const,
+      minScore: undefined,
+    };
+  }
+  return { sortBy: "score", sortOrder: "desc" as const, minScore: undefined };
+}
+
+function isPendingReview(contract: SuspiciousContract) {
+  return (
+    contract.contractVerdict === ContractVerdict.UNSPECIFIED ||
+    contract.contractVerdict === ContractVerdict.IN_REVIEW
+  );
+}
+
 function SuspiciousContractsPage() {
   const { user, isViewer } = useAuth();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -202,6 +284,7 @@ function SuspiciousContractsPage() {
     sortOrder = "desc",
     contractStatus = "",
     faktTradeMethod,
+    queueMode = "risk",
   } = Route.useSearch();
 
   // UI state (not in URL)
@@ -268,15 +351,34 @@ function SuspiciousContractsPage() {
   const dataFreshness = meta?.dataFreshness
     ? timestampToDate(meta.dataFreshness)
     : null;
+  const activeQueueMode = QUEUE_MODES.some((mode) => mode.value === queueMode)
+    ? queueMode
+    : "risk";
+  const displayedItems =
+    activeQueueMode === "review" ? items.filter(isPendingReview) : items;
 
   // Summary stats (from current page)
-  const highRiskCount = items.filter((c) => c.score >= 80).length;
-  const mediumRiskCount = items.filter(
+  const highRiskCount = displayedItems.filter((c) => c.score >= 80).length;
+  const mediumRiskCount = displayedItems.filter(
     (c) => c.score >= 60 && c.score < 80,
   ).length;
-  const avgScore = items.length
-    ? Math.round(items.reduce((s, c) => s + c.score, 0) / items.length)
+  const avgScore = displayedItems.length
+    ? Math.round(
+        displayedItems.reduce((s, c) => s + c.score, 0) / displayedItems.length,
+      )
     : null;
+  const pendingReviewCount = items.filter(isPendingReview).length;
+  const inProgressCount = items.filter(
+    (c) => c.contractVerdict === ContractVerdict.IN_PROGRESS,
+  ).length;
+  const confirmedFeedbackCount = items.reduce(
+    (sum, contract) =>
+      sum +
+      contract.indicatorFeedback.filter(
+        (item) => item.verdict === IndicatorVerdict.CONFIRMED,
+      ).length,
+    0,
+  );
 
   // Preset dates
   const yesterday = new Date();
@@ -296,7 +398,8 @@ function SuspiciousContractsPage() {
     !!customerBin ||
     !!supplierBin ||
     !!contractStatus ||
-    !!faktTradeMethod;
+    !!faktTradeMethod ||
+    activeQueueMode !== "risk";
 
   function applyPreset(type: "high" | "score80" | "new24") {
     if (type === "high")
@@ -313,6 +416,16 @@ function SuspiciousContractsPage() {
         sortOrder: "desc",
         pageSize: 50,
       }),
+    });
+  }
+
+  function applyQueueMode(mode: QueueMode) {
+    const config = getQueueModeConfig(mode);
+    update({
+      queueMode: mode === "risk" ? undefined : mode,
+      sortBy: config.sortBy,
+      sortOrder: config.sortOrder,
+      minScore: config.minScore,
     });
   }
 
@@ -441,25 +554,49 @@ function SuspiciousContractsPage() {
       </div>
 
       {/* Staleness indicator */}
-      {isStale ? (
-        <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-400">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>
-            Данные устарели.
-            {dataFreshness &&
-              ` Последний пересчёт: ${formatRelativeTime(dataFreshness)}.`}{" "}
-            Следующий пересчёт — автоматически.
-          </span>
+      <div
+        className={`grid gap-3 rounded-lg border px-4 py-3 md:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))] ${
+          isStale
+            ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+            : "bg-card"
+        }`}
+      >
+        <div className="flex min-w-0 items-start gap-3">
+          {isStale ? (
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          ) : (
+            <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-medium">
+              {isStale ? "Данные требуют внимания" : "Данные актуальны"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {dataFreshness
+                ? `Последний пересчёт: ${formatRelativeTime(dataFreshness)}`
+                : "Время пересчёта не передано API"}
+            </p>
+          </div>
         </div>
-      ) : dataFreshness ? (
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Clock className="h-3 w-3" />
-          <span>Данные пересчитаны {formatRelativeTime(dataFreshness)}</span>
-        </div>
-      ) : null}
+        <QueueStat
+          icon={<ShieldAlert className="h-4 w-4" />}
+          label="В очереди"
+          value={pendingReviewCount}
+        />
+        <QueueStat
+          icon={<Clock className="h-4 w-4" />}
+          label="В работе"
+          value={inProgressCount}
+        />
+        <QueueStat
+          icon={<Check className="h-4 w-4" />}
+          label="Подтв. факторов"
+          value={confirmedFeedbackCount}
+        />
+      </div>
 
       {/* Summary stats */}
-      {items.length > 0 && (
+      {displayedItems.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-lg border bg-card p-3 text-center">
             <div className="flex items-center justify-center gap-1.5 text-red-600 dark:text-red-400">
@@ -493,9 +630,59 @@ function SuspiciousContractsPage() {
 
       {/* Filters */}
       <div className="min-w-0 rounded-lg border bg-card/50 p-4">
-        <p className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Фильтры
-        </p>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium">Очередь расследования</p>
+            <p className="text-xs text-muted-foreground">
+              Приоритет, фильтры и сортировка для текущего разбора
+            </p>
+          </div>
+          <Select
+            value={activeQueueMode}
+            onValueChange={(value) => applyQueueMode(value as QueueMode)}
+          >
+            <SelectTrigger className="h-9 w-full sm:w-[260px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {QUEUE_MODES.map((mode) => (
+                <SelectItem key={mode.value} value={mode.value}>
+                  {mode.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="mb-3 grid gap-2 md:grid-cols-4">
+          {QUEUE_MODES.map((mode) => (
+            <button
+              key={mode.value}
+              type="button"
+              className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                activeQueueMode === mode.value
+                  ? "border-primary bg-primary/5"
+                  : "bg-background hover:bg-muted/50"
+              }`}
+              onClick={() => applyQueueMode(mode.value)}
+            >
+              <div className="flex items-center gap-2 text-sm font-medium">
+                {mode.value === "fresh" ? (
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                ) : mode.value === "amount" ? (
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                ) : mode.value === "review" ? (
+                  <Filter className="h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <ArrowDownUp className="h-4 w-4 text-muted-foreground" />
+                )}
+                {mode.label}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {mode.description}
+              </p>
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
           {/* Region */}
           {accessibleRegions.length > 1 && (
@@ -751,7 +938,7 @@ function SuspiciousContractsPage() {
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
-          ) : !items.length ? (
+          ) : !displayedItems.length ? (
             <div className="py-16 text-center text-sm text-muted-foreground">
               По текущим фильтрам договоров не найдено
             </div>
@@ -806,8 +993,11 @@ function SuspiciousContractsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {items.map((contract) => {
+                  {displayedItems.map((contract) => {
                     const isSelected = contract.contractId === selectedId;
+                    const activeFactors = getActiveFactors(contract);
+                    const topFactor = activeFactors[0];
+                    const riskInfo = getRiskInfo(contract.riskLevel);
                     return (
                       <TableRow
                         key={String(contract.contractId)}
@@ -901,12 +1091,7 @@ function SuspiciousContractsPage() {
                               {contract.score}
                             </span>
                             <span className="hidden text-xs text-muted-foreground md:block">
-                              {
-                                (
-                                  RISK_LEVELS[contract.riskLevel] ??
-                                  RISK_LEVELS[contract.riskLevel?.toLowerCase()]
-                                ).label
-                              }
+                              {riskInfo.label}
                             </span>
                           </div>
                         </TableCell>
@@ -933,41 +1118,50 @@ function SuspiciousContractsPage() {
 
                         {/* Top reasons */}
                         <TableCell>
-                          {contract.topReasons.length === 0 ? (
+                          {contract.topReasons.length === 0 && !topFactor ? (
                             <span className="text-sm text-muted-foreground">
                               —
                             </span>
-                          ) : contract.topReasons.length === 1 ? (
-                            <span
-                              className="block max-w-[220px] truncate text-sm"
-                              title={contract.topReasons[0]}
-                            >
-                              {contract.topReasons[0]}
-                            </span>
                           ) : (
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <div className="flex cursor-default items-center gap-1 text-sm">
-                                    <span className="max-w-[180px] truncate">
-                                      {contract.topReasons[0]}
-                                    </span>
-                                    <span className="shrink-0 text-xs text-muted-foreground">
-                                      +{contract.topReasons.length - 1}
-                                    </span>
-                                  </div>
-                                </TooltipTrigger>
-                                <TooltipContent className="max-w-xs">
-                                  <ul className="space-y-1">
-                                    {contract.topReasons.map((r, i) => (
-                                      <li key={i} className="text-xs">
-                                        {r}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
+                            <div className="space-y-1.5">
+                              {topFactor ? (
+                                <div className="flex items-center gap-2 text-xs">
+                                  <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
+                                    {getFactorLabel(topFactor.factor)}
+                                  </span>
+                                  <span className="text-muted-foreground">
+                                    {formatContribution(topFactor.contribution)}
+                                  </span>
+                                </div>
+                              ) : null}
+                              {contract.topReasons.length > 0 ? (
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <div className="flex cursor-default items-center gap-1 text-sm">
+                                        <span className="max-w-[180px] truncate">
+                                          {contract.topReasons[0]}
+                                        </span>
+                                        {contract.topReasons.length > 1 ? (
+                                          <span className="shrink-0 text-xs text-muted-foreground">
+                                            +{contract.topReasons.length - 1}
+                                          </span>
+                                        ) : null}
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <ul className="space-y-1">
+                                        {contract.topReasons.map((r, i) => (
+                                          <li key={i} className="text-xs">
+                                            {r}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              ) : null}
+                            </div>
                           )}
                         </TableCell>
 
@@ -990,8 +1184,8 @@ function SuspiciousContractsPage() {
       {/* Pagination */}
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
-          {total.toLocaleString("ru-RU")} записей · страница {page} из{" "}
-          {totalPages}
+          {total.toLocaleString("ru-RU")} записей · показано{" "}
+          {displayedItems.length} · страница {page} из {totalPages}
         </p>
         <div className="flex gap-1">
           <Button
@@ -1026,6 +1220,8 @@ function SuspiciousContractsPage() {
           </SheetHeader>
           {selectedContract && (
             <div className="mt-4 space-y-5">
+              <ScoreExplanation contract={selectedContract} />
+
               {/* Basic info */}
               <div className="grid grid-cols-2 gap-3">
                 <InfoItem
@@ -1113,6 +1309,42 @@ function SuspiciousContractsPage() {
                 />
               </div>
 
+              {selectedContract.participants.length > 0 && (
+                <div className="rounded-lg border bg-card px-4 py-3">
+                  <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    Участники закупки
+                  </div>
+                  <div className="space-y-2">
+                    {selectedContract.participants.map((participant) => (
+                      <div
+                        key={`${participant.supplierBin}-${String(
+                          participant.supplierPid,
+                        )}`}
+                        className="flex min-w-0 items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
+                            {participant.supplierName ||
+                              participant.supplierBin}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {participant.supplierBin}
+                          </p>
+                        </div>
+                        <Link
+                          to="/indicators/company-search"
+                          search={{ bin: participant.supplierBin }}
+                          className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
+                        >
+                          Проверить
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="rounded-lg border bg-card px-4 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-2">
@@ -1196,8 +1428,16 @@ function SuspiciousContractsPage() {
                                 </div>
                               </div>
                               <span className="shrink-0 text-xs text-muted-foreground">
-                                вклад: +{f.contribution.toFixed(1)}
+                                вклад: {formatContribution(f.contribution)}
                               </span>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                              <div
+                                className="h-full rounded-full bg-primary"
+                                style={{
+                                  width: `${Math.min(100, Math.max(4, f.contribution))}%`,
+                                }}
+                              />
                             </div>
                             <div className="flex items-center gap-3 text-xs text-muted-foreground">
                               <span>Значение: {f.value}</span>
@@ -1436,6 +1676,103 @@ function groupScoreHistory(
   }
 
   return groups;
+}
+
+function QueueStat({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-md border bg-background/70 px-3 py-2">
+      <div className="text-muted-foreground">{icon}</div>
+      <div>
+        <p className="text-sm font-semibold">{value}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function ScoreExplanation({ contract }: { contract: SuspiciousContract }) {
+  const riskInfo = getRiskInfo(contract.riskLevel);
+  const activeFactors = getActiveFactors(contract);
+  const topFactors = activeFactors.slice(0, 3);
+  const confirmedFactors = contract.indicatorFeedback.filter(
+    (item) => item.verdict === IndicatorVerdict.CONFIRMED,
+  ).length;
+
+  return (
+    <div className="rounded-lg border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium">Оценка риска</p>
+          <p className="text-xs text-muted-foreground">
+            {topFactors.length
+              ? "Вклад рассчитан по активным факторам договора"
+              : "API не вернул активные факторы для договора"}
+          </p>
+        </div>
+        <span
+          className={`rounded px-2 py-1 text-sm font-semibold ${riskInfo.class}`}
+        >
+          {contract.score} · {riskInfo.label}
+        </span>
+      </div>
+
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full rounded-full bg-primary"
+          style={{ width: `${Math.min(100, Math.max(0, contract.score))}%` }}
+        />
+      </div>
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <ScoreMetric label="Активных факторов" value={activeFactors.length} />
+        <ScoreMetric label="Подтверждено" value={confirmedFactors} />
+        <ScoreMetric label="Участников" value={contract.participants.length} />
+      </div>
+
+      {topFactors.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {topFactors.map((factor) => (
+            <div key={factor.factor} className="space-y-1.5">
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="font-medium">
+                  {getFactorLabel(factor.factor)}
+                </span>
+                <span className="text-muted-foreground">
+                  {formatContribution(factor.contribution)} · точность{" "}
+                  {formatPrecision(factor.precision)}
+                </span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{
+                    width: `${Math.min(100, Math.max(4, factor.contribution))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScoreMetric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-md bg-muted/50 px-3 py-2">
+      <p className="text-sm font-semibold">{value}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+    </div>
+  );
 }
 
 function InfoItem({ label, value }: { label: string; value: React.ReactNode }) {

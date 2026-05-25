@@ -1,8 +1,16 @@
 import type { TrendingUp } from "lucide-react";
-import type { CSSProperties } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import type { CSSProperties, ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import * as echarts from "echarts";
-import { AlertTriangle, FileText, MapPin, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  FileSearch,
+  FileText,
+  MapPin,
+  Users,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   applyLegendSelection,
@@ -13,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -36,7 +45,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
+import { INDICATOR_LABELS } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
+import { IndicatorStatus } from "@/shared/api/proto";
 import {
   useHighRiskCobidders,
   useIndicatorStatusDistribution,
@@ -64,6 +75,15 @@ export const Route = createFileRoute("/_auth/visualization")({
 });
 
 type IndicatorType = "main" | "partnership" | "all";
+type IndicatorRoute =
+  | "/indicators/contract-sum-increase"
+  | "/indicators/contract-fragmentation"
+  | "/indicators/super-dumping"
+  | "/indicators/minimal-dumping"
+  | "/indicators/accelerated-payments"
+  | "/indicators/anomalous-prices"
+  | "/indicators/partnership-intensity"
+  | "/indicators/joint-bidders";
 
 const CHART_COLORS = {
   blue: "#3b82f6",
@@ -111,6 +131,28 @@ const MAIN_INDICATORS = [
 
 const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
 
+const INDICATOR_ROUTES: Record<string, IndicatorRoute> = {
+  CONTRACT_SUM_INCREASE: "/indicators/contract-sum-increase",
+  CONTRACT_FRAGMENTATION: "/indicators/contract-fragmentation",
+  SUPER_DUMPING: "/indicators/super-dumping",
+  MINIMAL_DUMPING: "/indicators/minimal-dumping",
+  ACCELERATED_PAYMENTS: "/indicators/accelerated-payments",
+  ANOMALOUS_PRICES: "/indicators/anomalous-prices",
+  PARTNERSHIP_INTENSITY: "/indicators/partnership-intensity",
+  JOINT_BIDDERS: "/indicators/joint-bidders",
+};
+
+const INDICATOR_FALLBACK_LABELS: Record<string, string> = {
+  CONTRACT_SUM_INCREASE: INDICATOR_LABELS.contract_sum_increase,
+  CONTRACT_FRAGMENTATION: INDICATOR_LABELS.contract_fragmentation,
+  SUPER_DUMPING: INDICATOR_LABELS.super_dumping,
+  MINIMAL_DUMPING: INDICATOR_LABELS.minimal_dumping,
+  ACCELERATED_PAYMENTS: INDICATOR_LABELS.accelerated_payments,
+  ANOMALOUS_PRICES: INDICATOR_LABELS.anomalous_prices,
+  PARTNERSHIP_INTENSITY: INDICATOR_LABELS.partnership_intensity,
+  JOINT_BIDDERS: INDICATOR_LABELS.joint_bidders,
+};
+
 const INDICATOR_COLORS: Record<string, string> = {
   CONTRACT_SUM_INCREASE: CHART_COLORS.blue,
   CONTRACT_FRAGMENTATION: CHART_COLORS.lime,
@@ -122,7 +164,7 @@ const INDICATOR_COLORS: Record<string, string> = {
   JOINT_BIDDERS: CHART_COLORS.cyan,
 };
 
-const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены"];
+const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены", "ANOMALOUS_PRICES"];
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
 const AXIS_COLOR = "#9ca3af";
@@ -271,6 +313,44 @@ function VisualizationPage() {
     showCurrentYear,
     currentYear,
   );
+  const latestMarketYear = getLatestMarketYear(
+    marketStats?.years ?? [],
+    showCurrentYear,
+    currentYear,
+  );
+  const marketGrowth = latestMarketYear
+    ? getMarketGrowth(marketStats?.years ?? [], latestMarketYear.year)
+    : undefined;
+  const topYearIndicator = getTopIndicatorYearStat(
+    byYear?.indicators ?? [],
+    selectedIndicatorType,
+    showCurrentYear,
+    currentYear,
+  );
+  const topRegion = getTopRegion(
+    byRegion?.regions ?? [],
+    selectedRegionIndicatorType,
+  );
+  const topRegionalTrend = getTopIndicatorYearStat(
+    regionalTrends?.indicators ?? [],
+    selectedTrendsIndicatorType,
+    showCurrentYear,
+    currentYear,
+  );
+  const selectedRegionName = selectedRegionId
+    ? getRegionName(regionOptions, Number(selectedRegionId))
+    : undefined;
+  const topTradeMethod = getTopTradeMethod(
+    filteredTradeMethods,
+    showCurrentYear,
+    currentYear,
+  );
+  const statusAction = getStatusAction(statusDist?.byIndicators ?? []);
+  const cobiddersActionYear = getLatestCobiddersYear(
+    cobidders?.years ?? [],
+    showCurrentYear,
+    currentYear,
+  );
 
   return (
     <div className="space-y-8">
@@ -337,6 +417,72 @@ function VisualizationPage() {
             />
           </div>
         ) : null}
+
+        <div className="grid gap-3 lg:grid-cols-3">
+          <ActionSummaryCard
+            icon={FileSearch}
+            title="Проверить договоры"
+            description={
+              latestMarketYear
+                ? `${latestMarketYear.year}: ${formatNumber(Number(latestMarketYear.contractCount))} договоров в выборке`
+                : "Открыть список рискованных договоров с сортировкой по оценке"
+            }
+            meta={
+              marketGrowth == null
+                ? "По умолчанию первыми идут высокие риски"
+                : `Год к году: ${formatSignedPercent(marketGrowth)}`
+            }
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/suspicious-contracts"
+                  search={{ sortBy: "score", sortOrder: "desc" }}
+                >
+                  Договоры
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            }
+          />
+          <ActionSummaryCard
+            icon={Building2}
+            title="Разобрать компанию"
+            description="Перейти к карточке компании, её индикаторам и связям"
+            meta="Подходит после выбора БИН из графа или таблиц"
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/indicators/company-search"
+                  search={{ tab: "indicators" }}
+                >
+                  Поиск компаний
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            }
+          />
+          <ActionSummaryCard
+            icon={AlertTriangle}
+            title="Сигналы к обработке"
+            description="Открыть договоры с повышенной оценкой риска"
+            meta="Фильтр можно уточнить по региону, БИН и способу закупки"
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/suspicious-contracts"
+                  search={{
+                    minScore: "60",
+                    sortBy: "score",
+                    sortOrder: "desc",
+                  }}
+                >
+                  Риск 60+
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            }
+          />
+        </div>
       </section>
 
       <section className="space-y-4">
@@ -416,6 +562,30 @@ function VisualizationPage() {
             )}
           </CardContent>
         </Card>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <IndicatorActionCard
+            stat={topYearIndicator}
+            title="Самый заметный годовой индикатор"
+            fallback="Нет данных по выбранному набору индикаторов"
+          />
+          <ActionSummaryCard
+            icon={FileSearch}
+            title="Подозрительные договоры"
+            description="Сопоставить динамику индикаторов со списком договоров"
+            meta="Список открывается с наиболее рискованных записей"
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/suspicious-contracts"
+                  search={{ sortBy: "score", sortOrder: "desc" }}
+                >
+                  Открыть
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            }
+          />
+        </div>
       </section>
 
       <section className="space-y-4">
@@ -456,6 +626,7 @@ function VisualizationPage() {
               <LegendAwareChart
                 option={regionStackedOption}
                 className="h-[450px] w-full"
+                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
               />
             )}
           </CardContent>
@@ -527,6 +698,45 @@ function VisualizationPage() {
             )}
           </CardContent>
         </Card>
+
+        <div className="grid gap-3 lg:grid-cols-2">
+          <ActionSummaryCard
+            icon={MapPin}
+            title="Регион с максимумом сигналов"
+            description={
+              topRegion
+                ? `${topRegion.name}: ${formatNumber(topRegion.total)} индикаторов`
+                : "Нет данных по выбранному набору региональных индикаторов"
+            }
+            meta="Открыть договоры с фильтром по региону"
+            action={
+              topRegion ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    to="/suspicious-contracts"
+                    search={{
+                      regionId: topRegion.regionId,
+                      sortBy: "score",
+                      sortOrder: "desc",
+                    }}
+                  >
+                    Договоры региона
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              ) : null
+            }
+          />
+          <IndicatorActionCard
+            stat={topRegionalTrend}
+            title={
+              selectedRegionName
+                ? `Активный индикатор: ${selectedRegionName}`
+                : "Активный индикатор региона"
+            }
+            fallback="Выберите регион, чтобы увидеть действие по тренду"
+          />
+        </div>
       </section>
 
       <section className="space-y-4">
@@ -638,6 +848,59 @@ function VisualizationPage() {
             loading={tradeLoading}
           />
         </div>
+
+        <div className="grid gap-3 lg:grid-cols-2">
+          <ActionSummaryCard
+            icon={FileText}
+            title="Способ закупки с максимумом"
+            description={
+              topTradeMethod
+                ? `${topTradeMethod.tradeMethod}: ${formatNumber(topTradeMethod.count)} сигналов`
+                : "Выберите хотя бы один способ закупки"
+            }
+            meta={
+              topTradeMethod
+                ? `Пик: ${topTradeMethod.year} год`
+                : "Фильтр выше управляет этим действием"
+            }
+            action={
+              topTradeMethod ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    to="/suspicious-contracts"
+                    search={{
+                      faktTradeMethod: topTradeMethod.tradeMethod,
+                      sortBy: "score",
+                      sortOrder: "desc",
+                    }}
+                  >
+                    Договоры
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              ) : null
+            }
+          />
+          <ActionSummaryCard
+            icon={Users}
+            title="Совместные участники"
+            description="Перейти к списку пар и групп с частыми совместными участиями"
+            meta="Используйте годовой фильтр в индикаторе для сверки с графиком"
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/indicators/joint-bidders"
+                  search={
+                    cobiddersActionYear ? { year: cobiddersActionYear } : {}
+                  }
+                >
+                  Открыть
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            }
+          />
+        </div>
       </section>
 
       <section className="space-y-4">
@@ -650,6 +913,29 @@ function VisualizationPage() {
           option={buildStatusDistChart(statusDist?.byIndicators ?? [])}
           height="360px"
           loading={statusLoading}
+        />
+        <ActionSummaryCard
+          icon={AlertTriangle}
+          title="Очередь обработки"
+          description={
+            statusAction
+              ? `${statusAction.label}: ${formatNumber(statusAction.pending)} на рассмотрении или в работе`
+              : "Нет активных индикаторов в очереди"
+          }
+          meta="Открыть соответствующий список с фильтром статуса"
+          action={
+            statusAction ? (
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to={statusAction.route}
+                  search={{ status: statusAction.status }}
+                >
+                  К списку
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       </section>
 
@@ -667,6 +953,29 @@ function VisualizationPage() {
           )}
           height="320px"
           loading={cobiddersLoading}
+        />
+        <ActionSummaryCard
+          icon={Users}
+          title="Детализация групп"
+          description="Перейти от годового графика к строкам индикатора совместных участников"
+          meta={
+            cobiddersActionYear
+              ? `Год: ${cobiddersActionYear}`
+              : "Год будет выбран в списке вручную"
+          }
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link
+                to="/indicators/joint-bidders"
+                search={
+                  cobiddersActionYear ? { year: cobiddersActionYear } : {}
+                }
+              >
+                Открыть группы
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          }
         />
       </section>
 
@@ -687,6 +996,79 @@ function SectionTitle({
       <Icon className="h-5 w-5 text-primary" />
       <h2 className="text-lg font-semibold">{title}</h2>
     </div>
+  );
+}
+
+function ActionSummaryCard({
+  icon: Icon,
+  title,
+  description,
+  meta,
+  action,
+}: {
+  icon: typeof TrendingUp;
+  title: string;
+  description: string;
+  meta: string;
+  action?: ReactNode;
+}) {
+  return (
+    <Card size="sm" className="rounded-lg">
+      <CardHeader className="gap-2">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+            <Icon className="size-4" />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <CardTitle className="text-sm">{title}</CardTitle>
+            <CardDescription className="line-clamp-2">
+              {description}
+            </CardDescription>
+          </div>
+        </div>
+        {action ? <CardAction>{action}</CardAction> : null}
+      </CardHeader>
+      <CardContent className="pt-0">
+        <p className="text-xs text-muted-foreground">{meta}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function IndicatorActionCard({
+  stat,
+  title,
+  fallback,
+}: {
+  stat: TopIndicatorYearStat | undefined;
+  title: string;
+  fallback: string;
+}) {
+  return (
+    <ActionSummaryCard
+      icon={AlertTriangle}
+      title={title}
+      description={
+        stat
+          ? `${stat.label}: ${formatNumber(stat.count)} сигналов за ${stat.year} год`
+          : fallback
+      }
+      meta={
+        stat
+          ? "Открыть список индикатора с фильтром по году"
+          : "Данные появятся после загрузки графика"
+      }
+      action={
+        stat ? (
+          <Button asChild size="sm" variant="outline">
+            <Link to={stat.route} search={{ year: stat.year }}>
+              К индикатору
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        ) : null
+      }
+    />
   );
 }
 
@@ -790,14 +1172,20 @@ function LegendAwareChart({
     generateDistinctColor(index, 12),
   );
   const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
-  const previousLegendNames = useRef<Set<string>>(new Set());
+  const appliedDefaultHiddenNames = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const names = new Set(legendItems.map((item) => item.name));
-    const defaultsToHide = defaultHiddenNames.filter(
-      (name) => names.has(name) && !previousLegendNames.current.has(name),
+    const defaultsToHide = legendItems
+      .map((item) => item.name)
+      .filter(
+        (name) =>
+          isDefaultHiddenLegendName(name, defaultHiddenNames) &&
+          !appliedDefaultHiddenNames.current.has(name),
+      );
+    defaultsToHide.forEach((name) =>
+      appliedDefaultHiddenNames.current.add(name),
     );
-    previousLegendNames.current = names;
 
     setHiddenNames((prev) => {
       const next = new Set(Array.from(prev).filter((name) => names.has(name)));
@@ -838,6 +1226,20 @@ function LegendAwareChart({
       />
     </>
   );
+}
+
+function isDefaultHiddenLegendName(
+  name: string,
+  defaultHiddenNames: readonly string[],
+) {
+  const normalizedName = normalizeLegendName(name);
+  return defaultHiddenNames.some(
+    (defaultName) => normalizeLegendName(defaultName) === normalizedName,
+  );
+}
+
+function normalizeLegendName(name: string) {
+  return name.trim().toLowerCase();
 }
 
 function EChart({
@@ -1646,6 +2048,157 @@ function buildCobiddersChart(
       },
     ],
   };
+}
+
+type TopIndicatorYearStat = {
+  indicator: string;
+  label: string;
+  route: IndicatorRoute;
+  year: number;
+  count: number;
+};
+
+function getLatestMarketYear(
+  years: MarketYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
+) {
+  return filterYearSeries(years, showCurrentYear, currentYear).sort(
+    (left, right) => right.year - left.year,
+  )[0];
+}
+
+function getMarketGrowth(years: MarketYearStats[], year: number) {
+  const sorted = [...years].sort((left, right) => left.year - right.year);
+  const current = sorted.find((item) => item.year === year);
+  const previous = sorted
+    .filter((item) => item.year < year)
+    .sort((left, right) => right.year - left.year)[0];
+  if (!current || !previous) return undefined;
+  const previousCount = Number(previous.contractCount);
+  if (!previousCount) return undefined;
+  return (
+    ((Number(current.contractCount) - previousCount) / previousCount) * 100
+  );
+}
+
+function getTopIndicatorYearStat(
+  indicators: IndicatorYearData[],
+  indicatorType: IndicatorType,
+  showCurrentYear: boolean,
+  currentYear: number,
+): TopIndicatorYearStat | undefined {
+  const allowedIndicators = getAllowedIndicators(indicatorType);
+  const filtered = indicators.filter(
+    (indicator) =>
+      allowedIndicators.includes(indicator.indicator) &&
+      INDICATOR_ROUTES[indicator.indicator],
+  );
+  const years = getAllYears(filtered).filter(
+    (year) => showCurrentYear || year !== currentYear,
+  );
+  const latestYear = years.at(-1);
+  if (!latestYear) return undefined;
+
+  return filtered
+    .map((indicator) => ({
+      indicator: indicator.indicator,
+      label: getIndicatorLabel(indicator.indicator, indicator.label),
+      route: INDICATOR_ROUTES[indicator.indicator],
+      year: latestYear,
+      count: Number(
+        indicator.years.find((item) => item.year === latestYear)?.count ?? 0,
+      ),
+    }))
+    .sort((left, right) => right.count - left.count)[0];
+}
+
+function getTopRegion(
+  regions: RegionIndicatorData[],
+  indicatorType: IndicatorType,
+) {
+  const allowedIndicators = getAllowedIndicators(indicatorType);
+  return regions
+    .map((region) => ({
+      regionId: region.regionId,
+      name: getRegionDisplayName(region),
+      total: region.indicators
+        .filter((indicator) => allowedIndicators.includes(indicator.indicator))
+        .reduce((sum, indicator) => sum + Number(indicator.count ?? 0), 0),
+    }))
+    .filter((region) => region.total > 0)
+    .sort((left, right) => right.total - left.total)[0];
+}
+
+function getTopTradeMethod(
+  methods: TradeMethodData[],
+  showCurrentYear: boolean,
+  currentYear: number,
+) {
+  return methods
+    .flatMap((method) =>
+      filterYearSeries(method.years, showCurrentYear, currentYear).map(
+        (year) => ({
+          tradeMethod: method.tradeMethod,
+          year: year.year,
+          count: Number(year.count ?? 0),
+        }),
+      ),
+    )
+    .filter((item) => item.tradeMethod && item.count > 0)
+    .sort((left, right) => right.count - left.count)[0];
+}
+
+function getStatusAction(indicators: IndicatorStatusCounts[]) {
+  return indicators
+    .map((indicator) => {
+      const inProgress = Number(indicator.inProgress ?? 0);
+      const pending = Number(indicator.pending ?? 0);
+      return {
+        label: getIndicatorLabel(indicator.indicator, indicator.label),
+        route: INDICATOR_ROUTES[indicator.indicator],
+        pending: pending + inProgress,
+        status:
+          inProgress >= pending
+            ? IndicatorStatus.IN_PROGRESS
+            : IndicatorStatus.IN_REVIEW,
+      };
+    })
+    .filter((indicator) => indicator.route && indicator.pending > 0)
+    .sort((left, right) => right.pending - left.pending)[0];
+}
+
+function getLatestCobiddersYear(
+  years: HighRiskYearStats[],
+  showCurrentYear: boolean,
+  currentYear: number,
+) {
+  return filterYearSeries(years, showCurrentYear, currentYear)
+    .filter((year) => Number(year.pairCount ?? 0) > 0)
+    .sort((left, right) => right.year - left.year)[0]?.year;
+}
+
+function getRegionName(regions: RegionIndicatorData[], regionId: number) {
+  const region = regions.find((item) => item.regionId === regionId);
+  return region ? getRegionDisplayName(region) : undefined;
+}
+
+function getRegionDisplayName(region: RegionIndicatorData) {
+  return (
+    region.regionName ||
+    (region.regionId === 0 ? "Не отсортированные" : `Регион ${region.regionId}`)
+  );
+}
+
+function getIndicatorLabel(indicator: string, label?: string) {
+  return label || INDICATOR_FALLBACK_LABELS[indicator] || indicator;
+}
+
+function formatSignedPercent(value: number) {
+  const formatted = `${Math.abs(value).toFixed(1)}%`;
+  if (value > 0) return `+${formatted}`;
+  if (value < 0) return `-${formatted}`;
+  return "0%";
 }
 
 function sumYearCounts(

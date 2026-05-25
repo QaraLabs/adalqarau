@@ -116,7 +116,7 @@ export function IndicatorLayout({
 
       <IndicatorFiltersPanel>
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-start gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[180px] flex-1 md:max-w-[220px]">
               <p className="mb-1 text-xs text-muted-foreground">
                 Искать по полю
@@ -223,7 +223,7 @@ export function IndicatorLayout({
           </div>
 
           {extraFiltersBelow && extraFilters ? (
-            <div className="flex flex-wrap gap-3">{extraFilters}</div>
+            <div className="flex flex-wrap items-end gap-3">{extraFilters}</div>
           ) : null}
         </div>
       </IndicatorFiltersPanel>

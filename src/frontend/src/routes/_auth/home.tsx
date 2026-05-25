@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   ArrowRight,
+  CalendarClock,
   CheckCheck,
   Clock3,
-  Scale,
-  Sparkles,
+  ListChecks,
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,9 +18,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { MyTask } from "@/gen/home/v1/home_pb";
 import { useAuth } from "@/lib/auth-context";
 import { INDICATOR_LABELS } from "@/lib/bindings";
-import { formatTimestamp } from "@/lib/formatters";
+import {
+  formatRelativeTime,
+  formatTimestamp,
+  timestampToDate,
+} from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 import {
   useMyActivity,
   useMyTasks,
@@ -61,6 +68,16 @@ function HomePage() {
   const { data: decisionsData, isLoading: decisionsLoading } =
     useRecentDecisions(10);
 
+  const tasks = tasksData?.tasks ?? [];
+  const taskViews = tasks
+    .map((task) => toTaskView(task))
+    .sort((a, b) => b.priority - a.priority || b.ageHours - a.ageHours);
+  const todayTaskViews = taskViews.filter(
+    (task) => task.isAssignedToday || task.slaStatus !== "normal",
+  );
+  const stuckTasks = taskViews.filter((task) => task.slaStatus === "stuck");
+  const agingTasks = taskViews.filter((task) => task.slaStatus === "aging");
+
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Доброе утро" : hour < 18 ? "Добрый день" : "Добрый вечер";
@@ -68,27 +85,34 @@ function HomePage() {
   const summaryCards = [
     {
       label: "Задачи в работе",
-      value: tasksLoading ? "—" : String(tasksData?.tasks.length ?? 0),
-      description: "Активные сигналы, закреплённые за вами.",
-      icon: Clock3,
+      value: tasksLoading ? "—" : String(tasks.length),
+      description: "Закреплённые сигналы без решения.",
+      icon: ListChecks,
     },
     {
-      label: "Последние действия",
-      value: activityLoading ? "—" : String(activityData?.items.length ?? 0),
-      description: "История недавних решений и статусов.",
-      icon: TrendingUp,
+      label: "Приоритет сегодня",
+      value: tasksLoading ? "—" : String(todayTaskViews.length),
+      description: "Новые, стареющие и застрявшие задачи.",
+      icon: CalendarClock,
     },
     {
-      label: "Командные решения",
+      label: "Требуют внимания",
+      value: tasksLoading ? "—" : String(stuckTasks.length + agingTasks.length),
+      description: `${stuckTasks.length} застряли, ${agingTasks.length} стареют.`,
+      icon: AlertTriangle,
+      attention: stuckTasks.length > 0 || agingTasks.length > 0,
+    },
+    {
+      label: "Решения команды",
       value: decisionsLoading ? "—" : String(decisionsData?.items.length ?? 0),
-      description: "Резолюции по индикаторам за последнее время.",
+      description: "Последние резолюции по индикаторам.",
       icon: CheckCheck,
     },
   ] as const;
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map((item) => (
           <Card key={item.label} size="sm">
             <CardContent className="flex items-start justify-between gap-4 pt-1">
@@ -101,7 +125,14 @@ function HomePage() {
                   {item.description}
                 </p>
               </div>
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+              <div
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground",
+                  "attention" in item && item.attention
+                    ? "bg-destructive/10 text-destructive"
+                    : null,
+                )}
+              >
                 <item.icon className="size-5 shrink-0" />
               </div>
             </CardContent>
@@ -112,34 +143,37 @@ function HomePage() {
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(340px,0.88fr)]">
         <Card className="min-h-[240px]">
           <CardHeader className="gap-3">
-            <Badge variant="outline" className="w-fit rounded-full px-3 py-1">
-              <Sparkles data-icon="inline-start" />
-              Сегодня в работе
-            </Badge>
             <div className="flex flex-col gap-2">
               <CardTitle className="text-3xl">
                 {greeting}, {user?.name?.split(" ")[0] ?? user?.username}
               </CardTitle>
               <CardDescription>
-                Сводка по закреплённым сигналам, недавней активности и командным
-                решениям.
+                Очередь на сегодня собрана из новых, стареющих и застрявших
+                задач.
               </CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-3">
-              <Badge variant="secondary" className="rounded-full px-3 py-1">
-                <Scale data-icon="inline-start" />
-                Единый аналитический контур
-              </Badge>
-              <Badge variant="outline" className="rounded-full px-3 py-1">
-                Решения и история изменений
-              </Badge>
-            </div>
-            <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
-              Следите за индикаторами, быстро возвращайтесь к своим кейсам и не
-              теряйте контекст между страницами.
-            </p>
+          <CardContent className="flex flex-col gap-3">
+            {tasksLoading ? (
+              <div className="grid gap-2">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <Skeleton key={index} className="h-16 w-full" />
+                ))}
+              </div>
+            ) : !todayTaskViews.length ? (
+              <div className="rounded-lg border border-border bg-background/45 px-4 py-5">
+                <p className="text-sm font-medium">Нет срочных задач</p>
+                <p className="text-sm text-muted-foreground">
+                  Закреплённые задачи сейчас укладываются в рабочий SLA.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-2">
+                {todayTaskViews.slice(0, 4).map((task) => (
+                  <TaskRow key={task.key} task={task} compact />
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -203,7 +237,9 @@ function HomePage() {
               <Clock3 />
               Мои задачи
             </CardTitle>
-            <CardDescription>Индикаторы, закреплённые за вами</CardDescription>
+            <CardDescription>
+              Отсортировано по возрасту и статусу SLA
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {tasksLoading ? (
@@ -212,44 +248,14 @@ function HomePage() {
                   <Skeleton key={index} className="h-14 w-full" />
                 ))}
               </div>
-            ) : !tasksData?.tasks.length ? (
+            ) : !taskViews.length ? (
               <p className="py-4 text-center text-sm text-muted-foreground">
                 Нет задач в работе
               </p>
             ) : (
               <div className="flex flex-col gap-3">
-                {tasksData.tasks.map((task) => (
-                  <Link
-                    key={`${task.indicator}-${task.entityId}`}
-                    to={
-                      INDICATOR_PATHS[task.indicator.toLowerCase()] ?? "/home"
-                    }
-                    className="group flex items-start justify-between gap-4 rounded-lg border border-border bg-background/45 px-4 py-4 transition-colors hover:bg-accent"
-                  >
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <p className="truncate text-sm font-medium">
-                        {INDICATOR_LABELS[task.indicator.toLowerCase()] ??
-                          task.indicator}
-                      </p>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {task.description}
-                      </p>
-                      {task.regionName ? (
-                        <p className="text-xs text-muted-foreground">
-                          {task.regionName}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-2">
-                      <Badge
-                        variant="secondary"
-                        className="rounded-full px-3 py-1"
-                      >
-                        {task.mainValue}
-                      </Badge>
-                      <ArrowRight className="text-muted-foreground transition-colors group-hover:text-foreground" />
-                    </div>
-                  </Link>
+                {taskViews.map((task) => (
+                  <TaskRow key={task.key} task={task} />
                 ))}
               </div>
             )}
@@ -309,6 +315,134 @@ function HomePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+type TaskView = ReturnType<typeof toTaskView>;
+
+function toTaskView(task: MyTask) {
+  const assignedAtDate = timestampToDate(task.assignedAt);
+  const ageHours = assignedAtDate
+    ? Math.max(0, (Date.now() - assignedAtDate.getTime()) / 3_600_000)
+    : -1;
+  const slaStatus = !assignedAtDate
+    ? "unknown"
+    : ageHours >= 72
+      ? "stuck"
+      : ageHours >= 24
+        ? "aging"
+        : "normal";
+  const priority =
+    slaStatus === "stuck"
+      ? 30
+      : slaStatus === "aging"
+        ? 20
+        : isToday(assignedAtDate)
+          ? 10
+          : slaStatus === "unknown"
+            ? 5
+            : 0;
+
+  return {
+    ...task,
+    key: `${task.indicator}-${task.entityId}`,
+    path: INDICATOR_PATHS[task.indicator.toLowerCase()] ?? "/home",
+    label: INDICATOR_LABELS[task.indicator.toLowerCase()] ?? task.indicator,
+    assignedAtDate,
+    assignedLabel: assignedAtDate
+      ? formatRelativeTime(assignedAtDate)
+      : "нет даты",
+    ageHours,
+    slaStatus,
+    priority,
+    isAssignedToday: isToday(assignedAtDate),
+  };
+}
+
+function isToday(value: Date | null) {
+  if (!value) return false;
+  const now = new Date();
+  return value.toDateString() === now.toDateString();
+}
+
+function TaskRow({
+  task,
+  compact = false,
+}: {
+  task: TaskView;
+  compact?: boolean;
+}) {
+  return (
+    <Link
+      to={task.path}
+      className={cn(
+        "group flex items-start justify-between gap-4 rounded-lg border bg-background/45 transition-colors hover:bg-accent",
+        compact ? "px-3 py-3" : "px-4 py-4",
+        task.slaStatus === "stuck"
+          ? "border-destructive/35 bg-destructive/5"
+          : task.slaStatus === "aging"
+            ? "border-amber-500/35 bg-amber-500/5"
+            : "border-border",
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <p className="truncate text-sm font-medium">{task.label}</p>
+          <TaskSlaBadge status={task.slaStatus} />
+        </div>
+        <p className="truncate text-sm text-muted-foreground">
+          {task.description}
+        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {task.regionName ? <span>{task.regionName}</span> : null}
+          <span>В работе {task.assignedLabel}</span>
+          {task.assignedAtDate ? (
+            <span>Назначено {formatTimestamp(task.assignedAt)}</span>
+          ) : null}
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-2">
+        <Badge variant="secondary" className="rounded-full px-3 py-1">
+          {task.mainValue}
+        </Badge>
+        <ArrowRight className="text-muted-foreground transition-colors group-hover:text-foreground" />
+      </div>
+    </Link>
+  );
+}
+
+function TaskSlaBadge({ status }: { status: TaskView["slaStatus"] }) {
+  if (status === "stuck") {
+    return (
+      <Badge variant="destructive" className="rounded-full px-2 py-0.5">
+        Застряла 72ч+
+      </Badge>
+    );
+  }
+
+  if (status === "aging") {
+    return (
+      <Badge
+        variant="outline"
+        className="rounded-full border-amber-500/45 px-2 py-0.5 text-amber-700 dark:text-amber-400"
+      >
+        Стареет 24ч+
+      </Badge>
+    );
+  }
+
+  if (status === "unknown") {
+    return (
+      <Badge variant="outline" className="rounded-full px-2 py-0.5">
+        Нет SLA
+      </Badge>
+    );
+  }
+
+  return (
+    <Badge variant="secondary" className="rounded-full px-2 py-0.5">
+      В SLA
+    </Badge>
   );
 }
 

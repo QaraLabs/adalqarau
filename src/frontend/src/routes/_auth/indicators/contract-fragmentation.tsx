@@ -108,9 +108,9 @@ function ContractFragmentationPage() {
 
   const truFilter = (
     <div className="flex flex-col gap-1">
-      <div className="flex gap-1">
+      <div className="flex items-center gap-1">
         <Input
-          className="h-9 w-32 font-mono text-sm"
+          className="h-10 w-32 font-mono text-sm"
           placeholder="Код ТРУ..."
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
@@ -123,7 +123,7 @@ function ContractFragmentationPage() {
         />
         {truCode && (
           <button
-            className="h-9 rounded border px-2 text-sm text-muted-foreground hover:bg-muted"
+            className="h-10 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
               setTruCodeInput("");
               update({ truCode: undefined });
@@ -156,7 +156,7 @@ function ContractFragmentationPage() {
       isLoading={isLoading}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
       extraFilters={
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           <MethodPicker
             value={faktTradeMethod}
             onChange={(v) => update({ faktTradeMethod: v || undefined })}
