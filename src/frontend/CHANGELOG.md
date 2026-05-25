@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.8.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.10...frontend-v5.8.0) (2026-05-25)
+
+
+### Features
+
+* **frontend:** expose linked contracts in risk indicators ([bcee234](https://github.com/QaraLabs/adalqarau/commit/bcee2343739ee332a3114919fff5d22d92b6410b))
+
 ## [5.7.10](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.9...frontend-v5.7.10) (2026-05-19)
 
 
