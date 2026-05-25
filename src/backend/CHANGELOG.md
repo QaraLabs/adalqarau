@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.1...backend-v1.30.2) (2026-05-25)
+
+
+### Bug Fixes
+
+* **backend:** default anomalous price status explicitly ([6750e4a](https://github.com/QaraLabs/adalqarau/commit/6750e4a90c595f1c7ace7de6b676ebf1711cc373))
+
 ## [1.30.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.0...backend-v1.30.1) (2026-05-25)
 
 
