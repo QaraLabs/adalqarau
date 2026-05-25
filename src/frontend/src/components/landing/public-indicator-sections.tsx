@@ -885,10 +885,15 @@ function PublicAnomalousPricesSection({
           </TableHeader>
           <TableBody>
             {(data?.anomalousPrices ?? []).map((item) => {
+              const medianPrice =
+                item.goszakupMedianPrice ?? item.enstruMedianPrice;
+              const deviationPercentage =
+                item.goszakupDeviationPercentage ??
+                item.enstruDeviationPercentage;
               const isOverpriced =
                 item.actualPrice != null &&
-                item.goszakupMedianPrice != null &&
-                item.actualPrice >= item.goszakupMedianPrice;
+                medianPrice != null &&
+                item.actualPrice >= medianPrice;
               return (
                 <TableRow key={String(item.id)}>
                   <TableCell className="font-mono text-xs text-muted-foreground">
@@ -922,12 +927,12 @@ function PublicAnomalousPricesSection({
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right font-medium">
-                    {item.goszakupDeviationPercentage != null
-                      ? `${isOverpriced ? "+" : "-"}${Math.abs(item.goszakupDeviationPercentage).toFixed(1)}%`
+                    {deviationPercentage != null
+                      ? `${isOverpriced ? "+" : "-"}${Math.abs(deviationPercentage).toFixed(1)}%`
                       : "—"}
                   </TableCell>
                   <TableCell>
-                    {item.goszakupMedianPrice == null
+                    {medianPrice == null
                       ? "—"
                       : isOverpriced
                         ? "Завышена"

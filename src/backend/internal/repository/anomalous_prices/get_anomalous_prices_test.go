@@ -76,3 +76,49 @@ func TestApplySearchFilter_IDFallsBackToTextSearch(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyDeviationTypeFilterUsesDisplayedMedian(t *testing.T) {
+	t.Parallel()
+
+	repo := &Repository{}
+	deviationType := 2
+
+	query := repo.applyDeviationTypeFilter(
+		sq.Select("ap.id").From("indicators.anomalous_prices ap"),
+		&deviationType,
+	)
+
+	sql, _, err := query.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		t.Fatalf("ToSql() error = %v", err)
+	}
+
+	want := "ap.actual_price < COALESCE(ap.goszakup_median_price, ap.enstru_median_price)"
+	if !strings.Contains(sql, want) {
+		t.Fatalf("expected displayed median filter %q in SQL, got %q", want, sql)
+	}
+}
+
+func TestApplySortingDefaultUsesDisplayedDeviation(t *testing.T) {
+	t.Parallel()
+
+	repo := &Repository{}
+
+	query := repo.applySorting(
+		sq.Select("ap.id").From("indicators.anomalous_prices ap"),
+		GetParams{},
+	)
+
+	sql, _, err := query.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		t.Fatalf("ToSql() error = %v", err)
+	}
+
+	if strings.Contains(sql, "GREATEST") {
+		t.Fatalf("expected displayed deviation sort, got %q", sql)
+	}
+
+	if !strings.Contains(sql, "ap.goszakup_median_price IS NOT NULL") {
+		t.Fatalf("expected goszakup-first sort expression, got %q", sql)
+	}
+}

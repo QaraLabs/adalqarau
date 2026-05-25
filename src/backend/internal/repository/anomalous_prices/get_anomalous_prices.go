@@ -12,6 +12,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 )
 
+const (
+	primaryMedianPriceExpr    = "COALESCE(ap.goszakup_median_price, ap.enstru_median_price)"
+	primaryDeviationPctExpr   = "CASE WHEN ap.goszakup_median_price IS NOT NULL THEN ap.goszakup_deviation_pct ELSE ap.enstru_deviation_pct END"
+	defaultDeviationSortField = "DEVIATION_PERCENTAGE"
+)
+
 type AnomalousPrice struct {
 	ID                   int64
 	ContractID           int64
@@ -140,13 +146,13 @@ func (r *Repository) applyDeviationTypeFilter(
 		case deviationTypeOverpriced:
 			query = query.Where(
 				sq.Expr(
-					"ap.actual_price >= COALESCE(ap.enstru_median_price, ap.goszakup_median_price)",
+					"ap.actual_price >= " + primaryMedianPriceExpr,
 				),
 			)
 		case deviationTypeUnderpriced:
 			query = query.Where(
 				sq.Expr(
-					"ap.actual_price < COALESCE(ap.enstru_median_price, ap.goszakup_median_price)",
+					"ap.actual_price < " + primaryMedianPriceExpr,
 				),
 			)
 		}
@@ -198,13 +204,13 @@ func (r *Repository) getTotalCount(ctx context.Context, query sq.SelectBuilder) 
 
 func (r *Repository) applySorting(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
 	sortFieldMap := map[string]string{
-		"DEVIATION_PERCENTAGE":          "GREATEST(COALESCE(enstru_deviation_pct, 0), COALESCE(goszakup_deviation_pct, 0))",
-		"ENSTRU_DEVIATION_PERCENTAGE":   "enstru_deviation_pct",
-		"GOSZAKUP_DEVIATION_PERCENTAGE": "goszakup_deviation_pct",
-		"ACTUAL_PRICE":                  "actual_price",
-		"ENSTRU_MEDIAN_PRICE":           "enstru_median_price",
-		"GOSZAKUP_MEDIAN_PRICE":         "goszakup_median_price",
-		"ID":                            "contract_id",
+		defaultDeviationSortField:       primaryDeviationPctExpr,
+		"ENSTRU_DEVIATION_PERCENTAGE":   "ap.enstru_deviation_pct",
+		"GOSZAKUP_DEVIATION_PERCENTAGE": "ap.goszakup_deviation_pct",
+		"ACTUAL_PRICE":                  "ap.actual_price",
+		"ENSTRU_MEDIAN_PRICE":           "ap.enstru_median_price",
+		"GOSZAKUP_MEDIAN_PRICE":         "ap.goszakup_median_price",
+		"ID":                            "ap.contract_id",
 	}
 
 	if params.SortField != nil && *params.SortField != "" {
@@ -214,15 +220,11 @@ func (r *Repository) applySorting(query sq.SelectBuilder, params GetParams) sq.S
 		}
 		columnExpr := sortFieldMap[*params.SortField]
 		if columnExpr == "" {
-			columnExpr = "GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0))"
-		} else if len(columnExpr) > 0 && columnExpr[0] != 'G' {
-			columnExpr = "ap." + columnExpr
+			columnExpr = sortFieldMap[defaultDeviationSortField]
 		}
 		query = query.OrderBy(columnExpr + " " + order)
 	} else {
-		query = query.OrderBy(
-			"GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0)) DESC",
-		)
+		query = query.OrderBy(sortFieldMap[defaultDeviationSortField] + " DESC")
 	}
 
 	return query

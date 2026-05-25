@@ -278,11 +278,15 @@ function AnomalousPricesPage() {
             </TableHeader>
             <TableBody>
               {items.map((item) => {
-                const dev = item.goszakupDeviationPercentage;
+                const medianPrice =
+                  item.goszakupMedianPrice ?? item.enstruMedianPrice;
+                const dev =
+                  item.goszakupDeviationPercentage ??
+                  item.enstruDeviationPercentage;
                 const isOverpriced =
                   item.actualPrice != null &&
-                  item.goszakupMedianPrice != null &&
-                  item.actualPrice >= item.goszakupMedianPrice;
+                  medianPrice != null &&
+                  item.actualPrice >= medianPrice;
                 return (
                   <TableRow key={String(item.id)}>
                     <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
@@ -343,7 +347,7 @@ function AnomalousPricesPage() {
                     </TableCell>
                     <TableCell>
                       {(() => {
-                        if (item.goszakupMedianPrice == null) {
+                        if (medianPrice == null) {
                           return "—";
                         }
                         return (
