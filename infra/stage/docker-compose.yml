@@ -138,6 +138,7 @@ services:
     command: ./daca-hatchet-worker
     environment:
       <<: *app-env
+      DB_HOST: db
     depends_on:
       <<: *app-depends
     restart: unless-stopped
