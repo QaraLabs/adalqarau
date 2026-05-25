@@ -1,8 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
+import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
+import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import {
   StatusActions,
@@ -19,6 +21,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { buildSortCriteria } from "@/lib/sort";
 import {
+  usePartnershipContracts,
   usePartnershipIntensities,
   useUpdatePartnershipIntensity,
 } from "@/shared/api/indicators/partnership-intensity";
@@ -48,6 +51,45 @@ const YEARS = Array.from(
   { length: currentYear - 2017 },
   (_, i) => currentYear - i,
 );
+
+function PartnershipContractsDialog({
+  customerBin,
+  supplierBin,
+  year,
+  count,
+}: {
+  customerBin: string;
+  supplierBin: string;
+  year: number;
+  count: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError } = usePartnershipContracts(
+    {
+      customerBin,
+      supplierBin,
+      year,
+      pagination: { page, limit: PAGE_SIZE },
+    },
+    open && !!customerBin && !!supplierBin,
+  );
+
+  return (
+    <RelatedContractsDialog
+      title="Договоры партнёрства"
+      count={count}
+      contracts={data?.contracts ?? []}
+      open={open}
+      onOpenChange={setOpen}
+      page={page}
+      totalPages={data?.page?.totalPages ?? 1}
+      onPageChange={setPage}
+      isLoading={isLoading}
+      isError={isError}
+    />
+  );
+}
 
 function PartnershipIntensityPage() {
   const isViewer = useAuth().isViewer;
@@ -216,9 +258,12 @@ function PartnershipIntensityPage() {
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
-                    <span className="text-sm font-medium">
-                      {item.count ?? "—"}
-                    </span>
+                    <PartnershipContractsDialog
+                      customerBin={item.customer?.bin ?? ""}
+                      supplierBin={item.supplier?.bin ?? ""}
+                      year={year ?? 0}
+                      count={item.count ?? 0}
+                    />
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <StatusBadge

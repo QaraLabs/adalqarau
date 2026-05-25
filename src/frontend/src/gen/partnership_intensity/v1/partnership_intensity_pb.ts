@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { Contract, Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file partnership_intensity/v1/partnership_intensity.proto.
  */
 export const file_partnership_intensity_v1_partnership_intensity: GenFile = /*@__PURE__*/
-  fileDesc("CjRwYXJ0bmVyc2hpcF9pbnRlbnNpdHkvdjEvcGFydG5lcnNoaXBfaW50ZW5zaXR5LnByb3RvEhhwYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEirwIKIEdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXF1ZXN0EhMKBHBhZ2UYASABKAVCBRgB4EEBEhQKBWxpbWl0GAIgASgFQgUYAeBBARIwCgtzZWFyY2hfdGV4dBgDIAEoCzIWLnNoYXJlZC52MS5Tb3J0T3B0aW9uc0ID4EEBEhEKBHllYXIYBCABKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEjUKCnBhZ2luYXRpb24YBiABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIvCgZzdGF0dXMYByABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQEixwEKIUdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXNwb25zZRJCCgVwYWlycxgBIAMoCzIuLnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5QYXJ0bmVyc2hpcEludGVuc2l0eUID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImQKH0dldFBhcnRuZXJzaGlwSW50ZW5zaXR5UmVzcG9uc2USQQoEcGFpchgBIAEoCzIuLnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5QYXJ0bmVyc2hpcEludGVuc2l0eUID4EECIpUDChRQYXJ0bmVyc2hpcEludGVuc2l0eRIPCgJpZBgBIAEoA0ID4EECEhIKBWNvdW50GAIgASgFQgPgQQISIAoTY3VzdG9tZXJfcGVyY2VudGFnZRgDIAEoAUID4EECEiAKE3N1cHBsaWVyX3BlcmNlbnRhZ2UYBCABKAFCA+BBAhIqCghjdXN0b21lchgFIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAYgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISLwoGc3RhdHVzGAcgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgIIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YCSABKAlCA+BBAUgBiAEBEiIKEGFzc2lnbmVkX3RvX25hbWUYCiABKAlCA+BBAUgCiAEBQgkKB19yZWFzb25CDgoMX2Fzc2lnbmVkX3RvQhMKEV9hc3NpZ25lZF90b19uYW1lIrkBCiFVcGRhdGVQYXJ0bmVyc2hpcEludGVuc2l0eVJlcXVlc3QSDwoCaWQYASABKANCA+BBAhIvCgZzdGF0dXMYAiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGAMgASgJQgPgQQFIAIgBARIdCgthc3NpZ25lZF90bxgEIAEoCUID4EEBSAGIAQFCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG8iJAoiVXBkYXRlUGFydG5lcnNoaXBJbnRlbnNpdHlSZXNwb25zZTKhAwobUGFydG5lcnNoaXBJbnRlbnNpdHlTZXJ2aWNlEroBChlHZXRQYXJ0bmVyc2hpcEludGVuc2l0aWVzEjoucGFydG5lcnNoaXBfaW50ZW5zaXR5LnYxLkdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXF1ZXN0GjsucGFydG5lcnNoaXBfaW50ZW5zaXR5LnYxLkdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXNwb25zZSIkgtPkkwIeOgEqIhkvdjEvcGFydG5lcnNoaXBfaW50ZW5zaXR5EsQBChpVcGRhdGVQYXJ0bmVyc2hpcEludGVuc2l0eRI7LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5VcGRhdGVQYXJ0bmVyc2hpcEludGVuc2l0eVJlcXVlc3QaPC5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuVXBkYXRlUGFydG5lcnNoaXBJbnRlbnNpdHlSZXNwb25zZSIrgtPkkwIlOgEqIiAvdjEvcGFydG5lcnNoaXBfaW50ZW5zaXR5L3VwZGF0ZUJQWk5naXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9wYXJ0bmVyc2hpcF9pbnRlbnNpdHkvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CjRwYXJ0bmVyc2hpcF9pbnRlbnNpdHkvdjEvcGFydG5lcnNoaXBfaW50ZW5zaXR5LnByb3RvEhhwYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEirwIKIEdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXF1ZXN0EhMKBHBhZ2UYASABKAVCBRgB4EEBEhQKBWxpbWl0GAIgASgFQgUYAeBBARIwCgtzZWFyY2hfdGV4dBgDIAEoCzIWLnNoYXJlZC52MS5Tb3J0T3B0aW9uc0ID4EEBEhEKBHllYXIYBCABKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEjUKCnBhZ2luYXRpb24YBiABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIvCgZzdGF0dXMYByABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQEixwEKIUdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXNwb25zZRJCCgVwYWlycxgBIAMoCzIuLnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5QYXJ0bmVyc2hpcEludGVuc2l0eUID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImQKH0dldFBhcnRuZXJzaGlwSW50ZW5zaXR5UmVzcG9uc2USQQoEcGFpchgBIAEoCzIuLnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5QYXJ0bmVyc2hpcEludGVuc2l0eUID4EECIpUDChRQYXJ0bmVyc2hpcEludGVuc2l0eRIPCgJpZBgBIAEoA0ID4EECEhIKBWNvdW50GAIgASgFQgPgQQISIAoTY3VzdG9tZXJfcGVyY2VudGFnZRgDIAEoAUID4EECEiAKE3N1cHBsaWVyX3BlcmNlbnRhZ2UYBCABKAFCA+BBAhIqCghjdXN0b21lchgFIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAYgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISLwoGc3RhdHVzGAcgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgIIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YCSABKAlCA+BBAUgBiAEBEiIKEGFzc2lnbmVkX3RvX25hbWUYCiABKAlCA+BBAUgCiAEBQgkKB19yZWFzb25CDgoMX2Fzc2lnbmVkX3RvQhMKEV9hc3NpZ25lZF90b19uYW1lIqABCh5HZXRQYXJ0bmVyc2hpcENvbnRyYWN0c1JlcXVlc3QSGQoMY3VzdG9tZXJfYmluGAEgASgJQgPgQQISGQoMc3VwcGxpZXJfYmluGAIgASgJQgPgQQISEQoEeWVhchgDIAEoBUID4EEBEjUKCnBhZ2luYXRpb24YBCABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBASJ8Ch9HZXRQYXJ0bmVyc2hpcENvbnRyYWN0c1Jlc3BvbnNlEisKCWNvbnRyYWN0cxgBIAMoCzITLnNoYXJlZC52MS5Db250cmFjdEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiK5AQohVXBkYXRlUGFydG5lcnNoaXBJbnRlbnNpdHlSZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQISLwoGc3RhdHVzGAIgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgDIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YBCABKAlCA+BBAUgBiAEBQgkKB19yZWFzb25CDgoMX2Fzc2lnbmVkX3RvIiQKIlVwZGF0ZVBhcnRuZXJzaGlwSW50ZW5zaXR5UmVzcG9uc2Uy4gQKG1BhcnRuZXJzaGlwSW50ZW5zaXR5U2VydmljZRK6AQoZR2V0UGFydG5lcnNoaXBJbnRlbnNpdGllcxI6LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5HZXRQYXJ0bmVyc2hpcEludGVuc2l0aWVzUmVxdWVzdBo7LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5HZXRQYXJ0bmVyc2hpcEludGVuc2l0aWVzUmVzcG9uc2UiJILT5JMCHjoBKiIZL3YxL3BhcnRuZXJzaGlwX2ludGVuc2l0eRK+AQoXR2V0UGFydG5lcnNoaXBDb250cmFjdHMSOC5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuR2V0UGFydG5lcnNoaXBDb250cmFjdHNSZXF1ZXN0GjkucGFydG5lcnNoaXBfaW50ZW5zaXR5LnYxLkdldFBhcnRuZXJzaGlwQ29udHJhY3RzUmVzcG9uc2UiLoLT5JMCKDoBKiIjL3YxL3BhcnRuZXJzaGlwX2ludGVuc2l0eS9jb250cmFjdHMSxAEKGlVwZGF0ZVBhcnRuZXJzaGlwSW50ZW5zaXR5EjsucGFydG5lcnNoaXBfaW50ZW5zaXR5LnYxLlVwZGF0ZVBhcnRuZXJzaGlwSW50ZW5zaXR5UmVxdWVzdBo8LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5VcGRhdGVQYXJ0bmVyc2hpcEludGVuc2l0eVJlc3BvbnNlIiuC0+STAiU6ASoiIC92MS9wYXJ0bmVyc2hpcF9pbnRlbnNpdHkvdXBkYXRlQlBaTmdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3BhcnRuZXJzaGlwX2ludGVuc2l0eS92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message partnership_intensity.v1.GetPartnershipIntensitiesRequest
@@ -196,6 +196,60 @@ export const PartnershipIntensitySchema: GenMessage<PartnershipIntensity> = /*@_
   messageDesc(file_partnership_intensity_v1_partnership_intensity, 3);
 
 /**
+ * @generated from message partnership_intensity.v1.GetPartnershipContractsRequest
+ */
+export type GetPartnershipContractsRequest = Message<"partnership_intensity.v1.GetPartnershipContractsRequest"> & {
+  /**
+   * @generated from field: string customer_bin = 1;
+   */
+  customerBin: string;
+
+  /**
+   * @generated from field: string supplier_bin = 2;
+   */
+  supplierBin: string;
+
+  /**
+   * @generated from field: int32 year = 3;
+   */
+  year: number;
+
+  /**
+   * @generated from field: shared.v1.PaginationRequest pagination = 4;
+   */
+  pagination?: PaginationRequest;
+};
+
+/**
+ * Describes the message partnership_intensity.v1.GetPartnershipContractsRequest.
+ * Use `create(GetPartnershipContractsRequestSchema)` to create a new message.
+ */
+export const GetPartnershipContractsRequestSchema: GenMessage<GetPartnershipContractsRequest> = /*@__PURE__*/
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 4);
+
+/**
+ * @generated from message partnership_intensity.v1.GetPartnershipContractsResponse
+ */
+export type GetPartnershipContractsResponse = Message<"partnership_intensity.v1.GetPartnershipContractsResponse"> & {
+  /**
+   * @generated from field: repeated shared.v1.Contract contracts = 1;
+   */
+  contracts: Contract[];
+
+  /**
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor;
+};
+
+/**
+ * Describes the message partnership_intensity.v1.GetPartnershipContractsResponse.
+ * Use `create(GetPartnershipContractsResponseSchema)` to create a new message.
+ */
+export const GetPartnershipContractsResponseSchema: GenMessage<GetPartnershipContractsResponse> = /*@__PURE__*/
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 5);
+
+/**
  * @generated from message partnership_intensity.v1.UpdatePartnershipIntensityRequest
  */
 export type UpdatePartnershipIntensityRequest = Message<"partnership_intensity.v1.UpdatePartnershipIntensityRequest"> & {
@@ -227,7 +281,7 @@ export type UpdatePartnershipIntensityRequest = Message<"partnership_intensity.v
  * Use `create(UpdatePartnershipIntensityRequestSchema)` to create a new message.
  */
 export const UpdatePartnershipIntensityRequestSchema: GenMessage<UpdatePartnershipIntensityRequest> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 4);
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 6);
 
 /**
  * @generated from message partnership_intensity.v1.UpdatePartnershipIntensityResponse
@@ -240,7 +294,7 @@ export type UpdatePartnershipIntensityResponse = Message<"partnership_intensity.
  * Use `create(UpdatePartnershipIntensityResponseSchema)` to create a new message.
  */
 export const UpdatePartnershipIntensityResponseSchema: GenMessage<UpdatePartnershipIntensityResponse> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 5);
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 7);
 
 /**
  * @generated from service partnership_intensity.v1.PartnershipIntensityService
@@ -256,6 +310,14 @@ export const PartnershipIntensityService: GenService<{
     methodKind: "unary";
     input: typeof GetPartnershipIntensitiesRequestSchema;
     output: typeof GetPartnershipIntensitiesResponseSchema;
+  },
+  /**
+   * @generated from rpc partnership_intensity.v1.PartnershipIntensityService.GetPartnershipContracts
+   */
+  getPartnershipContracts: {
+    methodKind: "unary";
+    input: typeof GetPartnershipContractsRequestSchema;
+    output: typeof GetPartnershipContractsResponseSchema;
   },
   /**
    * UpdatePartnershipIntensity updates the status and reason for a specific

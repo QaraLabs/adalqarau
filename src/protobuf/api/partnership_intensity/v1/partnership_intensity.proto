@@ -21,6 +21,13 @@ service PartnershipIntensityService {
     };
   }
 
+  rpc GetPartnershipContracts(GetPartnershipContractsRequest) returns (GetPartnershipContractsResponse) {
+    option (google.api.http) = {
+      post: "/v1/partnership_intensity/contracts"
+      body: "*"
+    };
+  }
+
   // UpdatePartnershipIntensity updates the status and reason for a specific
   // partnership intensity.
   rpc UpdatePartnershipIntensity(UpdatePartnershipIntensityRequest) returns (UpdatePartnershipIntensityResponse) {
@@ -79,6 +86,18 @@ message PartnershipIntensity {
   optional string assigned_to = 9 [(google.api.field_behavior) = OPTIONAL];
   // Display name of assigned user.
   optional string assigned_to_name = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetPartnershipContractsRequest {
+  string customer_bin = 1 [(google.api.field_behavior) = REQUIRED];
+  string supplier_bin = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.PaginationRequest pagination = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetPartnershipContractsResponse {
+  repeated shared.v1.Contract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message UpdatePartnershipIntensityRequest {

@@ -9,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 
@@ -68,6 +69,18 @@ func (m *MockRepository) UpdateCustomerSupplierPair(
 func (m *MockRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
 	zero := time.Time{}
 	return &zero, nil
+}
+
+func (m *MockRepository) GetPartnershipContracts(
+	_ context.Context,
+	_ string,
+	_ string,
+	_ int32,
+	_ []int32,
+	_ int32,
+	_ int32,
+) ([]contract.Contract, int64, error) {
+	return nil, 0, errors.New("not implemented")
 }
 
 // MockCustomerSupplierRepository mocks the customer supplier repository.

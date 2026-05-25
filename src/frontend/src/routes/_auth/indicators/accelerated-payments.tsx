@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
+import { ContractLink } from "@/components/indicators/contract-link";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import {
@@ -182,7 +183,10 @@ function AcceleratedPaymentsPage() {
                     {String(item.id)}
                   </TableCell>
                   <TableCell className="font-mono text-xs">
-                    {item.contractNumberSys || "—"}
+                    <ContractLink
+                      id={item.id}
+                      label={item.contractNumberSys || String(item.id)}
+                    />
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">

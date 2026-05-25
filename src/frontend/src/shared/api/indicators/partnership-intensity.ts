@@ -30,6 +30,23 @@ export function usePartnershipIntensities(req: PartnershipIntensityFilters) {
   });
 }
 
+export function usePartnershipContracts(
+  req: {
+    customerBin: string;
+    supplierBin: string;
+    year: number;
+    pagination: PaginationInput;
+  },
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: privateKey(QK, "contracts", req),
+    queryFn: () => client.getPartnershipContracts(req),
+    enabled,
+    placeholderData: (prev) => prev,
+  });
+}
+
 export function useUpdatePartnershipIntensity() {
   const qc = useQueryClient();
   return useMutation({

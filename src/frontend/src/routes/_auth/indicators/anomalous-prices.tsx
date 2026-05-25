@@ -4,6 +4,7 @@ import { FileText } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
+import { ContractLink } from "@/components/indicators/contract-link";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import {
@@ -245,6 +246,7 @@ function AnomalousPricesPage() {
                     ID
                   </SortableHeader>
                 </TableHead>
+                <TableHead className="whitespace-nowrap">Договор</TableHead>
                 <TableHead>Заказчик</TableHead>
                 <TableHead>Поставщик</TableHead>
                 <TableHead className="w-40 whitespace-nowrap">
@@ -285,6 +287,9 @@ function AnomalousPricesPage() {
                   <TableRow key={String(item.id)}>
                     <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                       {String(item.id)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <ContractLink id={item.contractId} />
                     </TableCell>
                     <TableCell>
                       <p className="text-sm leading-5 break-words">

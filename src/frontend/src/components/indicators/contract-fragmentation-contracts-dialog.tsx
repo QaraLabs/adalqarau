@@ -1,0 +1,69 @@
+import { Files } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import type { ContractFragmentationContract } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
+import { formatCurrency, formatDate } from "@/lib/formatters";
+import { ContractLink } from "./contract-link";
+
+export function ContractFragmentationContractsDialog({
+  contracts,
+}: {
+  contracts: ContractFragmentationContract[];
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-1.5">
+          <Files className="h-3.5 w-3.5" />
+          Договоры ({contracts.length})
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[680px]">
+        <DialogHeader className="p-6 pb-0">
+          <DialogTitle>Договоры фрагментации</DialogTitle>
+          <DialogDescription>
+            Откройте договор в реестре государственных закупок
+          </DialogDescription>
+        </DialogHeader>
+        <div className="overflow-y-auto px-6 py-4">
+          {!contracts.length ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              Договоры не найдены
+            </p>
+          ) : (
+            <div className="divide-y rounded-md border">
+              {contracts.map((contract) => (
+                <div
+                  key={String(contract.id)}
+                  className="grid gap-2 p-4 sm:grid-cols-[1fr_auto]"
+                >
+                  <div className="min-w-0">
+                    <ContractLink
+                      id={contract.id}
+                      label={contract.contractNumberSys || String(contract.id)}
+                      className="font-medium"
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      ID: {String(contract.id)} ·{" "}
+                      {formatDate(contract.contractDate, "D MMMM YYYY")}
+                    </p>
+                  </div>
+                  <p className="text-sm font-medium tabular-nums">
+                    {formatCurrency(contract.contractSum)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

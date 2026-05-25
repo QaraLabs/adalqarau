@@ -3,6 +3,7 @@ import { zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
+import { ContractFragmentationContractsDialog } from "@/components/indicators/contract-fragmentation-contracts-dialog";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { MethodPicker } from "@/components/indicators/method-picker";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -201,6 +202,7 @@ function ContractFragmentationPage() {
                 <TableHead className="text-right whitespace-nowrap">
                   Сумма
                 </TableHead>
+                <TableHead className="whitespace-nowrap">Договоры</TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
                   Статус
                 </TableHead>
@@ -271,6 +273,11 @@ function ContractFragmentationPage() {
                     {item.totalSum != null
                       ? formatCurrency(item.totalSum)
                       : "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <ContractFragmentationContractsDialog
+                      contracts={item.contracts}
+                    />
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <StatusBadge

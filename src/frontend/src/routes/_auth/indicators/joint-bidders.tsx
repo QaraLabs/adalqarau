@@ -5,6 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
+import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import {
   StatusActions,
@@ -24,6 +25,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { buildSortCriteria } from "@/lib/sort";
 import {
+  useJointBidderContracts,
   useJointBidders,
   useJointBiddersYears,
   useUpdateJointBidder,
@@ -50,6 +52,39 @@ export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
 
 const PAGE_SIZE = 20;
 const MAX_BINS = 4;
+
+function JointBidderContractsDialog({
+  bins,
+  year,
+}: {
+  bins: string[];
+  year: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError } = useJointBidderContracts(
+    {
+      participantBins: bins,
+      year,
+      pagination: { page, limit: PAGE_SIZE },
+    },
+    open && bins.length >= 2,
+  );
+
+  return (
+    <RelatedContractsDialog
+      title="Договоры совместных участий"
+      contracts={data?.contracts ?? []}
+      open={open}
+      onOpenChange={setOpen}
+      page={page}
+      totalPages={data?.page?.totalPages ?? 1}
+      onPageChange={setPage}
+      isLoading={isLoading}
+      isError={isError}
+    />
+  );
+}
 
 function BinFilter({
   bins,
@@ -347,9 +382,15 @@ function JointBiddersPage() {
                     </TableCell>
                   )}
                   <TableCell className="text-right">
-                    <span className="text-sm font-medium">
-                      {item.jointTenderCount}
-                    </span>
+                    <JointBidderContractsDialog
+                      bins={[
+                        item.participantBin1,
+                        item.participantBin2,
+                        item.participantBin3,
+                        item.participantBin4,
+                      ].filter((bin): bin is string => !!bin)}
+                      year={year ?? item.year ?? 0}
+                    />
                   </TableCell>
                   <TableCell className="text-right">
                     <span className="text-xs text-muted-foreground">

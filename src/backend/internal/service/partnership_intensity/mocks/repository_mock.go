@@ -13,6 +13,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
@@ -35,6 +36,13 @@ type RepositoryMock struct {
 	afterGetLastUpdatedAtCounter  uint64
 	beforeGetLastUpdatedAtCounter uint64
 	GetLastUpdatedAtMock          mRepositoryMockGetLastUpdatedAt
+
+	funcGetPartnershipContracts          func(ctx context.Context, customerBIN string, supplierBIN string, year int32, regions []int32, limit int32, offset int32) (ca1 []contract.Contract, i1 int64, err error)
+	funcGetPartnershipContractsOrigin    string
+	inspectFuncGetPartnershipContracts   func(ctx context.Context, customerBIN string, supplierBIN string, year int32, regions []int32, limit int32, offset int32)
+	afterGetPartnershipContractsCounter  uint64
+	beforeGetPartnershipContractsCounter uint64
+	GetPartnershipContractsMock          mRepositoryMockGetPartnershipContracts
 
 	funcGetTotalCustomerSupplierPairsCount          func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)
 	funcGetTotalCustomerSupplierPairsCountOrigin    string
@@ -71,6 +79,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetLastUpdatedAtMock = mRepositoryMockGetLastUpdatedAt{mock: m}
 	m.GetLastUpdatedAtMock.callArgs = []*RepositoryMockGetLastUpdatedAtParams{}
+
+	m.GetPartnershipContractsMock = mRepositoryMockGetPartnershipContracts{mock: m}
+	m.GetPartnershipContractsMock.callArgs = []*RepositoryMockGetPartnershipContractsParams{}
 
 	m.GetTotalCustomerSupplierPairsCountMock = mRepositoryMockGetTotalCustomerSupplierPairsCount{mock: m}
 	m.GetTotalCustomerSupplierPairsCountMock.callArgs = []*RepositoryMockGetTotalCustomerSupplierPairsCountParams{}
@@ -738,6 +749,505 @@ func (m *RepositoryMock) MinimockGetLastUpdatedAtInspect() {
 	if !m.GetLastUpdatedAtMock.invocationsDone() && afterGetLastUpdatedAtCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetLastUpdatedAt at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetLastUpdatedAtMock.expectedInvocations), m.GetLastUpdatedAtMock.expectedInvocationsOrigin, afterGetLastUpdatedAtCounter)
+	}
+}
+
+type mRepositoryMockGetPartnershipContracts struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetPartnershipContractsExpectation
+	expectations       []*RepositoryMockGetPartnershipContractsExpectation
+
+	callArgs []*RepositoryMockGetPartnershipContractsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetPartnershipContractsExpectation specifies expectation struct of the Repository.GetPartnershipContracts
+type RepositoryMockGetPartnershipContractsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetPartnershipContractsParams
+	paramPtrs          *RepositoryMockGetPartnershipContractsParamPtrs
+	expectationOrigins RepositoryMockGetPartnershipContractsExpectationOrigins
+	results            *RepositoryMockGetPartnershipContractsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetPartnershipContractsParams contains parameters of the Repository.GetPartnershipContracts
+type RepositoryMockGetPartnershipContractsParams struct {
+	ctx         context.Context
+	customerBIN string
+	supplierBIN string
+	year        int32
+	regions     []int32
+	limit       int32
+	offset      int32
+}
+
+// RepositoryMockGetPartnershipContractsParamPtrs contains pointers to parameters of the Repository.GetPartnershipContracts
+type RepositoryMockGetPartnershipContractsParamPtrs struct {
+	ctx         *context.Context
+	customerBIN *string
+	supplierBIN *string
+	year        *int32
+	regions     *[]int32
+	limit       *int32
+	offset      *int32
+}
+
+// RepositoryMockGetPartnershipContractsResults contains results of the Repository.GetPartnershipContracts
+type RepositoryMockGetPartnershipContractsResults struct {
+	ca1 []contract.Contract
+	i1  int64
+	err error
+}
+
+// RepositoryMockGetPartnershipContractsOrigins contains origins of expectations of the Repository.GetPartnershipContracts
+type RepositoryMockGetPartnershipContractsExpectationOrigins struct {
+	origin            string
+	originCtx         string
+	originCustomerBIN string
+	originSupplierBIN string
+	originYear        string
+	originRegions     string
+	originLimit       string
+	originOffset      string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) Optional() *mRepositoryMockGetPartnershipContracts {
+	mmGetPartnershipContracts.optional = true
+	return mmGetPartnershipContracts
+}
+
+// Expect sets up expected params for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) Expect(ctx context.Context, customerBIN string, supplierBIN string, year int32, regions []int32, limit int32, offset int32) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by ExpectParams functions")
+	}
+
+	mmGetPartnershipContracts.defaultExpectation.params = &RepositoryMockGetPartnershipContractsParams{ctx, customerBIN, supplierBIN, year, regions, limit, offset}
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetPartnershipContracts.expectations {
+		if minimock.Equal(e.params, mmGetPartnershipContracts.defaultExpectation.params) {
+			mmGetPartnershipContracts.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetPartnershipContracts.defaultExpectation.params)
+		}
+	}
+
+	return mmGetPartnershipContracts
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.params != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Expect")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipContracts.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipContractsParamPtrs{}
+	}
+	mmGetPartnershipContracts.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetPartnershipContracts
+}
+
+// ExpectCustomerBINParam2 sets up expected param customerBIN for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) ExpectCustomerBINParam2(customerBIN string) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.params != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Expect")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipContracts.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipContractsParamPtrs{}
+	}
+	mmGetPartnershipContracts.defaultExpectation.paramPtrs.customerBIN = &customerBIN
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.originCustomerBIN = minimock.CallerInfo(1)
+
+	return mmGetPartnershipContracts
+}
+
+// ExpectSupplierBINParam3 sets up expected param supplierBIN for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) ExpectSupplierBINParam3(supplierBIN string) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.params != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Expect")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipContracts.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipContractsParamPtrs{}
+	}
+	mmGetPartnershipContracts.defaultExpectation.paramPtrs.supplierBIN = &supplierBIN
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.originSupplierBIN = minimock.CallerInfo(1)
+
+	return mmGetPartnershipContracts
+}
+
+// ExpectYearParam4 sets up expected param year for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) ExpectYearParam4(year int32) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.params != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Expect")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipContracts.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipContractsParamPtrs{}
+	}
+	mmGetPartnershipContracts.defaultExpectation.paramPtrs.year = &year
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.originYear = minimock.CallerInfo(1)
+
+	return mmGetPartnershipContracts
+}
+
+// ExpectRegionsParam5 sets up expected param regions for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) ExpectRegionsParam5(regions []int32) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.params != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Expect")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipContracts.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipContractsParamPtrs{}
+	}
+	mmGetPartnershipContracts.defaultExpectation.paramPtrs.regions = &regions
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.originRegions = minimock.CallerInfo(1)
+
+	return mmGetPartnershipContracts
+}
+
+// ExpectLimitParam6 sets up expected param limit for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) ExpectLimitParam6(limit int32) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.params != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Expect")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipContracts.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipContractsParamPtrs{}
+	}
+	mmGetPartnershipContracts.defaultExpectation.paramPtrs.limit = &limit
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.originLimit = minimock.CallerInfo(1)
+
+	return mmGetPartnershipContracts
+}
+
+// ExpectOffsetParam7 sets up expected param offset for Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) ExpectOffsetParam7(offset int32) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{}
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.params != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Expect")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipContracts.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipContractsParamPtrs{}
+	}
+	mmGetPartnershipContracts.defaultExpectation.paramPtrs.offset = &offset
+	mmGetPartnershipContracts.defaultExpectation.expectationOrigins.originOffset = minimock.CallerInfo(1)
+
+	return mmGetPartnershipContracts
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) Inspect(f func(ctx context.Context, customerBIN string, supplierBIN string, year int32, regions []int32, limit int32, offset int32)) *mRepositoryMockGetPartnershipContracts {
+	if mmGetPartnershipContracts.mock.inspectFuncGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetPartnershipContracts")
+	}
+
+	mmGetPartnershipContracts.mock.inspectFuncGetPartnershipContracts = f
+
+	return mmGetPartnershipContracts
+}
+
+// Return sets up results that will be returned by Repository.GetPartnershipContracts
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) Return(ca1 []contract.Contract, i1 int64, err error) *RepositoryMock {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	if mmGetPartnershipContracts.defaultExpectation == nil {
+		mmGetPartnershipContracts.defaultExpectation = &RepositoryMockGetPartnershipContractsExpectation{mock: mmGetPartnershipContracts.mock}
+	}
+	mmGetPartnershipContracts.defaultExpectation.results = &RepositoryMockGetPartnershipContractsResults{ca1, i1, err}
+	mmGetPartnershipContracts.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipContracts.mock
+}
+
+// Set uses given function f to mock the Repository.GetPartnershipContracts method
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) Set(f func(ctx context.Context, customerBIN string, supplierBIN string, year int32, regions []int32, limit int32, offset int32) (ca1 []contract.Contract, i1 int64, err error)) *RepositoryMock {
+	if mmGetPartnershipContracts.defaultExpectation != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("Default expectation is already set for the Repository.GetPartnershipContracts method")
+	}
+
+	if len(mmGetPartnershipContracts.expectations) > 0 {
+		mmGetPartnershipContracts.mock.t.Fatalf("Some expectations are already set for the Repository.GetPartnershipContracts method")
+	}
+
+	mmGetPartnershipContracts.mock.funcGetPartnershipContracts = f
+	mmGetPartnershipContracts.mock.funcGetPartnershipContractsOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipContracts.mock
+}
+
+// When sets expectation for the Repository.GetPartnershipContracts which will trigger the result defined by the following
+// Then helper
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) When(ctx context.Context, customerBIN string, supplierBIN string, year int32, regions []int32, limit int32, offset int32) *RepositoryMockGetPartnershipContractsExpectation {
+	if mmGetPartnershipContracts.mock.funcGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.mock.t.Fatalf("RepositoryMock.GetPartnershipContracts mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetPartnershipContractsExpectation{
+		mock:               mmGetPartnershipContracts.mock,
+		params:             &RepositoryMockGetPartnershipContractsParams{ctx, customerBIN, supplierBIN, year, regions, limit, offset},
+		expectationOrigins: RepositoryMockGetPartnershipContractsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetPartnershipContracts.expectations = append(mmGetPartnershipContracts.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetPartnershipContracts return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetPartnershipContractsExpectation) Then(ca1 []contract.Contract, i1 int64, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetPartnershipContractsResults{ca1, i1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetPartnershipContracts should be invoked
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) Times(n uint64) *mRepositoryMockGetPartnershipContracts {
+	if n == 0 {
+		mmGetPartnershipContracts.mock.t.Fatalf("Times of RepositoryMock.GetPartnershipContracts mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetPartnershipContracts.expectedInvocations, n)
+	mmGetPartnershipContracts.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipContracts
+}
+
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) invocationsDone() bool {
+	if len(mmGetPartnershipContracts.expectations) == 0 && mmGetPartnershipContracts.defaultExpectation == nil && mmGetPartnershipContracts.mock.funcGetPartnershipContracts == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetPartnershipContracts.mock.afterGetPartnershipContractsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetPartnershipContracts.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetPartnershipContracts implements mm_service.Repository
+func (mmGetPartnershipContracts *RepositoryMock) GetPartnershipContracts(ctx context.Context, customerBIN string, supplierBIN string, year int32, regions []int32, limit int32, offset int32) (ca1 []contract.Contract, i1 int64, err error) {
+	mm_atomic.AddUint64(&mmGetPartnershipContracts.beforeGetPartnershipContractsCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetPartnershipContracts.afterGetPartnershipContractsCounter, 1)
+
+	mmGetPartnershipContracts.t.Helper()
+
+	if mmGetPartnershipContracts.inspectFuncGetPartnershipContracts != nil {
+		mmGetPartnershipContracts.inspectFuncGetPartnershipContracts(ctx, customerBIN, supplierBIN, year, regions, limit, offset)
+	}
+
+	mm_params := RepositoryMockGetPartnershipContractsParams{ctx, customerBIN, supplierBIN, year, regions, limit, offset}
+
+	// Record call args
+	mmGetPartnershipContracts.GetPartnershipContractsMock.mutex.Lock()
+	mmGetPartnershipContracts.GetPartnershipContractsMock.callArgs = append(mmGetPartnershipContracts.GetPartnershipContractsMock.callArgs, &mm_params)
+	mmGetPartnershipContracts.GetPartnershipContractsMock.mutex.Unlock()
+
+	for _, e := range mmGetPartnershipContracts.GetPartnershipContractsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ca1, e.results.i1, e.results.err
+		}
+	}
+
+	if mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.params
+		mm_want_ptrs := mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetPartnershipContractsParams{ctx, customerBIN, supplierBIN, year, regions, limit, offset}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.customerBIN != nil && !minimock.Equal(*mm_want_ptrs.customerBIN, mm_got.customerBIN) {
+				mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameter customerBIN, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.originCustomerBIN, *mm_want_ptrs.customerBIN, mm_got.customerBIN, minimock.Diff(*mm_want_ptrs.customerBIN, mm_got.customerBIN))
+			}
+
+			if mm_want_ptrs.supplierBIN != nil && !minimock.Equal(*mm_want_ptrs.supplierBIN, mm_got.supplierBIN) {
+				mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameter supplierBIN, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.originSupplierBIN, *mm_want_ptrs.supplierBIN, mm_got.supplierBIN, minimock.Diff(*mm_want_ptrs.supplierBIN, mm_got.supplierBIN))
+			}
+
+			if mm_want_ptrs.year != nil && !minimock.Equal(*mm_want_ptrs.year, mm_got.year) {
+				mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameter year, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.originYear, *mm_want_ptrs.year, mm_got.year, minimock.Diff(*mm_want_ptrs.year, mm_got.year))
+			}
+
+			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
+				mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
+				mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameter limit, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.originLimit, *mm_want_ptrs.limit, mm_got.limit, minimock.Diff(*mm_want_ptrs.limit, mm_got.limit))
+			}
+
+			if mm_want_ptrs.offset != nil && !minimock.Equal(*mm_want_ptrs.offset, mm_got.offset) {
+				mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameter offset, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.originOffset, *mm_want_ptrs.offset, mm_got.offset, minimock.Diff(*mm_want_ptrs.offset, mm_got.offset))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetPartnershipContracts.t.Errorf("RepositoryMock.GetPartnershipContracts got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetPartnershipContracts.GetPartnershipContractsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetPartnershipContracts.t.Fatal("No results are set for the RepositoryMock.GetPartnershipContracts")
+		}
+		return (*mm_results).ca1, (*mm_results).i1, (*mm_results).err
+	}
+	if mmGetPartnershipContracts.funcGetPartnershipContracts != nil {
+		return mmGetPartnershipContracts.funcGetPartnershipContracts(ctx, customerBIN, supplierBIN, year, regions, limit, offset)
+	}
+	mmGetPartnershipContracts.t.Fatalf("Unexpected call to RepositoryMock.GetPartnershipContracts. %v %v %v %v %v %v %v", ctx, customerBIN, supplierBIN, year, regions, limit, offset)
+	return
+}
+
+// GetPartnershipContractsAfterCounter returns a count of finished RepositoryMock.GetPartnershipContracts invocations
+func (mmGetPartnershipContracts *RepositoryMock) GetPartnershipContractsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPartnershipContracts.afterGetPartnershipContractsCounter)
+}
+
+// GetPartnershipContractsBeforeCounter returns a count of RepositoryMock.GetPartnershipContracts invocations
+func (mmGetPartnershipContracts *RepositoryMock) GetPartnershipContractsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPartnershipContracts.beforeGetPartnershipContractsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetPartnershipContracts.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetPartnershipContracts *mRepositoryMockGetPartnershipContracts) Calls() []*RepositoryMockGetPartnershipContractsParams {
+	mmGetPartnershipContracts.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetPartnershipContractsParams, len(mmGetPartnershipContracts.callArgs))
+	copy(argCopy, mmGetPartnershipContracts.callArgs)
+
+	mmGetPartnershipContracts.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetPartnershipContractsDone returns true if the count of the GetPartnershipContracts invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetPartnershipContractsDone() bool {
+	if m.GetPartnershipContractsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetPartnershipContractsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetPartnershipContractsMock.invocationsDone()
+}
+
+// MinimockGetPartnershipContractsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetPartnershipContractsInspect() {
+	for _, e := range m.GetPartnershipContractsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipContracts at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetPartnershipContractsCounter := mm_atomic.LoadUint64(&m.afterGetPartnershipContractsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetPartnershipContractsMock.defaultExpectation != nil && afterGetPartnershipContractsCounter < 1 {
+		if m.GetPartnershipContractsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipContracts at\n%s", m.GetPartnershipContractsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipContracts at\n%s with params: %#v", m.GetPartnershipContractsMock.defaultExpectation.expectationOrigins.origin, *m.GetPartnershipContractsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetPartnershipContracts != nil && afterGetPartnershipContractsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetPartnershipContracts at\n%s", m.funcGetPartnershipContractsOrigin)
+	}
+
+	if !m.GetPartnershipContractsMock.invocationsDone() && afterGetPartnershipContractsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetPartnershipContracts at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetPartnershipContractsMock.expectedInvocations), m.GetPartnershipContractsMock.expectedInvocationsOrigin, afterGetPartnershipContractsCounter)
 	}
 }
 
@@ -1807,6 +2317,8 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetLastUpdatedAtInspect()
 
+			m.MinimockGetPartnershipContractsInspect()
+
 			m.MinimockGetTotalCustomerSupplierPairsCountInspect()
 
 			m.MinimockProcessContractsForPairsInspect()
@@ -1837,6 +2349,7 @@ func (m *RepositoryMock) minimockDone() bool {
 	return done &&
 		m.MinimockGetCustomerSupplierPairsDone() &&
 		m.MinimockGetLastUpdatedAtDone() &&
+		m.MinimockGetPartnershipContractsDone() &&
 		m.MinimockGetTotalCustomerSupplierPairsCountDone() &&
 		m.MinimockProcessContractsForPairsDone() &&
 		m.MinimockUpdateCustomerSupplierPairDone()

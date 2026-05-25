@@ -7,6 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
@@ -27,6 +28,14 @@ type Repository interface {
 		ctx context.Context,
 		filter export.GetIndicatorFilter,
 	) (int64, error)
+	GetJointBidderContracts(
+		ctx context.Context,
+		bins []string,
+		year int32,
+		regions []int32,
+		limit int32,
+		offset int32,
+	) ([]contract.Contract, int64, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	UpdateFrequentCobidder(ctx context.Context, updateRequest common.UpdateRequest) error
 	// ProcessFrequentCobidders processes pairs of suppliers.

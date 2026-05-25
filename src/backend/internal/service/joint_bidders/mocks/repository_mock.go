@@ -13,6 +13,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
@@ -35,6 +36,13 @@ type RepositoryMock struct {
 	afterGetFrequentCobiddersCounter  uint64
 	beforeGetFrequentCobiddersCounter uint64
 	GetFrequentCobiddersMock          mRepositoryMockGetFrequentCobidders
+
+	funcGetJointBidderContracts          func(ctx context.Context, bins []string, year int32, regions []int32, limit int32, offset int32) (ca1 []contract.Contract, i1 int64, err error)
+	funcGetJointBidderContractsOrigin    string
+	inspectFuncGetJointBidderContracts   func(ctx context.Context, bins []string, year int32, regions []int32, limit int32, offset int32)
+	afterGetJointBidderContractsCounter  uint64
+	beforeGetJointBidderContractsCounter uint64
+	GetJointBidderContractsMock          mRepositoryMockGetJointBidderContracts
 
 	funcGetLastUpdatedAt          func(ctx context.Context) (tp1 *time.Time, err error)
 	funcGetLastUpdatedAtOrigin    string
@@ -85,6 +93,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetFrequentCobiddersMock = mRepositoryMockGetFrequentCobidders{mock: m}
 	m.GetFrequentCobiddersMock.callArgs = []*RepositoryMockGetFrequentCobiddersParams{}
+
+	m.GetJointBidderContractsMock = mRepositoryMockGetJointBidderContracts{mock: m}
+	m.GetJointBidderContractsMock.callArgs = []*RepositoryMockGetJointBidderContractsParams{}
 
 	m.GetLastUpdatedAtMock = mRepositoryMockGetLastUpdatedAt{mock: m}
 	m.GetLastUpdatedAtMock.callArgs = []*RepositoryMockGetLastUpdatedAtParams{}
@@ -758,6 +769,474 @@ func (m *RepositoryMock) MinimockGetFrequentCobiddersInspect() {
 	if !m.GetFrequentCobiddersMock.invocationsDone() && afterGetFrequentCobiddersCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetFrequentCobidders at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetFrequentCobiddersMock.expectedInvocations), m.GetFrequentCobiddersMock.expectedInvocationsOrigin, afterGetFrequentCobiddersCounter)
+	}
+}
+
+type mRepositoryMockGetJointBidderContracts struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetJointBidderContractsExpectation
+	expectations       []*RepositoryMockGetJointBidderContractsExpectation
+
+	callArgs []*RepositoryMockGetJointBidderContractsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetJointBidderContractsExpectation specifies expectation struct of the Repository.GetJointBidderContracts
+type RepositoryMockGetJointBidderContractsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetJointBidderContractsParams
+	paramPtrs          *RepositoryMockGetJointBidderContractsParamPtrs
+	expectationOrigins RepositoryMockGetJointBidderContractsExpectationOrigins
+	results            *RepositoryMockGetJointBidderContractsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetJointBidderContractsParams contains parameters of the Repository.GetJointBidderContracts
+type RepositoryMockGetJointBidderContractsParams struct {
+	ctx     context.Context
+	bins    []string
+	year    int32
+	regions []int32
+	limit   int32
+	offset  int32
+}
+
+// RepositoryMockGetJointBidderContractsParamPtrs contains pointers to parameters of the Repository.GetJointBidderContracts
+type RepositoryMockGetJointBidderContractsParamPtrs struct {
+	ctx     *context.Context
+	bins    *[]string
+	year    *int32
+	regions *[]int32
+	limit   *int32
+	offset  *int32
+}
+
+// RepositoryMockGetJointBidderContractsResults contains results of the Repository.GetJointBidderContracts
+type RepositoryMockGetJointBidderContractsResults struct {
+	ca1 []contract.Contract
+	i1  int64
+	err error
+}
+
+// RepositoryMockGetJointBidderContractsOrigins contains origins of expectations of the Repository.GetJointBidderContracts
+type RepositoryMockGetJointBidderContractsExpectationOrigins struct {
+	origin        string
+	originCtx     string
+	originBins    string
+	originYear    string
+	originRegions string
+	originLimit   string
+	originOffset  string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) Optional() *mRepositoryMockGetJointBidderContracts {
+	mmGetJointBidderContracts.optional = true
+	return mmGetJointBidderContracts
+}
+
+// Expect sets up expected params for Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) Expect(ctx context.Context, bins []string, year int32, regions []int32, limit int32, offset int32) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{}
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.paramPtrs != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by ExpectParams functions")
+	}
+
+	mmGetJointBidderContracts.defaultExpectation.params = &RepositoryMockGetJointBidderContractsParams{ctx, bins, year, regions, limit, offset}
+	mmGetJointBidderContracts.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetJointBidderContracts.expectations {
+		if minimock.Equal(e.params, mmGetJointBidderContracts.defaultExpectation.params) {
+			mmGetJointBidderContracts.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetJointBidderContracts.defaultExpectation.params)
+		}
+	}
+
+	return mmGetJointBidderContracts
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{}
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.params != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Expect")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.paramPtrs == nil {
+		mmGetJointBidderContracts.defaultExpectation.paramPtrs = &RepositoryMockGetJointBidderContractsParamPtrs{}
+	}
+	mmGetJointBidderContracts.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetJointBidderContracts.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetJointBidderContracts
+}
+
+// ExpectBinsParam2 sets up expected param bins for Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) ExpectBinsParam2(bins []string) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{}
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.params != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Expect")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.paramPtrs == nil {
+		mmGetJointBidderContracts.defaultExpectation.paramPtrs = &RepositoryMockGetJointBidderContractsParamPtrs{}
+	}
+	mmGetJointBidderContracts.defaultExpectation.paramPtrs.bins = &bins
+	mmGetJointBidderContracts.defaultExpectation.expectationOrigins.originBins = minimock.CallerInfo(1)
+
+	return mmGetJointBidderContracts
+}
+
+// ExpectYearParam3 sets up expected param year for Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) ExpectYearParam3(year int32) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{}
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.params != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Expect")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.paramPtrs == nil {
+		mmGetJointBidderContracts.defaultExpectation.paramPtrs = &RepositoryMockGetJointBidderContractsParamPtrs{}
+	}
+	mmGetJointBidderContracts.defaultExpectation.paramPtrs.year = &year
+	mmGetJointBidderContracts.defaultExpectation.expectationOrigins.originYear = minimock.CallerInfo(1)
+
+	return mmGetJointBidderContracts
+}
+
+// ExpectRegionsParam4 sets up expected param regions for Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) ExpectRegionsParam4(regions []int32) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{}
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.params != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Expect")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.paramPtrs == nil {
+		mmGetJointBidderContracts.defaultExpectation.paramPtrs = &RepositoryMockGetJointBidderContractsParamPtrs{}
+	}
+	mmGetJointBidderContracts.defaultExpectation.paramPtrs.regions = &regions
+	mmGetJointBidderContracts.defaultExpectation.expectationOrigins.originRegions = minimock.CallerInfo(1)
+
+	return mmGetJointBidderContracts
+}
+
+// ExpectLimitParam5 sets up expected param limit for Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) ExpectLimitParam5(limit int32) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{}
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.params != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Expect")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.paramPtrs == nil {
+		mmGetJointBidderContracts.defaultExpectation.paramPtrs = &RepositoryMockGetJointBidderContractsParamPtrs{}
+	}
+	mmGetJointBidderContracts.defaultExpectation.paramPtrs.limit = &limit
+	mmGetJointBidderContracts.defaultExpectation.expectationOrigins.originLimit = minimock.CallerInfo(1)
+
+	return mmGetJointBidderContracts
+}
+
+// ExpectOffsetParam6 sets up expected param offset for Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) ExpectOffsetParam6(offset int32) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{}
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.params != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Expect")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation.paramPtrs == nil {
+		mmGetJointBidderContracts.defaultExpectation.paramPtrs = &RepositoryMockGetJointBidderContractsParamPtrs{}
+	}
+	mmGetJointBidderContracts.defaultExpectation.paramPtrs.offset = &offset
+	mmGetJointBidderContracts.defaultExpectation.expectationOrigins.originOffset = minimock.CallerInfo(1)
+
+	return mmGetJointBidderContracts
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) Inspect(f func(ctx context.Context, bins []string, year int32, regions []int32, limit int32, offset int32)) *mRepositoryMockGetJointBidderContracts {
+	if mmGetJointBidderContracts.mock.inspectFuncGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetJointBidderContracts")
+	}
+
+	mmGetJointBidderContracts.mock.inspectFuncGetJointBidderContracts = f
+
+	return mmGetJointBidderContracts
+}
+
+// Return sets up results that will be returned by Repository.GetJointBidderContracts
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) Return(ca1 []contract.Contract, i1 int64, err error) *RepositoryMock {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	if mmGetJointBidderContracts.defaultExpectation == nil {
+		mmGetJointBidderContracts.defaultExpectation = &RepositoryMockGetJointBidderContractsExpectation{mock: mmGetJointBidderContracts.mock}
+	}
+	mmGetJointBidderContracts.defaultExpectation.results = &RepositoryMockGetJointBidderContractsResults{ca1, i1, err}
+	mmGetJointBidderContracts.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetJointBidderContracts.mock
+}
+
+// Set uses given function f to mock the Repository.GetJointBidderContracts method
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) Set(f func(ctx context.Context, bins []string, year int32, regions []int32, limit int32, offset int32) (ca1 []contract.Contract, i1 int64, err error)) *RepositoryMock {
+	if mmGetJointBidderContracts.defaultExpectation != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("Default expectation is already set for the Repository.GetJointBidderContracts method")
+	}
+
+	if len(mmGetJointBidderContracts.expectations) > 0 {
+		mmGetJointBidderContracts.mock.t.Fatalf("Some expectations are already set for the Repository.GetJointBidderContracts method")
+	}
+
+	mmGetJointBidderContracts.mock.funcGetJointBidderContracts = f
+	mmGetJointBidderContracts.mock.funcGetJointBidderContractsOrigin = minimock.CallerInfo(1)
+	return mmGetJointBidderContracts.mock
+}
+
+// When sets expectation for the Repository.GetJointBidderContracts which will trigger the result defined by the following
+// Then helper
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) When(ctx context.Context, bins []string, year int32, regions []int32, limit int32, offset int32) *RepositoryMockGetJointBidderContractsExpectation {
+	if mmGetJointBidderContracts.mock.funcGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.mock.t.Fatalf("RepositoryMock.GetJointBidderContracts mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetJointBidderContractsExpectation{
+		mock:               mmGetJointBidderContracts.mock,
+		params:             &RepositoryMockGetJointBidderContractsParams{ctx, bins, year, regions, limit, offset},
+		expectationOrigins: RepositoryMockGetJointBidderContractsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetJointBidderContracts.expectations = append(mmGetJointBidderContracts.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetJointBidderContracts return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetJointBidderContractsExpectation) Then(ca1 []contract.Contract, i1 int64, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetJointBidderContractsResults{ca1, i1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetJointBidderContracts should be invoked
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) Times(n uint64) *mRepositoryMockGetJointBidderContracts {
+	if n == 0 {
+		mmGetJointBidderContracts.mock.t.Fatalf("Times of RepositoryMock.GetJointBidderContracts mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetJointBidderContracts.expectedInvocations, n)
+	mmGetJointBidderContracts.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetJointBidderContracts
+}
+
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) invocationsDone() bool {
+	if len(mmGetJointBidderContracts.expectations) == 0 && mmGetJointBidderContracts.defaultExpectation == nil && mmGetJointBidderContracts.mock.funcGetJointBidderContracts == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetJointBidderContracts.mock.afterGetJointBidderContractsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetJointBidderContracts.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetJointBidderContracts implements mm_joint_bidders.Repository
+func (mmGetJointBidderContracts *RepositoryMock) GetJointBidderContracts(ctx context.Context, bins []string, year int32, regions []int32, limit int32, offset int32) (ca1 []contract.Contract, i1 int64, err error) {
+	mm_atomic.AddUint64(&mmGetJointBidderContracts.beforeGetJointBidderContractsCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetJointBidderContracts.afterGetJointBidderContractsCounter, 1)
+
+	mmGetJointBidderContracts.t.Helper()
+
+	if mmGetJointBidderContracts.inspectFuncGetJointBidderContracts != nil {
+		mmGetJointBidderContracts.inspectFuncGetJointBidderContracts(ctx, bins, year, regions, limit, offset)
+	}
+
+	mm_params := RepositoryMockGetJointBidderContractsParams{ctx, bins, year, regions, limit, offset}
+
+	// Record call args
+	mmGetJointBidderContracts.GetJointBidderContractsMock.mutex.Lock()
+	mmGetJointBidderContracts.GetJointBidderContractsMock.callArgs = append(mmGetJointBidderContracts.GetJointBidderContractsMock.callArgs, &mm_params)
+	mmGetJointBidderContracts.GetJointBidderContractsMock.mutex.Unlock()
+
+	for _, e := range mmGetJointBidderContracts.GetJointBidderContractsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ca1, e.results.i1, e.results.err
+		}
+	}
+
+	if mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.params
+		mm_want_ptrs := mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetJointBidderContractsParams{ctx, bins, year, regions, limit, offset}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetJointBidderContracts.t.Errorf("RepositoryMock.GetJointBidderContracts got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.bins != nil && !minimock.Equal(*mm_want_ptrs.bins, mm_got.bins) {
+				mmGetJointBidderContracts.t.Errorf("RepositoryMock.GetJointBidderContracts got unexpected parameter bins, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.originBins, *mm_want_ptrs.bins, mm_got.bins, minimock.Diff(*mm_want_ptrs.bins, mm_got.bins))
+			}
+
+			if mm_want_ptrs.year != nil && !minimock.Equal(*mm_want_ptrs.year, mm_got.year) {
+				mmGetJointBidderContracts.t.Errorf("RepositoryMock.GetJointBidderContracts got unexpected parameter year, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.originYear, *mm_want_ptrs.year, mm_got.year, minimock.Diff(*mm_want_ptrs.year, mm_got.year))
+			}
+
+			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
+				mmGetJointBidderContracts.t.Errorf("RepositoryMock.GetJointBidderContracts got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
+				mmGetJointBidderContracts.t.Errorf("RepositoryMock.GetJointBidderContracts got unexpected parameter limit, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.originLimit, *mm_want_ptrs.limit, mm_got.limit, minimock.Diff(*mm_want_ptrs.limit, mm_got.limit))
+			}
+
+			if mm_want_ptrs.offset != nil && !minimock.Equal(*mm_want_ptrs.offset, mm_got.offset) {
+				mmGetJointBidderContracts.t.Errorf("RepositoryMock.GetJointBidderContracts got unexpected parameter offset, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.originOffset, *mm_want_ptrs.offset, mm_got.offset, minimock.Diff(*mm_want_ptrs.offset, mm_got.offset))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetJointBidderContracts.t.Errorf("RepositoryMock.GetJointBidderContracts got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetJointBidderContracts.GetJointBidderContractsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetJointBidderContracts.t.Fatal("No results are set for the RepositoryMock.GetJointBidderContracts")
+		}
+		return (*mm_results).ca1, (*mm_results).i1, (*mm_results).err
+	}
+	if mmGetJointBidderContracts.funcGetJointBidderContracts != nil {
+		return mmGetJointBidderContracts.funcGetJointBidderContracts(ctx, bins, year, regions, limit, offset)
+	}
+	mmGetJointBidderContracts.t.Fatalf("Unexpected call to RepositoryMock.GetJointBidderContracts. %v %v %v %v %v %v", ctx, bins, year, regions, limit, offset)
+	return
+}
+
+// GetJointBidderContractsAfterCounter returns a count of finished RepositoryMock.GetJointBidderContracts invocations
+func (mmGetJointBidderContracts *RepositoryMock) GetJointBidderContractsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetJointBidderContracts.afterGetJointBidderContractsCounter)
+}
+
+// GetJointBidderContractsBeforeCounter returns a count of RepositoryMock.GetJointBidderContracts invocations
+func (mmGetJointBidderContracts *RepositoryMock) GetJointBidderContractsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetJointBidderContracts.beforeGetJointBidderContractsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetJointBidderContracts.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetJointBidderContracts *mRepositoryMockGetJointBidderContracts) Calls() []*RepositoryMockGetJointBidderContractsParams {
+	mmGetJointBidderContracts.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetJointBidderContractsParams, len(mmGetJointBidderContracts.callArgs))
+	copy(argCopy, mmGetJointBidderContracts.callArgs)
+
+	mmGetJointBidderContracts.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetJointBidderContractsDone returns true if the count of the GetJointBidderContracts invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetJointBidderContractsDone() bool {
+	if m.GetJointBidderContractsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetJointBidderContractsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetJointBidderContractsMock.invocationsDone()
+}
+
+// MinimockGetJointBidderContractsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetJointBidderContractsInspect() {
+	for _, e := range m.GetJointBidderContractsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetJointBidderContracts at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetJointBidderContractsCounter := mm_atomic.LoadUint64(&m.afterGetJointBidderContractsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetJointBidderContractsMock.defaultExpectation != nil && afterGetJointBidderContractsCounter < 1 {
+		if m.GetJointBidderContractsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetJointBidderContracts at\n%s", m.GetJointBidderContractsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetJointBidderContracts at\n%s with params: %#v", m.GetJointBidderContractsMock.defaultExpectation.expectationOrigins.origin, *m.GetJointBidderContractsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetJointBidderContracts != nil && afterGetJointBidderContractsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetJointBidderContracts at\n%s", m.funcGetJointBidderContractsOrigin)
+	}
+
+	if !m.GetJointBidderContractsMock.invocationsDone() && afterGetJointBidderContractsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetJointBidderContracts at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetJointBidderContractsMock.expectedInvocations), m.GetJointBidderContractsMock.expectedInvocationsOrigin, afterGetJointBidderContractsCounter)
 	}
 }
 
@@ -2450,6 +2929,8 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetFrequentCobiddersInspect()
 
+			m.MinimockGetJointBidderContractsInspect()
+
 			m.MinimockGetLastUpdatedAtInspect()
 
 			m.MinimockGetTotalCountInspect()
@@ -2484,6 +2965,7 @@ func (m *RepositoryMock) minimockDone() bool {
 	return done &&
 		m.MinimockGetAvailableYearsDone() &&
 		m.MinimockGetFrequentCobiddersDone() &&
+		m.MinimockGetJointBidderContractsDone() &&
 		m.MinimockGetLastUpdatedAtDone() &&
 		m.MinimockGetTotalCountDone() &&
 		m.MinimockProcessFrequentCobiddersDone() &&

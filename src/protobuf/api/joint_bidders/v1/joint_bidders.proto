@@ -22,6 +22,13 @@ service JointBiddersService {
     };
   }
 
+  rpc GetJointBidderContracts(GetJointBidderContractsRequest) returns (GetJointBidderContractsResponse) {
+    option (google.api.http) = {
+      post: "/v1/joint_bidders/contracts"
+      body: "*"
+    };
+  }
+
   // UpdateJointBidder updates the status and reason for a specific
   // joint bidder pair.
   rpc UpdateJointBidder(UpdateJointBidderRequest) returns (UpdateJointBidderResponse) {
@@ -115,6 +122,17 @@ message JointBidder {
   optional string assigned_to = 16 [(google.api.field_behavior) = OPTIONAL];
   // Display name of assigned user.
   optional string assigned_to_name = 17 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetJointBidderContractsRequest {
+  repeated string participant_bins = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.PaginationRequest pagination = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetJointBidderContractsResponse {
+  repeated shared.v1.Contract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message UpdateJointBidderRequest {

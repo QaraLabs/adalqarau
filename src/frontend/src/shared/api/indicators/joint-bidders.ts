@@ -40,6 +40,22 @@ export function useJointBiddersYears() {
   });
 }
 
+export function useJointBidderContracts(
+  req: {
+    participantBins: string[];
+    year: number;
+    pagination: PaginationInput;
+  },
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: privateKey(QK, "contracts", req),
+    queryFn: () => client.getJointBidderContracts(req),
+    enabled,
+    placeholderData: (prev) => prev,
+  });
+}
+
 export function useUpdateJointBidder() {
   const qc = useQueryClient();
   return useMutation({

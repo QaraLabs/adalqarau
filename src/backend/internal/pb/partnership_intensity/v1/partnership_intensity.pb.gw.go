@@ -62,6 +62,33 @@ func local_request_PartnershipIntensityService_GetPartnershipIntensities_0(ctx c
 	return msg, metadata, err
 }
 
+func request_PartnershipIntensityService_GetPartnershipContracts_0(ctx context.Context, marshaler runtime.Marshaler, client PartnershipIntensityServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetPartnershipContractsRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	msg, err := client.GetPartnershipContracts(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_PartnershipIntensityService_GetPartnershipContracts_0(ctx context.Context, marshaler runtime.Marshaler, server PartnershipIntensityServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetPartnershipContractsRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := server.GetPartnershipContracts(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 func request_PartnershipIntensityService_UpdatePartnershipIntensity_0(ctx context.Context, marshaler runtime.Marshaler, client PartnershipIntensityServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
 		protoReq UpdatePartnershipIntensityRequest
@@ -114,6 +141,26 @@ func RegisterPartnershipIntensityServiceHandlerServer(ctx context.Context, mux *
 			return
 		}
 		forward_PartnershipIntensityService_GetPartnershipIntensities_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
+	mux.Handle(http.MethodPost, pattern_PartnershipIntensityService_GetPartnershipContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipContracts", runtime.WithHTTPPathPattern("/v1/partnership_intensity/contracts"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_PartnershipIntensityService_GetPartnershipContracts_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_PartnershipIntensityService_GetPartnershipContracts_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
 	mux.Handle(http.MethodPost, pattern_PartnershipIntensityService_UpdatePartnershipIntensity_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
@@ -192,6 +239,23 @@ func RegisterPartnershipIntensityServiceHandlerClient(ctx context.Context, mux *
 		}
 		forward_PartnershipIntensityService_GetPartnershipIntensities_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodPost, pattern_PartnershipIntensityService_GetPartnershipContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipContracts", runtime.WithHTTPPathPattern("/v1/partnership_intensity/contracts"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_PartnershipIntensityService_GetPartnershipContracts_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_PartnershipIntensityService_GetPartnershipContracts_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodPost, pattern_PartnershipIntensityService_UpdatePartnershipIntensity_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -214,10 +278,12 @@ func RegisterPartnershipIntensityServiceHandlerClient(ctx context.Context, mux *
 
 var (
 	pattern_PartnershipIntensityService_GetPartnershipIntensities_0  = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "partnership_intensity"}, ""))
+	pattern_PartnershipIntensityService_GetPartnershipContracts_0    = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "partnership_intensity", "contracts"}, ""))
 	pattern_PartnershipIntensityService_UpdatePartnershipIntensity_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "partnership_intensity", "update"}, ""))
 )
 
 var (
 	forward_PartnershipIntensityService_GetPartnershipIntensities_0  = runtime.ForwardResponseMessage
+	forward_PartnershipIntensityService_GetPartnershipContracts_0    = runtime.ForwardResponseMessage
 	forward_PartnershipIntensityService_UpdatePartnershipIntensity_0 = runtime.ForwardResponseMessage
 )

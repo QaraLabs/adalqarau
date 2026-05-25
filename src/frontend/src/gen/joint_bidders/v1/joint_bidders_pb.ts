@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { Contract, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file joint_bidders/v1/joint_bidders.proto.
  */
 export const file_joint_bidders_v1_joint_bidders: GenFile = /*@__PURE__*/
-  fileDesc("CiRqb2ludF9iaWRkZXJzL3YxL2pvaW50X2JpZGRlcnMucHJvdG8SEGpvaW50X2JpZGRlcnMudjEiygIKFkdldEpvaW50QmlkZGVyc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjAKC3NlYXJjaF90ZXh0GAIgASgLMhYuc2hhcmVkLnYxLlNvcnRPcHRpb25zQgPgQQESEQoEeWVhchgDIAEoBUID4EEBEhQKB3JlZ2lvbnMYBCADKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBARIYCgtmaWx0ZXJfYmlucxgHIAMoCUID4EEBEh4KEXBhcnRpY2lwYW50X2NvdW50GAggASgFQgPgQQEitAEKF0dldEpvaW50QmlkZGVyc1Jlc3BvbnNlEjkKDWpvaW50X2JpZGRlcnMYASADKAsyHS5qb2ludF9iaWRkZXJzLnYxLkpvaW50QmlkZGVyQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAijwkKC0pvaW50QmlkZGVyEg8KAmlkGAEgASgDQgPgQQISHgoRcGFydGljaXBhbnRfYmluXzEYAiABKAlCA+BBAhIeChFwYXJ0aWNpcGFudF9iaW5fMhgDIAEoCUID4EECEh8KEmpvaW50X3RlbmRlcl9jb3VudBgEIAEoBUID4EECEiAKE3BhcnRpY2lwYW50XzFfdG90YWwYBSABKAVCA+BBAhIgChNwYXJ0aWNpcGFudF8yX3RvdGFsGAYgASgFQgPgQQISJQoYcGFydGljaXBhbnRfMV9wZXJjZW50YWdlGAcgASgBQgPgQQISJQoYcGFydGljaXBhbnRfMl9wZXJjZW50YWdlGAggASgBQgPgQQISGwoObWF4X3BlcmNlbnRhZ2UYCSABKAFCA+BBAhIWCglyZWdpb25faWQYCiABKAVCA+BBAhIRCgR5ZWFyGAsgASgFQgPgQQISLwoNcGFydGljaXBhbnRfMRgMIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEi8KDXBhcnRpY2lwYW50XzIYDSABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIjChFwYXJ0aWNpcGFudF9iaW5fMxgSIAEoCUID4EEBSACIAQESIwoRcGFydGljaXBhbnRfYmluXzQYEyABKAlCA+BBAUgBiAEBEjQKDXBhcnRpY2lwYW50XzMYFCABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAUgCiAEBEjQKDXBhcnRpY2lwYW50XzQYFSABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAUgDiAEBEiUKE3BhcnRpY2lwYW50XzNfdG90YWwYFiABKAVCA+BBAUgEiAEBEiUKE3BhcnRpY2lwYW50XzRfdG90YWwYFyABKAVCA+BBAUgFiAEBEioKGHBhcnRpY2lwYW50XzNfcGVyY2VudGFnZRgYIAEoAUID4EEBSAaIAQESKgoYcGFydGljaXBhbnRfNF9wZXJjZW50YWdlGBkgASgBQgPgQQFIB4gBARIvCgZzdGF0dXMYDiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGA8gASgJQgPgQQFICIgBARIdCgthc3NpZ25lZF90bxgQIAEoCUID4EEBSAmIAQESIgoQYXNzaWduZWRfdG9fbmFtZRgRIAEoCUID4EEBSAqIAQFCFAoSX3BhcnRpY2lwYW50X2Jpbl8zQhQKEl9wYXJ0aWNpcGFudF9iaW5fNEIQCg5fcGFydGljaXBhbnRfM0IQCg5fcGFydGljaXBhbnRfNEIWChRfcGFydGljaXBhbnRfM190b3RhbEIWChRfcGFydGljaXBhbnRfNF90b3RhbEIbChlfcGFydGljaXBhbnRfM19wZXJjZW50YWdlQhsKGV9wYXJ0aWNpcGFudF80X3BlcmNlbnRhZ2VCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG9CEwoRX2Fzc2lnbmVkX3RvX25hbWUi0AEKGFVwZGF0ZUpvaW50QmlkZGVyUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECEi8KBnN0YXR1cxgCIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhIYCgZyZWFzb24YAyABKAlCA+BBAUgAiAEBEh0KC2Fzc2lnbmVkX3RvGAQgASgJQgPgQQFIAYgBARIeChFwYXJ0aWNpcGFudF9jb3VudBgFIAEoBUID4EEBQgkKB19yZWFzb25CDgoMX2Fzc2lnbmVkX3RvIhsKGVVwZGF0ZUpvaW50QmlkZGVyUmVzcG9uc2UiGgoYR2V0QXZhaWxhYmxlWWVhcnNSZXF1ZXN0Ii8KGUdldEF2YWlsYWJsZVllYXJzUmVzcG9uc2USEgoFeWVhcnMYASADKAVCA+BBAjLAAwoTSm9pbnRCaWRkZXJzU2VydmljZRKEAQoPR2V0Sm9pbnRCaWRkZXJzEiguam9pbnRfYmlkZGVycy52MS5HZXRKb2ludEJpZGRlcnNSZXF1ZXN0Gikuam9pbnRfYmlkZGVycy52MS5HZXRKb2ludEJpZGRlcnNSZXNwb25zZSIcgtPkkwIWOgEqIhEvdjEvam9pbnRfYmlkZGVycxKRAQoRVXBkYXRlSm9pbnRCaWRkZXISKi5qb2ludF9iaWRkZXJzLnYxLlVwZGF0ZUpvaW50QmlkZGVyUmVxdWVzdBorLmpvaW50X2JpZGRlcnMudjEuVXBkYXRlSm9pbnRCaWRkZXJSZXNwb25zZSIjgtPkkwIdOgEqIhgvdjEvam9pbnRfYmlkZGVycy91cGRhdGUSjQEKEUdldEF2YWlsYWJsZVllYXJzEiouam9pbnRfYmlkZGVycy52MS5HZXRBdmFpbGFibGVZZWFyc1JlcXVlc3QaKy5qb2ludF9iaWRkZXJzLnYxLkdldEF2YWlsYWJsZVllYXJzUmVzcG9uc2UiH4LT5JMCGRIXL3YxL2pvaW50X2JpZGRlcnMveWVhcnNCSFpGZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvam9pbnRfYmlkZGVycy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CiRqb2ludF9iaWRkZXJzL3YxL2pvaW50X2JpZGRlcnMucHJvdG8SEGpvaW50X2JpZGRlcnMudjEiygIKFkdldEpvaW50QmlkZGVyc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjAKC3NlYXJjaF90ZXh0GAIgASgLMhYuc2hhcmVkLnYxLlNvcnRPcHRpb25zQgPgQQESEQoEeWVhchgDIAEoBUID4EEBEhQKB3JlZ2lvbnMYBCADKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBARIYCgtmaWx0ZXJfYmlucxgHIAMoCUID4EEBEh4KEXBhcnRpY2lwYW50X2NvdW50GAggASgFQgPgQQEitAEKF0dldEpvaW50QmlkZGVyc1Jlc3BvbnNlEjkKDWpvaW50X2JpZGRlcnMYASADKAsyHS5qb2ludF9iaWRkZXJzLnYxLkpvaW50QmlkZGVyQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAijwkKC0pvaW50QmlkZGVyEg8KAmlkGAEgASgDQgPgQQISHgoRcGFydGljaXBhbnRfYmluXzEYAiABKAlCA+BBAhIeChFwYXJ0aWNpcGFudF9iaW5fMhgDIAEoCUID4EECEh8KEmpvaW50X3RlbmRlcl9jb3VudBgEIAEoBUID4EECEiAKE3BhcnRpY2lwYW50XzFfdG90YWwYBSABKAVCA+BBAhIgChNwYXJ0aWNpcGFudF8yX3RvdGFsGAYgASgFQgPgQQISJQoYcGFydGljaXBhbnRfMV9wZXJjZW50YWdlGAcgASgBQgPgQQISJQoYcGFydGljaXBhbnRfMl9wZXJjZW50YWdlGAggASgBQgPgQQISGwoObWF4X3BlcmNlbnRhZ2UYCSABKAFCA+BBAhIWCglyZWdpb25faWQYCiABKAVCA+BBAhIRCgR5ZWFyGAsgASgFQgPgQQISLwoNcGFydGljaXBhbnRfMRgMIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEi8KDXBhcnRpY2lwYW50XzIYDSABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIjChFwYXJ0aWNpcGFudF9iaW5fMxgSIAEoCUID4EEBSACIAQESIwoRcGFydGljaXBhbnRfYmluXzQYEyABKAlCA+BBAUgBiAEBEjQKDXBhcnRpY2lwYW50XzMYFCABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAUgCiAEBEjQKDXBhcnRpY2lwYW50XzQYFSABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAUgDiAEBEiUKE3BhcnRpY2lwYW50XzNfdG90YWwYFiABKAVCA+BBAUgEiAEBEiUKE3BhcnRpY2lwYW50XzRfdG90YWwYFyABKAVCA+BBAUgFiAEBEioKGHBhcnRpY2lwYW50XzNfcGVyY2VudGFnZRgYIAEoAUID4EEBSAaIAQESKgoYcGFydGljaXBhbnRfNF9wZXJjZW50YWdlGBkgASgBQgPgQQFIB4gBARIvCgZzdGF0dXMYDiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGA8gASgJQgPgQQFICIgBARIdCgthc3NpZ25lZF90bxgQIAEoCUID4EEBSAmIAQESIgoQYXNzaWduZWRfdG9fbmFtZRgRIAEoCUID4EEBSAqIAQFCFAoSX3BhcnRpY2lwYW50X2Jpbl8zQhQKEl9wYXJ0aWNpcGFudF9iaW5fNEIQCg5fcGFydGljaXBhbnRfM0IQCg5fcGFydGljaXBhbnRfNEIWChRfcGFydGljaXBhbnRfM190b3RhbEIWChRfcGFydGljaXBhbnRfNF90b3RhbEIbChlfcGFydGljaXBhbnRfM19wZXJjZW50YWdlQhsKGV9wYXJ0aWNpcGFudF80X3BlcmNlbnRhZ2VCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG9CEwoRX2Fzc2lnbmVkX3RvX25hbWUiiQEKHkdldEpvaW50QmlkZGVyQ29udHJhY3RzUmVxdWVzdBIdChBwYXJ0aWNpcGFudF9iaW5zGAEgAygJQgPgQQISEQoEeWVhchgCIAEoBUID4EEBEjUKCnBhZ2luYXRpb24YAyABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBASJ8Ch9HZXRKb2ludEJpZGRlckNvbnRyYWN0c1Jlc3BvbnNlEisKCWNvbnRyYWN0cxgBIAMoCzITLnNoYXJlZC52MS5Db250cmFjdEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiLQAQoYVXBkYXRlSm9pbnRCaWRkZXJSZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQISLwoGc3RhdHVzGAIgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgDIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YBCABKAlCA+BBAUgBiAEBEh4KEXBhcnRpY2lwYW50X2NvdW50GAUgASgFQgPgQQFCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG8iGwoZVXBkYXRlSm9pbnRCaWRkZXJSZXNwb25zZSIaChhHZXRBdmFpbGFibGVZZWFyc1JlcXVlc3QiLwoZR2V0QXZhaWxhYmxlWWVhcnNSZXNwb25zZRISCgV5ZWFycxgBIAMoBUID4EECMukEChNKb2ludEJpZGRlcnNTZXJ2aWNlEoQBCg9HZXRKb2ludEJpZGRlcnMSKC5qb2ludF9iaWRkZXJzLnYxLkdldEpvaW50QmlkZGVyc1JlcXVlc3QaKS5qb2ludF9iaWRkZXJzLnYxLkdldEpvaW50QmlkZGVyc1Jlc3BvbnNlIhyC0+STAhY6ASoiES92MS9qb2ludF9iaWRkZXJzEqYBChdHZXRKb2ludEJpZGRlckNvbnRyYWN0cxIwLmpvaW50X2JpZGRlcnMudjEuR2V0Sm9pbnRCaWRkZXJDb250cmFjdHNSZXF1ZXN0GjEuam9pbnRfYmlkZGVycy52MS5HZXRKb2ludEJpZGRlckNvbnRyYWN0c1Jlc3BvbnNlIiaC0+STAiA6ASoiGy92MS9qb2ludF9iaWRkZXJzL2NvbnRyYWN0cxKRAQoRVXBkYXRlSm9pbnRCaWRkZXISKi5qb2ludF9iaWRkZXJzLnYxLlVwZGF0ZUpvaW50QmlkZGVyUmVxdWVzdBorLmpvaW50X2JpZGRlcnMudjEuVXBkYXRlSm9pbnRCaWRkZXJSZXNwb25zZSIjgtPkkwIdOgEqIhgvdjEvam9pbnRfYmlkZGVycy91cGRhdGUSjQEKEUdldEF2YWlsYWJsZVllYXJzEiouam9pbnRfYmlkZGVycy52MS5HZXRBdmFpbGFibGVZZWFyc1JlcXVlc3QaKy5qb2ludF9iaWRkZXJzLnYxLkdldEF2YWlsYWJsZVllYXJzUmVzcG9uc2UiH4LT5JMCGRIXL3YxL2pvaW50X2JpZGRlcnMveWVhcnNCSFpGZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvam9pbnRfYmlkZGVycy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message joint_bidders.v1.GetJointBiddersRequest
@@ -303,6 +303,55 @@ export const JointBidderSchema: GenMessage<JointBidder> = /*@__PURE__*/
   messageDesc(file_joint_bidders_v1_joint_bidders, 2);
 
 /**
+ * @generated from message joint_bidders.v1.GetJointBidderContractsRequest
+ */
+export type GetJointBidderContractsRequest = Message<"joint_bidders.v1.GetJointBidderContractsRequest"> & {
+  /**
+   * @generated from field: repeated string participant_bins = 1;
+   */
+  participantBins: string[];
+
+  /**
+   * @generated from field: int32 year = 2;
+   */
+  year: number;
+
+  /**
+   * @generated from field: shared.v1.PaginationRequest pagination = 3;
+   */
+  pagination?: PaginationRequest;
+};
+
+/**
+ * Describes the message joint_bidders.v1.GetJointBidderContractsRequest.
+ * Use `create(GetJointBidderContractsRequestSchema)` to create a new message.
+ */
+export const GetJointBidderContractsRequestSchema: GenMessage<GetJointBidderContractsRequest> = /*@__PURE__*/
+  messageDesc(file_joint_bidders_v1_joint_bidders, 3);
+
+/**
+ * @generated from message joint_bidders.v1.GetJointBidderContractsResponse
+ */
+export type GetJointBidderContractsResponse = Message<"joint_bidders.v1.GetJointBidderContractsResponse"> & {
+  /**
+   * @generated from field: repeated shared.v1.Contract contracts = 1;
+   */
+  contracts: Contract[];
+
+  /**
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor;
+};
+
+/**
+ * Describes the message joint_bidders.v1.GetJointBidderContractsResponse.
+ * Use `create(GetJointBidderContractsResponseSchema)` to create a new message.
+ */
+export const GetJointBidderContractsResponseSchema: GenMessage<GetJointBidderContractsResponse> = /*@__PURE__*/
+  messageDesc(file_joint_bidders_v1_joint_bidders, 4);
+
+/**
  * @generated from message joint_bidders.v1.UpdateJointBidderRequest
  */
 export type UpdateJointBidderRequest = Message<"joint_bidders.v1.UpdateJointBidderRequest"> & {
@@ -342,7 +391,7 @@ export type UpdateJointBidderRequest = Message<"joint_bidders.v1.UpdateJointBidd
  * Use `create(UpdateJointBidderRequestSchema)` to create a new message.
  */
 export const UpdateJointBidderRequestSchema: GenMessage<UpdateJointBidderRequest> = /*@__PURE__*/
-  messageDesc(file_joint_bidders_v1_joint_bidders, 3);
+  messageDesc(file_joint_bidders_v1_joint_bidders, 5);
 
 /**
  * @generated from message joint_bidders.v1.UpdateJointBidderResponse
@@ -355,7 +404,7 @@ export type UpdateJointBidderResponse = Message<"joint_bidders.v1.UpdateJointBid
  * Use `create(UpdateJointBidderResponseSchema)` to create a new message.
  */
 export const UpdateJointBidderResponseSchema: GenMessage<UpdateJointBidderResponse> = /*@__PURE__*/
-  messageDesc(file_joint_bidders_v1_joint_bidders, 4);
+  messageDesc(file_joint_bidders_v1_joint_bidders, 6);
 
 /**
  * @generated from message joint_bidders.v1.GetAvailableYearsRequest
@@ -368,7 +417,7 @@ export type GetAvailableYearsRequest = Message<"joint_bidders.v1.GetAvailableYea
  * Use `create(GetAvailableYearsRequestSchema)` to create a new message.
  */
 export const GetAvailableYearsRequestSchema: GenMessage<GetAvailableYearsRequest> = /*@__PURE__*/
-  messageDesc(file_joint_bidders_v1_joint_bidders, 5);
+  messageDesc(file_joint_bidders_v1_joint_bidders, 7);
 
 /**
  * @generated from message joint_bidders.v1.GetAvailableYearsResponse
@@ -385,7 +434,7 @@ export type GetAvailableYearsResponse = Message<"joint_bidders.v1.GetAvailableYe
  * Use `create(GetAvailableYearsResponseSchema)` to create a new message.
  */
 export const GetAvailableYearsResponseSchema: GenMessage<GetAvailableYearsResponse> = /*@__PURE__*/
-  messageDesc(file_joint_bidders_v1_joint_bidders, 6);
+  messageDesc(file_joint_bidders_v1_joint_bidders, 8);
 
 /**
  * JointBiddersService provides endpoints for managing joint bidders.
@@ -405,6 +454,14 @@ export const JointBiddersService: GenService<{
     methodKind: "unary";
     input: typeof GetJointBiddersRequestSchema;
     output: typeof GetJointBiddersResponseSchema;
+  },
+  /**
+   * @generated from rpc joint_bidders.v1.JointBiddersService.GetJointBidderContracts
+   */
+  getJointBidderContracts: {
+    methodKind: "unary";
+    input: typeof GetJointBidderContractsRequestSchema;
+    output: typeof GetJointBidderContractsResponseSchema;
   },
   /**
    * UpdateJointBidder updates the status and reason for a specific

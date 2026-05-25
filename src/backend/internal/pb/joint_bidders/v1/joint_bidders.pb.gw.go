@@ -62,6 +62,33 @@ func local_request_JointBiddersService_GetJointBidders_0(ctx context.Context, ma
 	return msg, metadata, err
 }
 
+func request_JointBiddersService_GetJointBidderContracts_0(ctx context.Context, marshaler runtime.Marshaler, client JointBiddersServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetJointBidderContractsRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	msg, err := client.GetJointBidderContracts(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_JointBiddersService_GetJointBidderContracts_0(ctx context.Context, marshaler runtime.Marshaler, server JointBiddersServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetJointBidderContractsRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := server.GetJointBidderContracts(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 func request_JointBiddersService_UpdateJointBidder_0(ctx context.Context, marshaler runtime.Marshaler, client JointBiddersServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
 		protoReq UpdateJointBidderRequest
@@ -135,6 +162,26 @@ func RegisterJointBiddersServiceHandlerServer(ctx context.Context, mux *runtime.
 			return
 		}
 		forward_JointBiddersService_GetJointBidders_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
+	mux.Handle(http.MethodPost, pattern_JointBiddersService_GetJointBidderContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/joint_bidders.v1.JointBiddersService/GetJointBidderContracts", runtime.WithHTTPPathPattern("/v1/joint_bidders/contracts"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_JointBiddersService_GetJointBidderContracts_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_JointBiddersService_GetJointBidderContracts_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
 	mux.Handle(http.MethodPost, pattern_JointBiddersService_UpdateJointBidder_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
@@ -233,6 +280,23 @@ func RegisterJointBiddersServiceHandlerClient(ctx context.Context, mux *runtime.
 		}
 		forward_JointBiddersService_GetJointBidders_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodPost, pattern_JointBiddersService_GetJointBidderContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/joint_bidders.v1.JointBiddersService/GetJointBidderContracts", runtime.WithHTTPPathPattern("/v1/joint_bidders/contracts"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_JointBiddersService_GetJointBidderContracts_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_JointBiddersService_GetJointBidderContracts_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodPost, pattern_JointBiddersService_UpdateJointBidder_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -271,13 +335,15 @@ func RegisterJointBiddersServiceHandlerClient(ctx context.Context, mux *runtime.
 }
 
 var (
-	pattern_JointBiddersService_GetJointBidders_0   = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "joint_bidders"}, ""))
-	pattern_JointBiddersService_UpdateJointBidder_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "joint_bidders", "update"}, ""))
-	pattern_JointBiddersService_GetAvailableYears_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "joint_bidders", "years"}, ""))
+	pattern_JointBiddersService_GetJointBidders_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "joint_bidders"}, ""))
+	pattern_JointBiddersService_GetJointBidderContracts_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "joint_bidders", "contracts"}, ""))
+	pattern_JointBiddersService_UpdateJointBidder_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "joint_bidders", "update"}, ""))
+	pattern_JointBiddersService_GetAvailableYears_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "joint_bidders", "years"}, ""))
 )
 
 var (
-	forward_JointBiddersService_GetJointBidders_0   = runtime.ForwardResponseMessage
-	forward_JointBiddersService_UpdateJointBidder_0 = runtime.ForwardResponseMessage
-	forward_JointBiddersService_GetAvailableYears_0 = runtime.ForwardResponseMessage
+	forward_JointBiddersService_GetJointBidders_0         = runtime.ForwardResponseMessage
+	forward_JointBiddersService_GetJointBidderContracts_0 = runtime.ForwardResponseMessage
+	forward_JointBiddersService_UpdateJointBidder_0       = runtime.ForwardResponseMessage
+	forward_JointBiddersService_GetAvailableYears_0       = runtime.ForwardResponseMessage
 )

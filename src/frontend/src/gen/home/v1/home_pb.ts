@@ -231,7 +231,7 @@ export type IndicatorSummary = Message<"home.v1.IndicatorSummary"> & {
   rejected: bigint;
 
   /**
-   * Timestamp of last data update from job_telemetry.
+   * Timestamp of last successful data update.
    *
    * @generated from field: google.protobuf.Timestamp last_updated = 7;
    */

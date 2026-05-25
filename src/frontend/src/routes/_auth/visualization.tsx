@@ -122,6 +122,8 @@ const INDICATOR_COLORS: Record<string, string> = {
   JOINT_BIDDERS: CHART_COLORS.cyan,
 };
 
+const DEFAULT_HIDDEN_INDICATOR = "Аномальные цены";
+
 const AXIS_COLOR = "#9ca3af";
 const SPLIT_LINE_COLOR = "rgba(255,255,255,0.12)";
 const TOOLTIP_BG = "rgba(17,24,39,0.96)";
@@ -780,12 +782,27 @@ function LegendAwareChart({
     generateDistinctColor(index, 12),
   );
   const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
+  const defaultHiddenApplied = useRef(false);
 
   useEffect(() => {
     const names = new Set(legendItems.map((item) => item.name));
+    const shouldHideDefault =
+      names.has(DEFAULT_HIDDEN_INDICATOR) && !defaultHiddenApplied.current;
+    if (names.has(DEFAULT_HIDDEN_INDICATOR)) {
+      defaultHiddenApplied.current = true;
+    }
     setHiddenNames((prev) => {
       const next = new Set(Array.from(prev).filter((name) => names.has(name)));
-      return next.size === prev.size ? prev : next;
+      if (shouldHideDefault) {
+        next.add(DEFAULT_HIDDEN_INDICATOR);
+      }
+      if (
+        next.size === prev.size &&
+        Array.from(next).every((name) => prev.has(name))
+      ) {
+        return prev;
+      }
+      return next;
     });
   }, [legendItems]);
 

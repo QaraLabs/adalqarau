@@ -38,6 +38,9 @@ const (
 	// PartnershipIntensityServiceGetPartnershipIntensitiesProcedure is the fully-qualified name of the
 	// PartnershipIntensityService's GetPartnershipIntensities RPC.
 	PartnershipIntensityServiceGetPartnershipIntensitiesProcedure = "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities"
+	// PartnershipIntensityServiceGetPartnershipContractsProcedure is the fully-qualified name of the
+	// PartnershipIntensityService's GetPartnershipContracts RPC.
+	PartnershipIntensityServiceGetPartnershipContractsProcedure = "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipContracts"
 	// PartnershipIntensityServiceUpdatePartnershipIntensityProcedure is the fully-qualified name of the
 	// PartnershipIntensityService's UpdatePartnershipIntensity RPC.
 	PartnershipIntensityServiceUpdatePartnershipIntensityProcedure = "/partnership_intensity.v1.PartnershipIntensityService/UpdatePartnershipIntensity"
@@ -49,6 +52,7 @@ type PartnershipIntensityServiceClient interface {
 	// GetPartnershipIntensities retrieves a paginated list of partnership
 	// intensities based on filter criteria.
 	GetPartnershipIntensities(context.Context, *connect.Request[v1.GetPartnershipIntensitiesRequest]) (*connect.Response[v1.GetPartnershipIntensitiesResponse], error)
+	GetPartnershipContracts(context.Context, *connect.Request[v1.GetPartnershipContractsRequest]) (*connect.Response[v1.GetPartnershipContractsResponse], error)
 	// UpdatePartnershipIntensity updates the status and reason for a specific
 	// partnership intensity.
 	UpdatePartnershipIntensity(context.Context, *connect.Request[v1.UpdatePartnershipIntensityRequest]) (*connect.Response[v1.UpdatePartnershipIntensityResponse], error)
@@ -72,6 +76,12 @@ func NewPartnershipIntensityServiceClient(httpClient connect.HTTPClient, baseURL
 			connect.WithSchema(partnershipIntensityServiceMethods.ByName("GetPartnershipIntensities")),
 			connect.WithClientOptions(opts...),
 		),
+		getPartnershipContracts: connect.NewClient[v1.GetPartnershipContractsRequest, v1.GetPartnershipContractsResponse](
+			httpClient,
+			baseURL+PartnershipIntensityServiceGetPartnershipContractsProcedure,
+			connect.WithSchema(partnershipIntensityServiceMethods.ByName("GetPartnershipContracts")),
+			connect.WithClientOptions(opts...),
+		),
 		updatePartnershipIntensity: connect.NewClient[v1.UpdatePartnershipIntensityRequest, v1.UpdatePartnershipIntensityResponse](
 			httpClient,
 			baseURL+PartnershipIntensityServiceUpdatePartnershipIntensityProcedure,
@@ -84,6 +94,7 @@ func NewPartnershipIntensityServiceClient(httpClient connect.HTTPClient, baseURL
 // partnershipIntensityServiceClient implements PartnershipIntensityServiceClient.
 type partnershipIntensityServiceClient struct {
 	getPartnershipIntensities  *connect.Client[v1.GetPartnershipIntensitiesRequest, v1.GetPartnershipIntensitiesResponse]
+	getPartnershipContracts    *connect.Client[v1.GetPartnershipContractsRequest, v1.GetPartnershipContractsResponse]
 	updatePartnershipIntensity *connect.Client[v1.UpdatePartnershipIntensityRequest, v1.UpdatePartnershipIntensityResponse]
 }
 
@@ -91,6 +102,12 @@ type partnershipIntensityServiceClient struct {
 // partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities.
 func (c *partnershipIntensityServiceClient) GetPartnershipIntensities(ctx context.Context, req *connect.Request[v1.GetPartnershipIntensitiesRequest]) (*connect.Response[v1.GetPartnershipIntensitiesResponse], error) {
 	return c.getPartnershipIntensities.CallUnary(ctx, req)
+}
+
+// GetPartnershipContracts calls
+// partnership_intensity.v1.PartnershipIntensityService.GetPartnershipContracts.
+func (c *partnershipIntensityServiceClient) GetPartnershipContracts(ctx context.Context, req *connect.Request[v1.GetPartnershipContractsRequest]) (*connect.Response[v1.GetPartnershipContractsResponse], error) {
+	return c.getPartnershipContracts.CallUnary(ctx, req)
 }
 
 // UpdatePartnershipIntensity calls
@@ -105,6 +122,7 @@ type PartnershipIntensityServiceHandler interface {
 	// GetPartnershipIntensities retrieves a paginated list of partnership
 	// intensities based on filter criteria.
 	GetPartnershipIntensities(context.Context, *connect.Request[v1.GetPartnershipIntensitiesRequest]) (*connect.Response[v1.GetPartnershipIntensitiesResponse], error)
+	GetPartnershipContracts(context.Context, *connect.Request[v1.GetPartnershipContractsRequest]) (*connect.Response[v1.GetPartnershipContractsResponse], error)
 	// UpdatePartnershipIntensity updates the status and reason for a specific
 	// partnership intensity.
 	UpdatePartnershipIntensity(context.Context, *connect.Request[v1.UpdatePartnershipIntensityRequest]) (*connect.Response[v1.UpdatePartnershipIntensityResponse], error)
@@ -123,6 +141,12 @@ func NewPartnershipIntensityServiceHandler(svc PartnershipIntensityServiceHandle
 		connect.WithSchema(partnershipIntensityServiceMethods.ByName("GetPartnershipIntensities")),
 		connect.WithHandlerOptions(opts...),
 	)
+	partnershipIntensityServiceGetPartnershipContractsHandler := connect.NewUnaryHandler(
+		PartnershipIntensityServiceGetPartnershipContractsProcedure,
+		svc.GetPartnershipContracts,
+		connect.WithSchema(partnershipIntensityServiceMethods.ByName("GetPartnershipContracts")),
+		connect.WithHandlerOptions(opts...),
+	)
 	partnershipIntensityServiceUpdatePartnershipIntensityHandler := connect.NewUnaryHandler(
 		PartnershipIntensityServiceUpdatePartnershipIntensityProcedure,
 		svc.UpdatePartnershipIntensity,
@@ -133,6 +157,8 @@ func NewPartnershipIntensityServiceHandler(svc PartnershipIntensityServiceHandle
 		switch r.URL.Path {
 		case PartnershipIntensityServiceGetPartnershipIntensitiesProcedure:
 			partnershipIntensityServiceGetPartnershipIntensitiesHandler.ServeHTTP(w, r)
+		case PartnershipIntensityServiceGetPartnershipContractsProcedure:
+			partnershipIntensityServiceGetPartnershipContractsHandler.ServeHTTP(w, r)
 		case PartnershipIntensityServiceUpdatePartnershipIntensityProcedure:
 			partnershipIntensityServiceUpdatePartnershipIntensityHandler.ServeHTTP(w, r)
 		default:
@@ -146,6 +172,10 @@ type UnimplementedPartnershipIntensityServiceHandler struct{}
 
 func (UnimplementedPartnershipIntensityServiceHandler) GetPartnershipIntensities(context.Context, *connect.Request[v1.GetPartnershipIntensitiesRequest]) (*connect.Response[v1.GetPartnershipIntensitiesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities is not implemented"))
+}
+
+func (UnimplementedPartnershipIntensityServiceHandler) GetPartnershipContracts(context.Context, *connect.Request[v1.GetPartnershipContractsRequest]) (*connect.Response[v1.GetPartnershipContractsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("partnership_intensity.v1.PartnershipIntensityService.GetPartnershipContracts is not implemented"))
 }
 
 func (UnimplementedPartnershipIntensityServiceHandler) UpdatePartnershipIntensity(context.Context, *connect.Request[v1.UpdatePartnershipIntensityRequest]) (*connect.Response[v1.UpdatePartnershipIntensityResponse], error) {

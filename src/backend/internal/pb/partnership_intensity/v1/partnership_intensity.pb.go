@@ -354,6 +354,126 @@ func (x *PartnershipIntensity) GetAssignedToName() string {
 	return ""
 }
 
+type GetPartnershipContractsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CustomerBin   string                 `protobuf:"bytes,1,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
+	SupplierBin   string                 `protobuf:"bytes,2,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
+	Year          int32                  `protobuf:"varint,3,opt,name=year,proto3" json:"year,omitempty"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,4,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPartnershipContractsRequest) Reset() {
+	*x = GetPartnershipContractsRequest{}
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPartnershipContractsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPartnershipContractsRequest) ProtoMessage() {}
+
+func (x *GetPartnershipContractsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPartnershipContractsRequest.ProtoReflect.Descriptor instead.
+func (*GetPartnershipContractsRequest) Descriptor() ([]byte, []int) {
+	return file_partnership_intensity_v1_partnership_intensity_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetPartnershipContractsRequest) GetCustomerBin() string {
+	if x != nil {
+		return x.CustomerBin
+	}
+	return ""
+}
+
+func (x *GetPartnershipContractsRequest) GetSupplierBin() string {
+	if x != nil {
+		return x.SupplierBin
+	}
+	return ""
+}
+
+func (x *GetPartnershipContractsRequest) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *GetPartnershipContractsRequest) GetPagination() *v1.PaginationRequest {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+type GetPartnershipContractsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Contracts     []*v1.Contract         `protobuf:"bytes,1,rep,name=contracts,proto3" json:"contracts,omitempty"`
+	Page          *v1.PageDescriptor     `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPartnershipContractsResponse) Reset() {
+	*x = GetPartnershipContractsResponse{}
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPartnershipContractsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPartnershipContractsResponse) ProtoMessage() {}
+
+func (x *GetPartnershipContractsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPartnershipContractsResponse.ProtoReflect.Descriptor instead.
+func (*GetPartnershipContractsResponse) Descriptor() ([]byte, []int) {
+	return file_partnership_intensity_v1_partnership_intensity_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetPartnershipContractsResponse) GetContracts() []*v1.Contract {
+	if x != nil {
+		return x.Contracts
+	}
+	return nil
+}
+
+func (x *GetPartnershipContractsResponse) GetPage() *v1.PageDescriptor {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
 type UpdatePartnershipIntensityRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Id     int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -367,7 +487,7 @@ type UpdatePartnershipIntensityRequest struct {
 
 func (x *UpdatePartnershipIntensityRequest) Reset() {
 	*x = UpdatePartnershipIntensityRequest{}
-	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[4]
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -379,7 +499,7 @@ func (x *UpdatePartnershipIntensityRequest) String() string {
 func (*UpdatePartnershipIntensityRequest) ProtoMessage() {}
 
 func (x *UpdatePartnershipIntensityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[4]
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -392,7 +512,7 @@ func (x *UpdatePartnershipIntensityRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UpdatePartnershipIntensityRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePartnershipIntensityRequest) Descriptor() ([]byte, []int) {
-	return file_partnership_intensity_v1_partnership_intensity_proto_rawDescGZIP(), []int{4}
+	return file_partnership_intensity_v1_partnership_intensity_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdatePartnershipIntensityRequest) GetId() int64 {
@@ -431,7 +551,7 @@ type UpdatePartnershipIntensityResponse struct {
 
 func (x *UpdatePartnershipIntensityResponse) Reset() {
 	*x = UpdatePartnershipIntensityResponse{}
-	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[5]
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -443,7 +563,7 @@ func (x *UpdatePartnershipIntensityResponse) String() string {
 func (*UpdatePartnershipIntensityResponse) ProtoMessage() {}
 
 func (x *UpdatePartnershipIntensityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[5]
+	mi := &file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -456,7 +576,7 @@ func (x *UpdatePartnershipIntensityResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use UpdatePartnershipIntensityResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePartnershipIntensityResponse) Descriptor() ([]byte, []int) {
-	return file_partnership_intensity_v1_partnership_intensity_proto_rawDescGZIP(), []int{5}
+	return file_partnership_intensity_v1_partnership_intensity_proto_rawDescGZIP(), []int{7}
 }
 
 var File_partnership_intensity_v1_partnership_intensity_proto protoreflect.FileDescriptor
@@ -496,7 +616,17 @@ const file_partnership_intensity_v1_partnership_intensity_proto_rawDesc = "" +
 	" \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01B\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_toB\x13\n" +
-	"\x11_assigned_to_name\"\xd9\x01\n" +
+	"\x11_assigned_to_name\"\xcc\x01\n" +
+	"\x1eGetPartnershipContractsRequest\x12&\n" +
+	"\fcustomer_bin\x18\x01 \x01(\tB\x03\xe0A\x02R\vcustomerBin\x12&\n" +
+	"\fsupplier_bin\x18\x02 \x01(\tB\x03\xe0A\x02R\vsupplierBin\x12\x17\n" +
+	"\x04year\x18\x03 \x01(\x05B\x03\xe0A\x01R\x04year\x12A\n" +
+	"\n" +
+	"pagination\x18\x04 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
+	"pagination\"\x8d\x01\n" +
+	"\x1fGetPartnershipContractsResponse\x126\n" +
+	"\tcontracts\x18\x01 \x03(\v2\x13.shared.v1.ContractB\x03\xe0A\x02R\tcontracts\x122\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"\xd9\x01\n" +
 	"!UpdatePartnershipIntensityRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x127\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x02R\x06status\x12 \n" +
@@ -505,9 +635,10 @@ const file_partnership_intensity_v1_partnership_intensity_proto_rawDesc = "" +
 	"assignedTo\x88\x01\x01B\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_to\"$\n" +
-	"\"UpdatePartnershipIntensityResponse2\xa1\x03\n" +
+	"\"UpdatePartnershipIntensityResponse2\xe2\x04\n" +
 	"\x1bPartnershipIntensityService\x12\xba\x01\n" +
-	"\x19GetPartnershipIntensities\x12:.partnership_intensity.v1.GetPartnershipIntensitiesRequest\x1a;.partnership_intensity.v1.GetPartnershipIntensitiesResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/partnership_intensity\x12\xc4\x01\n" +
+	"\x19GetPartnershipIntensities\x12:.partnership_intensity.v1.GetPartnershipIntensitiesRequest\x1a;.partnership_intensity.v1.GetPartnershipIntensitiesResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/partnership_intensity\x12\xbe\x01\n" +
+	"\x17GetPartnershipContracts\x128.partnership_intensity.v1.GetPartnershipContractsRequest\x1a9.partnership_intensity.v1.GetPartnershipContractsResponse\".\x82\xd3\xe4\x93\x02(:\x01*\"#/v1/partnership_intensity/contracts\x12\xc4\x01\n" +
 	"\x1aUpdatePartnershipIntensity\x12;.partnership_intensity.v1.UpdatePartnershipIntensityRequest\x1a<.partnership_intensity.v1.UpdatePartnershipIntensityResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /v1/partnership_intensity/updateB\x9e\x02\n" +
 	"\x1ccom.partnership_intensity.v1B\x19PartnershipIntensityProtoP\x01Zfgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1;partnership_intensityv1\xa2\x02\x03PXX\xaa\x02\x17PartnershipIntensity.V1\xca\x02\x17PartnershipIntensity\\V1\xe2\x02#PartnershipIntensity\\V1\\GPBMetadata\xea\x02\x18PartnershipIntensity::V1b\x06proto3"
 
@@ -523,45 +654,53 @@ func file_partnership_intensity_v1_partnership_intensity_proto_rawDescGZIP() []b
 	return file_partnership_intensity_v1_partnership_intensity_proto_rawDescData
 }
 
-var file_partnership_intensity_v1_partnership_intensity_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_partnership_intensity_v1_partnership_intensity_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_partnership_intensity_v1_partnership_intensity_proto_goTypes = []any{
 	(*GetPartnershipIntensitiesRequest)(nil),   // 0: partnership_intensity.v1.GetPartnershipIntensitiesRequest
 	(*GetPartnershipIntensitiesResponse)(nil),  // 1: partnership_intensity.v1.GetPartnershipIntensitiesResponse
 	(*GetPartnershipIntensityResponse)(nil),    // 2: partnership_intensity.v1.GetPartnershipIntensityResponse
 	(*PartnershipIntensity)(nil),               // 3: partnership_intensity.v1.PartnershipIntensity
-	(*UpdatePartnershipIntensityRequest)(nil),  // 4: partnership_intensity.v1.UpdatePartnershipIntensityRequest
-	(*UpdatePartnershipIntensityResponse)(nil), // 5: partnership_intensity.v1.UpdatePartnershipIntensityResponse
-	(*v1.SortOptions)(nil),                     // 6: shared.v1.SortOptions
-	(*v1.SortCriteria)(nil),                    // 7: shared.v1.SortCriteria
-	(*v1.PaginationRequest)(nil),               // 8: shared.v1.PaginationRequest
-	(v1.IndicatorStatus)(0),                    // 9: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),                  // 10: shared.v1.PageDescriptor
-	(*timestamppb.Timestamp)(nil),              // 11: google.protobuf.Timestamp
-	(*v1.Customer)(nil),                        // 12: shared.v1.Customer
-	(*v1.Supplier)(nil),                        // 13: shared.v1.Supplier
+	(*GetPartnershipContractsRequest)(nil),     // 4: partnership_intensity.v1.GetPartnershipContractsRequest
+	(*GetPartnershipContractsResponse)(nil),    // 5: partnership_intensity.v1.GetPartnershipContractsResponse
+	(*UpdatePartnershipIntensityRequest)(nil),  // 6: partnership_intensity.v1.UpdatePartnershipIntensityRequest
+	(*UpdatePartnershipIntensityResponse)(nil), // 7: partnership_intensity.v1.UpdatePartnershipIntensityResponse
+	(*v1.SortOptions)(nil),                     // 8: shared.v1.SortOptions
+	(*v1.SortCriteria)(nil),                    // 9: shared.v1.SortCriteria
+	(*v1.PaginationRequest)(nil),               // 10: shared.v1.PaginationRequest
+	(v1.IndicatorStatus)(0),                    // 11: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),                  // 12: shared.v1.PageDescriptor
+	(*timestamppb.Timestamp)(nil),              // 13: google.protobuf.Timestamp
+	(*v1.Customer)(nil),                        // 14: shared.v1.Customer
+	(*v1.Supplier)(nil),                        // 15: shared.v1.Supplier
+	(*v1.Contract)(nil),                        // 16: shared.v1.Contract
 }
 var file_partnership_intensity_v1_partnership_intensity_proto_depIdxs = []int32{
-	6,  // 0: partnership_intensity.v1.GetPartnershipIntensitiesRequest.search_text:type_name -> shared.v1.SortOptions
-	7,  // 1: partnership_intensity.v1.GetPartnershipIntensitiesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
-	8,  // 2: partnership_intensity.v1.GetPartnershipIntensitiesRequest.pagination:type_name -> shared.v1.PaginationRequest
-	9,  // 3: partnership_intensity.v1.GetPartnershipIntensitiesRequest.status:type_name -> shared.v1.IndicatorStatus
+	8,  // 0: partnership_intensity.v1.GetPartnershipIntensitiesRequest.search_text:type_name -> shared.v1.SortOptions
+	9,  // 1: partnership_intensity.v1.GetPartnershipIntensitiesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
+	10, // 2: partnership_intensity.v1.GetPartnershipIntensitiesRequest.pagination:type_name -> shared.v1.PaginationRequest
+	11, // 3: partnership_intensity.v1.GetPartnershipIntensitiesRequest.status:type_name -> shared.v1.IndicatorStatus
 	3,  // 4: partnership_intensity.v1.GetPartnershipIntensitiesResponse.pairs:type_name -> partnership_intensity.v1.PartnershipIntensity
-	10, // 5: partnership_intensity.v1.GetPartnershipIntensitiesResponse.page:type_name -> shared.v1.PageDescriptor
-	11, // 6: partnership_intensity.v1.GetPartnershipIntensitiesResponse.last_updated:type_name -> google.protobuf.Timestamp
+	12, // 5: partnership_intensity.v1.GetPartnershipIntensitiesResponse.page:type_name -> shared.v1.PageDescriptor
+	13, // 6: partnership_intensity.v1.GetPartnershipIntensitiesResponse.last_updated:type_name -> google.protobuf.Timestamp
 	3,  // 7: partnership_intensity.v1.GetPartnershipIntensityResponse.pair:type_name -> partnership_intensity.v1.PartnershipIntensity
-	12, // 8: partnership_intensity.v1.PartnershipIntensity.customer:type_name -> shared.v1.Customer
-	13, // 9: partnership_intensity.v1.PartnershipIntensity.supplier:type_name -> shared.v1.Supplier
-	9,  // 10: partnership_intensity.v1.PartnershipIntensity.status:type_name -> shared.v1.IndicatorStatus
-	9,  // 11: partnership_intensity.v1.UpdatePartnershipIntensityRequest.status:type_name -> shared.v1.IndicatorStatus
-	0,  // 12: partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities:input_type -> partnership_intensity.v1.GetPartnershipIntensitiesRequest
-	4,  // 13: partnership_intensity.v1.PartnershipIntensityService.UpdatePartnershipIntensity:input_type -> partnership_intensity.v1.UpdatePartnershipIntensityRequest
-	1,  // 14: partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities:output_type -> partnership_intensity.v1.GetPartnershipIntensitiesResponse
-	5,  // 15: partnership_intensity.v1.PartnershipIntensityService.UpdatePartnershipIntensity:output_type -> partnership_intensity.v1.UpdatePartnershipIntensityResponse
-	14, // [14:16] is the sub-list for method output_type
-	12, // [12:14] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	14, // 8: partnership_intensity.v1.PartnershipIntensity.customer:type_name -> shared.v1.Customer
+	15, // 9: partnership_intensity.v1.PartnershipIntensity.supplier:type_name -> shared.v1.Supplier
+	11, // 10: partnership_intensity.v1.PartnershipIntensity.status:type_name -> shared.v1.IndicatorStatus
+	10, // 11: partnership_intensity.v1.GetPartnershipContractsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	16, // 12: partnership_intensity.v1.GetPartnershipContractsResponse.contracts:type_name -> shared.v1.Contract
+	12, // 13: partnership_intensity.v1.GetPartnershipContractsResponse.page:type_name -> shared.v1.PageDescriptor
+	11, // 14: partnership_intensity.v1.UpdatePartnershipIntensityRequest.status:type_name -> shared.v1.IndicatorStatus
+	0,  // 15: partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities:input_type -> partnership_intensity.v1.GetPartnershipIntensitiesRequest
+	4,  // 16: partnership_intensity.v1.PartnershipIntensityService.GetPartnershipContracts:input_type -> partnership_intensity.v1.GetPartnershipContractsRequest
+	6,  // 17: partnership_intensity.v1.PartnershipIntensityService.UpdatePartnershipIntensity:input_type -> partnership_intensity.v1.UpdatePartnershipIntensityRequest
+	1,  // 18: partnership_intensity.v1.PartnershipIntensityService.GetPartnershipIntensities:output_type -> partnership_intensity.v1.GetPartnershipIntensitiesResponse
+	5,  // 19: partnership_intensity.v1.PartnershipIntensityService.GetPartnershipContracts:output_type -> partnership_intensity.v1.GetPartnershipContractsResponse
+	7,  // 20: partnership_intensity.v1.PartnershipIntensityService.UpdatePartnershipIntensity:output_type -> partnership_intensity.v1.UpdatePartnershipIntensityResponse
+	18, // [18:21] is the sub-list for method output_type
+	15, // [15:18] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_partnership_intensity_v1_partnership_intensity_proto_init() }
@@ -570,14 +709,14 @@ func file_partnership_intensity_v1_partnership_intensity_proto_init() {
 		return
 	}
 	file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[3].OneofWrappers = []any{}
-	file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[4].OneofWrappers = []any{}
+	file_partnership_intensity_v1_partnership_intensity_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_partnership_intensity_v1_partnership_intensity_proto_rawDesc), len(file_partnership_intensity_v1_partnership_intensity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

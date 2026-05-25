@@ -37,6 +37,9 @@ const (
 	// JointBiddersServiceGetJointBiddersProcedure is the fully-qualified name of the
 	// JointBiddersService's GetJointBidders RPC.
 	JointBiddersServiceGetJointBiddersProcedure = "/joint_bidders.v1.JointBiddersService/GetJointBidders"
+	// JointBiddersServiceGetJointBidderContractsProcedure is the fully-qualified name of the
+	// JointBiddersService's GetJointBidderContracts RPC.
+	JointBiddersServiceGetJointBidderContractsProcedure = "/joint_bidders.v1.JointBiddersService/GetJointBidderContracts"
 	// JointBiddersServiceUpdateJointBidderProcedure is the fully-qualified name of the
 	// JointBiddersService's UpdateJointBidder RPC.
 	JointBiddersServiceUpdateJointBidderProcedure = "/joint_bidders.v1.JointBiddersService/UpdateJointBidder"
@@ -50,6 +53,7 @@ type JointBiddersServiceClient interface {
 	// GetJointBidders retrieves a paginated list of joint bidder pairs
 	// based on filter criteria.
 	GetJointBidders(context.Context, *connect.Request[v1.GetJointBiddersRequest]) (*connect.Response[v1.GetJointBiddersResponse], error)
+	GetJointBidderContracts(context.Context, *connect.Request[v1.GetJointBidderContractsRequest]) (*connect.Response[v1.GetJointBidderContractsResponse], error)
 	// UpdateJointBidder updates the status and reason for a specific
 	// joint bidder pair.
 	UpdateJointBidder(context.Context, *connect.Request[v1.UpdateJointBidderRequest]) (*connect.Response[v1.UpdateJointBidderResponse], error)
@@ -74,6 +78,12 @@ func NewJointBiddersServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(jointBiddersServiceMethods.ByName("GetJointBidders")),
 			connect.WithClientOptions(opts...),
 		),
+		getJointBidderContracts: connect.NewClient[v1.GetJointBidderContractsRequest, v1.GetJointBidderContractsResponse](
+			httpClient,
+			baseURL+JointBiddersServiceGetJointBidderContractsProcedure,
+			connect.WithSchema(jointBiddersServiceMethods.ByName("GetJointBidderContracts")),
+			connect.WithClientOptions(opts...),
+		),
 		updateJointBidder: connect.NewClient[v1.UpdateJointBidderRequest, v1.UpdateJointBidderResponse](
 			httpClient,
 			baseURL+JointBiddersServiceUpdateJointBidderProcedure,
@@ -91,14 +101,20 @@ func NewJointBiddersServiceClient(httpClient connect.HTTPClient, baseURL string,
 
 // jointBiddersServiceClient implements JointBiddersServiceClient.
 type jointBiddersServiceClient struct {
-	getJointBidders   *connect.Client[v1.GetJointBiddersRequest, v1.GetJointBiddersResponse]
-	updateJointBidder *connect.Client[v1.UpdateJointBidderRequest, v1.UpdateJointBidderResponse]
-	getAvailableYears *connect.Client[v1.GetAvailableYearsRequest, v1.GetAvailableYearsResponse]
+	getJointBidders         *connect.Client[v1.GetJointBiddersRequest, v1.GetJointBiddersResponse]
+	getJointBidderContracts *connect.Client[v1.GetJointBidderContractsRequest, v1.GetJointBidderContractsResponse]
+	updateJointBidder       *connect.Client[v1.UpdateJointBidderRequest, v1.UpdateJointBidderResponse]
+	getAvailableYears       *connect.Client[v1.GetAvailableYearsRequest, v1.GetAvailableYearsResponse]
 }
 
 // GetJointBidders calls joint_bidders.v1.JointBiddersService.GetJointBidders.
 func (c *jointBiddersServiceClient) GetJointBidders(ctx context.Context, req *connect.Request[v1.GetJointBiddersRequest]) (*connect.Response[v1.GetJointBiddersResponse], error) {
 	return c.getJointBidders.CallUnary(ctx, req)
+}
+
+// GetJointBidderContracts calls joint_bidders.v1.JointBiddersService.GetJointBidderContracts.
+func (c *jointBiddersServiceClient) GetJointBidderContracts(ctx context.Context, req *connect.Request[v1.GetJointBidderContractsRequest]) (*connect.Response[v1.GetJointBidderContractsResponse], error) {
+	return c.getJointBidderContracts.CallUnary(ctx, req)
 }
 
 // UpdateJointBidder calls joint_bidders.v1.JointBiddersService.UpdateJointBidder.
@@ -117,6 +133,7 @@ type JointBiddersServiceHandler interface {
 	// GetJointBidders retrieves a paginated list of joint bidder pairs
 	// based on filter criteria.
 	GetJointBidders(context.Context, *connect.Request[v1.GetJointBiddersRequest]) (*connect.Response[v1.GetJointBiddersResponse], error)
+	GetJointBidderContracts(context.Context, *connect.Request[v1.GetJointBidderContractsRequest]) (*connect.Response[v1.GetJointBidderContractsResponse], error)
 	// UpdateJointBidder updates the status and reason for a specific
 	// joint bidder pair.
 	UpdateJointBidder(context.Context, *connect.Request[v1.UpdateJointBidderRequest]) (*connect.Response[v1.UpdateJointBidderResponse], error)
@@ -137,6 +154,12 @@ func NewJointBiddersServiceHandler(svc JointBiddersServiceHandler, opts ...conne
 		connect.WithSchema(jointBiddersServiceMethods.ByName("GetJointBidders")),
 		connect.WithHandlerOptions(opts...),
 	)
+	jointBiddersServiceGetJointBidderContractsHandler := connect.NewUnaryHandler(
+		JointBiddersServiceGetJointBidderContractsProcedure,
+		svc.GetJointBidderContracts,
+		connect.WithSchema(jointBiddersServiceMethods.ByName("GetJointBidderContracts")),
+		connect.WithHandlerOptions(opts...),
+	)
 	jointBiddersServiceUpdateJointBidderHandler := connect.NewUnaryHandler(
 		JointBiddersServiceUpdateJointBidderProcedure,
 		svc.UpdateJointBidder,
@@ -153,6 +176,8 @@ func NewJointBiddersServiceHandler(svc JointBiddersServiceHandler, opts ...conne
 		switch r.URL.Path {
 		case JointBiddersServiceGetJointBiddersProcedure:
 			jointBiddersServiceGetJointBiddersHandler.ServeHTTP(w, r)
+		case JointBiddersServiceGetJointBidderContractsProcedure:
+			jointBiddersServiceGetJointBidderContractsHandler.ServeHTTP(w, r)
 		case JointBiddersServiceUpdateJointBidderProcedure:
 			jointBiddersServiceUpdateJointBidderHandler.ServeHTTP(w, r)
 		case JointBiddersServiceGetAvailableYearsProcedure:
@@ -168,6 +193,10 @@ type UnimplementedJointBiddersServiceHandler struct{}
 
 func (UnimplementedJointBiddersServiceHandler) GetJointBidders(context.Context, *connect.Request[v1.GetJointBiddersRequest]) (*connect.Response[v1.GetJointBiddersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("joint_bidders.v1.JointBiddersService.GetJointBidders is not implemented"))
+}
+
+func (UnimplementedJointBiddersServiceHandler) GetJointBidderContracts(context.Context, *connect.Request[v1.GetJointBidderContractsRequest]) (*connect.Response[v1.GetJointBidderContractsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("joint_bidders.v1.JointBiddersService.GetJointBidderContracts is not implemented"))
 }
 
 func (UnimplementedJointBiddersServiceHandler) UpdateJointBidder(context.Context, *connect.Request[v1.UpdateJointBidderRequest]) (*connect.Response[v1.UpdateJointBidderResponse], error) {

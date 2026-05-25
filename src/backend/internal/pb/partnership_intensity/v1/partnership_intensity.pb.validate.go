@@ -755,6 +755,310 @@ var _ interface {
 	ErrorName() string
 } = PartnershipIntensityValidationError{}
 
+// Validate checks the field values on GetPartnershipContractsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetPartnershipContractsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetPartnershipContractsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// GetPartnershipContractsRequestMultiError, or nil if none found.
+func (m *GetPartnershipContractsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetPartnershipContractsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for CustomerBin
+
+	// no validation rules for SupplierBin
+
+	// no validation rules for Year
+
+	if all {
+		switch v := interface{}(m.GetPagination()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetPartnershipContractsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetPartnershipContractsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPagination()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetPartnershipContractsRequestValidationError{
+				field:  "Pagination",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetPartnershipContractsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetPartnershipContractsRequestMultiError is an error wrapping multiple
+// validation errors returned by GetPartnershipContractsRequest.ValidateAll()
+// if the designated constraints aren't met.
+type GetPartnershipContractsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetPartnershipContractsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetPartnershipContractsRequestMultiError) AllErrors() []error { return m }
+
+// GetPartnershipContractsRequestValidationError is the validation error
+// returned by GetPartnershipContractsRequest.Validate if the designated
+// constraints aren't met.
+type GetPartnershipContractsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetPartnershipContractsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetPartnershipContractsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetPartnershipContractsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetPartnershipContractsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetPartnershipContractsRequestValidationError) ErrorName() string {
+	return "GetPartnershipContractsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetPartnershipContractsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetPartnershipContractsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetPartnershipContractsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetPartnershipContractsRequestValidationError{}
+
+// Validate checks the field values on GetPartnershipContractsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetPartnershipContractsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetPartnershipContractsResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// GetPartnershipContractsResponseMultiError, or nil if none found.
+func (m *GetPartnershipContractsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetPartnershipContractsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetContracts() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetPartnershipContractsResponseValidationError{
+						field:  fmt.Sprintf("Contracts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetPartnershipContractsResponseValidationError{
+						field:  fmt.Sprintf("Contracts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetPartnershipContractsResponseValidationError{
+					field:  fmt.Sprintf("Contracts[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetPage()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetPartnershipContractsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetPartnershipContractsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetPartnershipContractsResponseValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetPartnershipContractsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetPartnershipContractsResponseMultiError is an error wrapping multiple
+// validation errors returned by GetPartnershipContractsResponse.ValidateAll()
+// if the designated constraints aren't met.
+type GetPartnershipContractsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetPartnershipContractsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetPartnershipContractsResponseMultiError) AllErrors() []error { return m }
+
+// GetPartnershipContractsResponseValidationError is the validation error
+// returned by GetPartnershipContractsResponse.Validate if the designated
+// constraints aren't met.
+type GetPartnershipContractsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetPartnershipContractsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetPartnershipContractsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetPartnershipContractsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetPartnershipContractsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetPartnershipContractsResponseValidationError) ErrorName() string {
+	return "GetPartnershipContractsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetPartnershipContractsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetPartnershipContractsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetPartnershipContractsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetPartnershipContractsResponseValidationError{}
+
 // Validate checks the field values on UpdatePartnershipIntensityRequest with
 // the rules defined in the proto definition for this message. If any rules
 // are violated, the first error encountered is returned, or nil if there are

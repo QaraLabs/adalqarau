@@ -41,6 +41,12 @@ interface IndicatorLayoutProps {
   children: React.ReactNode;
 }
 
+const SEARCH_FIELD_LABELS = {
+  customer: "названию или БИН заказчика",
+  supplier: "названию или БИН поставщика",
+  id: "ID записи",
+} as const;
+
 export function IndicatorLayout({
   label,
   showTitle = true,
@@ -112,6 +118,9 @@ export function IndicatorLayout({
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-start gap-3">
             <div className="min-w-[180px] flex-1 md:max-w-[220px]">
+              <p className="mb-1 text-xs text-muted-foreground">
+                Искать по полю
+              </p>
               <Select
                 value={searchVariant}
                 onValueChange={(value: "id" | "customer" | "supplier") => {
@@ -123,18 +132,25 @@ export function IndicatorLayout({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="customer">Заказчик</SelectItem>
-                  <SelectItem value="supplier">Поставщик</SelectItem>
-                  <SelectItem value="id">ID</SelectItem>
+                  <SelectItem value="customer">
+                    Заказчик (название/БИН)
+                  </SelectItem>
+                  <SelectItem value="supplier">
+                    Поставщик (название/БИН)
+                  </SelectItem>
+                  <SelectItem value="id">ID записи</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="relative min-w-[280px] flex-[1.8]">
-              <Search className="absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
+              <p className="mb-1 text-xs text-muted-foreground">
+                Значение для поиска
+              </p>
+              <Search className="absolute bottom-2 left-3 size-5 text-muted-foreground" />
               <Input
                 className="pl-10"
-                placeholder="Поиск по текущей выборке"
+                placeholder={`Введите ${SEARCH_FIELD_LABELS[searchVariant]}`}
                 value={searchText}
                 onChange={(event) => {
                   onSearchTextChange(event.target.value);
