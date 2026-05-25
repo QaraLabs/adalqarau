@@ -1,5 +1,100 @@
 # Changelog
 
+## [1.30.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.2...backend-v1.30.0) (2026-05-25)
+
+
+### Features
+
+* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/QaraLabs/adalqarau/issues/95)) ([89952d1](https://github.com/QaraLabs/adalqarau/commit/89952d1a6b4ed9536474cae1d091433937542266))
+* **frontend:** add e2e status workflow coverage ([7e67ea2](https://github.com/QaraLabs/adalqarau/commit/7e67ea27619377b65199aa019a1e8a4fba2c7ffd))
+* **frontend:** expose linked contracts in risk indicators ([ded914d](https://github.com/QaraLabs/adalqarau/commit/ded914dd297a94c9e2ca8ab04300cd6bb3cd7359))
+
+
+### Bug Fixes
+
+* align anomalous price deviation source ([11f682d](https://github.com/QaraLabs/adalqarau/commit/11f682d0608223a33a6523a1e712684f422a5628))
+* **backend:** allow long running hatchet indicator jobs ([463c610](https://github.com/QaraLabs/adalqarau/commit/463c61038c49b579959404f7a534daefcaf74069))
+* **backend:** avoid pg cron function in telemetry drop migration ([8f66a0e](https://github.com/QaraLabs/adalqarau/commit/8f66a0e099c95f4891eb678b00dc5a56f974bf07))
+* **backend:** backfill contract region ids ([c975554](https://github.com/QaraLabs/adalqarau/commit/c97555418ad6850eb53dee13254de7cfc69c7f58))
+* **backend:** cap status notification latency ([f1dd719](https://github.com/QaraLabs/adalqarau/commit/f1dd7193fd69d3fc5f2ce26573520e909b6b53eb))
+* **backend:** chunk hatchet contract sync ([bc43f99](https://github.com/QaraLabs/adalqarau/commit/bc43f999760a66d7664d1e472858f078513fc8b2))
+* **backend:** correct hatchet singleton expression ([5b8238d](https://github.com/QaraLabs/adalqarau/commit/5b8238d2db209bd441b23d6f25c9ebef68c1c7ec))
+* **backend:** drop telemetry table without cron cleanup ([2b26404](https://github.com/QaraLabs/adalqarau/commit/2b264042614b22fcf6e7342eb5057e48ed9e9699))
+* **backend:** enforce hatchet singleton concurrency ([a4e4a76](https://github.com/QaraLabs/adalqarau/commit/a4e4a76bb670af921c99c13ed84447aab4512ff5))
+* **backend:** extend hatchet worker statement timeout ([8ffd6e5](https://github.com/QaraLabs/adalqarau/commit/8ffd6e54284ef465c020960217fe3aa3818c8a4f))
+* **backend:** ignore telegram notification failures ([9dc1617](https://github.com/QaraLabs/adalqarau/commit/9dc1617ec3ddfe61d4365285fc526b6122047ea3))
+* **backend:** insert unload requests as json text ([33986e4](https://github.com/QaraLabs/adalqarau/commit/33986e422d0ebb45cddf1ab97b09503912cd59f9))
+* **backend:** keep search requests under one second ([b6e436d](https://github.com/QaraLabs/adalqarau/commit/b6e436d60719cb32feb75f7359f18eafae118eb1))
+* **backend:** let hatchet manage cron runs ([901929a](https://github.com/QaraLabs/adalqarau/commit/901929a134b0109068e7bda8e714299a801f0727))
+* **backend:** make trade method migration goose-safe ([5646105](https://github.com/QaraLabs/adalqarau/commit/564610538a41c91c1c6bb720cdd5abd5a377fcba))
+* **backend:** optimize status workflow endpoints ([3fd5b84](https://github.com/QaraLabs/adalqarau/commit/3fd5b8471d8bbfc06676b300ca2d465f254cbff9))
+* **backend:** process unloads in background ([ba01a82](https://github.com/QaraLabs/adalqarau/commit/ba01a82a9e6cb340eae86542e3eb871345d57a4f))
+* **backend:** recover failed hatchet indicator jobs ([6562d04](https://github.com/QaraLabs/adalqarau/commit/6562d04069a541f44681e3a32951de8a37242a43))
+* **backend:** reduce e2e workflow latency ([492311a](https://github.com/QaraLabs/adalqarau/commit/492311addf5f9efcd0c2f9e1cf0a3ec72b60524e))
+* **backend:** relax hatchet worker lock timeout ([d3376e9](https://github.com/QaraLabs/adalqarau/commit/d3376e9a68bda9ebca4b9f9a282a43dbc217d2f6))
+* **backend:** remove job telemetry usage ([61e9f0b](https://github.com/QaraLabs/adalqarau/commit/61e9f0b5a28f2767d0d443ecef2fdc06e4356f6f))
+* **backend:** repair contract fragmentation and region flows ([fdc071b](https://github.com/QaraLabs/adalqarau/commit/fdc071bb2839a43d54147bd2631d77a5057ed6db))
+* **backend:** return trade method for related contracts ([5b9fcc9](https://github.com/QaraLabs/adalqarau/commit/5b9fcc9daf4ea67b09a1a0197792af3dcfd1fe12))
+* **backend:** speed up background unload polling ([0c8d1aa](https://github.com/QaraLabs/adalqarau/commit/0c8d1aa0cd55e958a9f23b1675080823564a8944))
+* **backend:** stabilize hatchet jobs and unload dispatch ([7d9aa7b](https://github.com/QaraLabs/adalqarau/commit/7d9aa7b011c26eecf97a808a6aaf24ac5f7a9fc7))
+* **backend:** stabilize joint bidder contracts release ([a009638](https://github.com/QaraLabs/adalqarau/commit/a0096386b4ec4e64273258aff3196b1d4ebf8875))
+* **backend:** stop writing hatchet job telemetry ([ab07531](https://github.com/QaraLabs/adalqarau/commit/ab07531087e9fedeed99ef6a1c057cac7b019077))
+* **backend:** sync only contracts updated in the last day ([2234108](https://github.com/QaraLabs/adalqarau/commit/22341082742b0251a24ba399aed57731b579b6a8))
+* **backend:** use string concurrency keys in hatchet sync ([1d0c798](https://github.com/QaraLabs/adalqarau/commit/1d0c798f638eafd5d52eb5e7e8042520c150e839))
+
+
+### Performance Improvements
+
+* **backend:** cache company risk summaries ([d3fa168](https://github.com/QaraLabs/adalqarau/commit/d3fa1681df65502d6a9e6be0107ea57451a1a97e))
+* **backend:** parallelize anomalous prices in hatchet ([3080e59](https://github.com/QaraLabs/adalqarau/commit/3080e5916ad892415ab45062fb6da9c8fb18b19f))
+* **backend:** speed up company indicator summaries ([fb703ae](https://github.com/QaraLabs/adalqarau/commit/fb703aeabd75b76e2425245eb0c330f049d94997))
+* **backend:** speed up top company search ([6d69a8d](https://github.com/QaraLabs/adalqarau/commit/6d69a8df07b7d9bbc9a53500edbdace7bd55fd5f))
+
+
+### Styles
+
+* **backend:** format remaining backend files ([8df7ce0](https://github.com/QaraLabs/adalqarau/commit/8df7ce0e7a2e0a32a900a046a873931460d89058))
+
+
+### Miscellaneous Chores
+
+* **trunk:** release backend 1.26.2 ([#93](https://github.com/QaraLabs/adalqarau/issues/93)) ([3b73d88](https://github.com/QaraLabs/adalqarau/commit/3b73d889f68234c838e865fa01846bf9597b78b1))
+* **trunk:** release backend 1.27.0 ([#97](https://github.com/QaraLabs/adalqarau/issues/97)) ([853e419](https://github.com/QaraLabs/adalqarau/commit/853e419cb117b5b65b9560460d77af326131f2d2))
+* **trunk:** release backend 1.27.1 ([#98](https://github.com/QaraLabs/adalqarau/issues/98)) ([0a7238d](https://github.com/QaraLabs/adalqarau/commit/0a7238d8d2f617dffd0bebf7c1552927e2e89d41))
+* **trunk:** release backend 1.27.10 ([#109](https://github.com/QaraLabs/adalqarau/issues/109)) ([7b69ce2](https://github.com/QaraLabs/adalqarau/commit/7b69ce29aa6e9dba3368eaad360beded9fd2a998))
+* **trunk:** release backend 1.27.2 ([#99](https://github.com/QaraLabs/adalqarau/issues/99)) ([d26bee3](https://github.com/QaraLabs/adalqarau/commit/d26bee3526b1a1ed5c91b2ccde5ce9ba14a4aeac))
+* **trunk:** release backend 1.27.3 ([#100](https://github.com/QaraLabs/adalqarau/issues/100)) ([a5dba77](https://github.com/QaraLabs/adalqarau/commit/a5dba77ca5aa4c36e2dd3e9c194ce8e1357c679d))
+* **trunk:** release backend 1.27.4 ([#101](https://github.com/QaraLabs/adalqarau/issues/101)) ([e64dea3](https://github.com/QaraLabs/adalqarau/commit/e64dea34b10974bab7ef18a9509a072a06c72399))
+* **trunk:** release backend 1.27.5 ([#102](https://github.com/QaraLabs/adalqarau/issues/102)) ([b378f58](https://github.com/QaraLabs/adalqarau/commit/b378f58004c16e2eb7dffa33b469d56a11e1e2bc))
+* **trunk:** release backend 1.27.6 ([#104](https://github.com/QaraLabs/adalqarau/issues/104)) ([476f135](https://github.com/QaraLabs/adalqarau/commit/476f135deca83df66cdbc064399f650d3014d5dd))
+* **trunk:** release backend 1.27.7 ([#105](https://github.com/QaraLabs/adalqarau/issues/105)) ([38cd7e7](https://github.com/QaraLabs/adalqarau/commit/38cd7e7ce44694565b579632779a023c3a3728cc))
+* **trunk:** release backend 1.27.8 ([#107](https://github.com/QaraLabs/adalqarau/issues/107)) ([5314fba](https://github.com/QaraLabs/adalqarau/commit/5314fba82ed1bc22960982062acda81449fa4fff))
+* **trunk:** release backend 1.27.9 ([#108](https://github.com/QaraLabs/adalqarau/issues/108)) ([5415301](https://github.com/QaraLabs/adalqarau/commit/5415301bee7194bd8b65ccafa393e6a0c82ddb73))
+* **trunk:** release backend 1.28.0 ([#111](https://github.com/QaraLabs/adalqarau/issues/111)) ([19b573e](https://github.com/QaraLabs/adalqarau/commit/19b573e919ae934f3b02047946c0778e4e4717b2))
+* **trunk:** release backend 1.28.1 ([#112](https://github.com/QaraLabs/adalqarau/issues/112)) ([a10d528](https://github.com/QaraLabs/adalqarau/commit/a10d52886a97200e26fd2236ee8c8ef8cb788d51))
+* **trunk:** release backend 1.28.10 ([#126](https://github.com/QaraLabs/adalqarau/issues/126)) ([77bbfc5](https://github.com/QaraLabs/adalqarau/commit/77bbfc58c9fd0b0616f47525b8238bf21ea8b591))
+* **trunk:** release backend 1.28.11 ([#129](https://github.com/QaraLabs/adalqarau/issues/129)) ([fe53cb1](https://github.com/QaraLabs/adalqarau/commit/fe53cb170ebfc62833d3059f2b0b2c095005453f))
+* **trunk:** release backend 1.28.12 ([#132](https://github.com/QaraLabs/adalqarau/issues/132)) ([de4fd96](https://github.com/QaraLabs/adalqarau/commit/de4fd96648e807b0c3be8a1a845974eca268bc2e))
+* **trunk:** release backend 1.28.12 ([#133](https://github.com/QaraLabs/adalqarau/issues/133)) ([d43a4a6](https://github.com/QaraLabs/adalqarau/commit/d43a4a691d7c98cac17b538164138ee6678997af))
+* **trunk:** release backend 1.28.13 ([#135](https://github.com/QaraLabs/adalqarau/issues/135)) ([08487c7](https://github.com/QaraLabs/adalqarau/commit/08487c7893ca1b197ffffbef9de7a340cb462720))
+* **trunk:** release backend 1.28.2 ([#114](https://github.com/QaraLabs/adalqarau/issues/114)) ([32bf60b](https://github.com/QaraLabs/adalqarau/commit/32bf60b4775fc879ed3b87bfb492aa0be4b63bc7))
+* **trunk:** release backend 1.28.3 ([#115](https://github.com/QaraLabs/adalqarau/issues/115)) ([4313016](https://github.com/QaraLabs/adalqarau/commit/4313016690c74cbd94edd89c96b6269d7e97fc05))
+* **trunk:** release backend 1.28.4 ([#116](https://github.com/QaraLabs/adalqarau/issues/116)) ([4150e38](https://github.com/QaraLabs/adalqarau/commit/4150e3815a8019943c4d5f01116f1edc721e415d))
+* **trunk:** release backend 1.28.5 ([#118](https://github.com/QaraLabs/adalqarau/issues/118)) ([a4ba335](https://github.com/QaraLabs/adalqarau/commit/a4ba3359aff3a17b70db2020de2a8b333e635d93))
+* **trunk:** release backend 1.28.6 ([#119](https://github.com/QaraLabs/adalqarau/issues/119)) ([d477412](https://github.com/QaraLabs/adalqarau/commit/d477412d22bb15dd62b353360d53f56a8c17f367))
+* **trunk:** release backend 1.28.7 ([#121](https://github.com/QaraLabs/adalqarau/issues/121)) ([c676c42](https://github.com/QaraLabs/adalqarau/commit/c676c4265030ac3e92508066e61186e7560d1a05))
+* **trunk:** release backend 1.28.8 ([#122](https://github.com/QaraLabs/adalqarau/issues/122)) ([be71de6](https://github.com/QaraLabs/adalqarau/commit/be71de6612f33d7ca4ca00db555639b95963f132))
+* **trunk:** release backend 1.28.9 ([#124](https://github.com/QaraLabs/adalqarau/issues/124)) ([2303b02](https://github.com/QaraLabs/adalqarau/commit/2303b029b194a94063eb683856f971f32aa68e48))
+* **trunk:** release backend 1.29.0 ([b122d4f](https://github.com/QaraLabs/adalqarau/commit/b122d4f11cb36667695381ecf60ad3f94c60f8a7))
+* **trunk:** release backend 1.29.1 ([44f75f4](https://github.com/QaraLabs/adalqarau/commit/44f75f4143dcc3180c6c75bc6fae306704ec89c3))
+* **trunk:** release backend 1.29.2 ([3725b98](https://github.com/QaraLabs/adalqarau/commit/3725b98ba2b75e08b1c04c6d251f17c6beb7b82b))
+
+
+### Build System
+
+* **backend:** update go to 1.26.1 ([de284ad](https://github.com/QaraLabs/adalqarau/commit/de284adb400eb34868933ef0f0d463a18bf87e35))
+* rename GitHub org and repo to QaraLabs/adalqarau ([2a1c38d](https://github.com/QaraLabs/adalqarau/commit/2a1c38d2da78255e53390c7b0562d3f11a3bc212))
+
 ## [1.29.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.1...backend-v1.29.2) (2026-05-25)
 
 
