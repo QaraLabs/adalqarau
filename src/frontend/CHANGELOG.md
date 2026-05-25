@@ -1,5 +1,66 @@
 # Changelog
 
+## [5.9.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.8.0...frontend-v5.9.0) (2026-05-25)
+
+
+### Features
+
+* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/QaraLabs/adalqarau/issues/95)) ([89952d1](https://github.com/QaraLabs/adalqarau/commit/89952d1a6b4ed9536474cae1d091433937542266))
+* **frontend:** add e2e status workflow coverage ([7e67ea2](https://github.com/QaraLabs/adalqarau/commit/7e67ea27619377b65199aa019a1e8a4fba2c7ffd))
+* **frontend:** expose linked contracts in risk indicators ([ded914d](https://github.com/QaraLabs/adalqarau/commit/ded914dd297a94c9e2ca8ab04300cd6bb3cd7359))
+* update frontend layout ([0b6933c](https://github.com/QaraLabs/adalqarau/commit/0b6933ce89d27af817cfa5cf939d9b5b041e2d3a))
+* update frontend UI ([d541c93](https://github.com/QaraLabs/adalqarau/commit/d541c93823747d3acffcba638449a6acc9aef601))
+
+
+### Bug Fixes
+
+* align anomalous price deviation source ([11f682d](https://github.com/QaraLabs/adalqarau/commit/11f682d0608223a33a6523a1e712684f422a5628))
+* **backend:** cap status notification latency ([f1dd719](https://github.com/QaraLabs/adalqarau/commit/f1dd7193fd69d3fc5f2ce26573520e909b6b53eb))
+* **backend:** keep search requests under one second ([b6e436d](https://github.com/QaraLabs/adalqarau/commit/b6e436d60719cb32feb75f7359f18eafae118eb1))
+* **backend:** optimize status workflow endpoints ([3fd5b84](https://github.com/QaraLabs/adalqarau/commit/3fd5b8471d8bbfc06676b300ca2d465f254cbff9))
+* **backend:** process unloads in background ([ba01a82](https://github.com/QaraLabs/adalqarau/commit/ba01a82a9e6cb340eae86542e3eb871345d57a4f))
+* **backend:** repair contract fragmentation and region flows ([fdc071b](https://github.com/QaraLabs/adalqarau/commit/fdc071bb2839a43d54147bd2631d77a5057ed6db))
+* **frontend:** clarify company indicator yearly counts ([c99b1a4](https://github.com/QaraLabs/adalqarau/commit/c99b1a4d1104f4a6231fc353c0e37a82c54a02dd))
+* **frontend:** handle numeric BIN deep links ([ed86976](https://github.com/QaraLabs/adalqarau/commit/ed86976a9c9a0edf7d6a4eea47f11e04e54a90ff))
+* **frontend:** update footer branding ([711e7c1](https://github.com/QaraLabs/adalqarau/commit/711e7c1ee442acf6f16977022778719c5982989a))
+
+
+### Miscellaneous Chores
+
+* bump frontend dependecies ([053d3b5](https://github.com/QaraLabs/adalqarau/commit/053d3b5b59c5afc5cfbf6d1f6e54bee24239b9fd))
+* **trunk:** release  frontend (deploy-as: release-5.5.0) ([#96](https://github.com/QaraLabs/adalqarau/issues/96)) ([55d4282](https://github.com/QaraLabs/adalqarau/commit/55d428264bdd33159b1e601eea39445ffa1b33db))
+* **trunk:** release  frontend (deploy-as: release-5.6.0) ([#103](https://github.com/QaraLabs/adalqarau/issues/103)) ([0e12e8e](https://github.com/QaraLabs/adalqarau/commit/0e12e8ec2b7761a1cc965a77aeeee3b20d693f76))
+* **trunk:** release  frontend (deploy-as: release-5.7.0) ([#106](https://github.com/QaraLabs/adalqarau/issues/106)) ([6de502e](https://github.com/QaraLabs/adalqarau/commit/6de502ef76b7463c908ffdff45c0b81aa072bbe1))
+* **trunk:** release  frontend (deploy-as: release-5.7.1) ([#113](https://github.com/QaraLabs/adalqarau/issues/113)) ([ead1fde](https://github.com/QaraLabs/adalqarau/commit/ead1fdef1fd63f01563661259e267aa063f1ad24))
+* **trunk:** release  frontend (deploy-as: release-5.7.10) ([#136](https://github.com/QaraLabs/adalqarau/issues/136)) ([50947bc](https://github.com/QaraLabs/adalqarau/commit/50947bc33229218ba3dbf522723bcd1f464ee9ac))
+* **trunk:** release  frontend (deploy-as: release-5.7.2) ([#117](https://github.com/QaraLabs/adalqarau/issues/117)) ([f5c4770](https://github.com/QaraLabs/adalqarau/commit/f5c4770d483ef172582669bfa1dc473158bd7f99))
+* **trunk:** release  frontend (deploy-as: release-5.7.3) ([#120](https://github.com/QaraLabs/adalqarau/issues/120)) ([6041a1b](https://github.com/QaraLabs/adalqarau/commit/6041a1b70787b234b4e81f717ad31702325bcb70))
+* **trunk:** release  frontend (deploy-as: release-5.7.4) ([#123](https://github.com/QaraLabs/adalqarau/issues/123)) ([d44d574](https://github.com/QaraLabs/adalqarau/commit/d44d5740183afc67db0812245d2a0047949821a9))
+* **trunk:** release  frontend (deploy-as: release-5.7.5) ([#125](https://github.com/QaraLabs/adalqarau/issues/125)) ([18a291e](https://github.com/QaraLabs/adalqarau/commit/18a291ea5b7c4a6f051fb436a93aed2590b1b1b0))
+* **trunk:** release  frontend (deploy-as: release-5.7.6) ([#127](https://github.com/QaraLabs/adalqarau/issues/127)) ([d234794](https://github.com/QaraLabs/adalqarau/commit/d2347945cb66d5e56ae21c153ecf89003199d291))
+* **trunk:** release  frontend (deploy-as: release-5.7.7) ([#128](https://github.com/QaraLabs/adalqarau/issues/128)) ([47885a2](https://github.com/QaraLabs/adalqarau/commit/47885a2ace22dfea0377c3adcc4ed514e5118595))
+* **trunk:** release  frontend (deploy-as: release-5.7.8) ([#130](https://github.com/QaraLabs/adalqarau/issues/130)) ([a79543c](https://github.com/QaraLabs/adalqarau/commit/a79543c0a5347415522eb303777bcb1ccf007f42))
+* **trunk:** release  frontend (deploy-as: release-5.7.9) ([#131](https://github.com/QaraLabs/adalqarau/issues/131)) ([55cd439](https://github.com/QaraLabs/adalqarau/commit/55cd439a7b58f4ac0f7b2ab7a2e1c25ba313858d))
+* **trunk:** release  frontend (deploy-as: release-5.7.9) ([#134](https://github.com/QaraLabs/adalqarau/issues/134)) ([8184112](https://github.com/QaraLabs/adalqarau/commit/818411206b38df0e21de0e927e3023231f9cd695))
+* **trunk:** release frontend 5.8.0 ([3c3d4a9](https://github.com/QaraLabs/adalqarau/commit/3c3d4a989b0bd4b37ac652b06f172e1323310cf1))
+
+
+### Code Refactoring
+
+* update stuff ([a808272](https://github.com/QaraLabs/adalqarau/commit/a8082723976f229a367e66089e977ffb92faa97e))
+
+
+### Tests
+
+* **frontend:** cover primary app routes with e2e ([b51842a](https://github.com/QaraLabs/adalqarau/commit/b51842a5ec4f56263ff88dfbe591dfbd9063344f))
+* **frontend:** retry production performance seed ([5b66113](https://github.com/QaraLabs/adalqarau/commit/5b66113afb3588d2b949227ea6da1a82469b4874))
+* **frontend:** stabilize company search year selector ([995203f](https://github.com/QaraLabs/adalqarau/commit/995203f6076f5f3d8c08d9f37da1c28ff31f83e3))
+
+
+### Build System
+
+* rename GitHub org and repo to QaraLabs/adalqarau ([2a1c38d](https://github.com/QaraLabs/adalqarau/commit/2a1c38d2da78255e53390c7b0562d3f11a3bc212))
+
 ## [5.8.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.7.10...frontend-v5.8.0) (2026-05-25)
 
 
