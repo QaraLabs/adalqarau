@@ -261,7 +261,7 @@ function PartnershipIntensityPage() {
                     <PartnershipContractsDialog
                       customerBin={item.customer?.bin ?? ""}
                       supplierBin={item.supplier?.bin ?? ""}
-                      year={year ?? 0}
+                      year={item.year ?? year ?? 0}
                       count={item.count ?? 0}
                     />
                   </TableCell>
