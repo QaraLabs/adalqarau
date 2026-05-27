@@ -7,15 +7,14 @@
 package partnership_intensityv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -250,8 +249,10 @@ type PartnershipIntensity struct {
 	AssignedTo *string `protobuf:"bytes,9,opt,name=assigned_to,json=assignedTo,proto3,oneof" json:"assigned_to,omitempty"`
 	// Display name of assigned user.
 	AssignedToName *string `protobuf:"bytes,10,opt,name=assigned_to_name,json=assignedToName,proto3,oneof" json:"assigned_to_name,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Analysis year. Year 0 means all-time aggregate.
+	Year          int32 `protobuf:"varint,11,opt,name=year,proto3" json:"year,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PartnershipIntensity) Reset() {
@@ -352,6 +353,13 @@ func (x *PartnershipIntensity) GetAssignedToName() string {
 		return *x.AssignedToName
 	}
 	return ""
+}
+
+func (x *PartnershipIntensity) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
 }
 
 type GetPartnershipContractsRequest struct {
@@ -600,7 +608,7 @@ const file_partnership_intensity_v1_partnership_intensity_proto_rawDesc = "" +
 	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\x12=\n" +
 	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"j\n" +
 	"\x1fGetPartnershipIntensityResponse\x12G\n" +
-	"\x04pair\x18\x01 \x01(\v2..partnership_intensity.v1.PartnershipIntensityB\x03\xe0A\x02R\x04pair\"\x88\x04\n" +
+	"\x04pair\x18\x01 \x01(\v2..partnership_intensity.v1.PartnershipIntensityB\x03\xe0A\x02R\x04pair\"\xa1\x04\n" +
 	"\x14PartnershipIntensity\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x19\n" +
 	"\x05count\x18\x02 \x01(\x05B\x03\xe0A\x02R\x05count\x124\n" +
@@ -613,7 +621,8 @@ const file_partnership_intensity_v1_partnership_intensity_proto_rawDesc = "" +
 	"\vassigned_to\x18\t \x01(\tB\x03\xe0A\x01H\x01R\n" +
 	"assignedTo\x88\x01\x01\x122\n" +
 	"\x10assigned_to_name\x18\n" +
-	" \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01B\t\n" +
+	" \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01\x12\x17\n" +
+	"\x04year\x18\v \x01(\x05B\x03\xe0A\x02R\x04yearB\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_toB\x13\n" +
 	"\x11_assigned_to_name\"\xcc\x01\n" +

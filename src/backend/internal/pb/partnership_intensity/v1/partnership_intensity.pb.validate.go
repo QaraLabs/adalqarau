@@ -663,6 +663,8 @@ func (m *PartnershipIntensity) validate(all bool) error {
 
 	// no validation rules for Status
 
+	// no validation rules for Year
+
 	if m.Reason != nil {
 		// no validation rules for Reason
 	}

@@ -36,6 +36,7 @@ func (p *CustomerSupplierPair) ToProto() *pb.PartnershipIntensity {
 		Reason:             p.Reason,
 		AssignedTo:         p.AssignedTo,
 		AssignedToName:     p.AssignedToName,
+		Year:               p.Year,
 	}
 }
 

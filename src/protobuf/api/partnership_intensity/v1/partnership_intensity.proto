@@ -86,6 +86,8 @@ message PartnershipIntensity {
   optional string assigned_to = 9 [(google.api.field_behavior) = OPTIONAL];
   // Display name of assigned user.
   optional string assigned_to_name = 10 [(google.api.field_behavior) = OPTIONAL];
+  // Analysis year. Year 0 means all-time aggregate.
+  int32 year = 11 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetPartnershipContractsRequest {
@@ -108,5 +110,4 @@ message UpdatePartnershipIntensityRequest {
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message UpdatePartnershipIntensityResponse {
-}
+message UpdatePartnershipIntensityResponse {}
