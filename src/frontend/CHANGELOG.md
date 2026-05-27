@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.10.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.9.0...frontend-v5.10.0) (2026-05-27)
+
+
+### Features
+
+* **frontend:** improve analytics workflows ([9bd9cff](https://github.com/QaraLabs/adalqarau/commit/9bd9cffceec699c97793f1c70fed7a6d6fd75e52))
+
+
+### Bug Fixes
+
+* **frontend:** format public analytics chart ([f8a2889](https://github.com/QaraLabs/adalqarau/commit/f8a2889b31c1e132b0d9c4a617b2039fcdffa1d7))
+* **frontend:** hide anomalous prices in yearly charts by default ([65926c4](https://github.com/QaraLabs/adalqarau/commit/65926c40e28d8ca4a2a85e43091175da425d05e7))
+* **frontend:** use row year for partnership contracts ([aeeb2e3](https://github.com/QaraLabs/adalqarau/commit/aeeb2e38e4f6731a5e61a04de318a5b840306a39))
+
 ## [5.9.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.8.0...frontend-v5.9.0) (2026-05-25)
 
 
