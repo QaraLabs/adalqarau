@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.2...backend-v1.30.3) (2026-05-27)
+
+
+### Bug Fixes
+
+* **backend:** expose partnership intensity year ([5d420f6](https://github.com/QaraLabs/adalqarau/commit/5d420f63bd2f9f97d1d6b0856cf1565e15fd4a69))
+
 ## [1.30.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.1...backend-v1.30.2) (2026-05-25)
 
 
