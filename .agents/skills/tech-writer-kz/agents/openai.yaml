@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tech Writer KZ"
+  short_description: "Translate technical docs into Kazakh"
+  default_prompt: "Use $tech-writer-kz to translate or review Russian technical documentation into natural Kazakh while preserving terminology, Markdown, links, commands, and user flow."
