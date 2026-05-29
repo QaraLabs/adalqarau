@@ -11,6 +11,7 @@ import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { authSession } from "@/lib/auth-context";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_auth")({
   beforeLoad: ({ location }) => {
@@ -60,6 +61,8 @@ function AuthLayout() {
 }
 
 function AppFooter() {
+  const t = useT();
+
   return (
     <footer className="mt-auto border-t border-border px-4 py-3 lg:px-6">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
@@ -69,7 +72,7 @@ function AppFooter() {
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <BookOpen className="h-4 w-4" />
-            <span>Справка</span>
+            <span>{t("common.help")}</span>
           </Link>
           <a
             href="https://t.me/daca_news"
@@ -78,7 +81,7 @@ function AppFooter() {
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <Newspaper className="h-4 w-4" />
-            <span>Новости</span>
+            <span>{t("common.news")}</span>
           </a>
           <a
             href="https://t.me/daca_news_chat"
@@ -86,7 +89,7 @@ function AppFooter() {
             rel="noopener noreferrer"
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <span>Поддержка</span>
+            <span>{t("common.support")}</span>
           </a>
           <a
             href="https://t.me/daca_info_bot"
@@ -98,9 +101,7 @@ function AppFooter() {
             <span>Telegram</span>
           </a>
         </nav>
-        <p className="text-xs text-muted-foreground">
-          AdalQarau · единый интерфейс аналитика
-        </p>
+        <p className="text-xs text-muted-foreground">{t("footer.tagline")}</p>
       </div>
     </footer>
   );

@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { t, useLocale } from "@/lib/i18n";
 import { notifyReady } from "@/lib/notifications";
 import type { MyCompanyReport } from "@/shared/api/company-indicators";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
@@ -10,26 +11,32 @@ const READY_STATUSES = new Set([3]);
 const PENDING_STATUSES = new Set([1, 2]);
 
 const UNLOAD_LABELS: Record<Indicator, string> = {
-  [Indicator.UNSPECIFIED]: "выгрузка",
-  [Indicator.CONTRACT_SUM_INCREASE]: "выгрузка по увеличению суммы договора",
-  [Indicator.PARTNERSHIP_INTENSITY]: "выгрузка по интенсивности партнерства",
-  [Indicator.ACCELERATED_PAYMENTS]: "выгрузка по ускоренным оплатам",
-  [Indicator.ALL]: "выгрузка по всем индикаторам",
-  [Indicator.SUPER_DUMPING]: "выгрузка по сверхдемпингу",
-  [Indicator.MINIMAL_DUMPING]: "выгрузка по минимальному демпингу",
-  [Indicator.JOINT_BIDDERS]: "выгрузка по совместным участникам",
-  [Indicator.ANOMALOUS_PRICES]: "выгрузка по аномальным ценам",
-  [Indicator.CONTRACT_FRAGMENTATION]: "выгрузка по фрагментации договора",
-  [Indicator.SUSPICIOUS_CONTRACTS]: "выгрузка по подозрительным договорам",
+  [Indicator.UNSPECIFIED]: "notification.unloadDefault",
+  [Indicator.CONTRACT_SUM_INCREASE]: "notification.unload.contractSumIncrease",
+  [Indicator.PARTNERSHIP_INTENSITY]: "notification.unload.partnershipIntensity",
+  [Indicator.ACCELERATED_PAYMENTS]: "notification.unload.acceleratedPayments",
+  [Indicator.ALL]: "notification.unload.all",
+  [Indicator.SUPER_DUMPING]: "notification.unload.superDumping",
+  [Indicator.MINIMAL_DUMPING]: "notification.unload.minimalDumping",
+  [Indicator.JOINT_BIDDERS]: "notification.unload.jointBidders",
+  [Indicator.ANOMALOUS_PRICES]: "notification.unload.anomalousPrices",
+  [Indicator.CONTRACT_FRAGMENTATION]:
+    "notification.unload.contractFragmentation",
+  [Indicator.SUSPICIOUS_CONTRACTS]: "notification.unload.suspiciousContracts",
 };
 
 function getReportLabel(report: MyCompanyReport) {
-  return report.companyName?.trim() || report.bin || "отчет по компании";
+  return (
+    report.companyName?.trim() ||
+    report.bin ||
+    t("notification.companyReportDefault")
+  );
 }
 
 export function AsyncJobNotifier() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const { locale } = useLocale();
   const previousUnloadStatuses = useRef<Map<string, number>>(new Map());
   const previousReportUrls = useRef<Map<string, string>>(new Map());
 
@@ -68,16 +75,21 @@ export function AsyncJobNotifier() {
         READY_STATUSES.has(unload.status)
       ) {
         notifyReady({
-          title: "Выгрузка готова",
-          description: `${UNLOAD_LABELS[unload.indicator] ?? "Выгрузка"} доступна в разделе «Выгрузки».`,
-          actionLabel: "Перейти",
+          title: t("notification.unloadReady"),
+          description: t("notification.unloadDescription", {
+            label: t(
+              (UNLOAD_LABELS[unload.indicator] ??
+                "notification.unloadDefault") as Parameters<typeof t>[0],
+            ),
+          }),
+          actionLabel: t("notification.goTo"),
           onAction: () => void navigate({ to: "/unloads" }),
         });
       }
     }
 
     previousUnloadStatuses.current = nextStatuses;
-  }, [isAuthenticated, navigate, polledUnloads]);
+  }, [isAuthenticated, locale, navigate, polledUnloads]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -105,9 +117,11 @@ export function AsyncJobNotifier() {
         currentUrl
       ) {
         notifyReady({
-          title: "Отчет готов",
-          description: `${getReportLabel(report)} доступен для скачивания.`,
-          actionLabel: "Открыть",
+          title: t("notification.reportReady"),
+          description: t("notification.reportDescription", {
+            label: getReportLabel(report),
+          }),
+          actionLabel: t("notification.open"),
           onAction: () =>
             window.open(currentUrl, "_blank", "noopener,noreferrer"),
         });
@@ -115,7 +129,7 @@ export function AsyncJobNotifier() {
     }
 
     previousReportUrls.current = nextUrls;
-  }, [isAuthenticated, polledReports]);
+  }, [isAuthenticated, locale, polledReports]);
 
   return null;
 }

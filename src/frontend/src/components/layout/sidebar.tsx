@@ -30,10 +30,13 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
-import { INDICATOR_NAV } from "@/lib/bindings";
+import { useIndicatorNav } from "@/lib/bindings";
+import { useT } from "@/lib/i18n";
 
 export function AppSidebar() {
   const { isAdmin, user } = useAuth();
+  const t = useT();
+  const indicatorNav = useIndicatorNav();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -68,7 +71,7 @@ export function AppSidebar() {
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold">AdalQarau</p>
                   <p className="truncate text-xs text-sidebar-foreground/60">
-                    Аналитика госзакупок Казахстана
+                    {t("app.shortDescription")}
                   </p>
                 </div>
               </Link>
@@ -79,37 +82,37 @@ export function AppSidebar() {
 
       <SidebarContent className="gap-0 pb-4">
         <SidebarGroup className="py-1">
-          <SidebarGroupLabel>Обзор</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("common.overview")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <NavLink
                 to="/home"
                 icon={<LayoutDashboard />}
-                label="Кабинет аналитика"
+                label={t("common.home")}
                 active={isActive("/home", true)}
               />
               <NavLink
                 to="/visualization"
                 icon={<BarChart3 />}
-                label="Визуализация"
+                label={t("common.visualization")}
                 active={isActive("/visualization")}
               />
               <NavLink
                 to="/suspicious-contracts"
                 icon={<Eye />}
-                label="Подозрительные договоры"
+                label={t("common.suspiciousContracts")}
                 active={isActive("/suspicious-contracts")}
               />
               <NavLink
                 to="/unloads"
                 icon={<Download />}
-                label="Выгрузки"
+                label={t("common.unloads")}
                 active={isActive("/unloads")}
               />
               <NavLink
                 to="/indicators/company-search"
                 icon={<Search />}
-                label="Поиск компаний"
+                label={t("common.companySearch")}
                 active={isActive("/indicators/company-search")}
               />
             </SidebarMenu>
@@ -119,23 +122,23 @@ export function AppSidebar() {
         <SidebarSeparator />
 
         <SidebarGroup className="py-1">
-          <SidebarGroupLabel>Индикаторы</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("common.indicators")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   isActive={isActive("/indicators")}
-                  tooltip="Индикаторы риска"
+                  tooltip={t("common.riskIndicators")}
                 >
                   <Link to="/indicators/contract-sum-increase">
                     <AlertTriangle />
-                    <span>Индикаторы риска</span>
+                    <span>{t("common.riskIndicators")}</span>
                   </Link>
                 </SidebarMenuButton>
-                <SidebarMenuBadge>{INDICATOR_NAV.length}</SidebarMenuBadge>
+                <SidebarMenuBadge>{indicatorNav.length}</SidebarMenuBadge>
                 <SidebarMenuSub>
-                  {INDICATOR_NAV.map((item) => (
+                  {indicatorNav.map((item) => (
                     <SidebarMenuSubItem key={item.to}>
                       <SidebarMenuSubButton
                         asChild
@@ -157,20 +160,20 @@ export function AppSidebar() {
         <SidebarSeparator />
 
         <SidebarGroup className="py-1">
-          <SidebarGroupLabel>Система</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("common.system")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <NavLink
                 to="/faq"
                 icon={<HelpCircle />}
-                label="Справка"
+                label={t("common.help")}
                 active={isActive("/faq")}
               />
               {isAdmin ? (
                 <NavLink
                   to="/admin"
                   icon={<Users />}
-                  label="Администрирование"
+                  label={t("common.admin")}
                   active={isActive("/admin")}
                 />
               ) : null}
@@ -185,7 +188,7 @@ export function AppSidebar() {
             <SidebarMenuButton
               asChild
               size="default"
-              tooltip="Настройки аккаунта"
+              tooltip={t("common.accountSettings")}
               className="h-auto px-2"
             >
               <Link to="/account">
@@ -199,7 +202,7 @@ export function AppSidebar() {
                     {user?.name ?? user?.username}
                   </span>
                   <span className="truncate text-xs text-sidebar-foreground/60">
-                    Настройки аккаунта
+                    {t("common.accountSettings")}
                   </span>
                 </div>
               </Link>

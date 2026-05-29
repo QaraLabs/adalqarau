@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import type { UserRole, Region } from "@/gen/shared/v1/shared_pb";
+import { t } from "@/lib/i18n";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { transport } from "./transport";
@@ -21,7 +22,7 @@ export function useDeleteUser() {
   return useMutation({
     mutationFn: (username: string) => client.deleteUser({ username }),
     onSuccess: () => {
-      toast.success("Пользователь удалён");
+      toast.success(t("toast.userDeleted"));
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -46,7 +47,7 @@ export function useRegisterUser(opts?: { onSuccess?: () => void }) {
         regions: data.regions as unknown as Region[],
       }),
     onSuccess: () => {
-      toast.success("Пользователь создан");
+      toast.success(t("toast.userCreated"));
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },
@@ -59,7 +60,7 @@ export function useChangePassword(opts?: { onSuccess?: () => void }) {
     mutationFn: (data: { currentPassword: string; newPassword: string }) =>
       client.changePassword(data),
     onSuccess: () => {
-      toast.success("Пароль успешно изменён");
+      toast.success(t("toast.passwordChanged"));
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -75,7 +76,7 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
         roles: data.roles as unknown as UserRole[],
       }),
     onSuccess: () => {
-      toast.success("Роли обновлены");
+      toast.success(t("toast.rolesUpdated"));
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },
@@ -92,7 +93,7 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
         regions: data.regions as unknown as Region[],
       }),
     onSuccess: () => {
-      toast.success("Регионы обновлены");
+      toast.success(t("toast.regionsUpdated"));
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },
@@ -105,7 +106,7 @@ export function useAdminChangePassword(opts?: { onSuccess?: () => void }) {
     mutationFn: (data: { username: string; newPassword: string }) =>
       client.adminChangePassword(data),
     onSuccess: () => {
-      toast.success("Пароль сброшен");
+      toast.success(t("toast.passwordReset"));
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -118,7 +119,7 @@ export function useUpdateUserName(opts?: { onSuccess?: () => void }) {
     mutationFn: (data: { username: string; name: string }) =>
       client.updateUserName(data),
     onSuccess: () => {
-      toast.success("Имя обновлено");
+      toast.success(t("toast.nameUpdated"));
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       opts?.onSuccess?.();
     },

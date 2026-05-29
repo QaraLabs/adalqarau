@@ -8,6 +8,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { PublicAnalyticsSection } from "@/components/landing/public-analytics";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,59 +20,59 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const quickLinks = [
-  {
-    title: "Визуализация",
-    description: "Графики, карта рисков и связи компаний.",
-    to: "/visualization",
-    icon: BarChart3,
-  },
-  {
-    title: "Индикаторы",
-    description: "Ключевые риск-индикаторы по закупкам и договорам.",
-    to: "/indicators/contract-sum-increase",
-    icon: FileSearch,
-  },
-  {
-    title: "Подозрительные договоры",
-    description: "Превентивный контроль закупок до завершения конкурса.",
-    to: "/suspicious-contracts",
-    icon: BadgeAlert,
-  },
-  {
-    title: "Поиск компаний",
-    description: "Профиль компании, связи и история срабатываний.",
-    to: "/indicators/company-search",
-    icon: Building2,
-  },
-] as const;
-
-const summary = [
-  {
-    label: "Публичные данные",
-    value: "2016-2019",
-    description: "Исторический срез без авторизации.",
-  },
-  {
-    label: "После входа",
-    value: "4 раздела",
-    description: "Индикаторы, графы, выгрузки и расследования.",
-  },
-  {
-    label: "Режим",
-    value: "Live",
-    description: "Единый интерфейс для ежедневной аналитики.",
-  },
-] as const;
-
 function LandingPage() {
   const { isAuthenticated } = useAuth();
+  const t = useT();
   const currentYear = new Date().getFullYear();
+  const quickLinks = [
+    {
+      title: t("common.visualization"),
+      description: t("landing.quick.visualization.description"),
+      to: "/visualization",
+      icon: BarChart3,
+    },
+    {
+      title: t("common.indicators"),
+      description: t("landing.quick.indicators.description"),
+      to: "/indicators/contract-sum-increase",
+      icon: FileSearch,
+    },
+    {
+      title: t("common.suspiciousContracts"),
+      description: t("landing.quick.suspicious.description"),
+      to: "/suspicious-contracts",
+      icon: BadgeAlert,
+    },
+    {
+      title: t("common.companySearch"),
+      description: t("landing.quick.company.description"),
+      to: "/indicators/company-search",
+      icon: Building2,
+    },
+  ] as const;
+  const summary = [
+    {
+      label: t("landing.publicData"),
+      value: t("landing.publicDataValue"),
+      description: t("landing.publicDataDescription"),
+    },
+    {
+      label: t("landing.afterLogin"),
+      value: t("landing.afterLoginValue"),
+      description: t("landing.afterLoginDescription"),
+    },
+    {
+      label: t("landing.mode"),
+      value: t("landing.modeValue"),
+      description: t("landing.modeDescription"),
+    },
+  ] as const;
 
   return (
     <main className="min-h-dvh bg-background">
@@ -86,24 +87,25 @@ function LandingPage() {
                 AdalQarau
               </span>
               <p className="text-xs text-muted-foreground">
-                Анализ госзакупок Казахстана
+                {t("app.shortDescription")}
               </p>
             </div>
           </Link>
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
+            <LanguageSwitcher />
             <div className="hidden items-center gap-2 sm:flex">
               <Button asChild variant="ghost" size="sm">
-                <Link to="/faq">Справка</Link>
+                <Link to="/faq">{t("common.help")}</Link>
               </Button>
               {isAuthenticated ? (
                 <Button asChild size="sm">
-                  <Link to="/home">Продолжить работу</Link>
+                  <Link to="/home">{t("common.continueWork")}</Link>
                 </Button>
               ) : (
                 <Button asChild size="sm">
-                  <Link to="/login">Войти</Link>
+                  <Link to="/login">{t("common.signIn")}</Link>
                 </Button>
               )}
             </div>
@@ -118,37 +120,34 @@ function LandingPage() {
                   variant="outline"
                   className="w-fit rounded-full px-3 py-1 text-[11px] tracking-[0.16em] uppercase"
                 >
-                  Честный взгляд на закупки
+                  {t("landing.badge")}
                 </Badge>
                 <div className="flex max-w-4xl flex-col gap-5">
                   <h1 className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                    Аналитика рисков в государственных закупках без
-                    перегруженного интерфейса.
+                    {t("landing.heroTitle")}
                   </h1>
                   <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
-                    На главной доступны исторические данные 2016-2019. После
-                    входа открываются рабочие разделы аналитика: индикаторы,
-                    поиск компаний, визуализация и расследование контрактов.
+                    {t("landing.heroDescription")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   {isAuthenticated ? (
                     <Button asChild size="lg">
                       <Link to="/home">
-                        Продолжить работу
+                        {t("common.continueWork")}
                         <ArrowRight data-icon="inline-end" />
                       </Link>
                     </Button>
                   ) : (
                     <Button asChild size="lg">
                       <Link to="/login">
-                        Перейти к входу
+                        {t("common.goToLogin")}
                         <ArrowRight data-icon="inline-end" />
                       </Link>
                     </Button>
                   )}
                   <Button asChild size="lg" variant="outline">
-                    <Link to="/faq">Справка</Link>
+                    <Link to="/faq">{t("common.help")}</Link>
                   </Button>
                 </div>
                 <div className="grid gap-4 border-t border-border pt-6 sm:grid-cols-3">
@@ -172,11 +171,10 @@ function LandingPage() {
                 <CardHeader className="gap-2">
                   <div className="flex flex-col gap-2">
                     <CardTitle className="text-2xl">
-                      Рабочие разделы после входа
+                      {t("landing.sectionsTitle")}
                     </CardTitle>
                     <CardDescription>
-                      Основные инструменты собраны в одном кабинете без лишних
-                      переходов и дублирующих экранов.
+                      {t("landing.sectionsDescription")}
                     </CardDescription>
                   </div>
                 </CardHeader>
@@ -203,12 +201,10 @@ function LandingPage() {
                   ))}
                   <div className="rounded-[1.25rem] border border-border bg-secondary px-4 py-4">
                     <p className="text-sm font-medium">
-                      Публичные данные доступны сразу
+                      {t("landing.publicAvailableTitle")}
                     </p>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      Открытая историческая аналитика 2016-2019 остаётся
-                      доступной без регистрации. Рабочие инструменты и свежие
-                      годы доступны после входа.
+                      {t("landing.publicAvailableDescription")}
                     </p>
                   </div>
                 </CardContent>
@@ -237,11 +233,11 @@ function LandingPage() {
               rel="noopener noreferrer"
               className="transition-colors hover:text-foreground"
             >
-              Бот
+              {t("common.bot")}
             </a>
             <span>AdalQarau 2024–{currentYear}</span>
           </div>
-          <p>При поддержке ТОО &ldquo;Astana IT University&rdquo;</p>
+          <p>{t("landing.supportedBy")}</p>
         </footer>
       </div>
     </main>

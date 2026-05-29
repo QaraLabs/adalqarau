@@ -59,6 +59,8 @@ import {
   timestampToDate,
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
+import { useLocale } from "@/lib/i18n";
+import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
 import {
   CompanySearchSort,
@@ -271,6 +273,7 @@ function CompanySearchTab({
   initialQuery?: string;
 }) {
   const { isViewer } = useAuth();
+  const { locale } = useLocale();
   const [query, setQuery] = useState(initialQuery ?? "");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState<CompanySearchSort>(
@@ -520,6 +523,14 @@ function CompanySearchTab({
                     {companies.map((company, index) => {
                       const bin = company.company?.bin ?? "";
                       const isExpanded = expandedRows.has(index);
+                      const companyName = localizedName(
+                        company.company,
+                        locale,
+                      );
+                      const companyFullName = localizedFullName(
+                        company.company,
+                        locale,
+                      );
                       return (
                         <Fragment key={`${bin}-${index}`}>
                           <TableRow
@@ -534,13 +545,12 @@ function CompanySearchTab({
                             <TableCell>
                               <div className="flex flex-col gap-0.5">
                                 <span className="font-medium">
-                                  {company.company?.name}
+                                  {companyName || bin}
                                 </span>
-                                {company.company?.fullName &&
-                                  company.company.fullName !==
-                                    company.company.name && (
+                                {companyFullName &&
+                                  companyFullName !== companyName && (
                                     <span className="text-sm text-muted-foreground">
-                                      {company.company.fullName}
+                                      {companyFullName}
                                     </span>
                                   )}
                               </div>
@@ -865,6 +875,7 @@ const YEARS = Array.from({ length: 8 }, (_, i) =>
 
 function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const { isViewer } = useAuth();
+  const { locale } = useLocale();
   const [bin, setBin] = useState(initialBin);
   const [page, setPage] = useState(1);
   const [year, setYear] = useState<number | undefined>();
@@ -1095,6 +1106,11 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
 
   const appearances = data?.appearances ?? [];
   const pageInfo = data?.page;
+  const summaryCompanyName = localizedName(summaryData?.company, locale);
+  const summaryCompanyFullName = localizedFullName(
+    summaryData?.company,
+    locale,
+  );
 
   return (
     <div className="space-y-6">
@@ -1116,12 +1132,12 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   <div className="flex-1 space-y-3">
                     <div>
                       <h3 className="font-semibold">
-                        {summaryData.company.name || summaryData.company.bin}
+                        {summaryCompanyName || summaryData.company.bin}
                       </h3>
                       <p className="text-sm text-muted-foreground">
                         БИН: {summaryData.company.bin}
-                        {summaryData.company.fullName &&
-                          ` | ${summaryData.company.fullName}`}
+                        {summaryCompanyFullName &&
+                          ` | ${summaryCompanyFullName}`}
                       </p>
                     </div>
                     {summaryData.risk && (
@@ -1382,6 +1398,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
               appearances.map((a) => {
                 const route = INDICATOR_ROUTE_MAP[a.indicatorType];
                 const idStr = String(a.id);
+                const counterpartyName = localizedName(a.counterparty, locale);
                 return (
                   <TableRow
                     key={idStr}
@@ -1422,9 +1439,9 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                           <div className="font-mono text-xs">
                             {a.counterparty.bin}
                           </div>
-                          {a.counterparty.name && (
+                          {counterpartyName && (
                             <div className="text-xs text-muted-foreground">
-                              {a.counterparty.name}
+                              {counterpartyName}
                             </div>
                           )}
                         </div>

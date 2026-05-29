@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/tooltip";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
+import { useLocale } from "@/lib/i18n";
+import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   DeviationType,
@@ -128,6 +130,7 @@ function PublicContractSumIncreaseSection({
 }: {
   initialYear: number;
 }) {
+  const { locale } = useLocale();
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -223,13 +226,13 @@ function PublicContractSumIncreaseSection({
                 <TableCell>{renderContractLink(item.lastId)}</TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.customer?.name}
+                    name={localizedName(item.customer, locale)}
                     bin={item.customer?.bin}
                   />
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.supplier?.name}
+                    name={localizedName(item.supplier, locale)}
                     bin={item.supplier?.bin}
                   />
                 </TableCell>
@@ -255,6 +258,7 @@ function PublicContractFragmentationSection({
 }: {
   initialYear: number;
 }) {
+  const { locale } = useLocale();
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -376,13 +380,13 @@ function PublicContractFragmentationSection({
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.customer?.name}
+                    name={localizedName(item.customer, locale)}
                     bin={item.customer?.bin}
                   />
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.supplier?.name}
+                    name={localizedName(item.supplier, locale)}
                     bin={item.supplier?.bin}
                   />
                 </TableCell>
@@ -436,6 +440,7 @@ function PublicDumpingSection({
   initialYear: number;
   type: "super" | "minimal";
 }) {
+  const { locale } = useLocale();
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -564,13 +569,13 @@ function PublicDumpingSection({
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.customer?.name}
+                    name={localizedName(item.customer, locale)}
                     bin={item.customer?.bin}
                   />
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.supplier?.name}
+                    name={localizedName(item.supplier, locale)}
                     bin={item.supplier?.bin}
                   />
                 </TableCell>
@@ -606,6 +611,7 @@ function PublicAcceleratedPaymentsSection({
 }: {
   initialYear: number;
 }) {
+  const { locale } = useLocale();
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -709,13 +715,13 @@ function PublicAcceleratedPaymentsSection({
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.customer?.name}
+                    name={localizedName(item.customer, locale)}
                     bin={item.customer?.bin}
                   />
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.supplier?.name}
+                    name={localizedName(item.supplier, locale)}
                     bin={item.supplier?.bin}
                   />
                 </TableCell>
@@ -745,6 +751,7 @@ function PublicAnomalousPricesSection({
 }: {
   initialYear: number;
 }) {
+  const { locale } = useLocale();
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -901,13 +908,17 @@ function PublicAnomalousPricesSection({
                   </TableCell>
                   <TableCell>
                     <CompanyCell
-                      name={item.customer?.name ?? item.customerBin}
+                      name={
+                        localizedName(item.customer, locale) || item.customerBin
+                      }
                       bin={item.customerBin}
                     />
                   </TableCell>
                   <TableCell>
                     <CompanyCell
-                      name={item.supplier?.name ?? item.supplierBin}
+                      name={
+                        localizedName(item.supplier, locale) || item.supplierBin
+                      }
                       bin={item.supplierBin}
                     />
                   </TableCell>
@@ -953,6 +964,7 @@ function PublicPartnershipIntensitySection({
 }: {
   initialYear: number;
 }) {
+  const { locale } = useLocale();
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -1051,13 +1063,13 @@ function PublicPartnershipIntensitySection({
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.customer?.name}
+                    name={localizedName(item.customer, locale)}
                     bin={item.customer?.bin}
                   />
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.supplier?.name}
+                    name={localizedName(item.supplier, locale)}
                     bin={item.supplier?.bin}
                   />
                 </TableCell>
@@ -1084,6 +1096,7 @@ function PublicPartnershipIntensitySection({
 }
 
 function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
+  const { locale } = useLocale();
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -1273,20 +1286,29 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.participant1?.name ?? item.participantBin1}
+                    name={
+                      localizedName(item.participant1, locale) ||
+                      item.participantBin1
+                    }
                     bin={item.participantBin1}
                   />
                 </TableCell>
                 <TableCell>
                   <CompanyCell
-                    name={item.participant2?.name ?? item.participantBin2}
+                    name={
+                      localizedName(item.participant2, locale) ||
+                      item.participantBin2
+                    }
                     bin={item.participantBin2}
                   />
                 </TableCell>
                 {effectiveCount >= 3 ? (
                   <TableCell>
                     <CompanyCell
-                      name={item.participant3?.name ?? item.participantBin3}
+                      name={
+                        localizedName(item.participant3, locale) ||
+                        item.participantBin3
+                      }
                       bin={item.participantBin3}
                     />
                   </TableCell>
@@ -1294,7 +1316,10 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
                 {effectiveCount >= 4 ? (
                   <TableCell>
                     <CompanyCell
-                      name={item.participant4?.name ?? item.participantBin4}
+                      name={
+                        localizedName(item.participant4, locale) ||
+                        item.participantBin4
+                      }
                       bin={item.participantBin4}
                     />
                   </TableCell>

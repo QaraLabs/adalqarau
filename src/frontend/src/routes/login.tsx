@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +39,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { authSession, useAuth } from "@/lib/auth-context";
+import { useT } from "@/lib/i18n";
 import { getErrorMessage } from "@/shared/api/errors";
 import { publicAuth } from "@/shared/api/transport";
 
@@ -59,6 +61,7 @@ type FormValues = {
 function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const t = useT();
   const [showPassword, setShowPassword] = useState(false);
   const form = useForm({
     defaultValues: {
@@ -82,7 +85,7 @@ function LoginPage() {
       await router.invalidate();
       void router.navigate({ to: "/home" });
     } catch (error) {
-      toast.error(getErrorMessage(error, "Ошибка входа"));
+      toast.error(getErrorMessage(error, t("login.error")));
     }
   }
 
@@ -100,25 +103,26 @@ function LoginPage() {
                   AdalQarau
                 </span>
                 <p className="text-sm text-muted-foreground">
-                  Аналитика госзакупок Казахстана
+                  {t("app.shortDescription")}
                 </p>
               </div>
             </Link>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
           </div>
 
           <div className="flex max-w-2xl flex-col gap-6">
             <div className="flex flex-col gap-4">
               <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
-                Analyst access
+                {t("login.eyebrow")}
               </p>
               <h1 className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-                Спокойный вход в единое рабочее пространство аналитика.
+                {t("login.heroTitle")}
               </h1>
               <p className="max-w-xl text-base leading-8 text-muted-foreground">
-                После авторизации доступны свежие годы данных, расследование
-                контрактов, графы связей, выгрузки и совместная работа по
-                индикаторам риска.
+                {t("login.heroDescription")}
               </p>
             </div>
 
@@ -129,10 +133,9 @@ function LoginPage() {
                     <Workflow />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <p className="font-medium">Сквозной рабочий поток</p>
+                    <p className="font-medium">{t("login.flowTitle")}</p>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      От сигнала риска до принятого решения без переключения
-                      между разными модулями.
+                      {t("login.flowDescription")}
                     </p>
                   </div>
                 </CardContent>
@@ -143,10 +146,9 @@ function LoginPage() {
                     <Network />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <p className="font-medium">Компании и связи</p>
+                    <p className="font-medium">{t("login.networkTitle")}</p>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      Профили поставщиков, история участия и сетевые связи в
-                      одном поисковом контуре.
+                      {t("login.networkDescription")}
                     </p>
                   </div>
                 </CardContent>
@@ -169,7 +171,7 @@ function LoginPage() {
               rel="noopener noreferrer"
               className="transition-colors hover:text-foreground"
             >
-              Бот
+              {t("common.bot")}
             </a>
           </div>
         </section>
@@ -183,15 +185,14 @@ function LoginPage() {
                   className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ArrowLeft />
-                  На главную
+                  {t("common.backHome")}
                 </Link>
               </div>
               <div className="flex flex-col gap-2">
-                <CardTitle className="text-2xl">Вход в систему</CardTitle>
-                <CardDescription>
-                  Введите учётные данные, чтобы перейти в рабочую часть
-                  платформы.
-                </CardDescription>
+                <CardTitle className="text-2xl">
+                  {t("login.cardTitle")}
+                </CardTitle>
+                <CardDescription>{t("login.cardDescription")}</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
@@ -208,7 +209,7 @@ function LoginPage() {
                     name="username"
                     validators={{
                       onSubmit: ({ value }) =>
-                        value.trim() ? undefined : "Введите логин",
+                        value.trim() ? undefined : t("login.usernameRequired"),
                     }}
                   >
                     {(field) => {
@@ -218,7 +219,9 @@ function LoginPage() {
 
                       return (
                         <Field data-invalid={invalid ? true : undefined}>
-                          <FieldLabel htmlFor={field.name}>Логин</FieldLabel>
+                          <FieldLabel htmlFor={field.name}>
+                            {t("login.username")}
+                          </FieldLabel>
                           <FieldContent>
                             <InputGroup>
                               <InputGroupInput
@@ -226,7 +229,7 @@ function LoginPage() {
                                 name={field.name}
                                 value={field.state.value}
                                 autoComplete="username"
-                                placeholder="Введите логин"
+                                placeholder={t("login.usernamePlaceholder")}
                                 autoFocus
                                 aria-invalid={invalid ? true : undefined}
                                 onBlur={field.handleBlur}
@@ -250,7 +253,7 @@ function LoginPage() {
                     name="password"
                     validators={{
                       onSubmit: ({ value }) =>
-                        value ? undefined : "Введите пароль",
+                        value ? undefined : t("login.passwordRequired"),
                     }}
                   >
                     {(field) => {
@@ -260,7 +263,9 @@ function LoginPage() {
 
                       return (
                         <Field data-invalid={invalid ? true : undefined}>
-                          <FieldLabel htmlFor={field.name}>Пароль</FieldLabel>
+                          <FieldLabel htmlFor={field.name}>
+                            {t("login.password")}
+                          </FieldLabel>
                           <FieldContent>
                             <InputGroup>
                               <InputGroupInput
@@ -283,8 +288,8 @@ function LoginPage() {
                                   size="icon-xs"
                                   aria-label={
                                     showPassword
-                                      ? "Скрыть пароль"
-                                      : "Показать пароль"
+                                      ? t("login.hidePassword")
+                                      : t("login.showPassword")
                                   }
                                   onClick={() =>
                                     setShowPassword((value) => !value)
@@ -314,18 +319,20 @@ function LoginPage() {
                         className="w-full"
                         disabled={isSubmitting}
                       >
-                        {isSubmitting ? "Вход..." : "Войти"}
+                        {isSubmitting
+                          ? t("login.submitting")
+                          : t("login.submit")}
                       </Button>
                     )}
                   </form.Subscribe>
                   <Button asChild variant="outline" className="w-full">
-                    <Link to="/">Вернуться на главную</Link>
+                    <Link to="/">{t("login.backHomeButton")}</Link>
                   </Button>
                 </div>
               </form>
 
               <p className="text-center text-xs leading-6 text-muted-foreground">
-                Если доступ не работает, обратитесь к администратору системы.
+                {t("login.accessHelp")}
               </p>
             </CardContent>
           </Card>

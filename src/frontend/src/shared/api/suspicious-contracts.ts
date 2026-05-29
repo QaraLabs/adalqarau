@@ -13,6 +13,7 @@ import type {
   IndicatorWeightInfo,
   SuspiciousContract,
 } from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
+import { t } from "@/lib/i18n";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { transport } from "./transport";
@@ -94,7 +95,7 @@ export function useSetContractVerdict() {
       qc.invalidateQueries({
         queryKey: privateKey("suspicious-contracts", "weights"),
       });
-      toast.success("Статус обновлён");
+      toast.success(t("toast.statusUpdated"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -118,7 +119,7 @@ export function useResetIndicatorWeight() {
         queryKey: privateKey("suspicious-contracts", "weights"),
       });
       qc.invalidateQueries({ queryKey: privateKey("suspicious-contracts") });
-      toast.success("Вес индикатора сброшен");
+      toast.success(t("toast.indicatorWeightReset"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

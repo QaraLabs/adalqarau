@@ -12,6 +12,7 @@ import { MinimalDumpingService } from "@/gen/minimal_dumping/v1/minimal_dumping_
 import { PartnershipIntensityService } from "@/gen/partnership_intensity/v1/partnership_intensity_pb";
 import { IndicatorStatus, SortIndicator } from "@/gen/shared/v1/shared_pb";
 import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
+import { t } from "@/lib/i18n";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { transport } from "./transport";
@@ -85,12 +86,12 @@ export function useAdminUpdateIndicatorStatus() {
             transport,
           ).updateContractFragmentation(args);
         default:
-          throw new Error("Неподдерживаемый тип индикатора");
+          throw new Error(t("toast.unsupportedIndicatorType"));
       }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("admin", "user-actions") });
-      toast.success("Статус обновлён");
+      toast.success(t("toast.statusUpdated"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -118,7 +119,7 @@ export function useDeleteUnload() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
-      toast.success("Выгрузка удалена");
+      toast.success(t("toast.unloadDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -133,7 +134,7 @@ export function useDeleteCompanyReport() {
         queryKey: privateKey("admin", "company-reports"),
       });
       qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
-      toast.success("Отчёт удалён");
+      toast.success(t("toast.reportDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -150,7 +151,7 @@ export function useClearAllExports() {
       });
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
       qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
-      toast.success("Все экспорты удалены");
+      toast.success(t("toast.allExportsDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

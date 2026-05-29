@@ -6,14 +6,23 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const isTestMode =
+  process.env.VITEST === "true" ||
+  process.env.NODE_ENV === "test" ||
+  process.argv.some((arg) => arg.includes("vitest"));
+
 const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
   plugins: [
     devtools(),
-    // nitro(),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    ...(isTestMode
+      ? []
+      : [
+          // nitro(),
+          cloudflare({ viteEnvironment: { name: "ssr" } }),
+        ]),
     tailwindcss(),
     tanstackStart(),
     viteReact(),

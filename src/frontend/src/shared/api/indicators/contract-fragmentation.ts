@@ -2,6 +2,7 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ContractFragmentationService } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
+import { t } from "@/lib/i18n";
 import type {
   PaginationInput,
   SortCriteriaInput,
@@ -60,7 +61,7 @@ export function useUpdateContractFragmentation() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success("Статус обновлён");
+      toast.success(t("toast.statusUpdated"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

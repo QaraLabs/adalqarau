@@ -15,6 +15,7 @@ import type {
   IndicatorSummaryStat,
   MyCompanyReport,
 } from "@/gen/company_indicators/v1/company_indicators_pb";
+import { t } from "@/lib/i18n";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { transport } from "./transport";
@@ -120,14 +121,14 @@ export function useGenerateCompanyReport() {
       qc.invalidateQueries({
         queryKey: privateKey("admin", "company-reports"),
       });
-      toast.success("Отчёт создаётся, он появится в Выгрузках", {
+      toast.success(t("toast.reportCreating"), {
         action: {
-          label: "Перейти",
+          label: t("common.go"),
           onClick: () => void navigate({ to: "/unloads" }),
         },
       });
     },
     onError: (error) =>
-      toast.error(getErrorMessage(error, "Ошибка создания отчёта")),
+      toast.error(getErrorMessage(error, t("toast.reportCreateError"))),
   });
 }

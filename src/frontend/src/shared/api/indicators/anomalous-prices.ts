@@ -5,6 +5,7 @@ import {
   AnomalousPricesService,
   DeviationType,
 } from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
+import { t } from "@/lib/i18n";
 import type {
   PaginationInput,
   SortCriteriaInput,
@@ -55,7 +56,7 @@ export function useUpdateAnomalousPrice() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success("Статус обновлён");
+      toast.success(t("toast.statusUpdated"));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

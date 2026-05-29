@@ -20,25 +20,28 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { useAuth } from "@/lib/auth-context";
-import { INDICATOR_NAV } from "@/lib/bindings";
-
-const NAV_ITEMS = [
-  { label: "Главная", to: "/home", icon: Home },
-  { label: "Визуализация", to: "/visualization", icon: BarChart3 },
-  {
-    label: "Подозрительные договоры",
-    to: "/suspicious-contracts",
-    icon: ShieldAlert,
-  },
-  { label: "Выгрузки и отчеты", to: "/unloads", icon: Frame },
-  { label: "Аккаунт", to: "/account", icon: User },
-  { label: "Справка", to: "/faq", icon: HelpCircle },
-] as const;
+import { useIndicatorNav } from "@/lib/bindings";
+import { useT } from "@/lib/i18n";
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
+  const t = useT();
+  const indicatorNav = useIndicatorNav();
+
+  const navItems = [
+    { label: t("common.home"), to: "/home", icon: Home },
+    { label: t("common.visualization"), to: "/visualization", icon: BarChart3 },
+    {
+      label: t("common.suspiciousContracts"),
+      to: "/suspicious-contracts",
+      icon: ShieldAlert,
+    },
+    { label: t("common.unloads"), to: "/unloads", icon: Frame },
+    { label: t("common.account"), to: "/account", icon: User },
+    { label: t("common.help"), to: "/faq", icon: HelpCircle },
+  ] as const;
 
   useEffect(() => {
     function handleKeydown(e: KeyboardEvent) {
@@ -58,11 +61,11 @@ export function CommandPalette() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Раздел, индикатор или страница..." />
+      <CommandInput placeholder={t("common.quickJumpPlaceholder")} />
       <CommandList>
-        <CommandEmpty>Ничего не найдено</CommandEmpty>
-        <CommandGroup heading="Навигация">
-          {NAV_ITEMS.map((item) => (
+        <CommandEmpty>{t("common.noResults")}</CommandEmpty>
+        <CommandGroup heading={t("common.navigation")}>
+          {navItems.map((item) => (
             <CommandItem
               key={item.to}
               value={item.label}
@@ -73,21 +76,24 @@ export function CommandPalette() {
             </CommandItem>
           ))}
           {isAdmin && (
-            <CommandItem value="Админ панель" onSelect={() => go("/admin")}>
+            <CommandItem
+              value={t("common.admin")}
+              onSelect={() => go("/admin")}
+            >
               <Settings />
-              Админ панель
+              {t("common.admin")}
             </CommandItem>
           )}
         </CommandGroup>
-        <CommandGroup heading="Индикаторы">
+        <CommandGroup heading={t("common.indicators")}>
           <CommandItem
-            value="Поиск компании"
+            value={t("common.companySearch")}
             onSelect={() => go("/indicators/company-search")}
           >
             <SquareTerminal />
-            Поиск компании
+            {t("common.companySearch")}
           </CommandItem>
-          {INDICATOR_NAV.map((item) => (
+          {indicatorNav.map((item) => (
             <CommandItem
               key={item.to}
               value={item.label}
@@ -100,7 +106,7 @@ export function CommandPalette() {
         </CommandGroup>
       </CommandList>
       <div className="flex items-center justify-between border-t bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-        <span>Ctrl+K открывает быстрый переход по системе</span>
+        <span>{t("common.ctrlKHelp")}</span>
         <CommandShortcut>
           <kbd className="ml-2">Ctrl+K</kbd>
         </CommandShortcut>

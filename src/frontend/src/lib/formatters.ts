@@ -1,37 +1,52 @@
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
+import "dayjs/locale/en";
+import "dayjs/locale/kk";
 import "dayjs/locale/ru";
+import { getCurrentLocale } from "./i18n";
 
 dayjs.extend(relativeTime);
-dayjs.locale("ru");
+const intlLocales = {
+  ru: "ru-RU",
+  en: "en-US",
+  kk: "kk-KZ",
+} as const;
+
+function activeIntlLocale() {
+  return intlLocales[getCurrentLocale()];
+}
+
+function activeDayjs(value: string | Date | number) {
+  return dayjs(value).locale(getCurrentLocale());
+}
 
 export function formatDate(
   value: string | Date | number | undefined | null,
   format = "DD.MM.YYYY",
 ): string {
   if (!value) return "—";
-  return dayjs(value).format(format);
+  return activeDayjs(value).format(format);
 }
 
 export function formatDateTime(
   value: string | Date | number | undefined | null,
 ): string {
   if (!value) return "—";
-  return dayjs(value).format("DD.MM.YYYY HH:mm");
+  return activeDayjs(value).format("DD.MM.YYYY HH:mm");
 }
 
 export function formatRelativeTime(
   value: string | Date | number | undefined | null,
 ): string {
   if (!value) return "—";
-  return dayjs(value).fromNow();
+  return activeDayjs(value).fromNow();
 }
 
 export function formatCurrency(
   amount: number | bigint | undefined | null,
 ): string {
   if (amount == null) return "—";
-  return new Intl.NumberFormat("kk-KZ", {
+  return new Intl.NumberFormat(activeIntlLocale(), {
     style: "currency",
     currency: "KZT",
     maximumFractionDigits: 0,
@@ -40,7 +55,7 @@ export function formatCurrency(
 
 export function formatNumber(value: number | undefined | null): string {
   if (value == null) return "—";
-  return new Intl.NumberFormat("ru-RU").format(value);
+  return new Intl.NumberFormat(activeIntlLocale()).format(value);
 }
 
 export function formatPercent(
@@ -55,7 +70,7 @@ export function formatTimestamp(
   ts: { seconds?: bigint; nanos?: number } | null | undefined,
 ): string {
   if (!ts?.seconds) return "—";
-  return dayjs(Number(ts.seconds) * 1000).format("DD.MM.YYYY HH:mm");
+  return activeDayjs(Number(ts.seconds) * 1000).format("DD.MM.YYYY HH:mm");
 }
 
 export function timestampToDate(

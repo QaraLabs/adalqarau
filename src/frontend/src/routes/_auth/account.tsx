@@ -1,6 +1,14 @@
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute } from "@tanstack/react-router";
-import { KeyRound, RefreshCw, Shield, User } from "lucide-react";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import {
+  KeyRound,
+  Languages,
+  LogOut,
+  RefreshCw,
+  Shield,
+  User,
+} from "lucide-react";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +24,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth-context";
-import { REGION_LABELS, ROLE_LABELS } from "@/lib/bindings";
+import { useRegionLabels, useRoleLabels } from "@/lib/bindings";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useChangePassword } from "@/shared/api/auth";
 import { useConnectTelegram } from "@/shared/api/telegram";
@@ -30,7 +39,11 @@ function fieldErrors(errors: unknown[]) {
 }
 
 function AccountPage() {
-  const user = useAuth().user;
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const t = useT();
+  const roleLabels = useRoleLabels();
+  const regionLabels = useRegionLabels();
 
   const initials =
     user?.name
@@ -80,13 +93,18 @@ function AccountPage() {
     onSuccess: () => telegramForm.reset(),
   });
 
+  function handleLogout() {
+    logout();
+    void router.invalidate().then(() => router.navigate({ to: "/login" }));
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-6">
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <User className="h-4 w-4" />
-            Профиль
+            {t("common.profile")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -102,21 +120,25 @@ function AccountPage() {
           <Separator />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">Роли</p>
+              <p className="text-xs text-muted-foreground">
+                {t("account.roles")}
+              </p>
               <div className="flex flex-wrap gap-1">
                 {user?.roles?.map((r) => (
                   <Badge key={r} variant="secondary" className="text-xs">
-                    {ROLE_LABELS[r] ?? String(r)}
+                    {roleLabels[r] ?? String(r)}
                   </Badge>
                 )) ?? <span className="text-sm text-muted-foreground">—</span>}
               </div>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">Регионы</p>
+              <p className="text-xs text-muted-foreground">
+                {t("account.regions")}
+              </p>
               <div className="flex flex-wrap gap-1">
                 {user?.regions?.map((r) => (
                   <Badge key={r} variant="outline" className="text-xs">
-                    {REGION_LABELS[r] ?? String(r)}
+                    {regionLabels[r] ?? String(r)}
                   </Badge>
                 )) ?? <span className="text-sm text-muted-foreground">—</span>}
               </div>
@@ -129,9 +151,9 @@ function AccountPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <KeyRound className="h-4 w-4" />
-            Смена пароля
+            {t("account.passwordTitle")}
           </CardTitle>
-          <CardDescription>Минимум 8 символов</CardDescription>
+          <CardDescription>{t("account.passwordDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -146,12 +168,14 @@ function AccountPage() {
               name="currentPassword"
               validators={{
                 onSubmit: ({ value }) =>
-                  value ? undefined : "Введите текущий пароль",
+                  value ? undefined : t("account.currentPasswordRequired"),
               }}
             >
               {(field) => (
                 <div className="space-y-2">
-                  <Label htmlFor={field.name}>Текущий пароль</Label>
+                  <Label htmlFor={field.name}>
+                    {t("account.currentPassword")}
+                  </Label>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -171,12 +195,12 @@ function AccountPage() {
               name="newPassword"
               validators={{
                 onSubmit: ({ value }) =>
-                  value.length >= 8 ? undefined : "Минимум 8 символов",
+                  value.length >= 8 ? undefined : t("account.newPasswordMin"),
               }}
             >
               {(field) => (
                 <div className="space-y-2">
-                  <Label htmlFor={field.name}>Новый пароль</Label>
+                  <Label htmlFor={field.name}>{t("account.newPassword")}</Label>
                   <div className="flex gap-2">
                     <Input
                       id={field.name}
@@ -197,7 +221,7 @@ function AccountPage() {
                       variant="outline"
                       size="icon"
                       onClick={generatePassword}
-                      title="Сгенерировать пароль"
+                      title={t("account.generatePassword")}
                     >
                       <RefreshCw className="h-4 w-4" />
                     </Button>
@@ -210,16 +234,18 @@ function AccountPage() {
               name="confirmPassword"
               validators={{
                 onSubmit: ({ value, fieldApi }) => {
-                  if (!value) return "Подтвердите пароль";
+                  if (!value) return t("account.confirmPasswordRequired");
                   return value === fieldApi.form.getFieldValue("newPassword")
                     ? undefined
-                    : "Пароли не совпадают";
+                    : t("account.passwordsMismatch");
                 },
               }}
             >
               {(field) => (
                 <div className="space-y-2">
-                  <Label htmlFor={field.name}>Подтверждение пароля</Label>
+                  <Label htmlFor={field.name}>
+                    {t("account.confirmPassword")}
+                  </Label>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -242,8 +268,8 @@ function AccountPage() {
                   disabled={isSubmitting || changePwdMutation.isPending}
                 >
                   {changePwdMutation.isPending
-                    ? "Сохранение..."
-                    : "Изменить пароль"}
+                    ? t("common.saving")
+                    : t("account.changePassword")}
                 </Button>
               )}
             </passwordForm.Subscribe>
@@ -259,8 +285,8 @@ function AccountPage() {
           </CardTitle>
           <CardDescription>
             {user?.telegramConnected
-              ? "Telegram подключён. Вы будете получать уведомления о готовых выгрузках."
-              : "Подключите Telegram для получения уведомлений. Напишите боту /connect чтобы получить код."}
+              ? t("account.telegramConnected")
+              : t("account.telegramDisconnected")}
           </CardDescription>
         </CardHeader>
         {!user?.telegramConnected && (
@@ -279,7 +305,7 @@ function AccountPage() {
                   onSubmit: ({ value }) =>
                     /^\d{6}$/.test(value)
                       ? undefined
-                      : "Код должен быть 6 цифр",
+                      : t("account.telegramCodeInvalid"),
                 }}
               >
                 {(field) => (
@@ -288,7 +314,7 @@ function AccountPage() {
                       id={field.name}
                       name={field.name}
                       value={field.state.value}
-                      placeholder="6-значный код"
+                      placeholder={t("account.telegramCodePlaceholder")}
                       maxLength={6}
                       className={cn(
                         "w-40",
@@ -310,14 +336,14 @@ function AccountPage() {
                     disabled={isSubmitting || connectTgMutation.isPending}
                   >
                     {connectTgMutation.isPending
-                      ? "Подключение..."
-                      : "Подключить"}
+                      ? t("common.connecting")
+                      : t("account.connectTelegram")}
                   </Button>
                 )}
               </telegramForm.Subscribe>
             </form>
             <p className="mt-2 text-xs text-muted-foreground">
-              Бот:{" "}
+              {t("common.bot")}:{" "}
               <a
                 href="https://t.me/daca_info_bot"
                 target="_blank"
@@ -329,6 +355,34 @@ function AccountPage() {
             </p>
           </CardContent>
         )}
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Languages className="h-4 w-4" />
+            {t("language.label")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <LanguageSwitcher />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <LogOut className="h-4 w-4" />
+            {t("account.sessionTitle")}
+          </CardTitle>
+          <CardDescription>{t("account.sessionDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="destructive" onClick={handleLogout}>
+            <LogOut data-icon="inline-start" />
+            {t("account.logoutButton")}
+          </Button>
+        </CardContent>
       </Card>
     </div>
   );

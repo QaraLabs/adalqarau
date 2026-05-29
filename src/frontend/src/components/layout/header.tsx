@@ -6,6 +6,7 @@ import {
   Search,
   Settings,
 } from "lucide-react";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,11 +20,20 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
-import { INDICATOR_NAV, REGION_LABELS, ROLE_LABELS } from "@/lib/bindings";
+import {
+  useIndicatorNav,
+  useRegionLabels,
+  useRoleLabels,
+} from "@/lib/bindings";
+import { useT } from "@/lib/i18n";
 import ThemeToggle from "../theme-toggle";
 
 export function AppHeader({ title }: { title?: string }) {
   const { user, logout } = useAuth();
+  const t = useT();
+  const indicatorNav = useIndicatorNav();
+  const regionLabels = useRegionLabels();
+  const roleLabels = useRoleLabels();
   const router = useRouter();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -44,12 +54,12 @@ export function AppHeader({ title }: { title?: string }) {
     : "?";
 
   const roleLabel =
-    user?.roles?.[0] != null ? (ROLE_LABELS[user.roles[0]] ?? "") : "";
-  const regionLabels = user?.regions
-    ?.map((region) => REGION_LABELS[region])
+    user?.roles?.[0] != null ? (roleLabels[user.roles[0]] ?? "") : "";
+  const userRegionLabels = user?.regions
+    ?.map((region) => regionLabels[region])
     .filter(Boolean)
     .join(", ");
-  const pageTitle = title ?? getPageTitle(pathname);
+  const pageTitle = title ?? getPageTitle(pathname, indicatorNav, t);
 
   return (
     <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
@@ -80,7 +90,7 @@ export function AppHeader({ title }: { title?: string }) {
         >
           <span className="inline-flex items-center gap-2 text-muted-foreground">
             <Search data-icon="inline-start" />
-            Быстрый переход
+            {t("common.quickJump")}
           </span>
           <kbd className="pointer-events-none inline-flex h-6 items-center gap-1 rounded-md border border-border bg-background px-2 font-mono text-[10px] font-medium text-muted-foreground opacity-100 select-none">
             <span>Ctrl</span>
@@ -90,13 +100,18 @@ export function AppHeader({ title }: { title?: string }) {
 
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
+          <LanguageSwitcher />
           <Button
             asChild
             variant="outline"
             size="icon-sm"
             className="rounded-lg"
           >
-            <Link to="/faq" aria-label="Справка" title="Справка">
+            <Link
+              to="/faq"
+              aria-label={t("common.help")}
+              title={t("common.help")}
+            >
               <HelpCircle />
             </Link>
           </Button>
@@ -123,9 +138,9 @@ export function AppHeader({ title }: { title?: string }) {
                       {roleLabel}
                     </span>
                   ) : null}
-                  {regionLabels ? (
+                  {userRegionLabels ? (
                     <span className="text-xs font-normal text-muted-foreground">
-                      {regionLabels}
+                      {userRegionLabels}
                     </span>
                   ) : null}
                 </div>
@@ -133,13 +148,13 @@ export function AppHeader({ title }: { title?: string }) {
               <DropdownMenuItem asChild>
                 <Link to="/home">
                   <LayoutDashboard />
-                  Кабинет аналитика
+                  {t("common.home")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/account">
                   <Settings />
-                  Аккаунт
+                  {t("common.account")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -148,7 +163,7 @@ export function AppHeader({ title }: { title?: string }) {
                 className="text-destructive focus:text-destructive"
               >
                 <LogOut />
-                Выйти
+                {t("common.logout")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -158,18 +173,22 @@ export function AppHeader({ title }: { title?: string }) {
   );
 }
 
-function getPageTitle(pathname: string) {
-  const indicator = INDICATOR_NAV.find((item) => item.to === pathname);
+function getPageTitle(
+  pathname: string,
+  indicatorNav: ReturnType<typeof useIndicatorNav>,
+  t: ReturnType<typeof useT>,
+) {
+  const indicator = indicatorNav.find((item) => item.to === pathname);
 
   if (indicator) return indicator.label;
-  if (pathname === "/home") return "Кабинет аналитика";
+  if (pathname === "/home") return t("common.home");
   if (pathname.startsWith("/suspicious-contracts"))
-    return "Подозрительные договоры";
-  if (pathname.startsWith("/visualization")) return "Визуализация";
-  if (pathname.startsWith("/unloads")) return "Выгрузки";
-  if (pathname.startsWith("/account")) return "Аккаунт";
-  if (pathname.startsWith("/admin")) return "Администрирование";
-  if (pathname.startsWith("/faq")) return "Справка";
+    return t("common.suspiciousContracts");
+  if (pathname.startsWith("/visualization")) return t("common.visualization");
+  if (pathname.startsWith("/unloads")) return t("common.unloads");
+  if (pathname.startsWith("/account")) return t("common.account");
+  if (pathname.startsWith("/admin")) return t("common.admin");
+  if (pathname.startsWith("/faq")) return t("common.help");
 
-  return "AdalQarau";
+  return t("app.name");
 }

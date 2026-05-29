@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
+import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   DeviationType,
@@ -101,6 +103,7 @@ function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
 
 function AnomalousPricesPage() {
   const isViewer = useAuth().isViewer;
+  const { locale } = useLocale();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -278,6 +281,8 @@ function AnomalousPricesPage() {
             </TableHeader>
             <TableBody>
               {items.map((item) => {
+                const customerName = localizedName(item.customer, locale);
+                const supplierName = localizedName(item.supplier, locale);
                 const medianPrice =
                   item.goszakupMedianPrice ?? item.enstruMedianPrice;
                 const dev =
@@ -297,24 +302,24 @@ function AnomalousPricesPage() {
                     </TableCell>
                     <TableCell>
                       <p className="text-sm leading-5 break-words">
-                        {item.customer?.name ?? item.customerBin ?? "—"}
+                        {customerName || item.customerBin || "—"}
                       </p>
                       {item.customerBin && (
                         <BinLabel
                           bin={item.customerBin}
-                          name={item.customer?.name}
+                          name={customerName}
                           linkable
                         />
                       )}
                     </TableCell>
                     <TableCell>
                       <p className="text-sm leading-5 break-words">
-                        {item.supplier?.name ?? item.supplierBin ?? "—"}
+                        {supplierName || item.supplierBin || "—"}
                       </p>
                       {item.supplierBin && (
                         <BinLabel
                           bin={item.supplierBin}
-                          name={item.supplier?.name}
+                          name={supplierName}
                           linkable
                         />
                       )}

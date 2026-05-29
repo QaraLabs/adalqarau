@@ -7,6 +7,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/i18n";
+import { localizedName } from "@/lib/localized-domain";
 import { useSearchCompanies } from "@/shared/api/company-indicators";
 
 interface BinLabelProps {
@@ -19,9 +21,11 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const { isAuthenticated } = useAuth();
+  const { locale, t } = useLocale();
   const searchQuery = hovered && !name && isAuthenticated ? bin : "";
   const { data } = useSearchCompanies({ query: searchQuery });
-  const companyName = name || data?.companies?.[0]?.company?.name;
+  const companyName =
+    name || localizedName(data?.companies?.[0]?.company, locale);
 
   const trigger = (
     <button
@@ -43,7 +47,9 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
             <p className="text-sm leading-tight font-medium">
               {companyName || bin}
             </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">БИН: {bin}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {t("common.bin")}: {bin}
+            </p>
             {linkable && (
               <Link
                 to="/indicators/company-search"
@@ -51,7 +57,7 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
                 className="mt-1 inline-block text-xs text-primary hover:underline"
                 onClick={() => setOpen(false)}
               >
-                Открыть профиль →
+                {t("common.openProfile")} →
               </Link>
             )}
           </div>

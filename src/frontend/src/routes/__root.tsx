@@ -12,6 +12,7 @@ import { AsyncJobNotifier } from "@/components/layout/async-job-notifier";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
+import { LocaleProvider, t } from "@/lib/i18n";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import { Provider as TanStackQueryProvider } from "../integrations/tanstack-query/root-provider";
 import appCss from "../styles.css?url";
@@ -27,7 +28,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Адал Қарау — Анализ госзакупок" },
+      { title: t("app.title") },
     ],
     links: [
       { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
@@ -55,14 +56,16 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans [overflow-wrap:anywhere] selection:bg-primary/15">
         <TanStackQueryProvider>
-          <TooltipProvider>
-            <AuthProvider>
-              {children}
-              <AsyncJobNotifier />
-              {mounted && <CommandPalette />}
-              <Toaster position="top-right" />
-            </AuthProvider>
-          </TooltipProvider>
+          <LocaleProvider>
+            <TooltipProvider>
+              <AuthProvider>
+                {children}
+                <AsyncJobNotifier />
+                {mounted && <CommandPalette />}
+                <Toaster position="top-right" />
+              </AuthProvider>
+            </TooltipProvider>
+          </LocaleProvider>
           <TanStackDevtools
             config={{
               position: "bottom-right",

@@ -7,6 +7,7 @@ import {
   UnloadExcelService,
 } from "@/gen/unload_excel/v1/unload_excel_pb";
 import type { Request as UnloadRequest } from "@/gen/unload_excel/v1/unload_excel_pb";
+import { t } from "@/lib/i18n";
 import type { SortCriteriaInput, SortOptionsInput } from "./proto";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
@@ -62,9 +63,9 @@ export function useCreateUnload(opts?: { onSuccess?: () => void }) {
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
       qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
       opts?.onSuccess?.();
-      toast.success("Выгрузка создана", {
+      toast.success(t("toast.unloadCreated"), {
         action: {
-          label: "Перейти",
+          label: t("common.go"),
           onClick: () => void navigate({ to: "/unloads" }),
         },
       });
@@ -78,7 +79,7 @@ export function useCancelUnload() {
   return useMutation({
     mutationFn: (unloadId: bigint) => client.cancelUnload({ unloadId }),
     onSuccess: () => {
-      toast.success("Выгрузка отменена");
+      toast.success(t("toast.unloadCancelled"));
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
       qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
     },
