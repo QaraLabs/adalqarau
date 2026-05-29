@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.3...backend-v1.31.0) (2026-05-29)
+
+
+### Features
+
+* **backend:** collect kazakh procurement text ([77d1f29](https://github.com/QaraLabs/adalqarau/commit/77d1f2985e60f85eadc8064238e263851033589d))
+
 ## [1.30.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.2...backend-v1.30.3) (2026-05-27)
 
 
