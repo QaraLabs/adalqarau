@@ -24,6 +24,7 @@ FROM (
 WHERE tm.name = c.fakt_trade_name
   AND COALESCE(tm.name_kk, '') = '';
 
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION public.sync_contracts_trade_method_id()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -42,6 +43,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- +goose StatementEnd
 
 DROP TRIGGER IF EXISTS trg_contracts_sync_trade_method_id ON public.contracts;
 CREATE TRIGGER trg_contracts_sync_trade_method_id
@@ -52,6 +54,7 @@ CREATE TRIGGER trg_contracts_sync_trade_method_id
 ALTER TABLE public.ref_trade_methods
     DROP COLUMN IF EXISTS name_kk;
 
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION public.sync_contracts_trade_method_id()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -69,6 +72,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- +goose StatementEnd
 
 DROP TRIGGER IF EXISTS trg_contracts_sync_trade_method_id ON public.contracts;
 CREATE TRIGGER trg_contracts_sync_trade_method_id
