@@ -16,7 +16,9 @@ func TestBuildParamsDefaultsStatusToInReview(t *testing.T) {
 		t.Fatal("expected default status")
 	}
 
-	if got, want := *params.Status, int(pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW); got != want {
+	if got, want := *params.Status, int(
+		pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW,
+	); got != want {
 		t.Fatalf("status = %d, want %d", got, want)
 	}
 }
@@ -32,7 +34,9 @@ func TestBuildParamsKeepsExplicitStatus(t *testing.T) {
 		t.Fatal("expected explicit status")
 	}
 
-	if got, want := *params.Status, int(pbshared.IndicatorStatus_INDICATOR_STATUS_DONE); got != want {
+	if got, want := *params.Status, int(
+		pbshared.IndicatorStatus_INDICATOR_STATUS_DONE,
+	); got != want {
 		t.Fatalf("status = %d, want %d", got, want)
 	}
 }

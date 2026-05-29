@@ -1453,8 +1453,9 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 
 // TradeMethodPartnershipData holds partnership data for a single trade method.
 type TradeMethodPartnershipData struct {
-	TradeMethod string
-	Years       []PartnershipYearData
+	TradeMethod   string
+	TradeMethodKk string
+	Years         []PartnershipYearData
 }
 
 type PartnershipYearData struct {
@@ -1469,6 +1470,7 @@ type PartnershipByTradeMethodResult struct {
 
 func buildPartnershipResult(
 	tradeMethodMap map[string][]PartnershipYearData,
+	tradeMethodKkMap map[string]string,
 	availableTradeMethods []string,
 ) *PartnershipByTradeMethodResult {
 	tradeMethods := make([]TradeMethodPartnershipData, 0, len(availableTradeMethods))
@@ -1478,8 +1480,9 @@ func buildPartnershipResult(
 			years = []PartnershipYearData{}
 		}
 		tradeMethods = append(tradeMethods, TradeMethodPartnershipData{
-			TradeMethod: tm,
-			Years:       years,
+			TradeMethod:   tm,
+			TradeMethodKk: tradeMethodKkMap[tm],
+			Years:         years,
 		})
 	}
 	return &PartnershipByTradeMethodResult{
@@ -1498,16 +1501,21 @@ func (r *Repository) queryPartnershipData(
 	defer rows.Close()
 
 	tradeMethodMap := make(map[string][]PartnershipYearData)
+	tradeMethodKkMap := make(map[string]string)
 	availableMethodsSet := make(map[string]bool)
 
 	for rows.Next() {
 		var tm string
+		var tmKk string
 		var year int32
 		var count int64
-		if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
+		if scanErr := rows.Scan(&tm, &tmKk, &year, &count); scanErr != nil {
 			return nil, false
 		}
 		availableMethodsSet[tm] = true
+		if tmKk != "" {
+			tradeMethodKkMap[tm] = tmKk
+		}
 		tradeMethodMap[tm] = append(
 			tradeMethodMap[tm],
 			PartnershipYearData{Year: year, Count: count},
@@ -1522,7 +1530,7 @@ func (r *Repository) queryPartnershipData(
 	for tm := range availableMethodsSet {
 		availableTradeMethods = append(availableTradeMethods, tm)
 	}
-	return buildPartnershipResult(tradeMethodMap, availableTradeMethods), true
+	return buildPartnershipResult(tradeMethodMap, tradeMethodKkMap, availableTradeMethods), true
 }
 
 // GetPartnershipByTradeMethod returns partnership indicators grouped by trade method and year.
@@ -1543,7 +1551,7 @@ func (r *Repository) getPartnershipFromCache(
 	ctx context.Context, fromYear, toYear int32,
 ) (*PartnershipByTradeMethodResult, bool) {
 	const cacheQuery = `
-		SELECT trade_method, fin_year, pair_count
+		SELECT trade_method, trade_method_kk, fin_year, pair_count
 		FROM analytics_partnership_by_trade_method
 		WHERE fin_year >= $1 AND fin_year <= $2
 		ORDER BY trade_method, fin_year`

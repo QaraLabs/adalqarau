@@ -7,13 +7,14 @@
 package visualizationv1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -1478,7 +1479,9 @@ type TradeMethodData struct {
 	// Trade method name in Russian.
 	TradeMethod string `protobuf:"bytes,1,opt,name=trade_method,json=tradeMethod,proto3" json:"trade_method,omitempty"`
 	// Counts broken down by year.
-	Years         []*YearCount `protobuf:"bytes,2,rep,name=years,proto3" json:"years,omitempty"`
+	Years []*YearCount `protobuf:"bytes,2,rep,name=years,proto3" json:"years,omitempty"`
+	// Trade method name in Kazakh.
+	TradeMethodKk string `protobuf:"bytes,3,opt,name=trade_method_kk,json=tradeMethodKk,proto3" json:"trade_method_kk,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1525,6 +1528,13 @@ func (x *TradeMethodData) GetYears() []*YearCount {
 		return x.Years
 	}
 	return nil
+}
+
+func (x *TradeMethodData) GetTradeMethodKk() string {
+	if x != nil {
+		return x.TradeMethodKk
+	}
+	return ""
 }
 
 type GetHighRiskCobiddersRequest struct {
@@ -2594,10 +2604,11 @@ const file_visualization_v1_visualization_proto_rawDesc = "" +
 	"#GetProcurementByTradeMethodResponse\x12F\n" +
 	"\rtrade_methods\x18\x01 \x03(\v2!.visualization.v1.TradeMethodDataR\ftradeMethods\x126\n" +
 	"\x17available_trade_methods\x18\x02 \x03(\tR\x15availableTradeMethods\x12=\n" +
-	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"g\n" +
+	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"\x94\x01\n" +
 	"\x0fTradeMethodData\x12!\n" +
 	"\ftrade_method\x18\x01 \x01(\tR\vtradeMethod\x121\n" +
-	"\x05years\x18\x02 \x03(\v2\x1b.visualization.v1.YearCountR\x05years\"\xb2\x01\n" +
+	"\x05years\x18\x02 \x03(\v2\x1b.visualization.v1.YearCountR\x05years\x12+\n" +
+	"\x0ftrade_method_kk\x18\x03 \x01(\tB\x03\xe0A\x01R\rtradeMethodKk\"\xb2\x01\n" +
 	"\x1bGetHighRiskCobiddersRequest\x12 \n" +
 	"\tfrom_year\x18\x01 \x01(\x05B\x03\xe0A\x01R\bfromYear\x12\x1c\n" +
 	"\ato_year\x18\x02 \x01(\x05B\x03\xe0A\x01R\x06toYear\x12!\n" +

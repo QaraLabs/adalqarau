@@ -476,7 +476,13 @@ func runContractResyncAll(
 		taskCtx, cancel := context.WithTimeout(ctx, manualTaskTimeout)
 		defer cancel()
 
-		dispatched, err := dispatchContractResyncRanges(taskCtx, contractRangeTask, syncFrom, syncTo, chunkDays)
+		dispatched, err := dispatchContractResyncRanges(
+			taskCtx,
+			contractRangeTask,
+			syncFrom,
+			syncTo,
+			chunkDays,
+		)
 		if err != nil {
 			return nil, err
 		}

@@ -287,6 +287,8 @@ message TradeMethodData {
   string trade_method = 1;
   // Counts broken down by year.
   repeated YearCount years = 2;
+  // Trade method name in Kazakh.
+  string trade_method_kk = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // === High-Risk Cobidders ===

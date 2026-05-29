@@ -90,6 +90,7 @@ ON analytics_high_risk_cobidders (participant_count, threshold, fin_year);
 CREATE TABLE IF NOT EXISTS analytics_partnership_by_trade_method (
     id SERIAL PRIMARY KEY,
     trade_method VARCHAR(200) NOT NULL,
+    trade_method_kk VARCHAR(200) NOT NULL DEFAULT '',
     fin_year INT NOT NULL,
     pair_count BIGINT NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()

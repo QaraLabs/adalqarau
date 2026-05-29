@@ -901,16 +901,18 @@ func refreshPartnershipByTradeMethod(
 				customer_bin,
 				supplier_bin,
 				fin_year AS year,
-				fakt_trade_name
+				fakt_trade_name,
+				fakt_trade_name_kk
 			FROM contracts
 			WHERE fin_year >= $1 AND fin_year <= $2
 				AND fakt_trade_name <> ''
 				AND customer_bin IS NOT NULL
 				AND supplier_bin IS NOT NULL
 		)
-		INSERT INTO analytics_partnership_by_trade_method (trade_method, fin_year, pair_count)
+		INSERT INTO analytics_partnership_by_trade_method (trade_method, trade_method_kk, fin_year, pair_count)
 		SELECT
 			pm.fakt_trade_name,
+			COALESCE(MAX(pm.fakt_trade_name_kk), ''),
 			pm.year,
 			COUNT(*) AS pair_count
 		FROM pair_methods pm

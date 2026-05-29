@@ -3024,6 +3024,8 @@ func (m *TradeMethodData) validate(all bool) error {
 
 	}
 
+	// no validation rules for TradeMethodKk
+
 	if len(errors) > 0 {
 		return TradeMethodDataMultiError(errors)
 	}

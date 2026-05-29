@@ -40,7 +40,8 @@ func (impl *Implementation) GetProcurementByTradeMethod(
 		result.TradeMethods,
 		func(tm homesvc.TradeMethodPartnershipData, _ int) *pb.TradeMethodData {
 			return &pb.TradeMethodData{
-				TradeMethod: tm.TradeMethod,
+				TradeMethod:   tm.TradeMethod,
+				TradeMethodKk: tm.TradeMethodKk,
 				Years: lo.Map(tm.Years, func(y homesvc.PartnershipYearData, _ int) *pb.YearCount {
 					return &pb.YearCount{
 						Year:  y.Year,

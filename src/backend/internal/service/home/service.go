@@ -822,8 +822,9 @@ func (s *Service) GetHighRiskCobiddersByYear(
 
 // TradeMethodPartnershipData holds partnership data for a single trade method.
 type TradeMethodPartnershipData struct {
-	TradeMethod string
-	Years       []PartnershipYearData
+	TradeMethod   string
+	TradeMethodKk string
+	Years         []PartnershipYearData
 }
 
 // PartnershipYearData holds partnership count for a single year.
@@ -862,7 +863,8 @@ func (s *Service) GetPartnershipByTradeMethod(
 			data.TradeMethods,
 			func(tm homerepo.TradeMethodPartnershipData, _ int) TradeMethodPartnershipData {
 				return TradeMethodPartnershipData{
-					TradeMethod: tm.TradeMethod,
+					TradeMethod:   tm.TradeMethod,
+					TradeMethodKk: tm.TradeMethodKk,
 					Years: lo.Map(
 						tm.Years,
 						func(y homerepo.PartnershipYearData, _ int) PartnershipYearData {

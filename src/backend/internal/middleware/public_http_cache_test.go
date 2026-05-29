@@ -125,7 +125,9 @@ func TestPublicHTTPCacheMiddleware_SkipsAnomalousPricesList(t *testing.T) {
 		req := httptest.NewRequest(
 			http.MethodPost,
 			"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices",
-			strings.NewReader(`{"pagination":{"page":1,"limit":20},"deviationType":"DEVIATION_TYPE_UNDERPRICED"}`),
+			strings.NewReader(
+				`{"pagination":{"page":1,"limit":20},"deviationType":"DEVIATION_TYPE_UNDERPRICED"}`,
+			),
 		)
 		req.Header.Set("Content-Type", "application/json")
 		handler.ServeHTTP(httptest.NewRecorder(), req)
