@@ -494,7 +494,11 @@ export function PublicAnalyticsSection() {
                     key={region.regionId}
                     value={String(region.regionId)}
                   >
-                    {region.regionName || copy.regionFallback(region.regionId)}
+                    {localizeRegionName(
+                      region.regionName,
+                      region.regionId,
+                      locale,
+                    ) || copy.regionFallback(region.regionId)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1312,8 +1316,18 @@ function localizeIndicatorLabel(label: string, locale: Locale) {
       en: "Contract sum increase",
       kk: "Шарт сомасының өзгеруі",
     },
+    "Увеличение суммы договора": {
+      ru: "Увеличение суммы договора",
+      en: "Contract sum increase",
+      kk: "Шарт сомасының ұлғаюы",
+    },
     "Дробление контракта": {
       ru: "Дробление контракта",
+      en: "Contract fragmentation",
+      kk: "Шартты бөлшектеу",
+    },
+    "Фрагментация договора": {
+      ru: "Фрагментация договора",
       en: "Contract fragmentation",
       kk: "Шартты бөлшектеу",
     },
@@ -1327,10 +1341,25 @@ function localizeIndicatorLabel(label: string, locale: Locale) {
       en: "Minimal dumping",
       kk: "Минималды демпинг",
     },
+    "Минимальные демпинговые договора": {
+      ru: "Минимальные демпинговые договора",
+      en: "Minimal dumping contracts",
+      kk: "Минималды демпинг шарттары",
+    },
+    "Сверх демпинговые договора": {
+      ru: "Сверх демпинговые договора",
+      en: "Super-dumping contracts",
+      kk: "Өте демпинг шарттары",
+    },
     "Ускоренные платежи": {
       ru: "Ускоренные платежи",
       en: "Accelerated payments",
       kk: "Жеделдетілген төлемдер",
+    },
+    "Ускоренное согласование оплаты": {
+      ru: "Ускоренное согласование оплаты",
+      en: "Accelerated payment approval",
+      kk: "Төлемді жедел келісу",
     },
     "Аномальные цены": {
       ru: "Аномальные цены",
@@ -1342,10 +1371,20 @@ function localizeIndicatorLabel(label: string, locale: Locale) {
       en: "Partnership intensity",
       kk: "Серіктестік қарқындылығы",
     },
+    "Анализ интенсивности партнерства": {
+      ru: "Анализ интенсивности партнерства",
+      en: "Partnership intensity",
+      kk: "Серіктестік қарқындылығы",
+    },
     "Совместные участники": {
       ru: "Совместные участники",
       en: "Joint bidders",
       kk: "Бірлескен қатысушылар",
+    },
+    "Частые совместные участники": {
+      ru: "Частые совместные участники",
+      en: "Frequent joint bidders",
+      kk: "Жиі бірлескен қатысушылар",
     },
   };
   return map[normalized]?.[locale] ?? normalized;
