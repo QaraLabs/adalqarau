@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.12.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.12.0...frontend-v5.12.1) (2026-05-29)
+
+
+### Bug Fixes
+
+* **frontend:** localize public analytics api labels ([eee94a3](https://github.com/QaraLabs/adalqarau/commit/eee94a39f973a77507f7f37df6efa2edd5288f25))
+
 ## [5.12.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.11.0...frontend-v5.12.0) (2026-05-29)
 
 
