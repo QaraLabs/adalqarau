@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { RiskScore } from "@/components/risk-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/lib/auth-context";
-import { INDICATOR_LABELS, SORT_INDICATOR_LABELS } from "@/lib/bindings";
+import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
 import {
   formatCurrency,
   formatDate,
@@ -60,7 +61,12 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import { useLocale } from "@/lib/i18n";
-import { localizedFullName, localizedName } from "@/lib/localized-domain";
+import type { Locale } from "@/lib/i18n";
+import {
+  localizedFullName,
+  localizedName,
+  localizedTradeMethod,
+} from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
 import {
   CompanySearchSort,
@@ -97,7 +103,7 @@ const INDICATOR_CONFIG = [
   {
     key: "contractSumIncrease" as const,
     sortIndicator: SortIndicator.CONTRACT_SUM_INCREASE,
-    label: INDICATOR_LABELS.contract_sum_increase,
+    labelKey: "contract_sum_increase" as const,
     icon: ArrowDownUp,
     color: "text-blue-500",
     bgColor: "bg-blue-500/10",
@@ -106,7 +112,7 @@ const INDICATOR_CONFIG = [
   {
     key: "partnershipIntensity" as const,
     sortIndicator: SortIndicator.PARTNERSHIP_INTENSITY,
-    label: INDICATOR_LABELS.partnership_intensity,
+    labelKey: "partnership_intensity" as const,
     icon: Users,
     color: "text-purple-500",
     bgColor: "bg-purple-500/10",
@@ -115,7 +121,7 @@ const INDICATOR_CONFIG = [
   {
     key: "acceleratedPayments" as const,
     sortIndicator: SortIndicator.ACCELERATED_PAYMENTS,
-    label: INDICATOR_LABELS.accelerated_payments,
+    labelKey: "accelerated_payments" as const,
     icon: AlertTriangle,
     color: "text-amber-500",
     bgColor: "bg-amber-500/10",
@@ -124,7 +130,7 @@ const INDICATOR_CONFIG = [
   {
     key: "superDumping" as const,
     sortIndicator: SortIndicator.SUPER_DUMPING,
-    label: INDICATOR_LABELS.super_dumping,
+    labelKey: "super_dumping" as const,
     icon: TrendingDown,
     color: "text-red-500",
     bgColor: "bg-red-500/10",
@@ -133,7 +139,7 @@ const INDICATOR_CONFIG = [
   {
     key: "minimalDumping" as const,
     sortIndicator: SortIndicator.MINIMAL_DUMPING,
-    label: INDICATOR_LABELS.minimal_dumping,
+    labelKey: "minimal_dumping" as const,
     icon: FileWarning,
     color: "text-orange-500",
     bgColor: "bg-orange-500/10",
@@ -142,7 +148,7 @@ const INDICATOR_CONFIG = [
   {
     key: "jointBidders" as const,
     sortIndicator: SortIndicator.JOINT_BIDDERS,
-    label: INDICATOR_LABELS.joint_bidders,
+    labelKey: "joint_bidders" as const,
     icon: UserCheck,
     color: "text-green-500",
     bgColor: "bg-green-500/10",
@@ -151,7 +157,7 @@ const INDICATOR_CONFIG = [
   {
     key: "anomalousPrices" as const,
     sortIndicator: SortIndicator.ANOMALOUS_PRICES,
-    label: INDICATOR_LABELS.anomalous_prices,
+    labelKey: "anomalous_prices" as const,
     icon: CircleDollarSign,
     color: "text-pink-500",
     bgColor: "bg-pink-500/10",
@@ -160,7 +166,7 @@ const INDICATOR_CONFIG = [
   {
     key: "contractFragmentation" as const,
     sortIndicator: SortIndicator.CONTRACT_FRAGMENTATION,
-    label: INDICATOR_LABELS.contract_fragmentation,
+    labelKey: "contract_fragmentation" as const,
     icon: Scissors,
     color: "text-cyan-500",
     bgColor: "bg-cyan-500/10",
@@ -171,10 +177,276 @@ const INDICATOR_CONFIG = [
 type IndicatorKey = (typeof INDICATOR_CONFIG)[number]["key"];
 type CompanySearchTabValue = "search" | "indicators";
 
-const ROLE_LABEL: Record<number, string> = {
-  [CompanyRole.CUSTOMER]: "Заказчик",
-  [CompanyRole.SUPPLIER]: "Исполнитель",
-  [CompanyRole.UNSPECIFIED]: "-",
+const COMPANY_SEARCH_COPY = {
+  ru: {
+    eyebrow: "Исследование компаний",
+    title: "Поиск компаний",
+    description:
+      "Профиль компании, её риск-индикаторы, история появлений и связанные подозрительные договоры в одном рабочем экране.",
+    topCompaniesTab: "Топ компаний",
+    byCompanyTab: "По компании (БИН)",
+    topCompaniesTitle: "Топ компаний по индикаторам",
+    topCompaniesDescription:
+      "Используйте поиск по БИН или наименованию, а затем сузьте выдачу по нужным индикаторам риска.",
+    inResults: "В выдаче",
+    active: "Активно",
+    pages: "Страниц",
+    indicatorFilter: "Фильтр по индикаторам",
+    selectAll: "Выбрать все",
+    clearAll: "Снять все",
+    companySearchPlaceholder: "БИН или наименование компании...",
+    sortPlaceholder: "Сортировка",
+    sortByIndicators: "По числу индикаторов",
+    sortByRisk: "По индексу риска",
+    minTwoChars: "Введите минимум 2 символа",
+    selectIndicator: "Выберите хотя бы один индикатор",
+    minTwoCharsSearch: "Введите минимум 2 символа для поиска",
+    companiesNotFound: "Компании не найдены",
+    company: "Компания",
+    risk: "Риск",
+    total: "Всего",
+    actions: "Действия",
+    indicatorDetails: "Подробнее об индикаторах",
+    createDocxReport: "Сформировать DOCX-отчет",
+    copyBin: "Скопировать БИН",
+    previous: "Назад",
+    next: "Вперед",
+    roleCustomer: "Заказчик",
+    roleSupplier: "Исполнитель",
+    binLabel: "БИН",
+    suspiciousContractsCount: "подозрительных договоров",
+    highRisk: "высокого риска",
+    mediumRisk: "среднего риска",
+    lowRisk: "Низкий риск",
+    totalRecords: "всего записей",
+    creating: "Создание...",
+    docxReport: "DOCX отчёт",
+    riskTrendTitle: "Тренд индекса риска",
+    riskTrendDescription:
+      "Средний риск по подозрительным договорам компании за последние месяцы.",
+    selectedYear: "за выбранный год",
+    allYears: "за все годы",
+    allYearsOption: "Все годы",
+    totalAllYears: (count: number) => `Всего за все годы: ${count}`,
+    byYears: (value: string) => `По годам: ${value}`,
+    yearBreakdown: (yearCount: number, totalCount: number) =>
+      `${yearCount} за год, ${totalCount} всего`,
+    binPlaceholder: "Введите БИН (12 цифр)",
+    binMustBe12: "БИН должен быть 12 цифр",
+    yearPlaceholder: "Год",
+    indicatorType: "Тип индикатора",
+    role: "Роль",
+    partner: "Партнер",
+    year: "Год",
+    details: "Детали",
+    enterBinToLoad: "Введите БИН (12 цифр), чтобы загрузить данные",
+    binMustBeExactly12: "БИН должен быть ровно 12 цифр",
+    noData: "Нет данных",
+    suspiciousContracts: "Подозрительные договоры",
+    latestSuspiciousContracts:
+      "Показаны последние 20 записей для выбранного БИН.",
+    contract: "Договор",
+    score: "Балл",
+    sum: "Сумма",
+    updated: "Обновлено",
+    customerAndSupplier: "Заказчик и поставщик",
+    contracts: (count: number) => `${count} договоров`,
+    days: (count: number) => `${count} дней`,
+    months: "мес.",
+    amountIncrease: "Увеличение суммы:",
+    contractCount: "Кол-во договоров:",
+    contractNumber: "№ договора:",
+    acceleration: "Ускорение:",
+    price: "Цена:",
+    enstruDeviation: "Откл. ENS-TRU:",
+    goszakupDeviation: "Откл. ГосЗакуп:",
+    period: "Период:",
+  },
+  en: {
+    eyebrow: "Company research",
+    title: "Company search",
+    description:
+      "Company profile, risk indicators, appearance history, and related suspicious contracts in one work screen.",
+    topCompaniesTab: "Top companies",
+    byCompanyTab: "By company (BIN)",
+    topCompaniesTitle: "Top companies by indicators",
+    topCompaniesDescription:
+      "Search by BIN or company name, then narrow results by the required risk indicators.",
+    inResults: "In results",
+    active: "Active",
+    pages: "Pages",
+    indicatorFilter: "Indicator filter",
+    selectAll: "Select all",
+    clearAll: "Clear all",
+    companySearchPlaceholder: "BIN or company name...",
+    sortPlaceholder: "Sorting",
+    sortByIndicators: "By indicator count",
+    sortByRisk: "By risk index",
+    minTwoChars: "Enter at least 2 characters",
+    selectIndicator: "Select at least one indicator",
+    minTwoCharsSearch: "Enter at least 2 characters to search",
+    companiesNotFound: "No companies found",
+    company: "Company",
+    risk: "Risk",
+    total: "Total",
+    actions: "Actions",
+    indicatorDetails: "Indicator details",
+    createDocxReport: "Create DOCX report",
+    copyBin: "Copy BIN",
+    previous: "Back",
+    next: "Next",
+    roleCustomer: "Customer",
+    roleSupplier: "Supplier",
+    binLabel: "BIN",
+    suspiciousContractsCount: "suspicious contracts",
+    highRisk: "high risk",
+    mediumRisk: "medium risk",
+    lowRisk: "Low risk",
+    totalRecords: "total records",
+    creating: "Creating...",
+    docxReport: "DOCX report",
+    riskTrendTitle: "Risk index trend",
+    riskTrendDescription:
+      "Average risk for the company's suspicious contracts over recent months.",
+    selectedYear: "for selected year",
+    allYears: "for all years",
+    allYearsOption: "All years",
+    totalAllYears: (count: number) => `Total for all years: ${count}`,
+    byYears: (value: string) => `By year: ${value}`,
+    yearBreakdown: (yearCount: number, totalCount: number) =>
+      `${yearCount} for year, ${totalCount} total`,
+    binPlaceholder: "Enter BIN (12 digits)",
+    binMustBe12: "BIN must contain 12 digits",
+    yearPlaceholder: "Year",
+    indicatorType: "Indicator type",
+    role: "Role",
+    partner: "Partner",
+    year: "Year",
+    details: "Details",
+    enterBinToLoad: "Enter BIN (12 digits) to load data",
+    binMustBeExactly12: "BIN must contain exactly 12 digits",
+    noData: "No data",
+    suspiciousContracts: "Suspicious contracts",
+    latestSuspiciousContracts:
+      "Showing the latest 20 records for the selected BIN.",
+    contract: "Contract",
+    score: "Score",
+    sum: "Amount",
+    updated: "Updated",
+    customerAndSupplier: "Customer and supplier",
+    contracts: (count: number) => `${count} contracts`,
+    days: (count: number) => `${count} days`,
+    months: "mo.",
+    amountIncrease: "Amount increase:",
+    contractCount: "Contract count:",
+    contractNumber: "Contract No.:",
+    acceleration: "Acceleration:",
+    price: "Price:",
+    enstruDeviation: "ENS-TRU dev.:",
+    goszakupDeviation: "GosZakup dev.:",
+    period: "Period:",
+  },
+  kk: {
+    eyebrow: "Компанияларды зерттеу",
+    title: "Компанияларды іздеу",
+    description:
+      "Компания профилі, тәуекел индикаторлары, көріну тарихы және байланысты күмәнді шарттар бір жұмыс экранында.",
+    topCompaniesTab: "Үздік компаниялар",
+    byCompanyTab: "Компания бойынша (БСН)",
+    topCompaniesTitle: "Индикаторлар бойынша үздік компаниялар",
+    topCompaniesDescription:
+      "БСН немесе атауы бойынша іздеп, нәтижені қажетті тәуекел индикаторлары бойынша тарылтыңыз.",
+    inResults: "Нәтижеде",
+    active: "Белсенді",
+    pages: "Беттер",
+    indicatorFilter: "Индикаторлар сүзгісі",
+    selectAll: "Барлығын таңдау",
+    clearAll: "Барлығын алып тастау",
+    companySearchPlaceholder: "БСН немесе компания атауы...",
+    sortPlaceholder: "Сұрыптау",
+    sortByIndicators: "Индикатор саны бойынша",
+    sortByRisk: "Тәуекел индексі бойынша",
+    minTwoChars: "Кемінде 2 таңба енгізіңіз",
+    selectIndicator: "Кемінде бір индикатор таңдаңыз",
+    minTwoCharsSearch: "Іздеу үшін кемінде 2 таңба енгізіңіз",
+    companiesNotFound: "Компаниялар табылмады",
+    company: "Компания",
+    risk: "Тәуекел",
+    total: "Барлығы",
+    actions: "Әрекеттер",
+    indicatorDetails: "Индикаторлар туралы толығырақ",
+    createDocxReport: "DOCX есебін жасау",
+    copyBin: "БСН көшіру",
+    previous: "Артқа",
+    next: "Алға",
+    roleCustomer: "Тапсырыс беруші",
+    roleSupplier: "Жеткізуші",
+    binLabel: "БСН",
+    suspiciousContractsCount: "күмәнді шарт",
+    highRisk: "жоғары тәуекел",
+    mediumRisk: "орташа тәуекел",
+    lowRisk: "Төмен тәуекел",
+    totalRecords: "жалпы жазба",
+    creating: "Жасалуда...",
+    docxReport: "DOCX есебі",
+    riskTrendTitle: "Тәуекел индексінің тренді",
+    riskTrendDescription:
+      "Соңғы айлардағы компанияның күмәнді шарттары бойынша орташа тәуекел.",
+    selectedYear: "таңдалған жылға",
+    allYears: "барлық жылдарға",
+    allYearsOption: "Барлық жылдар",
+    totalAllYears: (count: number) => `Барлық жылдарға барлығы: ${count}`,
+    byYears: (value: string) => `Жылдар бойынша: ${value}`,
+    yearBreakdown: (yearCount: number, totalCount: number) =>
+      `${yearCount} жылға, ${totalCount} барлығы`,
+    binPlaceholder: "БСН енгізіңіз (12 цифр)",
+    binMustBe12: "БСН 12 цифрдан тұруы керек",
+    yearPlaceholder: "Жыл",
+    indicatorType: "Индикатор түрі",
+    role: "Рөл",
+    partner: "Серіктес",
+    year: "Жыл",
+    details: "Детальдар",
+    enterBinToLoad: "Деректерді жүктеу үшін БСН енгізіңіз (12 цифр)",
+    binMustBeExactly12: "БСН дәл 12 цифрдан тұруы керек",
+    noData: "Деректер жоқ",
+    suspiciousContracts: "Күмәнді шарттар",
+    latestSuspiciousContracts: "Таңдалған БСН үшін соңғы 20 жазба көрсетілді.",
+    contract: "Шарт",
+    score: "Балл",
+    sum: "Сома",
+    updated: "Жаңартылды",
+    customerAndSupplier: "Тапсырыс беруші және жеткізуші",
+    contracts: (count: number) => `${count} шарт`,
+    days: (count: number) => `${count} күн`,
+    months: "ай",
+    amountIncrease: "Сома өсімі:",
+    contractCount: "Шарт саны:",
+    contractNumber: "Шарт №:",
+    acceleration: "Жеделдету:",
+    price: "Баға:",
+    enstruDeviation: "ENS-TRU ауытқуы:",
+    goszakupDeviation: "ГосЗакуп ауытқуы:",
+    period: "Кезең:",
+  },
+} as const;
+
+const ROLE_LABEL: Record<Locale, Record<number, string>> = {
+  ru: {
+    [CompanyRole.CUSTOMER]: COMPANY_SEARCH_COPY.ru.roleCustomer,
+    [CompanyRole.SUPPLIER]: COMPANY_SEARCH_COPY.ru.roleSupplier,
+    [CompanyRole.UNSPECIFIED]: "-",
+  },
+  en: {
+    [CompanyRole.CUSTOMER]: COMPANY_SEARCH_COPY.en.roleCustomer,
+    [CompanyRole.SUPPLIER]: COMPANY_SEARCH_COPY.en.roleSupplier,
+    [CompanyRole.UNSPECIFIED]: "-",
+  },
+  kk: {
+    [CompanyRole.CUSTOMER]: COMPANY_SEARCH_COPY.kk.roleCustomer,
+    [CompanyRole.SUPPLIER]: COMPANY_SEARCH_COPY.kk.roleSupplier,
+    [CompanyRole.UNSPECIFIED]: "-",
+  },
 };
 
 // ─────────────────────────────────────────────────────────
@@ -182,6 +454,8 @@ const ROLE_LABEL: Record<number, string> = {
 // ─────────────────────────────────────────────────────────
 
 function CompanySearchPage() {
+  const { locale } = useLocale();
+  const copy = COMPANY_SEARCH_COPY[locale];
   const {
     bin: initialBin,
     tab: initialTab,
@@ -227,15 +501,14 @@ function CompanySearchPage() {
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
               <Sparkles className="h-3.5 w-3.5" />
-              Исследование компаний
+              {copy.eyebrow}
             </div>
             <div className="space-y-2">
               <h2 className="text-2xl font-semibold tracking-tight">
-                Поиск компаний
+                {copy.title}
               </h2>
               <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-                Профиль компании, её риск-индикаторы, история появлений и
-                связанные подозрительные договоры в одном рабочем экране.
+                {copy.description}
               </p>
             </div>
           </div>
@@ -244,8 +517,8 @@ function CompanySearchPage() {
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList className="h-auto rounded-lg border bg-card p-1">
-          <TabsTrigger value="search">Топ компаний</TabsTrigger>
-          <TabsTrigger value="indicators">По компании (БИН)</TabsTrigger>
+          <TabsTrigger value="search">{copy.topCompaniesTab}</TabsTrigger>
+          <TabsTrigger value="indicators">{copy.byCompanyTab}</TabsTrigger>
         </TabsList>
         <TabsContent value="search" className="mt-4">
           <CompanySearchTab
@@ -273,7 +546,9 @@ function CompanySearchTab({
   initialQuery?: string;
 }) {
   const { isViewer } = useAuth();
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
+  const copy = COMPANY_SEARCH_COPY[locale];
+  const indicatorLabels = useIndicatorLabels();
   const [query, setQuery] = useState(initialQuery ?? "");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState<CompanySearchSort>(
@@ -352,11 +627,10 @@ function CompanySearchTab({
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Building2 className="h-4 w-4" />
                 </div>
-                Топ компаний по индикаторам
+                {copy.topCompaniesTitle}
               </CardTitle>
               <p className="text-sm leading-6 text-muted-foreground">
-                Используйте поиск по БИН или наименованию, а затем сузьте выдачу
-                по нужным индикаторам риска.
+                {copy.topCompaniesDescription}
               </p>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
@@ -364,17 +638,23 @@ function CompanySearchTab({
                 <p className="text-sm font-semibold">
                   {companies.length || "—"}
                 </p>
-                <p className="text-[11px] text-muted-foreground">В выдаче</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {copy.inResults}
+                </p>
               </div>
               <div className="rounded-lg border bg-background/70 px-3 py-2">
                 <p className="text-sm font-semibold">{enabled.size}</p>
-                <p className="text-[11px] text-muted-foreground">Активно</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {copy.active}
+                </p>
               </div>
               <div className="rounded-lg border bg-background/70 px-3 py-2">
                 <p className="text-sm font-semibold">
                   {pageInfo?.totalPages ?? 1}
                 </p>
-                <p className="text-[11px] text-muted-foreground">Страниц</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {copy.pages}
+                </p>
               </div>
             </div>
           </div>
@@ -383,7 +663,7 @@ function CompanySearchTab({
           <div className="rounded-[1.25rem] border bg-background/60 p-4">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <CardTitle className="text-sm font-medium">
-                Фильтр по индикаторам
+                {copy.indicatorFilter}
               </CardTitle>
               <div className="flex gap-2">
                 <Button
@@ -394,7 +674,7 @@ function CompanySearchTab({
                     setPage(1);
                   }}
                 >
-                  Выбрать все
+                  {copy.selectAll}
                 </Button>
                 <Button
                   variant="ghost"
@@ -404,13 +684,14 @@ function CompanySearchTab({
                     setPage(1);
                   }}
                 >
-                  Снять все
+                  {copy.clearAll}
                 </Button>
               </div>
             </div>
             <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 2xl:grid-cols-4">
               {INDICATOR_CONFIG.map((config) => {
                 const isEnabled = enabled.has(config.key);
+                const label = indicatorLabels[config.labelKey];
                 return (
                   <TooltipProvider key={config.key}>
                     <Tooltip>
@@ -430,10 +711,10 @@ function CompanySearchTab({
                             {isEnabled && <Check className="h-3 w-3" />}
                           </div>
                           <config.icon className={`h-4 w-4 ${config.color}`} />
-                          <span className="truncate">{config.label}</span>
+                          <span className="truncate">{label}</span>
                         </button>
                       </TooltipTrigger>
-                      <TooltipContent>{config.label}</TooltipContent>
+                      <TooltipContent>{label}</TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 );
@@ -445,7 +726,7 @@ function CompanySearchTab({
             <div className="flex flex-wrap items-center gap-3">
               <Input
                 className="h-11 w-full rounded-2xl border-border/70 bg-background/70 text-sm sm:w-[26rem]"
-                placeholder="БИН или наименование компании..."
+                placeholder={copy.companySearchPlaceholder}
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 autoComplete="off"
@@ -458,27 +739,27 @@ function CompanySearchTab({
                 }}
               >
                 <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background/70 sm:w-[16rem]">
-                  <SelectValue placeholder="Сортировка" />
+                  <SelectValue placeholder={copy.sortPlaceholder} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem
                     value={String(CompanySearchSort.TOTAL_INDICATORS)}
                   >
-                    По числу индикаторов
+                    {copy.sortByIndicators}
                   </SelectItem>
                   <SelectItem value={String(CompanySearchSort.RISK_SCORE)}>
-                    По индексу риска
+                    {copy.sortByRisk}
                   </SelectItem>
                 </SelectContent>
               </Select>
               {isFetching && !isPending && (
                 <span className="text-xs text-muted-foreground">
-                  Загрузка...
+                  {t("common.loading")}
                 </span>
               )}
               {hasInput && !isQueryValid && (
                 <span className="text-xs text-muted-foreground">
-                  Введите минимум 2 символа
+                  {copy.minTwoChars}
                 </span>
               )}
             </div>
@@ -486,12 +767,12 @@ function CompanySearchTab({
             {!queryEnabled && enabled.size === 0 ? (
               <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
                 <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
-                <p>Выберите хотя бы один индикатор</p>
+                <p>{copy.selectIndicator}</p>
               </div>
             ) : hasInput && !isQueryValid ? (
               <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
                 <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
-                <p>Введите минимум 2 символа для поиска</p>
+                <p>{copy.minTwoCharsSearch}</p>
               </div>
             ) : queryEnabled && isPending ? (
               <div className="space-y-2 rounded-[1.25rem] border bg-background/50 p-4">
@@ -502,7 +783,7 @@ function CompanySearchTab({
             ) : companies.length === 0 ? (
               <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
                 <Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" />
-                <p>Компании не найдены</p>
+                <p>{copy.companiesNotFound}</p>
               </div>
             ) : (
               <div className="overflow-hidden rounded-[1.25rem] border bg-background/50">
@@ -510,12 +791,18 @@ function CompanySearchTab({
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-12" />
-                      <TableHead>Компания</TableHead>
-                      <TableHead className="w-32 text-center">БИН</TableHead>
-                      <TableHead className="w-40 text-center">Риск</TableHead>
-                      <TableHead className="w-24 text-center">Всего</TableHead>
+                      <TableHead>{copy.company}</TableHead>
+                      <TableHead className="w-32 text-center">
+                        {copy.binLabel}
+                      </TableHead>
+                      <TableHead className="w-40 text-center">
+                        {copy.risk}
+                      </TableHead>
                       <TableHead className="w-24 text-center">
-                        Действия
+                        {copy.total}
+                      </TableHead>
+                      <TableHead className="w-24 text-center">
+                        {copy.actions}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -591,7 +878,7 @@ function CompanySearchTab({
                                       </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                      Подробнее об индикаторах
+                                      {copy.indicatorDetails}
                                     </TooltipContent>
                                   </Tooltip>
                                 </TooltipProvider>
@@ -615,7 +902,7 @@ function CompanySearchTab({
                                         </Button>
                                       </TooltipTrigger>
                                       <TooltipContent>
-                                        Сформировать DOCX-отчет
+                                        {copy.createDocxReport}
                                       </TooltipContent>
                                     </Tooltip>
                                   </TooltipProvider>
@@ -637,7 +924,7 @@ function CompanySearchTab({
                                       </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                      Скопировать БИН
+                                      {copy.copyBin}
                                     </TooltipContent>
                                   </Tooltip>
                                 </TooltipProvider>
@@ -654,6 +941,8 @@ function CompanySearchTab({
                                   {INDICATOR_CONFIG.filter((c) =>
                                     enabled.has(c.key),
                                   ).map((config) => {
+                                    const label =
+                                      indicatorLabels[config.labelKey];
                                     const count =
                                       company.indicatorCounts?.[
                                         config.key as keyof typeof company.indicatorCounts
@@ -674,7 +963,7 @@ function CompanySearchTab({
                                         </div>
                                         <div className="min-w-0 flex-1">
                                           <p className="text-sm leading-5 font-medium">
-                                            {config.label}
+                                            {label}
                                           </p>
                                         </div>
                                         <div className="text-right">
@@ -712,7 +1001,7 @@ function CompanySearchTab({
                   disabled={page <= 1}
                   onClick={() => setPage((p) => p - 1)}
                 >
-                  Назад
+                  {copy.previous}
                 </Button>
                 <span className="text-sm text-muted-foreground">
                   {page} / {pageInfo?.totalPages ?? 1}
@@ -723,7 +1012,7 @@ function CompanySearchTab({
                   disabled={page >= (pageInfo?.totalPages ?? 1)}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  Вперед
+                  {copy.next}
                 </Button>
               </div>
             )}
@@ -876,6 +1165,9 @@ const YEARS = Array.from({ length: 8 }, (_, i) =>
 function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const { isViewer } = useAuth();
   const { locale } = useLocale();
+  const copy = COMPANY_SEARCH_COPY[locale];
+  const indicatorLabels = useIndicatorLabels();
+  const sortIndicatorLabels = useSortIndicatorLabels();
   const [bin, setBin] = useState(initialBin);
   const [page, setPage] = useState(1);
   const [year, setYear] = useState<number | undefined>();
@@ -990,7 +1282,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     return [
       buildSummaryCard({
         key: "contract_diff",
-        label: INDICATOR_LABELS.contract_sum_increase,
+        label: indicatorLabels.contract_sum_increase,
         fallbackCount: summary.contractDiffCount,
         stat: findSummaryStat(
           stats,
@@ -1004,7 +1296,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       }),
       buildSummaryCard({
         key: "problematic",
-        label: INDICATOR_LABELS.accelerated_payments,
+        label: indicatorLabels.accelerated_payments,
         fallbackCount: summary.problematicContractsCount,
         stat: findSummaryStat(
           stats,
@@ -1018,7 +1310,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       }),
       buildSummaryCard({
         key: "customer_supplier",
-        label: INDICATOR_LABELS.partnership_intensity,
+        label: indicatorLabels.partnership_intensity,
         fallbackCount: summary.customerSupplierPairCount,
         stat: findSummaryStat(
           stats,
@@ -1032,7 +1324,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       }),
       buildSummaryCard({
         key: "dumping",
-        label: INDICATOR_LABELS.super_dumping,
+        label: indicatorLabels.super_dumping,
         fallbackCount: summary.dumpingContractsCount,
         stat: findSummaryStat(stats, SUMMARY_CARD_TO_SORT_INDICATOR.dumping),
         icon: TrendingDown,
@@ -1043,7 +1335,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       }),
       buildSummaryCard({
         key: "minimal_dumping",
-        label: INDICATOR_LABELS.minimal_dumping,
+        label: indicatorLabels.minimal_dumping,
         fallbackCount: summary.minimalDumpingContractsCount,
         stat: findSummaryStat(
           stats,
@@ -1057,7 +1349,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       }),
       buildSummaryCard({
         key: "frequent_cobidders",
-        label: INDICATOR_LABELS.joint_bidders,
+        label: indicatorLabels.joint_bidders,
         fallbackCount: summary.frequentCobiddersCount,
         stat: findSummaryStat(
           stats,
@@ -1071,7 +1363,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       }),
       buildSummaryCard({
         key: "anomalous_prices",
-        label: INDICATOR_LABELS.anomalous_prices,
+        label: indicatorLabels.anomalous_prices,
         fallbackCount: summary.anomalousPricesCount,
         stat: findSummaryStat(
           stats,
@@ -1085,7 +1377,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       }),
       buildSummaryCard({
         key: "contract_fragmentation",
-        label: INDICATOR_LABELS.contract_fragmentation,
+        label: indicatorLabels.contract_fragmentation,
         fallbackCount: summary.contractFragmentationCount,
         stat: findSummaryStat(
           stats,
@@ -1098,7 +1390,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         year,
       }),
     ].filter((c) => c.count > 0);
-  }, [summary, year]);
+  }, [indicatorLabels, summary, year]);
 
   const selectedCardLabel = selectedCardKey
     ? summaryCards.find((c) => c.key === selectedCardKey)?.label
@@ -1135,7 +1427,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                         {summaryCompanyName || summaryData.company.bin}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        БИН: {summaryData.company.bin}
+                        {copy.binLabel}: {summaryData.company.bin}
                         {summaryCompanyFullName &&
                           ` | ${summaryCompanyFullName}`}
                       </p>
@@ -1151,19 +1443,19 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                             <div className="text-lg font-semibold text-foreground">
                               {summaryData.risk.suspiciousContractsCount}
                             </div>
-                            <div>подозрительных договоров</div>
+                            <div>{copy.suspiciousContractsCount}</div>
                           </div>
                           <div className="rounded-xl border bg-background/70 px-3 py-2">
                             <div className="text-lg font-semibold text-rose-600">
                               {summaryData.risk.highRiskContractsCount}
                             </div>
-                            <div>высокого риска</div>
+                            <div>{copy.highRisk}</div>
                           </div>
                           <div className="rounded-xl border bg-background/70 px-3 py-2">
                             <div className="text-lg font-semibold text-amber-600">
                               {summaryData.risk.mediumRiskContractsCount}
                             </div>
-                            <div>среднего риска</div>
+                            <div>{copy.mediumRisk}</div>
                           </div>
                         </div>
                       </div>
@@ -1178,7 +1470,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       {(summaryData.summary.totalCount ?? 0) + suspiciousTotal}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      всего записей
+                      {copy.totalRecords}
                     </div>
                   </div>
                   {!isViewer && (
@@ -1191,7 +1483,9 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       disabled={reportMutation.isPending}
                     >
                       <FileText className="mr-2 h-4 w-4" />
-                      {reportMutation.isPending ? "Создание..." : "DOCX отчёт"}
+                      {reportMutation.isPending
+                        ? copy.creating
+                        : copy.docxReport}
                     </Button>
                   )}
                 </div>
@@ -1206,10 +1500,9 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           <CardContent className="space-y-4 pt-6">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold">Тренд индекса риска</h3>
+                <h3 className="text-sm font-semibold">{copy.riskTrendTitle}</h3>
                 <p className="text-xs text-muted-foreground">
-                  Средний риск по подозрительным договорам компании за последние
-                  месяцы.
+                  {copy.riskTrendDescription}
                 </p>
               </div>
               <RiskScore
@@ -1262,19 +1555,19 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       </div>
                       <div className="text-2xl font-bold">{card.count}</div>
                       <div className="text-xs text-muted-foreground">
-                        {year ? "за выбранный год" : "за все годы"}
+                        {year ? copy.selectedYear : copy.allYears}
                       </div>
                       <div className="mt-2 text-xs font-medium">
                         {card.label}
                       </div>
                       {year && (
                         <div className="mt-1 text-xs text-muted-foreground">
-                          Всего за все годы: {card.totalCount}
+                          {copy.totalAllYears(card.totalCount)}
                         </div>
                       )}
                       {!year && card.yearlyCounts.length > 0 && (
                         <div className="mt-1 text-xs text-muted-foreground">
-                          По годам: {formatYearlyCounts(card.yearlyCounts)}
+                          {copy.byYears(formatYearlyCounts(card.yearlyCounts))}
                         </div>
                       )}
                       {card.breakdown.length > 0 && (
@@ -1287,7 +1580,10 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                               <span>{item.label}</span>
                               <span className="font-medium text-foreground">
                                 {year
-                                  ? `${item.selectedYearCount} за год, ${item.totalCount} всего`
+                                  ? copy.yearBreakdown(
+                                      item.selectedYearCount,
+                                      item.totalCount,
+                                    )
                                   : item.totalCount}
                               </span>
                             </div>
@@ -1305,16 +1601,14 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <Input
           className="h-9 w-full min-w-40 flex-1 sm:w-64"
-          placeholder="Введите БИН (12 цифр)"
+          placeholder={copy.binPlaceholder}
           inputMode="numeric"
           autoComplete="off"
           value={bin}
           onChange={(e) => handleBinChange(e.target.value)}
         />
         {hasInput && !isBinValid && debouncedBin === bin.trim() && (
-          <span className="text-xs text-destructive">
-            БИН должен быть 12 цифр
-          </span>
+          <span className="text-xs text-destructive">{copy.binMustBe12}</span>
         )}
         <Select
           value={year ? String(year) : "all"}
@@ -1324,10 +1618,10 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           }}
         >
           <SelectTrigger className="h-9 w-32">
-            <SelectValue placeholder="Год" />
+            <SelectValue placeholder={copy.yearPlaceholder} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Все годы</SelectItem>
+            <SelectItem value="all">{copy.allYearsOption}</SelectItem>
             {YEARS.map((y) => (
               <SelectItem key={y} value={y}>
                 {y}
@@ -1357,12 +1651,16 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
             <TableRow>
               <TableHead className="whitespace-nowrap">ID</TableHead>
               <TableHead className="whitespace-nowrap">
-                Тип индикатора
+                {copy.indicatorType}
               </TableHead>
-              <TableHead className="whitespace-nowrap">Роль</TableHead>
-              <TableHead className="whitespace-nowrap">Партнер</TableHead>
-              <TableHead className="whitespace-nowrap">Год</TableHead>
-              <TableHead className="whitespace-nowrap">Детали</TableHead>
+              <TableHead className="whitespace-nowrap">{copy.role}</TableHead>
+              <TableHead className="whitespace-nowrap">
+                {copy.partner}
+              </TableHead>
+              <TableHead className="whitespace-nowrap">{copy.year}</TableHead>
+              <TableHead className="whitespace-nowrap">
+                {copy.details}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1372,7 +1670,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   colSpan={6}
                   className="py-12 text-center text-muted-foreground"
                 >
-                  Введите БИН (12 цифр), чтобы загрузить данные
+                  {copy.enterBinToLoad}
                 </TableCell>
               </TableRow>
             ) : !isBinValid ? (
@@ -1381,7 +1679,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   colSpan={6}
                   className="py-12 text-center text-muted-foreground"
                 >
-                  БИН должен быть ровно 12 цифр
+                  {copy.binMustBeExactly12}
                 </TableCell>
               </TableRow>
             ) : isPending ? (
@@ -1427,11 +1725,11 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       )}
                     </TableCell>
                     <TableCell>
-                      {SORT_INDICATOR_LABELS[a.indicatorType] ??
+                      {sortIndicatorLabels[a.indicatorType] ??
                         String(a.indicatorType)}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
-                      {ROLE_LABEL[a.role] ?? String(a.role)}
+                      {ROLE_LABEL[locale][a.role] ?? String(a.role)}
                     </TableCell>
                     <TableCell>
                       {a.counterparty?.bin ? (
@@ -1464,7 +1762,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   colSpan={6}
                   className="py-12 text-center text-muted-foreground"
                 >
-                  Нет данных
+                  {copy.noData}
                 </TableCell>
               </TableRow>
             )}
@@ -1480,7 +1778,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
           >
-            Назад
+            {copy.previous}
           </Button>
           <span className="text-sm text-muted-foreground">
             {page} / {pageInfo?.totalPages ?? 1}
@@ -1491,7 +1789,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
             disabled={page >= (pageInfo?.totalPages ?? 1)}
             onClick={() => setPage((p) => p + 1)}
           >
-            Вперед
+            {copy.next}
           </Button>
         </div>
       )}
@@ -1504,10 +1802,10 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                   <ShieldAlert className="h-4 w-4 text-amber-600" />
-                  Подозрительные договоры
+                  {copy.suspiciousContracts}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Показаны последние 20 записей для выбранного БИН.
+                  {copy.latestSuspiciousContracts}
                 </p>
               </div>
               <Badge variant="secondary" className="text-base font-semibold">
@@ -1520,13 +1818,19 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="whitespace-nowrap">
-                        Договор
+                        {copy.contract}
                       </TableHead>
-                      <TableHead className="whitespace-nowrap">Роль</TableHead>
-                      <TableHead className="whitespace-nowrap">Балл</TableHead>
-                      <TableHead className="whitespace-nowrap">Сумма</TableHead>
                       <TableHead className="whitespace-nowrap">
-                        Обновлено
+                        {copy.role}
+                      </TableHead>
+                      <TableHead className="whitespace-nowrap">
+                        {copy.score}
+                      </TableHead>
+                      <TableHead className="whitespace-nowrap">
+                        {copy.sum}
+                      </TableHead>
+                      <TableHead className="whitespace-nowrap">
+                        {copy.updated}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1547,11 +1851,11 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                         </TableCell>
                         <TableCell>
                           {entry.isCustomer && entry.isSupplier
-                            ? "Заказчик и поставщик"
+                            ? copy.customerAndSupplier
                             : entry.isCustomer
-                              ? "Заказчик"
+                              ? copy.roleCustomer
                               : entry.isSupplier
-                                ? "Поставщик"
+                                ? copy.roleSupplier
                                 : "-"}
                         </TableCell>
                         <TableCell>
@@ -1586,6 +1890,8 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
 }
 
 function CompanyRiskTrend({ trend }: { trend: CompanyRiskSummary }) {
+  const { locale } = useLocale();
+  const copy = COMPANY_SEARCH_COPY[locale];
   const maxScore = Math.max(
     ...trend.trend.map((point) => point.riskScore),
     trend.riskScore,
@@ -1615,29 +1921,29 @@ function CompanyRiskTrend({ trend }: { trend: CompanyRiskSummary }) {
               <span className="text-lg font-semibold">{point.riskScore}</span>
             </div>
             <div className="text-sm font-medium">
-              {formatRiskPeriod(point.period)}
+              {formatRiskPeriod(point.period, locale)}
             </div>
             <div className="text-xs text-muted-foreground">
-              {point.contractsCount} договоров
+              {copy.contracts(point.contractsCount)}
             </div>
           </div>
         ))}
       </div>
       <div className="grid gap-2 rounded-2xl border bg-background/70 p-4 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Высокий риск</span>
+          <span className="text-muted-foreground">{copy.highRisk}</span>
           <span className="font-semibold text-rose-600">
             {trend.highRiskContractsCount}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Средний риск</span>
+          <span className="text-muted-foreground">{copy.mediumRisk}</span>
           <span className="font-semibold text-amber-600">
             {trend.mediumRiskContractsCount}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Низкий риск</span>
+          <span className="text-muted-foreground">{copy.lowRisk}</span>
           <span className="font-semibold text-emerald-600">
             {trend.lowRiskContractsCount}
           </span>
@@ -1647,13 +1953,20 @@ function CompanyRiskTrend({ trend }: { trend: CompanyRiskSummary }) {
   );
 }
 
-function formatRiskPeriod(period: string) {
+function formatRiskPeriod(period: string, locale: Locale) {
   const [year, month] = period.split("-");
   const date = new Date(Number(year), Number(month) - 1, 1);
-  return date.toLocaleDateString("ru-RU", {
-    month: "short",
-    year: "numeric",
-  });
+  return date.toLocaleDateString(
+    {
+      ru: "ru-RU",
+      en: "en-US",
+      kk: "kk-KZ",
+    }[locale],
+    {
+      month: "short",
+      year: "numeric",
+    },
+  );
 }
 
 function riskBarClass(level: RiskLevel) {
@@ -1669,6 +1982,10 @@ function toRiskLevel(score: number) {
 }
 
 function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
+  const { locale } = useLocale();
+  const copy = COMPANY_SEARCH_COPY[locale];
+  const indicatorCopy = useIndicatorCopy();
+
   if (!details) return <span className="text-muted-foreground">-</span>;
 
   if (details.dumpingContract) {
@@ -1676,19 +1993,25 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
     return (
       <div className="space-y-1.5 rounded-md bg-red-500/5 p-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Демпинг:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.dumping}:
+          </span>
           <span className="font-semibold text-red-600">
             {formatPercent(d.dumpingPercentage)}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Пл. сумма:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.plannedSum}:
+          </span>
           <span className="font-medium">
             {formatCurrency(d.totalPlannedSum)}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Договор:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.contract}:
+          </span>
           <span className="font-medium">
             {formatCurrency(d.totalContractSum)}
           </span>
@@ -1702,13 +2025,13 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
     return (
       <div className="space-y-1.5 rounded-md bg-blue-500/5 p-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Увеличение суммы:</span>
+          <span className="text-muted-foreground">{copy.amountIncrease}</span>
           <span className="font-semibold text-blue-600">
             {formatPercent(d.contractSumDiffPercent)}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Кол-во договоров:</span>
+          <span className="text-muted-foreground">{copy.contractCount}</span>
           <span className="font-medium">{d.contractCount}</span>
         </div>
       </div>
@@ -1720,17 +2043,23 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
     return (
       <div className="space-y-1.5 rounded-md bg-purple-500/5 p-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Договоров:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.contracts}:
+          </span>
           <span className="font-semibold text-purple-600">{d.count}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">% заказчика:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.customerPercent}:
+          </span>
           <span className="font-medium">
             {formatPercent(d.customerPercentage)}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">% поставщика:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.supplierPercent}:
+          </span>
           <span className="font-medium">
             {formatPercent(d.supplierPercentage)}
           </span>
@@ -1754,18 +2083,22 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
       <div className="space-y-1.5 rounded-md bg-amber-500/5 p-2.5 text-sm">
         {d.contractNumberSys && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">№ договора:</span>
+            <span className="text-muted-foreground">{copy.contractNumber}</span>
             <span className="text-xs font-medium">{d.contractNumberSys}</span>
           </div>
         )}
         {days != null && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Ускорение:</span>
-            <span className="font-semibold text-amber-600">{days} дней</span>
+            <span className="text-muted-foreground">{copy.acceleration}</span>
+            <span className="font-semibold text-amber-600">
+              {copy.days(days)}
+            </span>
           </div>
         )}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Сумма оплаты:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.paymentAmount}:
+          </span>
           <span className="font-medium">{formatCurrency(d.paySum)}</span>
         </div>
       </div>
@@ -1777,19 +2110,21 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
     return (
       <div className="space-y-1.5 rounded-md bg-green-500/5 p-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Совм. тендеров:</span>
+          <span className="text-muted-foreground">
+            {indicatorCopy.jointTenders}:
+          </span>
           <span className="font-semibold text-green-600">
             {d.jointTenderCount}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Компания:</span>
+          <span className="text-muted-foreground">{copy.company}:</span>
           <span className="font-medium">
             {formatPercent(d.participantPercentage)}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Партнер:</span>
+          <span className="text-muted-foreground">{copy.partner}:</span>
           <span className="font-medium">
             {formatPercent(d.counterpartyPercentage)}
           </span>
@@ -1803,14 +2138,16 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
     return (
       <div className="space-y-1.5 rounded-md bg-pink-500/5 p-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Цена:</span>
+          <span className="text-muted-foreground">{copy.price}</span>
           <span className="font-semibold text-pink-600">
             {formatCurrency(d.actualPrice)}
           </span>
         </div>
         {d.enstruDeviationPercentage != null && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Откл. ENS-TRU:</span>
+            <span className="text-muted-foreground">
+              {copy.enstruDeviation}
+            </span>
             <span className="font-medium">
               {formatPercent(d.enstruDeviationPercentage)}
             </span>
@@ -1818,7 +2155,9 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
         )}
         {d.goszakupDeviationPercentage != null && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Откл. ГосЗакуп:</span>
+            <span className="text-muted-foreground">
+              {copy.goszakupDeviation}
+            </span>
             <span className="font-medium">
               {formatPercent(d.goszakupDeviationPercentage)}
             </span>
@@ -1826,7 +2165,9 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
         )}
         {d.refEnstruCode && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Код ТРУ:</span>
+            <span className="text-muted-foreground">
+              {indicatorCopy.truCode}:
+            </span>
             <span className="font-mono text-xs">{d.refEnstruCode}</span>
           </div>
         )}
@@ -1839,20 +2180,26 @@ function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
     return (
       <div className="space-y-1.5 rounded-md bg-cyan-500/5 p-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Период:</span>
+          <span className="text-muted-foreground">{copy.period}</span>
           <span className="font-semibold text-cyan-600">
-            {d.monthStart} - {d.monthEnd} мес.
+            {d.monthStart} - {d.monthEnd} {copy.months}
           </span>
         </div>
         {d.faktTradeMethod && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Метод закупки:</span>
-            <span className="text-xs font-medium">{d.faktTradeMethod}</span>
+            <span className="text-muted-foreground">
+              {indicatorCopy.procurementMethod}:
+            </span>
+            <span className="text-xs font-medium">
+              {localizedTradeMethod(d, locale) || d.faktTradeMethod}
+            </span>
           </div>
         )}
         {d.refEnstruCode && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Код ТРУ:</span>
+            <span className="text-muted-foreground">
+              {indicatorCopy.truCode}:
+            </span>
             <span className="font-mono text-xs">{d.refEnstruCode}</span>
           </div>
         )}

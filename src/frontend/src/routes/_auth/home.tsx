@@ -20,12 +20,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MyTask } from "@/gen/home/v1/home_pb";
 import { useAuth } from "@/lib/auth-context";
-import { INDICATOR_LABELS } from "@/lib/bindings";
+import { useIndicatorLabels } from "@/lib/bindings";
 import {
   formatRelativeTime,
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   useMyActivity,
@@ -60,7 +61,172 @@ export const Route = createFileRoute("/_auth/home")({
   component: HomePage,
 });
 
+const copyByLocale = {
+  ru: {
+    greeting: {
+      morning: "Доброе утро",
+      afternoon: "Добрый день",
+      evening: "Добрый вечер",
+    },
+    cards: {
+      tasks: {
+        label: "Задачи в работе",
+        description: "Закреплённые сигналы без решения.",
+      },
+      today: {
+        label: "Приоритет сегодня",
+        description: "Новые, стареющие и застрявшие задачи.",
+      },
+      attention: {
+        label: "Требуют внимания",
+        description: (stuck: number, aging: number) =>
+          `${stuck} застряли, ${aging} стареют.`,
+      },
+      decisions: {
+        label: "Решения команды",
+        description: "Последние резолюции по индикаторам.",
+      },
+    },
+    todayQueue:
+      "Очередь на сегодня собрана из новых, стареющих и застрявших задач.",
+    noUrgentTasks: "Нет срочных задач",
+    noUrgentDescription:
+      "Закреплённые задачи сейчас укладываются в рабочий SLA.",
+    latestDecisions: "Последние решения",
+    teamDecisions: "Командные решения по индикаторам",
+    teamFeed: "Лента команды",
+    noDecisions: "Нет решений",
+    myTasks: "Мои задачи",
+    tasksSorted: "Отсортировано по возрасту и статусу SLA",
+    noTasks: "Нет задач в работе",
+    myActivity: "Моя активность",
+    recentActions: "Последние действия",
+    noActivity: "Нет активности",
+    noDate: "нет даты",
+    inProgress: (value: string) => `В работе ${value}`,
+    assigned: (value: string) => `Назначено ${value}`,
+    sla: {
+      stuck: "Застряла 72ч+",
+      aging: "Стареет 24ч+",
+      unknown: "Нет SLA",
+      normal: "В SLA",
+    },
+    decision: {
+      done: "Решено",
+      rejected: "Отклонено",
+    },
+  },
+  en: {
+    greeting: {
+      morning: "Good morning",
+      afternoon: "Good afternoon",
+      evening: "Good evening",
+    },
+    cards: {
+      tasks: {
+        label: "Tasks in progress",
+        description: "Assigned signals without a decision.",
+      },
+      today: {
+        label: "Priority today",
+        description: "New, aging, and stuck tasks.",
+      },
+      attention: {
+        label: "Need attention",
+        description: (stuck: number, aging: number) =>
+          `${stuck} stuck, ${aging} aging.`,
+      },
+      decisions: {
+        label: "Team decisions",
+        description: "Latest indicator resolutions.",
+      },
+    },
+    todayQueue: "Today's queue is built from new, aging, and stuck tasks.",
+    noUrgentTasks: "No urgent tasks",
+    noUrgentDescription: "Assigned tasks are currently within the working SLA.",
+    latestDecisions: "Latest decisions",
+    teamDecisions: "Team decisions by indicator",
+    teamFeed: "Team feed",
+    noDecisions: "No decisions",
+    myTasks: "My tasks",
+    tasksSorted: "Sorted by age and SLA status",
+    noTasks: "No tasks in progress",
+    myActivity: "My activity",
+    recentActions: "Recent actions",
+    noActivity: "No activity",
+    noDate: "no date",
+    inProgress: (value: string) => `In progress ${value}`,
+    assigned: (value: string) => `Assigned ${value}`,
+    sla: {
+      stuck: "Stuck 72h+",
+      aging: "Aging 24h+",
+      unknown: "No SLA",
+      normal: "In SLA",
+    },
+    decision: {
+      done: "Resolved",
+      rejected: "Rejected",
+    },
+  },
+  kk: {
+    greeting: {
+      morning: "Қайырлы таң",
+      afternoon: "Қайырлы күн",
+      evening: "Қайырлы кеш",
+    },
+    cards: {
+      tasks: {
+        label: "Жұмыстағы тапсырмалар",
+        description: "Шешімі жоқ бекітілген сигналдар.",
+      },
+      today: {
+        label: "Бүгінгі басымдық",
+        description: "Жаңа, ескіріп жатқан және тұрып қалған тапсырмалар.",
+      },
+      attention: {
+        label: "Назар қажет",
+        description: (stuck: number, aging: number) =>
+          `${stuck} тұрып қалды, ${aging} ескіріп жатыр.`,
+      },
+      decisions: {
+        label: "Команда шешімдері",
+        description: "Индикаторлар бойынша соңғы шешімдер.",
+      },
+    },
+    todayQueue:
+      "Бүгінгі кезек жаңа, ескіріп жатқан және тұрып қалған тапсырмалардан құралды.",
+    noUrgentTasks: "Шұғыл тапсырмалар жоқ",
+    noUrgentDescription: "Бекітілген тапсырмалар қазір жұмыс SLA шегінде.",
+    latestDecisions: "Соңғы шешімдер",
+    teamDecisions: "Индикаторлар бойынша команда шешімдері",
+    teamFeed: "Команда лентасы",
+    noDecisions: "Шешімдер жоқ",
+    myTasks: "Менің тапсырмаларым",
+    tasksSorted: "Жасы және SLA мәртебесі бойынша сұрыпталған",
+    noTasks: "Жұмыста тапсырмалар жоқ",
+    myActivity: "Менің белсенділігім",
+    recentActions: "Соңғы әрекеттер",
+    noActivity: "Белсенділік жоқ",
+    noDate: "күні жоқ",
+    inProgress: (value: string) => `Жұмыста ${value}`,
+    assigned: (value: string) => `Тағайындалды ${value}`,
+    sla: {
+      stuck: "72 сағ+ тұрып қалды",
+      aging: "24 сағ+ ескіріп жатыр",
+      unknown: "SLA жоқ",
+      normal: "SLA ішінде",
+    },
+    decision: {
+      done: "Шешілді",
+      rejected: "Қабылданбады",
+    },
+  },
+};
+
 function HomePage() {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
+  const indicatorLabels = useIndicatorLabels();
   const user = useAuth().user;
 
   const { data: tasksData, isLoading: tasksLoading } = useMyTasks(10);
@@ -70,7 +236,7 @@ function HomePage() {
 
   const tasks = tasksData?.tasks ?? [];
   const taskViews = tasks
-    .map((task) => toTaskView(task))
+    .map((task) => toTaskView(task, copy, indicatorLabels))
     .sort((a, b) => b.priority - a.priority || b.ageHours - a.ageHours);
   const todayTaskViews = taskViews.filter(
     (task) => task.isAssignedToday || task.slaStatus !== "normal",
@@ -80,32 +246,39 @@ function HomePage() {
 
   const hour = new Date().getHours();
   const greeting =
-    hour < 12 ? "Доброе утро" : hour < 18 ? "Добрый день" : "Добрый вечер";
+    hour < 12
+      ? copy.greeting.morning
+      : hour < 18
+        ? copy.greeting.afternoon
+        : copy.greeting.evening;
 
   const summaryCards = [
     {
-      label: "Задачи в работе",
+      label: copy.cards.tasks.label,
       value: tasksLoading ? "—" : String(tasks.length),
-      description: "Закреплённые сигналы без решения.",
+      description: copy.cards.tasks.description,
       icon: ListChecks,
     },
     {
-      label: "Приоритет сегодня",
+      label: copy.cards.today.label,
       value: tasksLoading ? "—" : String(todayTaskViews.length),
-      description: "Новые, стареющие и застрявшие задачи.",
+      description: copy.cards.today.description,
       icon: CalendarClock,
     },
     {
-      label: "Требуют внимания",
+      label: copy.cards.attention.label,
       value: tasksLoading ? "—" : String(stuckTasks.length + agingTasks.length),
-      description: `${stuckTasks.length} застряли, ${agingTasks.length} стареют.`,
+      description: copy.cards.attention.description(
+        stuckTasks.length,
+        agingTasks.length,
+      ),
       icon: AlertTriangle,
       attention: stuckTasks.length > 0 || agingTasks.length > 0,
     },
     {
-      label: "Решения команды",
+      label: copy.cards.decisions.label,
       value: decisionsLoading ? "—" : String(decisionsData?.items.length ?? 0),
-      description: "Последние резолюции по индикаторам.",
+      description: copy.cards.decisions.description,
       icon: CheckCheck,
     },
   ] as const;
@@ -147,10 +320,7 @@ function HomePage() {
               <CardTitle className="text-3xl">
                 {greeting}, {user?.name?.split(" ")[0] ?? user?.username}
               </CardTitle>
-              <CardDescription>
-                Очередь на сегодня собрана из новых, стареющих и застрявших
-                задач.
-              </CardDescription>
+              <CardDescription>{copy.todayQueue}</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -162,15 +332,15 @@ function HomePage() {
               </div>
             ) : !todayTaskViews.length ? (
               <div className="rounded-lg border border-border bg-background/45 px-4 py-5">
-                <p className="text-sm font-medium">Нет срочных задач</p>
+                <p className="text-sm font-medium">{copy.noUrgentTasks}</p>
                 <p className="text-sm text-muted-foreground">
-                  Закреплённые задачи сейчас укладываются в рабочий SLA.
+                  {copy.noUrgentDescription}
                 </p>
               </div>
             ) : (
               <div className="grid gap-2">
                 {todayTaskViews.slice(0, 4).map((task) => (
-                  <TaskRow key={task.key} task={task} compact />
+                  <TaskRow key={task.key} task={task} copy={copy} compact />
                 ))}
               </div>
             )}
@@ -179,11 +349,11 @@ function HomePage() {
 
         <Card>
           <CardHeader className="pb-0">
-            <CardTitle className="text-base">Последние решения</CardTitle>
-            <CardDescription>Командные решения по индикаторам</CardDescription>
+            <CardTitle className="text-base">{copy.latestDecisions}</CardTitle>
+            <CardDescription>{copy.teamDecisions}</CardDescription>
             <CardAction>
               <Badge variant="outline" className="rounded-full px-3 py-1">
-                Team feed
+                {copy.teamFeed}
               </Badge>
             </CardAction>
           </CardHeader>
@@ -196,7 +366,7 @@ function HomePage() {
               </div>
             ) : !decisionsData?.items.length ? (
               <p className="py-4 text-center text-sm text-muted-foreground">
-                Нет решений
+                {copy.noDecisions}
               </p>
             ) : (
               <div className="flex flex-col gap-2">
@@ -205,7 +375,7 @@ function HomePage() {
                     key={index}
                     className="flex items-start gap-3 rounded-lg border border-border bg-background/40 px-3 py-3"
                   >
-                    <DecisionBadge status={item.status} />
+                    <DecisionBadge status={item.status} copy={copy} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         {item.indicatorLabel}
@@ -235,11 +405,9 @@ function HomePage() {
           <CardHeader className="pb-0">
             <CardTitle className="flex items-center gap-2 text-base">
               <Clock3 />
-              Мои задачи
+              {copy.myTasks}
             </CardTitle>
-            <CardDescription>
-              Отсортировано по возрасту и статусу SLA
-            </CardDescription>
+            <CardDescription>{copy.tasksSorted}</CardDescription>
           </CardHeader>
           <CardContent>
             {tasksLoading ? (
@@ -250,12 +418,12 @@ function HomePage() {
               </div>
             ) : !taskViews.length ? (
               <p className="py-4 text-center text-sm text-muted-foreground">
-                Нет задач в работе
+                {copy.noTasks}
               </p>
             ) : (
               <div className="flex flex-col gap-3">
                 {taskViews.map((task) => (
-                  <TaskRow key={task.key} task={task} />
+                  <TaskRow key={task.key} task={task} copy={copy} />
                 ))}
               </div>
             )}
@@ -267,9 +435,9 @@ function HomePage() {
             <CardHeader className="pb-0">
               <CardTitle className="flex items-center gap-2 text-base">
                 <TrendingUp />
-                Моя активность
+                {copy.myActivity}
               </CardTitle>
-              <CardDescription>Последние действия</CardDescription>
+              <CardDescription>{copy.recentActions}</CardDescription>
             </CardHeader>
             <CardContent>
               {activityLoading ? (
@@ -280,7 +448,7 @@ function HomePage() {
                 </div>
               ) : !activityData?.items.length ? (
                 <p className="py-4 text-center text-sm text-muted-foreground">
-                  Нет активности
+                  {copy.noActivity}
                 </p>
               ) : (
                 <div className="flex flex-col gap-2">
@@ -319,8 +487,13 @@ function HomePage() {
 }
 
 type TaskView = ReturnType<typeof toTaskView>;
+type HomeCopy = (typeof copyByLocale)["ru"];
 
-function toTaskView(task: MyTask) {
+function toTaskView(
+  task: MyTask,
+  copy: HomeCopy,
+  indicatorLabels: ReturnType<typeof useIndicatorLabels>,
+) {
   const assignedAtDate = timestampToDate(task.assignedAt);
   const ageHours = assignedAtDate
     ? Math.max(0, (Date.now() - assignedAtDate.getTime()) / 3_600_000)
@@ -347,11 +520,11 @@ function toTaskView(task: MyTask) {
     ...task,
     key: `${task.indicator}-${task.entityId}`,
     path: INDICATOR_PATHS[task.indicator.toLowerCase()] ?? "/home",
-    label: INDICATOR_LABELS[task.indicator.toLowerCase()] ?? task.indicator,
+    label: indicatorLabels[task.indicator.toLowerCase()] ?? task.indicator,
     assignedAtDate,
     assignedLabel: assignedAtDate
       ? formatRelativeTime(assignedAtDate)
-      : "нет даты",
+      : copy.noDate,
     ageHours,
     slaStatus,
     priority,
@@ -367,9 +540,11 @@ function isToday(value: Date | null) {
 
 function TaskRow({
   task,
+  copy,
   compact = false,
 }: {
   task: TaskView;
+  copy: HomeCopy;
   compact?: boolean;
 }) {
   return (
@@ -388,16 +563,16 @@ function TaskRow({
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <p className="truncate text-sm font-medium">{task.label}</p>
-          <TaskSlaBadge status={task.slaStatus} />
+          <TaskSlaBadge status={task.slaStatus} copy={copy} />
         </div>
         <p className="truncate text-sm text-muted-foreground">
           {task.description}
         </p>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {task.regionName ? <span>{task.regionName}</span> : null}
-          <span>В работе {task.assignedLabel}</span>
+          <span>{copy.inProgress(task.assignedLabel)}</span>
           {task.assignedAtDate ? (
-            <span>Назначено {formatTimestamp(task.assignedAt)}</span>
+            <span>{copy.assigned(formatTimestamp(task.assignedAt))}</span>
           ) : null}
         </div>
       </div>
@@ -411,11 +586,17 @@ function TaskRow({
   );
 }
 
-function TaskSlaBadge({ status }: { status: TaskView["slaStatus"] }) {
+function TaskSlaBadge({
+  status,
+  copy,
+}: {
+  status: TaskView["slaStatus"];
+  copy: HomeCopy;
+}) {
   if (status === "stuck") {
     return (
       <Badge variant="destructive" className="rounded-full px-2 py-0.5">
-        Застряла 72ч+
+        {copy.sla.stuck}
       </Badge>
     );
   }
@@ -426,7 +607,7 @@ function TaskSlaBadge({ status }: { status: TaskView["slaStatus"] }) {
         variant="outline"
         className="rounded-full border-amber-500/45 px-2 py-0.5 text-amber-700 dark:text-amber-400"
       >
-        Стареет 24ч+
+        {copy.sla.aging}
       </Badge>
     );
   }
@@ -434,14 +615,14 @@ function TaskSlaBadge({ status }: { status: TaskView["slaStatus"] }) {
   if (status === "unknown") {
     return (
       <Badge variant="outline" className="rounded-full px-2 py-0.5">
-        Нет SLA
+        {copy.sla.unknown}
       </Badge>
     );
   }
 
   return (
     <Badge variant="secondary" className="rounded-full px-2 py-0.5">
-      В SLA
+      {copy.sla.normal}
     </Badge>
   );
 }
@@ -467,7 +648,7 @@ function ActionBadge({ action, label }: { action: string; label: string }) {
   );
 }
 
-function DecisionBadge({ status }: { status: string }) {
+function DecisionBadge({ status, copy }: { status: string; copy: HomeCopy }) {
   const isDone = status === "DONE" || status === "RESOLVED";
 
   return (
@@ -475,7 +656,7 @@ function DecisionBadge({ status }: { status: string }) {
       variant={isDone ? "secondary" : "destructive"}
       className="shrink-0 rounded-full px-2 py-1"
     >
-      {isDone ? "Решено" : "Отклонено"}
+      {isDone ? copy.decision.done : copy.decision.rejected}
     </Badge>
   );
 }

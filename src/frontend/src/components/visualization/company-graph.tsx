@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GraphType } from "@/gen/visualization/v1/visualization_pb";
+import { useLocale } from "@/lib/i18n";
 import { useCompanyGraph } from "@/shared/api/visualization";
 
 interface NodeDatum extends SimulationNodeDatum {
@@ -78,6 +79,136 @@ interface GraphCanvasHandle {
   resetView: () => void;
 }
 
+const copyByLocale = {
+  ru: {
+    graphTitle: "Граф связей компаний",
+    graphDescription: "Упрощённая карта устойчивых связей между компаниями",
+    nodesEdges: (nodes: number, edges: number) =>
+      `${nodes} узлов, ${edges} связей`,
+    graphType: "Тип графа",
+    partnership: "Партнёрство",
+    jointBidders: "Совм. участие",
+    year: "Год",
+    allYears: "Все годы",
+    companyFocus: "Фокус на компании",
+    companyBin: "БИН компании",
+    show: "Показать",
+    reset: "Сбросить",
+    stableThreshold: "Автопорог устойчивых связей",
+    thresholdDescription:
+      "Показываем только самые выраженные связи, чтобы граф оставался читаемым.",
+    allYearsWarning:
+      "Выбраны все годы. Для полной визуализации лучше выбрать конкретный год.",
+    truncatedWarning:
+      "Граф автоматически сокращён для читаемости. Выберите конкретный год или сфокусируйтесь на одной компании.",
+    clear: "Очистить",
+    noCompanyFilter: "Без фильтра по компании",
+    searchPlaceholder: "Поиск по БИН или названию...",
+    fit: "Вписать в экран",
+    resetView: "Сбросить вид",
+    empty: "Нет данных. Попробуйте выбрать конкретный год или одну компанию.",
+    customer: "Заказчик",
+    supplier: "Поставщик",
+    both: "Заказчик/Поставщик",
+    customerContracts: "Контракты (заказчик)",
+    supplierContracts: "Контракты (поставщик)",
+    uniquePartners: "Уникальных партнёров",
+    totalContracts: "Всего контрактов",
+    showNetwork: "Показать сеть компании",
+    companyProfile: "Профиль компании",
+    bin: "БИН",
+    links: "Связей",
+    contracts: "Контрактов",
+  },
+  en: {
+    graphTitle: "Company relationship graph",
+    graphDescription:
+      "Simplified map of stable relationships between companies",
+    nodesEdges: (nodes: number, edges: number) =>
+      `${nodes} nodes, ${edges} links`,
+    graphType: "Graph type",
+    partnership: "Partnership",
+    jointBidders: "Joint participation",
+    year: "Year",
+    allYears: "All years",
+    companyFocus: "Company focus",
+    companyBin: "Company BIN",
+    show: "Show",
+    reset: "Reset",
+    stableThreshold: "Automatic stable-link threshold",
+    thresholdDescription:
+      "Only the strongest relationships are shown so the graph remains readable.",
+    allYearsWarning:
+      "All years are selected. Choose a specific year for the full visualization.",
+    truncatedWarning:
+      "The graph was automatically reduced for readability. Choose a specific year or focus on one company.",
+    clear: "Clear",
+    noCompanyFilter: "No company filter",
+    searchPlaceholder: "Search by BIN or name...",
+    fit: "Fit to screen",
+    resetView: "Reset view",
+    empty: "No data. Try choosing a specific year or one company.",
+    customer: "Customer",
+    supplier: "Supplier",
+    both: "Customer/Supplier",
+    customerContracts: "Contracts (customer)",
+    supplierContracts: "Contracts (supplier)",
+    uniquePartners: "Unique partners",
+    totalContracts: "Total contracts",
+    showNetwork: "Show company network",
+    companyProfile: "Company profile",
+    bin: "BIN",
+    links: "Links",
+    contracts: "Contracts",
+  },
+  kk: {
+    graphTitle: "Компаниялар байланысы графы",
+    graphDescription:
+      "Компаниялар арасындағы тұрақты байланыстардың ықшам картасы",
+    nodesEdges: (nodes: number, edges: number) =>
+      `${nodes} түйін, ${edges} байланыс`,
+    graphType: "Граф түрі",
+    partnership: "Серіктестік",
+    jointBidders: "Бірлескен қатысу",
+    year: "Жыл",
+    allYears: "Барлық жылдар",
+    companyFocus: "Компанияға фокус",
+    companyBin: "Компания БСН",
+    show: "Көрсету",
+    reset: "Тастау",
+    stableThreshold: "Тұрақты байланыстардың автотабалдырығы",
+    thresholdDescription:
+      "Граф оқылатын болуы үшін ең айқын байланыстар ғана көрсетіледі.",
+    allYearsWarning:
+      "Барлық жылдар таңдалды. Толық визуализация үшін нақты жылды таңдаған дұрыс.",
+    truncatedWarning:
+      "Оқылымдылық үшін граф автоматты түрде қысқартылды. Нақты жылды таңдаңыз немесе бір компанияға фокус жасаңыз.",
+    clear: "Тазарту",
+    noCompanyFilter: "Компания бойынша сүзгі жоқ",
+    searchPlaceholder: "БСН немесе атауы бойынша іздеу...",
+    fit: "Экранға сыйдыру",
+    resetView: "Көріністі тастау",
+    empty: "Деректер жоқ. Нақты жылды немесе бір компанияны таңдаңыз.",
+    customer: "Тапсырыс беруші",
+    supplier: "Жеткізуші",
+    both: "Тапсырыс беруші/Жеткізуші",
+    customerContracts: "Шарттар (тапсырыс беруші)",
+    supplierContracts: "Шарттар (жеткізуші)",
+    uniquePartners: "Бірегей серіктестер",
+    totalContracts: "Барлық шарттар",
+    showNetwork: "Компания желісін көрсету",
+    companyProfile: "Компания профилі",
+    bin: "БСН",
+    links: "Байланыстар",
+    contracts: "Шарттар",
+  },
+} as const;
+
+function useCompanyGraphCopy() {
+  const { locale } = useLocale();
+  return copyByLocale[locale];
+}
+
 const NODE_COLORS: Record<string, string> = {
   customer: "#fbbf24",
   supplier: "#6ee7b7",
@@ -93,6 +224,7 @@ function getNodeRadius(value: number) {
 }
 
 export function CompanyGraphSection() {
+  const copy = useCompanyGraphCopy();
   const currentYear = new Date().getFullYear();
   const defaultYear = currentYear - 1;
 
@@ -151,7 +283,7 @@ export function CompanyGraphSection() {
   return (
     <section className="space-y-4">
       <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        Граф связей компаний
+        {copy.graphTitle}
       </h3>
       <Card>
         <CardHeader>
@@ -161,16 +293,16 @@ export function CompanyGraphSection() {
                 <Network className="h-4 w-4 text-primary" />
               </div>
               <div>
-                <CardTitle>Граф связей компаний</CardTitle>
-                <CardDescription>
-                  Упрощённая карта устойчивых связей между компаниями
-                </CardDescription>
+                <CardTitle>{copy.graphTitle}</CardTitle>
+                <CardDescription>{copy.graphDescription}</CardDescription>
               </div>
             </div>
             {meta ? (
               <Badge variant="secondary">
-                {String(meta.returnedNodes)} узлов, {String(meta.returnedEdges)}{" "}
-                связей
+                {copy.nodesEdges(
+                  Number(meta.returnedNodes),
+                  Number(meta.returnedEdges),
+                )}
               </Badge>
             ) : null}
           </div>
@@ -179,7 +311,7 @@ export function CompanyGraphSection() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-[180px_140px_minmax(0,1fr)_auto]">
             <div className="space-y-2">
-              <Label className="text-xs">Тип графа</Label>
+              <Label className="text-xs">{copy.graphType}</Label>
               <Select
                 value={String(graphType)}
                 onValueChange={(value) =>
@@ -191,17 +323,17 @@ export function CompanyGraphSection() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={String(GraphType.PARTNERSHIP)}>
-                    Партнёрство
+                    {copy.partnership}
                   </SelectItem>
                   <SelectItem value={String(GraphType.JOINT_BIDDERS)}>
-                    Совм. участие
+                    {copy.jointBidders}
                   </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">Год</Label>
+              <Label className="text-xs">{copy.year}</Label>
               <Select
                 value={year ? String(year) : "all"}
                 onValueChange={(value) =>
@@ -209,10 +341,10 @@ export function CompanyGraphSection() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Все годы" />
+                  <SelectValue placeholder={copy.allYears} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Все годы</SelectItem>
+                  <SelectItem value="all">{copy.allYears}</SelectItem>
                   {years.map((item) => (
                     <SelectItem key={item} value={String(item)}>
                       {item}
@@ -223,11 +355,11 @@ export function CompanyGraphSection() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">Фокус на компании</Label>
+              <Label className="text-xs">{copy.companyFocus}</Label>
               <div className="flex gap-2">
                 <Input
                   className="h-10 font-mono text-xs"
-                  placeholder="БИН компании"
+                  placeholder={copy.companyBin}
                   value={focusBinInput}
                   onChange={(event) => setFocusBinInput(event.target.value)}
                   onKeyDown={(event) => {
@@ -243,7 +375,7 @@ export function CompanyGraphSection() {
                   onClick={handleApplyFocus}
                   disabled={!focusBinInput.trim()}
                 >
-                  Показать
+                  {copy.show}
                 </Button>
               </div>
             </div>
@@ -251,30 +383,25 @@ export function CompanyGraphSection() {
             <div className="flex items-end">
               <Button variant="ghost" className="px-0" onClick={handleReset}>
                 <RotateCcw className="mr-1.5 h-4 w-4" />
-                Сбросить
+                {copy.reset}
               </Button>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <Badge variant="outline">Автопорог устойчивых связей</Badge>
-            <span>
-              Показываем только самые выраженные связи, чтобы граф оставался
-              читаемым.
-            </span>
+            <Badge variant="outline">{copy.stableThreshold}</Badge>
+            <span>{copy.thresholdDescription}</span>
           </div>
 
           {year === undefined ? (
             <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              Выбраны все годы. Для полной визуализации лучше выбрать конкретный
-              год.
+              {copy.allYearsWarning}
             </div>
           ) : null}
 
           {isTruncated ? (
             <div className="rounded-lg border border-orange-500/50 bg-orange-500/10 px-4 py-3 text-sm text-orange-700 dark:text-orange-400">
-              Граф автоматически сокращён для читаемости. Выберите конкретный
-              год или сфокусируйтесь на одной компании.
+              {copy.truncatedWarning}
             </div>
           ) : null}
 
@@ -288,12 +415,12 @@ export function CompanyGraphSection() {
                     onClick={() => setFocusBin(undefined)}
                     className="text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    Очистить
+                    {copy.clear}
                   </button>
                 </span>
               ) : (
                 <span className="text-sm text-muted-foreground">
-                  Без фильтра по компании
+                  {copy.noCompanyFilter}
                 </span>
               )}
             </div>
@@ -303,7 +430,7 @@ export function CompanyGraphSection() {
                 <Search className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   className="pl-9"
-                  placeholder="Поиск по БИН или названию..."
+                  placeholder={copy.searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                 />
@@ -335,7 +462,7 @@ export function CompanyGraphSection() {
                 onClick={() => graphRef.current?.fit()}
               >
                 <ZoomIn className="mr-1.5 h-3.5 w-3.5" />
-                Вписать в экран
+                {copy.fit}
               </Button>
               <Button
                 variant="outline"
@@ -343,7 +470,7 @@ export function CompanyGraphSection() {
                 onClick={() => graphRef.current?.resetView()}
               >
                 <RotateCcw className="mr-1.5 h-4 w-4" />
-                Сбросить вид
+                {copy.resetView}
               </Button>
             </div>
           </div>
@@ -355,7 +482,7 @@ export function CompanyGraphSection() {
             </div>
           ) : nodes.length === 0 ? (
             <div className="flex h-[700px] items-center justify-center text-sm text-muted-foreground">
-              Нет данных. Попробуйте выбрать конкретный год или одну компанию.
+              {copy.empty}
             </div>
           ) : (
             <GraphCanvas
@@ -386,28 +513,28 @@ export function CompanyGraphSection() {
                 </code>
                 <Badge variant="outline">
                   {selectedNode.nodeType === "customer"
-                    ? "Заказчик"
+                    ? copy.customer
                     : selectedNode.nodeType === "supplier"
-                      ? "Поставщик"
-                      : "Заказчик/Поставщик"}
+                      ? copy.supplier
+                      : copy.both}
                 </Badge>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <MetricCard
-                  label="Контракты (заказчик)"
+                  label={copy.customerContracts}
                   value={selectedNode.customerContracts}
                 />
                 <MetricCard
-                  label="Контракты (поставщик)"
+                  label={copy.supplierContracts}
                   value={selectedNode.supplierContracts}
                 />
                 <MetricCard
-                  label="Уникальных партнёров"
+                  label={copy.uniquePartners}
                   value={selectedNode.uniquePartners}
                 />
                 <MetricCard
-                  label="Всего контрактов"
+                  label={copy.totalContracts}
                   value={selectedNode.value}
                 />
               </div>
@@ -422,7 +549,7 @@ export function CompanyGraphSection() {
                     setSelectedNode(null);
                   }}
                 >
-                  Показать сеть компании
+                  {copy.showNetwork}
                 </Button>
                 <Link
                   to="/indicators/company-search"
@@ -433,7 +560,7 @@ export function CompanyGraphSection() {
                 >
                   <Button variant="outline" size="sm" className="w-full">
                     <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                    Профиль компании
+                    {copy.companyProfile}
                   </Button>
                 </Link>
               </div>
@@ -478,6 +605,7 @@ const GraphCanvas = forwardRef<
     onNodeClick?: (node: NodeDatum) => void;
   }
 >(function GraphCanvas({ nodes: rawNodes, edges: rawEdges, onNodeClick }, ref) {
+  const copy = useCompanyGraphCopy();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const simRef = useRef<Simulation<NodeDatum, LinkDatum> | null>(null);
@@ -765,10 +893,10 @@ const GraphCanvas = forwardRef<
               style={{ backgroundColor: color }}
             />
             {type === "customer"
-              ? "Заказчик"
+              ? copy.customer
               : type === "supplier"
-                ? "Поставщик"
-                : "Заказчик/Поставщик"}
+                ? copy.supplier
+                : copy.both}
           </span>
         ))}
       </div>
@@ -860,10 +988,14 @@ const GraphCanvas = forwardRef<
           <p className="line-clamp-2 leading-tight font-medium">
             {tooltip.node.name || tooltip.node.id}
           </p>
-          <p className="mt-0.5 text-muted-foreground">БИН: {tooltip.node.id}</p>
-          <p className="text-muted-foreground">Связей: {tooltip.node.degree}</p>
+          <p className="mt-0.5 text-muted-foreground">
+            {copy.bin}: {tooltip.node.id}
+          </p>
           <p className="text-muted-foreground">
-            Контрактов: {tooltip.node.value.toLocaleString()}
+            {copy.links}: {tooltip.node.degree}
+          </p>
+          <p className="text-muted-foreground">
+            {copy.contracts}: {tooltip.node.value.toLocaleString()}
           </p>
         </div>
       ) : null}

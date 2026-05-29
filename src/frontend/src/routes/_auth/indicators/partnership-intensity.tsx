@@ -3,6 +3,7 @@ import { zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -19,6 +20,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/i18n";
+import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   usePartnershipContracts,
@@ -63,6 +66,7 @@ function PartnershipContractsDialog({
   year: number;
   count: number;
 }) {
+  const copy = useIndicatorCopy();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const { data, isLoading, isError } = usePartnershipContracts(
@@ -77,7 +81,7 @@ function PartnershipContractsDialog({
 
   return (
     <RelatedContractsDialog
-      title="Договоры партнёрства"
+      title={copy.partnershipContracts}
       count={count}
       contracts={data?.contracts ?? []}
       open={open}
@@ -93,6 +97,8 @@ function PartnershipContractsDialog({
 
 function PartnershipIntensityPage() {
   const isViewer = useAuth().isViewer;
+  const { locale } = useLocale();
+  const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -135,7 +141,7 @@ function PartnershipIntensityPage() {
 
   return (
     <IndicatorLayout
-      label="Интенсивность партнёрства"
+      label={copy.partnershipIntensity}
       showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
@@ -155,7 +161,7 @@ function PartnershipIntensityPage() {
     >
       {!items.length ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
-          Нет данных по заданным фильтрам
+          {copy.noData}
         </div>
       ) : (
         <div className="max-w-full">
@@ -171,8 +177,8 @@ function PartnershipIntensityPage() {
                     ID
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Заказчик</TableHead>
-                <TableHead>Поставщик</TableHead>
+                <TableHead>{copy.customer}</TableHead>
+                <TableHead>{copy.supplier}</TableHead>
                 <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="CUSTOMER_PERCENTAGE"
@@ -180,7 +186,7 @@ function PartnershipIntensityPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Заказчик, %
+                    {copy.customerPercent}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
@@ -190,7 +196,7 @@ function PartnershipIntensityPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Исполнитель, %
+                    {copy.supplierPercent}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
@@ -200,15 +206,15 @@ function PartnershipIntensityPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Контрактов
+                    {copy.contracts}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
-                  Статус
+                  {copy.status}
                 </TableHead>
                 {!isViewer && (
                   <TableHead className="w-[160px] whitespace-nowrap">
-                    Действие
+                    {copy.action}
                   </TableHead>
                 )}
               </TableRow>
@@ -221,24 +227,24 @@ function PartnershipIntensityPage() {
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.customer?.name ?? "—"}
+                      {localizedName(item.customer, locale) || "—"}
                     </p>
                     {item.customer?.bin && (
                       <BinLabel
                         bin={item.customer.bin}
-                        name={item.customer.name}
+                        name={localizedName(item.customer, locale)}
                         linkable
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.supplier?.name ?? "—"}
+                      {localizedName(item.supplier, locale) || "—"}
                     </p>
                     {item.supplier?.bin && (
                       <BinLabel
                         bin={item.supplier.bin}
-                        name={item.supplier.name}
+                        name={localizedName(item.supplier, locale)}
                         linkable
                       />
                     )}

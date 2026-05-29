@@ -23,14 +23,67 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { INDICATOR_STATUS_LABELS } from "@/lib/bindings";
+import { useIndicatorStatusLabels } from "@/lib/bindings";
+import { useLocale } from "@/lib/i18n";
 import { IndicatorStatus } from "@/shared/api/proto";
 
-const ASSIGNED_LABELS: Record<number, string> = {
-  [IndicatorStatus.IN_PROGRESS]: "Взял в работу",
-  [IndicatorStatus.DONE]: "Решил",
-  [IndicatorStatus.CANCELLED]: "Отклонил",
-};
+const copyByLocale = {
+  ru: {
+    assignedLabels: {
+      [IndicatorStatus.IN_PROGRESS]: "Взял в работу",
+      [IndicatorStatus.DONE]: "Решил",
+      [IndicatorStatus.CANCELLED]: "Отклонил",
+    },
+    actions: "Действия",
+    inProgress: "В работу",
+    done: "Решено",
+    cancelStatus: "Отменить",
+    inReview: "На рассмотрение",
+    reasonTitle: "Укажите причину",
+    reasonDescription:
+      "Опишите почему вы решили изменить статус данного индикатора",
+    reason: "Причина",
+    reasonPlaceholder: "Укажите причину...",
+    cancel: "Отмена",
+    save: "Сохранить",
+  },
+  en: {
+    assignedLabels: {
+      [IndicatorStatus.IN_PROGRESS]: "Picked up",
+      [IndicatorStatus.DONE]: "Resolved",
+      [IndicatorStatus.CANCELLED]: "Rejected",
+    },
+    actions: "Actions",
+    inProgress: "Take to work",
+    done: "Resolved",
+    cancelStatus: "Reject",
+    inReview: "Back to review",
+    reasonTitle: "Provide a reason",
+    reasonDescription: "Describe why you changed this indicator status",
+    reason: "Reason",
+    reasonPlaceholder: "Enter a reason...",
+    cancel: "Cancel",
+    save: "Save",
+  },
+  kk: {
+    assignedLabels: {
+      [IndicatorStatus.IN_PROGRESS]: "Жұмысқа алды",
+      [IndicatorStatus.DONE]: "Шешті",
+      [IndicatorStatus.CANCELLED]: "Қабылдамады",
+    },
+    actions: "Әрекеттер",
+    inProgress: "Жұмысқа алу",
+    done: "Шешілді",
+    cancelStatus: "Қабылдамау",
+    inReview: "Қарауға қайтару",
+    reasonTitle: "Себебін көрсетіңіз",
+    reasonDescription: "Бұл индикатор мәртебесін неге өзгерткеніңізді жазыңыз",
+    reason: "Себеп",
+    reasonPlaceholder: "Себебін енгізіңіз...",
+    cancel: "Бас тарту",
+    save: "Сақтау",
+  },
+} as const;
 
 export const STATUS_COLORS: Record<number, string> = {
   1: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
@@ -50,14 +103,18 @@ export function StatusBadge({
   reason,
   assignedToName,
 }: StatusBadgeProps) {
+  const { locale } = useLocale();
+  const statusLabels = useIndicatorStatusLabels();
+  const copy = copyByLocale[locale];
   const badge = (
     <span
       className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_COLORS[status] ?? "bg-muted text-muted-foreground"}`}
     >
-      {INDICATOR_STATUS_LABELS[status] ?? String(status)}
+      {statusLabels[status] ?? String(status)}
     </span>
   );
-  const assignedLabel = ASSIGNED_LABELS[status];
+  const assignedLabel =
+    copy.assignedLabels[status as keyof typeof copy.assignedLabels];
   const hasTooltip = (assignedLabel && assignedToName) || reason;
   if (!hasTooltip) return badge;
   return (
@@ -90,6 +147,8 @@ export function StatusActions({
   onStatusChange,
   disabled,
 }: StatusActionsProps) {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
   const [pendingStatus, setPendingStatus] = useState<number | null>(null);
   const [reason, setReason] = useState("");
 
@@ -115,7 +174,7 @@ export function StatusActions({
             size="icon-sm"
             variant="secondary"
             disabled={disabled}
-            aria-label="Действия"
+            aria-label={copy.actions}
           >
             <MoreHorizontal className="h-4 w-4" />
           </Button>
@@ -125,19 +184,19 @@ export function StatusActions({
             <DropdownMenuItem
               onClick={() => onStatusChange(IndicatorStatus.IN_PROGRESS)}
             >
-              В работу
+              {copy.inProgress}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
             onClick={() => setPendingStatus(IndicatorStatus.DONE)}
           >
-            Решено
+            {copy.done}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
             onClick={() => setPendingStatus(IndicatorStatus.CANCELLED)}
           >
-            Отменить
+            {copy.cancelStatus}
           </DropdownMenuItem>
           {canReturnToReview && (
             <>
@@ -145,7 +204,7 @@ export function StatusActions({
               <DropdownMenuItem
                 onClick={() => onStatusChange(IndicatorStatus.IN_REVIEW)}
               >
-                На рассмотрение
+                {copy.inReview}
               </DropdownMenuItem>
             </>
           )}
@@ -160,15 +219,13 @@ export function StatusActions({
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Укажите причину</DialogTitle>
-            <DialogDescription>
-              Опишите почему вы решили изменить статус данного индикатора
-            </DialogDescription>
+            <DialogTitle>{copy.reasonTitle}</DialogTitle>
+            <DialogDescription>{copy.reasonDescription}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-1">
-            <p className="text-sm font-medium">Причина</p>
+            <p className="text-sm font-medium">{copy.reason}</p>
             <Input
-              placeholder="Укажите причину..."
+              placeholder={copy.reasonPlaceholder}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               autoFocus
@@ -176,7 +233,7 @@ export function StatusActions({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={handleCancel}>
-              Отмена
+              {copy.cancel}
             </Button>
             <Button
               onClick={handleConfirm}
@@ -186,7 +243,7 @@ export function StatusActions({
                   : "bg-red-600 text-white hover:bg-red-700"
               }
             >
-              Сохранить
+              {copy.save}
             </Button>
           </DialogFooter>
         </DialogContent>

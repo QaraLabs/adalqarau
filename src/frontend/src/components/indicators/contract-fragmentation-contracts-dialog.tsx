@@ -10,32 +10,55 @@ import {
 } from "@/components/ui/dialog";
 import type { ContractFragmentationContract } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
 import { ContractLink } from "./contract-link";
+
+const copyByLocale = {
+  ru: {
+    contracts: "Договоры",
+    title: "Договоры фрагментации",
+    description: "Откройте договор в реестре государственных закупок",
+    empty: "Договоры не найдены",
+  },
+  en: {
+    contracts: "Contracts",
+    title: "Fragmentation contracts",
+    description: "Open the contract in the public procurement register",
+    empty: "No contracts found",
+  },
+  kk: {
+    contracts: "Шарттар",
+    title: "Бөлшектеу шарттары",
+    description: "Шартты мемлекеттік сатып алу тізілімінде ашыңыз",
+    empty: "Шарттар табылмады",
+  },
+} as const;
 
 export function ContractFragmentationContractsDialog({
   contracts,
 }: {
   contracts: ContractFragmentationContract[];
 }) {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
+
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Files className="h-3.5 w-3.5" />
-          Договоры ({contracts.length})
+          {copy.contracts} ({contracts.length})
         </Button>
       </DialogTrigger>
       <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[680px]">
         <DialogHeader className="p-6 pb-0">
-          <DialogTitle>Договоры фрагментации</DialogTitle>
-          <DialogDescription>
-            Откройте договор в реестре государственных закупок
-          </DialogDescription>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto px-6 py-4">
           {!contracts.length ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Договоры не найдены
+              {copy.empty}
             </p>
           ) : (
             <div className="divide-y rounded-md border">

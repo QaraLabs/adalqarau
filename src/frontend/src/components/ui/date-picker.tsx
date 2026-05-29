@@ -6,23 +6,65 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-const WEEKDAY_LABELS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-const MONTH_LABELS = [
-  "Январь",
-  "Февраль",
-  "Март",
-  "Апрель",
-  "Май",
-  "Июнь",
-  "Июль",
-  "Август",
-  "Сентябрь",
-  "Октябрь",
-  "Ноябрь",
-  "Декабрь",
-];
+const copyByLocale = {
+  ru: {
+    weekdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    months: [
+      "Январь",
+      "Февраль",
+      "Март",
+      "Апрель",
+      "Май",
+      "Июнь",
+      "Июль",
+      "Август",
+      "Сентябрь",
+      "Октябрь",
+      "Ноябрь",
+      "Декабрь",
+    ],
+    clearDate: "Очистить дату",
+  },
+  en: {
+    weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    months: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ],
+    clearDate: "Clear date",
+  },
+  kk: {
+    weekdays: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"],
+    months: [
+      "Қаңтар",
+      "Ақпан",
+      "Наурыз",
+      "Сәуір",
+      "Мамыр",
+      "Маусым",
+      "Шілде",
+      "Тамыз",
+      "Қыркүйек",
+      "Қазан",
+      "Қараша",
+      "Желтоқсан",
+    ],
+    clearDate: "Күнді тазарту",
+  },
+} as const;
 
 type DatePickerProps = {
   value?: string;
@@ -76,6 +118,8 @@ export function DatePicker({
   onChange,
   className,
 }: DatePickerProps) {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
   const selectedDate = parseDateValue(value);
   const [open, setOpen] = useState(false);
   const [viewDate, setViewDate] = useState<Date>(selectedDate ?? new Date());
@@ -103,7 +147,7 @@ export function DatePicker({
           <span>{displayValue || placeholder}</span>
           {value ? (
             <span
-              aria-label="Очистить дату"
+              aria-label={copy.clearDate}
               className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               onClick={(event) => {
                 event.preventDefault();
@@ -132,7 +176,7 @@ export function DatePicker({
             <ChevronLeft className="size-4" />
           </Button>
           <div className="text-sm font-medium">
-            {MONTH_LABELS[viewDate.getMonth()]} {viewDate.getFullYear()}
+            {copy.months[viewDate.getMonth()]} {viewDate.getFullYear()}
           </div>
           <Button
             type="button"
@@ -150,7 +194,7 @@ export function DatePicker({
         </div>
 
         <div className="grid grid-cols-7 gap-1 pb-2">
-          {WEEKDAY_LABELS.map((label) => (
+          {copy.weekdays.map((label) => (
             <div
               key={label}
               className="flex h-8 items-center justify-center text-xs text-muted-foreground"

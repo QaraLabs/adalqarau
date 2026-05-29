@@ -69,13 +69,14 @@ import { authSession } from "@/lib/auth-context";
 import {
   ALL_REGIONS,
   ALL_ROLES,
-  INDICATOR_STATUS_LABELS,
-  REGION_LABELS,
-  ROLE_LABELS,
-  SORT_INDICATOR_LABELS,
-  UNLOAD_INDICATOR_TOKEN_LABELS,
+  useIndicatorStatusLabels,
+  useRegionLabels,
+  useRoleLabels,
+  useSortIndicatorLabels,
+  useUnloadIndicatorTokenLabels,
 } from "@/lib/bindings";
 import { formatDateTime, formatTimestamp } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
 import {
   IndicatorStatus,
   useRecentUserActions,
@@ -113,16 +114,6 @@ export const Route = createFileRoute("/_auth/admin")({
   component: AdminPageContent,
 });
 
-const UNLOAD_INDICATOR_LABELS = UNLOAD_INDICATOR_TOKEN_LABELS;
-
-const UNLOAD_STATUS_LABELS: Record<number, string> = {
-  1: "Ожидание",
-  2: "Обработка",
-  3: "Готово",
-  4: "Ошибка",
-  5: "Отменено",
-};
-
 const UNLOAD_STATUS_COLORS: Record<number, string> = {
   1: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
   2: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
@@ -131,17 +122,352 @@ const UNLOAD_STATUS_COLORS: Record<number, string> = {
   5: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400",
 };
 
-const STATUS_OPTIONS = [
-  { value: IndicatorStatus.IN_REVIEW, label: "На рассмотрении" },
-  { value: IndicatorStatus.IN_PROGRESS, label: "В работе" },
-  { value: IndicatorStatus.DONE, label: "Решено" },
-  { value: IndicatorStatus.CANCELLED, label: "Отклонено" },
-];
-
-const LEARNING_PHASE_LABELS: Record<IndicatorLearningPhase, string> = {
-  [IndicatorLearningPhase.UNSPECIFIED]: "Не задана",
-  [IndicatorLearningPhase.PRECISION]: "Precision",
-  [IndicatorLearningPhase.LOGISTIC]: "LogReg",
+const copyByLocale = {
+  ru: {
+    common: {
+      cancel: "Отмена",
+      save: "Сохранить",
+      saving: "Сохранение...",
+      create: "Создать",
+      creating: "Создание...",
+      delete: "Удалить",
+      deleting: "Удаление...",
+      optional: "(необязательно)",
+      noData: "Нет данных",
+      notFound: "Ничего не найдено",
+      connected: "✓ Подключён",
+    },
+    unloadStatuses: {
+      1: "Ожидание",
+      2: "Обработка",
+      3: "Готово",
+      4: "Ошибка",
+      5: "Отменено",
+    },
+    editUser: {
+      title: (username: string) => `Редактировать: @${username}`,
+      name: "Имя",
+      namePlaceholder: "Иванов Иван",
+      roles: "Роли",
+      regions: "Регионы",
+      newPassword: "Новый пароль",
+      passwordHint: "(оставьте пустым чтобы не менять)",
+      passwordPlaceholder: "Минимум 8 символов",
+    },
+    weights: {
+      title: "Обучаемые веса индикаторов",
+      description:
+        "Базовые веса, текущая автокоррекция и качество обратной связи.",
+      empty: "Обратная связь по индикаторам ещё не накоплена.",
+      indicator: "Индикатор",
+      base: "База",
+      current: "Текущий",
+      feedback: "Фидбэк",
+      precision: "Точность",
+      phase: "Фаза",
+      trend: "Тренд",
+      updated: "Обновлено",
+      reset: "Сбросить",
+      phaseUnspecified: "Не задана",
+      trendUp: "Растёт",
+      trendDown: "Падает",
+      trendStable: "Стабилен",
+    },
+    page: {
+      title: "Администрация",
+      users: "Пользователи",
+      activity: "Активность",
+      weights: "Веса индикаторов",
+      exports: "Экспорты",
+    },
+    users: {
+      searchPlaceholder: "Поиск по имени или логину...",
+      add: "Добавить",
+      user: "Пользователь",
+      roles: "Роли",
+      regions: "Регионы",
+    },
+    activity: {
+      searchPlaceholder: "Поиск по логину...",
+      user: "Пользователь",
+      indicator: "Индикатор",
+      status: "Статус",
+      reason: "Причина",
+      time: "Время",
+      changeStatus: "Изменить статус",
+      pageInfo: (page: number, totalPages: number, totalCount: number) =>
+        `Стр. ${page} из ${totalPages} (всего ${totalCount})`,
+    },
+    exports: {
+      description: "Управление выгрузками и отчётами всех пользователей",
+      clearConfirm:
+        "Удалить ВСЕ выгрузки и отчёты? Это действие нельзя отменить.",
+      clearAll: "Очистить всё",
+      unloads: "Выгрузки",
+      unloadsDescription: "Все запросы на экспорт данных",
+      noUnloads: "Выгрузок нет",
+      reports: "Отчёты по компаниям",
+      reportsDescription: "Сгенерированные отчёты",
+      noReports: "Отчётов нет",
+      bin: "БИН",
+      created: "Создано",
+      createdBy: "Создал",
+    },
+    deleteUser: {
+      title: "Удалить пользователя?",
+      description: (username: string) =>
+        `Пользователь @${username} будет удалён без возможности восстановления.`,
+    },
+    statusDialog: {
+      title: "Изменить статус",
+      newStatus: "Новый статус",
+      assignTo: "Назначить на",
+      unassigned: "Не назначено",
+      reason: "Причина",
+      reasonPlaceholder: "Введите причину...",
+    },
+    register: {
+      title: "Добавить пользователя",
+      username: "Логин",
+      name: "Имя",
+      password: "Пароль",
+      min3: "Минимум 3 символа",
+      enterName: "Введите имя",
+      min8: "Минимум 8 символов",
+      chooseRole: "Выберите роль",
+      chooseRegion: "Выберите регион",
+    },
+  },
+  en: {
+    common: {
+      cancel: "Cancel",
+      save: "Save",
+      saving: "Saving...",
+      create: "Create",
+      creating: "Creating...",
+      delete: "Delete",
+      deleting: "Deleting...",
+      optional: "(optional)",
+      noData: "No data",
+      notFound: "Nothing found",
+      connected: "✓ Connected",
+    },
+    unloadStatuses: {
+      1: "Pending",
+      2: "Processing",
+      3: "Ready",
+      4: "Error",
+      5: "Cancelled",
+    },
+    editUser: {
+      title: (username: string) => `Edit: @${username}`,
+      name: "Name",
+      namePlaceholder: "John Smith",
+      roles: "Roles",
+      regions: "Regions",
+      newPassword: "New password",
+      passwordHint: "(leave blank to keep unchanged)",
+      passwordPlaceholder: "At least 8 characters",
+    },
+    weights: {
+      title: "Trainable indicator weights",
+      description:
+        "Base weights, current auto-adjustment, and feedback quality.",
+      empty: "No indicator feedback has been collected yet.",
+      indicator: "Indicator",
+      base: "Base",
+      current: "Current",
+      feedback: "Feedback",
+      precision: "Precision",
+      phase: "Phase",
+      trend: "Trend",
+      updated: "Updated",
+      reset: "Reset",
+      phaseUnspecified: "Not set",
+      trendUp: "Rising",
+      trendDown: "Falling",
+      trendStable: "Stable",
+    },
+    page: {
+      title: "Administration",
+      users: "Users",
+      activity: "Activity",
+      weights: "Indicator weights",
+      exports: "Exports",
+    },
+    users: {
+      searchPlaceholder: "Search by name or username...",
+      add: "Add",
+      user: "User",
+      roles: "Roles",
+      regions: "Regions",
+    },
+    activity: {
+      searchPlaceholder: "Search by username...",
+      user: "User",
+      indicator: "Indicator",
+      status: "Status",
+      reason: "Reason",
+      time: "Time",
+      changeStatus: "Change status",
+      pageInfo: (page: number, totalPages: number, totalCount: number) =>
+        `Page ${page} of ${totalPages} (${totalCount} total)`,
+    },
+    exports: {
+      description: "Manage all users' exports and reports",
+      clearConfirm:
+        "Delete ALL exports and reports? This action cannot be undone.",
+      clearAll: "Clear all",
+      unloads: "Exports",
+      unloadsDescription: "All data export requests",
+      noUnloads: "No exports",
+      reports: "Company reports",
+      reportsDescription: "Generated reports",
+      noReports: "No reports",
+      bin: "BIN",
+      created: "Created",
+      createdBy: "Created by",
+    },
+    deleteUser: {
+      title: "Delete user?",
+      description: (username: string) =>
+        `User @${username} will be permanently deleted.`,
+    },
+    statusDialog: {
+      title: "Change status",
+      newStatus: "New status",
+      assignTo: "Assign to",
+      unassigned: "Unassigned",
+      reason: "Reason",
+      reasonPlaceholder: "Enter reason...",
+    },
+    register: {
+      title: "Add user",
+      username: "Username",
+      name: "Name",
+      password: "Password",
+      min3: "At least 3 characters",
+      enterName: "Enter a name",
+      min8: "At least 8 characters",
+      chooseRole: "Choose a role",
+      chooseRegion: "Choose a region",
+    },
+  },
+  kk: {
+    common: {
+      cancel: "Болдырмау",
+      save: "Сақтау",
+      saving: "Сақталуда...",
+      create: "Жасау",
+      creating: "Жасалуда...",
+      delete: "Жою",
+      deleting: "Жойылуда...",
+      optional: "(міндетті емес)",
+      noData: "Дерек жоқ",
+      notFound: "Ештеңе табылмады",
+      connected: "✓ Қосылған",
+    },
+    unloadStatuses: {
+      1: "Күтуде",
+      2: "Өңделуде",
+      3: "Дайын",
+      4: "Қате",
+      5: "Болдырылмады",
+    },
+    editUser: {
+      title: (username: string) => `Өңдеу: @${username}`,
+      name: "Аты-жөні",
+      namePlaceholder: "Иванов Иван",
+      roles: "Рөлдер",
+      regions: "Өңірлер",
+      newPassword: "Жаңа құпиясөз",
+      passwordHint: "(өзгертпеу үшін бос қалдырыңыз)",
+      passwordPlaceholder: "Кемінде 8 таңба",
+    },
+    weights: {
+      title: "Индикаторлардың оқытылатын салмақтары",
+      description:
+        "Базалық салмақтар, ағымдағы автотүзету және кері байланыс сапасы.",
+      empty: "Индикаторлар бойынша кері байланыс әлі жиналған жоқ.",
+      indicator: "Индикатор",
+      base: "База",
+      current: "Ағымдағы",
+      feedback: "Фидбек",
+      precision: "Дәлдік",
+      phase: "Фаза",
+      trend: "Тренд",
+      updated: "Жаңартылды",
+      reset: "Тастау",
+      phaseUnspecified: "Берілмеген",
+      trendUp: "Өсуде",
+      trendDown: "Төмендеуде",
+      trendStable: "Тұрақты",
+    },
+    page: {
+      title: "Әкімшілік",
+      users: "Пайдаланушылар",
+      activity: "Белсенділік",
+      weights: "Индикатор салмақтары",
+      exports: "Экспорттар",
+    },
+    users: {
+      searchPlaceholder: "Аты немесе логині бойынша іздеу...",
+      add: "Қосу",
+      user: "Пайдаланушы",
+      roles: "Рөлдер",
+      regions: "Өңірлер",
+    },
+    activity: {
+      searchPlaceholder: "Логин бойынша іздеу...",
+      user: "Пайдаланушы",
+      indicator: "Индикатор",
+      status: "Мәртебе",
+      reason: "Себеп",
+      time: "Уақыт",
+      changeStatus: "Мәртебені өзгерту",
+      pageInfo: (page: number, totalPages: number, totalCount: number) =>
+        `${page}-бет / ${totalPages} (барлығы ${totalCount})`,
+    },
+    exports: {
+      description: "Барлық пайдаланушылардың экспорттары мен есептерін басқару",
+      clearConfirm:
+        "БАРЛЫҚ экспорттар мен есептер жойылсын ба? Бұл әрекетті қайтару мүмкін емес.",
+      clearAll: "Барлығын тазалау",
+      unloads: "Экспорттар",
+      unloadsDescription: "Деректерді экспорттау сұраулары",
+      noUnloads: "Экспорт жоқ",
+      reports: "Компаниялар бойынша есептер",
+      reportsDescription: "Жасалған есептер",
+      noReports: "Есеп жоқ",
+      bin: "БСН",
+      created: "Жасалды",
+      createdBy: "Жасаған",
+    },
+    deleteUser: {
+      title: "Пайдаланушы жойылсын ба?",
+      description: (username: string) =>
+        `@${username} пайдаланушысы қалпына келтіру мүмкіндігінсіз жойылады.`,
+    },
+    statusDialog: {
+      title: "Мәртебені өзгерту",
+      newStatus: "Жаңа мәртебе",
+      assignTo: "Тағайындау",
+      unassigned: "Тағайындалмаған",
+      reason: "Себеп",
+      reasonPlaceholder: "Себебін енгізіңіз...",
+    },
+    register: {
+      title: "Пайдаланушы қосу",
+      username: "Логин",
+      name: "Аты-жөні",
+      password: "Құпиясөз",
+      min3: "Кемінде 3 таңба",
+      enterName: "Аты-жөнін енгізіңіз",
+      min8: "Кемінде 8 таңба",
+      chooseRole: "Рөлді таңдаңыз",
+      chooseRegion: "Өңірді таңдаңыз",
+    },
+  },
 };
 
 type UserInfo = {
@@ -162,6 +488,10 @@ function EditUserDialog({
   user: UserInfo;
   onClose: () => void;
 }) {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
+  const roleLabels = useRoleLabels();
+  const regionLabels = useRegionLabels();
   const [name, setName] = useState(user.name);
   const [roles, setRoles] = useState<number[]>(user.roles);
   const [regions, setRegions] = useState<number[]>(user.regions);
@@ -216,19 +546,19 @@ function EditUserDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Редактировать: @{user.username}</DialogTitle>
+          <DialogTitle>{copy.editUser.title(user.username)}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <Label>Имя</Label>
+            <Label>{copy.editUser.name}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Иванов Иван"
+              placeholder={copy.editUser.namePlaceholder}
             />
           </div>
           <div className="space-y-2">
-            <Label>Роли</Label>
+            <Label>{copy.editUser.roles}</Label>
             <div className="flex gap-3">
               {ALL_ROLES.map((r) => (
                 <label
@@ -242,13 +572,13 @@ function EditUserDialog({
                       else setRoles(roles.filter((x) => x !== r));
                     }}
                   />
-                  <span className="text-sm">{ROLE_LABELS[r]}</span>
+                  <span className="text-sm">{roleLabels[r]}</span>
                 </label>
               ))}
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Регионы</Label>
+            <Label>{copy.editUser.regions}</Label>
             <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto">
               {ALL_REGIONS.map((r) => (
                 <label
@@ -262,32 +592,32 @@ function EditUserDialog({
                       else setRegions(regions.filter((x) => x !== r));
                     }}
                   />
-                  <span className="text-xs">{REGION_LABELS[r]}</span>
+                  <span className="text-xs">{regionLabels[r]}</span>
                 </label>
               ))}
             </div>
           </div>
           <div className="space-y-1.5">
             <Label>
-              Новый пароль{" "}
+              {copy.editUser.newPassword}{" "}
               <span className="font-normal text-muted-foreground">
-                (оставьте пустым чтобы не менять)
+                {copy.editUser.passwordHint}
               </span>
             </Label>
             <Input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Минимум 8 символов"
+              placeholder={copy.editUser.passwordPlaceholder}
             />
           </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
+            {copy.common.cancel}
           </Button>
           <Button onClick={handleSave} disabled={isPending}>
-            {isPending ? "Сохранение..." : "Сохранить"}
+            {isPending ? copy.common.saving : copy.common.save}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -306,16 +636,21 @@ function WeightTrendIcon({ trend }: { trend: IndicatorWeightTrend }) {
 }
 
 function IndicatorWeightsTab() {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
   const { data, isLoading } = useIndicatorWeights();
   const resetMutation = useResetIndicatorWeight();
+  const phaseLabels: Record<IndicatorLearningPhase, string> = {
+    [IndicatorLearningPhase.UNSPECIFIED]: copy.weights.phaseUnspecified,
+    [IndicatorLearningPhase.PRECISION]: "Precision",
+    [IndicatorLearningPhase.LOGISTIC]: "LogReg",
+  };
 
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Обучаемые веса индикаторов</CardTitle>
-        <CardDescription>
-          Базовые веса, текущая автокоррекция и качество обратной связи.
-        </CardDescription>
+        <CardTitle className="text-base">{copy.weights.title}</CardTitle>
+        <CardDescription>{copy.weights.description}</CardDescription>
       </CardHeader>
       <CardContent className="p-0">
         {isLoading ? (
@@ -326,20 +661,30 @@ function IndicatorWeightsTab() {
           </div>
         ) : !data?.items.length ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
-            Обратная связь по индикаторам ещё не накоплена.
+            {copy.weights.empty}
           </div>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Индикатор</TableHead>
-                <TableHead className="text-right">База</TableHead>
-                <TableHead className="text-right">Текущий</TableHead>
-                <TableHead className="text-right">Фидбэк</TableHead>
-                <TableHead className="text-right">Точность</TableHead>
-                <TableHead>Фаза</TableHead>
-                <TableHead>Тренд</TableHead>
-                <TableHead className="text-right">Обновлено</TableHead>
+                <TableHead>{copy.weights.indicator}</TableHead>
+                <TableHead className="text-right">
+                  {copy.weights.base}
+                </TableHead>
+                <TableHead className="text-right">
+                  {copy.weights.current}
+                </TableHead>
+                <TableHead className="text-right">
+                  {copy.weights.feedback}
+                </TableHead>
+                <TableHead className="text-right">
+                  {copy.weights.precision}
+                </TableHead>
+                <TableHead>{copy.weights.phase}</TableHead>
+                <TableHead>{copy.weights.trend}</TableHead>
+                <TableHead className="text-right">
+                  {copy.weights.updated}
+                </TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -368,7 +713,7 @@ function IndicatorWeightsTab() {
                   </TableCell>
                   <TableCell>
                     <span className="rounded bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                      {LEARNING_PHASE_LABELS[item.phase] ?? String(item.phase)}
+                      {phaseLabels[item.phase] ?? String(item.phase)}
                     </span>
                   </TableCell>
                   <TableCell>
@@ -376,10 +721,10 @@ function IndicatorWeightsTab() {
                       <WeightTrendIcon trend={item.trend} />
                       <span>
                         {item.trend === IndicatorWeightTrend.UP
-                          ? "Растёт"
+                          ? copy.weights.trendUp
                           : item.trend === IndicatorWeightTrend.DOWN
-                            ? "Падает"
-                            : "Стабилен"}
+                            ? copy.weights.trendDown
+                            : copy.weights.trendStable}
                       </span>
                     </div>
                   </TableCell>
@@ -395,7 +740,7 @@ function IndicatorWeightsTab() {
                       disabled={resetMutation.isPending}
                     >
                       <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                      Сбросить
+                      {copy.weights.reset}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -409,6 +754,31 @@ function IndicatorWeightsTab() {
 }
 
 function AdminPageContent() {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
+  const roleLabels = useRoleLabels();
+  const regionLabels = useRegionLabels();
+  const indicatorStatusLabels = useIndicatorStatusLabels();
+  const sortIndicatorLabels = useSortIndicatorLabels();
+  const unloadIndicatorLabels = useUnloadIndicatorTokenLabels();
+  const statusOptions = [
+    {
+      value: IndicatorStatus.IN_REVIEW,
+      label: indicatorStatusLabels[IndicatorStatus.IN_REVIEW],
+    },
+    {
+      value: IndicatorStatus.IN_PROGRESS,
+      label: indicatorStatusLabels[IndicatorStatus.IN_PROGRESS],
+    },
+    {
+      value: IndicatorStatus.DONE,
+      label: indicatorStatusLabels[IndicatorStatus.DONE],
+    },
+    {
+      value: IndicatorStatus.CANCELLED,
+      label: indicatorStatusLabels[IndicatorStatus.CANCELLED],
+    },
+  ];
   const [registerOpen, setRegisterOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserInfo | null>(null);
   const [userToDelete, setUserToDelete] = useState<UserInfo | null>(null);
@@ -510,28 +880,28 @@ function AdminPageContent() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Администрация</h2>
+      <h2 className="text-xl font-semibold">{copy.page.title}</h2>
 
       <Tabs defaultValue="users">
         <TabsList>
-          <TabsTrigger value="users">Пользователи</TabsTrigger>
-          <TabsTrigger value="activity">Активность</TabsTrigger>
-          <TabsTrigger value="weights">Веса индикаторов</TabsTrigger>
-          <TabsTrigger value="exports">Экспорты</TabsTrigger>
+          <TabsTrigger value="users">{copy.page.users}</TabsTrigger>
+          <TabsTrigger value="activity">{copy.page.activity}</TabsTrigger>
+          <TabsTrigger value="weights">{copy.page.weights}</TabsTrigger>
+          <TabsTrigger value="exports">{copy.page.exports}</TabsTrigger>
         </TabsList>
 
         {/* Users tab */}
         <TabsContent value="users" className="mt-4 space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <Input
-              placeholder="Поиск по имени или логину..."
+              placeholder={copy.users.searchPlaceholder}
               value={usersSearch}
               onChange={(e) => setUsersSearch(e.target.value)}
               className="h-9 w-full sm:max-w-sm"
             />
             <Button size="sm" onClick={() => setRegisterOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
-              Добавить
+              {copy.users.add}
             </Button>
           </div>
           <Card>
@@ -547,10 +917,10 @@ function AdminPageContent() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Пользователь</TableHead>
-                        <TableHead>Роли</TableHead>
+                        <TableHead>{copy.users.user}</TableHead>
+                        <TableHead>{copy.users.roles}</TableHead>
                         <TableHead className="hidden md:table-cell">
-                          Регионы
+                          {copy.users.regions}
                         </TableHead>
                         <TableHead className="hidden md:table-cell">
                           Telegram
@@ -589,7 +959,7 @@ function AdminPageContent() {
                                   variant="secondary"
                                   className="py-0 text-xs"
                                 >
-                                  {ROLE_LABELS[r] ?? r}
+                                  {roleLabels[r] ?? r}
                                 </Badge>
                               ))}
                             </div>
@@ -597,7 +967,7 @@ function AdminPageContent() {
                           <TableCell className="hidden md:table-cell">
                             <p className="text-xs text-muted-foreground">
                               {u.regions
-                                .map((r) => REGION_LABELS[r])
+                                .map((r) => regionLabels[r])
                                 .filter(Boolean)
                                 .join(", ") || "—"}
                             </p>
@@ -606,7 +976,9 @@ function AdminPageContent() {
                             <span
                               className={`text-xs ${u.telegramConnected ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
                             >
-                              {u.telegramConnected ? "✓ Подключён" : "—"}
+                              {u.telegramConnected
+                                ? copy.common.connected
+                                : "—"}
                             </span>
                           </TableCell>
                           <TableCell>
@@ -652,7 +1024,7 @@ function AdminPageContent() {
                             colSpan={5}
                             className="py-8 text-center text-sm text-muted-foreground"
                           >
-                            Ничего не найдено
+                            {copy.common.notFound}
                           </TableCell>
                         </TableRow>
                       )}
@@ -668,7 +1040,7 @@ function AdminPageContent() {
         <TabsContent value="activity" className="mt-4 space-y-3">
           <div className="flex items-center gap-2">
             <Input
-              placeholder="Поиск по логину..."
+              placeholder={copy.activity.searchPlaceholder}
               value={actionsSearch}
               onChange={(e) => setActionsSearch(e.target.value)}
               className="h-8 max-w-xs text-sm"
@@ -686,11 +1058,11 @@ function AdminPageContent() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Пользователь</TableHead>
-                      <TableHead>Индикатор</TableHead>
-                      <TableHead>Статус</TableHead>
-                      <TableHead>Причина</TableHead>
-                      <TableHead>Время</TableHead>
+                      <TableHead>{copy.activity.user}</TableHead>
+                      <TableHead>{copy.activity.indicator}</TableHead>
+                      <TableHead>{copy.activity.status}</TableHead>
+                      <TableHead>{copy.activity.reason}</TableHead>
+                      <TableHead>{copy.activity.time}</TableHead>
                       <TableHead />
                     </TableRow>
                   </TableHeader>
@@ -710,14 +1082,14 @@ function AdminPageContent() {
                           </div>
                         </TableCell>
                         <TableCell className="text-sm">
-                          {SORT_INDICATOR_LABELS[item.indicator] ??
+                          {sortIndicatorLabels[item.indicator] ??
                             String(item.indicator)}
                         </TableCell>
                         <TableCell>
                           <span
                             className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[item.status] ?? "bg-muted text-muted-foreground"}`}
                           >
-                            {INDICATOR_STATUS_LABELS[item.status] ??
+                            {indicatorStatusLabels[item.status] ??
                               String(item.status)}
                           </span>
                         </TableCell>
@@ -736,7 +1108,7 @@ function AdminPageContent() {
                               size="sm"
                               variant="ghost"
                               className="h-7 w-7 p-0"
-                              title="Изменить статус"
+                              title={copy.activity.changeStatus}
                               onClick={() => openStatusDialog(item)}
                             >
                               <Settings className="h-3.5 w-3.5" />
@@ -751,7 +1123,7 @@ function AdminPageContent() {
                           colSpan={6}
                           className="py-8 text-center text-sm text-muted-foreground"
                         >
-                          Нет данных
+                          {copy.common.noData}
                         </TableCell>
                       </TableRow>
                     )}
@@ -763,9 +1135,11 @@ function AdminPageContent() {
           {actionsPagination && actionsPagination.totalPages > 1 && (
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <span>
-                Стр. {actionsPagination.currentPage} из{" "}
-                {actionsPagination.totalPages} (всего{" "}
-                {actionsPagination.totalCount})
+                {copy.activity.pageInfo(
+                  actionsPagination.currentPage,
+                  actionsPagination.totalPages,
+                  actionsPagination.totalCount,
+                )}
               </span>
               <div className="flex items-center gap-1">
                 <Button
@@ -799,32 +1173,32 @@ function AdminPageContent() {
         <TabsContent value="exports" className="mt-4 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              Управление выгрузками и отчётами всех пользователей
+              {copy.exports.description}
             </p>
             <Button
               variant="destructive"
               size="sm"
               onClick={() => {
-                if (
-                  confirm(
-                    "Удалить ВСЕ выгрузки и отчёты? Это действие нельзя отменить.",
-                  )
-                ) {
+                if (confirm(copy.exports.clearConfirm)) {
                   clearAllMutation.mutate();
                 }
               }}
               disabled={clearAllMutation.isPending}
             >
               <AlertTriangle className="mr-2 h-3.5 w-3.5" />
-              Очистить всё
+              {copy.exports.clearAll}
             </Button>
           </div>
 
           {/* Unloads */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Выгрузки</CardTitle>
-              <CardDescription>Все запросы на экспорт данных</CardDescription>
+              <CardTitle className="text-base">
+                {copy.exports.unloads}
+              </CardTitle>
+              <CardDescription>
+                {copy.exports.unloadsDescription}
+              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {unloadsLoading ? (
@@ -835,16 +1209,16 @@ function AdminPageContent() {
                 </div>
               ) : !adminUnloads?.unloads?.length ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">
-                  Выгрузок нет
+                  {copy.exports.noUnloads}
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Пользователь</TableHead>
-                      <TableHead>Индикатор</TableHead>
-                      <TableHead>Статус</TableHead>
-                      <TableHead>Создано</TableHead>
+                      <TableHead>{copy.activity.user}</TableHead>
+                      <TableHead>{copy.activity.indicator}</TableHead>
+                      <TableHead>{copy.activity.status}</TableHead>
+                      <TableHead>{copy.exports.created}</TableHead>
                       <TableHead />
                     </TableRow>
                   </TableHeader>
@@ -855,14 +1229,16 @@ function AdminPageContent() {
                           {u.author || "—"}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {UNLOAD_INDICATOR_LABELS[u.indicator] ??
+                          {unloadIndicatorLabels[u.indicator] ??
                             String(u.indicator)}
                         </TableCell>
                         <TableCell>
                           <span
                             className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[u.status] ?? "bg-muted text-muted-foreground"}`}
                           >
-                            {UNLOAD_STATUS_LABELS[u.status] ?? String(u.status)}
+                            {copy.unloadStatuses[
+                              u.status as keyof typeof copy.unloadStatuses
+                            ] ?? String(u.status)}
                           </span>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
@@ -890,8 +1266,12 @@ function AdminPageContent() {
           {/* Company reports */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Отчёты по компаниям</CardTitle>
-              <CardDescription>Сгенерированные отчёты</CardDescription>
+              <CardTitle className="text-base">
+                {copy.exports.reports}
+              </CardTitle>
+              <CardDescription>
+                {copy.exports.reportsDescription}
+              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {reportsLoading ? (
@@ -902,15 +1282,15 @@ function AdminPageContent() {
                 </div>
               ) : !adminReports?.reports?.length ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">
-                  Отчётов нет
+                  {copy.exports.noReports}
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>БИН</TableHead>
-                      <TableHead>Создал</TableHead>
-                      <TableHead>Создано</TableHead>
+                      <TableHead>{copy.exports.bin}</TableHead>
+                      <TableHead>{copy.exports.createdBy}</TableHead>
+                      <TableHead>{copy.exports.created}</TableHead>
                       <TableHead />
                     </TableRow>
                   </TableHeader>
@@ -967,16 +1347,16 @@ function AdminPageContent() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Удалить пользователя?</AlertDialogTitle>
+            <AlertDialogTitle>{copy.deleteUser.title}</AlertDialogTitle>
             <AlertDialogDescription>
               {userToDelete
-                ? `Пользователь @${userToDelete.username} будет удалён без возможности восстановления.`
+                ? copy.deleteUser.description(userToDelete.username)
                 : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleteMutation.isPending}>
-              Отмена
+              {copy.common.cancel}
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={deleteMutation.isPending || !userToDelete}
@@ -989,7 +1369,9 @@ function AdminPageContent() {
                 });
               }}
             >
-              {deleteMutation.isPending ? "Удаление..." : "Удалить"}
+              {deleteMutation.isPending
+                ? copy.common.deleting
+                : copy.common.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1008,17 +1390,17 @@ function AdminPageContent() {
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Изменить статус</DialogTitle>
+            <DialogTitle>{copy.statusDialog.title}</DialogTitle>
             {selectedAction && (
               <DialogDescription>
-                {SORT_INDICATOR_LABELS[selectedAction.indicator] ??
+                {sortIndicatorLabels[selectedAction.indicator] ??
                   String(selectedAction.indicator)}
               </DialogDescription>
             )}
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label>Новый статус</Label>
+              <Label>{copy.statusDialog.newStatus}</Label>
               <Select
                 value={String(newStatus)}
                 onValueChange={(v) => setNewStatus(Number(v))}
@@ -1027,7 +1409,7 @@ function AdminPageContent() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {STATUS_OPTIONS.map((opt) => (
+                  {statusOptions.map((opt) => (
                     <SelectItem key={opt.value} value={String(opt.value)}>
                       {opt.label}
                     </SelectItem>
@@ -1037,9 +1419,9 @@ function AdminPageContent() {
             </div>
             <div className="space-y-1.5">
               <Label>
-                Назначить на{" "}
+                {copy.statusDialog.assignTo}{" "}
                 <span className="font-normal text-muted-foreground">
-                  (необязательно)
+                  {copy.common.optional}
                 </span>
               </Label>
               <Select
@@ -1049,10 +1431,12 @@ function AdminPageContent() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Не назначено" />
+                  <SelectValue placeholder={copy.statusDialog.unassigned} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Не назначено</SelectItem>
+                  <SelectItem value="none">
+                    {copy.statusDialog.unassigned}
+                  </SelectItem>
                   {(usersData?.users ?? []).map((u) => (
                     <SelectItem key={u.username} value={u.username}>
                       {u.name || u.username}
@@ -1063,13 +1447,13 @@ function AdminPageContent() {
             </div>
             <div className="space-y-1.5">
               <Label>
-                Причина{" "}
+                {copy.statusDialog.reason}{" "}
                 <span className="font-normal text-muted-foreground">
-                  (необязательно)
+                  {copy.common.optional}
                 </span>
               </Label>
               <Textarea
-                placeholder="Введите причину..."
+                placeholder={copy.statusDialog.reasonPlaceholder}
                 value={statusReason}
                 onChange={(e) => setStatusReason(e.target.value)}
                 rows={3}
@@ -1086,13 +1470,15 @@ function AdminPageContent() {
                 setAssignedTo(undefined);
               }}
             >
-              Отмена
+              {copy.common.cancel}
             </Button>
             <Button
               onClick={handleStatusUpdate}
               disabled={updateIndicatorStatus.isPending}
             >
-              {updateIndicatorStatus.isPending ? "Сохранение..." : "Сохранить"}
+              {updateIndicatorStatus.isPending
+                ? copy.common.saving
+                : copy.common.save}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1102,7 +1488,7 @@ function AdminPageContent() {
       <Dialog open={registerOpen} onOpenChange={setRegisterOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Добавить пользователя</DialogTitle>
+            <DialogTitle>{copy.register.title}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(event) => {
@@ -1117,12 +1503,12 @@ function AdminPageContent() {
                 name="username"
                 validators={{
                   onSubmit: ({ value }) =>
-                    value.trim().length >= 3 ? undefined : "Минимум 3 символа",
+                    value.trim().length >= 3 ? undefined : copy.register.min3,
                 }}
               >
                 {(field) => (
                   <div className="space-y-1.5">
-                    <Label htmlFor={field.name}>Логин</Label>
+                    <Label htmlFor={field.name}>{copy.register.username}</Label>
                     <Input
                       id={field.name}
                       name={field.name}
@@ -1141,17 +1527,17 @@ function AdminPageContent() {
                 name="name"
                 validators={{
                   onSubmit: ({ value }) =>
-                    value.trim() ? undefined : "Введите имя",
+                    value.trim() ? undefined : copy.register.enterName,
                 }}
               >
                 {(field) => (
                   <div className="space-y-1.5">
-                    <Label htmlFor={field.name}>Имя</Label>
+                    <Label htmlFor={field.name}>{copy.register.name}</Label>
                     <Input
                       id={field.name}
                       name={field.name}
                       value={field.state.value}
-                      placeholder="Иванов Иван"
+                      placeholder={copy.editUser.namePlaceholder}
                       onBlur={field.handleBlur}
                       onChange={(event) =>
                         field.handleChange(event.target.value)
@@ -1166,12 +1552,12 @@ function AdminPageContent() {
               name="password"
               validators={{
                 onSubmit: ({ value }) =>
-                  value.length >= 8 ? undefined : "Минимум 8 символов",
+                  value.length >= 8 ? undefined : copy.register.min8,
               }}
             >
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor={field.name}>Пароль</Label>
+                  <Label htmlFor={field.name}>{copy.register.password}</Label>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -1188,12 +1574,12 @@ function AdminPageContent() {
               name="roles"
               validators={{
                 onSubmit: ({ value }) =>
-                  value.length ? undefined : "Выберите роль",
+                  value.length ? undefined : copy.register.chooseRole,
               }}
             >
               {(field) => (
                 <div className="space-y-2">
-                  <Label>Роли</Label>
+                  <Label>{copy.editUser.roles}</Label>
                   <div className="flex gap-3">
                     {ALL_ROLES.map((r) => (
                       <label
@@ -1210,7 +1596,7 @@ function AdminPageContent() {
                             );
                           }}
                         />
-                        <span className="text-sm">{ROLE_LABELS[r]}</span>
+                        <span className="text-sm">{roleLabels[r]}</span>
                       </label>
                     ))}
                   </div>
@@ -1222,12 +1608,12 @@ function AdminPageContent() {
               name="regions"
               validators={{
                 onSubmit: ({ value }) =>
-                  value.length ? undefined : "Выберите регион",
+                  value.length ? undefined : copy.register.chooseRegion,
               }}
             >
               {(field) => (
                 <div className="space-y-2">
-                  <Label>Регионы</Label>
+                  <Label>{copy.editUser.regions}</Label>
                   <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto">
                     {ALL_REGIONS.map((r) => (
                       <label
@@ -1244,7 +1630,7 @@ function AdminPageContent() {
                             );
                           }}
                         />
-                        <span className="text-xs">{REGION_LABELS[r]}</span>
+                        <span className="text-xs">{regionLabels[r]}</span>
                       </label>
                     ))}
                   </div>
@@ -1261,7 +1647,7 @@ function AdminPageContent() {
                   registerForm.reset();
                 }}
               >
-                Отмена
+                {copy.common.cancel}
               </Button>
               <registerForm.Subscribe selector={(state) => state.isSubmitting}>
                 {(isSubmitting) => (
@@ -1269,7 +1655,9 @@ function AdminPageContent() {
                     type="submit"
                     disabled={isSubmitting || registerMutation.isPending}
                   >
-                    {registerMutation.isPending ? "Создание..." : "Создать"}
+                    {registerMutation.isPending
+                      ? copy.common.creating
+                      : copy.common.create}
                   </Button>
                 )}
               </registerForm.Subscribe>

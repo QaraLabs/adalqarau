@@ -27,6 +27,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n";
 import {
   PUBLIC_VISUALIZATION_RANGE,
   usePublicIndicatorsByRegion,
@@ -65,7 +67,185 @@ const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
 type ChartScaleMode = "raw" | "normalized" | "log";
 
+const copyByLocale: Record<
+  Locale,
+  {
+    openDataBadge: string;
+    publicTitle: string;
+    publicDescription: string;
+    publicResearchNote: string;
+    fullAccessTitle: (currentYear: number) => string;
+    fullAccessDescription: string;
+    contracts: string;
+    customers: string;
+    suppliers: string;
+    period: string;
+    chartMode: string;
+    chartModeDescription: string;
+    normalized: string;
+    logarithmic: string;
+    marketTitle: string;
+    marketDescription: string;
+    competitionTitle: string;
+    competitionDescription: string;
+    riskByYearTitle: string;
+    riskByYearDescription: string;
+    regionDetail: string;
+    regionTrends: string;
+    regionTrendsDescription: string;
+    yearSelector: string;
+    selectRegion: string;
+    regionFallback: (id: number) => string;
+    regionIndicatorsTitle: string;
+    regionIndicatorsDescription: string;
+    tradeMethodTitle: string;
+    tradeMethodDescription: string;
+    competition: string;
+    tooltipNormalized: string;
+    tooltipLog: string;
+    tooltipValue: string;
+  }
+> = {
+  ru: {
+    openDataBadge: "Открытые исторические данные 2016-2019",
+    publicTitle: "Публичная аналитика по закупкам без регистрации",
+    publicDescription:
+      "На главной странице доступны ключевые индикаторы, региональные срезы, исторические тренды и таблицы индикаторов за 2016-2019 годы. Данные за 2020+ и рабочие инструменты расследования доступны после входа.",
+    publicResearchNote:
+      "Это исследовательский проект: здесь открыт исторический срез для свободного просмотра без авторизации и без выгрузок.",
+    fullAccessTitle: (currentYear) =>
+      `Полный доступ к данным 2016-${currentYear}`,
+    fullAccessDescription:
+      "Внутри системы доступны дополнительные годы, граф связей, поиск компаний и рабочие разделы аналитика.",
+    contracts: "Контрактов",
+    customers: "Заказчиков",
+    suppliers: "Поставщиков",
+    period: "За период 2016-2019",
+    chartMode: "Режим графиков",
+    chartModeDescription:
+      "Нормализация и логарифмизация переключаются отдельно. Если включены обе, приоритет у нормализации.",
+    normalized: "Нормализация",
+    logarithmic: "Логарифмизация",
+    marketTitle: "Динамика рынка",
+    marketDescription: "Контракты, заказчики и поставщики по годам",
+    competitionTitle: "Конкуренция в тендерах",
+    competitionDescription: "Среднее число участников без прямых закупок",
+    riskByYearTitle: "Индикаторы риска по годам",
+    riskByYearDescription:
+      "Все основные и партнерские индикаторы за 2016-2019 годы",
+    regionDetail: "Детальная динамика по региону",
+    regionTrends: "Тренды по региону",
+    regionTrendsDescription:
+      "Индикаторы и количество контрактов за 2016-2019 годы",
+    yearSelector: "Год для таблиц и регионального среза",
+    selectRegion: "Выберите регион",
+    regionFallback: (id) => `Регион ${id}`,
+    regionIndicatorsTitle: "Индикаторы по регионам",
+    regionIndicatorsDescription:
+      "Региональный срез за выбранный год открытого периода",
+    tradeMethodTitle: "Партнерства по способам закупки",
+    tradeMethodDescription:
+      "Крупнейшие способы закупки в публичном периоде 2016-2019",
+    competition: "Конкуренция",
+    tooltipNormalized: "норм.",
+    tooltipLog: "лог.",
+    tooltipValue: "знач.",
+  },
+  en: {
+    openDataBadge: "Open historical data for 2016-2019",
+    publicTitle: "Public procurement analytics without registration",
+    publicDescription:
+      "The main page includes key indicators, regional breakdowns, historical trends, and indicator tables for 2016-2019. Data for 2020+ and investigation tools are available after sign in.",
+    publicResearchNote:
+      "This is a research project: the historical slice is open for viewing without authorization and without exports.",
+    fullAccessTitle: (currentYear) => `Full access to 2016-${currentYear} data`,
+    fullAccessDescription:
+      "Inside the system, additional years, the relationship graph, company search, and analyst work sections are available.",
+    contracts: "Contracts",
+    customers: "Customers",
+    suppliers: "Suppliers",
+    period: "For 2016-2019",
+    chartMode: "Chart mode",
+    chartModeDescription:
+      "Normalization and logarithmic scale are switched separately. If both are enabled, normalization takes priority.",
+    normalized: "Normalization",
+    logarithmic: "Log scale",
+    marketTitle: "Market dynamics",
+    marketDescription: "Contracts, customers, and suppliers by year",
+    competitionTitle: "Tender competition",
+    competitionDescription: "Average number of bidders excluding direct awards",
+    riskByYearTitle: "Risk indicators by year",
+    riskByYearDescription: "All main and partnership indicators for 2016-2019",
+    regionDetail: "Detailed regional dynamics",
+    regionTrends: "Regional trends",
+    regionTrendsDescription: "Indicators and contract counts for 2016-2019",
+    yearSelector: "Year for tables and regional breakdown",
+    selectRegion: "Select region",
+    regionFallback: (id) => `Region ${id}`,
+    regionIndicatorsTitle: "Indicators by region",
+    regionIndicatorsDescription:
+      "Regional breakdown for the selected open year",
+    tradeMethodTitle: "Partnerships by procurement method",
+    tradeMethodDescription:
+      "Largest procurement methods in the public 2016-2019 period",
+    competition: "Competition",
+    tooltipNormalized: "norm.",
+    tooltipLog: "log",
+    tooltipValue: "value",
+  },
+  kk: {
+    openDataBadge: "2016-2019 жылдардағы ашық тарихи деректер",
+    publicTitle: "Тіркелусіз мемлекеттік сатып алу аналитикасы",
+    publicDescription:
+      "Басты бетте 2016-2019 жылдар бойынша негізгі индикаторлар, өңірлік кесінділер, тарихи трендтер және индикатор кестелері қолжетімді. 2020+ деректері мен тергеу құралдары жүйеге кіргеннен кейін ашылады.",
+    publicResearchNote:
+      "Бұл зерттеу жобасы: тарихи деректер кесіндісі авторизациясыз және экспортсыз еркін қарауға ашық.",
+    fullAccessTitle: (currentYear) =>
+      `2016-${currentYear} деректеріне толық қолжетімділік`,
+    fullAccessDescription:
+      "Жүйенің ішінде қосымша жылдар, байланыстар графы, компанияларды іздеу және талдаушының жұмыс бөлімдері қолжетімді.",
+    contracts: "Шарттар",
+    customers: "Тапсырыс берушілер",
+    suppliers: "Жеткізушілер",
+    period: "2016-2019 кезеңі",
+    chartMode: "График режимі",
+    chartModeDescription:
+      "Нормализация мен логарифмдік шкала бөлек қосылады. Екеуі де қосылса, нормализация басым болады.",
+    normalized: "Нормализация",
+    logarithmic: "Логарифмдік шкала",
+    marketTitle: "Нарық динамикасы",
+    marketDescription:
+      "Жылдар бойынша шарттар, тапсырыс берушілер және жеткізушілер",
+    competitionTitle: "Тендердегі бәсеке",
+    competitionDescription:
+      "Тікелей сатып алуларды қоспағандағы қатысушылардың орташа саны",
+    riskByYearTitle: "Жылдар бойынша тәуекел индикаторлары",
+    riskByYearDescription:
+      "2016-2019 жылдардағы негізгі және серіктестік индикаторлары",
+    regionDetail: "Өңір бойынша егжей-тегжейлі динамика",
+    regionTrends: "Өңірлік трендтер",
+    regionTrendsDescription:
+      "2016-2019 жылдардағы индикаторлар және шарттар саны",
+    yearSelector: "Кестелер мен өңірлік кесіндіге арналған жыл",
+    selectRegion: "Өңірді таңдаңыз",
+    regionFallback: (id) => `Өңір ${id}`,
+    regionIndicatorsTitle: "Өңірлер бойынша индикаторлар",
+    regionIndicatorsDescription: "Таңдалған ашық жыл бойынша өңірлік кесінді",
+    tradeMethodTitle: "Сатып алу тәсілдері бойынша серіктестіктер",
+    tradeMethodDescription:
+      "2016-2019 ашық кезеңіндегі ең ірі сатып алу тәсілдері",
+    competition: "Бәсеке",
+    tooltipNormalized: "норм.",
+    tooltipLog: "лог.",
+    tooltipValue: "мән",
+  },
+};
+
+type PublicAnalyticsCopy = (typeof copyByLocale)[Locale];
+
 export function PublicAnalyticsSection() {
+  const { locale, t } = useLocale();
+  const copy = copyByLocale[locale];
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(
     PUBLIC_VISUALIZATION_RANGE.toYear,
@@ -116,11 +296,11 @@ export function PublicAnalyticsSection() {
   const summaryCards = useMemo(() => {
     if (!marketStats) return [];
     return [
-      { label: "Контрактов", value: Number(marketStats.totalContracts) },
-      { label: "Заказчиков", value: Number(marketStats.totalCustomers) },
-      { label: "Поставщиков", value: Number(marketStats.totalSuppliers) },
+      { label: copy.contracts, value: Number(marketStats.totalContracts) },
+      { label: copy.customers, value: Number(marketStats.totalCustomers) },
+      { label: copy.suppliers, value: Number(marketStats.totalSuppliers) },
     ];
-  }, [marketStats]);
+  }, [copy.contracts, copy.customers, copy.suppliers, marketStats]);
 
   const chartScaleMode: ChartScaleMode = isNormalized
     ? "normalized"
@@ -130,6 +310,8 @@ export function PublicAnalyticsSection() {
   const regionalTrendOption = buildRegionalTrendOption(
     regionalTrends,
     chartScaleMode,
+    locale,
+    copy,
   );
 
   return (
@@ -138,21 +320,17 @@ export function PublicAnalyticsSection() {
         <div className="max-w-3xl space-y-3">
           <Badge variant="secondary" className="gap-2 rounded-full px-3 py-1">
             <Globe2 className="h-3.5 w-3.5" />
-            Открытые исторические данные 2016-2019
+            {copy.openDataBadge}
           </Badge>
           <div className="space-y-2">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Публичная аналитика по закупкам без регистрации
+              {copy.publicTitle}
             </h2>
             <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-              На главной странице доступны ключевые индикаторы, региональные
-              срезы, исторические тренды и сами таблицы индикаторов за 2016-2019
-              годы. Данные за 2020+ и рабочие инструменты расследования доступны
-              после входа.
+              {copy.publicDescription}
             </p>
             <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-              Это исследовательский проект: здесь открыт исторический срез для
-              свободного просмотра без авторизации и без выгрузок.
+              {copy.publicResearchNote}
             </p>
           </div>
         </div>
@@ -165,16 +343,15 @@ export function PublicAnalyticsSection() {
             <div className="space-y-3">
               <div>
                 <p className="font-medium">
-                  Полный доступ к данным 2016-{currentYear}
+                  {copy.fullAccessTitle(currentYear)}
                 </p>
                 <p className="text-sm leading-6 text-muted-foreground">
-                  Внутри системы доступны дополнительные годы, граф связей,
-                  поиск компаний и рабочие разделы аналитика.
+                  {copy.fullAccessDescription}
                 </p>
               </div>
               <Button asChild size="sm" className="rounded-full px-4">
                 <Link to="/login">
-                  Войти в систему
+                  {t("common.goToLogin")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -198,10 +375,10 @@ export function PublicAnalyticsSection() {
                     {card.label}
                   </p>
                   <p className="mt-2 text-2xl font-semibold">
-                    {formatCompact(card.value)}
+                    {formatCompact(card.value, locale)}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    За период 2016-2019
+                    {copy.period}
                   </p>
                 </CardContent>
               </Card>
@@ -210,10 +387,9 @@ export function PublicAnalyticsSection() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border bg-card/70 px-4 py-3">
         <div>
-          <p className="text-sm font-medium">Режим графиков</p>
+          <p className="text-sm font-medium">{copy.chartMode}</p>
           <p className="text-xs text-muted-foreground">
-            Нормализация и логарифмизация переключаются отдельно. Если включены
-            обе, приоритет у нормализации.
+            {copy.chartModeDescription}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -222,33 +398,40 @@ export function PublicAnalyticsSection() {
             variant={isNormalized ? "default" : "outline"}
             onClick={() => setIsNormalized((value) => !value)}
           >
-            Нормализация
+            {copy.normalized}
           </Button>
           <Button
             size="sm"
             variant={isLogarithmic ? "default" : "outline"}
             onClick={() => setIsLogarithmic((value) => !value)}
           >
-            Логарифмизация
+            {copy.logarithmic}
           </Button>
         </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <ChartCard
-          title="Динамика рынка"
-          description="Контракты, заказчики и поставщики по годам"
+          title={copy.marketTitle}
+          description={copy.marketDescription}
           loading={marketLoading}
-          option={buildMarketOption(marketStats?.years ?? [], chartScaleMode)}
+          option={buildMarketOption(
+            marketStats?.years ?? [],
+            chartScaleMode,
+            copy,
+            locale,
+          )}
           height="420px"
         />
         <ChartCard
-          title="Конкуренция в тендерах"
-          description="Среднее число участников без прямых закупок"
+          title={copy.competitionTitle}
+          description={copy.competitionDescription}
           loading={competitionLoading}
           option={buildCompetitionOption(
             tenderCompetition?.years ?? [],
             chartScaleMode,
+            copy,
+            locale,
           )}
           height="420px"
         />
@@ -256,12 +439,14 @@ export function PublicAnalyticsSection() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.95fr)]">
         <ChartCard
-          title="Индикаторы риска по годам"
-          description="Все основные и партнерские индикаторы за 2016-2019 годы"
+          title={copy.riskByYearTitle}
+          description={copy.riskByYearDescription}
           loading={byYearLoading}
           option={buildIndicatorYearOption(
             indicatorsByYear?.indicators ?? [],
             chartScaleMode,
+            locale,
+            copy,
           )}
           height="520px"
           defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
@@ -271,18 +456,14 @@ export function PublicAnalyticsSection() {
           <CardHeader className="space-y-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <MapPin className="h-4 w-4" />
-              Детальная динамика по региону
+              {copy.regionDetail}
             </div>
             <div className="space-y-2">
-              <CardTitle>Тренды по региону</CardTitle>
-              <CardDescription>
-                Индикаторы и количество контрактов за 2016-2019 годы
-              </CardDescription>
+              <CardTitle>{copy.regionTrends}</CardTitle>
+              <CardDescription>{copy.regionTrendsDescription}</CardDescription>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="public-year">
-                Год для таблиц и регионального среза
-              </Label>
+              <Label htmlFor="public-year">{copy.yearSelector}</Label>
               <Select
                 value={String(selectedYear)}
                 onValueChange={(value) => setSelectedYear(Number(value))}
@@ -305,7 +486,7 @@ export function PublicAnalyticsSection() {
               disabled={regionOptions.length === 0}
             >
               <SelectTrigger className="h-10 w-full">
-                <SelectValue placeholder="Выберите регион" />
+                <SelectValue placeholder={copy.selectRegion} />
               </SelectTrigger>
               <SelectContent>
                 {regionOptions.map((region) => (
@@ -313,7 +494,7 @@ export function PublicAnalyticsSection() {
                     key={region.regionId}
                     value={String(region.regionId)}
                   >
-                    {region.regionName || `Регион ${region.regionId}`}
+                    {region.regionName || copy.regionFallback(region.regionId)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -335,22 +516,26 @@ export function PublicAnalyticsSection() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <ChartCard
-          title="Индикаторы по регионам"
-          description="Региональный срез за выбранный год открытого периода"
+          title={copy.regionIndicatorsTitle}
+          description={copy.regionIndicatorsDescription}
           loading={byRegionLoading}
           option={buildRegionOption(
             indicatorsByRegion?.regions ?? [],
             chartScaleMode,
+            locale,
+            copy,
           )}
           height="520px"
         />
         <ChartCard
-          title="Партнерства по способам закупки"
-          description="Крупнейшие способы закупки в публичном периоде 2016-2019"
+          title={copy.tradeMethodTitle}
+          description={copy.tradeMethodDescription}
           loading={tradeLoading}
           option={buildTradeMethodOption(
             procurementByTradeMethod?.tradeMethods ?? [],
             chartScaleMode,
+            locale,
+            copy,
           )}
           height="520px"
         />
@@ -570,12 +755,16 @@ function categoryAxis(values: Array<number | string>) {
   } as echarts.XAXisComponentOption;
 }
 
-function valueAxis() {
+function valueAxis(locale: Locale) {
   return {
     type: "value",
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: { color: "#64748b", fontSize: 11, formatter: formatCompact },
+    axisLabel: {
+      color: "#64748b",
+      fontSize: 11,
+      formatter: (value: number) => formatCompact(value, locale),
+    },
     splitLine: { lineStyle: { color: "rgba(148,163,184,0.22)" } },
   } as echarts.YAXisComponentOption;
 }
@@ -614,7 +803,7 @@ function scaleSeries(values: number[], mode: ChartScaleMode) {
   return values;
 }
 
-function scaleAxis(mode: ChartScaleMode) {
+function scaleAxis(mode: ChartScaleMode, locale: Locale) {
   if (mode === "normalized") {
     return normalizedValueAxis();
   }
@@ -625,20 +814,30 @@ function scaleAxis(mode: ChartScaleMode) {
       logBase: 10,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: "#64748b", fontSize: 11, formatter: formatCompact },
+      axisLabel: {
+        color: "#64748b",
+        fontSize: 11,
+        formatter: (value: number) => formatCompact(value, locale),
+      },
       splitLine: { lineStyle: { color: "rgba(148,163,184,0.22)" } },
     } as echarts.YAXisComponentOption;
   }
-  return valueAxis();
+  return valueAxis(locale);
 }
 
 function buildNormalizedTooltip(
   labelsBySeries: Record<string, number[]>,
   mode: ChartScaleMode,
+  locale: Locale,
+  copy: PublicAnalyticsCopy,
   suffix = "",
 ) {
   const labelForMode =
-    mode === "normalized" ? "норм." : mode === "log" ? "лог." : "знач.";
+    mode === "normalized"
+      ? copy.tooltipNormalized
+      : mode === "log"
+        ? copy.tooltipLog
+        : copy.tooltipValue;
   return {
     ...buildBaseOption().tooltip,
     trigger: "axis",
@@ -648,11 +847,11 @@ function buildNormalizedTooltip(
       const axisLabel = items[0]?.axisValueLabel ?? "";
       const rows = items.map((item: any) => {
         const raw = labelsBySeries[item.seriesName]?.[item.dataIndex];
-        const rawLabel = raw != null ? formatFull(raw) : "—";
+        const rawLabel = raw != null ? formatFull(raw, locale) : "—";
         const valueLabel =
           mode === "normalized"
             ? `${item.value}%`
-            : `${formatFull(Number(item.value))}${suffix}`;
+            : `${formatFull(Number(item.value), locale)}${suffix}`;
         return `${item.marker}${item.seriesName}: ${valueLabel} (${labelForMode}: ${rawLabel}${suffix})`;
       });
       return [axisLabel, ...rows].join("<br/>");
@@ -668,6 +867,8 @@ function buildMarketOption(
     uniqueSuppliers: bigint;
   }>,
   mode: ChartScaleMode,
+  copy: PublicAnalyticsCopy,
+  locale: Locale,
 ) {
   const sorted = [...years].sort((a, b) => a.year - b.year);
   const contracts = sorted.map((item) => Number(item.contractCount));
@@ -678,21 +879,23 @@ function buildMarketOption(
     ...buildBaseOption(),
     tooltip: buildNormalizedTooltip(
       {
-        Контракты: contracts,
-        Заказчики: customers,
-        Поставщики: suppliers,
+        [copy.contracts]: contracts,
+        [copy.customers]: customers,
+        [copy.suppliers]: suppliers,
       },
       mode,
+      locale,
+      copy,
     ),
     legend: {
       ...buildBaseOption().legend,
-      data: ["Контракты", "Заказчики", "Поставщики"],
+      data: [copy.contracts, copy.customers, copy.suppliers],
     },
     xAxis: categoryAxis(sorted.map((item) => item.year)),
-    yAxis: scaleAxis(mode),
+    yAxis: scaleAxis(mode, locale),
     series: [
       {
-        name: "Контракты",
+        name: copy.contracts,
         type: "bar",
         barMaxWidth: 44,
         itemStyle: { color: COLORS.blue },
@@ -701,7 +904,7 @@ function buildMarketOption(
         ),
       },
       {
-        name: "Заказчики",
+        name: copy.customers,
         type: "line",
         smooth: true,
         symbolSize: 8,
@@ -712,7 +915,7 @@ function buildMarketOption(
         ),
       },
       {
-        name: "Поставщики",
+        name: copy.suppliers,
         type: "line",
         smooth: true,
         symbolSize: 8,
@@ -729,19 +932,26 @@ function buildMarketOption(
 function buildCompetitionOption(
   years: Array<{ year: number; avgParticipants: number }>,
   mode: ChartScaleMode,
+  copy: PublicAnalyticsCopy,
+  locale: Locale,
 ) {
   const sorted = [...years].sort((a, b) => a.year - b.year);
   const values = sorted.map((item) => Number(item.avgParticipants.toFixed(2)));
 
   return {
     ...buildBaseOption(),
-    tooltip: buildNormalizedTooltip({ Конкуренция: values }, mode),
+    tooltip: buildNormalizedTooltip(
+      { [copy.competition]: values },
+      mode,
+      locale,
+      copy,
+    ),
     legend: { ...buildBaseOption().legend, show: false },
     xAxis: categoryAxis(sorted.map((item) => item.year)),
-    yAxis: scaleAxis(mode),
+    yAxis: scaleAxis(mode, locale),
     series: [
       {
-        name: "Конкуренция",
+        name: copy.competition,
         type: "line",
         smooth: true,
         areaStyle: { color: "rgba(8,145,178,0.14)" },
@@ -762,9 +972,15 @@ function buildIndicatorYearOption(
     years: Array<{ year: number; count: bigint }>;
   }>,
   mode: ChartScaleMode,
+  locale: Locale,
+  copy: PublicAnalyticsCopy,
 ) {
+  const localizedIndicators = indicators.map((indicator) => ({
+    ...indicator,
+    label: localizeIndicatorLabel(indicator.label, locale),
+  }));
   const rawBySeries = Object.fromEntries(
-    indicators.map((indicator) => [
+    localizedIndicators.map((indicator) => [
       indicator.label,
       YEARS.map((year) => {
         const match = indicator.years.find((item) => item.year === year);
@@ -775,11 +991,11 @@ function buildIndicatorYearOption(
 
   return {
     ...buildBaseOption(),
-    tooltip: buildNormalizedTooltip(rawBySeries, mode),
+    tooltip: buildNormalizedTooltip(rawBySeries, mode, locale, copy),
     legend: {
       ...buildBaseOption().legend,
       top: 10,
-      data: indicators.map((indicator) => indicator.label),
+      data: localizedIndicators.map((indicator) => indicator.label),
     },
     grid: {
       ...buildBaseOption().grid,
@@ -787,8 +1003,8 @@ function buildIndicatorYearOption(
       bottom: 64,
     },
     xAxis: categoryAxis([...YEARS]),
-    yAxis: scaleAxis(mode),
-    series: indicators.map((indicator) => ({
+    yAxis: scaleAxis(mode, locale),
+    series: localizedIndicators.map((indicator) => ({
       name: indicator.label,
       type: "line" as const,
       smooth: true,
@@ -814,6 +1030,8 @@ function buildRegionOption(
     indicators: Array<{ label: string; count: bigint; indicator: string }>;
   }>,
   mode: ChartScaleMode,
+  locale: Locale,
+  copy: PublicAnalyticsCopy,
 ) {
   const visible = [...regions]
     .sort(
@@ -821,13 +1039,16 @@ function buildRegionOption(
     )
     .slice(0, 10);
 
-  const labels = uniqueIndicatorLabels(visible);
+  const labels = uniqueIndicatorLabels(visible).map((label) =>
+    localizeIndicatorLabel(label, locale),
+  );
   const rawBySeries = Object.fromEntries(
     labels.map((label) => [
       label,
       visible.map((region) => {
         const match = region.indicators.find(
-          (indicator) => indicator.label === label,
+          (indicator) =>
+            localizeIndicatorLabel(indicator.label, locale) === label,
         );
         return Number(match?.count ?? 0);
       }),
@@ -837,7 +1058,7 @@ function buildRegionOption(
   return {
     ...buildBaseOption(),
     tooltip: {
-      ...buildNormalizedTooltip(rawBySeries, mode),
+      ...buildNormalizedTooltip(rawBySeries, mode, locale, copy),
       axisPointer: { type: "shadow" },
     },
     legend: { ...buildBaseOption().legend, data: labels },
@@ -847,11 +1068,13 @@ function buildRegionOption(
       bottom: 64,
       left: "4%",
     },
-    xAxis: scaleAxis(mode) as unknown as echarts.XAXisComponentOption,
+    xAxis: scaleAxis(mode, locale) as unknown as echarts.XAXisComponentOption,
     yAxis: {
       type: "category",
       data: visible.map(
-        (region) => region.regionName || `Регион ${region.regionId}`,
+        (region) =>
+          localizeRegionName(region.regionName, region.regionId, locale) ||
+          copy.regionFallback(region.regionId),
       ),
       axisLine: { lineStyle: { color: "#cbd5e1" } },
       axisTick: { show: false },
@@ -861,7 +1084,7 @@ function buildRegionOption(
       name: label,
       type: "bar",
       stack: "indicators",
-      itemStyle: { color: indicatorColorByLabel(visible, label) },
+      itemStyle: { color: indicatorColorByLabel(visible, label, locale) },
       data: scaleSeries(rawBySeries[label] ?? [], mode).map((value) =>
         mode === "log" && value <= 0 ? 1 : value,
       ),
@@ -881,6 +1104,8 @@ function buildRegionalTrendOption(
       }
     | undefined,
   mode: ChartScaleMode,
+  locale: Locale,
+  copy: PublicAnalyticsCopy,
 ) {
   const rawContracts = YEARS.map((year) => {
     const match = regionalTrends?.contractsByYears.find(
@@ -890,9 +1115,9 @@ function buildRegionalTrendOption(
   });
   const shownIndicators = (regionalTrends?.indicators ?? []).slice(0, 5);
   const rawBySeries = Object.fromEntries([
-    ["Контракты", rawContracts],
+    [copy.contracts, rawContracts],
     ...shownIndicators.map((indicator) => [
-      indicator.label,
+      localizeIndicatorLabel(indicator.label, locale),
       YEARS.map((year) => {
         const match = indicator.years.find((item) => item.year === year);
         return Number(match?.count ?? 0);
@@ -902,19 +1127,21 @@ function buildRegionalTrendOption(
 
   return {
     ...buildBaseOption(),
-    tooltip: buildNormalizedTooltip(rawBySeries, mode),
+    tooltip: buildNormalizedTooltip(rawBySeries, mode, locale, copy),
     legend: {
       ...buildBaseOption().legend,
       data: [
-        "Контракты",
-        ...shownIndicators.map((indicator) => indicator.label),
+        copy.contracts,
+        ...shownIndicators.map((indicator) =>
+          localizeIndicatorLabel(indicator.label, locale),
+        ),
       ],
     },
     xAxis: categoryAxis([...YEARS]),
-    yAxis: [scaleAxis(mode), scaleAxis(mode)],
+    yAxis: [scaleAxis(mode, locale), scaleAxis(mode, locale)],
     series: [
       {
-        name: "Контракты",
+        name: copy.contracts,
         type: "bar" as const,
         yAxisIndex: 1,
         barMaxWidth: 34,
@@ -928,7 +1155,7 @@ function buildRegionalTrendOption(
         ),
       },
       ...(shownIndicators.map((indicator) => ({
-        name: indicator.label,
+        name: localizeIndicatorLabel(indicator.label, locale),
         type: "line" as const,
         smooth: true,
         symbolSize: 6,
@@ -940,7 +1167,9 @@ function buildRegionalTrendOption(
           color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
         },
         data: scaleSeries(
-          (rawBySeries[indicator.label] as number[]) ?? [],
+          (rawBySeries[localizeIndicatorLabel(indicator.label, locale)] as
+            | number[]
+            | undefined) ?? [],
           mode,
         ).map((value) => (mode === "log" && value <= 0 ? 1 : value)),
       })) ?? []),
@@ -951,9 +1180,12 @@ function buildRegionalTrendOption(
 function buildTradeMethodOption(
   methods: Array<{
     tradeMethod: string;
+    tradeMethodKk?: string;
     years: Array<{ year: number; count: bigint }>;
   }>,
   mode: ChartScaleMode,
+  locale: Locale,
+  copy: PublicAnalyticsCopy,
 ) {
   const visible = [...methods]
     .sort(
@@ -961,37 +1193,50 @@ function buildTradeMethodOption(
     )
     .slice(0, 6);
   const rawBySeries = Object.fromEntries(
-    visible.map((method) => [
-      method.tradeMethod,
-      YEARS.map((year) => {
-        const match = method.years.find((item) => item.year === year);
-        return Number(match?.count ?? 0);
-      }),
-    ]),
+    visible.map((method) => {
+      const label = localizeTradeMethod(method, locale);
+      return [
+        label,
+        YEARS.map((year) => {
+          const match = method.years.find((item) => item.year === year);
+          return Number(match?.count ?? 0);
+        }),
+      ];
+    }),
   );
+  const labels = visible.map((method) => localizeTradeMethod(method, locale));
 
   return {
     ...buildBaseOption(),
     tooltip: {
-      ...buildNormalizedTooltip(rawBySeries, mode),
+      ...buildNormalizedTooltip(rawBySeries, mode, locale, copy),
       axisPointer: { type: "shadow" },
     },
     legend: {
       ...buildBaseOption().legend,
-      data: visible.map((method) => method.tradeMethod),
+      data: labels,
     },
     xAxis: categoryAxis([...YEARS]),
-    yAxis: scaleAxis(mode),
-    series: visible.map((method, index) => ({
-      name: method.tradeMethod,
+    yAxis: scaleAxis(mode, locale),
+    series: visible.map((_, index) => ({
+      name: labels[index],
       type: "bar",
       stack: "trade-methods",
       itemStyle: { color: colorByIndex(index) },
-      data: scaleSeries(rawBySeries[method.tradeMethod] ?? [], mode).map(
+      data: scaleSeries(rawBySeries[labels[index] ?? ""] ?? [], mode).map(
         (value) => (mode === "log" && value <= 0 ? 1 : value),
       ),
     })),
   } as echarts.EChartsOption;
+}
+
+function localizeTradeMethod(
+  method: { tradeMethod: string; tradeMethodKk?: string },
+  locale: Locale,
+) {
+  return locale === "kk"
+    ? method.tradeMethodKk || method.tradeMethod
+    : method.tradeMethod;
 }
 
 function totalIndicatorCount(region: { indicators: Array<{ count: bigint }> }) {
@@ -1016,10 +1261,13 @@ function uniqueIndicatorLabels(
 function indicatorColorByLabel(
   regions: Array<{ indicators: Array<{ label: string; indicator: string }> }>,
   label: string,
+  locale: Locale,
 ) {
   const match = regions
     .flatMap((region) => region.indicators)
-    .find((indicator) => indicator.label === label);
+    .find(
+      (indicator) => localizeIndicatorLabel(indicator.label, locale) === label,
+    );
   return INDICATOR_COLORS[match?.indicator ?? ""] ?? COLORS.slate;
 }
 
@@ -1039,13 +1287,94 @@ function colorByIndex(index: number) {
   return palette[index % palette.length];
 }
 
-function formatCompact(value: number) {
-  return new Intl.NumberFormat("ru-RU", {
+function formatCompact(value: number, locale: Locale = "ru") {
+  return new Intl.NumberFormat(intlLocale(locale), {
     notation: value >= 10000 ? "compact" : "standard",
     maximumFractionDigits: value >= 10000 ? 1 : 0,
   }).format(value);
 }
 
-function formatFull(value: number) {
-  return new Intl.NumberFormat("ru-RU").format(value);
+function formatFull(value: number, locale: Locale = "ru") {
+  return new Intl.NumberFormat(intlLocale(locale)).format(value);
+}
+
+function intlLocale(locale: Locale) {
+  if (locale === "kk") return "kk-KZ";
+  if (locale === "en") return "en-US";
+  return "ru-RU";
+}
+
+function localizeIndicatorLabel(label: string, locale: Locale) {
+  const normalized = label.trim();
+  const map: Record<string, Record<Locale, string>> = {
+    "Изменение суммы контракта": {
+      ru: "Изменение суммы контракта",
+      en: "Contract sum increase",
+      kk: "Шарт сомасының өзгеруі",
+    },
+    "Дробление контракта": {
+      ru: "Дробление контракта",
+      en: "Contract fragmentation",
+      kk: "Шартты бөлшектеу",
+    },
+    "Супер-демпинг": {
+      ru: "Супер-демпинг",
+      en: "Super-dumping",
+      kk: "Супер-демпинг",
+    },
+    "Минимальный демпинг": {
+      ru: "Минимальный демпинг",
+      en: "Minimal dumping",
+      kk: "Минималды демпинг",
+    },
+    "Ускоренные платежи": {
+      ru: "Ускоренные платежи",
+      en: "Accelerated payments",
+      kk: "Жеделдетілген төлемдер",
+    },
+    "Аномальные цены": {
+      ru: "Аномальные цены",
+      en: "Anomalous prices",
+      kk: "Аномалды бағалар",
+    },
+    "Интенсивность партнёрства": {
+      ru: "Интенсивность партнёрства",
+      en: "Partnership intensity",
+      kk: "Серіктестік қарқындылығы",
+    },
+    "Совместные участники": {
+      ru: "Совместные участники",
+      en: "Joint bidders",
+      kk: "Бірлескен қатысушылар",
+    },
+  };
+  return map[normalized]?.[locale] ?? normalized;
+}
+
+function localizeRegionName(name: string, id: number, locale: Locale) {
+  if (locale === "ru" || !name) return name;
+
+  const map: Record<number, Record<Exclude<Locale, "ru">, string>> = {
+    1: { en: "Astana", kk: "Астана" },
+    2: { en: "Almaty", kk: "Алматы" },
+    3: { en: "Shymkent", kk: "Шымкент" },
+    4: { en: "Akmola region", kk: "Ақмола облысы" },
+    5: { en: "Aktobe region", kk: "Ақтөбе облысы" },
+    6: { en: "Almaty region", kk: "Алматы облысы" },
+    7: { en: "Atyrau region", kk: "Атырау облысы" },
+    8: { en: "East Kazakhstan region", kk: "Шығыс Қазақстан облысы" },
+    9: { en: "Zhambyl region", kk: "Жамбыл облысы" },
+    10: { en: "West Kazakhstan region", kk: "Батыс Қазақстан облысы" },
+    11: { en: "Karaganda region", kk: "Қарағанды облысы" },
+    12: { en: "Kostanay region", kk: "Қостанай облысы" },
+    13: { en: "Kyzylorda region", kk: "Қызылорда облысы" },
+    14: { en: "Mangystau region", kk: "Маңғыстау облысы" },
+    15: { en: "Pavlodar region", kk: "Павлодар облысы" },
+    16: { en: "North Kazakhstan region", kk: "Солтүстік Қазақстан облысы" },
+    17: { en: "Turkestan region", kk: "Түркістан облысы" },
+    18: { en: "Abai region", kk: "Абай облысы" },
+    19: { en: "Jetisu region", kk: "Жетісу облысы" },
+    20: { en: "Ulytau region", kk: "Ұлытау облысы" },
+  };
+  return map[id]?.[locale] ?? name;
 }

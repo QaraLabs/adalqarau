@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -23,6 +24,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/i18n";
+import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   useJointBidderContracts,
@@ -60,6 +63,7 @@ function JointBidderContractsDialog({
   bins: string[];
   year: number;
 }) {
+  const copy = useIndicatorCopy();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const { data, isLoading, isError } = useJointBidderContracts(
@@ -73,7 +77,7 @@ function JointBidderContractsDialog({
 
   return (
     <RelatedContractsDialog
-      title="Договоры совместных участий"
+      title={copy.jointBidderContracts}
       contracts={data?.contracts ?? []}
       open={open}
       onOpenChange={setOpen}
@@ -89,9 +93,11 @@ function JointBidderContractsDialog({
 function BinFilter({
   bins,
   onChange,
+  placeholder,
 }: {
   bins: string[];
   onChange: (bins: string[]) => void;
+  placeholder: string;
 }) {
   const [input, setInput] = useState("");
 
@@ -121,7 +127,7 @@ function BinFilter({
         <div className="flex gap-1">
           <Input
             className="h-7 w-40 text-xs"
-            placeholder="Добавить БИН..."
+            placeholder={placeholder}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -148,6 +154,8 @@ function BinFilter({
 
 function JointBiddersPage() {
   const isViewer = useAuth().isViewer;
+  const { locale } = useLocale();
+  const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -199,7 +207,7 @@ function JointBiddersPage() {
 
   const countToggle = (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground">Число участников</p>
+      <p className="text-xs text-muted-foreground">{copy.participantCount}</p>
       <div className="flex gap-1">
         {[2, 3].map((n) => (
           <Button
@@ -218,17 +226,18 @@ function JointBiddersPage() {
 
   const binFilter = (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground">Фильтр по БИН (до 4)</p>
+      <p className="text-xs text-muted-foreground">{copy.binFilter}</p>
       <BinFilter
         bins={filterBins}
         onChange={(bins) => update({ filterBins: bins.join(",") || undefined })}
+        placeholder={copy.addBin}
       />
     </div>
   );
 
   return (
     <IndicatorLayout
-      label="Совместные участники"
+      label={copy.jointBidders}
       showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
@@ -255,7 +264,7 @@ function JointBiddersPage() {
     >
       {!items.length ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
-          Нет данных по заданным фильтрам
+          {copy.noData}
         </div>
       ) : (
         <div className="max-w-full">
@@ -271,10 +280,14 @@ function JointBiddersPage() {
                     ID
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Участник 1</TableHead>
-                <TableHead>Участник 2</TableHead>
-                {participantCount >= 3 && <TableHead>Участник 3</TableHead>}
-                {participantCount >= 4 && <TableHead>Участник 4</TableHead>}
+                <TableHead>{copy.participant(1)}</TableHead>
+                <TableHead>{copy.participant(2)}</TableHead>
+                {participantCount >= 3 && (
+                  <TableHead>{copy.participant(3)}</TableHead>
+                )}
+                {participantCount >= 4 && (
+                  <TableHead>{copy.participant(4)}</TableHead>
+                )}
                 <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="JOINT_TENDER_COUNT"
@@ -282,7 +295,7 @@ function JointBiddersPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Совм. тендеров
+                    {copy.jointTenders}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
@@ -292,7 +305,7 @@ function JointBiddersPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    % уч.1
+                    {copy.participantPercent(1)}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
@@ -302,15 +315,15 @@ function JointBiddersPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    % уч.2
+                    {copy.participantPercent(2)}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
-                  Статус
+                  {copy.status}
                 </TableHead>
                 {!isViewer && (
                   <TableHead className="w-[160px] whitespace-nowrap">
-                    Действие
+                    {copy.action}
                   </TableHead>
                 )}
               </TableRow>
@@ -323,24 +336,26 @@ function JointBiddersPage() {
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.participant1?.name ?? item.participantBin1}
+                      {localizedName(item.participant1, locale) ||
+                        item.participantBin1}
                     </p>
                     {item.participantBin1 && (
                       <BinLabel
                         bin={item.participantBin1}
-                        name={item.participant1?.name}
+                        name={localizedName(item.participant1, locale)}
                         linkable
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.participant2?.name ?? item.participantBin2}
+                      {localizedName(item.participant2, locale) ||
+                        item.participantBin2}
                     </p>
                     {item.participantBin2 && (
                       <BinLabel
                         bin={item.participantBin2}
-                        name={item.participant2?.name}
+                        name={localizedName(item.participant2, locale)}
                         linkable
                       />
                     )}
@@ -350,11 +365,12 @@ function JointBiddersPage() {
                       {item.participantBin3 ? (
                         <>
                           <p className="text-sm leading-5 break-words">
-                            {item.participant3?.name ?? item.participantBin3}
+                            {localizedName(item.participant3, locale) ||
+                              item.participantBin3}
                           </p>
                           <BinLabel
                             bin={item.participantBin3}
-                            name={item.participant3?.name}
+                            name={localizedName(item.participant3, locale)}
                             linkable
                           />
                         </>
@@ -368,11 +384,12 @@ function JointBiddersPage() {
                       {item.participantBin4 ? (
                         <>
                           <p className="text-sm leading-5 break-words">
-                            {item.participant4?.name ?? item.participantBin4}
+                            {localizedName(item.participant4, locale) ||
+                              item.participantBin4}
                           </p>
                           <BinLabel
                             bin={item.participantBin4}
-                            name={item.participant4?.name}
+                            name={localizedName(item.participant4, locale)}
                             linkable
                           />
                         </>

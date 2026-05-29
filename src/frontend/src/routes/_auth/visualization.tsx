@@ -45,8 +45,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
-import { INDICATOR_LABELS } from "@/lib/bindings";
+import { useRegionLabels } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n";
 import { IndicatorStatus } from "@/shared/api/proto";
 import {
   useHighRiskCobidders,
@@ -142,17 +144,6 @@ const INDICATOR_ROUTES: Record<string, IndicatorRoute> = {
   JOINT_BIDDERS: "/indicators/joint-bidders",
 };
 
-const INDICATOR_FALLBACK_LABELS: Record<string, string> = {
-  CONTRACT_SUM_INCREASE: INDICATOR_LABELS.contract_sum_increase,
-  CONTRACT_FRAGMENTATION: INDICATOR_LABELS.contract_fragmentation,
-  SUPER_DUMPING: INDICATOR_LABELS.super_dumping,
-  MINIMAL_DUMPING: INDICATOR_LABELS.minimal_dumping,
-  ACCELERATED_PAYMENTS: INDICATOR_LABELS.accelerated_payments,
-  ANOMALOUS_PRICES: INDICATOR_LABELS.anomalous_prices,
-  PARTNERSHIP_INTENSITY: INDICATOR_LABELS.partnership_intensity,
-  JOINT_BIDDERS: INDICATOR_LABELS.joint_bidders,
-};
-
 const INDICATOR_COLORS: Record<string, string> = {
   CONTRACT_SUM_INCREASE: CHART_COLORS.blue,
   CONTRACT_FRAGMENTATION: CHART_COLORS.lime,
@@ -164,8 +155,555 @@ const INDICATOR_COLORS: Record<string, string> = {
   JOINT_BIDDERS: CHART_COLORS.cyan,
 };
 
-const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены", "ANOMALOUS_PRICES"];
+const DEFAULT_HIDDEN_YEAR_INDICATORS = ["ANOMALOUS_PRICES"];
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
+
+const copyByLocale = {
+  ru: {
+    title: "Аналитика",
+    description: "Статистика госзакупок и коррупционных рисков",
+    showCurrentYear: (year: number) => `Показать ${year} год`,
+    all: "Все",
+    clear: "Очистить",
+    contracts: "Договоры",
+    contractsTotal: "Всего контрактов",
+    customers: "Заказчики",
+    suppliers: "Поставщики",
+    risk60: "Риск 60+",
+    open: "Открыть",
+    openList: "К списку",
+    openGroups: "Открыть группы",
+    goToIndicator: "К индикатору",
+    marketByYearTitle: "Динамика рынка по годам",
+    marketByYearDescription: "Общее число контрактов, заказчиков и поставщиков",
+    cumulativeMarketTitle: "Накопительный рост рынка",
+    cumulativeMarketDescription: "Суммарная динамика по годам",
+    checkContractsTitle: "Проверить договоры",
+    checkContractsFallback:
+      "Открыть список рискованных договоров с сортировкой по оценке",
+    contractsInSample: (year: number, count: string) =>
+      `${year}: ${count} договоров в выборке`,
+    highRisksFirst: "По умолчанию первыми идут высокие риски",
+    yearToYear: (value: string) => `Год к году: ${value}`,
+    inspectCompanyTitle: "Разобрать компанию",
+    inspectCompanyDescription:
+      "Перейти к карточке компании, её индикаторам и связям",
+    inspectCompanyMeta: "Подходит после выбора БИН из графа или таблиц",
+    companySearch: "Поиск компаний",
+    signalsTitle: "Сигналы к обработке",
+    signalsDescription: "Открыть договоры с повышенной оценкой риска",
+    signalsMeta: "Фильтр можно уточнить по региону, БИН и способу закупки",
+    competitionSection: "Конкуренция в тендерах",
+    avgParticipantsTitle: "Среднее количество участников по годам",
+    avgParticipantsDescription:
+      "Сравнение всех тендеров и тендеров без прямых закупок",
+    participantDistributionTitle: "Распределение по числу участников",
+    allTenders: "Все тендеры",
+    competitiveDistributionTitle: "Распределение (без прямых закупок)",
+    competitiveTenders: "Тендеры с конкурентными процедурами",
+    withoutDirectProcurement: "Без прямых закупок",
+    participantShort: "участн.",
+    cumulativeSuffix: "накопл.",
+    distribution: "Распределение",
+    indicatorTrendsSection: "Тренды индикаторов",
+    indicatorsByYearTitle: "Количество индикаторов по годам",
+    indicatorsByYearDescription: "Динамика выявленных индикаторов риска",
+    normalizedValues: "Нормализованные значения",
+    logScale: "Лог. шкала",
+    normalized: "Нормализовано",
+    topYearIndicatorTitle: "Самый заметный годовой индикатор",
+    noIndicatorData: "Нет данных по выбранному набору индикаторов",
+    suspiciousContractsTitle: "Подозрительные договоры",
+    suspiciousContractsDescription:
+      "Сопоставить динамику индикаторов со списком договоров",
+    suspiciousContractsMeta:
+      "Список открывается с наиболее рискованных записей",
+    regionalAnalysisSection: "Региональный анализ",
+    indicatorsByRegionTitle: "Индикаторы по регионам",
+    normalizedRegionDescription:
+      "Нормализованное распределение для сравнения регионов",
+    totalRegionDescription: "Общее количество индикаторов в каждом регионе",
+    regionalTrendsTitle: "Тренды по региону",
+    normalizedRegionalTrendsDescription: "Нормализованная динамика индикаторов",
+    regionalTrendsDescription: "Динамика индикаторов в выбранном регионе",
+    selectRegion: "Выбрать регион",
+    selectRegionPrompt: "Выберите регион для отображения трендов",
+    unspecifiedRegion: "Не отсортированные",
+    regionFallback: (id: number) => `Регион ${id}`,
+    topRegionTitle: "Регион с максимумом сигналов",
+    noRegionData: "Нет данных по выбранному набору региональных индикаторов",
+    openRegionContractsMeta: "Открыть договоры с фильтром по региону",
+    regionContracts: "Договоры региона",
+    activeIndicator: (region: string) => `Активный индикатор: ${region}`,
+    activeRegionIndicator: "Активный индикатор региона",
+    selectRegionForTrend: "Выберите регион, чтобы увидеть действие по тренду",
+    tradeMethodsSection: "Способы закупки",
+    chooseMethods: "Выберите способы",
+    partnershipsByMethodTitle: "Партнерства по способам закупки",
+    partnershipsByMethodDescription:
+      "Распределение партнерств по годам и способам",
+    methodShareTitle: "Доля способов закупки",
+    methodShareDescription: "Процентное соотношение по годам",
+    topTradeMethodTitle: "Способ закупки с максимумом",
+    noTradeMethodSelected: "Выберите хотя бы один способ закупки",
+    tradeMethodPeak: (year: number) => `Пик: ${year} год`,
+    tradeMethodFilterMeta: "Фильтр выше управляет этим действием",
+    tradeMethodFallback: (index: number) => `Способ ${index + 1}`,
+    jointBiddersTitle: "Совместные участники",
+    jointBiddersDescription:
+      "Перейти к списку пар и групп с частыми совместными участиями",
+    jointBiddersMeta:
+      "Используйте годовой фильтр в индикаторе для сверки с графиком",
+    indicatorStatusesSection: "Статусы индикаторов",
+    statusDistributionTitle: "Распределение по статусам",
+    statusDistributionDescription: "Текущее состояние обработки индикаторов",
+    processingQueueTitle: "Очередь обработки",
+    processingQueueDescription: (label: string, count: string) =>
+      `${label}: ${count} на рассмотрении или в работе`,
+    noActiveQueue: "Нет активных индикаторов в очереди",
+    statusFilterMeta: "Открыть соответствующий список с фильтром статуса",
+    highRiskCobiddersSection: "Совместные участники высокого риска",
+    groupsByYearTitle: "Группы по годам",
+    groupsByYearDescription: "Число групп совместных участников",
+    groupDetailsTitle: "Детализация групп",
+    groupDetailsDescription:
+      "Перейти от годового графика к строкам индикатора совместных участников",
+    yearMeta: (year: number) => `Год: ${year}`,
+    yearManualMeta: "Год будет выбран в списке вручную",
+    indicatorStatDescription: (label: string, count: string, year: number) =>
+      `${label}: ${count} сигналов за ${year} год`,
+    indicatorActionMeta: "Открыть список индикатора с фильтром по году",
+    indicatorLoadingMeta: "Данные появятся после загрузки графика",
+    signalCount: (count: string) => `${count} сигналов`,
+    indicatorCount: (count: string) => `${count} индикаторов`,
+    moreItems: (count: number) => `Еще ${count}`,
+    tabs: {
+      all: "Все",
+      main: "Количественные",
+      partnership: "Партнерские",
+    },
+    statuses: {
+      pending: "На рассмотрении",
+      inProgress: "В работе",
+      resolved: "Решено",
+      rejected: "Отклонено",
+    },
+    indicators: {
+      CONTRACT_SUM_INCREASE: "Увеличение суммы договора",
+      CONTRACT_FRAGMENTATION: "Фрагментация договора",
+      SUPER_DUMPING: "Сверхдемпинговые договоры",
+      MINIMAL_DUMPING: "Договоры с минимальным демпингом",
+      ACCELERATED_PAYMENTS: "Ускоренное согласование оплаты",
+      ANOMALOUS_PRICES: "Аномальные цены",
+      PARTNERSHIP_INTENSITY: "Анализ интенсивности партнёрства",
+      JOINT_BIDDERS: "Частые совместные участия в тендерах",
+    },
+  },
+  en: {
+    title: "Analytics",
+    description: "Public procurement and corruption risk statistics",
+    showCurrentYear: (year: number) => `Show ${year}`,
+    all: "All",
+    clear: "Clear",
+    contracts: "Contracts",
+    contractsTotal: "Total contracts",
+    customers: "Customers",
+    suppliers: "Suppliers",
+    risk60: "Risk 60+",
+    open: "Open",
+    openList: "Open list",
+    openGroups: "Open groups",
+    goToIndicator: "To indicator",
+    marketByYearTitle: "Market dynamics by year",
+    marketByYearDescription: "Total contracts, customers, and suppliers",
+    cumulativeMarketTitle: "Cumulative market growth",
+    cumulativeMarketDescription: "Cumulative dynamics by year",
+    checkContractsTitle: "Review contracts",
+    checkContractsFallback:
+      "Open the risky contracts list sorted by risk score",
+    contractsInSample: (year: number, count: string) =>
+      `${year}: ${count} contracts in the sample`,
+    highRisksFirst: "High-risk contracts are shown first by default",
+    yearToYear: (value: string) => `Year over year: ${value}`,
+    inspectCompanyTitle: "Inspect company",
+    inspectCompanyDescription:
+      "Open the company profile, indicators, and relationships",
+    inspectCompanyMeta: "Useful after selecting a BIN from a graph or table",
+    companySearch: "Company search",
+    signalsTitle: "Signals to process",
+    signalsDescription: "Open contracts with elevated risk score",
+    signalsMeta: "Filter by region, BIN, and procurement method",
+    competitionSection: "Tender competition",
+    avgParticipantsTitle: "Average participants by year",
+    avgParticipantsDescription:
+      "Comparison of all tenders and tenders excluding direct awards",
+    participantDistributionTitle: "Distribution by participant count",
+    allTenders: "All tenders",
+    competitiveDistributionTitle: "Distribution excluding direct awards",
+    competitiveTenders: "Tenders with competitive procedures",
+    withoutDirectProcurement: "Excluding direct awards",
+    participantShort: "participants",
+    cumulativeSuffix: "cumulative",
+    distribution: "Distribution",
+    indicatorTrendsSection: "Indicator trends",
+    indicatorsByYearTitle: "Indicators by year",
+    indicatorsByYearDescription: "Detected risk indicator dynamics",
+    normalizedValues: "Normalized values",
+    logScale: "Log scale",
+    normalized: "Normalized",
+    topYearIndicatorTitle: "Most prominent yearly indicator",
+    noIndicatorData: "No data for the selected indicator set",
+    suspiciousContractsTitle: "Suspicious contracts",
+    suspiciousContractsDescription:
+      "Compare indicator dynamics with the contracts list",
+    suspiciousContractsMeta: "The list opens with the riskiest records first",
+    regionalAnalysisSection: "Regional analysis",
+    indicatorsByRegionTitle: "Indicators by region",
+    normalizedRegionDescription:
+      "Normalized distribution for comparing regions",
+    totalRegionDescription: "Total number of indicators in each region",
+    regionalTrendsTitle: "Regional trends",
+    normalizedRegionalTrendsDescription: "Normalized indicator dynamics",
+    regionalTrendsDescription: "Indicator dynamics in the selected region",
+    selectRegion: "Select region",
+    selectRegionPrompt: "Select a region to view trends",
+    unspecifiedRegion: "Unsorted",
+    regionFallback: (id: number) => `Region ${id}`,
+    topRegionTitle: "Region with the most signals",
+    noRegionData: "No data for the selected regional indicator set",
+    openRegionContractsMeta: "Open contracts filtered by region",
+    regionContracts: "Region contracts",
+    activeIndicator: (region: string) => `Active indicator: ${region}`,
+    activeRegionIndicator: "Active regional indicator",
+    selectRegionForTrend: "Select a region to see the trend action",
+    tradeMethodsSection: "Procurement methods",
+    chooseMethods: "Select methods",
+    partnershipsByMethodTitle: "Partnerships by procurement method",
+    partnershipsByMethodDescription:
+      "Partnership distribution by year and method",
+    methodShareTitle: "Procurement method share",
+    methodShareDescription: "Percentage distribution by year",
+    topTradeMethodTitle: "Top procurement method",
+    noTradeMethodSelected: "Select at least one procurement method",
+    tradeMethodPeak: (year: number) => `Peak: ${year}`,
+    tradeMethodFilterMeta: "The filter above controls this action",
+    tradeMethodFallback: (index: number) => `Method ${index + 1}`,
+    jointBiddersTitle: "Joint bidders",
+    jointBiddersDescription:
+      "Open pairs and groups with frequent joint participation",
+    jointBiddersMeta: "Use the indicator year filter to compare with the chart",
+    indicatorStatusesSection: "Indicator statuses",
+    statusDistributionTitle: "Status distribution",
+    statusDistributionDescription: "Current indicator processing state",
+    processingQueueTitle: "Processing queue",
+    processingQueueDescription: (label: string, count: string) =>
+      `${label}: ${count} in review or in progress`,
+    noActiveQueue: "No active indicators in the queue",
+    statusFilterMeta: "Open the related list with status filter",
+    highRiskCobiddersSection: "High-risk joint bidders",
+    groupsByYearTitle: "Groups by year",
+    groupsByYearDescription: "Number of joint bidder groups",
+    groupDetailsTitle: "Group details",
+    groupDetailsDescription:
+      "Open rows for the joint bidders indicator from the yearly chart",
+    yearMeta: (year: number) => `Year: ${year}`,
+    yearManualMeta: "The year will be selected manually in the list",
+    indicatorStatDescription: (label: string, count: string, year: number) =>
+      `${label}: ${count} signals in ${year}`,
+    indicatorActionMeta: "Open indicator list filtered by year",
+    indicatorLoadingMeta: "Data will appear after the chart loads",
+    signalCount: (count: string) => `${count} signals`,
+    indicatorCount: (count: string) => `${count} indicators`,
+    moreItems: (count: number) => `${count} more`,
+    tabs: {
+      all: "All",
+      main: "Quantitative",
+      partnership: "Partnership",
+    },
+    statuses: {
+      pending: "In review",
+      inProgress: "In progress",
+      resolved: "Resolved",
+      rejected: "Rejected",
+    },
+    indicators: {
+      CONTRACT_SUM_INCREASE: "Contract sum increase",
+      CONTRACT_FRAGMENTATION: "Contract fragmentation",
+      SUPER_DUMPING: "Super dumping contracts",
+      MINIMAL_DUMPING: "Minimal dumping contracts",
+      ACCELERATED_PAYMENTS: "Accelerated payment approval",
+      ANOMALOUS_PRICES: "Anomalous prices",
+      PARTNERSHIP_INTENSITY: "Partnership intensity analysis",
+      JOINT_BIDDERS: "Frequent joint tender participation",
+    },
+  },
+  kk: {
+    title: "Аналитика",
+    description:
+      "Мемлекеттік сатып алу және сыбайлас жемқорлық тәуекелдерінің статистикасы",
+    showCurrentYear: (year: number) => `${year} жылды көрсету`,
+    all: "Барлығы",
+    clear: "Тазарту",
+    contracts: "Шарттар",
+    contractsTotal: "Шарттардың жалпы саны",
+    customers: "Тапсырыс берушілер",
+    suppliers: "Жеткізушілер",
+    risk60: "Тәуекел 60+",
+    open: "Ашу",
+    openList: "Тізімге",
+    openGroups: "Топтарды ашу",
+    goToIndicator: "Индикаторға",
+    marketByYearTitle: "Жылдар бойынша нарық динамикасы",
+    marketByYearDescription:
+      "Шарттар, тапсырыс берушілер және жеткізушілер саны",
+    cumulativeMarketTitle: "Нарықтың жинақталған өсімі",
+    cumulativeMarketDescription: "Жылдар бойынша жиынтық динамика",
+    checkContractsTitle: "Шарттарды тексеру",
+    checkContractsFallback:
+      "Тәуекел бағасы бойынша сұрыпталған шарттар тізімін ашу",
+    contractsInSample: (year: number, count: string) =>
+      `${year}: таңдамада ${count} шарт`,
+    highRisksFirst: "Әдепкі бойынша жоғары тәуекелдер бірінші көрсетіледі",
+    yearToYear: (value: string) => `Жылдық өзгеріс: ${value}`,
+    inspectCompanyTitle: "Компанияны талдау",
+    inspectCompanyDescription:
+      "Компания карточкасына, индикаторларына және байланыстарына өту",
+    inspectCompanyMeta: "Графтан немесе кестеден БСН таңдағаннан кейін ыңғайлы",
+    companySearch: "Компанияларды іздеу",
+    signalsTitle: "Өңделетін сигналдар",
+    signalsDescription: "Тәуекел бағасы жоғары шарттарды ашу",
+    signalsMeta:
+      "Сүзгіні өңір, БСН және сатып алу тәсілі бойынша нақтылауға болады",
+    competitionSection: "Тендердегі бәсеке",
+    avgParticipantsTitle: "Жылдар бойынша қатысушылардың орташа саны",
+    avgParticipantsDescription:
+      "Барлық тендерлер мен тікелей сатып алуларсыз тендерлерді салыстыру",
+    participantDistributionTitle: "Қатысушылар саны бойынша үлестіру",
+    allTenders: "Барлық тендерлер",
+    competitiveDistributionTitle: "Үлестіру (тікелей сатып алуларсыз)",
+    competitiveTenders: "Бәсекелі рәсімдері бар тендерлер",
+    withoutDirectProcurement: "Тікелей сатып алуларсыз",
+    participantShort: "қатысушы",
+    cumulativeSuffix: "жинақталған",
+    distribution: "Үлестіру",
+    indicatorTrendsSection: "Индикатор трендтері",
+    indicatorsByYearTitle: "Жылдар бойынша индикаторлар саны",
+    indicatorsByYearDescription:
+      "Анықталған тәуекел индикаторларының динамикасы",
+    normalizedValues: "Нормаланған мәндер",
+    logScale: "Лог. шкала",
+    normalized: "Нормаланған",
+    topYearIndicatorTitle: "Жылдағы ең айқын индикатор",
+    noIndicatorData: "Таңдалған индикаторлар жиыны бойынша дерек жоқ",
+    suspiciousContractsTitle: "Күмәнді шарттар",
+    suspiciousContractsDescription:
+      "Индикатор динамикасын шарттар тізімімен салыстыру",
+    suspiciousContractsMeta:
+      "Тізім ең тәуекелі жоғары жазбалардан бастап ашылады",
+    regionalAnalysisSection: "Өңірлік талдау",
+    indicatorsByRegionTitle: "Өңірлер бойынша индикаторлар",
+    normalizedRegionDescription:
+      "Өңірлерді салыстыруға арналған нормаланған үлестіру",
+    totalRegionDescription: "Әр өңірдегі индикаторлардың жалпы саны",
+    regionalTrendsTitle: "Өңір бойынша трендтер",
+    normalizedRegionalTrendsDescription:
+      "Индикаторлардың нормаланған динамикасы",
+    regionalTrendsDescription: "Таңдалған өңірдегі индикаторлар динамикасы",
+    selectRegion: "Өңірді таңдау",
+    selectRegionPrompt: "Трендтерді көрсету үшін өңірді таңдаңыз",
+    unspecifiedRegion: "Сұрыпталмаған",
+    regionFallback: (id: number) => `Өңір ${id}`,
+    topRegionTitle: "Сигналдар ең көп өңір",
+    noRegionData: "Таңдалған өңірлік индикаторлар жиыны бойынша дерек жоқ",
+    openRegionContractsMeta: "Өңір сүзгісімен шарттарды ашу",
+    regionContracts: "Өңір шарттары",
+    activeIndicator: (region: string) => `Белсенді индикатор: ${region}`,
+    activeRegionIndicator: "Өңірдің белсенді индикаторы",
+    selectRegionForTrend: "Тренд әрекетін көру үшін өңірді таңдаңыз",
+    tradeMethodsSection: "Сатып алу тәсілдері",
+    chooseMethods: "Тәсілдерді таңдаңыз",
+    partnershipsByMethodTitle: "Сатып алу тәсілдері бойынша серіктестіктер",
+    partnershipsByMethodDescription:
+      "Жылдар мен тәсілдер бойынша серіктестіктер үлестіруі",
+    methodShareTitle: "Сатып алу тәсілдерінің үлесі",
+    methodShareDescription: "Жылдар бойынша пайыздық арақатынас",
+    topTradeMethodTitle: "Ең көп сигнал берген сатып алу тәсілі",
+    noTradeMethodSelected: "Кемінде бір сатып алу тәсілін таңдаңыз",
+    tradeMethodPeak: (year: number) => `Шегі: ${year} жыл`,
+    tradeMethodFilterMeta: "Жоғарыдағы сүзгі осы әрекетті басқарады",
+    tradeMethodFallback: (index: number) => `${index + 1}-тәсіл`,
+    jointBiddersTitle: "Бірлескен қатысушылар",
+    jointBiddersDescription:
+      "Жиі бірге қатысатын жұптар мен топтар тізіміне өту",
+    jointBiddersMeta:
+      "Графикпен салыстыру үшін индикатордағы жыл сүзгісін қолданыңыз",
+    indicatorStatusesSection: "Индикатор мәртебелері",
+    statusDistributionTitle: "Мәртебелер бойынша үлестіру",
+    statusDistributionDescription: "Индикаторларды өңдеудің ағымдағы күйі",
+    processingQueueTitle: "Өңдеу кезегі",
+    processingQueueDescription: (label: string, count: string) =>
+      `${label}: ${count} қарауда немесе жұмыста`,
+    noActiveQueue: "Кезекте белсенді индикаторлар жоқ",
+    statusFilterMeta: "Тиісті тізімді мәртебе сүзгісімен ашу",
+    highRiskCobiddersSection: "Тәуекелі жоғары бірлескен қатысушылар",
+    groupsByYearTitle: "Жылдар бойынша топтар",
+    groupsByYearDescription: "Бірлескен қатысушылар топтарының саны",
+    groupDetailsTitle: "Топтар детализациясы",
+    groupDetailsDescription:
+      "Жылдық графиктен бірлескен қатысушылар индикаторының жолдарына өту",
+    yearMeta: (year: number) => `Жыл: ${year}`,
+    yearManualMeta: "Жыл тізімде қолмен таңдалады",
+    indicatorStatDescription: (label: string, count: string, year: number) =>
+      `${label}: ${year} жылы ${count} сигнал`,
+    indicatorActionMeta: "Индикатор тізімін жыл сүзгісімен ашу",
+    indicatorLoadingMeta: "Деректер график жүктелгеннен кейін пайда болады",
+    signalCount: (count: string) => `${count} сигнал`,
+    indicatorCount: (count: string) => `${count} индикатор`,
+    moreItems: (count: number) => `Тағы ${count}`,
+    tabs: {
+      all: "Барлығы",
+      main: "Сандық",
+      partnership: "Серіктестік",
+    },
+    statuses: {
+      pending: "Қарауда",
+      inProgress: "Жұмыста",
+      resolved: "Шешілді",
+      rejected: "Қабылданбады",
+    },
+    indicators: {
+      CONTRACT_SUM_INCREASE: "Шарт сомасының өсуі",
+      CONTRACT_FRAGMENTATION: "Шартты бөлшектеу",
+      SUPER_DUMPING: "Өте төмен бағалы шарттар",
+      MINIMAL_DUMPING: "Минималды демпингі бар шарттар",
+      ACCELERATED_PAYMENTS: "Төлемді жедел келісу",
+      ANOMALOUS_PRICES: "Аномалды бағалар",
+      PARTNERSHIP_INTENSITY: "Серіктестік қарқындылығын талдау",
+      JOINT_BIDDERS: "Тендерлерге жиі бірге қатысу",
+    },
+  },
+} as const satisfies Record<Locale, VisualizationCopy>;
+
+type IndicatorKey = keyof typeof INDICATOR_ROUTES;
+type RegionLabels = Record<number, string>;
+type VisualizationCopy = {
+  title: string;
+  description: string;
+  showCurrentYear: (year: number) => string;
+  all: string;
+  clear: string;
+  contracts: string;
+  contractsTotal: string;
+  customers: string;
+  suppliers: string;
+  risk60: string;
+  open: string;
+  openList: string;
+  openGroups: string;
+  goToIndicator: string;
+  marketByYearTitle: string;
+  marketByYearDescription: string;
+  cumulativeMarketTitle: string;
+  cumulativeMarketDescription: string;
+  checkContractsTitle: string;
+  checkContractsFallback: string;
+  contractsInSample: (year: number, count: string) => string;
+  highRisksFirst: string;
+  yearToYear: (value: string) => string;
+  inspectCompanyTitle: string;
+  inspectCompanyDescription: string;
+  inspectCompanyMeta: string;
+  companySearch: string;
+  signalsTitle: string;
+  signalsDescription: string;
+  signalsMeta: string;
+  competitionSection: string;
+  avgParticipantsTitle: string;
+  avgParticipantsDescription: string;
+  participantDistributionTitle: string;
+  allTenders: string;
+  competitiveDistributionTitle: string;
+  competitiveTenders: string;
+  withoutDirectProcurement: string;
+  participantShort: string;
+  cumulativeSuffix: string;
+  distribution: string;
+  indicatorTrendsSection: string;
+  indicatorsByYearTitle: string;
+  indicatorsByYearDescription: string;
+  normalizedValues: string;
+  logScale: string;
+  normalized: string;
+  topYearIndicatorTitle: string;
+  noIndicatorData: string;
+  suspiciousContractsTitle: string;
+  suspiciousContractsDescription: string;
+  suspiciousContractsMeta: string;
+  regionalAnalysisSection: string;
+  indicatorsByRegionTitle: string;
+  normalizedRegionDescription: string;
+  totalRegionDescription: string;
+  regionalTrendsTitle: string;
+  normalizedRegionalTrendsDescription: string;
+  regionalTrendsDescription: string;
+  selectRegion: string;
+  selectRegionPrompt: string;
+  unspecifiedRegion: string;
+  regionFallback: (id: number) => string;
+  topRegionTitle: string;
+  noRegionData: string;
+  openRegionContractsMeta: string;
+  regionContracts: string;
+  activeIndicator: (region: string) => string;
+  activeRegionIndicator: string;
+  selectRegionForTrend: string;
+  tradeMethodsSection: string;
+  chooseMethods: string;
+  partnershipsByMethodTitle: string;
+  partnershipsByMethodDescription: string;
+  methodShareTitle: string;
+  methodShareDescription: string;
+  topTradeMethodTitle: string;
+  noTradeMethodSelected: string;
+  tradeMethodPeak: (year: number) => string;
+  tradeMethodFilterMeta: string;
+  tradeMethodFallback: (index: number) => string;
+  jointBiddersTitle: string;
+  jointBiddersDescription: string;
+  jointBiddersMeta: string;
+  indicatorStatusesSection: string;
+  statusDistributionTitle: string;
+  statusDistributionDescription: string;
+  processingQueueTitle: string;
+  processingQueueDescription: (label: string, count: string) => string;
+  noActiveQueue: string;
+  statusFilterMeta: string;
+  highRiskCobiddersSection: string;
+  groupsByYearTitle: string;
+  groupsByYearDescription: string;
+  groupDetailsTitle: string;
+  groupDetailsDescription: string;
+  yearMeta: (year: number) => string;
+  yearManualMeta: string;
+  indicatorStatDescription: (
+    label: string,
+    count: string,
+    year: number,
+  ) => string;
+  indicatorActionMeta: string;
+  indicatorLoadingMeta: string;
+  signalCount: (count: string) => string;
+  indicatorCount: (count: string) => string;
+  moreItems: (count: number) => string;
+  tabs: Record<IndicatorType, string>;
+  statuses: {
+    pending: string;
+    inProgress: string;
+    resolved: string;
+    rejected: string;
+  };
+  indicators: Record<IndicatorKey, string>;
+};
 
 const AXIS_COLOR = "#9ca3af";
 const SPLIT_LINE_COLOR = "rgba(255,255,255,0.12)";
@@ -173,6 +711,9 @@ const TOOLTIP_BG = "rgba(17,24,39,0.96)";
 const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 
 function VisualizationPage() {
+  const { locale } = useLocale();
+  const regionLabels = useRegionLabels();
+  const copy = copyByLocale[locale];
   const currentYear = new Date().getFullYear();
   const [showCurrentYear, setShowCurrentYear] = useState(false);
   const [selectedIndicatorType, setSelectedIndicatorType] =
@@ -248,15 +789,15 @@ function VisualizationPage() {
   const summaryStats = marketStats
     ? [
         {
-          label: "Всего контрактов",
+          label: copy.contractsTotal,
           value: Number(marketStats.totalContracts),
         },
         {
-          label: "Заказчики",
+          label: copy.customers,
           value: Number(marketStats.totalCustomers),
         },
         {
-          label: "Поставщики",
+          label: copy.suppliers,
           value: Number(marketStats.totalSuppliers),
         },
       ]
@@ -268,13 +809,21 @@ function VisualizationPage() {
       .map((item) => item.tradeMethod)
       .filter((item): item is string => Boolean(item))
       .sort() ?? [];
+  const tradeMethodLabels = new Map(
+    (tradeMethod?.tradeMethods ?? [])
+      .filter((item) => item.tradeMethod)
+      .map((item) => [
+        item.tradeMethod,
+        getTradeMethodDisplayName(item, locale),
+      ]),
+  );
   const selectedMethodsCount =
     Object.values(selectedMethods).filter(Boolean).length;
   const methodBadgeText =
     selectedMethodsCount === 0
       ? "0"
       : selectedMethodsCount === allTradeMethods.length
-        ? "Все"
+        ? copy.all
         : `${selectedMethodsCount}/${allTradeMethods.length}`;
   const methodColorMap = new Map(
     allTradeMethods.map((method, index) => [
@@ -294,12 +843,15 @@ function VisualizationPage() {
     showLogScaleIndicators,
     showCurrentYear,
     currentYear,
+    copy,
   );
   const regionStackedOption = buildRegionStackedChart(
     byRegion?.regions ?? [],
     selectedRegionIndicatorType,
     showNormalizedRegions,
     showLogScaleRegions,
+    copy,
+    regionLabels,
   );
   const regionalTrendsOption = buildRegionalTrendsChart(
     regionalTrends?.indicators ?? [],
@@ -312,6 +864,7 @@ function VisualizationPage() {
     showLogScaleRegionTrends,
     showCurrentYear,
     currentYear,
+    copy,
   );
   const latestMarketYear = getLatestMarketYear(
     marketStats?.years ?? [],
@@ -326,26 +879,31 @@ function VisualizationPage() {
     selectedIndicatorType,
     showCurrentYear,
     currentYear,
+    copy,
   );
   const topRegion = getTopRegion(
     byRegion?.regions ?? [],
     selectedRegionIndicatorType,
+    copy,
+    regionLabels,
   );
   const topRegionalTrend = getTopIndicatorYearStat(
     regionalTrends?.indicators ?? [],
     selectedTrendsIndicatorType,
     showCurrentYear,
     currentYear,
+    copy,
   );
   const selectedRegionName = selectedRegionId
-    ? getRegionName(regionOptions, Number(selectedRegionId))
+    ? getRegionName(regionOptions, Number(selectedRegionId), copy, regionLabels)
     : undefined;
   const topTradeMethod = getTopTradeMethod(
     filteredTradeMethods,
     showCurrentYear,
     currentYear,
+    locale,
   );
-  const statusAction = getStatusAction(statusDist?.byIndicators ?? []);
+  const statusAction = getStatusAction(statusDist?.byIndicators ?? [], copy);
   const cobiddersActionYear = getLatestCobiddersYear(
     cobidders?.years ?? [],
     showCurrentYear,
@@ -356,9 +914,9 @@ function VisualizationPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold">Аналитика</h2>
+          <h2 className="text-xl font-semibold">{copy.title}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Статистика госзакупок и коррупционных рисков
+            {copy.description}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -368,7 +926,7 @@ function VisualizationPage() {
             onCheckedChange={setShowCurrentYear}
           />
           <Label htmlFor="show-current-year" className="cursor-pointer">
-            Показать {currentYear} год
+            {copy.showCurrentYear(currentYear)}
           </Label>
         </div>
       </div>
@@ -396,22 +954,24 @@ function VisualizationPage() {
         {marketStats?.years.length ? (
           <div className="grid gap-6 lg:grid-cols-2">
             <ChartCard
-              title="Динамика рынка по годам"
-              description="Общее число контрактов, заказчиков и поставщиков"
+              title={copy.marketByYearTitle}
+              description={copy.marketByYearDescription}
               option={buildMarketGrowthChart(
                 marketStats.years,
                 showCurrentYear,
                 currentYear,
+                copy,
               )}
               height="380px"
             />
             <ChartCard
-              title="Накопительный рост рынка"
-              description="Суммарная динамика по годам"
+              title={copy.cumulativeMarketTitle}
+              description={copy.cumulativeMarketDescription}
               option={buildCumulativeMarketChart(
                 marketStats.years,
                 showCurrentYear,
                 currentYear,
+                copy,
               )}
               height="380px"
             />
@@ -421,16 +981,19 @@ function VisualizationPage() {
         <div className="grid gap-3 lg:grid-cols-3">
           <ActionSummaryCard
             icon={FileSearch}
-            title="Проверить договоры"
+            title={copy.checkContractsTitle}
             description={
               latestMarketYear
-                ? `${latestMarketYear.year}: ${formatNumber(Number(latestMarketYear.contractCount))} договоров в выборке`
-                : "Открыть список рискованных договоров с сортировкой по оценке"
+                ? copy.contractsInSample(
+                    latestMarketYear.year,
+                    formatNumber(Number(latestMarketYear.contractCount)),
+                  )
+                : copy.checkContractsFallback
             }
             meta={
               marketGrowth == null
-                ? "По умолчанию первыми идут высокие риски"
-                : `Год к году: ${formatSignedPercent(marketGrowth)}`
+                ? copy.highRisksFirst
+                : copy.yearToYear(formatSignedPercent(marketGrowth))
             }
             action={
               <Button asChild size="sm" variant="outline">
@@ -438,7 +1001,7 @@ function VisualizationPage() {
                   to="/suspicious-contracts"
                   search={{ sortBy: "score", sortOrder: "desc" }}
                 >
-                  Договоры
+                  {copy.contracts}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -446,16 +1009,16 @@ function VisualizationPage() {
           />
           <ActionSummaryCard
             icon={Building2}
-            title="Разобрать компанию"
-            description="Перейти к карточке компании, её индикаторам и связям"
-            meta="Подходит после выбора БИН из графа или таблиц"
+            title={copy.inspectCompanyTitle}
+            description={copy.inspectCompanyDescription}
+            meta={copy.inspectCompanyMeta}
             action={
               <Button asChild size="sm" variant="outline">
                 <Link
                   to="/indicators/company-search"
                   search={{ tab: "indicators" }}
                 >
-                  Поиск компаний
+                  {copy.companySearch}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -463,9 +1026,9 @@ function VisualizationPage() {
           />
           <ActionSummaryCard
             icon={AlertTriangle}
-            title="Сигналы к обработке"
-            description="Открыть договоры с повышенной оценкой риска"
-            meta="Фильтр можно уточнить по региону, БИН и способу закупки"
+            title={copy.signalsTitle}
+            description={copy.signalsDescription}
+            meta={copy.signalsMeta}
             action={
               <Button asChild size="sm" variant="outline">
                 <Link
@@ -476,7 +1039,7 @@ function VisualizationPage() {
                     sortOrder: "desc",
                   }}
                 >
-                  Риск 60+
+                  {copy.risk60}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -486,34 +1049,37 @@ function VisualizationPage() {
       </section>
 
       <section className="space-y-4">
-        <SectionTitle icon={Users} title="Конкуренция в тендерах" />
+        <SectionTitle icon={Users} title={copy.competitionSection} />
         <ChartCard
-          title="Среднее количество участников по годам"
-          description="Сравнение всех тендеров и тендеров без прямых закупок"
+          title={copy.avgParticipantsTitle}
+          description={copy.avgParticipantsDescription}
           option={buildCompetitionTrendChart(
             competitionAll?.years ?? [],
             competitionCompetitive?.years ?? [],
             showCurrentYear,
             currentYear,
+            copy,
           )}
           height="420px"
           loading={competitionAllLoading || competitionCompetitiveLoading}
         />
         <div className="grid gap-6 lg:grid-cols-2">
           <ChartCard
-            title="Распределение по числу участников"
-            description="Все тендеры"
+            title={copy.participantDistributionTitle}
+            description={copy.allTenders}
             option={buildTenderDistributionPieChart(
               tenderDistAll?.buckets ?? [],
+              copy,
             )}
             height="420px"
             loading={tenderDistAllLoading}
           />
           <ChartCard
-            title="Распределение (без прямых закупок)"
-            description="Тендеры с конкурентными процедурами"
+            title={copy.competitiveDistributionTitle}
+            description={copy.competitiveTenders}
             option={buildTenderDistributionBarChart(
               tenderDistCompetitive?.buckets ?? [],
+              copy,
             )}
             height="420px"
             loading={tenderDistCompetitiveLoading}
@@ -522,31 +1088,35 @@ function VisualizationPage() {
       </section>
 
       <section className="space-y-4">
-        <SectionTitle icon={AlertTriangle} title="Тренды индикаторов" />
+        <SectionTitle
+          icon={AlertTriangle}
+          title={copy.indicatorTrendsSection}
+        />
         <Card>
           <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle>Количество индикаторов по годам</CardTitle>
+              <CardTitle>{copy.indicatorsByYearTitle}</CardTitle>
               <CardDescription>
-                Динамика выявленных индикаторов риска
+                {copy.indicatorsByYearDescription}
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <IndicatorTabs
                 value={selectedIndicatorType}
                 onChange={setSelectedIndicatorType}
+                copy={copy}
               />
               <LabeledSwitch
                 id="normalized-indicators"
                 checked={showNormalizedIndicators}
                 onCheckedChange={setShowNormalizedIndicators}
-                label="Нормализованные значения"
+                label={copy.normalizedValues}
               />
               <LabeledSwitch
                 id="log-scale-indicators"
                 checked={showLogScaleIndicators}
                 onCheckedChange={setShowLogScaleIndicators}
-                label="Лог. шкала"
+                label={copy.logScale}
               />
             </div>
           </CardHeader>
@@ -557,7 +1127,10 @@ function VisualizationPage() {
               <LegendAwareChart
                 option={indicatorYearOption}
                 className="h-[450px] w-full"
-                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
+                defaultHiddenNames={[
+                  copy.indicators.ANOMALOUS_PRICES,
+                  ...DEFAULT_HIDDEN_YEAR_INDICATORS,
+                ]}
               />
             )}
           </CardContent>
@@ -565,21 +1138,22 @@ function VisualizationPage() {
         <div className="grid gap-3 lg:grid-cols-2">
           <IndicatorActionCard
             stat={topYearIndicator}
-            title="Самый заметный годовой индикатор"
-            fallback="Нет данных по выбранному набору индикаторов"
+            title={copy.topYearIndicatorTitle}
+            fallback={copy.noIndicatorData}
+            copy={copy}
           />
           <ActionSummaryCard
             icon={FileSearch}
-            title="Подозрительные договоры"
-            description="Сопоставить динамику индикаторов со списком договоров"
-            meta="Список открывается с наиболее рискованных записей"
+            title={copy.suspiciousContractsTitle}
+            description={copy.suspiciousContractsDescription}
+            meta={copy.suspiciousContractsMeta}
             action={
               <Button asChild size="sm" variant="outline">
                 <Link
                   to="/suspicious-contracts"
                   search={{ sortBy: "score", sortOrder: "desc" }}
                 >
-                  Открыть
+                  {copy.open}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -589,33 +1163,34 @@ function VisualizationPage() {
       </section>
 
       <section className="space-y-4">
-        <SectionTitle icon={MapPin} title="Региональный анализ" />
+        <SectionTitle icon={MapPin} title={copy.regionalAnalysisSection} />
         <Card>
           <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle>Индикаторы по регионам</CardTitle>
+              <CardTitle>{copy.indicatorsByRegionTitle}</CardTitle>
               <CardDescription>
                 {showNormalizedRegions
-                  ? "Нормализованное распределение для сравнения регионов"
-                  : "Общее количество индикаторов в каждом регионе"}
+                  ? copy.normalizedRegionDescription
+                  : copy.totalRegionDescription}
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <IndicatorTabs
                 value={selectedRegionIndicatorType}
                 onChange={setSelectedRegionIndicatorType}
+                copy={copy}
               />
               <LabeledSwitch
                 id="normalized-regions"
                 checked={showNormalizedRegions}
                 onCheckedChange={setShowNormalizedRegions}
-                label="Нормализованные значения"
+                label={copy.normalizedValues}
               />
               <LabeledSwitch
                 id="log-scale-regions"
                 checked={showLogScaleRegions}
                 onCheckedChange={setShowLogScaleRegions}
-                label="Лог. шкала"
+                label={copy.logScale}
               />
             </div>
           </CardHeader>
@@ -626,7 +1201,10 @@ function VisualizationPage() {
               <LegendAwareChart
                 option={regionStackedOption}
                 className="h-[450px] w-full"
-                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
+                defaultHiddenNames={[
+                  copy.indicators.ANOMALOUS_PRICES,
+                  ...DEFAULT_HIDDEN_YEAR_INDICATORS,
+                ]}
               />
             )}
           </CardContent>
@@ -635,36 +1213,37 @@ function VisualizationPage() {
         <Card>
           <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle>Тренды по региону</CardTitle>
+              <CardTitle>{copy.regionalTrendsTitle}</CardTitle>
               <CardDescription>
                 {showNormalizedRegionTrends
-                  ? "Нормализованная динамика индикаторов"
-                  : "Динамика индикаторов в выбранном регионе"}
+                  ? copy.normalizedRegionalTrendsDescription
+                  : copy.regionalTrendsDescription}
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <IndicatorTabs
                 value={selectedTrendsIndicatorType}
                 onChange={setSelectedTrendsIndicatorType}
+                copy={copy}
               />
               <LabeledSwitch
                 id="normalized-region-trends"
                 checked={showNormalizedRegionTrends}
                 onCheckedChange={setShowNormalizedRegionTrends}
-                label="Нормализованные значения"
+                label={copy.normalizedValues}
               />
               <LabeledSwitch
                 id="log-scale-region-trends"
                 checked={showLogScaleRegionTrends}
                 onCheckedChange={setShowLogScaleRegionTrends}
-                label="Лог. шкала"
+                label={copy.logScale}
               />
               <Select
                 value={selectedRegionId ?? ""}
                 onValueChange={setSelectedRegionId}
               >
                 <SelectTrigger className="h-10 w-[260px]">
-                  <SelectValue placeholder="Выбрать регион" />
+                  <SelectValue placeholder={copy.selectRegion} />
                 </SelectTrigger>
                 <SelectContent>
                   {regionOptions.map((region) => (
@@ -672,10 +1251,7 @@ function VisualizationPage() {
                       key={region.regionId}
                       value={String(region.regionId)}
                     >
-                      {region.regionName ||
-                        (region.regionId === 0
-                          ? "Не отсортированные"
-                          : `Регион ${region.regionId}`)}
+                      {getRegionDisplayName(region, copy, regionLabels)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -685,7 +1261,7 @@ function VisualizationPage() {
           <CardContent>
             {!selectedRegionId ? (
               <div className="flex h-[450px] items-center justify-center rounded-lg bg-slate-950/70 text-lg text-muted-foreground">
-                Выберите регион для отображения трендов
+                {copy.selectRegionPrompt}
               </div>
             ) : regionalTrendsLoading ? (
               <Skeleton className="h-[450px] w-full" />
@@ -693,7 +1269,10 @@ function VisualizationPage() {
               <LegendAwareChart
                 option={regionalTrendsOption}
                 className="h-[450px] w-full"
-                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
+                defaultHiddenNames={[
+                  copy.indicators.ANOMALOUS_PRICES,
+                  ...DEFAULT_HIDDEN_YEAR_INDICATORS,
+                ]}
               />
             )}
           </CardContent>
@@ -702,13 +1281,13 @@ function VisualizationPage() {
         <div className="grid gap-3 lg:grid-cols-2">
           <ActionSummaryCard
             icon={MapPin}
-            title="Регион с максимумом сигналов"
+            title={copy.topRegionTitle}
             description={
               topRegion
-                ? `${topRegion.name}: ${formatNumber(topRegion.total)} индикаторов`
-                : "Нет данных по выбранному набору региональных индикаторов"
+                ? `${topRegion.name}: ${copy.indicatorCount(formatNumber(topRegion.total))}`
+                : copy.noRegionData
             }
-            meta="Открыть договоры с фильтром по региону"
+            meta={copy.openRegionContractsMeta}
             action={
               topRegion ? (
                 <Button asChild size="sm" variant="outline">
@@ -720,7 +1299,7 @@ function VisualizationPage() {
                       sortOrder: "desc",
                     }}
                   >
-                    Договоры региона
+                    {copy.regionContracts}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -731,21 +1310,22 @@ function VisualizationPage() {
             stat={topRegionalTrend}
             title={
               selectedRegionName
-                ? `Активный индикатор: ${selectedRegionName}`
-                : "Активный индикатор региона"
+                ? copy.activeIndicator(selectedRegionName)
+                : copy.activeRegionIndicator
             }
-            fallback="Выберите регион, чтобы увидеть действие по тренду"
+            fallback={copy.selectRegionForTrend}
+            copy={copy}
           />
         </div>
       </section>
 
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <SectionTitle icon={FileText} title="Способы закупки" />
+          <SectionTitle icon={FileText} title={copy.tradeMethodsSection} />
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="h-10">
-                Способы закупки
+                {copy.tradeMethodsSection}
                 <Badge
                   variant={
                     selectedMethodsCount === allTradeMethods.length
@@ -760,7 +1340,9 @@ function VisualizationPage() {
             </PopoverTrigger>
             <PopoverContent className="w-80 p-0" align="end">
               <div className="flex items-center justify-between border-b p-3">
-                <span className="text-sm font-medium">Выберите способы</span>
+                <span className="text-sm font-medium">
+                  {copy.chooseMethods}
+                </span>
                 <div className="flex gap-1">
                   <Button
                     variant="ghost"
@@ -774,7 +1356,7 @@ function VisualizationPage() {
                       )
                     }
                   >
-                    Все
+                    {copy.all}
                   </Button>
                   <Button
                     variant="ghost"
@@ -788,7 +1370,7 @@ function VisualizationPage() {
                       )
                     }
                   >
-                    Очистить
+                    {copy.clear}
                   </Button>
                 </div>
               </div>
@@ -814,7 +1396,9 @@ function VisualizationPage() {
                           methodColorMap.get(method) ?? CHART_COLORS.gray,
                       }}
                     />
-                    <span className="truncate text-sm">{method}</span>
+                    <span className="truncate text-sm">
+                      {tradeMethodLabels.get(method) ?? method}
+                    </span>
                   </label>
                 ))}
               </div>
@@ -824,25 +1408,29 @@ function VisualizationPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <ChartCard
-            title="Партнерства по способам закупки"
-            description="Распределение партнерств по годам и способам"
+            title={copy.partnershipsByMethodTitle}
+            description={copy.partnershipsByMethodDescription}
             option={buildTradeMethodStackedBarChart(
               filteredTradeMethods,
               methodColorMap,
               showCurrentYear,
               currentYear,
+              locale,
+              copy,
             )}
             height="400px"
             loading={tradeLoading}
           />
           <ChartCard
-            title="Доля способов закупки"
-            description="Процентное соотношение по годам"
+            title={copy.methodShareTitle}
+            description={copy.methodShareDescription}
             option={buildTradeMethodAreaChart(
               filteredTradeMethods,
               methodColorMap,
               showCurrentYear,
               currentYear,
+              locale,
+              copy,
             )}
             height="400px"
             loading={tradeLoading}
@@ -852,16 +1440,16 @@ function VisualizationPage() {
         <div className="grid gap-3 lg:grid-cols-2">
           <ActionSummaryCard
             icon={FileText}
-            title="Способ закупки с максимумом"
+            title={copy.topTradeMethodTitle}
             description={
               topTradeMethod
-                ? `${topTradeMethod.tradeMethod}: ${formatNumber(topTradeMethod.count)} сигналов`
-                : "Выберите хотя бы один способ закупки"
+                ? `${topTradeMethod.displayName}: ${copy.signalCount(formatNumber(topTradeMethod.count))}`
+                : copy.noTradeMethodSelected
             }
             meta={
               topTradeMethod
-                ? `Пик: ${topTradeMethod.year} год`
-                : "Фильтр выше управляет этим действием"
+                ? copy.tradeMethodPeak(topTradeMethod.year)
+                : copy.tradeMethodFilterMeta
             }
             action={
               topTradeMethod ? (
@@ -874,7 +1462,7 @@ function VisualizationPage() {
                       sortOrder: "desc",
                     }}
                   >
-                    Договоры
+                    {copy.contracts}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -883,9 +1471,9 @@ function VisualizationPage() {
           />
           <ActionSummaryCard
             icon={Users}
-            title="Совместные участники"
-            description="Перейти к списку пар и групп с частыми совместными участиями"
-            meta="Используйте годовой фильтр в индикаторе для сверки с графиком"
+            title={copy.jointBiddersTitle}
+            description={copy.jointBiddersDescription}
+            meta={copy.jointBiddersMeta}
             action={
               <Button asChild size="sm" variant="outline">
                 <Link
@@ -894,7 +1482,7 @@ function VisualizationPage() {
                     cobiddersActionYear ? { year: cobiddersActionYear } : {}
                   }
                 >
-                  Открыть
+                  {copy.open}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -905,24 +1493,27 @@ function VisualizationPage() {
 
       <section className="space-y-4">
         <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Статусы индикаторов
+          {copy.indicatorStatusesSection}
         </h3>
         <ChartCard
-          title="Распределение по статусам"
-          description="Текущее состояние обработки индикаторов"
-          option={buildStatusDistChart(statusDist?.byIndicators ?? [])}
+          title={copy.statusDistributionTitle}
+          description={copy.statusDistributionDescription}
+          option={buildStatusDistChart(statusDist?.byIndicators ?? [], copy)}
           height="360px"
           loading={statusLoading}
         />
         <ActionSummaryCard
           icon={AlertTriangle}
-          title="Очередь обработки"
+          title={copy.processingQueueTitle}
           description={
             statusAction
-              ? `${statusAction.label}: ${formatNumber(statusAction.pending)} на рассмотрении или в работе`
-              : "Нет активных индикаторов в очереди"
+              ? copy.processingQueueDescription(
+                  statusAction.label,
+                  formatNumber(statusAction.pending),
+                )
+              : copy.noActiveQueue
           }
-          meta="Открыть соответствующий список с фильтром статуса"
+          meta={copy.statusFilterMeta}
           action={
             statusAction ? (
               <Button asChild size="sm" variant="outline">
@@ -930,7 +1521,7 @@ function VisualizationPage() {
                   to={statusAction.route}
                   search={{ status: statusAction.status }}
                 >
-                  К списку
+                  {copy.openList}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -941,11 +1532,11 @@ function VisualizationPage() {
 
       <section className="space-y-4">
         <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Совместные участники высокого риска
+          {copy.highRiskCobiddersSection}
         </h3>
         <ChartCard
-          title="Группы по годам"
-          description="Число групп совместных участников"
+          title={copy.groupsByYearTitle}
+          description={copy.groupsByYearDescription}
           option={buildCobiddersChart(
             cobidders?.years ?? [],
             showCurrentYear,
@@ -956,12 +1547,12 @@ function VisualizationPage() {
         />
         <ActionSummaryCard
           icon={Users}
-          title="Детализация групп"
-          description="Перейти от годового графика к строкам индикатора совместных участников"
+          title={copy.groupDetailsTitle}
+          description={copy.groupDetailsDescription}
           meta={
             cobiddersActionYear
-              ? `Год: ${cobiddersActionYear}`
-              : "Год будет выбран в списке вручную"
+              ? copy.yearMeta(cobiddersActionYear)
+              : copy.yearManualMeta
           }
           action={
             <Button asChild size="sm" variant="outline">
@@ -971,7 +1562,7 @@ function VisualizationPage() {
                   cobiddersActionYear ? { year: cobiddersActionYear } : {}
                 }
               >
-                Открыть группы
+                {copy.openGroups}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
@@ -1039,10 +1630,12 @@ function IndicatorActionCard({
   stat,
   title,
   fallback,
+  copy,
 }: {
   stat: TopIndicatorYearStat | undefined;
   title: string;
   fallback: string;
+  copy: VisualizationCopy;
 }) {
   return (
     <ActionSummaryCard
@@ -1050,19 +1643,19 @@ function IndicatorActionCard({
       title={title}
       description={
         stat
-          ? `${stat.label}: ${formatNumber(stat.count)} сигналов за ${stat.year} год`
+          ? copy.indicatorStatDescription(
+              stat.label,
+              formatNumber(stat.count),
+              stat.year,
+            )
           : fallback
       }
-      meta={
-        stat
-          ? "Открыть список индикатора с фильтром по году"
-          : "Данные появятся после загрузки графика"
-      }
+      meta={stat ? copy.indicatorActionMeta : copy.indicatorLoadingMeta}
       action={
         stat ? (
           <Button asChild size="sm" variant="outline">
             <Link to={stat.route} search={{ year: stat.year }}>
-              К индикатору
+              {copy.goToIndicator}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
@@ -1075,9 +1668,11 @@ function IndicatorActionCard({
 function IndicatorTabs({
   value,
   onChange,
+  copy,
 }: {
   value: IndicatorType;
   onChange: (value: IndicatorType) => void;
+  copy: VisualizationCopy;
 }) {
   return (
     <Tabs
@@ -1086,13 +1681,13 @@ function IndicatorTabs({
     >
       <TabsList className="h-9">
         <TabsTrigger value="all" className="px-3 text-xs">
-          Все
+          {copy.tabs.all}
         </TabsTrigger>
         <TabsTrigger value="main" className="px-3 text-xs">
-          Количественные
+          {copy.tabs.main}
         </TabsTrigger>
         <TabsTrigger value="partnership" className="px-3 text-xs">
-          Партнерские
+          {copy.tabs.partnership}
         </TabsTrigger>
       </TabsList>
     </Tabs>
@@ -1335,6 +1930,7 @@ function buildMarketGrowthChart(
   years: MarketYearStats[],
   showCurrentYear: boolean,
   currentYear: number,
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
     (a, b) => a.year - b.year,
@@ -1349,7 +1945,7 @@ function buildMarketGrowthChart(
     },
     legend: {
       ...getChartBaseOption().legend,
-      data: ["Договоры", "Поставщики", "Заказчики"],
+      data: [copy.contracts, copy.suppliers, copy.customers],
       bottom: 0,
     },
     xAxis: categoryAxis(sorted.map((item) => item.year)),
@@ -1358,21 +1954,21 @@ function buildMarketGrowthChart(
     }),
     series: [
       {
-        name: "Договоры",
+        name: copy.contracts,
         type: "bar",
         barMaxWidth: 54,
         itemStyle: { color: SEMANTIC_COLORS.contracts },
         data: sorted.map((item) => Number(item.contractCount)),
       },
       {
-        name: "Поставщики",
+        name: copy.suppliers,
         type: "bar",
         barMaxWidth: 18,
         itemStyle: { color: SEMANTIC_COLORS.suppliers },
         data: sorted.map((item) => Number(item.uniqueSuppliers)),
       },
       {
-        name: "Заказчики",
+        name: copy.customers,
         type: "bar",
         barMaxWidth: 18,
         itemStyle: { color: SEMANTIC_COLORS.customers },
@@ -1386,6 +1982,7 @@ function buildCumulativeMarketChart(
   years: MarketYearStats[],
   showCurrentYear: boolean,
   currentYear: number,
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
     (a, b) => a.year - b.year,
@@ -1404,15 +2001,15 @@ function buildCumulativeMarketChart(
       ...getChartBaseOption().legend,
       data: [
         {
-          name: "Договоры (накопл.)",
+          name: `${copy.contracts} (${copy.cumulativeSuffix})`,
           itemStyle: { color: SEMANTIC_COLORS.contracts },
         },
         {
-          name: "Поставщики (накопл.)",
+          name: `${copy.suppliers} (${copy.cumulativeSuffix})`,
           itemStyle: { color: SEMANTIC_COLORS.suppliers },
         },
         {
-          name: "Заказчики (накопл.)",
+          name: `${copy.customers} (${copy.cumulativeSuffix})`,
           itemStyle: { color: SEMANTIC_COLORS.customers },
         },
       ],
@@ -1430,7 +2027,7 @@ function buildCumulativeMarketChart(
     }),
     series: [
       {
-        name: "Договоры (накопл.)",
+        name: `${copy.contracts} (${copy.cumulativeSuffix})`,
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -1453,7 +2050,7 @@ function buildCumulativeMarketChart(
         }),
       },
       {
-        name: "Поставщики (накопл.)",
+        name: `${copy.suppliers} (${copy.cumulativeSuffix})`,
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -1470,7 +2067,7 @@ function buildCumulativeMarketChart(
         }),
       },
       {
-        name: "Заказчики (накопл.)",
+        name: `${copy.customers} (${copy.cumulativeSuffix})`,
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -1495,6 +2092,7 @@ function buildCompetitionTrendChart(
   competitiveYears: { year: number; avgParticipants: number }[],
   showCurrentYear: boolean,
   currentYear: number,
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const allSeries = filterYearSeries(allYears, showCurrentYear, currentYear);
   const competitiveSeries = filterYearSeries(
@@ -1511,7 +2109,7 @@ function buildCompetitionTrendChart(
     },
     legend: {
       ...getChartBaseOption().legend,
-      data: ["Все тендеры", "Без прямых закупок"],
+      data: [copy.allTenders, copy.withoutDirectProcurement],
       bottom: 0,
     },
     grid: { ...getChartBaseOption().grid, top: 24, bottom: "14%" },
@@ -1524,7 +2122,7 @@ function buildCompetitionTrendChart(
     yAxis: valueAxis(),
     series: [
       {
-        name: "Все тендеры",
+        name: copy.allTenders,
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -1534,7 +2132,7 @@ function buildCompetitionTrendChart(
         data: allSeries.map((item) => Number(item.avgParticipants.toFixed(2))),
       },
       {
-        name: "Без прямых закупок",
+        name: copy.withoutDirectProcurement,
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -1551,6 +2149,7 @@ function buildCompetitionTrendChart(
 
 function buildTenderDistributionPieChart(
   buckets: ParticipantCountBucket[],
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   return {
     ...getChartBaseOption(),
@@ -1566,7 +2165,7 @@ function buildTenderDistributionPieChart(
     },
     series: [
       {
-        name: "Распределение",
+        name: copy.distribution,
         type: "pie",
         radius: ["40%", "68%"],
         center: ["50%", "45%"],
@@ -1579,7 +2178,7 @@ function buildTenderDistributionPieChart(
           borderWidth: 2,
         },
         data: buckets.map((bucket, index) => ({
-          name: `${bucket.label || bucket.participantCount} участн.`,
+          name: `${bucket.label || bucket.participantCount} ${copy.participantShort}`,
           value: Number(bucket.tenderCount),
           itemStyle: {
             color: CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length],
@@ -1592,9 +2191,11 @@ function buildTenderDistributionPieChart(
 
 function buildTenderDistributionBarChart(
   buckets: ParticipantCountBucket[],
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const labels = buckets.map(
-    (bucket) => `${bucket.label || bucket.participantCount} участн.`,
+    (bucket) =>
+      `${bucket.label || bucket.participantCount} ${copy.participantShort}`,
   );
   return {
     ...getChartBaseOption(),
@@ -1633,6 +2234,7 @@ function buildIndicatorYearChart(
   showLogScale: boolean,
   showCurrentYear: boolean,
   currentYear: number,
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   const filteredIndicators = indicators
@@ -1657,12 +2259,14 @@ function buildIndicatorYearChart(
       ...getChartBaseOption().legend,
       bottom: 0,
       type: "scroll",
-      data: filteredIndicators.map((item) => item.label || item.indicator),
+      data: filteredIndicators.map((item) =>
+        getIndicatorLabel(item.indicator, item.label, copy),
+      ),
     },
     xAxis: categoryAxis(years, { boundaryGap: false }),
     yAxis: valueAxis({
       type: showLogScale ? "log" : "value",
-      name: showNormalized ? "Нормализовано" : undefined,
+      name: showNormalized ? copy.normalized : undefined,
       nameLocation: "middle",
       nameGap: 50,
       min: showLogScale && !showNormalized ? 1 : undefined,
@@ -1673,7 +2277,7 @@ function buildIndicatorYearChart(
       },
     }),
     series: filteredIndicators.map((indicator) => ({
-      name: indicator.label || indicator.indicator,
+      name: getIndicatorLabel(indicator.indicator, indicator.label, copy),
       type: "line",
       smooth: true,
       symbol: "circle",
@@ -1697,6 +2301,8 @@ function buildRegionStackedChart(
   indicatorType: IndicatorType,
   showNormalized: boolean,
   showLogScale: boolean,
+  copy: VisualizationCopy,
+  regionLabels: RegionLabels,
 ): echarts.EChartsOption {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   const indicators = Array.from(
@@ -1737,14 +2343,12 @@ function buildRegionStackedChart(
       bottom: 0,
       type: "scroll",
       data: indicators.map((indicator) =>
-        getIndicatorLabelFromRegions(indicator, regions),
+        getIndicatorLabelFromRegions(indicator, regions, copy),
       ),
     },
     xAxis: categoryAxis(
-      sortedRegions.map(
-        (region) =>
-          region.regionName ||
-          (region.regionId === 0 ? "Не отсортированные" : `${region.regionId}`),
+      sortedRegions.map((region) =>
+        getRegionDisplayName(region, copy, regionLabels),
       ),
       {
         axisLabel: {
@@ -1756,7 +2360,7 @@ function buildRegionStackedChart(
     ),
     yAxis: valueAxis({
       type: showLogScale ? "log" : "value",
-      name: showNormalized ? "Нормализовано" : undefined,
+      name: showNormalized ? copy.normalized : undefined,
       nameLocation: "middle",
       nameGap: 55,
       min: showLogScale && !showNormalized ? 1 : undefined,
@@ -1767,7 +2371,7 @@ function buildRegionStackedChart(
       },
     }),
     series: indicators.map((indicator) => ({
-      name: getIndicatorLabelFromRegions(indicator, regions),
+      name: getIndicatorLabelFromRegions(indicator, regions, copy),
       type: "bar",
       stack: "total",
       emphasis: { focus: "series" },
@@ -1801,6 +2405,7 @@ function buildRegionalTrendsChart(
   showLogScale: boolean,
   showCurrentYear: boolean,
   currentYear: number,
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   const filteredIndicators = indicators
@@ -1830,20 +2435,20 @@ function buildRegionalTrendsChart(
       ...getChartBaseOption().legend,
       bottom: 0,
       type: "scroll",
-      data: filteredIndicators.map(
-        (indicator) => indicator.label || indicator.indicator,
+      data: filteredIndicators.map((indicator) =>
+        getIndicatorLabel(indicator.indicator, indicator.label, copy),
       ),
     },
     xAxis: categoryAxis(years, { boundaryGap: false }),
     yAxis: valueAxis({
       type: showLogScale ? "log" : "value",
-      name: showNormalized ? "Нормализовано" : undefined,
+      name: showNormalized ? copy.normalized : undefined,
       nameLocation: "middle",
       nameGap: 50,
       min: showLogScale && !showNormalized ? 1 : undefined,
     }),
     series: filteredIndicators.map((indicator) => ({
-      name: indicator.label || indicator.indicator,
+      name: getIndicatorLabel(indicator.indicator, indicator.label, copy),
       type: "line",
       smooth: true,
       symbol: "circle",
@@ -1867,6 +2472,8 @@ function buildTradeMethodStackedBarChart(
   colorMap: Map<string, string>,
   showCurrentYear: boolean,
   currentYear: number,
+  locale: Locale,
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const years = getTradeMethodYears(methods, showCurrentYear, currentYear);
   return {
@@ -1877,20 +2484,23 @@ function buildTradeMethodStackedBarChart(
       axisPointer: { type: "shadow" },
       confine: true,
       appendToBody: true,
-      formatter: (params: unknown) => formatTradeMethodTooltip(params, false),
+      formatter: (params: unknown) =>
+        formatTradeMethodTooltip(params, false, copy),
     },
     legend: {
       ...getChartBaseOption().legend,
       bottom: 0,
       type: "scroll",
-      data: methods.map((method) => method.tradeMethod),
+      data: methods.map((method) => getTradeMethodDisplayName(method, locale)),
     },
     xAxis: categoryAxis(years),
     yAxis: valueAxis({
       axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
     }),
     series: methods.map((method, index) => ({
-      name: method.tradeMethod || `Способ ${index + 1}`,
+      name:
+        getTradeMethodDisplayName(method, locale) ||
+        copy.tradeMethodFallback(index),
       type: "bar",
       stack: "total",
       emphasis: { focus: "series" },
@@ -1912,6 +2522,8 @@ function buildTradeMethodAreaChart(
   colorMap: Map<string, string>,
   showCurrentYear: boolean,
   currentYear: number,
+  locale: Locale,
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const years = getTradeMethodYears(methods, showCurrentYear, currentYear);
   const totals = new Map<number, number>();
@@ -1933,13 +2545,14 @@ function buildTradeMethodAreaChart(
       axisPointer: { type: "cross" },
       confine: true,
       appendToBody: true,
-      formatter: (params: unknown) => formatTradeMethodTooltip(params, true),
+      formatter: (params: unknown) =>
+        formatTradeMethodTooltip(params, true, copy),
     },
     legend: {
       ...getChartBaseOption().legend,
       bottom: 0,
       type: "scroll",
-      data: methods.map((method) => method.tradeMethod),
+      data: methods.map((method) => getTradeMethodDisplayName(method, locale)),
     },
     xAxis: categoryAxis(years, { boundaryGap: false }),
     yAxis: valueAxis({
@@ -1947,7 +2560,9 @@ function buildTradeMethodAreaChart(
       axisLabel: { color: AXIS_COLOR, formatter: "{value}%" },
     }),
     series: methods.map((method, index) => ({
-      name: method.tradeMethod || `Способ ${index + 1}`,
+      name:
+        getTradeMethodDisplayName(method, locale) ||
+        copy.tradeMethodFallback(index),
       type: "line",
       stack: "Total",
       areaStyle: {},
@@ -1976,6 +2591,7 @@ function buildTradeMethodAreaChart(
 
 function buildStatusDistChart(
   indicators: IndicatorStatusCounts[],
+  copy: VisualizationCopy,
 ): echarts.EChartsOption {
   const statusTotals = indicators.reduce(
     (acc, indicator) => {
@@ -1987,13 +2603,25 @@ function buildStatusDistChart(
     },
     [
       {
-        name: "На рассмотрении",
+        name: copy.statuses.pending,
         value: 0,
         itemStyle: { color: CHART_COLORS.amber },
       },
-      { name: "В работе", value: 0, itemStyle: { color: CHART_COLORS.blue } },
-      { name: "Решено", value: 0, itemStyle: { color: CHART_COLORS.green } },
-      { name: "Отклонено", value: 0, itemStyle: { color: CHART_COLORS.red } },
+      {
+        name: copy.statuses.inProgress,
+        value: 0,
+        itemStyle: { color: CHART_COLORS.blue },
+      },
+      {
+        name: copy.statuses.resolved,
+        value: 0,
+        itemStyle: { color: CHART_COLORS.green },
+      },
+      {
+        name: copy.statuses.rejected,
+        value: 0,
+        itemStyle: { color: CHART_COLORS.red },
+      },
     ],
   );
 
@@ -2087,6 +2715,7 @@ function getTopIndicatorYearStat(
   indicatorType: IndicatorType,
   showCurrentYear: boolean,
   currentYear: number,
+  copy: VisualizationCopy,
 ): TopIndicatorYearStat | undefined {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   const filtered = indicators.filter(
@@ -2103,7 +2732,7 @@ function getTopIndicatorYearStat(
   return filtered
     .map((indicator) => ({
       indicator: indicator.indicator,
-      label: getIndicatorLabel(indicator.indicator, indicator.label),
+      label: getIndicatorLabel(indicator.indicator, indicator.label, copy),
       route: INDICATOR_ROUTES[indicator.indicator],
       year: latestYear,
       count: Number(
@@ -2116,12 +2745,14 @@ function getTopIndicatorYearStat(
 function getTopRegion(
   regions: RegionIndicatorData[],
   indicatorType: IndicatorType,
+  copy: VisualizationCopy,
+  regionLabels: RegionLabels,
 ) {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   return regions
     .map((region) => ({
       regionId: region.regionId,
-      name: getRegionDisplayName(region),
+      name: getRegionDisplayName(region, copy, regionLabels),
       total: region.indicators
         .filter((indicator) => allowedIndicators.includes(indicator.indicator))
         .reduce((sum, indicator) => sum + Number(indicator.count ?? 0), 0),
@@ -2134,12 +2765,15 @@ function getTopTradeMethod(
   methods: TradeMethodData[],
   showCurrentYear: boolean,
   currentYear: number,
+  locale: Locale,
 ) {
   return methods
     .flatMap((method) =>
       filterYearSeries(method.years, showCurrentYear, currentYear).map(
         (year) => ({
           tradeMethod: method.tradeMethod,
+          tradeMethodKk: method.tradeMethodKk,
+          displayName: getTradeMethodDisplayName(method, locale),
           year: year.year,
           count: Number(year.count ?? 0),
         }),
@@ -2149,13 +2783,16 @@ function getTopTradeMethod(
     .sort((left, right) => right.count - left.count)[0];
 }
 
-function getStatusAction(indicators: IndicatorStatusCounts[]) {
+function getStatusAction(
+  indicators: IndicatorStatusCounts[],
+  copy: VisualizationCopy,
+) {
   return indicators
     .map((indicator) => {
       const inProgress = Number(indicator.inProgress ?? 0);
       const pending = Number(indicator.pending ?? 0);
       return {
-        label: getIndicatorLabel(indicator.indicator, indicator.label),
+        label: getIndicatorLabel(indicator.indicator, indicator.label, copy),
         route: INDICATOR_ROUTES[indicator.indicator],
         pending: pending + inProgress,
         status:
@@ -2178,20 +2815,45 @@ function getLatestCobiddersYear(
     .sort((left, right) => right.year - left.year)[0]?.year;
 }
 
-function getRegionName(regions: RegionIndicatorData[], regionId: number) {
+function getRegionName(
+  regions: RegionIndicatorData[],
+  regionId: number,
+  copy: VisualizationCopy,
+  regionLabels: RegionLabels,
+) {
   const region = regions.find((item) => item.regionId === regionId);
-  return region ? getRegionDisplayName(region) : undefined;
+  return region ? getRegionDisplayName(region, copy, regionLabels) : undefined;
 }
 
-function getRegionDisplayName(region: RegionIndicatorData) {
+function getRegionDisplayName(
+  region: RegionIndicatorData,
+  copy: VisualizationCopy,
+  regionLabels: RegionLabels,
+) {
   return (
+    regionLabels[region.regionId] ||
     region.regionName ||
-    (region.regionId === 0 ? "Не отсортированные" : `Регион ${region.regionId}`)
+    (region.regionId === 0
+      ? copy.unspecifiedRegion
+      : copy.regionFallback(region.regionId))
   );
 }
 
-function getIndicatorLabel(indicator: string, label?: string) {
-  return label || INDICATOR_FALLBACK_LABELS[indicator] || indicator;
+function getIndicatorLabel(
+  indicator: string,
+  label: string | undefined,
+  copy: VisualizationCopy,
+) {
+  return copy.indicators[indicator] || label || indicator;
+}
+
+function getTradeMethodDisplayName(
+  method: { tradeMethod?: string | null; tradeMethodKk?: string | null },
+  locale: Locale,
+) {
+  return locale === "kk"
+    ? method.tradeMethodKk || method.tradeMethod || ""
+    : method.tradeMethod || "";
 }
 
 function formatSignedPercent(value: number) {
@@ -2365,12 +3027,12 @@ function sumRegionIndicatorValues(
 function getIndicatorLabelFromRegions(
   indicator: string,
   regions: RegionIndicatorData[],
+  copy: VisualizationCopy,
 ) {
-  return (
-    regions
-      .flatMap((region) => region.indicators)
-      .find((item) => item.indicator === indicator)?.label ?? indicator
-  );
+  const label = regions
+    .flatMap((region) => region.indicators)
+    .find((item) => item.indicator === indicator)?.label;
+  return getIndicatorLabel(indicator, label, copy);
 }
 
 function generateDistinctColor(index: number, total: number) {
@@ -2389,7 +3051,11 @@ function formatCompactAxis(value: number) {
   return String(value);
 }
 
-function formatTradeMethodTooltip(params: unknown, isPercent: boolean) {
+function formatTradeMethodTooltip(
+  params: unknown,
+  isPercent: boolean,
+  copy: VisualizationCopy,
+) {
   if (!Array.isArray(params)) return "";
 
   const items = params as Array<{
@@ -2421,7 +3087,7 @@ function formatTradeMethodTooltip(params: unknown, isPercent: boolean) {
   });
 
   if (items.length > visibleItems.length) {
-    html += `<span style="color:${AXIS_COLOR}">Еще ${items.length - visibleItems.length}</span>`;
+    html += `<span style="color:${AXIS_COLOR}">${copy.moreItems(items.length - visibleItems.length)}</span>`;
   }
 
   return html;

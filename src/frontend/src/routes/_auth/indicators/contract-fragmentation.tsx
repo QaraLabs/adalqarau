@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractFragmentationContractsDialog } from "@/components/indicators/contract-fragmentation-contracts-dialog";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { MethodPicker } from "@/components/indicators/method-picker";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -28,6 +29,8 @@ import {
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
+import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   useContractFragmentations,
@@ -60,6 +63,8 @@ const PAGE_SIZE = 20;
 
 function ContractFragmentationPage() {
   const isViewer = useAuth().isViewer;
+  const { locale } = useLocale();
+  const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -111,7 +116,7 @@ function ContractFragmentationPage() {
       <div className="flex items-center gap-1">
         <Input
           className="h-10 w-32 font-mono text-sm"
-          placeholder="Код ТРУ..."
+          placeholder={copy.truCodePlaceholder}
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
           onKeyDown={(e) => {
@@ -138,7 +143,7 @@ function ContractFragmentationPage() {
 
   return (
     <IndicatorLayout
-      label="Дробление контракта"
+      label={copy.contractFragmentation}
       showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
@@ -167,7 +172,7 @@ function ContractFragmentationPage() {
     >
       {!items.length ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
-          Нет данных по заданным фильтрам
+          {copy.noData}
         </div>
       ) : (
         <div className="max-w-full">
@@ -183,12 +188,12 @@ function ContractFragmentationPage() {
                     ID
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Заказчик</TableHead>
-                <TableHead>Поставщик</TableHead>
+                <TableHead>{copy.customer}</TableHead>
+                <TableHead>{copy.supplier}</TableHead>
                 <TableHead className="w-36 whitespace-nowrap">
-                  Код ТРУ
+                  {copy.truCode}
                 </TableHead>
-                <TableHead>Способ закупки</TableHead>
+                <TableHead>{copy.procurementMethod}</TableHead>
                 <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="COUNT"
@@ -196,19 +201,21 @@ function ContractFragmentationPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Кол-во
+                    {copy.count}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
-                  Сумма
+                  {copy.sum}
                 </TableHead>
-                <TableHead className="whitespace-nowrap">Договоры</TableHead>
+                <TableHead className="whitespace-nowrap">
+                  {copy.contracts}
+                </TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
-                  Статус
+                  {copy.status}
                 </TableHead>
                 {!isViewer && (
                   <TableHead className="w-[160px] whitespace-nowrap">
-                    Действие
+                    {copy.action}
                   </TableHead>
                 )}
               </TableRow>
@@ -221,24 +228,24 @@ function ContractFragmentationPage() {
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.customer?.name ?? "—"}
+                      {localizedName(item.customer, locale) || "—"}
                     </p>
                     {item.customer?.bin && (
                       <BinLabel
                         bin={item.customer.bin}
-                        name={item.customer.name}
+                        name={localizedName(item.customer, locale)}
                         linkable
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.supplier?.name ?? "—"}
+                      {localizedName(item.supplier, locale) || "—"}
                     </p>
                     {item.supplier?.bin && (
                       <BinLabel
                         bin={item.supplier.bin}
-                        name={item.supplier.name}
+                        name={localizedName(item.supplier, locale)}
                         linkable
                       />
                     )}
@@ -264,7 +271,7 @@ function ContractFragmentationPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-xs leading-5 break-words text-muted-foreground">
-                    {item.faktTradeMethod || "—"}
+                    {localizedTradeMethod(item, locale) || "—"}
                   </TableCell>
                   <TableCell className="text-right text-sm font-medium">
                     {item.contractCount ?? "—"}

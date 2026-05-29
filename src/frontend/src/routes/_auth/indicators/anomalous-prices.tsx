@@ -5,6 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import {
@@ -65,7 +66,15 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
 
 const PAGE_SIZE = 20;
 
-function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
+function TruCodeLabel({
+  code,
+  name,
+  label,
+}: {
+  code: string;
+  name?: string | null;
+  label: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -92,7 +101,7 @@ function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
           <div className="min-w-0">
             <p className="text-sm leading-tight font-medium">{name || code}</p>
             <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-              Код ТРУ: {code}
+              {label}: {code}
             </p>
           </div>
         </div>
@@ -104,6 +113,7 @@ function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
 function AnomalousPricesPage() {
   const isViewer = useAuth().isViewer;
   const { locale } = useLocale();
+  const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -155,7 +165,7 @@ function AnomalousPricesPage() {
       <div className="flex items-center gap-1">
         <Input
           className="h-10 w-52 font-mono text-sm"
-          placeholder="Код ТРУ..."
+          placeholder={copy.truCodePlaceholder}
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
           onKeyDown={(e) => {
@@ -182,7 +192,7 @@ function AnomalousPricesPage() {
 
   return (
     <IndicatorLayout
-      label="Аномальные цены"
+      label={copy.anomalousPrices}
       showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
@@ -208,17 +218,17 @@ function AnomalousPricesPage() {
             }
           >
             <SelectTrigger className="w-52 text-sm">
-              <SelectValue placeholder="Тип отклонения" />
+              <SelectValue placeholder={copy.deviationType} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={DeviationType.UNSPECIFIED.toString()}>
-                Все
+                {copy.all}
               </SelectItem>
               <SelectItem value={DeviationType.OVERPRICED.toString()}>
-                Завышена
+                {copy.overpriced}
               </SelectItem>
               <SelectItem value={DeviationType.UNDERPRICED.toString()}>
-                Занижена
+                {copy.underpriced}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -233,7 +243,7 @@ function AnomalousPricesPage() {
     >
       {!items.length ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
-          Нет данных по заданным фильтрам
+          {copy.noData}
         </div>
       ) : (
         <div className="max-w-full">
@@ -249,11 +259,13 @@ function AnomalousPricesPage() {
                     ID
                   </SortableHeader>
                 </TableHead>
-                <TableHead className="whitespace-nowrap">Договор</TableHead>
-                <TableHead>Заказчик</TableHead>
-                <TableHead>Поставщик</TableHead>
+                <TableHead className="whitespace-nowrap">
+                  {copy.contract}
+                </TableHead>
+                <TableHead>{copy.customer}</TableHead>
+                <TableHead>{copy.supplier}</TableHead>
                 <TableHead className="w-40 whitespace-nowrap">
-                  Код ТРУ
+                  {copy.truCode}
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
@@ -262,19 +274,21 @@ function AnomalousPricesPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Сумма
+                    {copy.sum}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
-                  Отклонение
+                  {copy.deviation}
                 </TableHead>
-                <TableHead className="whitespace-nowrap">Тип</TableHead>
+                <TableHead className="whitespace-nowrap">
+                  {copy.deviationType}
+                </TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
-                  Статус
+                  {copy.status}
                 </TableHead>
                 {!isViewer && (
                   <TableHead className="w-[160px] whitespace-nowrap">
-                    Действие
+                    {copy.action}
                   </TableHead>
                 )}
               </TableRow>
@@ -329,6 +343,7 @@ function AnomalousPricesPage() {
                         <TruCodeLabel
                           code={item.refEnstruCode}
                           name={item.refEnstruName}
+                          label={copy.truCode}
                         />
                       ) : (
                         "—"
@@ -359,7 +374,7 @@ function AnomalousPricesPage() {
                           <span
                             className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${isOverpriced ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
                           >
-                            {isOverpriced ? "Завышена" : "Занижена"}
+                            {isOverpriced ? copy.overpriced : copy.underpriced}
                           </span>
                         );
                       })()}

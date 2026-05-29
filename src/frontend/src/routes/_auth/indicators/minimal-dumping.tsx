@@ -3,6 +3,7 @@ import { zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { MethodPicker } from "@/components/indicators/method-picker";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -20,6 +21,8 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
+import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   useMinimalDumpingContracts,
@@ -50,6 +53,8 @@ const PAGE_SIZE = 20;
 
 function MinimalDumpingPage() {
   const isViewer = useAuth().isViewer;
+  const { locale } = useLocale();
+  const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -97,7 +102,7 @@ function MinimalDumpingPage() {
 
   return (
     <IndicatorLayout
-      label="Минимальный демпинг"
+      label={copy.minimalDumping}
       showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
@@ -124,7 +129,7 @@ function MinimalDumpingPage() {
     >
       {!items.length ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
-          Нет данных по заданным фильтрам
+          {copy.noData}
         </div>
       ) : (
         <div className="max-w-full">
@@ -140,8 +145,8 @@ function MinimalDumpingPage() {
                     ID
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Заказчик</TableHead>
-                <TableHead>Поставщик</TableHead>
+                <TableHead>{copy.customer}</TableHead>
+                <TableHead>{copy.supplier}</TableHead>
                 <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="TOTAL_PLANNED_SUM"
@@ -149,7 +154,7 @@ function MinimalDumpingPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Пл. сумма
+                    {copy.plannedSum}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
@@ -159,7 +164,7 @@ function MinimalDumpingPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Сумма
+                    {copy.sum}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
@@ -169,16 +174,16 @@ function MinimalDumpingPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Демпинг
+                    {copy.dumping}
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Способ закупки</TableHead>
+                <TableHead>{copy.procurementMethod}</TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
-                  Статус
+                  {copy.status}
                 </TableHead>
                 {!isViewer && (
                   <TableHead className="w-[160px] whitespace-nowrap">
-                    Действие
+                    {copy.action}
                   </TableHead>
                 )}
               </TableRow>
@@ -191,24 +196,24 @@ function MinimalDumpingPage() {
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.customer?.name ?? "—"}
+                      {localizedName(item.customer, locale) || "—"}
                     </p>
                     {item.customer?.bin && (
                       <BinLabel
                         bin={item.customer.bin}
-                        name={item.customer.name}
+                        name={localizedName(item.customer, locale)}
                         linkable
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.supplier?.name ?? "—"}
+                      {localizedName(item.supplier, locale) || "—"}
                     </p>
                     {item.supplier?.bin && (
                       <BinLabel
                         bin={item.supplier.bin}
-                        name={item.supplier.name}
+                        name={localizedName(item.supplier, locale)}
                         linkable
                       />
                     )}
@@ -229,7 +234,7 @@ function MinimalDumpingPage() {
                     </span>
                   </TableCell>
                   <TableCell className="text-xs leading-5 break-words text-muted-foreground">
-                    {item.faktTradeMethod || "—"}
+                    {localizedTradeMethod(item, locale) || "—"}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <StatusBadge

@@ -11,7 +11,35 @@ import {
 } from "@/components/ui/dialog";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
+import { useLocale } from "@/lib/i18n";
 import { useContractSumIncreaseHistory } from "@/shared/api/indicators/contract-sum-increase";
+
+const copyByLocale = {
+  ru: {
+    ariaLabel: "История договора",
+    contract: "Договор",
+    description: "История изменений договора",
+    loading: "Загрузка...",
+    error: "Ошибка загрузки данных",
+    contractSum: "Сумма договора",
+  },
+  en: {
+    ariaLabel: "Contract history",
+    contract: "Contract",
+    description: "Contract change history",
+    loading: "Loading...",
+    error: "Failed to load data",
+    contractSum: "Contract amount",
+  },
+  kk: {
+    ariaLabel: "Шарт тарихы",
+    contract: "Шарт",
+    description: "Шарт өзгерістерінің тарихы",
+    loading: "Жүктелуде...",
+    error: "Деректерді жүктеу қатесі",
+    contractSum: "Шарт сомасы",
+  },
+} as const;
 
 function getDelta(current: number, previous?: number) {
   if (previous == null || previous === 0) return null;
@@ -24,6 +52,8 @@ export function ContractSumIncreaseHistoryDialog({
   rootContractId: bigint;
 }) {
   const [open, setOpen] = useState(false);
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
   const { data, isLoading, isError } = useContractSumIncreaseHistory(
     rootContractId,
     open,
@@ -36,28 +66,26 @@ export function ContractSumIncreaseHistoryDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="secondary"
-          size="icon-sm"
-          aria-label="История договора"
-        >
+        <Button variant="secondary" size="icon-sm" aria-label={copy.ariaLabel}>
           <FileClock className="h-4 w-4" />
         </Button>
       </DialogTrigger>
       <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[520px]">
         <DialogHeader className="p-6 pb-0">
-          <DialogTitle>Договор #{rootContractId.toString()}</DialogTitle>
-          <DialogDescription>История изменений договора</DialogDescription>
+          <DialogTitle>
+            {copy.contract} #{rootContractId.toString()}
+          </DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto px-6 py-4">
           {isLoading ? (
             <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
               <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-              Загрузка...
+              {copy.loading}
             </div>
           ) : isError ? (
             <div className="min-h-24 text-sm text-destructive">
-              Ошибка загрузки данных
+              {copy.error}
             </div>
           ) : (
             <div className="space-y-6">
@@ -85,7 +113,7 @@ export function ContractSumIncreaseHistoryDialog({
                     </div>
                     <div className="rounded-lg border p-4 text-sm">
                       <div className="text-muted-foreground">
-                        Сумма договора
+                        {copy.contractSum}
                       </div>
                       <div className="mt-1 flex items-center gap-2">
                         <span className="font-mono font-medium tabular-nums">

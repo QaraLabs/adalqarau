@@ -3,6 +3,7 @@ import { zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import {
@@ -19,6 +20,8 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
+import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   useAcceleratedPayments,
@@ -47,6 +50,8 @@ const PAGE_SIZE = 20;
 
 function AcceleratedPaymentsPage() {
   const isViewer = useAuth().isViewer;
+  const { locale } = useLocale();
+  const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -90,7 +95,7 @@ function AcceleratedPaymentsPage() {
 
   return (
     <IndicatorLayout
-      label="Ускоренные платежи"
+      label={copy.acceleratedPayments}
       showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
@@ -110,7 +115,7 @@ function AcceleratedPaymentsPage() {
     >
       {!items.length ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
-          Нет данных по заданным фильтрам
+          {copy.noData}
         </div>
       ) : (
         <div className="max-w-full">
@@ -132,18 +137,18 @@ function AcceleratedPaymentsPage() {
                     sort={sort}
                     onSort={(s) => update({ sort: s })}
                   >
-                    Номер договора
+                    {copy.contractNumber}
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Заказчик</TableHead>
-                <TableHead>Поставщик</TableHead>
+                <TableHead>{copy.customer}</TableHead>
+                <TableHead>{copy.supplier}</TableHead>
                 <TableHead className="whitespace-nowrap">
                   <SortableHeader
                     field="CRDATE"
                     sort={sort}
                     onSort={(s) => update({ sort: s })}
                   >
-                    Дата создания
+                    {copy.createdAt}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="whitespace-nowrap">
@@ -152,7 +157,7 @@ function AcceleratedPaymentsPage() {
                     sort={sort}
                     onSort={(s) => update({ sort: s })}
                   >
-                    Дата оплаты
+                    {copy.paymentDate}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="text-right whitespace-nowrap">
@@ -162,16 +167,16 @@ function AcceleratedPaymentsPage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Сумма оплаты
+                    {copy.paymentAmount}
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Способ закупки</TableHead>
+                <TableHead>{copy.procurementMethod}</TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
-                  Статус
+                  {copy.status}
                 </TableHead>
                 {!isViewer && (
                   <TableHead className="w-[160px] whitespace-nowrap">
-                    Действие
+                    {copy.action}
                   </TableHead>
                 )}
               </TableRow>
@@ -190,24 +195,24 @@ function AcceleratedPaymentsPage() {
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.customer?.name ?? "—"}
+                      {localizedName(item.customer, locale) || "—"}
                     </p>
                     {item.customer?.bin && (
                       <BinLabel
                         bin={item.customer.bin}
-                        name={item.customer.name}
+                        name={localizedName(item.customer, locale)}
                         linkable
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.supplier?.name ?? "—"}
+                      {localizedName(item.supplier, locale) || "—"}
                     </p>
                     {item.supplier?.bin && (
                       <BinLabel
                         bin={item.supplier.bin}
-                        name={item.supplier.name}
+                        name={localizedName(item.supplier, locale)}
                         linkable
                       />
                     )}
@@ -222,7 +227,7 @@ function AcceleratedPaymentsPage() {
                     {item.paySum != null ? formatCurrency(item.paySum) : "—"}
                   </TableCell>
                   <TableCell className="text-xs leading-5 break-words text-muted-foreground">
-                    {item.faktTradeMethod || "—"}
+                    {localizedTradeMethod(item, locale) || "—"}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <StatusBadge

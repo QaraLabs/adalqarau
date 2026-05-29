@@ -3,6 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { RefreshCw, Wrench } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
 import { publicKey } from "@/shared/api/query-keys";
 import { API_HEALTH_URL } from "@/shared/config";
 
@@ -16,8 +17,34 @@ async function getHealth({ signal }: { signal: AbortSignal }) {
   return res.json() as Promise<{ status?: string }>;
 }
 
+const copyByLocale = {
+  ru: {
+    title: "Ведутся технические работы",
+    description:
+      "Приносим извинения за временные неудобства. Наша команда работает над восстановлением сервиса. Страница автоматически обновится, когда система станет доступна.",
+    checking: "Проверка статуса...",
+    checkNow: "Проверить сейчас",
+  },
+  en: {
+    title: "Maintenance in progress",
+    description:
+      "Sorry for the temporary inconvenience. The team is restoring the service. This page will refresh automatically when the system is available.",
+    checking: "Checking status...",
+    checkNow: "Check now",
+  },
+  kk: {
+    title: "Техникалық жұмыстар жүріп жатыр",
+    description:
+      "Уақытша қолайсыздық үшін кешірім сұраймыз. Команда сервисті қалпына келтіріп жатыр. Жүйе қолжетімді болғанда бет автоматты түрде жаңарады.",
+    checking: "Мәртебе тексерілуде...",
+    checkNow: "Қазір тексеру",
+  },
+} as const;
+
 function MaintenancePage() {
   const router = useRouter();
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
   const health = useQuery({
     queryKey: publicKey("health"),
     queryFn: getHealth,
@@ -52,20 +79,14 @@ function MaintenancePage() {
         </div>
 
         <div className="flex flex-col items-center gap-4 text-center">
-          <h1 className="text-2xl font-semibold sm:text-3xl">
-            Ведутся технические работы
-          </h1>
-          <p className="max-w-md text-muted-foreground">
-            Приносим извинения за временные неудобства. Наша команда работает
-            над восстановлением сервиса. Страница автоматически обновится, когда
-            система станет доступна.
-          </p>
+          <h1 className="text-2xl font-semibold sm:text-3xl">{copy.title}</h1>
+          <p className="max-w-md text-muted-foreground">{copy.description}</p>
           <div className="mt-2 flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
             </span>
-            <span className="text-muted-foreground">Проверка статуса...</span>
+            <span className="text-muted-foreground">{copy.checking}</span>
           </div>
         </div>
 
@@ -79,7 +100,7 @@ function MaintenancePage() {
           <RefreshCw
             className={`h-4 w-4 ${health.isFetching ? "animate-spin" : ""}`}
           />
-          Проверить сейчас
+          {copy.checkNow}
         </Button>
       </div>
 

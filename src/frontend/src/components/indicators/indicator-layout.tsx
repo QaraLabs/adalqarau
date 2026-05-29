@@ -10,7 +10,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { INDICATOR_STATUS_LABELS } from "@/lib/bindings";
+import { useIndicatorStatusLabels } from "@/lib/bindings";
+import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { CreateUnloadButton } from "./create-unload-button";
 import { IndicatorFiltersPanel } from "./indicator-filters-panel";
@@ -41,10 +42,71 @@ interface IndicatorLayoutProps {
   children: React.ReactNode;
 }
 
-const SEARCH_FIELD_LABELS = {
-  customer: "названию или БИН заказчика",
-  supplier: "названию или БИН поставщика",
-  id: "ID записи",
+const copyByLocale = {
+  ru: {
+    riskIndicator: "Риск-индикатор",
+    records: "записей",
+    description:
+      "Сузьте выборку фильтрами и просматривайте результаты без визуального шума и лишних переходов.",
+    searchBy: "Искать по полю",
+    customerField: "Заказчик (название/БИН)",
+    supplierField: "Поставщик (название/БИН)",
+    idField: "ID записи",
+    searchValue: "Значение для поиска",
+    searchPlaceholder: {
+      customer: "Введите название или БИН заказчика",
+      supplier: "Введите название или БИН поставщика",
+      id: "Введите ID записи",
+    },
+    year: "Год",
+    allYears: "Все годы",
+    status: "Статус",
+    allStatuses: "Все статусы",
+    page: (page: number, totalPages: number) =>
+      `Страница ${page} из ${totalPages}`,
+  },
+  en: {
+    riskIndicator: "Risk indicator",
+    records: "records",
+    description:
+      "Narrow the dataset with filters and review results without visual noise or extra navigation.",
+    searchBy: "Search by field",
+    customerField: "Customer (name/BIN)",
+    supplierField: "Supplier (name/BIN)",
+    idField: "Record ID",
+    searchValue: "Search value",
+    searchPlaceholder: {
+      customer: "Enter customer name or BIN",
+      supplier: "Enter supplier name or BIN",
+      id: "Enter record ID",
+    },
+    year: "Year",
+    allYears: "All years",
+    status: "Status",
+    allStatuses: "All statuses",
+    page: (page: number, totalPages: number) => `Page ${page} of ${totalPages}`,
+  },
+  kk: {
+    riskIndicator: "Тәуекел индикаторы",
+    records: "жазба",
+    description:
+      "Іріктемені сүзгілермен нақтылап, нәтижелерді артық ауысусыз қараңыз.",
+    searchBy: "Іздеу өрісі",
+    customerField: "Тапсырыс беруші (атауы/БСН)",
+    supplierField: "Жеткізуші (атауы/БСН)",
+    idField: "Жазба ID",
+    searchValue: "Іздеу мәні",
+    searchPlaceholder: {
+      customer: "Тапсырыс берушінің атауын немесе БСН енгізіңіз",
+      supplier: "Жеткізушінің атауын немесе БСН енгізіңіз",
+      id: "Жазба ID енгізіңіз",
+    },
+    year: "Жыл",
+    allYears: "Барлық жылдар",
+    status: "Мәртебе",
+    allStatuses: "Барлық мәртебелер",
+    page: (page: number, totalPages: number) => `${page}-бет / ${totalPages}`,
+  },
 } as const;
 
 export function IndicatorLayout({
@@ -72,6 +134,10 @@ export function IndicatorLayout({
   contentClassName,
   children,
 }: IndicatorLayoutProps) {
+  const { locale } = useLocale();
+  const statusLabels = useIndicatorStatusLabels();
+  const copy = copyByLocale[locale];
+
   return (
     <div
       className={cn(
@@ -83,20 +149,19 @@ export function IndicatorLayout({
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <Badge variant="outline" className="rounded-full px-3 py-1">
-              Риск-индикатор
+              {copy.riskIndicator}
             </Badge>
             {showTitle ? (
               <h2 className="text-2xl font-semibold tracking-tight">{label}</h2>
             ) : null}
             {totalCount != null ? (
               <Badge variant="secondary" className="rounded-full px-3 py-1">
-                {totalCount.toString()} записей
+                {totalCount.toString()} {copy.records}
               </Badge>
             ) : null}
           </div>
           <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
-            Сузьте выборку фильтрами и просматривайте результаты без визуального
-            шума и лишних переходов.
+            {copy.description}
           </p>
         </div>
         {unloadIndicator != null ? (
@@ -119,7 +184,7 @@ export function IndicatorLayout({
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[180px] flex-1 md:max-w-[220px]">
               <p className="mb-1 text-xs text-muted-foreground">
-                Искать по полю
+                {copy.searchBy}
               </p>
               <Select
                 value={searchVariant}
@@ -132,25 +197,21 @@ export function IndicatorLayout({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="customer">
-                    Заказчик (название/БИН)
-                  </SelectItem>
-                  <SelectItem value="supplier">
-                    Поставщик (название/БИН)
-                  </SelectItem>
-                  <SelectItem value="id">ID записи</SelectItem>
+                  <SelectItem value="customer">{copy.customerField}</SelectItem>
+                  <SelectItem value="supplier">{copy.supplierField}</SelectItem>
+                  <SelectItem value="id">{copy.idField}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="relative min-w-[280px] flex-[1.8]">
               <p className="mb-1 text-xs text-muted-foreground">
-                Значение для поиска
+                {copy.searchValue}
               </p>
               <Search className="absolute bottom-2 left-3 size-5 text-muted-foreground" />
               <Input
                 className="pl-10"
-                placeholder={`Введите ${SEARCH_FIELD_LABELS[searchVariant]}`}
+                placeholder={copy.searchPlaceholder[searchVariant]}
                 value={searchText}
                 onChange={(event) => {
                   onSearchTextChange(event.target.value);
@@ -172,11 +233,11 @@ export function IndicatorLayout({
                   }}
                 >
                   <SelectTrigger className="w-full text-sm">
-                    <SelectValue placeholder="Год" />
+                    <SelectValue placeholder={copy.year} />
                   </SelectTrigger>
                   <SelectContent>
                     {allowAllYears ? (
-                      <SelectItem value="all">Все годы</SelectItem>
+                      <SelectItem value="all">{copy.allYears}</SelectItem>
                     ) : null}
                     {years.map((currentYear) => (
                       <SelectItem
@@ -203,17 +264,15 @@ export function IndicatorLayout({
                   }}
                 >
                   <SelectTrigger className="w-full text-sm">
-                    <SelectValue placeholder="Статус" />
+                    <SelectValue placeholder={copy.status} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Все статусы</SelectItem>
-                    {Object.entries(INDICATOR_STATUS_LABELS).map(
-                      ([key, item]) => (
-                        <SelectItem key={key} value={key}>
-                          {item}
-                        </SelectItem>
-                      ),
-                    )}
+                    <SelectItem value="all">{copy.allStatuses}</SelectItem>
+                    {Object.entries(statusLabels).map(([key, item]) => (
+                      <SelectItem key={key} value={key}>
+                        {item}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -243,8 +302,10 @@ export function IndicatorLayout({
       {totalPages > 1 ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            Страница {page} из {totalPages}
-            {totalCount != null ? ` · ${totalCount.toString()} записей` : ""}
+            {copy.page(page, totalPages)}
+            {totalCount != null
+              ? ` · ${totalCount.toString()} ${copy.records}`
+              : ""}
           </p>
           <div className="flex items-center gap-1">
             <Button

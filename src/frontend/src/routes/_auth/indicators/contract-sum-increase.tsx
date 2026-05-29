@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { MethodPicker } from "@/components/indicators/method-picker";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -21,6 +22,8 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { createContractURL } from "@/lib/goszakup";
+import { useLocale } from "@/lib/i18n";
+import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import {
   useContractSumIncreases,
@@ -53,6 +56,8 @@ const PAGE_SIZE = 20;
 
 function ContractSumIncreasePage() {
   const isViewer = useAuth().isViewer;
+  const { locale } = useLocale();
+  const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -100,7 +105,7 @@ function ContractSumIncreasePage() {
 
   return (
     <IndicatorLayout
-      label="Изменение суммы контракта"
+      label={copy.contractSumIncrease}
       showTitle={false}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
@@ -127,7 +132,7 @@ function ContractSumIncreasePage() {
     >
       {!items.length ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
-          Нет данных по заданным фильтрам
+          {copy.noData}
         </div>
       ) : (
         <div className="max-w-full">
@@ -149,7 +154,7 @@ function ContractSumIncreasePage() {
                     sort={sort}
                     onSort={(s) => update({ sort: s })}
                   >
-                    Осн. договор
+                    {copy.mainContract}
                   </SortableHeader>
                 </TableHead>
                 <TableHead className="whitespace-nowrap">
@@ -158,11 +163,11 @@ function ContractSumIncreasePage() {
                     sort={sort}
                     onSort={(s) => update({ sort: s })}
                   >
-                    Доп. соглашение
+                    {copy.additionalAgreement}
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Заказчик</TableHead>
-                <TableHead>Поставщик</TableHead>
+                <TableHead>{copy.customer}</TableHead>
+                <TableHead>{copy.supplier}</TableHead>
                 <TableHead className="text-right whitespace-nowrap">
                   <SortableHeader
                     field="CONTRACT_SUM_DIFF_PERCENT"
@@ -170,16 +175,16 @@ function ContractSumIncreasePage() {
                     onSort={(s) => update({ sort: s })}
                     className="justify-end"
                   >
-                    Изм. суммы
+                    {copy.sumChange}
                   </SortableHeader>
                 </TableHead>
-                <TableHead>Способ закупки</TableHead>
+                <TableHead>{copy.procurementMethod}</TableHead>
                 <TableHead className="w-[140px] whitespace-nowrap">
-                  Статус
+                  {copy.status}
                 </TableHead>
                 {!isViewer && (
                   <TableHead className="w-[160px] whitespace-nowrap">
-                    Действие
+                    {copy.action}
                   </TableHead>
                 )}
               </TableRow>
@@ -222,24 +227,24 @@ function ContractSumIncreasePage() {
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.customer?.name ?? "—"}
+                      {localizedName(item.customer, locale) || "—"}
                     </p>
                     {item.customer?.bin && (
                       <BinLabel
                         bin={item.customer.bin}
-                        name={item.customer.name}
+                        name={localizedName(item.customer, locale)}
                         linkable
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <p className="text-sm leading-5 break-words">
-                      {item.supplier?.name ?? "—"}
+                      {localizedName(item.supplier, locale) || "—"}
                     </p>
                     {item.supplier?.bin && (
                       <BinLabel
                         bin={item.supplier.bin}
-                        name={item.supplier.name}
+                        name={localizedName(item.supplier, locale)}
                         linkable
                       />
                     )}
@@ -250,7 +255,7 @@ function ContractSumIncreasePage() {
                       : "—"}
                   </TableCell>
                   <TableCell className="text-xs leading-5 break-words text-muted-foreground">
-                    {item.faktTradeMethod || "—"}
+                    {localizedTradeMethod(item, locale) || "—"}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <StatusBadge

@@ -12,10 +12,56 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/i18n";
 import { useCreateUnload } from "@/shared/api/unloads";
 
 const PAGE_SIZE = 20;
 const MAX_PAGES = 200;
+
+const copyByLocale = {
+  ru: {
+    unload: "Выгрузка",
+    title: "Запросить выгрузку",
+    description: "Подтвердите параметры выгрузки",
+    request: "Запрос:",
+    pages: "Страницы:",
+    currentPage: (page: number) => `Текущая страница (${page})`,
+    extended: "Расширенная",
+    pageCount: (maxPages: number) => `Кол-во страниц (макс. ${maxPages}):`,
+    records: (records: number) => `${records} записей`,
+    cancel: "Отмена",
+    creating: "Создание...",
+    submit: "Подтвердить",
+  },
+  en: {
+    unload: "Export",
+    title: "Request export",
+    description: "Confirm export parameters",
+    request: "Query:",
+    pages: "Pages:",
+    currentPage: (page: number) => `Current page (${page})`,
+    extended: "Extended",
+    pageCount: (maxPages: number) => `Page count (max. ${maxPages}):`,
+    records: (records: number) => `${records} records`,
+    cancel: "Cancel",
+    creating: "Creating...",
+    submit: "Confirm",
+  },
+  kk: {
+    unload: "Экспорт",
+    title: "Экспортты сұрау",
+    description: "Экспорт параметрлерін растаңыз",
+    request: "Сұрау:",
+    pages: "Беттер:",
+    currentPage: (page: number) => `Ағымдағы бет (${page})`,
+    extended: "Кеңейтілген",
+    pageCount: (maxPages: number) => `Бет саны (ең көбі ${maxPages}):`,
+    records: (records: number) => `${records} жазба`,
+    cancel: "Бас тарту",
+    creating: "Жасалуда...",
+    submit: "Растау",
+  },
+} as const;
 
 interface CreateUnloadButtonProps {
   indicator: number;
@@ -33,6 +79,8 @@ export function CreateUnloadButton({
   searchVariant,
 }: CreateUnloadButtonProps) {
   const { user, isViewer } = useAuth();
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"current" | "extended">("current");
   const [selectedPages, setSelectedPages] = useState(10);
@@ -80,21 +128,19 @@ export function CreateUnloadButton({
         onClick={() => setOpen(true)}
       >
         <Download className="h-3.5 w-3.5" />
-        Выгрузка
+        {copy.unload}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Запросить выгрузку</DialogTitle>
-            <DialogDescription>
-              Подтвердите параметры выгрузки
-            </DialogDescription>
+            <DialogTitle>{copy.title}</DialogTitle>
+            <DialogDescription>{copy.description}</DialogDescription>
           </DialogHeader>
 
           {searchText && (
             <p className="text-sm text-muted-foreground">
-              Запрос:{" "}
+              {copy.request}{" "}
               <code className="rounded bg-muted px-1 py-0.5 text-xs">
                 {searchVariant}:{searchText}
               </code>
@@ -102,7 +148,7 @@ export function CreateUnloadButton({
           )}
 
           <div className="space-y-3">
-            <p className="text-sm font-medium">Страницы:</p>
+            <p className="text-sm font-medium">{copy.pages}</p>
             <div className="flex flex-col gap-2">
               <label className="flex cursor-pointer items-center gap-2">
                 <input
@@ -110,7 +156,7 @@ export function CreateUnloadButton({
                   checked={tab === "current"}
                   onChange={() => setTab("current")}
                 />
-                <span className="text-sm">Текущая страница ({page})</span>
+                <span className="text-sm">{copy.currentPage(page)}</span>
               </label>
               <label className="flex cursor-pointer items-center gap-2">
                 <input
@@ -118,13 +164,13 @@ export function CreateUnloadButton({
                   checked={tab === "extended"}
                   onChange={() => setTab("extended")}
                 />
-                <span className="text-sm">Расширенная</span>
+                <span className="text-sm">{copy.extended}</span>
               </label>
             </div>
             {tab === "extended" && (
               <div className="flex items-center gap-2">
                 <Label htmlFor="pages-count" className="shrink-0 text-sm">
-                  Кол-во страниц (макс. {MAX_PAGES}):
+                  {copy.pageCount(MAX_PAGES)}
                 </Label>
                 <Input
                   id="pages-count"
@@ -140,7 +186,7 @@ export function CreateUnloadButton({
                   className="h-7 w-20 text-sm"
                 />
                 <span className="text-xs text-muted-foreground">
-                  ({selectedPages * PAGE_SIZE} записей)
+                  ({copy.records(selectedPages * PAGE_SIZE)})
                 </span>
               </div>
             )}
@@ -148,10 +194,10 @@ export function CreateUnloadButton({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Отмена
+              {copy.cancel}
             </Button>
             <Button onClick={handleSubmit} disabled={mutation.isPending}>
-              {mutation.isPending ? "Создание..." : "Подтвердить"}
+              {mutation.isPending ? copy.creating : copy.submit}
             </Button>
           </DialogFooter>
         </DialogContent>

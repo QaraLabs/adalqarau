@@ -11,7 +11,45 @@ import {
 } from "@/components/ui/dialog";
 import type { Contract } from "@/gen/shared/v1/shared_pb";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import { useLocale } from "@/lib/i18n";
+import { localizedTradeMethod } from "@/lib/localized-domain";
 import { ContractLink } from "./contract-link";
+
+const copyByLocale = {
+  ru: {
+    loading: "Загрузка...",
+    error: "Ошибка загрузки договоров",
+    empty: "Договоры не найдены",
+    missingMethod: "Способ закупки не указан",
+    contracts: "Договоры",
+    description: "Договоры со ссылками на реестр государственных закупок",
+    previous: "Назад",
+    next: "Далее",
+    page: (page: number, totalPages: number) => `${page} из ${totalPages}`,
+  },
+  en: {
+    loading: "Loading...",
+    error: "Failed to load contracts",
+    empty: "No contracts found",
+    missingMethod: "Procurement method is not specified",
+    contracts: "Contracts",
+    description: "Contracts with links to the public procurement register",
+    previous: "Previous",
+    next: "Next",
+    page: (page: number, totalPages: number) => `${page} of ${totalPages}`,
+  },
+  kk: {
+    loading: "Жүктелуде...",
+    error: "Шарттарды жүктеу қатесі",
+    empty: "Шарттар табылмады",
+    missingMethod: "Сатып алу тәсілі көрсетілмеген",
+    contracts: "Шарттар",
+    description: "Мемлекеттік сатып алу тізіліміне сілтемелері бар шарттар",
+    previous: "Артқа",
+    next: "Келесі",
+    page: (page: number, totalPages: number) => `${page} / ${totalPages}`,
+  },
+} as const;
 
 export function RelatedContractsDialog({
   title,
@@ -36,24 +74,24 @@ export function RelatedContractsDialog({
   isLoading: boolean;
   isError: boolean;
 }) {
+  const { locale } = useLocale();
+  const copy = copyByLocale[locale];
   let contents: ReactNode;
   if (isLoading) {
     contents = (
       <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
         <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-        Загрузка...
+        {copy.loading}
       </div>
     );
   } else if (isError) {
     contents = (
-      <p className="min-h-24 text-sm text-destructive">
-        Ошибка загрузки договоров
-      </p>
+      <p className="min-h-24 text-sm text-destructive">{copy.error}</p>
     );
   } else if (!contracts.length) {
     contents = (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Договоры не найдены
+        {copy.empty}
       </p>
     );
   } else {
@@ -72,7 +110,7 @@ export function RelatedContractsDialog({
               />
               <p className="mt-1 text-xs text-muted-foreground">
                 {formatDate(contract.crdate, "D MMMM YYYY")} ·{" "}
-                {contract.faktTradeMethod || "Способ закупки не указан"}
+                {localizedTradeMethod(contract, locale) || copy.missingMethod}
               </p>
             </div>
             <p className="text-sm font-medium tabular-nums">
@@ -89,15 +127,13 @@ export function RelatedContractsDialog({
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Files className="h-3.5 w-3.5" />
-          {count == null ? "Договоры" : `Договоры (${count})`}
+          {count == null ? copy.contracts : `${copy.contracts} (${count})`}
         </Button>
       </DialogTrigger>
       <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0 sm:max-w-[680px]">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            Договоры со ссылками на реестр государственных закупок
-          </DialogDescription>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto px-6 py-4">{contents}</div>
         {totalPages > 1 ? (
@@ -108,10 +144,10 @@ export function RelatedContractsDialog({
               onClick={() => onPageChange(page - 1)}
               disabled={page <= 1}
             >
-              Назад
+              {copy.previous}
             </Button>
             <span className="text-muted-foreground">
-              {page} из {totalPages}
+              {copy.page(page, totalPages)}
             </span>
             <Button
               variant="outline"
@@ -119,7 +155,7 @@ export function RelatedContractsDialog({
               onClick={() => onPageChange(page + 1)}
               disabled={page >= totalPages}
             >
-              Далее
+              {copy.next}
             </Button>
           </div>
         ) : null}
