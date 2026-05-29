@@ -104,6 +104,7 @@ func mapContracts(rows []db.GetContractsRow) []contractmodel.Contract {
 				row.SupplierLegalAddress,
 				row.RegionID,
 				row.FaktTradeName,
+				row.FaktTradeNameKk,
 			),
 		)
 	}
@@ -132,6 +133,7 @@ func mapContractsAll(rows []db.GetContractsAllRow) []contractmodel.Contract {
 				row.SupplierLegalAddress,
 				row.RegionID,
 				row.FaktTradeName,
+				row.FaktTradeNameKk,
 			),
 		)
 	}
@@ -155,6 +157,7 @@ func mapContract(
 	supplierLegalAddress string,
 	regionID int32,
 	faktTradeName string,
+	faktTradeNameKk string,
 ) contractmodel.Contract {
 	return contractmodel.Contract{
 		ID:                   id,
@@ -172,5 +175,6 @@ func mapContract(
 		SupplierLegalAddress: supplierLegalAddress,
 		RegionID:             regionID,
 		FaktTradeName:        faktTradeName,
+		FaktTradeNameKk:      faktTradeNameKk,
 	}
 }

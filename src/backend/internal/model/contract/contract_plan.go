@@ -22,6 +22,8 @@ type Plan struct {
 	RefPointTypeID           int64   `json:"refPointTypeId"           db:"ref_point_type_id"`
 	DescRu                   string  `json:"descRu"                   db:"desc_ru"`
 	ExtraDescRu              string  `json:"extraDescRu"              db:"extra_desc_ru"`
+	DescKk                   string  `json:"descKk"                   db:"desc_kk"`
+	ExtraDescKk              string  `json:"extraDescKk"              db:"extra_desc_kk"`
 	Sum1                     float64 `json:"sum1"                     db:"sum1"`
 	SupplyDateRu             string  `json:"supplyDateRu"             db:"supply_date_ru"`
 	Prepayment               float64 `json:"prepayment"               db:"prepayment"`
@@ -45,5 +47,7 @@ func (p *Plan) Sanitize() {
 	p.Timestamp = sanitize.UTF8String(p.Timestamp)
 	p.DescRu = sanitize.UTF8String(p.DescRu)
 	p.ExtraDescRu = sanitize.UTF8String(p.ExtraDescRu)
+	p.DescKk = sanitize.UTF8String(p.DescKk)
+	p.ExtraDescKk = sanitize.UTF8String(p.ExtraDescKk)
 	p.SupplyDateRu = sanitize.UTF8String(p.SupplyDateRu)
 }

@@ -7,15 +7,14 @@
 package company_indicatorsv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -605,9 +604,13 @@ type CompanyInfo struct {
 	// Full legal name.
 	FullName string `protobuf:"bytes,3,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
 	// Unique participant identifier (for goszakup.gov.kz links).
-	Pid           int64     `protobuf:"varint,4,opt,name=pid,proto3" json:"pid,omitempty"`
-	RiskScore     int32     `protobuf:"varint,5,opt,name=risk_score,json=riskScore,proto3" json:"risk_score,omitempty"`
-	RiskLevel     RiskLevel `protobuf:"varint,6,opt,name=risk_level,json=riskLevel,proto3,enum=company_indicators.v1.RiskLevel" json:"risk_level,omitempty"`
+	Pid       int64     `protobuf:"varint,4,opt,name=pid,proto3" json:"pid,omitempty"`
+	RiskScore int32     `protobuf:"varint,5,opt,name=risk_score,json=riskScore,proto3" json:"risk_score,omitempty"`
+	RiskLevel RiskLevel `protobuf:"varint,6,opt,name=risk_level,json=riskLevel,proto3,enum=company_indicators.v1.RiskLevel" json:"risk_level,omitempty"`
+	// Company name in Kazakh, when available.
+	NameKk string `protobuf:"bytes,7,opt,name=name_kk,json=nameKk,proto3" json:"name_kk,omitempty"`
+	// Full legal name in Kazakh, when available.
+	FullNameKk    string `protobuf:"bytes,8,opt,name=full_name_kk,json=fullNameKk,proto3" json:"full_name_kk,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -682,6 +685,20 @@ func (x *CompanyInfo) GetRiskLevel() RiskLevel {
 		return x.RiskLevel
 	}
 	return RiskLevel_RISK_LEVEL_UNSPECIFIED
+}
+
+func (x *CompanyInfo) GetNameKk() string {
+	if x != nil {
+		return x.NameKk
+	}
+	return ""
+}
+
+func (x *CompanyInfo) GetFullNameKk() string {
+	if x != nil {
+		return x.FullNameKk
+	}
+	return ""
 }
 
 type CompanyRiskSummary struct {
@@ -1346,7 +1363,9 @@ type Counterparty struct {
 	// Business Identification Number (BIN).
 	Bin string `protobuf:"bytes,1,opt,name=bin,proto3" json:"bin,omitempty"`
 	// Company name.
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Company name in Kazakh, when available.
+	NameKk        string `protobuf:"bytes,3,opt,name=name_kk,json=nameKk,proto3" json:"name_kk,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1391,6 +1410,13 @@ func (x *Counterparty) GetBin() string {
 func (x *Counterparty) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *Counterparty) GetNameKk() string {
+	if x != nil {
+		return x.NameKk
 	}
 	return ""
 }
@@ -2594,7 +2620,7 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	"\acompany\x18\x01 \x01(\v2\".company_indicators.v1.CompanyInfoB\x03\xe0A\x02R\acompany\x12F\n" +
 	"\asummary\x18\x02 \x01(\v2'.company_indicators.v1.IndicatorSummaryB\x03\xe0A\x02R\asummary\x12=\n" +
 	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\x12=\n" +
-	"\x04risk\x18\x04 \x01(\v2).company_indicators.v1.CompanyRiskSummaryR\x04risk\"\xd6\x01\n" +
+	"\x04risk\x18\x04 \x01(\v2).company_indicators.v1.CompanyRiskSummaryR\x04risk\"\x9b\x02\n" +
 	"\vCompanyInfo\x12\x15\n" +
 	"\x03bin\x18\x01 \x01(\tB\x03\xe0A\x02R\x03bin\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\x12 \n" +
@@ -2603,7 +2629,10 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	"\n" +
 	"risk_score\x18\x05 \x01(\x05R\triskScore\x12?\n" +
 	"\n" +
-	"risk_level\x18\x06 \x01(\x0e2 .company_indicators.v1.RiskLevelR\triskLevel\"\xcc\x03\n" +
+	"risk_level\x18\x06 \x01(\x0e2 .company_indicators.v1.RiskLevelR\triskLevel\x12\x1c\n" +
+	"\aname_kk\x18\a \x01(\tB\x03\xe0A\x01R\x06nameKk\x12%\n" +
+	"\ffull_name_kk\x18\b \x01(\tB\x03\xe0A\x01R\n" +
+	"fullNameKk\"\xcc\x03\n" +
 	"\x12CompanyRiskSummary\x12\"\n" +
 	"\n" +
 	"risk_score\x18\x01 \x01(\x05B\x03\xe0A\x02R\triskScore\x12D\n" +
@@ -2665,10 +2694,11 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	"\vtotal_count\x18\x03 \x01(\x05B\x03\xe0A\x02R\n" +
 	"totalCount\x123\n" +
 	"\x13selected_year_count\x18\x04 \x01(\x05B\x03\xe0A\x02R\x11selectedYearCount\x12S\n" +
-	"\ryearly_counts\x18\x05 \x03(\v2).company_indicators.v1.IndicatorYearCountB\x03\xe0A\x02R\fyearlyCounts\">\n" +
+	"\ryearly_counts\x18\x05 \x03(\v2).company_indicators.v1.IndicatorYearCountB\x03\xe0A\x02R\fyearlyCounts\"\\\n" +
 	"\fCounterparty\x12\x15\n" +
 	"\x03bin\x18\x01 \x01(\tB\x03\xe0A\x02R\x03bin\x12\x17\n" +
-	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\"\xf8\x06\n" +
+	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\x12\x1c\n" +
+	"\aname_kk\x18\x03 \x01(\tB\x03\xe0A\x01R\x06nameKk\"\xf8\x06\n" +
 	"\x10IndicatorDetails\x12]\n" +
 	"\x10dumping_contract\x18\x01 \x01(\v2-.company_indicators.v1.DumpingContractDetailsH\x00R\x0fdumpingContract\x88\x01\x01\x12T\n" +
 	"\rcontract_diff\x18\x02 \x01(\v2*.company_indicators.v1.ContractDiffDetailsH\x01R\fcontractDiff\x88\x01\x01\x12o\n" +

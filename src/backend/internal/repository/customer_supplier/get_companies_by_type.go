@@ -33,6 +33,8 @@ func (r *Repository) GetCompaniesByType(
 			BIN:                 row.Bin,
 			NameRu:              row.NameRu,
 			FullNameRu:          row.FullNameRu,
+			NameKk:              row.NameKk,
+			FullNameKk:          row.FullNameKk,
 			Email:               row.Email,
 			Phone:               row.Phone,
 			Website:             row.Website,

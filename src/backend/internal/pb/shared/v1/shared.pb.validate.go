@@ -384,6 +384,10 @@ func (m *Supplier) validate(all bool) error {
 
 	// no validation rules for FullName
 
+	// no validation rules for NameKk
+
+	// no validation rules for FullNameKk
+
 	if len(errors) > 0 {
 		return SupplierMultiError(errors)
 	}
@@ -490,6 +494,10 @@ func (m *Customer) validate(all bool) error {
 	// no validation rules for Name
 
 	// no validation rules for FullName
+
+	// no validation rules for NameKk
+
+	// no validation rules for FullNameKk
 
 	if len(errors) > 0 {
 		return CustomerMultiError(errors)
@@ -716,6 +724,8 @@ func (m *Contract) validate(all bool) error {
 	// no validation rules for FinYear
 
 	// no validation rules for FaktTradeMethod
+
+	// no validation rules for FaktTradeMethodKk
 
 	if len(errors) > 0 {
 		return ContractMultiError(errors)

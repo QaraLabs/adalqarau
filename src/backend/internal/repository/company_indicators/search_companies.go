@@ -55,6 +55,8 @@ func (r *Repository) SearchCompanies(
 			&c.BIN,
 			&c.NameRu,
 			&c.FullNameRu,
+			&c.NameKk,
+			&c.FullNameKk,
 			&c.PID,
 			&c.RiskScore,
 			&c.RiskLevel,
@@ -113,10 +115,12 @@ func (r *Repository) buildCachedSearchQuery(
 
 		sql := fmt.Sprintf(`
 SELECT
-    c.bin,
-    c.name_ru,
-    COALESCE(c.full_name_ru, '') AS full_name_ru,
-    c.pid,
+	    c.bin,
+	    c.name_ru,
+	    COALESCE(c.full_name_ru, '') AS full_name_ru,
+	    COALESCE(c.name_kk, '') AS name_kk,
+	    COALESCE(c.full_name_kk, '') AS full_name_kk,
+	    c.pid,
     COALESCE(cr.risk_score, 0) AS risk_score,
     CASE
         WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
@@ -164,7 +168,9 @@ LIMIT $2 OFFSET $3
 		argIdx++
 	default:
 		whereClause = fmt.Sprintf(
-			"to_tsvector('russian', c.name_ru || ' ' || COALESCE(c.full_name_ru, '')) @@ plainto_tsquery('russian', $%d)",
+			"(to_tsvector('russian', c.name_ru || ' ' || COALESCE(c.full_name_ru, '')) @@ plainto_tsquery('russian', $%d) OR c.name_kk ILIKE '%%' || $%d || '%%' OR COALESCE(c.full_name_kk, '') ILIKE '%%' || $%d || '%%')",
+			argIdx,
+			argIdx,
 			argIdx,
 		)
 		args = append(args, query)
@@ -189,10 +195,12 @@ LIMIT $2 OFFSET $3
 	sql := fmt.Sprintf(`
 WITH matched_companies AS (
     SELECT
-        c.bin,
-        c.name_ru,
-        COALESCE(c.full_name_ru, '') AS full_name_ru,
-        c.pid,
+	        c.bin,
+	        c.name_ru,
+	        COALESCE(c.full_name_ru, '') AS full_name_ru,
+	        COALESCE(c.name_kk, '') AS name_kk,
+	        COALESCE(c.full_name_kk, '') AS full_name_kk,
+	        c.pid,
         COALESCE(cr.risk_score, 0) AS risk_score,
         CASE
             WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
@@ -219,9 +227,11 @@ total AS (
 )
 SELECT
     mc.bin,
-    mc.name_ru,
-    mc.full_name_ru,
-    mc.pid,
+	    mc.name_ru,
+	    mc.full_name_ru,
+	    mc.name_kk,
+	    mc.full_name_kk,
+	    mc.pid,
     mc.risk_score,
     mc.risk_level,
     mc.contract_sum_increase,
@@ -279,10 +289,12 @@ WITH page AS (
     WHERE (%s) > 0
 )
 SELECT
-    c.bin,
-    c.name_ru,
-    COALESCE(c.full_name_ru, '') AS full_name_ru,
-    c.pid,
+	    c.bin,
+	    c.name_ru,
+	    COALESCE(c.full_name_ru, '') AS full_name_ru,
+	    COALESCE(c.name_kk, '') AS name_kk,
+	    COALESCE(c.full_name_kk, '') AS full_name_kk,
+	    c.pid,
     p.risk_score,
     CASE
         WHEN p.risk_score >= 66 THEN 'high'
@@ -329,10 +341,12 @@ WITH page AS (
     WHERE (%s) > 0
 )
 SELECT
-    c.bin,
-    c.name_ru,
-    COALESCE(c.full_name_ru, '') AS full_name_ru,
-    c.pid,
+	    c.bin,
+	    c.name_ru,
+	    COALESCE(c.full_name_ru, '') AS full_name_ru,
+	    COALESCE(c.name_kk, '') AS name_kk,
+	    COALESCE(c.full_name_kk, '') AS full_name_kk,
+	    c.pid,
     COALESCE(cr.risk_score, 0) AS risk_score,
     CASE
         WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'

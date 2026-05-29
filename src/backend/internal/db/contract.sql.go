@@ -50,7 +50,8 @@ SELECT
     customer_legal_address,
     supplier_legal_address,
     region_id,
-    fakt_trade_name
+    fakt_trade_name,
+    fakt_trade_name_kk
 FROM contracts
 WHERE
     ($1::int[] IS NULL OR region_id = ANY($1))
@@ -97,6 +98,7 @@ type GetContractsRow struct {
 	SupplierLegalAddress string
 	RegionID             int32
 	FaktTradeName        string
+	FaktTradeNameKk      string
 }
 
 func (q *Queries) GetContracts(ctx context.Context, arg GetContractsParams) ([]GetContractsRow, error) {
@@ -132,6 +134,7 @@ func (q *Queries) GetContracts(ctx context.Context, arg GetContractsParams) ([]G
 			&i.SupplierLegalAddress,
 			&i.RegionID,
 			&i.FaktTradeName,
+			&i.FaktTradeNameKk,
 		); err != nil {
 			return nil, err
 		}
@@ -159,7 +162,8 @@ SELECT
     customer_legal_address,
     supplier_legal_address,
     region_id,
-    fakt_trade_name
+    fakt_trade_name,
+    fakt_trade_name_kk
 FROM contracts
 WHERE
     ($1::int[] IS NULL OR region_id = ANY($1))
@@ -191,6 +195,7 @@ type GetContractsAllRow struct {
 	SupplierLegalAddress string
 	RegionID             int32
 	FaktTradeName        string
+	FaktTradeNameKk      string
 }
 
 func (q *Queries) GetContractsAll(ctx context.Context, arg GetContractsAllParams) ([]GetContractsAllRow, error) {
@@ -218,6 +223,7 @@ func (q *Queries) GetContractsAll(ctx context.Context, arg GetContractsAllParams
 			&i.SupplierLegalAddress,
 			&i.RegionID,
 			&i.FaktTradeName,
+			&i.FaktTradeNameKk,
 		); err != nil {
 			return nil, err
 		}

@@ -44,12 +44,14 @@ func (s *Service) GetCompanyIndicatorsSummary(
 
 	return &pb.GetCompanyIndicatorsSummaryResponse{
 		Company: &pb.CompanyInfo{
-			Bin:       companyInfo.BIN,
-			Name:      companyInfo.NameRu,
-			FullName:  companyInfo.FullNameRu,
-			Pid:       companyInfo.PID,
-			RiskScore: riskSummary.RiskScore,
-			RiskLevel: riskLevelToProto(riskSummary.RiskLevel),
+			Bin:        companyInfo.BIN,
+			Name:       companyInfo.NameRu,
+			FullName:   companyInfo.FullNameRu,
+			NameKk:     companyInfo.NameKk,
+			FullNameKk: companyInfo.FullNameKk,
+			Pid:        companyInfo.PID,
+			RiskScore:  riskSummary.RiskScore,
+			RiskLevel:  riskLevelToProto(riskSummary.RiskLevel),
 		},
 		Summary: &pb.IndicatorSummary{
 			TotalCount:                          summary.TotalCount,

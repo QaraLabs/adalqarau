@@ -155,6 +155,10 @@ message Supplier {
   string name = 3 [(google.api.field_behavior) = REQUIRED];
   // Full legal name of the supplier.
   string full_name = 4 [(google.api.field_behavior) = REQUIRED];
+  // Short Kazakh name of the supplier, when available.
+  string name_kk = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Full Kazakh legal name of the supplier, when available.
+  string full_name_kk = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Customer represents a contract customer entity.
@@ -167,6 +171,10 @@ message Customer {
   string name = 3 [(google.api.field_behavior) = REQUIRED];
   // Full legal name of the customer.
   string full_name = 4 [(google.api.field_behavior) = REQUIRED];
+  // Short Kazakh name of the customer, when available.
+  string name_kk = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Full Kazakh legal name of the customer, when available.
+  string full_name_kk = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // SortOptions defines search filters for entities.
@@ -203,6 +211,8 @@ message Contract {
   int32 fin_year = 10 [(google.api.field_behavior) = REQUIRED];
   // Actual trade method used.
   string fakt_trade_method = 11 [(google.api.field_behavior) = REQUIRED];
+  // Actual trade method name in Kazakh, when available.
+  string fakt_trade_method_kk = 12 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Years contains a list of available financial years.

@@ -180,6 +180,8 @@ type CompanyWithIndicatorCounts struct {
 	BIN                   string
 	NameRu                string
 	FullNameRu            string
+	NameKk                string
+	FullNameKk            string
 	PID                   int64
 	RiskScore             int32
 	RiskLevel             string

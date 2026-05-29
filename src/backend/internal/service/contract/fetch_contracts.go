@@ -53,6 +53,8 @@ const graphqlQuery = `
 				year
 				supplier
 				typeSupplier
+				nameKk
+				fullNameKk
 			}
 			Customer {
 				pid
@@ -73,6 +75,8 @@ const graphqlQuery = `
 				year
 				supplier
 				typeSupplier
+				nameKk
+				fullNameKk
 			}
 			Acts {
 				typeAct
@@ -84,6 +88,7 @@ const graphqlQuery = `
 			}
 			FaktTradeMethods {
 				nameRu
+				nameKk
 			}
 			ContractUnits {
 				Plans {
@@ -105,6 +110,8 @@ const graphqlQuery = `
 					refPointTypeId
 					descRu
 					extraDescRu
+					descKk
+					extraDescKk
 					sum1
 					supplyDateRu
 					prepayment

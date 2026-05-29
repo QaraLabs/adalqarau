@@ -35,6 +35,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
 		"customer_legal_address",
 		"region_id",
 		"fakt_trade_name",
+		"fakt_trade_name_kk",
 		"trd_buy_id",
 		"trd_buy_number_anno",
 	)
@@ -61,6 +62,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
 			c.CustomerLegalAddress,
 			c.RegionID,
 			c.FaktTradeMethods.NameRu,
+			resolveFaktTradeNameKk(c),
 			c.TrdBuyID,
 			c.TrdBuyNumberAnno,
 		)
@@ -85,9 +87,10 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
             contract_number_sys = EXCLUDED.contract_number_sys,
             supplier_legal_address = EXCLUDED.supplier_legal_address,
             customer_legal_address = EXCLUDED.customer_legal_address,
-            region_id = EXCLUDED.region_id,
-            fakt_trade_name = EXCLUDED.fakt_trade_name,
-            trd_buy_id = EXCLUDED.trd_buy_id,
+	            region_id = EXCLUDED.region_id,
+	            fakt_trade_name = EXCLUDED.fakt_trade_name,
+	            fakt_trade_name_kk = EXCLUDED.fakt_trade_name_kk,
+	            trd_buy_id = EXCLUDED.trd_buy_id,
             trd_buy_number_anno = EXCLUDED.trd_buy_number_anno
     `)
 
@@ -131,6 +134,7 @@ func (r *Repository) InsertContractsTx(
 		"customer_legal_address",
 		"region_id",
 		"fakt_trade_name",
+		"fakt_trade_name_kk",
 		"trd_buy_id",
 		"trd_buy_number_anno",
 	)
@@ -157,6 +161,7 @@ func (r *Repository) InsertContractsTx(
 			c.CustomerLegalAddress,
 			c.RegionID,
 			c.FaktTradeMethods.NameRu,
+			resolveFaktTradeNameKk(c),
 			c.TrdBuyID,
 			c.TrdBuyNumberAnno,
 		)
@@ -181,9 +186,10 @@ func (r *Repository) InsertContractsTx(
             contract_number_sys = EXCLUDED.contract_number_sys,
             supplier_legal_address = EXCLUDED.supplier_legal_address,
             customer_legal_address = EXCLUDED.customer_legal_address,
-            region_id = EXCLUDED.region_id,
-            fakt_trade_name = EXCLUDED.fakt_trade_name,
-            trd_buy_id = EXCLUDED.trd_buy_id,
+	            region_id = EXCLUDED.region_id,
+	            fakt_trade_name = EXCLUDED.fakt_trade_name,
+	            fakt_trade_name_kk = EXCLUDED.fakt_trade_name_kk,
+	            trd_buy_id = EXCLUDED.trd_buy_id,
             trd_buy_number_anno = EXCLUDED.trd_buy_number_anno
     `)
 
@@ -194,4 +200,11 @@ func (r *Repository) InsertContractsTx(
 
 	_, err = tx.Exec(ctx, query, args...)
 	return err
+}
+
+func resolveFaktTradeNameKk(c contract.Contract) string {
+	if c.FaktTradeNameKk != "" {
+		return c.FaktTradeNameKk
+	}
+	return c.FaktTradeMethods.NameKk
 }

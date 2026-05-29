@@ -46,6 +46,7 @@ type Contract struct {
 	RegionID              int32            `json:"regionId"              db:"region_id"`
 	FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"      db:"-"`
 	FaktTradeName         string           `json:"faktTradeName"         db:"fakt_trade_name"`
+	FaktTradeNameKk       string           `json:"faktTradeNameKk"       db:"fakt_trade_name_kk"`
 	ContractUnits         []Unit           `json:"ContractUnits"         db:"-"`
 	TrdBuy                TrdBuy           `json:"TrdBuy"                db:"-"`
 }
@@ -61,6 +62,7 @@ type TrdBuy struct {
 
 type FaktTradeMethods struct {
 	NameRu string `json:"nameRu" db:"fakt_trade_name"`
+	NameKk string `json:"nameKk" db:"fakt_trade_name_kk"`
 }
 
 type Act struct {
@@ -150,6 +152,7 @@ type contractJSON struct {
 	RegionID              int32            `json:"regionId"`
 	FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"`
 	FaktTradeName         string           `json:"faktTradeName"`
+	FaktTradeNameKk       string           `json:"faktTradeNameKk"`
 	ContractUnits         []Unit           `json:"ContractUnits"`
 	TrdBuy                TrdBuy           `json:"TrdBuy"`
 }
@@ -181,10 +184,20 @@ func (c *Contract) assignFromJSON(aux contractJSON, contractSum, faktSum float64
 		ContractPayments:      aux.ContractPayments,
 		RegionID:              aux.RegionID,
 		FaktTradeMethods:      aux.FaktTradeMethods,
-		FaktTradeName:         aux.FaktTradeName,
+		FaktTradeName:         firstNonEmpty(aux.FaktTradeName, aux.FaktTradeMethods.NameRu),
+		FaktTradeNameKk:       firstNonEmpty(aux.FaktTradeNameKk, aux.FaktTradeMethods.NameKk),
 		ContractUnits:         aux.ContractUnits,
 		TrdBuy:                aux.TrdBuy,
 	}
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if value != "" {
+			return value
+		}
+	}
+	return ""
 }
 
 func (c *Contract) ToContractsProto(
@@ -193,17 +206,18 @@ func (c *Contract) ToContractsProto(
 	pbContracts := make([]*pbshared.Contract, len(contracts))
 	for i, contract := range contracts {
 		pbContracts[i] = &pbshared.Contract{
-			Id:              contract.ID,
-			ContractSum:     contract.ContractSum,
-			FaktSum:         contract.FaktSum,
-			RootId:          contract.RootID,
-			ParentId:        contract.ParentID,
-			CustomerBin:     contract.CustomerBIN,
-			SupplierBin:     contract.SupplierBIN,
-			Crdate:          contract.CrDate,
-			LastUpdateDate:  contract.LastUpdateDate,
-			FinYear:         int32(contract.FinYear),
-			FaktTradeMethod: contract.FaktTradeName,
+			Id:                contract.ID,
+			ContractSum:       contract.ContractSum,
+			FaktSum:           contract.FaktSum,
+			RootId:            contract.RootID,
+			ParentId:          contract.ParentID,
+			CustomerBin:       contract.CustomerBIN,
+			SupplierBin:       contract.SupplierBIN,
+			Crdate:            contract.CrDate,
+			LastUpdateDate:    contract.LastUpdateDate,
+			FinYear:           int32(contract.FinYear),
+			FaktTradeMethod:   contract.FaktTradeName,
+			FaktTradeMethodKk: contract.FaktTradeNameKk,
 		}
 	}
 	return pbContracts

@@ -122,6 +122,10 @@ message CompanyInfo {
   int64 pid = 4 [(google.api.field_behavior) = REQUIRED];
   int32 risk_score = 5;
   RiskLevel risk_level = 6;
+  // Company name in Kazakh, when available.
+  string name_kk = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Full legal name in Kazakh, when available.
+  string full_name_kk = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 enum RiskLevel {
@@ -252,6 +256,8 @@ message Counterparty {
   string bin = 1 [(google.api.field_behavior) = REQUIRED];
   // Company name.
   string name = 2 [(google.api.field_behavior) = REQUIRED];
+  // Company name in Kazakh, when available.
+  string name_kk = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // IndicatorDetails contains indicator-specific information.

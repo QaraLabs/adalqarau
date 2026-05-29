@@ -48,6 +48,8 @@ type Company struct {
 	Bin                 string
 	NameRu              string
 	FullNameRu          *string
+	NameKk              *string
+	FullNameKk          *string
 	Email               *string
 	Phone               *string
 	Website             *string
@@ -93,6 +95,7 @@ type Contract struct {
 	RegionID             int32
 	TradeMethodID        *int64
 	FaktTradeName        string
+	FaktTradeNameKk      string
 }
 
 type ContractPayment struct {
@@ -108,6 +111,8 @@ type ContractPlan struct {
 	RefUnitsCode  *string
 	DescRu        *string
 	ExtraDescRu   *string
+	DescKk        *string
+	ExtraDescKk   *string
 	Price         float64
 }
 
@@ -302,8 +307,9 @@ type RefEnstruRegistry struct {
 }
 
 type RefTradeMethod struct {
-	ID   int64
-	Name string
+	ID     int64
+	Name   string
+	NameKk *string
 }
 
 type Region struct {

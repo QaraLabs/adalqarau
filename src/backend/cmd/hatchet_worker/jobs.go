@@ -36,6 +36,9 @@ const (
 	defaultRetryDelay           = 30 * time.Second
 	manualTaskTimeout           = 2 * time.Hour
 	manualRegionBackfillRetries = 1
+	manualContractResyncRetries = 1
+	contractResyncDefaultFrom   = "2016-01-01"
+	contractResyncDefaultDays   = 31
 )
 
 type jobResult struct {
@@ -60,6 +63,21 @@ type regionBackfillResult struct {
 	Resolved   int64  `json:"resolved"`
 	Updated    int64  `json:"updated"`
 	Unresolved int64  `json:"unresolved"`
+}
+
+type contractResyncInput struct {
+	From      string `json:"from"`
+	To        string `json:"to"`
+	ChunkDays int    `json:"chunk_days"`
+}
+
+type contractResyncResult struct {
+	Status           string `json:"status"`
+	RetryCount       int    `json:"retry_count"`
+	FinishedAt       string `json:"finished_at"`
+	From             string `json:"from"`
+	To               string `json:"to"`
+	ChunksDispatched int    `json:"chunks_dispatched"`
 }
 
 type jobRuntimeConfig struct {
@@ -89,7 +107,7 @@ func buildWorkflows(
 	if err != nil {
 		return nil, err
 	}
-	manualWorkflows := buildManualWorkflows(pool, client)
+	manualWorkflows := buildManualWorkflows(cfg, pool, client)
 	workflows := make(
 		[]hatchet.WorkflowBase,
 		0,
@@ -103,7 +121,7 @@ func buildWorkflows(
 			continue
 		}
 
-		workflow, err := newCronTask(pool, client, spec)
+		workflow, err := newCronTask(client, spec)
 		if err != nil {
 			return nil, fmt.Errorf("create workflow %s: %w", spec.Name, err)
 		}
@@ -355,7 +373,11 @@ func buildAnomalousPricesWorkflows(
 	return []hatchet.WorkflowBase{yearTask, dispatcher}, nil
 }
 
-func buildManualWorkflows(pool *pgxpool.Pool, client *hatchet.Client) []hatchet.WorkflowBase {
+func buildManualWorkflows(
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+	client *hatchet.Client,
+) []hatchet.WorkflowBase {
 	regionBackfillTask := client.NewStandaloneTask(
 		"backfill_contract_region_ids",
 		func(ctx hatchet.Context, input regionBackfillInput) (*regionBackfillResult, error) {
@@ -385,7 +407,120 @@ func buildManualWorkflows(pool *pgxpool.Pool, client *hatchet.Client) []hatchet.
 		hatchet.WithConcurrency(singletonConcurrency("backfill_contract_region_ids")),
 	)
 
-	return []hatchet.WorkflowBase{regionBackfillTask}
+	contractRangeTask := client.NewStandaloneTask(
+		"resync_contracts_range",
+		runContractResyncRange(cfg, pool),
+		hatchet.WithWorkflowDescription("Resync contracts for one date range"),
+		hatchet.WithRetries(manualContractResyncRetries),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
+		hatchet.WithScheduleTimeout(manualTaskTimeout),
+		hatchet.WithExecutionTimeout(manualTaskTimeout),
+		hatchet.WithConcurrency(singletonConcurrency("sync_contracts")),
+	)
+
+	contractFullTask := client.NewStandaloneTask(
+		"resync_contracts_all",
+		runContractResyncAll(contractRangeTask),
+		hatchet.WithWorkflowDescription("Dispatch full contract resync into date range runs"),
+		hatchet.WithRetries(manualContractResyncRetries),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
+		hatchet.WithScheduleTimeout(manualTaskTimeout),
+		hatchet.WithExecutionTimeout(manualTaskTimeout),
+		hatchet.WithConcurrency(singletonConcurrency("resync_contracts_all")),
+	)
+
+	return []hatchet.WorkflowBase{regionBackfillTask, contractRangeTask, contractFullTask}
+}
+
+func runContractResyncRange(
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) func(hatchet.Context, contractResyncInput) (*contractResyncResult, error) {
+	return func(ctx hatchet.Context, input contractResyncInput) (*contractResyncResult, error) {
+		syncFrom, syncTo, err := parseContractResyncRange(input)
+		if err != nil {
+			return nil, err
+		}
+
+		taskCtx, cancel := context.WithTimeout(ctx, manualTaskTimeout)
+		defer cancel()
+
+		if err = runSyncContractsDateRange(taskCtx, cfg, pool, syncFrom, syncTo); err != nil {
+			return nil, err
+		}
+
+		return &contractResyncResult{
+			Status:     "ok",
+			RetryCount: ctx.RetryCount(),
+			FinishedAt: time.Now().UTC().Format(time.RFC3339),
+			From:       syncFrom.Format(time.DateOnly),
+			To:         syncTo.Format(time.DateOnly),
+		}, nil
+	}
+}
+
+func runContractResyncAll(
+	contractRangeTask *hatchet.StandaloneTask,
+) func(hatchet.Context, contractResyncInput) (*contractResyncResult, error) {
+	return func(ctx hatchet.Context, input contractResyncInput) (*contractResyncResult, error) {
+		syncFrom, syncTo, err := parseContractResyncRange(input)
+		if err != nil {
+			return nil, err
+		}
+
+		chunkDays := input.ChunkDays
+		if chunkDays <= 0 {
+			chunkDays = contractResyncDefaultDays
+		}
+
+		taskCtx, cancel := context.WithTimeout(ctx, manualTaskTimeout)
+		defer cancel()
+
+		dispatched, err := dispatchContractResyncRanges(taskCtx, contractRangeTask, syncFrom, syncTo, chunkDays)
+		if err != nil {
+			return nil, err
+		}
+
+		return &contractResyncResult{
+			Status:           "dispatched",
+			RetryCount:       ctx.RetryCount(),
+			FinishedAt:       time.Now().UTC().Format(time.RFC3339),
+			From:             syncFrom.Format(time.DateOnly),
+			To:               syncTo.Format(time.DateOnly),
+			ChunksDispatched: dispatched,
+		}, nil
+	}
+}
+
+func dispatchContractResyncRanges(
+	ctx context.Context,
+	contractRangeTask *hatchet.StandaloneTask,
+	syncFrom time.Time,
+	syncTo time.Time,
+	chunkDays int,
+) (int, error) {
+	dispatched := 0
+	for chunkFrom := syncFrom; !chunkFrom.After(syncTo); {
+		chunkTo := chunkFrom.AddDate(0, 0, chunkDays-1)
+		if chunkTo.After(syncTo) {
+			chunkTo = syncTo
+		}
+
+		if _, err := contractRangeTask.RunNoWait(
+			ctx,
+			contractResyncInput{
+				From: chunkFrom.Format(time.DateOnly),
+				To:   chunkTo.Format(time.DateOnly),
+			},
+		); err != nil {
+			return 0, err
+		}
+
+		dispatched++
+		chunkFrom = chunkTo.AddDate(0, 0, 1)
+	}
+
+	return dispatched, nil
 }
 
 func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
@@ -462,7 +597,6 @@ func newJobRuntimeConfig(
 }
 
 func newCronTask(
-	pool *pgxpool.Pool,
 	client *hatchet.Client,
 	spec jobSpec,
 ) (*hatchet.StandaloneTask, error) {
@@ -558,6 +692,48 @@ func runSyncContractsOnce(ctx context.Context, cfg *config.Config, pool *pgxpool
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
 	return appsynccontracts.RunSyncContractsOnce(ctx, cfg, service)
+}
+
+func runSyncContractsDateRange(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+	syncFrom time.Time,
+	syncTo time.Time,
+) error {
+	contractRepository := contractrepo.NewContractRepository(pool)
+	configRepository := serviceconfigrepo.NewRepository(pool)
+	service := contractservice.NewContractService(contractRepository, configRepository)
+
+	return service.FetchContractsForDateRange(ctx, *cfg, syncFrom, syncTo)
+}
+
+func parseContractResyncRange(input contractResyncInput) (time.Time, time.Time, error) {
+	from := input.From
+	if from == "" {
+		from = contractResyncDefaultFrom
+	}
+
+	to := input.To
+	if to == "" {
+		to = time.Now().UTC().Format(time.DateOnly)
+	}
+
+	syncFrom, err := time.Parse(time.DateOnly, from)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("parse from: %w", err)
+	}
+
+	syncTo, err := time.Parse(time.DateOnly, to)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("parse to: %w", err)
+	}
+
+	if syncTo.Before(syncFrom) {
+		return time.Time{}, time.Time{}, errors.New("to must be on or after from")
+	}
+
+	return syncFrom, syncTo, nil
 }
 
 func runBackfillContractRegionIDs(

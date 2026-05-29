@@ -230,18 +230,22 @@ func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
 
 func companyToProto(c *company.Company) *pbshared.Customer {
 	return &pbshared.Customer{
-		Pid:      c.PID,
-		Bin:      c.BIN,
-		Name:     c.NameRu,
-		FullName: c.FullNameRu,
+		Pid:        c.PID,
+		Bin:        c.BIN,
+		Name:       c.NameRu,
+		FullName:   c.FullNameRu,
+		NameKk:     c.NameKk,
+		FullNameKk: c.FullNameKk,
 	}
 }
 
 func supplierToProto(c *company.Company) *pbshared.Supplier {
 	return &pbshared.Supplier{
-		Pid:      c.PID,
-		Bin:      c.BIN,
-		Name:     c.NameRu,
-		FullName: c.FullNameRu,
+		Pid:        c.PID,
+		Bin:        c.BIN,
+		Name:       c.NameRu,
+		FullName:   c.FullNameRu,
+		NameKk:     c.NameKk,
+		FullNameKk: c.FullNameKk,
 	}
 }

@@ -14,7 +14,8 @@ SELECT
     customer_legal_address,
     supplier_legal_address,
     region_id,
-    fakt_trade_name
+    fakt_trade_name,
+    fakt_trade_name_kk
 FROM contracts
 WHERE
     (sqlc.narg('region_ids')::int[] IS NULL OR region_id = ANY(sqlc.narg('region_ids')))
@@ -50,7 +51,8 @@ SELECT
     customer_legal_address,
     supplier_legal_address,
     region_id,
-    fakt_trade_name
+    fakt_trade_name,
+    fakt_trade_name_kk
 FROM contracts
 WHERE
     (sqlc.narg('region_ids')::int[] IS NULL OR region_id = ANY(sqlc.narg('region_ids')))

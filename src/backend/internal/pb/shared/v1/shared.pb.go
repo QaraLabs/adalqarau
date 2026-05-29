@@ -7,13 +7,12 @@
 package sharedv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -613,7 +612,11 @@ type Supplier struct {
 	// Short name of the supplier.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// Full legal name of the supplier.
-	FullName      string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	FullName string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	// Short Kazakh name of the supplier, when available.
+	NameKk string `protobuf:"bytes,5,opt,name=name_kk,json=nameKk,proto3" json:"name_kk,omitempty"`
+	// Full Kazakh legal name of the supplier, when available.
+	FullNameKk    string `protobuf:"bytes,6,opt,name=full_name_kk,json=fullNameKk,proto3" json:"full_name_kk,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -676,6 +679,20 @@ func (x *Supplier) GetFullName() string {
 	return ""
 }
 
+func (x *Supplier) GetNameKk() string {
+	if x != nil {
+		return x.NameKk
+	}
+	return ""
+}
+
+func (x *Supplier) GetFullNameKk() string {
+	if x != nil {
+		return x.FullNameKk
+	}
+	return ""
+}
+
 // Customer represents a contract customer entity.
 type Customer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -686,7 +703,11 @@ type Customer struct {
 	// Short name of the customer.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// Full legal name of the customer.
-	FullName      string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	FullName string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	// Short Kazakh name of the customer, when available.
+	NameKk string `protobuf:"bytes,5,opt,name=name_kk,json=nameKk,proto3" json:"name_kk,omitempty"`
+	// Full Kazakh legal name of the customer, when available.
+	FullNameKk    string `protobuf:"bytes,6,opt,name=full_name_kk,json=fullNameKk,proto3" json:"full_name_kk,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -745,6 +766,20 @@ func (x *Customer) GetName() string {
 func (x *Customer) GetFullName() string {
 	if x != nil {
 		return x.FullName
+	}
+	return ""
+}
+
+func (x *Customer) GetNameKk() string {
+	if x != nil {
+		return x.NameKk
+	}
+	return ""
+}
+
+func (x *Customer) GetFullNameKk() string {
+	if x != nil {
+		return x.FullNameKk
 	}
 	return ""
 }
@@ -838,8 +873,10 @@ type Contract struct {
 	FinYear int32 `protobuf:"varint,10,opt,name=fin_year,json=finYear,proto3" json:"fin_year,omitempty"`
 	// Actual trade method used.
 	FaktTradeMethod string `protobuf:"bytes,11,opt,name=fakt_trade_method,json=faktTradeMethod,proto3" json:"fakt_trade_method,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Actual trade method name in Kazakh, when available.
+	FaktTradeMethodKk string `protobuf:"bytes,12,opt,name=fakt_trade_method_kk,json=faktTradeMethodKk,proto3" json:"fakt_trade_method_kk,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Contract) Reset() {
@@ -945,6 +982,13 @@ func (x *Contract) GetFinYear() int32 {
 func (x *Contract) GetFaktTradeMethod() string {
 	if x != nil {
 		return x.FaktTradeMethod
+	}
+	return ""
+}
+
+func (x *Contract) GetFaktTradeMethodKk() string {
+	if x != nil {
+		return x.FaktTradeMethodKk
 	}
 	return ""
 }
@@ -1061,21 +1105,27 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"totalPages\x12$\n" +
 	"\vtotal_count\x18\x03 \x01(\x05B\x03\xe0A\x02R\n" +
 	"totalCount\x12(\n" +
-	"\rcurrent_limit\x18\x04 \x01(\x05B\x03\xe0A\x02R\fcurrentLimit\"s\n" +
+	"\rcurrent_limit\x18\x04 \x01(\x05B\x03\xe0A\x02R\fcurrentLimit\"\xb8\x01\n" +
 	"\bSupplier\x12\x15\n" +
 	"\x03pid\x18\x01 \x01(\x03B\x03\xe0A\x02R\x03pid\x12\x15\n" +
 	"\x03bin\x18\x02 \x01(\tB\x03\xe0A\x02R\x03bin\x12\x17\n" +
 	"\x04name\x18\x03 \x01(\tB\x03\xe0A\x02R\x04name\x12 \n" +
-	"\tfull_name\x18\x04 \x01(\tB\x03\xe0A\x02R\bfullName\"s\n" +
+	"\tfull_name\x18\x04 \x01(\tB\x03\xe0A\x02R\bfullName\x12\x1c\n" +
+	"\aname_kk\x18\x05 \x01(\tB\x03\xe0A\x01R\x06nameKk\x12%\n" +
+	"\ffull_name_kk\x18\x06 \x01(\tB\x03\xe0A\x01R\n" +
+	"fullNameKk\"\xb8\x01\n" +
 	"\bCustomer\x12\x15\n" +
 	"\x03pid\x18\x01 \x01(\x03B\x03\xe0A\x02R\x03pid\x12\x15\n" +
 	"\x03bin\x18\x02 \x01(\tB\x03\xe0A\x02R\x03bin\x12\x17\n" +
 	"\x04name\x18\x03 \x01(\tB\x03\xe0A\x02R\x04name\x12 \n" +
-	"\tfull_name\x18\x04 \x01(\tB\x03\xe0A\x02R\bfullName\"d\n" +
+	"\tfull_name\x18\x04 \x01(\tB\x03\xe0A\x02R\bfullName\x12\x1c\n" +
+	"\aname_kk\x18\x05 \x01(\tB\x03\xe0A\x01R\x06nameKk\x12%\n" +
+	"\ffull_name_kk\x18\x06 \x01(\tB\x03\xe0A\x01R\n" +
+	"fullNameKk\"d\n" +
 	"\vSortOptions\x12\x1f\n" +
 	"\bcustomer\x18\x01 \x01(\tB\x03\xe0A\x01R\bcustomer\x12\x1f\n" +
 	"\bsupplier\x18\x02 \x01(\tB\x03\xe0A\x01R\bsupplier\x12\x13\n" +
-	"\x02id\x18\x03 \x01(\tB\x03\xe0A\x01R\x02id\"\x94\x03\n" +
+	"\x02id\x18\x03 \x01(\tB\x03\xe0A\x01R\x02id\"\xca\x03\n" +
 	"\bContract\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12&\n" +
 	"\fcontract_sum\x18\x02 \x01(\x01B\x03\xe0A\x02R\vcontractSum\x12\x1e\n" +
@@ -1088,7 +1138,8 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"\x10last_update_date\x18\t \x01(\tB\x03\xe0A\x02R\x0elastUpdateDate\x12\x1e\n" +
 	"\bfin_year\x18\n" +
 	" \x01(\x05B\x03\xe0A\x02R\afinYear\x12/\n" +
-	"\x11fakt_trade_method\x18\v \x01(\tB\x03\xe0A\x02R\x0ffaktTradeMethod\"\"\n" +
+	"\x11fakt_trade_method\x18\v \x01(\tB\x03\xe0A\x02R\x0ffaktTradeMethod\x124\n" +
+	"\x14fakt_trade_method_kk\x18\f \x01(\tB\x03\xe0A\x01R\x11faktTradeMethodKk\"\"\n" +
 	"\x05Years\x12\x19\n" +
 	"\x05years\x18\x01 \x03(\x05B\x03\xe0A\x02R\x05years\"E\n" +
 	"\x10FaktTradeMethods\x121\n" +

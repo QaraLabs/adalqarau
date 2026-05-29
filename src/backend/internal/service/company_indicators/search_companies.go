@@ -74,12 +74,14 @@ func (s *Service) SearchCompanies(
 	for _, c := range result.Companies {
 		companies = append(companies, &pb.CompanyWithIndicators{
 			Company: &pb.CompanyInfo{
-				Bin:       c.BIN,
-				Name:      c.NameRu,
-				FullName:  c.FullNameRu,
-				Pid:       c.PID,
-				RiskScore: c.RiskScore,
-				RiskLevel: riskLevelToProto(c.RiskLevel),
+				Bin:        c.BIN,
+				Name:       c.NameRu,
+				FullName:   c.FullNameRu,
+				NameKk:     c.NameKk,
+				FullNameKk: c.FullNameKk,
+				Pid:        c.PID,
+				RiskScore:  c.RiskScore,
+				RiskLevel:  riskLevelToProto(c.RiskLevel),
 			},
 			TotalIndicatorCount: c.TotalCount,
 			IndicatorCounts: &pb.IndicatorCounts{

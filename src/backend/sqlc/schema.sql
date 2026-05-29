@@ -2,7 +2,8 @@ CREATE SCHEMA IF NOT EXISTS indicators;
 
 CREATE TABLE IF NOT EXISTS ref_trade_methods (
     id BIGINT PRIMARY KEY,
-    name TEXT NOT NULL
+    name TEXT NOT NULL,
+    name_kk TEXT
 );
 
 CREATE TABLE IF NOT EXISTS users (
@@ -102,6 +103,8 @@ CREATE TABLE IF NOT EXISTS company (
     bin TEXT NOT NULL,
     name_ru TEXT NOT NULL,
     full_name_ru TEXT,
+    name_kk TEXT,
+    full_name_kk TEXT,
     email TEXT,
     phone TEXT,
     website TEXT,
@@ -144,7 +147,8 @@ CREATE TABLE IF NOT EXISTS contracts (
     supplier_legal_address TEXT NOT NULL DEFAULT '',
     region_id INTEGER NOT NULL DEFAULT 0,
     trade_method_id BIGINT,
-    fakt_trade_name TEXT NOT NULL DEFAULT ''
+    fakt_trade_name TEXT NOT NULL DEFAULT '',
+    fakt_trade_name_kk TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS acts (
@@ -167,6 +171,8 @@ CREATE TABLE IF NOT EXISTS contract_plans (
     ref_units_code TEXT,
     desc_ru TEXT,
     extra_desc_ru TEXT,
+    desc_kk TEXT,
+    extra_desc_kk TEXT,
     price NUMERIC NOT NULL DEFAULT 0
 );
 

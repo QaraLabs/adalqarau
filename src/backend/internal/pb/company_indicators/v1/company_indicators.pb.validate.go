@@ -1112,6 +1112,10 @@ func (m *CompanyInfo) validate(all bool) error {
 
 	// no validation rules for RiskLevel
 
+	// no validation rules for NameKk
+
+	// no validation rules for FullNameKk
+
 	if len(errors) > 0 {
 		return CompanyInfoMultiError(errors)
 	}
@@ -2232,6 +2236,8 @@ func (m *Counterparty) validate(all bool) error {
 	// no validation rules for Bin
 
 	// no validation rules for Name
+
+	// no validation rules for NameKk
 
 	if len(errors) > 0 {
 		return CounterpartyMultiError(errors)

@@ -26,6 +26,8 @@ SELECT
     bin,
     name_ru,
     COALESCE(full_name_ru, '') AS full_name_ru,
+    COALESCE(name_kk, '') AS name_kk,
+    COALESCE(full_name_kk, '') AS full_name_kk,
     COALESCE(email, '') AS email,
     COALESCE(phone, '') AS phone,
     COALESCE(website, '') AS website,
@@ -47,6 +49,8 @@ type GetCompanyByBINRow struct {
 	Bin                 string
 	NameRu              string
 	FullNameRu          string
+	NameKk              string
+	FullNameKk          string
 	Email               string
 	Phone               string
 	Website             string
@@ -68,6 +72,8 @@ func (q *Queries) GetCompanyByBIN(ctx context.Context, bin string) (GetCompanyBy
 		&i.Bin,
 		&i.NameRu,
 		&i.FullNameRu,
+		&i.NameKk,
+		&i.FullNameKk,
 		&i.Email,
 		&i.Phone,
 		&i.Website,
@@ -89,6 +95,8 @@ SELECT
     bin,
     name_ru,
     COALESCE(full_name_ru, '') AS full_name_ru,
+    COALESCE(name_kk, '') AS name_kk,
+    COALESCE(full_name_kk, '') AS full_name_kk,
     COALESCE(email, '') AS email,
     COALESCE(phone, '') AS phone,
     COALESCE(website, '') AS website,
@@ -110,6 +118,8 @@ type ListCompaniesByBINsRow struct {
 	Bin                 string
 	NameRu              string
 	FullNameRu          string
+	NameKk              string
+	FullNameKk          string
 	Email               string
 	Phone               string
 	Website             string
@@ -137,6 +147,8 @@ func (q *Queries) ListCompaniesByBINs(ctx context.Context, dollar_1 []string) ([
 			&i.Bin,
 			&i.NameRu,
 			&i.FullNameRu,
+			&i.NameKk,
+			&i.FullNameKk,
 			&i.Email,
 			&i.Phone,
 			&i.Website,
@@ -165,6 +177,8 @@ SELECT
     bin,
     name_ru,
     COALESCE(full_name_ru, '') AS full_name_ru,
+    COALESCE(name_kk, '') AS name_kk,
+    COALESCE(full_name_kk, '') AS full_name_kk,
     COALESCE(email, '') AS email,
     COALESCE(phone, '') AS phone,
     COALESCE(website, '') AS website,
@@ -192,6 +206,8 @@ type ListCompaniesByTypeRow struct {
 	Bin                 string
 	NameRu              string
 	FullNameRu          string
+	NameKk              string
+	FullNameKk          string
 	Email               string
 	Phone               string
 	Website             string
@@ -219,6 +235,8 @@ func (q *Queries) ListCompaniesByType(ctx context.Context, arg ListCompaniesByTy
 			&i.Bin,
 			&i.NameRu,
 			&i.FullNameRu,
+			&i.NameKk,
+			&i.FullNameKk,
 			&i.Email,
 			&i.Phone,
 			&i.Website,
