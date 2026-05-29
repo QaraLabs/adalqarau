@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.31.1...backend-v1.32.0) (2026-05-29)
+
+
+### Features
+
+* **backend:** expose kazakh trade method analytics ([af4c1bc](https://github.com/QaraLabs/adalqarau/commit/af4c1bc45730ac7052c4db725bd84d635e45a0dc))
+
 ## [1.31.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.31.0...backend-v1.31.1) (2026-05-29)
 
 
