@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.31.0...backend-v1.31.1) (2026-05-29)
+
+
+### Bug Fixes
+
+* **backend:** stabilize kazakh text migration ([49d727e](https://github.com/QaraLabs/adalqarau/commit/49d727eca27cbf4ee8e0a239add2d81513400427))
+
 ## [1.31.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.3...backend-v1.31.0) (2026-05-29)
 
 
