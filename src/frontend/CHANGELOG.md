@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.12.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.11.0...frontend-v5.12.0) (2026-05-29)
+
+
+### Features
+
+* **frontend:** localize interface across languages ([e7ea136](https://github.com/QaraLabs/adalqarau/commit/e7ea1368d07c4573d348bee1e2d6cc677b24ff95))
+
 ## [5.11.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.10.0...frontend-v5.11.0) (2026-05-29)
 
 
