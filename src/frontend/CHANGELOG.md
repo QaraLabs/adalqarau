@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.11.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.10.0...frontend-v5.11.0) (2026-05-29)
+
+
+### Features
+
+* **frontend:** add multilingual interface ([3dfc7a6](https://github.com/QaraLabs/adalqarau/commit/3dfc7a60aad2431876fbf8d2170d7c94efd222d1))
+
 ## [5.10.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.9.0...frontend-v5.10.0) (2026-05-27)
 
 
