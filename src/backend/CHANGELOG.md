@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.0...backend-v1.32.1) (2026-06-01)
+
+
+### Bug Fixes
+
+* **backend:** prevent trade method identity exhaustion ([0c29960](https://github.com/QaraLabs/adalqarau/commit/0c2996009534aacbae3bfe7bee7b69acea962ad2))
+
 ## [1.32.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.31.1...backend-v1.32.0) (2026-05-29)
 
 
