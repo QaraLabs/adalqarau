@@ -16,11 +16,9 @@ import (
 )
 
 const (
-	// Status constants for indicator records.
 	statusPending = 1
 
-	// Session-local settings for heavy analytics statements.
-	analyticsStatementTimeout = "30min"
+	analyticsStatementTimeout = "45min"
 	analyticsWorkMem          = "256MB"
 )
 
@@ -170,15 +168,23 @@ func RunProcessAnalyticsCron(
 
 	var runErr error
 	for _, r := range refreshers {
+		start := time.Now()
 		if err := r.fn(ctx, pool, businessCfg); err != nil {
 			logger.Error(
 				ctx,
 				fmt.Sprintf("Error refreshing %s cache", r.name),
+				"duration_ms", time.Since(start).Milliseconds(),
 				logger.WithError(err),
 			)
 			runErr = errors.Join(runErr, fmt.Errorf("refresh %s: %w", r.name, err))
 			continue
 		}
+		logger.Info(
+			ctx,
+			"Analytics cache refreshed",
+			"cache", r.name,
+			"duration_ms", time.Since(start).Milliseconds(),
+		)
 	}
 
 	logger.Info(ctx, "Cron job completed: process analytics")

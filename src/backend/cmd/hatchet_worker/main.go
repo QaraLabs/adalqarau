@@ -19,7 +19,7 @@ const (
 	maxConnectionLifetime  = 30 * time.Minute
 	maxConnectionIdleTime  = 5 * time.Minute
 	databaseConnectTimeout = 10 * time.Second
-	statementTimeout       = "115min"
+	statementTimeout       = "170min"
 	lockTimeout            = "10min"
 )
 

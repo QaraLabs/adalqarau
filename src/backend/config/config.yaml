@@ -34,7 +34,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "2h"
+      timeout: "3h"
 
     # Pairs (night window 01:00-04:00 UTC+5)
     process_pairs:
@@ -52,7 +52,7 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "2h"
+      timeout: "3h"
 
     # Problematic contracts (night window 01:00-04:00 UTC+5)
     process_problematic_contracts:
@@ -115,7 +115,7 @@ cron:
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
-      timeout: "1h"
+      timeout: "3h"
 
     process_suspicious_contracts:
       enabled: true
@@ -131,11 +131,11 @@ cron:
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "1h"
+      timeout: "2h"
 
   scheduler:
     timezone: "UTC"
-    max_concurrent_jobs: 6
+    max_concurrent_jobs: 3
     graceful_shutdown_timeout: "30s"
     event_listeners: true
 
