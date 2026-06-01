@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.1...backend-v1.32.2) (2026-06-01)
+
+
+### Bug Fixes
+
+* **backend:** stabilize hatchet heavy jobs ([8c8a0cf](https://github.com/QaraLabs/adalqarau/commit/8c8a0cf29d959363b307764817868509a0fdbf6b))
+
 ## [1.32.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.0...backend-v1.32.1) (2026-06-01)
 
 
