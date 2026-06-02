@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.13.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.12.1...frontend-v5.13.0) (2026-06-02)
+
+
+### Features
+
+* **frontend:** add help video lessons ([f67c486](https://github.com/QaraLabs/adalqarau/commit/f67c4868c1efdf5d4d8a57017fe14695e9ea1389))
+
 ## [5.12.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.12.0...frontend-v5.12.1) (2026-05-29)
 
 
