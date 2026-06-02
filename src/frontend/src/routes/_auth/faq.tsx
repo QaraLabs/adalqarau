@@ -1,6 +1,12 @@
 import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { createFileRoute } from "@tanstack/react-router";
-import { BookOpen, ChevronDown, LifeBuoy, Send } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  LifeBuoy,
+  PlayCircle,
+  Send,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -9,16 +15,93 @@ export const Route = createFileRoute("/_auth/faq")({
   component: FaqPage,
 });
 
+const VIDEO_BASE_URL = "https://s3.adalqarau.kz/dacadb/video-lessons";
+
+const videoObjectNames = [
+  "visualization",
+  "company-search",
+  "suspicious-contracts",
+  "contract-sum-increase",
+  "contract-fragmentation",
+  "super-dumping",
+  "minimal-dumping",
+  "accelerated-payments",
+  "anomalous-prices",
+  "partnership-intensity",
+  "joint-bidders",
+];
+
 const copyByLocale = {
   ru: {
     title: "Справка",
     subtitle: "Ключевые ответы по работе с системой",
     description:
       "Здесь собраны базовые пояснения по индикаторам, выгрузкам, Telegram-уведомлениям и логике работы AdalQarau.",
+    videoTitle: "Видеоуроки",
+    videoSubtitle: "Короткие инструкции по основным разделам системы",
+    videoDescription:
+      "Уроки показывают, где открыть нужный раздел, какие фильтры использовать и как читать результаты анализа.",
     support: "Поддержка",
     supportChat: "Чат поддержки",
     newsChannel: "Канал новостей",
     telegramBot: "Telegram-бот",
+    videoLessons: [
+      {
+        title: "Визуализация закупок",
+        description:
+          "Графы связей, динамика закупок и быстрый обзор структуры данных.",
+      },
+      {
+        title: "Поиск компании",
+        description:
+          "Профиль организации, история участия и переход к связанным индикаторам.",
+      },
+      {
+        title: "Подозрительные договоры",
+        description:
+          "Проверка договоров до завершения конкурса и работа с найденными рисками.",
+      },
+      {
+        title: "Увеличение суммы договора",
+        description:
+          "Анализ дополнительных соглашений и подозрительных изменений суммы.",
+      },
+      {
+        title: "Фрагментация договоров",
+        description:
+          "Как находить закупки, разбитые на части для обхода конкурсных процедур.",
+      },
+      {
+        title: "Сверхдемпинг",
+        description:
+          "Поиск договоров с аномально низким снижением цены относительно плана.",
+      },
+      {
+        title: "Минимальный демпинг",
+        description:
+          "Выявление закупок с минимальным снижением и слабой конкуренцией.",
+      },
+      {
+        title: "Ускоренное согласование",
+        description:
+          "Проверка подозрительно быстрых согласований и оплат по договорам.",
+      },
+      {
+        title: "Аномальные цены",
+        description:
+          "Сравнение цен с рынком и поиск статистических отклонений.",
+      },
+      {
+        title: "Интенсивность партнёрства",
+        description:
+          "Поиск устойчивых связей между заказчиками и поставщиками.",
+      },
+      {
+        title: "Частые совместные участия",
+        description:
+          "Анализ компаний, которые регулярно участвуют в тендерах вместе.",
+      },
+    ],
     items: [
       {
         question: "Что такое AdalQarau?",
@@ -67,10 +150,71 @@ const copyByLocale = {
     subtitle: "Key answers for working with the system",
     description:
       "Basic explanations about indicators, exports, Telegram notifications, and how AdalQarau works.",
+    videoTitle: "Video lessons",
+    videoSubtitle: "Short walkthroughs for the main system sections",
+    videoDescription:
+      "The lessons show where to open each section, which filters to use, and how to read the analysis results.",
     support: "Support",
     supportChat: "Support chat",
     newsChannel: "News channel",
     telegramBot: "Telegram bot",
+    videoLessons: [
+      {
+        title: "Procurement visualization",
+        description:
+          "Relationship graphs, procurement dynamics, and a quick overview of the data structure.",
+      },
+      {
+        title: "Company search",
+        description:
+          "Organization profiles, participation history, and links to related indicators.",
+      },
+      {
+        title: "Suspicious contracts",
+        description:
+          "Checking contracts before tender completion and working with detected risks.",
+      },
+      {
+        title: "Contract sum increase",
+        description:
+          "Analyzing amendments and suspicious changes in contract amounts.",
+      },
+      {
+        title: "Contract fragmentation",
+        description:
+          "Finding procurements split into parts to bypass competitive procedures.",
+      },
+      {
+        title: "Super dumping",
+        description:
+          "Finding contracts with abnormally low price reductions compared with planned value.",
+      },
+      {
+        title: "Minimal dumping",
+        description:
+          "Detecting procurements with minimal reduction and weak competition.",
+      },
+      {
+        title: "Accelerated approval",
+        description:
+          "Checking suspiciously fast approvals and payments for contracts.",
+      },
+      {
+        title: "Anomalous prices",
+        description:
+          "Comparing prices against the market and finding statistical deviations.",
+      },
+      {
+        title: "Partnership intensity",
+        description:
+          "Finding stable relationships between customers and suppliers.",
+      },
+      {
+        title: "Frequent joint participation",
+        description:
+          "Analyzing companies that regularly participate in tenders together.",
+      },
+    ],
     items: [
       {
         question: "What is AdalQarau?",
@@ -119,10 +263,71 @@ const copyByLocale = {
     subtitle: "Жүйемен жұмыс істеу бойынша негізгі жауаптар",
     description:
       "Мұнда индикаторлар, экспорттар, Telegram хабарламалары және AdalQarau жұмысының логикасы туралы негізгі түсіндірмелер жиналған.",
+    videoTitle: "Бейнесабақтар",
+    videoSubtitle: "Жүйенің негізгі бөлімдері бойынша қысқа нұсқаулықтар",
+    videoDescription:
+      "Сабақтарда қажетті бөлімді қайдан ашу, қандай сүзгілерді қолдану және талдау нәтижелерін қалай оқу керектігі көрсетіледі.",
     support: "Қолдау",
     supportChat: "Қолдау чаты",
     newsChannel: "Жаңалықтар арнасы",
     telegramBot: "Telegram-бот",
+    videoLessons: [
+      {
+        title: "Сатып алуларды визуализациялау",
+        description:
+          "Байланыс графтары, сатып алу динамикасы және деректер құрылымына қысқа шолу.",
+      },
+      {
+        title: "Компанияны іздеу",
+        description:
+          "Ұйым профилі, қатысу тарихы және байланысты индикаторларға өту.",
+      },
+      {
+        title: "Күдікті шарттар",
+        description:
+          "Конкурс аяқталғанға дейін шарттарды тексеру және табылған тәуекелдермен жұмыс.",
+      },
+      {
+        title: "Шарт сомасының ұлғаюы",
+        description:
+          "Қосымша келісімдерді және шарт сомасындағы күдікті өзгерістерді талдау.",
+      },
+      {
+        title: "Шарттарды фрагментациялау",
+        description:
+          "Конкурстық рәсімдерді айналып өту үшін бөліктерге бөлінген сатып алуларды табу.",
+      },
+      {
+        title: "Сверхдемпинг",
+        description:
+          "Жоспарланған сомамен салыстырғанда бағасы тым төмендеген шарттарды табу.",
+      },
+      {
+        title: "Минималды демпинг",
+        description:
+          "Бағасы аз ғана төмендеген және бәсекесі әлсіз сатып алуларды анықтау.",
+      },
+      {
+        title: "Жедел келісу",
+        description:
+          "Шарттар бойынша күдікті жылдам келісулер мен төлемдерді тексеру.",
+      },
+      {
+        title: "Аномалды бағалар",
+        description:
+          "Бағаларды нарықпен салыстыру және статистикалық ауытқуларды табу.",
+      },
+      {
+        title: "Серіктестік қарқындылығы",
+        description:
+          "Тапсырыс берушілер мен жеткізушілер арасындағы тұрақты байланыстарды табу.",
+      },
+      {
+        title: "Жиі бірлескен қатысу",
+        description:
+          "Тендерлерге тұрақты түрде бірге қатысатын компанияларды талдау.",
+      },
+    ],
     items: [
       {
         question: "AdalQarau деген не?",
@@ -171,6 +376,10 @@ const copyByLocale = {
 function FaqPage() {
   const { locale } = useLocale();
   const copy = copyByLocale[locale];
+  const lessons = copy.videoLessons.map((lesson, index) => ({
+    ...lesson,
+    src: `${VIDEO_BASE_URL}/${String(index + 1).padStart(2, "0")}-${videoObjectNames[index]}.mp4`,
+  }));
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-6">
@@ -188,6 +397,58 @@ function FaqPage() {
           <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
             {copy.description}
           </p>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+            <PlayCircle className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <h3 className="text-xl font-semibold">{copy.videoTitle}</h3>
+            <p className="text-sm font-medium text-muted-foreground">
+              {copy.videoSubtitle}
+            </p>
+            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+              {copy.videoDescription}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {lessons.map((lesson, index) => (
+            <article
+              key={lesson.src}
+              className="overflow-hidden rounded-xl border bg-card"
+            >
+              <div className="aspect-video bg-muted">
+                <video
+                  className="h-full w-full bg-black object-contain"
+                  controls
+                  preload="metadata"
+                  playsInline
+                >
+                  <source src={lesson.src} type="video/mp4" />
+                </video>
+              </div>
+              <div className="space-y-2 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-background text-xs font-semibold text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <h4 className="text-sm leading-5 font-semibold">
+                      {lesson.title}
+                    </h4>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      {lesson.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
