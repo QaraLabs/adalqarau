@@ -76,7 +76,7 @@ import {
   useUnloadIndicatorTokenLabels,
 } from "@/lib/bindings";
 import { formatDateTime, formatTimestamp } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   IndicatorStatus,
   useRecentUserActions,
@@ -488,7 +488,7 @@ function EditUserDialog({
   user: UserInfo;
   onClose: () => void;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();
@@ -636,7 +636,7 @@ function WeightTrendIcon({ trend }: { trend: IndicatorWeightTrend }) {
 }
 
 function IndicatorWeightsTab() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const { data, isLoading } = useIndicatorWeights();
   const resetMutation = useResetIndicatorWeight();
@@ -754,7 +754,7 @@ function IndicatorWeightsTab() {
 }
 
 function AdminPageContent() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();

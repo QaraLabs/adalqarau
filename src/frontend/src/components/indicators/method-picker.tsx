@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { useContractFragmentationFaktTradeMethods } from "@/shared/api/indicators/contract-fragmentation";
 
 interface MethodPickerProps {
@@ -46,7 +46,7 @@ export function MethodPicker({
   const methods = (externalMethods ?? data?.faktTradeMethods ?? []).filter(
     Boolean,
   );
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
 
   if (!methods.length) return null;

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { useContractSumIncreaseHistory } from "@/shared/api/indicators/contract-sum-increase";
 
 const copyByLocale = {
@@ -52,7 +52,7 @@ export function ContractSumIncreaseHistoryDialog({
   rootContractId: bigint;
 }) {
   const [open, setOpen] = useState(false);
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const { data, isLoading, isError } = useContractSumIncreaseHistory(
     rootContractId,

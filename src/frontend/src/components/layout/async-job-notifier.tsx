@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { t, useLocale } from "@/lib/i18n";
 import { notifyReady } from "@/lib/notifications";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 import type { MyCompanyReport } from "@/shared/api/company-indicators";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
 import { Indicator, useUnloadList } from "@/shared/api/unloads";
@@ -10,33 +11,35 @@ import { Indicator, useUnloadList } from "@/shared/api/unloads";
 const READY_STATUSES = new Set([3]);
 const PENDING_STATUSES = new Set([1, 2]);
 
-const UNLOAD_LABELS: Record<Indicator, string> = {
-  [Indicator.UNSPECIFIED]: "notification.unloadDefault",
-  [Indicator.CONTRACT_SUM_INCREASE]: "notification.unload.contractSumIncrease",
-  [Indicator.PARTNERSHIP_INTENSITY]: "notification.unload.partnershipIntensity",
-  [Indicator.ACCELERATED_PAYMENTS]: "notification.unload.acceleratedPayments",
-  [Indicator.ALL]: "notification.unload.all",
-  [Indicator.SUPER_DUMPING]: "notification.unload.superDumping",
-  [Indicator.MINIMAL_DUMPING]: "notification.unload.minimalDumping",
-  [Indicator.JOINT_BIDDERS]: "notification.unload.jointBidders",
-  [Indicator.ANOMALOUS_PRICES]: "notification.unload.anomalousPrices",
+const UNLOAD_LABELS: Record<Indicator, () => string> = {
+  [Indicator.UNSPECIFIED]: m.notification_unload_default,
+  [Indicator.CONTRACT_SUM_INCREASE]:
+    m.notification_unload_contract_sum_increase,
+  [Indicator.PARTNERSHIP_INTENSITY]:
+    m.notification_unload_partnership_intensity,
+  [Indicator.ACCELERATED_PAYMENTS]: m.notification_unload_accelerated_payments,
+  [Indicator.ALL]: m.notification_unload_all,
+  [Indicator.SUPER_DUMPING]: m.notification_unload_super_dumping,
+  [Indicator.MINIMAL_DUMPING]: m.notification_unload_minimal_dumping,
+  [Indicator.JOINT_BIDDERS]: m.notification_unload_joint_bidders,
+  [Indicator.ANOMALOUS_PRICES]: m.notification_unload_anomalous_prices,
   [Indicator.CONTRACT_FRAGMENTATION]:
-    "notification.unload.contractFragmentation",
-  [Indicator.SUSPICIOUS_CONTRACTS]: "notification.unload.suspiciousContracts",
+    m.notification_unload_contract_fragmentation,
+  [Indicator.SUSPICIOUS_CONTRACTS]: m.notification_unload_suspicious_contracts,
 };
 
 function getReportLabel(report: MyCompanyReport) {
   return (
     report.companyName?.trim() ||
     report.bin ||
-    t("notification.companyReportDefault")
+    m.notification_company_report_default()
   );
 }
 
 export function AsyncJobNotifier() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
-  const { locale } = useLocale();
+  const locale = getLocale();
   const previousUnloadStatuses = useRef<Map<string, number>>(new Map());
   const previousReportUrls = useRef<Map<string, string>>(new Map());
 
@@ -75,14 +78,13 @@ export function AsyncJobNotifier() {
         READY_STATUSES.has(unload.status)
       ) {
         notifyReady({
-          title: t("notification.unloadReady"),
-          description: t("notification.unloadDescription", {
-            label: t(
-              (UNLOAD_LABELS[unload.indicator] ??
-                "notification.unloadDefault") as Parameters<typeof t>[0],
-            ),
+          title: m.notification_unload_ready(),
+          description: m.notification_unload_description({
+            label: (
+              UNLOAD_LABELS[unload.indicator] ?? m.notification_unload_default
+            )(),
           }),
-          actionLabel: t("notification.goTo"),
+          actionLabel: m.notification_go_to(),
           onAction: () => void navigate({ to: "/unloads" }),
         });
       }
@@ -117,11 +119,11 @@ export function AsyncJobNotifier() {
         currentUrl
       ) {
         notifyReady({
-          title: t("notification.reportReady"),
-          description: t("notification.reportDescription", {
+          title: m.notification_report_ready(),
+          description: m.notification_report_description({
             label: getReportLabel(report),
           }),
-          actionLabel: t("notification.open"),
+          actionLabel: m.notification_open(),
           onAction: () =>
             window.open(currentUrl, "_blank", "noopener,noreferrer"),
         });

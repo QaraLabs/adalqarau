@@ -20,9 +20,9 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   useAcceleratedPayments,
   useAcceleratedPaymentsYears,
@@ -50,7 +50,7 @@ const PAGE_SIZE = 20;
 
 function AcceleratedPaymentsPage() {
   const isViewer = useAuth().isViewer;
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {

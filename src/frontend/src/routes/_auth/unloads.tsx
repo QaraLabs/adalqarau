@@ -46,7 +46,7 @@ import {
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
 import type {
   IndicatorCounts,
@@ -499,7 +499,7 @@ function CollapsibleSection({
 }
 
 function UnloadsPage() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const indicatorLabels = useIndicatorLabels();
   const sortIndicatorLabels = useSortIndicatorLabels();

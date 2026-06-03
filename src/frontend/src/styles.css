@@ -137,6 +137,16 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
+.theme-icon {
+  display: none;
+}
+
+html:not([data-theme]) .theme-icon-auto,
+html[data-theme="dark"] .theme-icon-dark,
+html[data-theme="light"] .theme-icon-light {
+  display: block;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

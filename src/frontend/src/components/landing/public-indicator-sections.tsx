@@ -35,10 +35,10 @@ import {
 } from "@/components/ui/tooltip";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
-import { useLocale } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   DeviationType,
   usePublicAcceleratedPayments,
@@ -243,7 +243,7 @@ export function PublicIndicatorSections({
 }: {
   initialYear: number;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
 
   return (
@@ -306,7 +306,7 @@ function PublicContractSumIncreaseSection({
 }: {
   initialYear: number;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -435,7 +435,7 @@ function PublicContractFragmentationSection({
 }: {
   initialYear: number;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -592,7 +592,7 @@ function PublicContractFragmentationSection({
 }
 
 function PublicSuperDumpingSection({ initialYear }: { initialYear: number }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
 
   return (
@@ -605,7 +605,7 @@ function PublicSuperDumpingSection({ initialYear }: { initialYear: number }) {
 }
 
 function PublicMinimalDumpingSection({ initialYear }: { initialYear: number }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
 
   return (
@@ -626,7 +626,7 @@ function PublicDumpingSection({
   initialYear: number;
   type: "super" | "minimal";
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -798,7 +798,7 @@ function PublicAcceleratedPaymentsSection({
 }: {
   initialYear: number;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -939,7 +939,7 @@ function PublicAnomalousPricesSection({
 }: {
   initialYear: number;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -1157,7 +1157,7 @@ function PublicPartnershipIntensitySection({
 }: {
   initialYear: number;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -1290,7 +1290,7 @@ function PublicPartnershipIntensitySection({
 }
 
 function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -1612,7 +1612,7 @@ function renderTruTooltip(code?: string, name?: string | null) {
 }
 
 function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const content = useMemo(() => name || code, [name, code]);
   return (

@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import type { ContractFragmentationContract } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { ContractLink } from "./contract-link";
 
 const copyByLocale = {
@@ -39,7 +39,7 @@ export function ContractFragmentationContractsDialog({
 }: {
   contracts: ContractFragmentationContract[];
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
 
   return (

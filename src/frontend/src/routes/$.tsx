@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/$")({
   component: NotFoundPage,
@@ -24,7 +24,7 @@ const copyByLocale = {
 } as const;
 
 function NotFoundPage() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
 
   return (

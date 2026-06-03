@@ -24,7 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useIndicatorStatusLabels } from "@/lib/bindings";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { IndicatorStatus } from "@/shared/api/proto";
 
 const copyByLocale = {
@@ -103,7 +103,7 @@ export function StatusBadge({
   reason,
   assignedToName,
 }: StatusBadgeProps) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const statusLabels = useIndicatorStatusLabels();
   const copy = copyByLocale[locale];
   const badge = (
@@ -147,7 +147,7 @@ export function StatusActions({
   onStatusChange,
   disabled,
 }: StatusActionsProps) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [pendingStatus, setPendingStatus] = useState<number | null>(null);
   const [reason, setReason] = useState("");

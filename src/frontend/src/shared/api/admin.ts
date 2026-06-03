@@ -12,7 +12,7 @@ import { MinimalDumpingService } from "@/gen/minimal_dumping/v1/minimal_dumping_
 import { PartnershipIntensityService } from "@/gen/partnership_intensity/v1/partnership_intensity_pb";
 import { IndicatorStatus, SortIndicator } from "@/gen/shared/v1/shared_pb";
 import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
-import { t } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { transport } from "./transport";
@@ -86,12 +86,12 @@ export function useAdminUpdateIndicatorStatus() {
             transport,
           ).updateContractFragmentation(args);
         default:
-          throw new Error(t("toast.unsupportedIndicatorType"));
+          throw new Error(m.toast_unsupported_indicator_type());
       }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("admin", "user-actions") });
-      toast.success(t("toast.statusUpdated"));
+      toast.success(m.toast_status_updated());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -119,7 +119,7 @@ export function useDeleteUnload() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
-      toast.success(t("toast.unloadDeleted"));
+      toast.success(m.toast_unload_deleted());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -134,7 +134,7 @@ export function useDeleteCompanyReport() {
         queryKey: privateKey("admin", "company-reports"),
       });
       qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
-      toast.success(t("toast.reportDeleted"));
+      toast.success(m.toast_report_deleted());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -151,7 +151,7 @@ export function useClearAllExports() {
       });
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
       qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
-      toast.success(t("toast.allExportsDeleted"));
+      toast.success(m.toast_all_exports_deleted());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

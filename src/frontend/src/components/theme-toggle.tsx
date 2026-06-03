@@ -1,15 +1,34 @@
 import { Moon, Monitor, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Button } from "./ui/button";
 
 type ThemeMode = "light" | "dark" | "auto";
+const THEME_COOKIE = "theme";
+const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+function getCookie(name: string) {
+  const prefix = `${name}=`;
+  return (
+    document.cookie
+      .split(";")
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith(prefix))
+      ?.slice(prefix.length) ?? null
+  );
+}
+
+function setCookie(name: string, value: string) {
+  document.cookie = `${name}=${encodeURIComponent(
+    value,
+  )}; Max-Age=${THEME_COOKIE_MAX_AGE}; Path=/; SameSite=Lax`;
+}
 
 function getInitialMode(): ThemeMode {
   if (typeof window === "undefined") {
     return "auto";
   }
 
-  const stored = window.localStorage.getItem("theme");
+  const stored = getCookie(THEME_COOKIE);
   if (stored === "light" || stored === "dark" || stored === "auto") {
     return stored;
   }
@@ -34,51 +53,43 @@ function applyThemeMode(mode: ThemeMode) {
 }
 
 export default function ThemeToggle() {
-  const [mode, setMode] = useState<ThemeMode>("auto");
-
   useEffect(() => {
     const initialMode = getInitialMode();
-    setMode(initialMode);
     applyThemeMode(initialMode);
   }, []);
 
   useEffect(() => {
-    if (mode !== "auto") {
-      return;
-    }
-
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => applyThemeMode("auto");
+    const onChange = () => {
+      if (getInitialMode() === "auto") applyThemeMode("auto");
+    };
 
     media.addEventListener("change", onChange);
     return () => {
       media.removeEventListener("change", onChange);
     };
-  }, [mode]);
+  }, []);
 
   function toggleMode() {
+    const mode = getInitialMode();
     const nextMode: ThemeMode =
       mode === "light" ? "dark" : mode === "dark" ? "auto" : "light";
-    setMode(nextMode);
     applyThemeMode(nextMode);
-    window.localStorage.setItem("theme", nextMode);
+    setCookie(THEME_COOKIE, nextMode);
   }
-
-  const label =
-    mode === "auto"
-      ? "Theme mode: auto (system). Click to switch to light mode."
-      : `Theme mode: ${mode}. Click to switch mode.`;
 
   return (
     <Button
       variant="outline"
       size="icon-sm"
       onClick={toggleMode}
-      aria-label={label}
-      title={label}
+      aria-label="Switch theme"
+      title="Switch theme"
       className="rounded-lg"
     >
-      {mode === "auto" ? <Monitor /> : mode === "dark" ? <Sun /> : <Moon />}
+      <Monitor className="theme-icon theme-icon-auto" />
+      <Sun className="theme-icon theme-icon-dark" />
+      <Moon className="theme-icon theme-icon-light" />
     </Button>
   );
 }

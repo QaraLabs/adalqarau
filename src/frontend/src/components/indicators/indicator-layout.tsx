@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIndicatorStatusLabels } from "@/lib/bindings";
-import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getLocale } from "@/paraglide/runtime.js";
 import { CreateUnloadButton } from "./create-unload-button";
 import { IndicatorFiltersPanel } from "./indicator-filters-panel";
 
@@ -134,7 +134,7 @@ export function IndicatorLayout({
   contentClassName,
   children,
 }: IndicatorLayoutProps) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const statusLabels = useIndicatorStatusLabels();
   const copy = copyByLocale[locale];
 

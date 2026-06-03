@@ -7,8 +7,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useAuth } from "@/lib/auth-context";
-import { useLocale } from "@/lib/i18n";
 import { localizedName } from "@/lib/localized-domain";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 import { useSearchCompanies } from "@/shared/api/company-indicators";
 
 interface BinLabelProps {
@@ -21,7 +22,7 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const { isAuthenticated } = useAuth();
-  const { locale, t } = useLocale();
+  const locale = getLocale();
   const searchQuery = hovered && !name && isAuthenticated ? bin : "";
   const { data } = useSearchCompanies({ query: searchQuery });
   const companyName =
@@ -48,7 +49,7 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
               {companyName || bin}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {t("common.bin")}: {bin}
+              {m.common_bin()}: {bin}
             </p>
             {linkable && (
               <Link
@@ -57,7 +58,7 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
                 className="mt-1 inline-block text-xs text-primary hover:underline"
                 onClick={() => setOpen(false)}
               >
-                {t("common.openProfile")} →
+                {m.common_open_profile()} →
               </Link>
             )}
           </div>

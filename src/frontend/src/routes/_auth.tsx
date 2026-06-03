@@ -5,40 +5,50 @@ import {
   Outlet,
   redirect,
 } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { getCookie } from "@tanstack/react-start/server";
 import { BookOpen, Newspaper, Send } from "lucide-react";
-import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { authSession } from "@/lib/auth-context";
-import { useT } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
+
+const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
+  const sidebarState = getCookie("sidebar_state");
+
+  return { defaultOpen: sidebarState ? sidebarState === "true" : true };
+});
 
 export const Route = createFileRoute("/_auth")({
+  ssr: false,
+  pendingMs: 0,
   beforeLoad: ({ location }) => {
-    if (typeof window === "undefined") return;
     if (!authSession.accessToken || !authSession.user) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
   },
+  loader: async () => {
+    return await getSidebarStateFn();
+  },
+  pendingComponent: AuthPending,
   component: AuthLayout,
 });
 
+function AuthPending() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-background">
+      <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+    </div>
+  );
+}
+
 function AuthLayout() {
-  const [mounted, setMounted] = useState(false);
-  const [defaultSidebarOpen, setDefaultSidebarOpen] = useState(true);
-
-  useEffect(() => {
-    setMounted(true);
-    setDefaultSidebarOpen(!document.cookie.includes("sidebar_state=false"));
-  }, []);
-
-  if (!mounted) {
-    return <div className="min-h-dvh bg-background" />;
-  }
+  const { defaultOpen } = Route.useLoaderData();
 
   return (
     <SidebarProvider
-      defaultOpen={defaultSidebarOpen}
+      defaultOpen={defaultOpen}
       className="min-h-dvh bg-sidebar"
       style={
         {
@@ -61,8 +71,6 @@ function AuthLayout() {
 }
 
 function AppFooter() {
-  const t = useT();
-
   return (
     <footer className="mt-auto border-t border-border px-4 py-3 lg:px-6">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
@@ -72,7 +80,7 @@ function AppFooter() {
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <BookOpen className="h-4 w-4" />
-            <span>{t("common.help")}</span>
+            <span>{m.common_help()}</span>
           </Link>
           <a
             href="https://t.me/daca_news"
@@ -81,7 +89,7 @@ function AppFooter() {
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <Newspaper className="h-4 w-4" />
-            <span>{t("common.news")}</span>
+            <span>{m.common_news()}</span>
           </a>
           <a
             href="https://t.me/daca_news_chat"
@@ -89,7 +97,7 @@ function AppFooter() {
             rel="noopener noreferrer"
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <span>{t("common.support")}</span>
+            <span>{m.common_support()}</span>
           </a>
           <a
             href="https://t.me/daca_info_bot"
@@ -101,7 +109,7 @@ function AppFooter() {
             <span>Telegram</span>
           </a>
         </nav>
-        <p className="text-xs text-muted-foreground">{t("footer.tagline")}</p>
+        <p className="text-xs text-muted-foreground">{m.footer_tagline()}</p>
       </div>
     </footer>
   );

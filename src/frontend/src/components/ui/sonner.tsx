@@ -6,12 +6,23 @@ import { Toaster as Sonner } from "sonner";
 
 type ThemeMode = "light" | "dark" | "system";
 
+function getCookie(name: string) {
+  const prefix = `${name}=`;
+  return (
+    document.cookie
+      .split(";")
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith(prefix))
+      ?.slice(prefix.length) ?? null
+  );
+}
+
 function getThemeMode(): ThemeMode {
   if (typeof window === "undefined") {
     return "system";
   }
 
-  const stored = window.localStorage.getItem("theme");
+  const stored = getCookie("theme");
   if (stored === "light" || stored === "dark") {
     return stored;
   }
@@ -37,12 +48,10 @@ export function Toaster(props: ToasterProps) {
       attributeFilter: ["class", "data-theme"],
     });
 
-    window.addEventListener("storage", syncTheme);
     media.addEventListener("change", syncTheme);
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("storage", syncTheme);
       media.removeEventListener("change", syncTheme);
     };
   }, []);

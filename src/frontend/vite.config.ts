@@ -1,5 +1,6 @@
 // import { nitro } from "nitro/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -17,6 +18,12 @@ const config = defineConfig({
   },
   plugins: [
     devtools(),
+    paraglideVitePlugin({
+      project: "./project.inlang",
+      outdir: "./src/paraglide",
+      cookieName: "PARAGLIDE_LOCALE",
+      strategy: ["cookie", "baseLocale"],
+    }),
     ...(isTestMode
       ? []
       : [

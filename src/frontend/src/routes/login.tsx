@@ -39,7 +39,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { authSession, useAuth } from "@/lib/auth-context";
-import { useT } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "@/shared/api/errors";
 import { publicAuth } from "@/shared/api/transport";
 
@@ -61,7 +61,6 @@ type FormValues = {
 function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
-  const t = useT();
   const [showPassword, setShowPassword] = useState(false);
   const form = useForm({
     defaultValues: {
@@ -85,7 +84,7 @@ function LoginPage() {
       await router.invalidate();
       void router.navigate({ to: "/home" });
     } catch (error) {
-      toast.error(getErrorMessage(error, t("login.error")));
+      toast.error(getErrorMessage(error, m.login_error()));
     }
   }
 
@@ -103,7 +102,7 @@ function LoginPage() {
                   AdalQarau
                 </span>
                 <p className="text-sm text-muted-foreground">
-                  {t("app.shortDescription")}
+                  {m.app_short_description()}
                 </p>
               </div>
             </Link>
@@ -116,13 +115,13 @@ function LoginPage() {
           <div className="flex max-w-2xl flex-col gap-6">
             <div className="flex flex-col gap-4">
               <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
-                {t("login.eyebrow")}
+                {m.login_eyebrow()}
               </p>
               <h1 className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-                {t("login.heroTitle")}
+                {m.login_hero_title()}
               </h1>
               <p className="max-w-xl text-base leading-8 text-muted-foreground">
-                {t("login.heroDescription")}
+                {m.login_hero_description()}
               </p>
             </div>
 
@@ -133,9 +132,9 @@ function LoginPage() {
                     <Workflow />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <p className="font-medium">{t("login.flowTitle")}</p>
+                    <p className="font-medium">{m.login_flow_title()}</p>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      {t("login.flowDescription")}
+                      {m.login_flow_description()}
                     </p>
                   </div>
                 </CardContent>
@@ -146,9 +145,9 @@ function LoginPage() {
                     <Network />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <p className="font-medium">{t("login.networkTitle")}</p>
+                    <p className="font-medium">{m.login_network_title()}</p>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      {t("login.networkDescription")}
+                      {m.login_network_description()}
                     </p>
                   </div>
                 </CardContent>
@@ -171,7 +170,7 @@ function LoginPage() {
               rel="noopener noreferrer"
               className="transition-colors hover:text-foreground"
             >
-              {t("common.bot")}
+              {m.common_bot()}
             </a>
           </div>
         </section>
@@ -185,14 +184,14 @@ function LoginPage() {
                   className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ArrowLeft />
-                  {t("common.backHome")}
+                  {m.common_back_home()}
                 </Link>
               </div>
               <div className="flex flex-col gap-2">
                 <CardTitle className="text-2xl">
-                  {t("login.cardTitle")}
+                  {m.login_card_title()}
                 </CardTitle>
-                <CardDescription>{t("login.cardDescription")}</CardDescription>
+                <CardDescription>{m.login_card_description()}</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
@@ -209,7 +208,7 @@ function LoginPage() {
                     name="username"
                     validators={{
                       onSubmit: ({ value }) =>
-                        value.trim() ? undefined : t("login.usernameRequired"),
+                        value.trim() ? undefined : m.login_username_required(),
                     }}
                   >
                     {(field) => {
@@ -220,7 +219,7 @@ function LoginPage() {
                       return (
                         <Field data-invalid={invalid ? true : undefined}>
                           <FieldLabel htmlFor={field.name}>
-                            {t("login.username")}
+                            {m.login_username()}
                           </FieldLabel>
                           <FieldContent>
                             <InputGroup>
@@ -229,7 +228,7 @@ function LoginPage() {
                                 name={field.name}
                                 value={field.state.value}
                                 autoComplete="username"
-                                placeholder={t("login.usernamePlaceholder")}
+                                placeholder={m.login_username_placeholder()}
                                 autoFocus
                                 aria-invalid={invalid ? true : undefined}
                                 onBlur={field.handleBlur}
@@ -253,7 +252,7 @@ function LoginPage() {
                     name="password"
                     validators={{
                       onSubmit: ({ value }) =>
-                        value ? undefined : t("login.passwordRequired"),
+                        value ? undefined : m.login_password_required(),
                     }}
                   >
                     {(field) => {
@@ -264,7 +263,7 @@ function LoginPage() {
                       return (
                         <Field data-invalid={invalid ? true : undefined}>
                           <FieldLabel htmlFor={field.name}>
-                            {t("login.password")}
+                            {m.login_password()}
                           </FieldLabel>
                           <FieldContent>
                             <InputGroup>
@@ -288,8 +287,8 @@ function LoginPage() {
                                   size="icon-xs"
                                   aria-label={
                                     showPassword
-                                      ? t("login.hidePassword")
-                                      : t("login.showPassword")
+                                      ? m.login_hide_password()
+                                      : m.login_show_password()
                                   }
                                   onClick={() =>
                                     setShowPassword((value) => !value)
@@ -319,20 +318,18 @@ function LoginPage() {
                         className="w-full"
                         disabled={isSubmitting}
                       >
-                        {isSubmitting
-                          ? t("login.submitting")
-                          : t("login.submit")}
+                        {isSubmitting ? m.login_submitting() : m.login_submit()}
                       </Button>
                     )}
                   </form.Subscribe>
                   <Button asChild variant="outline" className="w-full">
-                    <Link to="/">{t("login.backHomeButton")}</Link>
+                    <Link to="/">{m.login_back_home_button()}</Link>
                   </Button>
                 </div>
               </form>
 
               <p className="text-center text-xs leading-6 text-muted-foreground">
-                {t("login.accessHelp")}
+                {m.login_access_help()}
               </p>
             </CardContent>
           </Card>

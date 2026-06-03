@@ -60,14 +60,15 @@ import {
   timestampToDate,
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
-import { useLocale } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale";
 import {
   localizedFullName,
   localizedName,
   localizedTradeMethod,
 } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   CompanySearchSort,
   CompanyRole,
@@ -454,7 +455,7 @@ const ROLE_LABEL: Record<Locale, Record<number, string>> = {
 // ─────────────────────────────────────────────────────────
 
 function CompanySearchPage() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = COMPANY_SEARCH_COPY[locale];
   const {
     bin: initialBin,
@@ -546,7 +547,7 @@ function CompanySearchTab({
   initialQuery?: string;
 }) {
   const { isViewer } = useAuth();
-  const { locale, t } = useLocale();
+  const locale = getLocale();
   const copy = COMPANY_SEARCH_COPY[locale];
   const indicatorLabels = useIndicatorLabels();
   const [query, setQuery] = useState(initialQuery ?? "");
@@ -754,7 +755,7 @@ function CompanySearchTab({
               </Select>
               {isFetching && !isPending && (
                 <span className="text-xs text-muted-foreground">
-                  {t("common.loading")}
+                  {m.common_loading()}
                 </span>
               )}
               {hasInput && !isQueryValid && (
@@ -1164,7 +1165,7 @@ const YEARS = Array.from({ length: 8 }, (_, i) =>
 
 function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const { isViewer } = useAuth();
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = COMPANY_SEARCH_COPY[locale];
   const indicatorLabels = useIndicatorLabels();
   const sortIndicatorLabels = useSortIndicatorLabels();
@@ -1890,7 +1891,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
 }
 
 function CompanyRiskTrend({ trend }: { trend: CompanyRiskSummary }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = COMPANY_SEARCH_COPY[locale];
   const maxScore = Math.max(
     ...trend.trend.map((point) => point.riskScore),
@@ -1982,7 +1983,7 @@ function toRiskLevel(score: number) {
 }
 
 function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = COMPANY_SEARCH_COPY[locale];
   const indicatorCopy = useIndicatorCopy();
 

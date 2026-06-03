@@ -20,9 +20,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
-import { useLocale } from "@/lib/i18n";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   usePartnershipContracts,
   usePartnershipIntensities,
@@ -97,7 +97,7 @@ function PartnershipContractsDialog({
 
 function PartnershipIntensityPage() {
   const isViewer = useAuth().isViewer;
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {

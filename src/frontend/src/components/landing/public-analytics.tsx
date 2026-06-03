@@ -27,8 +27,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useLocale } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   PUBLIC_VISUALIZATION_RANGE,
   usePublicIndicatorsByRegion,
@@ -244,7 +245,7 @@ const copyByLocale: Record<
 type PublicAnalyticsCopy = (typeof copyByLocale)[Locale];
 
 export function PublicAnalyticsSection() {
-  const { locale, t } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(
@@ -351,7 +352,7 @@ export function PublicAnalyticsSection() {
               </div>
               <Button asChild size="sm" className="rounded-full px-4">
                 <Link to="/login">
-                  {t("common.goToLogin")}
+                  {m.common_go_to_login()}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>

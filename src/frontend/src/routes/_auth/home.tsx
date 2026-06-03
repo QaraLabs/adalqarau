@@ -26,8 +26,8 @@ import {
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   useMyActivity,
   useMyTasks,
@@ -224,7 +224,7 @@ const copyByLocale = {
 };
 
 function HomePage() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const indicatorLabels = useIndicatorLabels();
   const user = useAuth().user;

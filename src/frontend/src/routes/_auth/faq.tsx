@@ -8,8 +8,8 @@ import {
   Send,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/faq")({
   component: FaqPage,
@@ -374,7 +374,7 @@ const copyByLocale = {
 };
 
 function FaqPage() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const lessons = copy.videoLessons.map((lesson, index) => ({
     ...lesson,

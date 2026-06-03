@@ -21,26 +21,25 @@ import {
 } from "@/components/ui/command";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
-import { useT } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const t = useT();
   const indicatorNav = useIndicatorNav();
 
   const navItems = [
-    { label: t("common.home"), to: "/home", icon: Home },
-    { label: t("common.visualization"), to: "/visualization", icon: BarChart3 },
+    { label: m.common_home(), to: "/home", icon: Home },
+    { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
     {
-      label: t("common.suspiciousContracts"),
+      label: m.common_suspicious_contracts(),
       to: "/suspicious-contracts",
       icon: ShieldAlert,
     },
-    { label: t("common.unloads"), to: "/unloads", icon: Frame },
-    { label: t("common.account"), to: "/account", icon: User },
-    { label: t("common.help"), to: "/faq", icon: HelpCircle },
+    { label: m.common_unloads(), to: "/unloads", icon: Frame },
+    { label: m.common_account(), to: "/account", icon: User },
+    { label: m.common_help(), to: "/faq", icon: HelpCircle },
   ] as const;
 
   useEffect(() => {
@@ -61,10 +60,10 @@ export function CommandPalette() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder={t("common.quickJumpPlaceholder")} />
+      <CommandInput placeholder={m.common_quick_jump_placeholder()} />
       <CommandList>
-        <CommandEmpty>{t("common.noResults")}</CommandEmpty>
-        <CommandGroup heading={t("common.navigation")}>
+        <CommandEmpty>{m.common_no_results()}</CommandEmpty>
+        <CommandGroup heading={m.common_navigation()}>
           {navItems.map((item) => (
             <CommandItem
               key={item.to}
@@ -76,22 +75,19 @@ export function CommandPalette() {
             </CommandItem>
           ))}
           {isAdmin && (
-            <CommandItem
-              value={t("common.admin")}
-              onSelect={() => go("/admin")}
-            >
+            <CommandItem value={m.common_admin()} onSelect={() => go("/admin")}>
               <Settings />
-              {t("common.admin")}
+              {m.common_admin()}
             </CommandItem>
           )}
         </CommandGroup>
-        <CommandGroup heading={t("common.indicators")}>
+        <CommandGroup heading={m.common_indicators()}>
           <CommandItem
-            value={t("common.companySearch")}
+            value={m.common_company_search()}
             onSelect={() => go("/indicators/company-search")}
           >
             <SquareTerminal />
-            {t("common.companySearch")}
+            {m.common_company_search()}
           </CommandItem>
           {indicatorNav.map((item) => (
             <CommandItem
@@ -106,7 +102,7 @@ export function CommandPalette() {
         </CommandGroup>
       </CommandList>
       <div className="flex items-center justify-between border-t bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-        <span>{t("common.ctrlKHelp")}</span>
+        <span>{m.common_ctrl_khelp()}</span>
         <CommandShortcut>
           <kbd className="ml-2">Ctrl+K</kbd>
         </CommandShortcut>

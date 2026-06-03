@@ -5,7 +5,7 @@ import {
   AnomalousPricesService,
   DeviationType,
 } from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
-import { t } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,
   SortCriteriaInput,
@@ -56,7 +56,7 @@ export function useUpdateAnomalousPrice() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success(t("toast.statusUpdated"));
+      toast.success(m.toast_status_updated());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

@@ -3,7 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { RefreshCw, Wrench } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { publicKey } from "@/shared/api/query-keys";
 import { API_HEALTH_URL } from "@/shared/config";
 
@@ -43,7 +43,7 @@ const copyByLocale = {
 
 function MaintenancePage() {
   const router = useRouter();
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const health = useQuery({
     queryKey: publicKey("health"),

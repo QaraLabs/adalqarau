@@ -45,7 +45,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GraphType } from "@/gen/visualization/v1/visualization_pb";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { useCompanyGraph } from "@/shared/api/visualization";
 
 interface NodeDatum extends SimulationNodeDatum {
@@ -205,7 +205,7 @@ const copyByLocale = {
 } as const;
 
 function useCompanyGraphCopy() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   return copyByLocale[locale];
 }
 

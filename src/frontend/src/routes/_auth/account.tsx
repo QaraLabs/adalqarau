@@ -25,8 +25,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth-context";
 import { useRegionLabels, useRoleLabels } from "@/lib/bindings";
-import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages.js";
 import { useChangePassword } from "@/shared/api/auth";
 import { useConnectTelegram } from "@/shared/api/telegram";
 
@@ -41,7 +41,6 @@ function fieldErrors(errors: unknown[]) {
 function AccountPage() {
   const { user, logout } = useAuth();
   const router = useRouter();
-  const t = useT();
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();
 
@@ -104,7 +103,7 @@ function AccountPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <User className="h-4 w-4" />
-            {t("common.profile")}
+            {m.common_profile()}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -121,7 +120,7 @@ function AccountPage() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">
-                {t("account.roles")}
+                {m.account_roles()}
               </p>
               <div className="flex flex-wrap gap-1">
                 {user?.roles?.map((r) => (
@@ -133,7 +132,7 @@ function AccountPage() {
             </div>
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">
-                {t("account.regions")}
+                {m.account_regions()}
               </p>
               <div className="flex flex-wrap gap-1">
                 {user?.regions?.map((r) => (
@@ -151,9 +150,9 @@ function AccountPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <KeyRound className="h-4 w-4" />
-            {t("account.passwordTitle")}
+            {m.account_password_title()}
           </CardTitle>
-          <CardDescription>{t("account.passwordDescription")}</CardDescription>
+          <CardDescription>{m.account_password_description()}</CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -168,13 +167,13 @@ function AccountPage() {
               name="currentPassword"
               validators={{
                 onSubmit: ({ value }) =>
-                  value ? undefined : t("account.currentPasswordRequired"),
+                  value ? undefined : m.account_current_password_required(),
               }}
             >
               {(field) => (
                 <div className="space-y-2">
                   <Label htmlFor={field.name}>
-                    {t("account.currentPassword")}
+                    {m.account_current_password()}
                   </Label>
                   <Input
                     id={field.name}
@@ -195,12 +194,12 @@ function AccountPage() {
               name="newPassword"
               validators={{
                 onSubmit: ({ value }) =>
-                  value.length >= 8 ? undefined : t("account.newPasswordMin"),
+                  value.length >= 8 ? undefined : m.account_new_password_min(),
               }}
             >
               {(field) => (
                 <div className="space-y-2">
-                  <Label htmlFor={field.name}>{t("account.newPassword")}</Label>
+                  <Label htmlFor={field.name}>{m.account_new_password()}</Label>
                   <div className="flex gap-2">
                     <Input
                       id={field.name}
@@ -221,7 +220,7 @@ function AccountPage() {
                       variant="outline"
                       size="icon"
                       onClick={generatePassword}
-                      title={t("account.generatePassword")}
+                      title={m.account_generate_password()}
                     >
                       <RefreshCw className="h-4 w-4" />
                     </Button>
@@ -234,17 +233,17 @@ function AccountPage() {
               name="confirmPassword"
               validators={{
                 onSubmit: ({ value, fieldApi }) => {
-                  if (!value) return t("account.confirmPasswordRequired");
+                  if (!value) return m.account_confirm_password_required();
                   return value === fieldApi.form.getFieldValue("newPassword")
                     ? undefined
-                    : t("account.passwordsMismatch");
+                    : m.account_passwords_mismatch();
                 },
               }}
             >
               {(field) => (
                 <div className="space-y-2">
                   <Label htmlFor={field.name}>
-                    {t("account.confirmPassword")}
+                    {m.account_confirm_password()}
                   </Label>
                   <Input
                     id={field.name}
@@ -268,8 +267,8 @@ function AccountPage() {
                   disabled={isSubmitting || changePwdMutation.isPending}
                 >
                   {changePwdMutation.isPending
-                    ? t("common.saving")
-                    : t("account.changePassword")}
+                    ? m.common_saving()
+                    : m.account_change_password()}
                 </Button>
               )}
             </passwordForm.Subscribe>
@@ -285,8 +284,8 @@ function AccountPage() {
           </CardTitle>
           <CardDescription>
             {user?.telegramConnected
-              ? t("account.telegramConnected")
-              : t("account.telegramDisconnected")}
+              ? m.account_telegram_connected()
+              : m.account_telegram_disconnected()}
           </CardDescription>
         </CardHeader>
         {!user?.telegramConnected && (
@@ -305,7 +304,7 @@ function AccountPage() {
                   onSubmit: ({ value }) =>
                     /^\d{6}$/.test(value)
                       ? undefined
-                      : t("account.telegramCodeInvalid"),
+                      : m.account_telegram_code_invalid(),
                 }}
               >
                 {(field) => (
@@ -314,7 +313,7 @@ function AccountPage() {
                       id={field.name}
                       name={field.name}
                       value={field.state.value}
-                      placeholder={t("account.telegramCodePlaceholder")}
+                      placeholder={m.account_telegram_code_placeholder()}
                       maxLength={6}
                       className={cn(
                         "w-40",
@@ -336,14 +335,14 @@ function AccountPage() {
                     disabled={isSubmitting || connectTgMutation.isPending}
                   >
                     {connectTgMutation.isPending
-                      ? t("common.connecting")
-                      : t("account.connectTelegram")}
+                      ? m.common_connecting()
+                      : m.account_connect_telegram()}
                   </Button>
                 )}
               </telegramForm.Subscribe>
             </form>
             <p className="mt-2 text-xs text-muted-foreground">
-              {t("common.bot")}:{" "}
+              {m.common_bot()}:{" "}
               <a
                 href="https://t.me/daca_info_bot"
                 target="_blank"
@@ -361,7 +360,7 @@ function AccountPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Languages className="h-4 w-4" />
-            {t("language.label")}
+            {m.language_label()}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -373,14 +372,14 @@ function AccountPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <LogOut className="h-4 w-4" />
-            {t("account.sessionTitle")}
+            {m.account_session_title()}
           </CardTitle>
-          <CardDescription>{t("account.sessionDescription")}</CardDescription>
+          <CardDescription>{m.account_session_description()}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button type="button" variant="destructive" onClick={handleLogout}>
             <LogOut data-icon="inline-start" />
-            {t("account.logoutButton")}
+            {m.account_logout_button()}
           </Button>
         </CardContent>
       </Card>

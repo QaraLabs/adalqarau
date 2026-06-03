@@ -7,10 +7,28 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LOCALES, localeLabel, localeShortLabel, useLocale } from "@/lib/i18n";
+import { LOCALES } from "@/lib/locale";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages.js";
+import {
+  getLocale,
+  setLocale as setParaglideLocale,
+} from "@/paraglide/runtime.js";
+
+const localeLabels: Record<Locale, () => string> = {
+  ru: m.language_ru,
+  en: m.language_en,
+  kk: m.language_kk,
+};
+
+const localeShortLabels: Record<Locale, () => string> = {
+  ru: m.language_short_ru,
+  en: m.language_short_en,
+  kk: m.language_short_kk,
+};
 
 export function LanguageSwitcher() {
-  const { locale, setLocale, t } = useLocale();
+  const locale = getLocale();
 
   return (
     <DropdownMenu>
@@ -20,22 +38,24 @@ export function LanguageSwitcher() {
           variant="outline"
           size="sm"
           className="rounded-lg"
-          aria-label={t("language.label")}
-          title={t("language.label")}
+          aria-label={m.language_label()}
+          title={m.language_label()}
         >
           <Languages data-icon="inline-start" />
-          <span className="hidden sm:inline">{localeShortLabel(locale)}</span>
+          <span className="hidden sm:inline">
+            {localeShortLabels[locale]()}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40 rounded-xl">
-        <DropdownMenuLabel>{t("language.label")}</DropdownMenuLabel>
+        <DropdownMenuLabel>{m.language_label()}</DropdownMenuLabel>
         {LOCALES.map((item) => (
           <DropdownMenuItem
             key={item}
-            onClick={() => setLocale(item)}
+            onClick={() => setParaglideLocale(item)}
             className={item === locale ? "font-medium" : undefined}
           >
-            {localeLabel(item)}
+            {localeLabels[item]()}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

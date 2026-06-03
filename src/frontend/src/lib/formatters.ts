@@ -3,7 +3,7 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import "dayjs/locale/en";
 import "dayjs/locale/kk";
 import "dayjs/locale/ru";
-import { getCurrentLocale } from "./i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 
 dayjs.extend(relativeTime);
 const intlLocales = {
@@ -13,11 +13,11 @@ const intlLocales = {
 } as const;
 
 function activeIntlLocale() {
-  return intlLocales[getCurrentLocale()];
+  return intlLocales[getLocale()];
 }
 
 function activeDayjs(value: string | Date | number) {
-  return dayjs(value).locale(getCurrentLocale());
+  return dayjs(value).locale(getLocale());
 }
 
 export function formatDate(

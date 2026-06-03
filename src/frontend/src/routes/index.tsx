@@ -20,7 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
-import { useT } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
@@ -28,49 +28,48 @@ export const Route = createFileRoute("/")({
 
 function LandingPage() {
   const { isAuthenticated } = useAuth();
-  const t = useT();
   const currentYear = new Date().getFullYear();
   const quickLinks = [
     {
-      title: t("common.visualization"),
-      description: t("landing.quick.visualization.description"),
+      title: m.common_visualization(),
+      description: m.landing_quick_visualization_description(),
       to: "/visualization",
       icon: BarChart3,
     },
     {
-      title: t("common.indicators"),
-      description: t("landing.quick.indicators.description"),
+      title: m.common_indicators(),
+      description: m.landing_quick_indicators_description(),
       to: "/indicators/contract-sum-increase",
       icon: FileSearch,
     },
     {
-      title: t("common.suspiciousContracts"),
-      description: t("landing.quick.suspicious.description"),
+      title: m.common_suspicious_contracts(),
+      description: m.landing_quick_suspicious_description(),
       to: "/suspicious-contracts",
       icon: BadgeAlert,
     },
     {
-      title: t("common.companySearch"),
-      description: t("landing.quick.company.description"),
+      title: m.common_company_search(),
+      description: m.landing_quick_company_description(),
       to: "/indicators/company-search",
       icon: Building2,
     },
   ] as const;
   const summary = [
     {
-      label: t("landing.publicData"),
-      value: t("landing.publicDataValue"),
-      description: t("landing.publicDataDescription"),
+      label: m.landing_public_data(),
+      value: m.landing_public_data_value(),
+      description: m.landing_public_data_description(),
     },
     {
-      label: t("landing.afterLogin"),
-      value: t("landing.afterLoginValue"),
-      description: t("landing.afterLoginDescription"),
+      label: m.landing_after_login(),
+      value: m.landing_after_login_value(),
+      description: m.landing_after_login_description(),
     },
     {
-      label: t("landing.mode"),
-      value: t("landing.modeValue"),
-      description: t("landing.modeDescription"),
+      label: m.landing_mode(),
+      value: m.landing_mode_value(),
+      description: m.landing_mode_description(),
     },
   ] as const;
 
@@ -87,7 +86,7 @@ function LandingPage() {
                 AdalQarau
               </span>
               <p className="text-xs text-muted-foreground">
-                {t("app.shortDescription")}
+                {m.app_short_description()}
               </p>
             </div>
           </Link>
@@ -97,15 +96,15 @@ function LandingPage() {
             <LanguageSwitcher />
             <div className="hidden items-center gap-2 sm:flex">
               <Button asChild variant="ghost" size="sm">
-                <Link to="/faq">{t("common.help")}</Link>
+                <Link to="/faq">{m.common_help()}</Link>
               </Button>
               {isAuthenticated ? (
                 <Button asChild size="sm">
-                  <Link to="/home">{t("common.continueWork")}</Link>
+                  <Link to="/home">{m.common_continue_work()}</Link>
                 </Button>
               ) : (
                 <Button asChild size="sm">
-                  <Link to="/login">{t("common.signIn")}</Link>
+                  <Link to="/login">{m.common_sign_in()}</Link>
                 </Button>
               )}
             </div>
@@ -120,34 +119,34 @@ function LandingPage() {
                   variant="outline"
                   className="w-fit rounded-full px-3 py-1 text-[11px] tracking-[0.16em] uppercase"
                 >
-                  {t("landing.badge")}
+                  {m.landing_badge()}
                 </Badge>
                 <div className="flex max-w-4xl flex-col gap-5">
                   <h1 className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                    {t("landing.heroTitle")}
+                    {m.landing_hero_title()}
                   </h1>
                   <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
-                    {t("landing.heroDescription")}
+                    {m.landing_hero_description()}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   {isAuthenticated ? (
                     <Button asChild size="lg">
                       <Link to="/home">
-                        {t("common.continueWork")}
+                        {m.common_continue_work()}
                         <ArrowRight data-icon="inline-end" />
                       </Link>
                     </Button>
                   ) : (
                     <Button asChild size="lg">
                       <Link to="/login">
-                        {t("common.goToLogin")}
+                        {m.common_go_to_login()}
                         <ArrowRight data-icon="inline-end" />
                       </Link>
                     </Button>
                   )}
                   <Button asChild size="lg" variant="outline">
-                    <Link to="/faq">{t("common.help")}</Link>
+                    <Link to="/faq">{m.common_help()}</Link>
                   </Button>
                 </div>
                 <div className="grid gap-4 border-t border-border pt-6 sm:grid-cols-3">
@@ -171,10 +170,10 @@ function LandingPage() {
                 <CardHeader className="gap-2">
                   <div className="flex flex-col gap-2">
                     <CardTitle className="text-2xl">
-                      {t("landing.sectionsTitle")}
+                      {m.landing_sections_title()}
                     </CardTitle>
                     <CardDescription>
-                      {t("landing.sectionsDescription")}
+                      {m.landing_sections_description()}
                     </CardDescription>
                   </div>
                 </CardHeader>
@@ -201,10 +200,10 @@ function LandingPage() {
                   ))}
                   <div className="rounded-[1.25rem] border border-border bg-secondary px-4 py-4">
                     <p className="text-sm font-medium">
-                      {t("landing.publicAvailableTitle")}
+                      {m.landing_public_available_title()}
                     </p>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {t("landing.publicAvailableDescription")}
+                      {m.landing_public_available_description()}
                     </p>
                   </div>
                 </CardContent>
@@ -233,11 +232,11 @@ function LandingPage() {
               rel="noopener noreferrer"
               className="transition-colors hover:text-foreground"
             >
-              {t("common.bot")}
+              {m.common_bot()}
             </a>
             <span>AdalQarau 2024–{currentYear}</span>
           </div>
-          <p>{t("landing.supportedBy")}</p>
+          <p>{m.landing_supported_by()}</p>
         </footer>
       </div>
     </main>

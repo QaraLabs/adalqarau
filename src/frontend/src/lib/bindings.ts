@@ -1,196 +1,191 @@
+import { m } from "@/paraglide/messages.js";
 import {
   IndicatorStatus,
   Region,
   SortIndicator,
   UserRole,
 } from "@/shared/api/proto";
-import { t, useLocale } from "./i18n";
 
-const REGION_KEYS: Record<number, Parameters<typeof t>[0]> = {
-  [Region.UNSPECIFIED]: "region.unspecified",
-  [Region.ASTANA]: "region.astana",
-  [Region.ALMATY]: "region.almaty",
-  [Region.SHYMKENT]: "region.shymkent",
-  [Region.ABAI]: "region.abai",
-  [Region.AKMOLA]: "region.akmola",
-  [Region.AKTOBE]: "region.aktobe",
-  [Region.ALMATY_REGION]: "region.almatyRegion",
-  [Region.ATYRAU]: "region.atyrau",
-  [Region.EAST_KAZAKHSTAN]: "region.eastKazakhstan",
-  [Region.ZHAMBYL]: "region.zhambyl",
-  [Region.JETISU]: "region.jetisu",
-  [Region.WEST_KAZAKHSTAN]: "region.westKazakhstan",
-  [Region.KARAGANDA]: "region.karaganda",
-  [Region.KOSTANAY]: "region.kostanay",
-  [Region.KYZYLORDA]: "region.kyzylorda",
-  [Region.MANGYSTAU]: "region.mangystau",
-  [Region.PAVLODAR]: "region.pavlodar",
-  [Region.NORTH_KAZAKHSTAN]: "region.northKazakhstan",
-  [Region.TURKESTAN]: "region.turkestan",
-  [Region.ULYTAU]: "region.ulytau",
+type MessageFn = () => string;
+
+const REGION_MESSAGES: Record<number, MessageFn> = {
+  [Region.UNSPECIFIED]: m.region_unspecified,
+  [Region.ASTANA]: m.region_astana,
+  [Region.ALMATY]: m.region_almaty,
+  [Region.SHYMKENT]: m.region_shymkent,
+  [Region.ABAI]: m.region_abai,
+  [Region.AKMOLA]: m.region_akmola,
+  [Region.AKTOBE]: m.region_aktobe,
+  [Region.ALMATY_REGION]: m.region_almaty_region,
+  [Region.ATYRAU]: m.region_atyrau,
+  [Region.EAST_KAZAKHSTAN]: m.region_east_kazakhstan,
+  [Region.ZHAMBYL]: m.region_zhambyl,
+  [Region.JETISU]: m.region_jetisu,
+  [Region.WEST_KAZAKHSTAN]: m.region_west_kazakhstan,
+  [Region.KARAGANDA]: m.region_karaganda,
+  [Region.KOSTANAY]: m.region_kostanay,
+  [Region.KYZYLORDA]: m.region_kyzylorda,
+  [Region.MANGYSTAU]: m.region_mangystau,
+  [Region.PAVLODAR]: m.region_pavlodar,
+  [Region.NORTH_KAZAKHSTAN]: m.region_north_kazakhstan,
+  [Region.TURKESTAN]: m.region_turkestan,
+  [Region.ULYTAU]: m.region_ulytau,
 };
 
-const ROLE_KEYS: Record<number, Parameters<typeof t>[0]> = {
-  [UserRole.USER]: "role.user",
-  [UserRole.ADMIN]: "role.admin",
-  [UserRole.VIEWER]: "role.viewer",
+const ROLE_MESSAGES: Record<number, MessageFn> = {
+  [UserRole.USER]: m.role_user,
+  [UserRole.ADMIN]: m.role_admin,
+  [UserRole.VIEWER]: m.role_viewer,
 };
 
-const INDICATOR_STATUS_KEYS: Record<number, Parameters<typeof t>[0]> = {
-  [IndicatorStatus.IN_REVIEW]: "status.inReview",
-  [IndicatorStatus.IN_PROGRESS]: "status.inProgress",
-  [IndicatorStatus.DONE]: "status.done",
-  [IndicatorStatus.CANCELLED]: "status.cancelled",
+const INDICATOR_STATUS_MESSAGES: Record<number, MessageFn> = {
+  [IndicatorStatus.IN_REVIEW]: m.status_in_review,
+  [IndicatorStatus.IN_PROGRESS]: m.status_in_progress,
+  [IndicatorStatus.DONE]: m.status_done,
+  [IndicatorStatus.CANCELLED]: m.status_cancelled,
 };
 
-const INDICATOR_KEYS: Record<string, Parameters<typeof t>[0]> = {
-  contract_sum_increase: "indicator.contractSumIncrease",
-  contract_fragmentation: "indicator.contractFragmentation",
-  super_dumping: "indicator.superDumping",
-  minimal_dumping: "indicator.minimalDumping",
-  accelerated_payments: "indicator.acceleratedPayments",
-  anomalous_prices: "indicator.anomalousPrices",
-  partnership_intensity: "indicator.partnershipIntensity",
-  joint_bidders: "indicator.jointBidders",
-  company_search: "indicator.companySearch",
+const INDICATOR_MESSAGES: Record<string, MessageFn> = {
+  contract_sum_increase: m.indicator_contract_sum_increase,
+  contract_fragmentation: m.indicator_contract_fragmentation,
+  super_dumping: m.indicator_super_dumping,
+  minimal_dumping: m.indicator_minimal_dumping,
+  accelerated_payments: m.indicator_accelerated_payments,
+  anomalous_prices: m.indicator_anomalous_prices,
+  partnership_intensity: m.indicator_partnership_intensity,
+  joint_bidders: m.indicator_joint_bidders,
+  company_search: m.indicator_company_search,
 };
 
-const SORT_INDICATOR_KEYS: Record<number, Parameters<typeof t>[0]> = {
-  [SortIndicator.CONTRACT_SUM_INCREASE]: "indicator.contractSumIncrease",
-  [SortIndicator.CONTRACT_FRAGMENTATION]: "indicator.contractFragmentation",
-  [SortIndicator.SUPER_DUMPING]: "indicator.superDumping",
-  [SortIndicator.MINIMAL_DUMPING]: "indicator.minimalDumping",
-  [SortIndicator.ACCELERATED_PAYMENTS]: "indicator.acceleratedPayments",
-  [SortIndicator.ANOMALOUS_PRICES]: "indicator.anomalousPrices",
-  [SortIndicator.PARTNERSHIP_INTENSITY]: "indicator.partnershipIntensity",
-  [SortIndicator.JOINT_BIDDERS]: "indicator.jointBidders",
+const SORT_INDICATOR_MESSAGES: Record<number, MessageFn> = {
+  [SortIndicator.CONTRACT_SUM_INCREASE]: m.indicator_contract_sum_increase,
+  [SortIndicator.CONTRACT_FRAGMENTATION]: m.indicator_contract_fragmentation,
+  [SortIndicator.SUPER_DUMPING]: m.indicator_super_dumping,
+  [SortIndicator.MINIMAL_DUMPING]: m.indicator_minimal_dumping,
+  [SortIndicator.ACCELERATED_PAYMENTS]: m.indicator_accelerated_payments,
+  [SortIndicator.ANOMALOUS_PRICES]: m.indicator_anomalous_prices,
+  [SortIndicator.PARTNERSHIP_INTENSITY]: m.indicator_partnership_intensity,
+  [SortIndicator.JOINT_BIDDERS]: m.indicator_joint_bidders,
 };
 
-const UNLOAD_INDICATOR_TOKEN_KEYS: Record<string, Parameters<typeof t>[0]> = {
-  "1": "indicator.contractSumIncrease",
-  "2": "indicator.partnershipIntensity",
-  "3": "indicator.acceleratedPayments",
-  "4": "indicator.all",
-  "5": "indicator.superDumping",
-  "6": "indicator.minimalDumping",
-  "7": "indicator.jointBidders",
-  "8": "indicator.anomalousPrices",
-  "9": "indicator.contractFragmentation",
-  "10": "common.suspiciousContracts",
+const UNLOAD_INDICATOR_TOKEN_MESSAGES: Record<string, MessageFn> = {
+  "1": m.indicator_contract_sum_increase,
+  "2": m.indicator_partnership_intensity,
+  "3": m.indicator_accelerated_payments,
+  "4": m.indicator_all,
+  "5": m.indicator_super_dumping,
+  "6": m.indicator_minimal_dumping,
+  "7": m.indicator_joint_bidders,
+  "8": m.indicator_anomalous_prices,
+  "9": m.indicator_contract_fragmentation,
+  "10": m.common_suspicious_contracts,
 };
 
 const INDICATOR_NAV_CONFIG = [
   {
-    key: "indicator.contractSumIncrease",
+    message: m.indicator_contract_sum_increase,
     to: "/indicators/contract-sum-increase",
   },
   {
-    key: "indicator.contractFragmentation",
+    message: m.indicator_contract_fragmentation,
     to: "/indicators/contract-fragmentation",
   },
   {
-    key: "indicator.superDumping",
+    message: m.indicator_super_dumping,
     to: "/indicators/super-dumping",
   },
   {
-    key: "indicator.minimalDumping",
+    message: m.indicator_minimal_dumping,
     to: "/indicators/minimal-dumping",
   },
   {
-    key: "indicator.acceleratedPayments",
+    message: m.indicator_accelerated_payments,
     to: "/indicators/accelerated-payments",
   },
   {
-    key: "indicator.anomalousPrices",
+    message: m.indicator_anomalous_prices,
     to: "/indicators/anomalous-prices",
   },
   {
-    key: "indicator.partnershipIntensity",
+    message: m.indicator_partnership_intensity,
     to: "/indicators/partnership-intensity",
   },
   {
-    key: "indicator.jointBidders",
+    message: m.indicator_joint_bidders,
     to: "/indicators/joint-bidders",
   },
 ] as const satisfies ReadonlyArray<{
-  key: Parameters<typeof t>[0];
+  message: MessageFn;
   to: string;
 }>;
 
 function translateRecord<T extends string | number>(
-  source: Record<T, Parameters<typeof t>[0]>,
+  source: Record<T, MessageFn>,
 ): Record<T, string> {
   return Object.fromEntries(
-    Object.entries(source).map(([key, value]) => [
+    Object.entries(source).map(([key, message]) => [
       key,
-      t(value as Parameters<typeof t>[0]),
+      (message as MessageFn)(),
     ]),
   ) as Record<T, string>;
 }
 
 export function getRegionLabels() {
-  return translateRecord(REGION_KEYS);
+  return translateRecord(REGION_MESSAGES);
 }
 
 export function getRoleLabels() {
-  return translateRecord(ROLE_KEYS);
+  return translateRecord(ROLE_MESSAGES);
 }
 
 export function getIndicatorStatusLabels() {
-  return translateRecord(INDICATOR_STATUS_KEYS);
+  return translateRecord(INDICATOR_STATUS_MESSAGES);
 }
 
 export function getIndicatorLabels() {
-  return translateRecord(INDICATOR_KEYS);
+  return translateRecord(INDICATOR_MESSAGES);
 }
 
 export function getSortIndicatorLabels() {
-  return translateRecord(SORT_INDICATOR_KEYS);
+  return translateRecord(SORT_INDICATOR_MESSAGES);
 }
 
 export function getUnloadIndicatorTokenLabels() {
-  return translateRecord(UNLOAD_INDICATOR_TOKEN_KEYS);
+  return translateRecord(UNLOAD_INDICATOR_TOKEN_MESSAGES);
 }
 
 export function getIndicatorNav() {
   return INDICATOR_NAV_CONFIG.map((item) => ({
-    label: t(item.key),
+    label: item.message(),
     to: item.to,
   }));
 }
 
 export function useRegionLabels() {
-  useLocale();
   return getRegionLabels();
 }
 
 export function useRoleLabels() {
-  useLocale();
   return getRoleLabels();
 }
 
 export function useIndicatorStatusLabels() {
-  useLocale();
   return getIndicatorStatusLabels();
 }
 
 export function useIndicatorLabels() {
-  useLocale();
   return getIndicatorLabels();
 }
 
 export function useSortIndicatorLabels() {
-  useLocale();
   return getSortIndicatorLabels();
 }
 
 export function useUnloadIndicatorTokenLabels() {
-  useLocale();
   return getUnloadIndicatorTokenLabels();
 }
 
 export function useIndicatorNav() {
-  useLocale();
   return getIndicatorNav();
 }
 

@@ -48,7 +48,13 @@ export default [
     },
   },
 
-  globalIgnores([".output/**", "**/*.gen*", "**/i18n/**", "**/dist/**"]),
+  globalIgnores([
+    ".output/**",
+    "**/*.gen*",
+    "**/i18n/**",
+    "src/paraglide/**",
+    "**/dist/**",
+  ]),
 
   ...pluginOxlint.configs["flat/recommended"],
 

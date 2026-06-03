@@ -35,9 +35,9 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   DeviationType,
   useAnomalousPrices,
@@ -112,7 +112,7 @@ function TruCodeLabel({
 
 function AnomalousPricesPage() {
   const isViewer = useAuth().isViewer;
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {

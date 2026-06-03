@@ -1,4 +1,4 @@
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 
 const copyByLocale = {
   ru: {
@@ -142,6 +142,6 @@ const copyByLocale = {
 } as const;
 
 export function useIndicatorCopy() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   return copyByLocale[locale];
 }

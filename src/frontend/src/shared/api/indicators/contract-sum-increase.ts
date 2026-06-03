@@ -2,7 +2,7 @@ import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ContractSumIncreaseService } from "@/gen/contract_sum_increase/v1/contract_sum_increase_pb";
-import { t } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,
   SortCriteriaInput,
@@ -73,7 +73,7 @@ export function useUpdateContractSumIncrease() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success(t("toast.statusUpdated"));
+      toast.success(m.toast_status_updated());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

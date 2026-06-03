@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
-import { useLocale } from "@/lib/i18n";
+import { getLocale } from "@/paraglide/runtime.js";
 import { useCreateUnload } from "@/shared/api/unloads";
 
 const PAGE_SIZE = 20;
@@ -79,7 +79,7 @@ export function CreateUnloadButton({
   searchVariant,
 }: CreateUnloadButtonProps) {
   const { user, isViewer } = useAuth();
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"current" | "extended">("current");

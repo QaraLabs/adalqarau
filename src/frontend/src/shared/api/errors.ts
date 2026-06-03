@@ -1,7 +1,7 @@
 import { ConnectError } from "@connectrpc/connect";
-import { t } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 
-export function getErrorMessage(error: unknown, fallback = t("toast.error")) {
+export function getErrorMessage(error: unknown, fallback = m.toast_error()) {
   const connectError =
     error instanceof ConnectError ? error : ConnectError.from(error);
   return connectError.rawMessage || connectError.message || fallback;

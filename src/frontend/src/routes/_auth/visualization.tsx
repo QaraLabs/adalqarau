@@ -47,8 +47,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale";
+import { getLocale } from "@/paraglide/runtime.js";
 import { IndicatorStatus } from "@/shared/api/proto";
 import {
   useHighRiskCobidders,
@@ -711,7 +711,7 @@ const TOOLTIP_BG = "rgba(17,24,39,0.96)";
 const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 
 function VisualizationPage() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const regionLabels = useRegionLabels();
   const copy = copyByLocale[locale];
   const currentYear = new Date().getFullYear();

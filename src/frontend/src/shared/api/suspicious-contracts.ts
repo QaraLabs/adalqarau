@@ -13,7 +13,7 @@ import type {
   IndicatorWeightInfo,
   SuspiciousContract,
 } from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
-import { t } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { transport } from "./transport";
@@ -95,7 +95,7 @@ export function useSetContractVerdict() {
       qc.invalidateQueries({
         queryKey: privateKey("suspicious-contracts", "weights"),
       });
-      toast.success(t("toast.statusUpdated"));
+      toast.success(m.toast_status_updated());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -119,7 +119,7 @@ export function useResetIndicatorWeight() {
         queryKey: privateKey("suspicious-contracts", "weights"),
       });
       qc.invalidateQueries({ queryKey: privateKey("suspicious-contracts") });
-      toast.success(t("toast.indicatorWeightReset"));
+      toast.success(m.toast_indicator_weight_reset());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

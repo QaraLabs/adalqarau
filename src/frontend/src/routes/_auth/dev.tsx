@@ -31,8 +31,8 @@ import {
   updateAuthSession,
   useAuth,
 } from "@/lib/auth-context";
-import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getLocale } from "@/paraglide/runtime.js";
 import { transport } from "@/shared/api/transport";
 
 export const Route = createFileRoute("/_auth/dev")({
@@ -209,7 +209,7 @@ function summarizeToken(token: string | null): TokenSummary {
 }
 
 function DevDashboardPage() {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const { user, accessToken, refreshToken } = useAuth();
   const baselineRef = useRef({

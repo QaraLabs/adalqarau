@@ -76,8 +76,8 @@ import {
   timestampToDate,
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
-import { useLocale } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale";
+import { getLocale } from "@/paraglide/runtime.js";
 import { useContractSumIncreaseFaktTradeMethods } from "@/shared/api/indicators/contract-sum-increase";
 import { IndicatorStatus } from "@/shared/api/proto";
 import {
@@ -723,7 +723,7 @@ function isPendingReview(contract: SuspiciousContract) {
 
 function SuspiciousContractsPage() {
   const { user, isViewer } = useAuth();
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const regionLabels = useRegionLabels();
   const navigate = useNavigate({ from: Route.fullPath });

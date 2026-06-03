@@ -25,12 +25,11 @@ import {
   useRegionLabels,
   useRoleLabels,
 } from "@/lib/bindings";
-import { useT } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 import ThemeToggle from "../theme-toggle";
 
 export function AppHeader({ title }: { title?: string }) {
   const { user, logout } = useAuth();
-  const t = useT();
   const indicatorNav = useIndicatorNav();
   const regionLabels = useRegionLabels();
   const roleLabels = useRoleLabels();
@@ -59,7 +58,7 @@ export function AppHeader({ title }: { title?: string }) {
     ?.map((region) => regionLabels[region])
     .filter(Boolean)
     .join(", ");
-  const pageTitle = title ?? getPageTitle(pathname, indicatorNav, t);
+  const pageTitle = title ?? getPageTitle(pathname, indicatorNav);
 
   return (
     <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
@@ -90,7 +89,7 @@ export function AppHeader({ title }: { title?: string }) {
         >
           <span className="inline-flex items-center gap-2 text-muted-foreground">
             <Search data-icon="inline-start" />
-            {t("common.quickJump")}
+            {m.common_quick_jump()}
           </span>
           <kbd className="pointer-events-none inline-flex h-6 items-center gap-1 rounded-md border border-border bg-background px-2 font-mono text-[10px] font-medium text-muted-foreground opacity-100 select-none">
             <span>Ctrl</span>
@@ -109,8 +108,8 @@ export function AppHeader({ title }: { title?: string }) {
           >
             <Link
               to="/faq"
-              aria-label={t("common.help")}
-              title={t("common.help")}
+              aria-label={m.common_help()}
+              title={m.common_help()}
             >
               <HelpCircle />
             </Link>
@@ -148,13 +147,13 @@ export function AppHeader({ title }: { title?: string }) {
               <DropdownMenuItem asChild>
                 <Link to="/home">
                   <LayoutDashboard />
-                  {t("common.home")}
+                  {m.common_home()}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/account">
                   <Settings />
-                  {t("common.account")}
+                  {m.common_account()}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -163,7 +162,7 @@ export function AppHeader({ title }: { title?: string }) {
                 className="text-destructive focus:text-destructive"
               >
                 <LogOut />
-                {t("common.logout")}
+                {m.common_logout()}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -176,19 +175,18 @@ export function AppHeader({ title }: { title?: string }) {
 function getPageTitle(
   pathname: string,
   indicatorNav: ReturnType<typeof useIndicatorNav>,
-  t: ReturnType<typeof useT>,
 ) {
   const indicator = indicatorNav.find((item) => item.to === pathname);
 
   if (indicator) return indicator.label;
-  if (pathname === "/home") return t("common.home");
+  if (pathname === "/home") return m.common_home();
   if (pathname.startsWith("/suspicious-contracts"))
-    return t("common.suspiciousContracts");
-  if (pathname.startsWith("/visualization")) return t("common.visualization");
-  if (pathname.startsWith("/unloads")) return t("common.unloads");
-  if (pathname.startsWith("/account")) return t("common.account");
-  if (pathname.startsWith("/admin")) return t("common.admin");
-  if (pathname.startsWith("/faq")) return t("common.help");
+    return m.common_suspicious_contracts();
+  if (pathname.startsWith("/visualization")) return m.common_visualization();
+  if (pathname.startsWith("/unloads")) return m.common_unloads();
+  if (pathname.startsWith("/account")) return m.common_account();
+  if (pathname.startsWith("/admin")) return m.common_admin();
+  if (pathname.startsWith("/faq")) return m.common_help();
 
-  return t("app.name");
+  return m.app_name();
 }

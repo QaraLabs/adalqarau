@@ -15,7 +15,7 @@ import type {
   IndicatorSummaryStat,
   MyCompanyReport,
 } from "@/gen/company_indicators/v1/company_indicators_pb";
-import { t } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { transport } from "./transport";
@@ -121,14 +121,14 @@ export function useGenerateCompanyReport() {
       qc.invalidateQueries({
         queryKey: privateKey("admin", "company-reports"),
       });
-      toast.success(t("toast.reportCreating"), {
+      toast.success(m.toast_report_creating(), {
         action: {
-          label: t("common.go"),
+          label: m.common_go(),
           onClick: () => void navigate({ to: "/unloads" }),
         },
       });
     },
     onError: (error) =>
-      toast.error(getErrorMessage(error, t("toast.reportCreateError"))),
+      toast.error(getErrorMessage(error, m.toast_report_create_error())),
   });
 }

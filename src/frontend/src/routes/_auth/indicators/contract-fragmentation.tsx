@@ -29,9 +29,9 @@ import {
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 import {
   useContractFragmentations,
   useContractFragmentationYears,
@@ -63,7 +63,7 @@ const PAGE_SIZE = 20;
 
 function ContractFragmentationPage() {
   const isViewer = useAuth().isViewer;
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {

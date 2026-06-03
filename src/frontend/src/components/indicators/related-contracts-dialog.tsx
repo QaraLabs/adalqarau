@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import type { Contract } from "@/gen/shared/v1/shared_pb";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { useLocale } from "@/lib/i18n";
 import { localizedTradeMethod } from "@/lib/localized-domain";
+import { getLocale } from "@/paraglide/runtime.js";
 import { ContractLink } from "./contract-link";
 
 const copyByLocale = {
@@ -74,7 +74,7 @@ export function RelatedContractsDialog({
   isLoading: boolean;
   isError: boolean;
 }) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   let contents: ReactNode;
   if (isLoading) {

@@ -31,11 +31,10 @@ import {
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
-import { useT } from "@/lib/i18n";
+import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {
   const { isAdmin, user } = useAuth();
-  const t = useT();
   const indicatorNav = useIndicatorNav();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -71,7 +70,7 @@ export function AppSidebar() {
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold">AdalQarau</p>
                   <p className="truncate text-xs text-sidebar-foreground/60">
-                    {t("app.shortDescription")}
+                    {m.app_short_description()}
                   </p>
                 </div>
               </Link>
@@ -82,37 +81,37 @@ export function AppSidebar() {
 
       <SidebarContent className="gap-0 pb-4">
         <SidebarGroup className="py-1">
-          <SidebarGroupLabel>{t("common.overview")}</SidebarGroupLabel>
+          <SidebarGroupLabel>{m.common_overview()}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <NavLink
                 to="/home"
                 icon={<LayoutDashboard />}
-                label={t("common.home")}
+                label={m.common_home()}
                 active={isActive("/home", true)}
               />
               <NavLink
                 to="/visualization"
                 icon={<BarChart3 />}
-                label={t("common.visualization")}
+                label={m.common_visualization()}
                 active={isActive("/visualization")}
               />
               <NavLink
                 to="/suspicious-contracts"
                 icon={<Eye />}
-                label={t("common.suspiciousContracts")}
+                label={m.common_suspicious_contracts()}
                 active={isActive("/suspicious-contracts")}
               />
               <NavLink
                 to="/unloads"
                 icon={<Download />}
-                label={t("common.unloads")}
+                label={m.common_unloads()}
                 active={isActive("/unloads")}
               />
               <NavLink
                 to="/indicators/company-search"
                 icon={<Search />}
-                label={t("common.companySearch")}
+                label={m.common_company_search()}
                 active={isActive("/indicators/company-search")}
               />
             </SidebarMenu>
@@ -122,18 +121,18 @@ export function AppSidebar() {
         <SidebarSeparator />
 
         <SidebarGroup className="py-1">
-          <SidebarGroupLabel>{t("common.indicators")}</SidebarGroupLabel>
+          <SidebarGroupLabel>{m.common_indicators()}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   isActive={isActive("/indicators")}
-                  tooltip={t("common.riskIndicators")}
+                  tooltip={m.common_risk_indicators()}
                 >
                   <Link to="/indicators/contract-sum-increase">
                     <AlertTriangle />
-                    <span>{t("common.riskIndicators")}</span>
+                    <span>{m.common_risk_indicators()}</span>
                   </Link>
                 </SidebarMenuButton>
                 <SidebarMenuBadge>{indicatorNav.length}</SidebarMenuBadge>
@@ -160,20 +159,20 @@ export function AppSidebar() {
         <SidebarSeparator />
 
         <SidebarGroup className="py-1">
-          <SidebarGroupLabel>{t("common.system")}</SidebarGroupLabel>
+          <SidebarGroupLabel>{m.common_system()}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <NavLink
                 to="/faq"
                 icon={<HelpCircle />}
-                label={t("common.help")}
+                label={m.common_help()}
                 active={isActive("/faq")}
               />
               {isAdmin ? (
                 <NavLink
                   to="/admin"
                   icon={<Users />}
-                  label={t("common.admin")}
+                  label={m.common_admin()}
                   active={isActive("/admin")}
                 />
               ) : null}
@@ -188,7 +187,7 @@ export function AppSidebar() {
             <SidebarMenuButton
               asChild
               size="default"
-              tooltip={t("common.accountSettings")}
+              tooltip={m.common_account_settings()}
               className="h-auto px-2"
             >
               <Link to="/account">
@@ -202,7 +201,7 @@ export function AppSidebar() {
                     {user?.name ?? user?.username}
                   </span>
                   <span className="truncate text-xs text-sidebar-foreground/60">
-                    {t("common.accountSettings")}
+                    {m.common_account_settings()}
                   </span>
                 </div>
               </Link>

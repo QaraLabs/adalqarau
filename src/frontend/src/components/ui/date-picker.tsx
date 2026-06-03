@@ -6,8 +6,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getLocale } from "@/paraglide/runtime.js";
 
 const copyByLocale = {
   ru: {
@@ -118,7 +118,7 @@ export function DatePicker({
   onChange,
   className,
 }: DatePickerProps) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const copy = copyByLocale[locale];
   const selectedDate = parseDateValue(value);
   const [open, setOpen] = useState(false);

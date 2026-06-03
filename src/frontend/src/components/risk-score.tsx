@@ -1,7 +1,7 @@
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getLocale } from "@/paraglide/runtime.js";
 import { RiskLevel } from "@/shared/api/company-indicators";
 
 const LABELS = {
@@ -68,7 +68,7 @@ export function RiskScore({
   showLabel = true,
   className,
 }: RiskScoreProps) {
-  const { locale } = useLocale();
+  const locale = getLocale();
   const resolved = LEVEL_STYLES[level] ?? LEVEL_STYLES[RiskLevel.UNSPECIFIED];
   const Icon = resolved.Icon;
   const label =
