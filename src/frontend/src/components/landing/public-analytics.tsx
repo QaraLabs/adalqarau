@@ -1,23 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import * as echarts from "echarts";
-import { ArrowRight, Globe2, LockKeyhole, MapPin } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Globe2, MapPin } from "lucide-react";
+import { Children, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyLegendSelection,
   getLegendItems,
   WrappedChartLegend,
 } from "@/components/charts/wrapped-chart-legend";
 import { PublicIndicatorSections } from "@/components/landing/public-indicator-sections";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -68,186 +59,83 @@ const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
 type ChartScaleMode = "raw" | "normalized" | "log";
 
-const copyByLocale: Record<
-  Locale,
-  {
-    openDataBadge: string;
-    publicTitle: string;
-    publicDescription: string;
-    publicResearchNote: string;
-    fullAccessTitle: (currentYear: number) => string;
-    fullAccessDescription: string;
-    contracts: string;
-    customers: string;
-    suppliers: string;
-    period: string;
-    chartMode: string;
-    chartModeDescription: string;
-    normalized: string;
-    logarithmic: string;
-    marketTitle: string;
-    marketDescription: string;
-    competitionTitle: string;
-    competitionDescription: string;
-    riskByYearTitle: string;
-    riskByYearDescription: string;
-    regionDetail: string;
-    regionTrends: string;
-    regionTrendsDescription: string;
-    yearSelector: string;
-    selectRegion: string;
-    regionFallback: (id: number) => string;
-    regionIndicatorsTitle: string;
-    regionIndicatorsDescription: string;
-    tradeMethodTitle: string;
-    tradeMethodDescription: string;
-    competition: string;
-    tooltipNormalized: string;
-    tooltipLog: string;
-    tooltipValue: string;
-  }
-> = {
-  ru: {
-    openDataBadge: "Открытые исторические данные 2016-2019",
-    publicTitle: "Публичная аналитика по закупкам без регистрации",
-    publicDescription:
-      "На главной странице доступны ключевые индикаторы, региональные срезы, исторические тренды и таблицы индикаторов за 2016-2019 годы. Данные за 2020+ и рабочие инструменты расследования доступны после входа.",
-    publicResearchNote:
-      "Это исследовательский проект: здесь открыт исторический срез для свободного просмотра без авторизации и без выгрузок.",
-    fullAccessTitle: (currentYear) =>
-      `Полный доступ к данным 2016-${currentYear}`,
-    fullAccessDescription:
-      "Внутри системы доступны дополнительные годы, граф связей, поиск компаний и рабочие разделы аналитика.",
-    contracts: "Контрактов",
-    customers: "Заказчиков",
-    suppliers: "Поставщиков",
-    period: "За период 2016-2019",
-    chartMode: "Режим графиков",
-    chartModeDescription:
-      "Нормализация и логарифмизация переключаются отдельно. Если включены обе, приоритет у нормализации.",
-    normalized: "Нормализация",
-    logarithmic: "Логарифмизация",
-    marketTitle: "Динамика рынка",
-    marketDescription: "Контракты, заказчики и поставщики по годам",
-    competitionTitle: "Конкуренция в тендерах",
-    competitionDescription: "Среднее число участников без прямых закупок",
-    riskByYearTitle: "Индикаторы риска по годам",
-    riskByYearDescription:
-      "Все основные и партнерские индикаторы за 2016-2019 годы",
-    regionDetail: "Детальная динамика по региону",
-    regionTrends: "Тренды по региону",
-    regionTrendsDescription:
-      "Индикаторы и количество контрактов за 2016-2019 годы",
-    yearSelector: "Год для таблиц и регионального среза",
-    selectRegion: "Выберите регион",
-    regionFallback: (id) => `Регион ${id}`,
-    regionIndicatorsTitle: "Индикаторы по регионам",
-    regionIndicatorsDescription:
-      "Региональный срез за выбранный год открытого периода",
-    tradeMethodTitle: "Партнерства по способам закупки",
-    tradeMethodDescription:
-      "Крупнейшие способы закупки в публичном периоде 2016-2019",
-    competition: "Конкуренция",
-    tooltipNormalized: "норм.",
-    tooltipLog: "лог.",
-    tooltipValue: "знач.",
-  },
-  en: {
-    openDataBadge: "Open historical data for 2016-2019",
-    publicTitle: "Public procurement analytics without registration",
-    publicDescription:
-      "The main page includes key indicators, regional breakdowns, historical trends, and indicator tables for 2016-2019. Data for 2020+ and investigation tools are available after sign in.",
-    publicResearchNote:
-      "This is a research project: the historical slice is open for viewing without authorization and without exports.",
-    fullAccessTitle: (currentYear) => `Full access to 2016-${currentYear} data`,
-    fullAccessDescription:
-      "Inside the system, additional years, the relationship graph, company search, and analyst work sections are available.",
-    contracts: "Contracts",
-    customers: "Customers",
-    suppliers: "Suppliers",
-    period: "For 2016-2019",
-    chartMode: "Chart mode",
-    chartModeDescription:
-      "Normalization and logarithmic scale are switched separately. If both are enabled, normalization takes priority.",
-    normalized: "Normalization",
-    logarithmic: "Log scale",
-    marketTitle: "Market dynamics",
-    marketDescription: "Contracts, customers, and suppliers by year",
-    competitionTitle: "Tender competition",
-    competitionDescription: "Average number of bidders excluding direct awards",
-    riskByYearTitle: "Risk indicators by year",
-    riskByYearDescription: "All main and partnership indicators for 2016-2019",
-    regionDetail: "Detailed regional dynamics",
-    regionTrends: "Regional trends",
-    regionTrendsDescription: "Indicators and contract counts for 2016-2019",
-    yearSelector: "Year for tables and regional breakdown",
-    selectRegion: "Select region",
-    regionFallback: (id) => `Region ${id}`,
-    regionIndicatorsTitle: "Indicators by region",
-    regionIndicatorsDescription:
-      "Regional breakdown for the selected open year",
-    tradeMethodTitle: "Partnerships by procurement method",
-    tradeMethodDescription:
-      "Largest procurement methods in the public 2016-2019 period",
-    competition: "Competition",
-    tooltipNormalized: "norm.",
-    tooltipLog: "log",
-    tooltipValue: "value",
-  },
-  kk: {
-    openDataBadge: "2016-2019 жылдардағы ашық тарихи деректер",
-    publicTitle: "Тіркелусіз мемлекеттік сатып алу аналитикасы",
-    publicDescription:
-      "Басты бетте 2016-2019 жылдар бойынша негізгі индикаторлар, өңірлік кесінділер, тарихи трендтер және индикатор кестелері қолжетімді. 2020+ деректері мен тергеу құралдары жүйеге кіргеннен кейін ашылады.",
-    publicResearchNote:
-      "Бұл зерттеу жобасы: тарихи деректер кесіндісі авторизациясыз және экспортсыз еркін қарауға ашық.",
-    fullAccessTitle: (currentYear) =>
-      `2016-${currentYear} деректеріне толық қолжетімділік`,
-    fullAccessDescription:
-      "Жүйенің ішінде қосымша жылдар, байланыстар графы, компанияларды іздеу және талдаушының жұмыс бөлімдері қолжетімді.",
-    contracts: "Шарттар",
-    customers: "Тапсырыс берушілер",
-    suppliers: "Жеткізушілер",
-    period: "2016-2019 кезеңі",
-    chartMode: "График режимі",
-    chartModeDescription:
-      "Нормализация мен логарифмдік шкала бөлек қосылады. Екеуі де қосылса, нормализация басым болады.",
-    normalized: "Нормализация",
-    logarithmic: "Логарифмдік шкала",
-    marketTitle: "Нарық динамикасы",
-    marketDescription:
-      "Жылдар бойынша шарттар, тапсырыс берушілер және жеткізушілер",
-    competitionTitle: "Тендердегі бәсеке",
-    competitionDescription:
-      "Тікелей сатып алуларды қоспағандағы қатысушылардың орташа саны",
-    riskByYearTitle: "Жылдар бойынша тәуекел индикаторлары",
-    riskByYearDescription:
-      "2016-2019 жылдардағы негізгі және серіктестік индикаторлары",
-    regionDetail: "Өңір бойынша егжей-тегжейлі динамика",
-    regionTrends: "Өңірлік трендтер",
-    regionTrendsDescription:
-      "2016-2019 жылдардағы индикаторлар және шарттар саны",
-    yearSelector: "Кестелер мен өңірлік кесіндіге арналған жыл",
-    selectRegion: "Өңірді таңдаңыз",
-    regionFallback: (id) => `Өңір ${id}`,
-    regionIndicatorsTitle: "Өңірлер бойынша индикаторлар",
-    regionIndicatorsDescription: "Таңдалған ашық жыл бойынша өңірлік кесінді",
-    tradeMethodTitle: "Сатып алу тәсілдері бойынша серіктестіктер",
-    tradeMethodDescription:
-      "2016-2019 ашық кезеңіндегі ең ірі сатып алу тәсілдері",
-    competition: "Бәсеке",
-    tooltipNormalized: "норм.",
-    tooltipLog: "лог.",
-    tooltipValue: "мән",
-  },
+type PublicAnalyticsCopy = {
+  openDataBadge: string;
+  publicTitle: string;
+  publicDescription: string;
+  publicResearchNote: string;
+  fullAccessTitle: (currentYear: number) => string;
+  fullAccessDescription: string;
+  contracts: string;
+  customers: string;
+  suppliers: string;
+  period: string;
+  chartMode: string;
+  chartModeDescription: string;
+  normalized: string;
+  logarithmic: string;
+  marketTitle: string;
+  marketDescription: string;
+  competitionTitle: string;
+  competitionDescription: string;
+  riskByYearTitle: string;
+  riskByYearDescription: string;
+  regionDetail: string;
+  regionTrends: string;
+  regionTrendsDescription: string;
+  yearSelector: string;
+  selectRegion: string;
+  regionFallback: (id: number) => string;
+  regionIndicatorsTitle: string;
+  regionIndicatorsDescription: string;
+  tradeMethodTitle: string;
+  tradeMethodDescription: string;
+  competition: string;
+  tooltipNormalized: string;
+  tooltipLog: string;
+  tooltipValue: string;
 };
-
-type PublicAnalyticsCopy = (typeof copyByLocale)[Locale];
 
 export function PublicAnalyticsSection() {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
-  const currentYear = new Date().getFullYear();
+  const copy: PublicAnalyticsCopy = {
+    openDataBadge: m.landing_analytics_open_data_badge(),
+    publicTitle: m.landing_analytics_public_title(),
+    publicDescription: m.landing_analytics_public_description(),
+    publicResearchNote: m.landing_analytics_public_research_note(),
+    fullAccessTitle: (currentYear) =>
+      m.landing_analytics_full_access_title({ currentYear }),
+    fullAccessDescription: m.landing_analytics_full_access_description(),
+    contracts: m.landing_analytics_contracts(),
+    customers: m.landing_analytics_customers(),
+    suppliers: m.landing_analytics_suppliers(),
+    period: m.landing_analytics_period(),
+    chartMode: m.landing_analytics_chart_mode(),
+    chartModeDescription: m.landing_analytics_chart_mode_description(),
+    normalized: m.landing_analytics_normalized(),
+    logarithmic: m.landing_analytics_logarithmic(),
+    marketTitle: m.landing_analytics_market_title(),
+    marketDescription: m.landing_analytics_market_description(),
+    competitionTitle: m.landing_analytics_competition_title(),
+    competitionDescription: m.landing_analytics_competition_description(),
+    riskByYearTitle: m.landing_analytics_risk_by_year_title(),
+    riskByYearDescription: m.landing_analytics_risk_by_year_description(),
+    regionDetail: m.landing_analytics_region_detail(),
+    regionTrends: m.landing_analytics_region_trends(),
+    regionTrendsDescription: m.landing_analytics_region_trends_description(),
+    yearSelector: m.landing_analytics_year_selector(),
+    selectRegion: m.landing_analytics_select_region(),
+    regionFallback: (id) => m.landing_analytics_region_fallback({ id }),
+    regionIndicatorsTitle: m.landing_analytics_region_indicators_title(),
+    regionIndicatorsDescription:
+      m.landing_analytics_region_indicators_description(),
+    tradeMethodTitle: m.landing_analytics_trade_method_title(),
+    tradeMethodDescription: m.landing_analytics_trade_method_description(),
+    competition: m.landing_analytics_competition(),
+    tooltipNormalized: m.landing_analytics_tooltip_normalized(),
+    tooltipLog: m.landing_analytics_tooltip_log(),
+    tooltipValue: m.landing_analytics_tooltip_value(),
+  };
   const [selectedYear, setSelectedYear] = useState<number>(
     PUBLIC_VISUALIZATION_RANGE.toYear,
   );
@@ -302,6 +190,118 @@ export function PublicAnalyticsSection() {
       { label: copy.suppliers, value: Number(marketStats.totalSuppliers) },
     ];
   }, [copy.contracts, copy.customers, copy.suppliers, marketStats]);
+  const chartInsights = {
+    market: [
+      m.landing_analytics_market_insight_1(),
+      m.landing_analytics_market_insight_2(),
+    ],
+    competition: [
+      m.landing_analytics_competition_insight_1(),
+      m.landing_analytics_competition_insight_2(),
+    ],
+    risk: [
+      m.landing_analytics_risk_insight_1(),
+      m.landing_analytics_risk_insight_2(),
+    ],
+    region: [
+      m.landing_analytics_region_insight_1(),
+      m.landing_analytics_region_insight_2(),
+    ],
+    regionIndicators: [
+      m.landing_analytics_region_indicators_insight_1(),
+      m.landing_analytics_region_indicators_insight_2(),
+    ],
+    tradeMethods: [
+      m.landing_analytics_trade_methods_insight_1(),
+      m.landing_analytics_trade_methods_insight_2(),
+    ],
+  };
+  const chartFacts = {
+    market: [
+      {
+        label: m.landing_analytics_fact_slice(),
+        value: m.landing_analytics_market_fact_slice(),
+      },
+      {
+        label: m.landing_analytics_fact_shows(),
+        value: m.landing_analytics_market_fact_shows(),
+      },
+      {
+        label: m.landing_analytics_fact_access(),
+        value: m.landing_analytics_market_fact_access(),
+      },
+    ],
+    competition: [
+      {
+        label: m.landing_analytics_fact_metric(),
+        value: m.landing_analytics_competition_fact_metric(),
+      },
+      {
+        label: m.landing_analytics_fact_excluded(),
+        value: m.landing_analytics_competition_fact_excluded(),
+      },
+      {
+        label: m.landing_analytics_fact_use(),
+        value: m.landing_analytics_competition_fact_use(),
+      },
+    ],
+    risk: [
+      {
+        label: m.landing_analytics_fact_coverage(),
+        value: m.landing_analytics_risk_fact_coverage(),
+      },
+      {
+        label: m.landing_analytics_fact_period(),
+        value: m.landing_analytics_risk_fact_period(),
+      },
+      {
+        label: m.landing_analytics_fact_action(),
+        value: m.landing_analytics_risk_fact_action(),
+      },
+    ],
+    region: [
+      {
+        label: m.landing_analytics_fact_control(),
+        value: m.landing_analytics_region_fact_control(),
+      },
+      {
+        label: m.landing_analytics_fact_compare(),
+        value: m.landing_analytics_region_fact_compare(),
+      },
+      {
+        label: m.landing_analytics_fact_next_step(),
+        value: m.landing_analytics_region_fact_next_step(),
+      },
+    ],
+    regionIndicators: [
+      {
+        label: m.landing_analytics_fact_focus(),
+        value: m.landing_analytics_region_indicators_fact_focus(),
+      },
+      {
+        label: m.landing_analytics_fact_breakdown(),
+        value: m.landing_analytics_region_indicators_fact_breakdown(),
+      },
+      {
+        label: m.landing_analytics_fact_purpose(),
+        value: m.landing_analytics_region_indicators_fact_purpose(),
+      },
+    ],
+    tradeMethods: [
+      {
+        label: m.landing_analytics_fact_focus(),
+        value: m.landing_analytics_trade_methods_fact_focus(),
+      },
+      {
+        label: m.landing_analytics_fact_signal(),
+        value: m.landing_analytics_trade_methods_fact_signal(),
+      },
+      {
+        label: m.landing_analytics_fact_why(),
+        value: m.landing_analytics_trade_methods_fact_why(),
+      },
+    ],
+  };
 
   const chartScaleMode: ChartScaleMode = isNormalized
     ? "normalized"
@@ -319,10 +319,10 @@ export function PublicAnalyticsSection() {
     <section id="open-data" className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-3xl space-y-3">
-          <Badge variant="secondary" className="gap-2 rounded-full px-3 py-1">
+          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Globe2 className="h-3.5 w-3.5" />
             {copy.openDataBadge}
-          </Badge>
+          </p>
           <div className="space-y-2">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               {copy.publicTitle}
@@ -335,58 +335,39 @@ export function PublicAnalyticsSection() {
             </p>
           </div>
         </div>
-
-        <Card className="max-w-md border-primary/20 bg-background/85">
-          <CardContent className="flex items-start gap-3 p-4">
-            <div className="rounded-xl bg-primary/10 p-2 text-primary">
-              <LockKeyhole className="h-4 w-4" />
-            </div>
-            <div className="space-y-3">
-              <div>
-                <p className="font-medium">
-                  {copy.fullAccessTitle(currentYear)}
-                </p>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {copy.fullAccessDescription}
-                </p>
-              </div>
-              <Button asChild size="sm" className="rounded-full px-4">
-                <Link to="/login">
-                  {m.common_go_to_login()}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid sm:grid-cols-3">
         {marketLoading
           ? Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-24 rounded-2xl" />
+              <div
+                key={index}
+                className="h-28 border-border py-5 sm:border-r sm:px-5 sm:first:pl-0 sm:last:border-r-0"
+              >
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="mt-4 h-7 w-20" />
+                <Skeleton className="mt-3 h-3 w-32" />
+              </div>
             ))
           : summaryCards.map((card) => (
-              <Card
+              <div
                 key={card.label}
-                className="rounded-[1.5rem] border bg-card/85"
+                className="border-border py-5 sm:border-r sm:px-5 sm:first:pl-0 sm:last:border-r-0"
               >
-                <CardContent className="pt-5 pb-4">
-                  <p className="text-xs tracking-[0.16em] text-muted-foreground uppercase">
-                    {card.label}
-                  </p>
-                  <p className="mt-2 text-2xl font-semibold">
-                    {formatCompact(card.value, locale)}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {copy.period}
-                  </p>
-                </CardContent>
-              </Card>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {card.label}
+                </p>
+                <p className="mt-2 text-2xl font-semibold">
+                  {formatCompact(card.value, locale)}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {copy.period}
+                </p>
+              </div>
             ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border bg-card/70 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium">{copy.chartMode}</p>
           <p className="text-xs text-muted-foreground">
@@ -411,101 +392,192 @@ export function PublicAnalyticsSection() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <ChartCard
-          title={copy.marketTitle}
-          description={copy.marketDescription}
-          loading={marketLoading}
-          option={buildMarketOption(
-            marketStats?.years ?? [],
-            chartScaleMode,
-            copy,
-            locale,
-          )}
-          height="420px"
-        />
-        <ChartCard
-          title={copy.competitionTitle}
-          description={copy.competitionDescription}
-          loading={competitionLoading}
-          option={buildCompetitionOption(
-            tenderCompetition?.years ?? [],
-            chartScaleMode,
-            copy,
-            locale,
-          )}
-          height="420px"
-        />
+      <div className="space-y-12">
+        <AnalyticsBlock>
+          <AnalyticsCopy>
+            <h3 className="text-xl font-semibold tracking-tight">
+              {copy.marketTitle}
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {copy.marketDescription}
+            </p>
+            <FactGrid>
+              {chartFacts.market.map((item) => (
+                <FactBlock key={`${item.label}-${item.value}`}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </FactBlock>
+              ))}
+            </FactGrid>
+            <InsightList>
+              {chartInsights.market.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </InsightList>
+          </AnalyticsCopy>
+          <AnalyticsChart loading={marketLoading} height="420px">
+            <LegendAwareChart
+              option={buildMarketOption(
+                marketStats?.years ?? [],
+                chartScaleMode,
+                copy,
+                locale,
+              )}
+              className="w-full"
+              style={{ height: "420px" }}
+              getFallbackColor={colorByIndex}
+            />
+          </AnalyticsChart>
+        </AnalyticsBlock>
+        <AnalyticsBlock reverse>
+          <AnalyticsCopy>
+            <h3 className="text-xl font-semibold tracking-tight">
+              {copy.competitionTitle}
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {copy.competitionDescription}
+            </p>
+            <FactGrid>
+              {chartFacts.competition.map((item) => (
+                <FactBlock key={`${item.label}-${item.value}`}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </FactBlock>
+              ))}
+            </FactGrid>
+            <InsightList>
+              {chartInsights.competition.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </InsightList>
+          </AnalyticsCopy>
+          <AnalyticsChart loading={competitionLoading} height="420px">
+            <LegendAwareChart
+              option={buildCompetitionOption(
+                tenderCompetition?.years ?? [],
+                chartScaleMode,
+                copy,
+                locale,
+              )}
+              className="w-full"
+              style={{ height: "420px" }}
+              getFallbackColor={colorByIndex}
+            />
+          </AnalyticsChart>
+        </AnalyticsBlock>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.95fr)]">
-        <ChartCard
-          title={copy.riskByYearTitle}
-          description={copy.riskByYearDescription}
-          loading={byYearLoading}
-          option={buildIndicatorYearOption(
-            indicatorsByYear?.indicators ?? [],
-            chartScaleMode,
-            locale,
-            copy,
-          )}
-          height="520px"
-          defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
-        />
+      <div className="space-y-12">
+        <AnalyticsBlock>
+          <AnalyticsCopy>
+            <h3 className="text-xl font-semibold tracking-tight">
+              {copy.riskByYearTitle}
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {copy.riskByYearDescription}
+            </p>
+            <FactGrid>
+              {chartFacts.risk.map((item) => (
+                <FactBlock key={`${item.label}-${item.value}`}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </FactBlock>
+              ))}
+            </FactGrid>
+            <InsightList>
+              {chartInsights.risk.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </InsightList>
+          </AnalyticsCopy>
+          <AnalyticsChart loading={byYearLoading} height="520px">
+            <LegendAwareChart
+              option={buildIndicatorYearOption(
+                indicatorsByYear?.indicators ?? [],
+                chartScaleMode,
+                locale,
+                copy,
+              )}
+              className="w-full"
+              style={{ height: "520px" }}
+              getFallbackColor={colorByIndex}
+              defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
+            />
+          </AnalyticsChart>
+        </AnalyticsBlock>
 
-        <Card className="rounded-[1.5rem] border bg-card/85">
-          <CardHeader className="space-y-3">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <MapPin className="h-4 w-4" />
-              {copy.regionDetail}
-            </div>
-            <div className="space-y-2">
-              <CardTitle>{copy.regionTrends}</CardTitle>
-              <CardDescription>{copy.regionTrendsDescription}</CardDescription>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="public-year">{copy.yearSelector}</Label>
+        <section className="grid gap-8 border-t border-border pt-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(280px,0.88fr)] lg:items-start">
+          <div className="lg:order-2">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <MapPin className="h-4 w-4" />
+                {copy.regionDetail}
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold tracking-tight">
+                  {copy.regionTrends}
+                </h3>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {copy.regionTrendsDescription}
+                </p>
+              </div>
+              <FactGrid>
+                {chartFacts.region.map((item) => (
+                  <FactBlock key={`${item.label}-${item.value}`}>
+                    <dt>{item.label}</dt>
+                    <dd>{item.value}</dd>
+                  </FactBlock>
+                ))}
+              </FactGrid>
+              <InsightList>
+                {chartInsights.region.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </InsightList>
+              <div className="space-y-2">
+                <Label htmlFor="public-year">{copy.yearSelector}</Label>
+                <Select
+                  value={String(selectedYear)}
+                  onValueChange={(value) => setSelectedYear(Number(value))}
+                >
+                  <SelectTrigger id="public-year" className="h-10 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {YEARS.map((year) => (
+                      <SelectItem key={year} value={String(year)}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <Select
-                value={String(selectedYear)}
-                onValueChange={(value) => setSelectedYear(Number(value))}
+                value={selectedRegionId}
+                onValueChange={setSelectedRegionId}
+                disabled={regionOptions.length === 0}
               >
-                <SelectTrigger id="public-year" className="h-10 w-full">
-                  <SelectValue />
+                <SelectTrigger className="h-10 w-full">
+                  <SelectValue placeholder={copy.selectRegion} />
                 </SelectTrigger>
                 <SelectContent>
-                  {YEARS.map((year) => (
-                    <SelectItem key={year} value={String(year)}>
-                      {year}
+                  {regionOptions.map((region) => (
+                    <SelectItem
+                      key={region.regionId}
+                      value={String(region.regionId)}
+                    >
+                      {localizeRegionName(
+                        region.regionName,
+                        region.regionId,
+                        locale,
+                      ) || copy.regionFallback(region.regionId)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <Select
-              value={selectedRegionId}
-              onValueChange={setSelectedRegionId}
-              disabled={regionOptions.length === 0}
-            >
-              <SelectTrigger className="h-10 w-full">
-                <SelectValue placeholder={copy.selectRegion} />
-              </SelectTrigger>
-              <SelectContent>
-                {regionOptions.map((region) => (
-                  <SelectItem
-                    key={region.regionId}
-                    value={String(region.regionId)}
-                  >
-                    {localizeRegionName(
-                      region.regionName,
-                      region.regionId,
-                      locale,
-                    ) || copy.regionFallback(region.regionId)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </CardHeader>
-          <CardContent>
+          </div>
+          <div className="lg:order-1">
             <ChartFrame loading={regionalTrendsLoading} height="420px">
               <LegendAwareChart
                 option={regionalTrendOption}
@@ -515,35 +587,83 @@ export function PublicAnalyticsSection() {
                 defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
               />
             </ChartFrame>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <ChartCard
-          title={copy.regionIndicatorsTitle}
-          description={copy.regionIndicatorsDescription}
-          loading={byRegionLoading}
-          option={buildRegionOption(
-            indicatorsByRegion?.regions ?? [],
-            chartScaleMode,
-            locale,
-            copy,
-          )}
-          height="520px"
-        />
-        <ChartCard
-          title={copy.tradeMethodTitle}
-          description={copy.tradeMethodDescription}
-          loading={tradeLoading}
-          option={buildTradeMethodOption(
-            procurementByTradeMethod?.tradeMethods ?? [],
-            chartScaleMode,
-            locale,
-            copy,
-          )}
-          height="520px"
-        />
+      <div className="space-y-12">
+        <AnalyticsBlock>
+          <AnalyticsCopy>
+            <h3 className="text-xl font-semibold tracking-tight">
+              {copy.regionIndicatorsTitle}
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {copy.regionIndicatorsDescription}
+            </p>
+            <FactGrid>
+              {chartFacts.regionIndicators.map((item) => (
+                <FactBlock key={`${item.label}-${item.value}`}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </FactBlock>
+              ))}
+            </FactGrid>
+            <InsightList>
+              {chartInsights.regionIndicators.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </InsightList>
+          </AnalyticsCopy>
+          <AnalyticsChart loading={byRegionLoading} height="520px">
+            <LegendAwareChart
+              option={buildRegionOption(
+                indicatorsByRegion?.regions ?? [],
+                chartScaleMode,
+                locale,
+                copy,
+              )}
+              className="w-full"
+              style={{ height: "520px" }}
+              getFallbackColor={colorByIndex}
+            />
+          </AnalyticsChart>
+        </AnalyticsBlock>
+        <AnalyticsBlock reverse>
+          <AnalyticsCopy>
+            <h3 className="text-xl font-semibold tracking-tight">
+              {copy.tradeMethodTitle}
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {copy.tradeMethodDescription}
+            </p>
+            <FactGrid>
+              {chartFacts.tradeMethods.map((item) => (
+                <FactBlock key={`${item.label}-${item.value}`}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </FactBlock>
+              ))}
+            </FactGrid>
+            <InsightList>
+              {chartInsights.tradeMethods.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </InsightList>
+          </AnalyticsCopy>
+          <AnalyticsChart loading={tradeLoading} height="520px">
+            <LegendAwareChart
+              option={buildTradeMethodOption(
+                procurementByTradeMethod?.tradeMethods ?? [],
+                chartScaleMode,
+                locale,
+                copy,
+              )}
+              className="w-full"
+              style={{ height: "520px" }}
+              getFallbackColor={colorByIndex}
+            />
+          </AnalyticsChart>
+        </AnalyticsBlock>
       </div>
 
       <PublicIndicatorSections initialYear={selectedYear} />
@@ -551,39 +671,64 @@ export function PublicAnalyticsSection() {
   );
 }
 
-function ChartCard({
-  title,
-  description,
-  option,
-  height,
-  loading,
-  defaultHiddenNames = EMPTY_DEFAULT_HIDDEN_NAMES,
+function AnalyticsBlock({
+  reverse = false,
+  children,
 }: {
-  title: string;
-  description: string;
-  option: echarts.EChartsOption;
-  height: string;
+  reverse?: boolean;
+  children: ReactNode;
+}) {
+  const [copy, chart] = Children.toArray(children);
+
+  return (
+    <section className="grid gap-8 border-t border-border pt-8 lg:grid-cols-[minmax(320px,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+      <div className={reverse ? "lg:order-2" : undefined}>{copy}</div>
+      <div className={reverse ? "lg:order-1" : undefined}>{chart}</div>
+    </section>
+  );
+}
+
+function AnalyticsCopy({ children }: { children: ReactNode }) {
+  return <div className="max-w-xl space-y-4">{children}</div>;
+}
+
+function AnalyticsChart({
+  loading,
+  height,
+  children,
+}: {
   loading?: boolean;
-  defaultHiddenNames?: readonly string[];
+  height: string;
+  children: ReactNode;
 }) {
   return (
-    <Card className="overflow-hidden rounded-[1.5rem] border bg-card/85">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ChartFrame loading={loading} height={height}>
-          <LegendAwareChart
-            option={option}
-            className="w-full"
-            style={{ height }}
-            getFallbackColor={colorByIndex}
-            defaultHiddenNames={defaultHiddenNames}
-          />
-        </ChartFrame>
-      </CardContent>
-    </Card>
+    <ChartFrame loading={loading} height={height}>
+      {children}
+    </ChartFrame>
+  );
+}
+
+function FactGrid({ children }: { children: ReactNode }) {
+  return (
+    <dl className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+      {children}
+    </dl>
+  );
+}
+
+function FactBlock({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border/70 bg-muted/20 px-3 py-3 [&_dd]:mt-2 [&_dd]:text-sm [&_dd]:leading-5 [&_dd]:font-medium [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground">
+      {children}
+    </div>
+  );
+}
+
+function InsightList({ children }: { children: ReactNode }) {
+  return (
+    <ul className="space-y-3 pt-2 text-sm leading-6 text-muted-foreground [&_li]:relative [&_li]:pl-5 [&_li]:before:absolute [&_li]:before:top-2.5 [&_li]:before:left-0 [&_li]:before:size-1.5 [&_li]:before:bg-foreground">
+      {children}
+    </ul>
   );
 }
 
@@ -682,7 +827,23 @@ function ChartFrame({
   height: string;
 }) {
   if (loading) {
-    return <Skeleton className="w-full rounded-2xl" style={{ height }} />;
+    return (
+      <div
+        className="grid w-full grid-cols-6 items-end gap-3 border-b border-l border-border px-3 pb-3"
+        style={{ height }}
+      >
+        {Array.from({ length: 18 }).map((_, index) => (
+          <div
+            key={index}
+            className="bg-muted"
+            style={{
+              height: `${24 + ((index * 17) % 58)}%`,
+              opacity: 0.35 + (index % 4) * 0.08,
+            }}
+          />
+        ))}
+      </div>
+    );
   }
 
   return children;

@@ -10,7 +10,7 @@ export function IndicatorFiltersPanel({
   return (
     <div
       className={cn(
-        "surface-panel overflow-visible rounded-xl border border-border/70 px-5 py-5 sm:px-6 sm:py-6",
+        "surface-panel overflow-visible rounded-xl border border-border/70 px-4 py-4 sm:px-5 sm:py-5",
         className,
       )}
       {...props}

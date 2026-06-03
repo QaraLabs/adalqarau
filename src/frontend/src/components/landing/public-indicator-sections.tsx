@@ -1,4 +1,4 @@
-import { ChevronDown, ExternalLink, FileText, X } from "lucide-react";
+import { ExternalLink, FileText, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
@@ -35,9 +36,9 @@ import {
 } from "@/components/ui/tooltip";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
-import type { Locale } from "@/lib/locale";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import {
   DeviationType,
@@ -62,242 +63,88 @@ const METHOD_COLUMN_CLASS = "min-w-[180px] whitespace-normal";
 const METHOD_CELL_CLASS =
   "min-w-[180px] whitespace-normal break-words text-xs text-muted-foreground";
 
-const copyByLocale: Record<
-  Locale,
-  {
-    title: string;
-    description: string;
-    customer: string;
-    supplier: string;
-    procurementMethod: string;
-    truCode: string;
-    truCodePlaceholder: string;
-    mainContract: string;
-    additionalAgreement: string;
-    sumChange: string;
-    count: string;
-    sum: string;
-    plannedSum: string;
-    dumping: string;
-    contractNumber: string;
-    createdAt: string;
-    paymentDate: string;
-    paymentAmount: string;
-    deviationType: string;
-    all: string;
-    overpriced: string;
-    underpriced: string;
-    customerPercent: string;
-    supplierPercent: string;
-    contracts: string;
-    participantCount: string;
-    binFilter: string;
-    addBin: string;
-    participant: (index: number) => string;
-    jointTenders: string;
-    participantPercent: (index: number) => string;
-    contractSumIncrease: string;
-    contractFragmentation: string;
-    superDumping: string;
-    minimalDumping: string;
-    acceleratedPayments: string;
-    anomalousPrices: string;
-    partnershipIntensity: string;
-    jointBidders: string;
-    truCodeLabel: (code: string) => string;
-  }
-> = {
-  ru: {
-    title: "Индикаторы как в системе",
-    description:
-      "Здесь доступен тот же формат работы с индикаторами: поиск, фильтры, сортировка и пагинация. Ограничение одно: публично доступны только данные за 2016-2019 годы и без выгрузок.",
-    customer: "Заказчик",
-    supplier: "Поставщик",
-    procurementMethod: "Способ закупки",
-    truCode: "Код ТРУ",
-    truCodePlaceholder: "Код ТРУ...",
-    mainContract: "Осн. договор",
-    additionalAgreement: "Доп. соглашение",
-    sumChange: "Изм. суммы",
-    count: "Кол-во",
-    sum: "Сумма",
-    plannedSum: "Пл. сумма",
-    dumping: "Демпинг",
-    contractNumber: "Номер договора",
-    createdAt: "Дата создания",
-    paymentDate: "Дата оплаты",
-    paymentAmount: "Сумма оплаты",
-    deviationType: "Тип отклонения",
-    all: "Все",
-    overpriced: "Завышена",
-    underpriced: "Занижена",
-    customerPercent: "Заказчик, %",
-    supplierPercent: "Исполнитель, %",
-    contracts: "Контрактов",
-    participantCount: "Число участников",
-    binFilter: "Фильтр по БИН (до 4)",
-    addBin: "Добавить БИН...",
-    participant: (index) => `Участник ${index}`,
-    jointTenders: "Совм. тендеров",
-    participantPercent: (index) => `% уч.${index}`,
-    contractSumIncrease: "Изменение суммы контракта",
-    contractFragmentation: "Дробление контракта",
-    superDumping: "Супер-демпинг",
-    minimalDumping: "Минимальный демпинг",
-    acceleratedPayments: "Ускоренные платежи",
-    anomalousPrices: "Аномальные цены",
-    partnershipIntensity: "Интенсивность партнёрства",
-    jointBidders: "Совместные участники",
-    truCodeLabel: (code) => `Код ТРУ: ${code}`,
-  },
-  en: {
-    title: "Indicators as in the system",
-    description:
-      "The same indicator workflow is available here: search, filters, sorting, and pagination. The only limitation is that public access covers 2016-2019 data and does not include exports.",
-    customer: "Customer",
-    supplier: "Supplier",
-    procurementMethod: "Procurement method",
-    truCode: "TRU code",
-    truCodePlaceholder: "TRU code...",
-    mainContract: "Main contract",
-    additionalAgreement: "Addendum",
-    sumChange: "Sum change",
-    count: "Count",
-    sum: "Amount",
-    plannedSum: "Planned amount",
-    dumping: "Dumping",
-    contractNumber: "Contract number",
-    createdAt: "Created at",
-    paymentDate: "Payment date",
-    paymentAmount: "Payment amount",
-    deviationType: "Deviation type",
-    all: "All",
-    overpriced: "Overpriced",
-    underpriced: "Underpriced",
-    customerPercent: "Customer, %",
-    supplierPercent: "Supplier, %",
-    contracts: "Contracts",
-    participantCount: "Number of participants",
-    binFilter: "BIN filter (up to 4)",
-    addBin: "Add BIN...",
-    participant: (index) => `Participant ${index}`,
-    jointTenders: "Joint tenders",
-    participantPercent: (index) => `% p${index}`,
-    contractSumIncrease: "Contract sum increase",
-    contractFragmentation: "Contract fragmentation",
-    superDumping: "Super-dumping",
-    minimalDumping: "Minimal dumping",
-    acceleratedPayments: "Accelerated payments",
-    anomalousPrices: "Anomalous prices",
-    partnershipIntensity: "Partnership intensity",
-    jointBidders: "Joint bidders",
-    truCodeLabel: (code) => `TRU code: ${code}`,
-  },
-  kk: {
-    title: "Жүйедегідей индикаторлар",
-    description:
-      "Мұнда индикаторлармен жұмыс істеудің сол форматы қолжетімді: іздеу, сүзгілер, сұрыптау және беттеу. Шектеу біреу: ашық түрде тек 2016-2019 жылдар деректері және экспортсыз режим қолжетімді.",
-    customer: "Тапсырыс беруші",
-    supplier: "Жеткізуші",
-    procurementMethod: "Сатып алу тәсілі",
-    truCode: "ТРУ коды",
-    truCodePlaceholder: "ТРУ коды...",
-    mainContract: "Негізгі шарт",
-    additionalAgreement: "Қосымша келісім",
-    sumChange: "Сома өзгерісі",
-    count: "Саны",
-    sum: "Сома",
-    plannedSum: "Жоспарлы сома",
-    dumping: "Демпинг",
-    contractNumber: "Шарт нөмірі",
-    createdAt: "Жасалған күні",
-    paymentDate: "Төлем күні",
-    paymentAmount: "Төлем сомасы",
-    deviationType: "Ауытқу түрі",
-    all: "Барлығы",
-    overpriced: "Жоғары бағаланған",
-    underpriced: "Төмен бағаланған",
-    customerPercent: "Тапсырыс беруші, %",
-    supplierPercent: "Жеткізуші, %",
-    contracts: "Шарттар",
-    participantCount: "Қатысушылар саны",
-    binFilter: "БСН сүзгісі (4-ке дейін)",
-    addBin: "БСН қосу...",
-    participant: (index) => `${index}-қатысушы`,
-    jointTenders: "Бірлескен тендерлер",
-    participantPercent: (index) => `% ${index}-қат.`,
-    contractSumIncrease: "Шарт сомасының өзгеруі",
-    contractFragmentation: "Шартты бөлшектеу",
-    superDumping: "Супер-демпинг",
-    minimalDumping: "Минималды демпинг",
-    acceleratedPayments: "Жеделдетілген төлемдер",
-    anomalousPrices: "Аномалды бағалар",
-    partnershipIntensity: "Серіктестік қарқындылығы",
-    jointBidders: "Бірлескен қатысушылар",
-    truCodeLabel: (code) => `ТРУ коды: ${code}`,
-  },
-};
-
 export function PublicIndicatorSections({
   initialYear,
 }: {
   initialYear: number;
 }) {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
+  const indicators = [
+    {
+      value: "contract-sum-increase",
+      title: m.indicator_contract_sum_increase(),
+      content: <PublicContractSumIncreaseSection initialYear={initialYear} />,
+    },
+    {
+      value: "contract-fragmentation",
+      title: m.indicator_contract_fragmentation(),
+      content: <PublicContractFragmentationSection initialYear={initialYear} />,
+    },
+    {
+      value: "super-dumping",
+      title: m.indicator_super_dumping(),
+      content: <PublicSuperDumpingSection initialYear={initialYear} />,
+    },
+    {
+      value: "minimal-dumping",
+      title: m.indicator_minimal_dumping(),
+      content: <PublicMinimalDumpingSection initialYear={initialYear} />,
+    },
+    {
+      value: "accelerated-payments",
+      title: m.indicator_accelerated_payments(),
+      content: <PublicAcceleratedPaymentsSection initialYear={initialYear} />,
+    },
+    {
+      value: "anomalous-prices",
+      title: m.indicator_anomalous_prices(),
+      content: <PublicAnomalousPricesSection initialYear={initialYear} />,
+    },
+    {
+      value: "partnership-intensity",
+      title: m.indicator_partnership_intensity(),
+      content: <PublicPartnershipIntensitySection initialYear={initialYear} />,
+    },
+    {
+      value: "joint-bidders",
+      title: m.indicator_joint_bidders(),
+      content: <PublicJointBiddersSection initialYear={initialYear} />,
+    },
+  ];
 
   return (
     <section className="space-y-6">
       <div className="space-y-2">
-        <h3 className="text-2xl font-semibold tracking-tight">{copy.title}</h3>
+        <h3 className="text-2xl font-semibold tracking-tight">
+          {m.public_indicators_title()}
+        </h3>
         <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-          {copy.description}
+          {m.public_indicators_description()}
         </p>
       </div>
 
-      <PublicIndicatorDisclosure title={copy.contractSumIncrease}>
-        <PublicContractSumIncreaseSection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
-      <PublicIndicatorDisclosure title={copy.contractFragmentation}>
-        <PublicContractFragmentationSection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
-      <PublicIndicatorDisclosure title={copy.superDumping}>
-        <PublicSuperDumpingSection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
-      <PublicIndicatorDisclosure title={copy.minimalDumping}>
-        <PublicMinimalDumpingSection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
-      <PublicIndicatorDisclosure title={copy.acceleratedPayments}>
-        <PublicAcceleratedPaymentsSection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
-      <PublicIndicatorDisclosure title={copy.anomalousPrices}>
-        <PublicAnomalousPricesSection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
-      <PublicIndicatorDisclosure title={copy.partnershipIntensity}>
-        <PublicPartnershipIntensitySection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
-      <PublicIndicatorDisclosure title={copy.jointBidders}>
-        <PublicJointBiddersSection initialYear={initialYear} />
-      </PublicIndicatorDisclosure>
+      <Tabs defaultValue={indicators[0]?.value} className="space-y-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-0 rounded-none border-b border-border bg-transparent p-0 text-muted-foreground sm:grid-cols-4 lg:grid-cols-8">
+          {indicators.map((indicator) => (
+            <TabsTrigger
+              key={indicator.value}
+              value={indicator.value}
+              className="h-16 rounded-none border-b-2 border-transparent px-3 py-2 text-center text-xs font-medium whitespace-normal shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none sm:text-sm"
+            >
+              {indicator.title}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {indicators.map((indicator) => (
+          <TabsContent
+            key={indicator.value}
+            value={indicator.value}
+            className="mt-0"
+          >
+            {indicator.content}
+          </TabsContent>
+        ))}
+      </Tabs>
     </section>
-  );
-}
-
-function PublicIndicatorDisclosure({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <details className="group overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/50 backdrop-blur-sm">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-base font-semibold marker:hidden">
-        <span>{title}</span>
-        <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="border-t border-border/50">{children}</div>
-    </details>
   );
 }
 
@@ -307,7 +154,6 @@ function PublicContractSumIncreaseSection({
   initialYear: number;
 }) {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -326,7 +172,7 @@ function PublicContractSumIncreaseSection({
 
   return (
     <IndicatorLayout
-      label={copy.contractSumIncrease}
+      label={m.indicator_contract_sum_increase()}
       totalCount={data?.page?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -354,7 +200,7 @@ function PublicContractSumIncreaseSection({
       onPageChange={setPage}
       isLoading={isLoading}
       allowAllYears={false}
-      className="p-5"
+      className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
@@ -368,16 +214,16 @@ function PublicContractSumIncreaseSection({
               </TableHead>
               <TableHead className="whitespace-nowrap">
                 <SortableHeader field="FIRST_ID" sort={sort} onSort={setSort}>
-                  {copy.mainContract}
+                  {m.public_indicators_main_contract()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="whitespace-nowrap">
                 <SortableHeader field="LAST_ID" sort={sort} onSort={setSort}>
-                  {copy.additionalAgreement}
+                  {m.public_indicators_additional_agreement()}
                 </SortableHeader>
               </TableHead>
-              <TableHead>{copy.customer}</TableHead>
-              <TableHead>{copy.supplier}</TableHead>
+              <TableHead>{m.public_indicators_customer()}</TableHead>
+              <TableHead>{m.public_indicators_supplier()}</TableHead>
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
                   field="CONTRACT_SUM_DIFF_PERCENT"
@@ -385,11 +231,11 @@ function PublicContractSumIncreaseSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.sumChange}
+                  {m.public_indicators_sum_change()}
                 </SortableHeader>
               </TableHead>
               <TableHead className={METHOD_COLUMN_CLASS}>
-                {copy.procurementMethod}
+                {m.public_indicators_procurement_method()}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -436,7 +282,6 @@ function PublicContractFragmentationSection({
   initialYear: number;
 }) {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -458,7 +303,7 @@ function PublicContractFragmentationSection({
 
   return (
     <IndicatorLayout
-      label={copy.contractFragmentation}
+      label={m.indicator_contract_fragmentation()}
       totalCount={data?.page?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -486,13 +331,13 @@ function PublicContractFragmentationSection({
       onPageChange={setPage}
       isLoading={isLoading}
       allowAllYears={false}
-      className="p-5"
+      className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       extraFilters={
         <div className="flex gap-1">
           <Input
             className="h-9 w-32 font-mono text-sm"
-            placeholder={copy.truCodePlaceholder}
+            placeholder={m.public_indicators_tru_code_placeholder()}
             value={truCodeInput}
             onChange={(e) => setTruCodeInput(e.target.value)}
             onKeyDown={(e) => {
@@ -529,13 +374,13 @@ function PublicContractFragmentationSection({
                   ID
                 </SortableHeader>
               </TableHead>
-              <TableHead>{copy.customer}</TableHead>
-              <TableHead>{copy.supplier}</TableHead>
+              <TableHead>{m.public_indicators_customer()}</TableHead>
+              <TableHead>{m.public_indicators_supplier()}</TableHead>
               <TableHead className="w-36 whitespace-nowrap">
-                {copy.truCode}
+                {m.public_indicators_tru_code()}
               </TableHead>
               <TableHead className={METHOD_COLUMN_CLASS}>
-                {copy.procurementMethod}
+                {m.public_indicators_procurement_method()}
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
@@ -544,11 +389,11 @@ function PublicContractFragmentationSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.count}
+                  {m.public_indicators_count()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
-                {copy.sum}
+                {m.public_indicators_sum()}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -592,12 +437,9 @@ function PublicContractFragmentationSection({
 }
 
 function PublicSuperDumpingSection({ initialYear }: { initialYear: number }) {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
-
   return (
     <PublicDumpingSection
-      label={copy.superDumping}
+      label={m.indicator_super_dumping()}
       initialYear={initialYear}
       type="super"
     />
@@ -605,12 +447,9 @@ function PublicSuperDumpingSection({ initialYear }: { initialYear: number }) {
 }
 
 function PublicMinimalDumpingSection({ initialYear }: { initialYear: number }) {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
-
   return (
     <PublicDumpingSection
-      label={copy.minimalDumping}
+      label={m.indicator_minimal_dumping()}
       initialYear={initialYear}
       type="minimal"
     />
@@ -627,7 +466,6 @@ function PublicDumpingSection({
   type: "super" | "minimal";
 }) {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -688,7 +526,7 @@ function PublicDumpingSection({
       onPageChange={setPage}
       isLoading={query.isLoading}
       allowAllYears={false}
-      className="p-5"
+      className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       extraFilters={
         <MethodPicker
@@ -711,8 +549,8 @@ function PublicDumpingSection({
                   ID
                 </SortableHeader>
               </TableHead>
-              <TableHead>{copy.customer}</TableHead>
-              <TableHead>{copy.supplier}</TableHead>
+              <TableHead>{m.public_indicators_customer()}</TableHead>
+              <TableHead>{m.public_indicators_supplier()}</TableHead>
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
                   field="TOTAL_PLANNED_SUM"
@@ -720,7 +558,7 @@ function PublicDumpingSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.plannedSum}
+                  {m.public_indicators_planned_sum()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -730,7 +568,7 @@ function PublicDumpingSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.sum}
+                  {m.public_indicators_sum()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -740,11 +578,11 @@ function PublicDumpingSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.dumping}
+                  {m.public_indicators_dumping()}
                 </SortableHeader>
               </TableHead>
               <TableHead className={METHOD_COLUMN_CLASS}>
-                {copy.procurementMethod}
+                {m.public_indicators_procurement_method()}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -799,7 +637,6 @@ function PublicAcceleratedPaymentsSection({
   initialYear: number;
 }) {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -816,7 +653,7 @@ function PublicAcceleratedPaymentsSection({
   });
   return (
     <IndicatorLayout
-      label={copy.acceleratedPayments}
+      label={m.indicator_accelerated_payments()}
       totalCount={data?.page?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -844,7 +681,7 @@ function PublicAcceleratedPaymentsSection({
       onPageChange={setPage}
       isLoading={isLoading}
       allowAllYears={false}
-      className="p-5"
+      className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
@@ -862,19 +699,19 @@ function PublicAcceleratedPaymentsSection({
                   sort={sort}
                   onSort={setSort}
                 >
-                  {copy.contractNumber}
+                  {m.public_indicators_contract_number()}
                 </SortableHeader>
               </TableHead>
-              <TableHead>{copy.customer}</TableHead>
-              <TableHead>{copy.supplier}</TableHead>
+              <TableHead>{m.public_indicators_customer()}</TableHead>
+              <TableHead>{m.public_indicators_supplier()}</TableHead>
               <TableHead className="whitespace-nowrap">
                 <SortableHeader field="CRDATE" sort={sort} onSort={setSort}>
-                  {copy.createdAt}
+                  {m.public_indicators_created_at()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="whitespace-nowrap">
                 <SortableHeader field="PAY_DATE" sort={sort} onSort={setSort}>
-                  {copy.paymentDate}
+                  {m.public_indicators_payment_date()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -884,11 +721,11 @@ function PublicAcceleratedPaymentsSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.paymentAmount}
+                  {m.public_indicators_payment_amount()}
                 </SortableHeader>
               </TableHead>
               <TableHead className={METHOD_COLUMN_CLASS}>
-                {copy.procurementMethod}
+                {m.public_indicators_procurement_method()}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -940,7 +777,6 @@ function PublicAnomalousPricesSection({
   initialYear: number;
 }) {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -962,7 +798,7 @@ function PublicAnomalousPricesSection({
   });
   return (
     <IndicatorLayout
-      label={copy.anomalousPrices}
+      label={m.indicator_anomalous_prices()}
       totalCount={data?.page?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -990,7 +826,7 @@ function PublicAnomalousPricesSection({
       onPageChange={setPage}
       isLoading={isLoading}
       allowAllYears={false}
-      className="p-5"
+      className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       extraFilters={
         <div className="flex flex-wrap gap-3">
@@ -1002,22 +838,22 @@ function PublicAnomalousPricesSection({
             }}
           >
             <SelectTrigger className="h-9 w-52 rounded-full text-sm">
-              <SelectValue placeholder={copy.deviationType} />
+              <SelectValue placeholder={m.public_indicators_deviation_type()} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">{copy.all}</SelectItem>
+              <SelectItem value="0">{m.public_indicators_all()}</SelectItem>
               <SelectItem value={DeviationType.OVERPRICED.toString()}>
-                {copy.overpriced}
+                {m.public_indicators_overpriced()}
               </SelectItem>
               <SelectItem value={DeviationType.UNDERPRICED.toString()}>
-                {copy.underpriced}
+                {m.public_indicators_underpriced()}
               </SelectItem>
             </SelectContent>
           </Select>
           <div className="flex gap-1">
             <Input
               className="h-9 w-52 rounded-full font-mono text-sm"
-              placeholder={copy.truCodePlaceholder}
+              placeholder={m.public_indicators_tru_code_placeholder()}
               value={truCodeInput}
               onChange={(e) => setTruCodeInput(e.target.value)}
               onKeyDown={(e) => {
@@ -1053,10 +889,10 @@ function PublicAnomalousPricesSection({
                   ID
                 </SortableHeader>
               </TableHead>
-              <TableHead>{copy.customer}</TableHead>
-              <TableHead>{copy.supplier}</TableHead>
+              <TableHead>{m.public_indicators_customer()}</TableHead>
+              <TableHead>{m.public_indicators_supplier()}</TableHead>
               <TableHead className="w-40 whitespace-nowrap">
-                {copy.truCode}
+                {m.public_indicators_tru_code()}
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
@@ -1065,7 +901,7 @@ function PublicAnomalousPricesSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.sum}
+                  {m.public_indicators_sum()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -1075,11 +911,11 @@ function PublicAnomalousPricesSection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.deviationType}
+                  {m.public_indicators_deviation_type()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="whitespace-nowrap">
-                {copy.deviationType}
+                {m.public_indicators_deviation_type()}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -1139,8 +975,8 @@ function PublicAnomalousPricesSection({
                     {medianPrice == null
                       ? "—"
                       : isOverpriced
-                        ? copy.overpriced
-                        : copy.underpriced}
+                        ? m.public_indicators_overpriced()
+                        : m.public_indicators_underpriced()}
                   </TableCell>
                 </TableRow>
               );
@@ -1158,7 +994,6 @@ function PublicPartnershipIntensitySection({
   initialYear: number;
 }) {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -1175,7 +1010,7 @@ function PublicPartnershipIntensitySection({
   });
   return (
     <IndicatorLayout
-      label={copy.partnershipIntensity}
+      label={m.indicator_partnership_intensity()}
       totalCount={data?.page?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -1203,7 +1038,7 @@ function PublicPartnershipIntensitySection({
       onPageChange={setPage}
       isLoading={isLoading}
       allowAllYears={false}
-      className="p-5"
+      className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
@@ -1215,8 +1050,8 @@ function PublicPartnershipIntensitySection({
                   ID
                 </SortableHeader>
               </TableHead>
-              <TableHead>{copy.customer}</TableHead>
-              <TableHead>{copy.supplier}</TableHead>
+              <TableHead>{m.public_indicators_customer()}</TableHead>
+              <TableHead>{m.public_indicators_supplier()}</TableHead>
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
                   field="CUSTOMER_PERCENTAGE"
@@ -1224,7 +1059,7 @@ function PublicPartnershipIntensitySection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.customerPercent}
+                  {m.public_indicators_customer_percent()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -1234,7 +1069,7 @@ function PublicPartnershipIntensitySection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.supplierPercent}
+                  {m.public_indicators_supplier_percent()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -1244,7 +1079,7 @@ function PublicPartnershipIntensitySection({
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.contracts}
+                  {m.public_indicators_contracts()}
                 </SortableHeader>
               </TableHead>
             </TableRow>
@@ -1291,7 +1126,6 @@ function PublicPartnershipIntensitySection({
 
 function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
   const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchVariant, setSearchVariant] =
@@ -1327,7 +1161,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
   };
   return (
     <IndicatorLayout
-      label={copy.jointBidders}
+      label={m.indicator_joint_bidders()}
       totalCount={data?.page?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -1355,7 +1189,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
         <div className="flex flex-wrap gap-4">
           <div className="flex flex-col gap-1">
             <p className="text-xs text-muted-foreground">
-              {copy.participantCount}
+              {m.public_indicators_participant_count()}
             </p>
             <div className="flex gap-1">
               {[2, 3].map((n) => (
@@ -1375,7 +1209,9 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <p className="text-xs text-muted-foreground">{copy.binFilter}</p>
+            <p className="text-xs text-muted-foreground">
+              {m.public_indicators_bin_filter()}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               {filterBins.map((bin) => (
                 <Badge key={bin} variant="secondary" className="gap-1 pr-1">
@@ -1395,7 +1231,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
                 <div className="flex gap-1">
                   <Input
                     className="h-7 w-40 text-xs"
-                    placeholder={copy.addBin}
+                    placeholder={m.public_indicators_add_bin()}
                     value={binInput}
                     onChange={(e) => setBinInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -1425,7 +1261,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
       onPageChange={setPage}
       isLoading={isLoading}
       allowAllYears={false}
-      className="p-5"
+      className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
       <TableShell>
@@ -1437,13 +1273,21 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
                   ID
                 </SortableHeader>
               </TableHead>
-              <TableHead>{copy.participant(1)}</TableHead>
-              <TableHead>{copy.participant(2)}</TableHead>
+              <TableHead>
+                {m.public_indicators_participant({ index: 1 })}
+              </TableHead>
+              <TableHead>
+                {m.public_indicators_participant({ index: 2 })}
+              </TableHead>
               {effectiveCount >= 3 ? (
-                <TableHead>{copy.participant(3)}</TableHead>
+                <TableHead>
+                  {m.public_indicators_participant({ index: 3 })}
+                </TableHead>
               ) : null}
               {effectiveCount >= 4 ? (
-                <TableHead>{copy.participant(4)}</TableHead>
+                <TableHead>
+                  {m.public_indicators_participant({ index: 4 })}
+                </TableHead>
               ) : null}
               <TableHead className="text-right whitespace-nowrap">
                 <SortableHeader
@@ -1452,7 +1296,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.jointTenders}
+                  {m.public_indicators_joint_tenders()}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -1462,7 +1306,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.participantPercent(1)}
+                  {m.public_indicators_participant_percent({ index: 1 })}
                 </SortableHeader>
               </TableHead>
               <TableHead className="text-right whitespace-nowrap">
@@ -1472,7 +1316,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
                   onSort={setSort}
                   className="justify-end"
                 >
-                  {copy.participantPercent(2)}
+                  {m.public_indicators_participant_percent({ index: 2 })}
                 </SortableHeader>
               </TableHead>
             </TableRow>
@@ -1612,8 +1456,6 @@ function renderTruTooltip(code?: string, name?: string | null) {
 }
 
 function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
   const content = useMemo(() => name || code, [name, code]);
   return (
     <Popover>
@@ -1628,7 +1470,7 @@ function TruCodeLabel({ code, name }: { code: string; name?: string | null }) {
           <div className="min-w-0">
             <p className="text-sm leading-tight font-medium">{content}</p>
             <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-              {copy.truCodeLabel(code)}
+              {m.public_indicators_tru_code_label({ code })}
             </p>
           </div>
         </div>

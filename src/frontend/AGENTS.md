@@ -35,6 +35,8 @@ pnpm test
 ## Working rules
 
 - Prefer generated protobuf/Connect types over `any` and ad-hoc response shapes.
+- Use Paraglide messages for all user-facing localized copy. Do not branch on locale in components to return translated strings or maintain ad-hoc locale maps.
+- Prefer composable React APIs for app-owned presentational components. Do not pass visible regions such as titles, descriptions, actions, facts, or arbitrary JSX through props when children or compound composition is clearer.
 - Keep route visibility, auth guards, and role checks consistent across sidebar, command palette, and route components.
 - Document backend/proto limitations directly in task notes or repository docs when they affect frontend behavior.
 
