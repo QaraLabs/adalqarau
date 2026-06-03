@@ -1,5 +1,21 @@
 # Changelog
 
+## [5.14.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.13.0...frontend-v5.14.0) (2026-06-03)
+
+
+### Features
+
+* update i18n ([80bc640](https://github.com/QaraLabs/adalqarau/commit/80bc64095ae666b7f0bb2730e339a76189d6de88))
+* update landing and i18n ([524920c](https://github.com/QaraLabs/adalqarau/commit/524920c1a368e96164bd8ed20b5341f0c28c8892))
+* update landing page ([ca5fca1](https://github.com/QaraLabs/adalqarau/commit/ca5fca19cb066ca681a29c9c4e8dcb045b895b8b))
+* use paraglide for i18n and configure ssr properly ([e59a1e6](https://github.com/QaraLabs/adalqarau/commit/e59a1e6d12f974cf354000cabcfa6b4658ba2bc0))
+
+
+### Miscellaneous Chores
+
+* allow some build scripts ([7ec595e](https://github.com/QaraLabs/adalqarau/commit/7ec595e1c4e01c16f61069b8d36dea41a63194b2))
+* install agent skills ([e6828bc](https://github.com/QaraLabs/adalqarau/commit/e6828bcb86fae7397874443c66bdc0f9a2590e86))
+
 ## [5.13.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.12.1...frontend-v5.13.0) (2026-06-02)
 
 
