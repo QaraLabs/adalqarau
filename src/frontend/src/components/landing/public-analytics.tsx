@@ -566,11 +566,8 @@ export function PublicAnalyticsSection() {
                       key={region.regionId}
                       value={String(region.regionId)}
                     >
-                      {localizeRegionName(
-                        region.regionName,
-                        region.regionId,
-                        locale,
-                      ) || copy.regionFallback(region.regionId)}
+                      {localizeRegionName(region.regionName, region.regionId) ||
+                        copy.regionFallback(region.regionId)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1143,7 +1140,7 @@ function buildIndicatorYearOption(
 ) {
   const localizedIndicators = indicators.map((indicator) => ({
     ...indicator,
-    label: localizeIndicatorLabel(indicator.label, locale),
+    label: localizeIndicatorLabel(indicator.label),
   }));
   const rawBySeries = Object.fromEntries(
     localizedIndicators.map((indicator) => [
@@ -1206,15 +1203,14 @@ function buildRegionOption(
     .slice(0, 10);
 
   const labels = uniqueIndicatorLabels(visible).map((label) =>
-    localizeIndicatorLabel(label, locale),
+    localizeIndicatorLabel(label),
   );
   const rawBySeries = Object.fromEntries(
     labels.map((label) => [
       label,
       visible.map((region) => {
         const match = region.indicators.find(
-          (indicator) =>
-            localizeIndicatorLabel(indicator.label, locale) === label,
+          (indicator) => localizeIndicatorLabel(indicator.label) === label,
         );
         return Number(match?.count ?? 0);
       }),
@@ -1239,7 +1235,7 @@ function buildRegionOption(
       type: "category",
       data: visible.map(
         (region) =>
-          localizeRegionName(region.regionName, region.regionId, locale) ||
+          localizeRegionName(region.regionName, region.regionId) ||
           copy.regionFallback(region.regionId),
       ),
       axisLine: { lineStyle: { color: "#cbd5e1" } },
@@ -1250,7 +1246,7 @@ function buildRegionOption(
       name: label,
       type: "bar",
       stack: "indicators",
-      itemStyle: { color: indicatorColorByLabel(visible, label, locale) },
+      itemStyle: { color: indicatorColorByLabel(visible, label) },
       data: scaleSeries(rawBySeries[label] ?? [], mode).map((value) =>
         mode === "log" && value <= 0 ? 1 : value,
       ),
@@ -1283,7 +1279,7 @@ function buildRegionalTrendOption(
   const rawBySeries = Object.fromEntries([
     [copy.contracts, rawContracts],
     ...shownIndicators.map((indicator) => [
-      localizeIndicatorLabel(indicator.label, locale),
+      localizeIndicatorLabel(indicator.label),
       YEARS.map((year) => {
         const match = indicator.years.find((item) => item.year === year);
         return Number(match?.count ?? 0);
@@ -1299,7 +1295,7 @@ function buildRegionalTrendOption(
       data: [
         copy.contracts,
         ...shownIndicators.map((indicator) =>
-          localizeIndicatorLabel(indicator.label, locale),
+          localizeIndicatorLabel(indicator.label),
         ),
       ],
     },
@@ -1321,7 +1317,7 @@ function buildRegionalTrendOption(
         ),
       },
       ...(shownIndicators.map((indicator) => ({
-        name: localizeIndicatorLabel(indicator.label, locale),
+        name: localizeIndicatorLabel(indicator.label),
         type: "line" as const,
         smooth: true,
         symbolSize: 6,
@@ -1333,7 +1329,7 @@ function buildRegionalTrendOption(
           color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
         },
         data: scaleSeries(
-          (rawBySeries[localizeIndicatorLabel(indicator.label, locale)] as
+          (rawBySeries[localizeIndicatorLabel(indicator.label)] as
             | number[]
             | undefined) ?? [],
           mode,
@@ -1360,7 +1356,7 @@ function buildTradeMethodOption(
     .slice(0, 6);
   const rawBySeries = Object.fromEntries(
     visible.map((method) => {
-      const label = localizeTradeMethod(method, locale);
+      const label = localizeTradeMethod(method);
       return [
         label,
         YEARS.map((year) => {
@@ -1370,7 +1366,7 @@ function buildTradeMethodOption(
       ];
     }),
   );
-  const labels = visible.map((method) => localizeTradeMethod(method, locale));
+  const labels = visible.map((method) => localizeTradeMethod(method));
 
   return {
     ...buildBaseOption(),
@@ -1396,13 +1392,26 @@ function buildTradeMethodOption(
   } as echarts.EChartsOption;
 }
 
-function localizeTradeMethod(
-  method: { tradeMethod: string; tradeMethodKk?: string },
-  locale: Locale,
-) {
-  return locale === "kk"
-    ? method.tradeMethodKk || method.tradeMethod
-    : method.tradeMethod;
+function localizeTradeMethod(method: {
+  tradeMethod: string;
+  tradeMethodKk?: string;
+}) {
+  switch (method.tradeMethod.trim()) {
+    case "Из одного источника путем прямого заключения договора":
+      return m.trade_method_single_source_direct();
+    case "Запрос ценовых предложений":
+      return m.trade_method_price_request();
+    case "Из одного источника по несостоявшимся закупкам":
+      return m.trade_method_single_source_failed();
+    case "Открытый конкурс":
+      return m.trade_method_open_tender();
+    case "Аукцион (до 2022)":
+      return m.trade_method_auction_before_2022();
+    case "Через товарные биржи":
+      return m.trade_method_commodity_exchange();
+    default:
+      return method.tradeMethodKk || method.tradeMethod;
+  }
 }
 
 function totalIndicatorCount(region: { indicators: Array<{ count: bigint }> }) {
@@ -1427,13 +1436,10 @@ function uniqueIndicatorLabels(
 function indicatorColorByLabel(
   regions: Array<{ indicators: Array<{ label: string; indicator: string }> }>,
   label: string,
-  locale: Locale,
 ) {
   const match = regions
     .flatMap((region) => region.indicators)
-    .find(
-      (indicator) => localizeIndicatorLabel(indicator.label, locale) === label,
-    );
+    .find((indicator) => localizeIndicatorLabel(indicator.label) === label);
   return INDICATOR_COLORS[match?.indicator ?? ""] ?? COLORS.slate;
 }
 
@@ -1470,112 +1476,79 @@ function intlLocale(locale: Locale) {
   return "ru-RU";
 }
 
-function localizeIndicatorLabel(label: string, locale: Locale) {
-  const normalized = label.trim();
-  const map: Record<string, Record<Locale, string>> = {
-    "Изменение суммы контракта": {
-      ru: "Изменение суммы контракта",
-      en: "Contract sum increase",
-      kk: "Шарт сомасының өзгеруі",
-    },
-    "Увеличение суммы договора": {
-      ru: "Увеличение суммы договора",
-      en: "Contract sum increase",
-      kk: "Шарт сомасының ұлғаюы",
-    },
-    "Дробление контракта": {
-      ru: "Дробление контракта",
-      en: "Contract fragmentation",
-      kk: "Шартты бөлшектеу",
-    },
-    "Фрагментация договора": {
-      ru: "Фрагментация договора",
-      en: "Contract fragmentation",
-      kk: "Шартты бөлшектеу",
-    },
-    "Супер-демпинг": {
-      ru: "Супер-демпинг",
-      en: "Super-dumping",
-      kk: "Супер-демпинг",
-    },
-    "Минимальный демпинг": {
-      ru: "Минимальный демпинг",
-      en: "Minimal dumping",
-      kk: "Минималды демпинг",
-    },
-    "Минимальные демпинговые договора": {
-      ru: "Минимальные демпинговые договора",
-      en: "Minimal dumping contracts",
-      kk: "Минималды демпинг шарттары",
-    },
-    "Сверх демпинговые договора": {
-      ru: "Сверх демпинговые договора",
-      en: "Super-dumping contracts",
-      kk: "Өте демпинг шарттары",
-    },
-    "Ускоренные платежи": {
-      ru: "Ускоренные платежи",
-      en: "Accelerated payments",
-      kk: "Жеделдетілген төлемдер",
-    },
-    "Ускоренное согласование оплаты": {
-      ru: "Ускоренное согласование оплаты",
-      en: "Accelerated payment approval",
-      kk: "Төлемді жедел келісу",
-    },
-    "Аномальные цены": {
-      ru: "Аномальные цены",
-      en: "Anomalous prices",
-      kk: "Аномалды бағалар",
-    },
-    "Интенсивность партнёрства": {
-      ru: "Интенсивность партнёрства",
-      en: "Partnership intensity",
-      kk: "Серіктестік қарқындылығы",
-    },
-    "Анализ интенсивности партнерства": {
-      ru: "Анализ интенсивности партнерства",
-      en: "Partnership intensity",
-      kk: "Серіктестік қарқындылығы",
-    },
-    "Совместные участники": {
-      ru: "Совместные участники",
-      en: "Joint bidders",
-      kk: "Бірлескен қатысушылар",
-    },
-    "Частые совместные участники": {
-      ru: "Частые совместные участники",
-      en: "Frequent joint bidders",
-      kk: "Жиі бірлескен қатысушылар",
-    },
-  };
-  return map[normalized]?.[locale] ?? normalized;
+function localizeIndicatorLabel(label: string) {
+  switch (label.trim()) {
+    case "Изменение суммы контракта":
+    case "Увеличение суммы договора":
+      return m.indicator_contract_sum_increase();
+    case "Дробление контракта":
+    case "Фрагментация договора":
+      return m.indicator_contract_fragmentation();
+    case "Супер-демпинг":
+    case "Сверх демпинговые договора":
+      return m.indicator_super_dumping();
+    case "Минимальный демпинг":
+    case "Минимальные демпинговые договора":
+      return m.indicator_minimal_dumping();
+    case "Ускоренные платежи":
+    case "Ускоренное согласование оплаты":
+      return m.indicator_accelerated_payments();
+    case "Аномальные цены":
+      return m.indicator_anomalous_prices();
+    case "Интенсивность партнёрства":
+    case "Анализ интенсивности партнерства":
+      return m.indicator_partnership_intensity();
+    case "Совместные участники":
+    case "Частые совместные участники":
+      return m.indicator_joint_bidders();
+    default:
+      return label.trim();
+  }
 }
 
-function localizeRegionName(name: string, id: number, locale: Locale) {
-  if (locale === "ru" || !name) return name;
-
-  const map: Record<number, Record<Exclude<Locale, "ru">, string>> = {
-    1: { en: "Astana", kk: "Астана" },
-    2: { en: "Almaty", kk: "Алматы" },
-    3: { en: "Shymkent", kk: "Шымкент" },
-    4: { en: "Akmola region", kk: "Ақмола облысы" },
-    5: { en: "Aktobe region", kk: "Ақтөбе облысы" },
-    6: { en: "Almaty region", kk: "Алматы облысы" },
-    7: { en: "Atyrau region", kk: "Атырау облысы" },
-    8: { en: "East Kazakhstan region", kk: "Шығыс Қазақстан облысы" },
-    9: { en: "Zhambyl region", kk: "Жамбыл облысы" },
-    10: { en: "West Kazakhstan region", kk: "Батыс Қазақстан облысы" },
-    11: { en: "Karaganda region", kk: "Қарағанды облысы" },
-    12: { en: "Kostanay region", kk: "Қостанай облысы" },
-    13: { en: "Kyzylorda region", kk: "Қызылорда облысы" },
-    14: { en: "Mangystau region", kk: "Маңғыстау облысы" },
-    15: { en: "Pavlodar region", kk: "Павлодар облысы" },
-    16: { en: "North Kazakhstan region", kk: "Солтүстік Қазақстан облысы" },
-    17: { en: "Turkestan region", kk: "Түркістан облысы" },
-    18: { en: "Abai region", kk: "Абай облысы" },
-    19: { en: "Jetisu region", kk: "Жетісу облысы" },
-    20: { en: "Ulytau region", kk: "Ұлытау облысы" },
-  };
-  return map[id]?.[locale] ?? name;
+function localizeRegionName(name: string, id: number) {
+  switch (id) {
+    case 1:
+      return m.region_astana();
+    case 2:
+      return m.region_almaty();
+    case 3:
+      return m.region_shymkent();
+    case 4:
+      return m.region_akmola();
+    case 5:
+      return m.region_aktobe();
+    case 6:
+      return m.region_almaty_region();
+    case 7:
+      return m.region_atyrau();
+    case 8:
+      return m.region_east_kazakhstan();
+    case 9:
+      return m.region_zhambyl();
+    case 10:
+      return m.region_west_kazakhstan();
+    case 11:
+      return m.region_karaganda();
+    case 12:
+      return m.region_kostanay();
+    case 13:
+      return m.region_kyzylorda();
+    case 14:
+      return m.region_mangystau();
+    case 15:
+      return m.region_pavlodar();
+    case 16:
+      return m.region_north_kazakhstan();
+    case 17:
+      return m.region_turkestan();
+    case 18:
+      return m.region_abai();
+    case 19:
+      return m.region_jetisu();
+    case 20:
+      return m.region_ulytau();
+    default:
+      return name;
+  }
 }

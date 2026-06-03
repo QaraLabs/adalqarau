@@ -316,5 +316,11 @@
   "landing_analytics_competition": "Competition",
   "landing_analytics_tooltip_normalized": "norm.",
   "landing_analytics_tooltip_log": "log",
-  "landing_analytics_tooltip_value": "value"
+  "landing_analytics_tooltip_value": "value",
+  "trade_method_single_source_direct": "Single source by direct contract",
+  "trade_method_price_request": "Request for quotations",
+  "trade_method_single_source_failed": "Single source after failed procurement",
+  "trade_method_open_tender": "Open tender",
+  "trade_method_auction_before_2022": "Auction (before 2022)",
+  "trade_method_commodity_exchange": "Commodity exchange"
 }

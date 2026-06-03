@@ -316,5 +316,11 @@
   "landing_analytics_competition": "Бәсеке",
   "landing_analytics_tooltip_normalized": "норм.",
   "landing_analytics_tooltip_log": "лог.",
-  "landing_analytics_tooltip_value": "мән"
+  "landing_analytics_tooltip_value": "мән",
+  "trade_method_single_source_direct": "Шартты тікелей жасасу арқылы бір көзден",
+  "trade_method_price_request": "Баға ұсыныстарын сұрату",
+  "trade_method_single_source_failed": "Өтпеген сатып алулар бойынша бір көзден",
+  "trade_method_open_tender": "Ашық конкурс",
+  "trade_method_auction_before_2022": "Аукцион (2022 жылға дейін)",
+  "trade_method_commodity_exchange": "Тауар биржалары арқылы"
 }

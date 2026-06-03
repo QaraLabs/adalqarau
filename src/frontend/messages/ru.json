@@ -316,5 +316,11 @@
   "landing_analytics_competition": "Конкуренция",
   "landing_analytics_tooltip_normalized": "норм.",
   "landing_analytics_tooltip_log": "лог.",
-  "landing_analytics_tooltip_value": "знач."
+  "landing_analytics_tooltip_value": "знач.",
+  "trade_method_single_source_direct": "Из одного источника путем прямого заключения договора",
+  "trade_method_price_request": "Запрос ценовых предложений",
+  "trade_method_single_source_failed": "Из одного источника по несостоявшимся закупкам",
+  "trade_method_open_tender": "Открытый конкурс",
+  "trade_method_auction_before_2022": "Аукцион (до 2022)",
+  "trade_method_commodity_exchange": "Через товарные биржи"
 }
