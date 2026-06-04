@@ -9,11 +9,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LOCALES } from "@/lib/locale";
 import type { Locale } from "@/lib/locale";
+import { useLocale } from "@/lib/locale-context";
 import { m } from "@/paraglide/messages.js";
-import {
-  getLocale,
-  setLocale as setParaglideLocale,
-} from "@/paraglide/runtime.js";
 
 const localeLabels: Record<Locale, () => string> = {
   ru: m.language_ru,
@@ -28,7 +25,7 @@ const localeShortLabels: Record<Locale, () => string> = {
 };
 
 export function LanguageSwitcher() {
-  const locale = getLocale();
+  const { locale, setLocale } = useLocale();
 
   return (
     <DropdownMenu>
@@ -52,7 +49,7 @@ export function LanguageSwitcher() {
         {LOCALES.map((item) => (
           <DropdownMenuItem
             key={item}
-            onClick={() => setParaglideLocale(item)}
+            onClick={() => setLocale(item)}
             className={item === locale ? "font-medium" : undefined}
           >
             {localeLabels[item]()}

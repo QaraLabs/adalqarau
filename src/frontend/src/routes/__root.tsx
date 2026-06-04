@@ -12,8 +12,8 @@ import { AsyncJobNotifier } from "@/components/layout/async-job-notifier";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
+import { LocaleProvider, useLocale } from "@/lib/locale-context";
 import { m } from "@/paraglide/messages.js";
-import { getLocale } from "@/paraglide/runtime.js";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import { Provider as TanStackQueryProvider } from "../integrations/tanstack-query/root-provider";
 import appCss from "../styles.css?url";
@@ -43,14 +43,23 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  return (
+    <LocaleProvider>
+      <RootDocumentContent>{children}</RootDocumentContent>
+    </LocaleProvider>
+  );
+}
+
+function RootDocumentContent({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
+  const { locale } = useLocale();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   return (
-    <html lang={getLocale()} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
