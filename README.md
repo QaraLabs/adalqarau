@@ -16,8 +16,8 @@ adalqarau/
 ### Требования
 
 - Go 1.24+
-- Node.js 24+
-- pnpm
+- Node.js 25+
+- pnpm 11+
 - Docker & Docker Compose
 - just (опционально, для общего запуска команд)
 
