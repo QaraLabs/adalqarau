@@ -1,5 +1,24 @@
 # Changelog
 
+## [5.15.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.14.0...frontend-v5.15.0) (2026-06-04)
+
+
+### Features
+
+* change locale without page reload ([42de8ff](https://github.com/QaraLabs/adalqarau/commit/42de8ff1a2aeeb0451057ab8654de367ede3f5db))
+* write unit tests for frontend ([1634642](https://github.com/QaraLabs/adalqarau/commit/1634642980ceb1d444f60746db40a342e420bef6))
+
+
+### Miscellaneous Chores
+
+* bump pnpm and node versions ([978ae8e](https://github.com/QaraLabs/adalqarau/commit/978ae8e56252af44963910794549d5fdda088c65))
+* install agent skills ([8a3fd41](https://github.com/QaraLabs/adalqarau/commit/8a3fd41a74e5c069916a4459ea0c8f2e10147e78))
+
+
+### Code Refactoring
+
+* clean up frontend smells ([ff62083](https://github.com/QaraLabs/adalqarau/commit/ff62083e98b394ecf92ff79695321f3fd5129fe5))
+
 ## [5.14.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.13.0...frontend-v5.14.0) (2026-06-03)
 
 
