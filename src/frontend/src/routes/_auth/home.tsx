@@ -18,7 +18,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { MyTask } from "@/gen/home/v1/home_pb";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels } from "@/lib/bindings";
 import {
@@ -488,9 +487,17 @@ function HomePage() {
 
 type TaskView = ReturnType<typeof toTaskView>;
 type HomeCopy = (typeof copyByLocale)["ru"];
+type TaskRow = {
+  assignedAt?: { seconds?: bigint; nanos?: number } | null;
+  indicator: string;
+  entityId: bigint | number | string;
+  description?: string | null;
+  regionName?: string | null;
+  mainValue?: string | null;
+};
 
 function toTaskView(
-  task: MyTask,
+  task: TaskRow,
   copy: HomeCopy,
   indicatorLabels: ReturnType<typeof useIndicatorLabels>,
 ) {

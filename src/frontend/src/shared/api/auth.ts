@@ -6,9 +6,21 @@ import type { UserRole, Region } from "@/gen/shared/v1/shared_pb";
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
-import { transport } from "./transport";
+import { publicTransport, transport } from "./transport";
 
 const client = createClient(AuthService, transport);
+const publicClient = createClient(AuthService, publicTransport);
+
+type LoginData = {
+  username: string;
+  password: string;
+};
+
+export function useLogin() {
+  return useMutation({
+    mutationFn: (data: LoginData) => publicClient.login(data),
+  });
+}
 
 export function useGetUsers() {
   return useQuery({

@@ -9,7 +9,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { Contract } from "@/gen/shared/v1/shared_pb";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { localizedTradeMethod } from "@/lib/localized-domain";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -51,6 +50,14 @@ const copyByLocale = {
   },
 } as const;
 
+export type RelatedContractRow = {
+  id: bigint | number | string;
+  crdate?: string | null;
+  contractSum?: number | bigint | null;
+  faktTradeMethod?: string | null;
+  faktTradeMethodKk?: string | null;
+};
+
 export function RelatedContractsDialog({
   title,
   count,
@@ -65,7 +72,7 @@ export function RelatedContractsDialog({
 }: {
   title: string;
   count?: number;
-  contracts: Contract[];
+  contracts: RelatedContractRow[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   page: number;

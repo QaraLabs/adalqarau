@@ -40,8 +40,8 @@ import {
 } from "@/components/ui/input-group";
 import { authSession, useAuth } from "@/lib/auth-context";
 import { m } from "@/paraglide/messages.js";
+import { useLogin } from "@/shared/api/auth";
 import { getErrorMessage } from "@/shared/api/errors";
-import { publicAuth } from "@/shared/api/transport";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: () => {
@@ -61,6 +61,7 @@ type FormValues = {
 function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const loginMutation = useLogin();
   const [showPassword, setShowPassword] = useState(false);
   const form = useForm({
     defaultValues: {
@@ -74,7 +75,7 @@ function LoginPage() {
 
   async function onSubmit(data: FormValues) {
     try {
-      const res = await publicAuth.login({
+      const res = await loginMutation.mutateAsync({
         username: data.username,
         password: data.password,
       });

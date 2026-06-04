@@ -8,7 +8,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { ContractFragmentationContract } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { getLocale } from "@/paraglide/runtime.js";
 import { ContractLink } from "./contract-link";
@@ -34,10 +33,17 @@ const copyByLocale = {
   },
 } as const;
 
+type FragmentationContractRow = {
+  id: bigint | number | string;
+  contractNumberSys?: string | null;
+  contractDate?: string | null;
+  contractSum?: number | bigint | null;
+};
+
 export function ContractFragmentationContractsDialog({
   contracts,
 }: {
-  contracts: ContractFragmentationContract[];
+  contracts: FragmentationContractRow[];
 }) {
   const locale = getLocale();
   const copy = copyByLocale[locale];

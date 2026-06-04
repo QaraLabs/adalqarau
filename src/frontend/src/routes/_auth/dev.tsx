@@ -1,5 +1,4 @@
-import { ConnectError, createClient } from "@connectrpc/connect";
-import { useMutation } from "@tanstack/react-query";
+import { ConnectError } from "@connectrpc/connect";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -23,7 +22,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { HomeService } from "@/gen/home/v1/home_pb";
 import { decodeJwt, getJwtTtl } from "@/lib/auth";
 import {
   authSession,
@@ -33,7 +31,7 @@ import {
 } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { getLocale } from "@/paraglide/runtime.js";
-import { transport } from "@/shared/api/transport";
+import { useMyTasksProbe } from "@/shared/api/home";
 
 export const Route = createFileRoute("/_auth/dev")({
   beforeLoad: () => {
@@ -43,8 +41,6 @@ export const Route = createFileRoute("/_auth/dev")({
   },
   component: DevDashboardPage,
 });
-
-const homeClient = createClient(HomeService, transport);
 
 type TokenState = "active" | "invalid" | "missing";
 type TokenSummary = {
@@ -223,25 +219,24 @@ function DevDashboardPage() {
     refreshToken ?? "",
   );
 
-  const privateProbe = useMutation({
-    mutationFn: async () => {
-      const response = await homeClient.getMyTasks({ limit: 1 });
-      return response;
-    },
-    onSuccess: (response) => {
-      syncDraftsFromSession();
-      toast.success(copy.privateSuccess(response.tasks?.length ?? 0));
-    },
-    onError: (error) => {
-      const message =
-        error instanceof ConnectError
-          ? `${error.code}: ${error.rawMessage || error.message}`
-          : error instanceof Error
-            ? error.message
-            : copy.unknownError;
-      toast.error(copy.privateError(message));
-    },
-  });
+  const privateProbe = useMyTasksProbe();
+  const runPrivateProbe = () => {
+    privateProbe.mutate(1, {
+      onSuccess: (response) => {
+        syncDraftsFromSession();
+        toast.success(copy.privateSuccess(response.tasks?.length ?? 0));
+      },
+      onError: (error) => {
+        const message =
+          error instanceof ConnectError
+            ? `${error.code}: ${error.rawMessage || error.message}`
+            : error instanceof Error
+              ? error.message
+              : copy.unknownError;
+        toast.error(copy.privateError(message));
+      },
+    });
+  };
 
   const currentAccess = summarizeToken(accessToken);
   const currentRefresh = summarizeToken(refreshToken);
@@ -384,10 +379,7 @@ function DevDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              onClick={() => privateProbe.mutate()}
-              disabled={privateProbe.isPending}
-            >
+            <Button onClick={runPrivateProbe} disabled={privateProbe.isPending}>
               {privateProbe.isPending ? (
                 <>
                   <RefreshCw className="mr-2 size-4 animate-spin" />
