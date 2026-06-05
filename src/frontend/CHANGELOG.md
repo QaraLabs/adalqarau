@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.16.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.15.0...frontend-v5.16.0) (2026-06-05)
+
+
+### Features
+
+* update frontend ([73e4ba2](https://github.com/QaraLabs/adalqarau/commit/73e4ba2623971c89a07dd87a55f8fe203e472343))
+* update primitives ([82efe3c](https://github.com/QaraLabs/adalqarau/commit/82efe3c222d5e0fbbdd8eace2b90810c5c688d7f))
+
 ## [5.15.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.14.0...frontend-v5.15.0) (2026-06-04)
 
 
