@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth-context";
 import { useRegionLabels, useRoleLabels } from "@/lib/bindings";
+import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { useChangePassword } from "@/shared/api/auth";
@@ -44,13 +45,8 @@ function AccountPage() {
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();
 
-  const initials =
-    user?.name
-      ?.split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2) ?? "?";
+  const displayName = getUserDisplayName(user);
+  const initials = getUserInitials(user);
 
   const passwordForm = useForm({
     defaultValues: {
@@ -109,10 +105,12 @@ function AccountPage() {
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarFallback className="text-lg">{initials}</AvatarFallback>
+              <AvatarFallback className="text-lg">
+                {initials || "U"}
+              </AvatarFallback>
             </Avatar>
             <div>
-              <p className="text-lg font-semibold">{user?.name}</p>
+              <p className="text-lg font-semibold">{displayName}</p>
               <p className="text-sm text-muted-foreground">@{user?.username}</p>
             </div>
           </div>

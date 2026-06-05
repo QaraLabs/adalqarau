@@ -935,10 +935,10 @@ function VisualizationPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {marketLoading
             ? Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton key={index} className="h-24 rounded-lg" />
+                <Skeleton key={index} className="h-24" />
               ))
             : summaryStats.map((stat) => (
-                <Card key={stat.label} size="sm" className="rounded-lg">
+                <Card key={stat.label} size="sm">
                   <CardContent className="space-y-2 py-0">
                     <p className="text-sm text-muted-foreground">
                       {stat.label}
@@ -1242,7 +1242,7 @@ function VisualizationPage() {
                 value={selectedRegionId ?? ""}
                 onValueChange={setSelectedRegionId}
               >
-                <SelectTrigger className="h-10 w-[260px]">
+                <SelectTrigger className="w-[260px]">
                   <SelectValue placeholder={copy.selectRegion} />
                 </SelectTrigger>
                 <SelectContent>
@@ -1260,7 +1260,7 @@ function VisualizationPage() {
           </CardHeader>
           <CardContent>
             {!selectedRegionId ? (
-              <div className="flex h-[450px] items-center justify-center rounded-lg bg-slate-950/70 text-lg text-muted-foreground">
+              <div className="flex h-[450px] items-center justify-center bg-muted text-lg text-muted-foreground">
                 {copy.selectRegionPrompt}
               </div>
             ) : regionalTrendsLoading ? (
@@ -1324,7 +1324,7 @@ function VisualizationPage() {
           <SectionTitle icon={FileText} title={copy.tradeMethodsSection} />
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="h-10">
+              <Button variant="outline">
                 {copy.tradeMethodsSection}
                 <Badge
                   variant={
@@ -1347,7 +1347,7 @@ function VisualizationPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 text-xs"
+                    className="px-2"
                     onClick={() =>
                       setSelectedMethods(
                         Object.fromEntries(
@@ -1361,7 +1361,7 @@ function VisualizationPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 text-xs"
+                    className="px-2"
                     onClick={() =>
                       setSelectedMethods(
                         Object.fromEntries(
@@ -1604,10 +1604,10 @@ function ActionSummaryCard({
   action?: ReactNode;
 }) {
   return (
-    <Card size="sm" className="rounded-lg">
+    <Card size="sm">
       <CardHeader className="gap-2">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+          <div className="flex size-9 shrink-0 items-center justify-center border bg-secondary text-foreground">
             <Icon className="size-4" />
           </div>
           <div className="min-w-0 space-y-1">

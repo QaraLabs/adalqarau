@@ -26,11 +26,11 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarRail,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
+import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {
@@ -40,14 +40,8 @@ export function AppSidebar() {
     select: (state) => state.location.pathname,
   });
 
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((name) => name[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "?";
+  const displayName = getUserDisplayName(user);
+  const initials = getUserInitials(user);
 
   const isActive = (to: string, exact = false) => {
     if (exact) return pathname === to;
@@ -55,7 +49,7 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="offcanvas" variant="inset">
+    <Sidebar collapsible="offcanvas">
       <SidebarHeader className="pb-1">
         <SidebarMenu>
           <SidebarMenuItem>
@@ -191,14 +185,14 @@ export function AppSidebar() {
               className="h-auto px-2"
             >
               <Link to="/account">
-                <Avatar className="size-8 rounded-lg border border-sidebar-border">
+                <Avatar className="size-8 rounded-lg border border-sidebar-border after:rounded-lg">
                   <AvatarFallback className="rounded-lg bg-sidebar text-[11px] font-semibold text-sidebar-foreground">
-                    {initials}
+                    {initials || "U"}
                   </AvatarFallback>
                 </Avatar>
                 <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate text-sm font-medium">
-                    {user?.name ?? user?.username}
+                    {displayName}
                   </span>
                   <span className="truncate text-xs text-sidebar-foreground/60">
                     {m.common_account_settings()}
@@ -209,8 +203,6 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-
-      <SidebarRail />
     </Sidebar>
   );
 }

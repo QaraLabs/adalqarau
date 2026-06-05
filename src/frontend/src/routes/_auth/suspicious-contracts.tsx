@@ -26,6 +26,13 @@ import {
   StatusBadge,
 } from "@/components/indicators/status-actions";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable } from "@/components/ui/data-table";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -720,7 +727,7 @@ function SuspiciousContractsPage() {
   const copy = copyByLocale[locale];
   const regionLabels = useRegionLabels();
   const navigate = useNavigate({ from: Route.fullPath });
-  const filterControlClassName = "h-9 w-full text-sm";
+  const filterControlClassName = "w-full";
   const {
     page = 1,
     pageSize = 50,
@@ -1216,10 +1223,7 @@ function SuspiciousContractsPage() {
     <div className="min-w-0 space-y-4">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-semibold">
-            <ShieldAlert className="h-5 w-5 text-amber-600" />
-            {copy.title}
-          </h2>
+          <h2 className="text-xl font-semibold">{copy.title}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {copy.subtitle(formattedTotal)}
           </p>
@@ -1238,94 +1242,103 @@ function SuspiciousContractsPage() {
       </div>
 
       {/* Staleness indicator */}
-      <div
-        className={`grid gap-3 rounded-lg border px-4 py-3 md:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))] ${
+      <Card
+        size="sm"
+        className={`${
           isStale
             ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
-            : "bg-card"
+            : ""
         }`}
       >
-        <div className="flex min-w-0 items-start gap-3">
-          {isStale ? (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          ) : (
-            <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          )}
-          <div className="min-w-0">
-            <p className="text-sm font-medium">
-              {isStale ? copy.staleAttention : copy.freshData}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {dataFreshness
-                ? copy.lastRecalculation(formatRelativeTime(dataFreshness))
-                : copy.missingRecalculation}
-            </p>
+        <CardContent className="grid gap-3 md:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))]">
+          <div className="flex min-w-0 items-start gap-3">
+            {isStale ? (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            ) : (
+              <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
+            <div className="min-w-0">
+              <p className="text-sm font-medium">
+                {isStale ? copy.staleAttention : copy.freshData}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {dataFreshness
+                  ? copy.lastRecalculation(formatRelativeTime(dataFreshness))
+                  : copy.missingRecalculation}
+              </p>
+            </div>
           </div>
-        </div>
-        <QueueStat
-          icon={<ShieldAlert className="h-4 w-4" />}
-          label={copy.inQueue}
-          value={pendingReviewCount}
-        />
-        <QueueStat
-          icon={<Clock className="h-4 w-4" />}
-          label={copy.inProgress}
-          value={inProgressCount}
-        />
-        <QueueStat
-          icon={<Check className="h-4 w-4" />}
-          label={copy.confirmedFactorsShort}
-          value={confirmedFeedbackCount}
-        />
-      </div>
+          <QueueStat
+            icon={<ShieldAlert className="h-4 w-4" />}
+            label={copy.inQueue}
+            value={pendingReviewCount}
+          />
+          <QueueStat
+            icon={<Clock className="h-4 w-4" />}
+            label={copy.inProgress}
+            value={inProgressCount}
+          />
+          <QueueStat
+            icon={<Check className="h-4 w-4" />}
+            label={copy.confirmedFactorsShort}
+            value={confirmedFeedbackCount}
+          />
+        </CardContent>
+      </Card>
 
       {/* Summary stats */}
       {displayedItems.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-lg border bg-card p-3 text-center">
-            <div className="flex items-center justify-center gap-1.5 text-red-600 dark:text-red-400">
-              <AlertCircle className="h-4 w-4" />
-              <span className="text-2xl font-bold">{highRiskCount}</span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {copy.highRiskCount}
-            </p>
-          </div>
-          <div className="rounded-lg border bg-card p-3 text-center">
-            <div className="flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400">
-              <AlertTriangle className="h-4 w-4" />
-              <span className="text-2xl font-bold">{mediumRiskCount}</span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {copy.mediumRiskCount}
-            </p>
-          </div>
-          <div className="rounded-lg border bg-card p-3 text-center">
-            <div className="flex items-center justify-center gap-1.5 text-blue-600 dark:text-blue-400">
-              <TrendingUp className="h-4 w-4" />
-              <span className="text-2xl font-bold">{avgScore ?? "—"}</span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {copy.averageScoreOnPage}
-            </p>
-          </div>
+          <Card size="sm">
+            <CardContent className="text-center">
+              <div className="flex items-center justify-center gap-1.5 text-red-600 dark:text-red-400">
+                <AlertCircle className="h-4 w-4" />
+                <span className="text-2xl font-bold">{highRiskCount}</span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {copy.highRiskCount}
+              </p>
+            </CardContent>
+          </Card>
+          <Card size="sm">
+            <CardContent className="text-center">
+              <div className="flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="h-4 w-4" />
+                <span className="text-2xl font-bold">{mediumRiskCount}</span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {copy.mediumRiskCount}
+              </p>
+            </CardContent>
+          </Card>
+          <Card size="sm">
+            <CardContent className="text-center">
+              <div className="flex items-center justify-center gap-1.5 text-blue-600 dark:text-blue-400">
+                <TrendingUp className="h-4 w-4" />
+                <span className="text-2xl font-bold">{avgScore ?? "—"}</span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {copy.averageScoreOnPage}
+              </p>
+            </CardContent>
+          </Card>
         </div>
       )}
 
       {/* Filters */}
-      <div className="min-w-0 rounded-lg border bg-card/50 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <Card>
+        <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium">{copy.investigationQueue}</p>
-            <p className="text-xs text-muted-foreground">
+            <CardTitle>{copy.investigationQueue}</CardTitle>
+            <CardDescription>
               {copy.investigationQueueDescription}
-            </p>
+            </CardDescription>
           </div>
           <Select
             value={activeQueueMode}
             onValueChange={(value) => applyQueueMode(value as QueueMode)}
           >
-            <SelectTrigger className="h-9 w-full sm:w-[260px]">
+            <SelectTrigger className="w-full sm:w-[260px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1336,190 +1349,57 @@ function SuspiciousContractsPage() {
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div className="mb-3 grid gap-2 md:grid-cols-4">
-          {QUEUE_MODES.map((mode) => (
-            <button
-              key={mode.value}
-              type="button"
-              className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                activeQueueMode === mode.value
-                  ? "border-primary bg-primary/5"
-                  : "bg-background hover:bg-muted/50"
-              }`}
-              onClick={() => applyQueueMode(mode.value)}
-            >
-              <div className="flex items-center gap-2 text-sm font-medium">
-                {mode.value === "fresh" ? (
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                ) : mode.value === "amount" ? (
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                ) : mode.value === "review" ? (
-                  <Filter className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <ArrowDownUp className="h-4 w-4 text-muted-foreground" />
-                )}
-                {copy.queueModes[mode.value].label}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {copy.queueModes[mode.value].description}
-              </p>
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
-          {/* Region */}
-          {accessibleRegions.length > 1 && (
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.region}</Label>
-              <Select
-                value={regionId ? String(regionId) : "all"}
-                onValueChange={(v) =>
-                  update({ regionId: v === "all" ? undefined : Number(v) })
-                }
+        </CardHeader>
+        <CardContent>
+          <div className="mb-3 grid gap-2 md:grid-cols-4">
+            {QUEUE_MODES.map((mode) => (
+              <button
+                key={mode.value}
+                type="button"
+                className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                  activeQueueMode === mode.value
+                    ? "border-primary bg-primary/5"
+                    : "bg-background hover:bg-muted/50"
+                }`}
+                onClick={() => applyQueueMode(mode.value)}
               >
-                <SelectTrigger className={filterControlClassName}>
-                  <SelectValue placeholder={copy.allRegions} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{copy.allRegions}</SelectItem>
-                  {accessibleRegions.map((r) => (
-                    <SelectItem key={r} value={String(r)}>
-                      {regionLabels[r] ?? String(r)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {/* Risk level */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.riskLevel}</Label>
-            <Select
-              value={riskLevel ?? "any"}
-              onValueChange={(v) =>
-                update({ riskLevel: v === "any" ? undefined : v })
-              }
-            >
-              <SelectTrigger className={filterControlClassName}>
-                <SelectValue placeholder={copy.any} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="any">{copy.any}</SelectItem>
-                <SelectItem value="high">{copy.highRiskOption}</SelectItem>
-                <SelectItem value="medium">{copy.mediumRiskOption}</SelectItem>
-                <SelectItem value="low">{copy.lowRiskOption}</SelectItem>
-              </SelectContent>
-            </Select>
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  {mode.value === "fresh" ? (
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                  ) : mode.value === "amount" ? (
+                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                  ) : mode.value === "review" ? (
+                    <Filter className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <ArrowDownUp className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  {copy.queueModes[mode.value].label}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {copy.queueModes[mode.value].description}
+                </p>
+              </button>
+            ))}
           </div>
-
-          {/* Min score */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.minScore}</Label>
-            <Input
-              className={filterControlClassName}
-              type="number"
-              min="0"
-              max="100"
-              placeholder="0–100"
-              value={minScore}
-              onChange={(e) =>
-                update({ minScore: e.target.value || undefined })
-              }
-            />
-          </div>
-
-          {/* Date from */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.updatedFrom}</Label>
-            <DatePicker
-              className={filterControlClassName}
-              value={fromDate}
-              onChange={(value) => update({ fromDate: value || undefined })}
-            />
-          </div>
-
-          {/* Date to */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.updatedTo}</Label>
-            <DatePicker
-              className={filterControlClassName}
-              value={toDate}
-              onChange={(value) => update({ toDate: value || undefined })}
-            />
-          </div>
-
-          {/* Customer BIN */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.customerBin}</Label>
-            <Input
-              className={filterControlClassName}
-              placeholder={copy.enterBin}
-              maxLength={12}
-              value={customerBin}
-              onChange={(e) =>
-                update({ customerBin: e.target.value || undefined })
-              }
-            />
-          </div>
-
-          {/* Supplier BIN */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.supplierBin}</Label>
-            <Input
-              className={filterControlClassName}
-              placeholder={copy.enterBin}
-              maxLength={12}
-              value={supplierBin}
-              onChange={(e) =>
-                update({ supplierBin: e.target.value || undefined })
-              }
-            />
-          </div>
-
-          {/* Contract status */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.contractStatus}</Label>
-            <Select
-              value={contractStatus || "all"}
-              onValueChange={(v) =>
-                update({ contractStatus: v === "all" ? undefined : v })
-              }
-            >
-              <SelectTrigger className={filterControlClassName}>
-                <SelectValue placeholder={copy.allStatuses} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{copy.allStatuses}</SelectItem>
-                {CONTRACT_STATUS_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {copy.contractStatuses[o.value]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Trade method */}
-          {methodsData?.faktTradeMethods &&
-            methodsData.faktTradeMethods.length > 0 && (
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+            {/* Region */}
+            {accessibleRegions.length > 1 && (
               <div className="flex min-w-0 flex-col gap-1">
-                <Label className="text-xs">{copy.procurementType}</Label>
+                <Label className="text-xs">{copy.region}</Label>
                 <Select
-                  value={faktTradeMethod ?? "all"}
+                  value={regionId ? String(regionId) : "all"}
                   onValueChange={(v) =>
-                    update({ faktTradeMethod: v === "all" ? undefined : v })
+                    update({ regionId: v === "all" ? undefined : Number(v) })
                   }
                 >
                   <SelectTrigger className={filterControlClassName}>
-                    <SelectValue placeholder={copy.allTypes} />
+                    <SelectValue placeholder={copy.allRegions} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{copy.allTypes}</SelectItem>
-                    {methodsData.faktTradeMethods.map((m) => (
-                      <SelectItem key={m} value={m}>
-                        {m}
+                    <SelectItem value="all">{copy.allRegions}</SelectItem>
+                    {accessibleRegions.map((r) => (
+                      <SelectItem key={r} value={String(r)}>
+                        {regionLabels[r] ?? String(r)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1527,91 +1407,228 @@ function SuspiciousContractsPage() {
               </div>
             )}
 
-          {/* Page size */}
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label className="text-xs">{copy.pageSize}</Label>
-            <Select
-              value={String(pageSize)}
-              onValueChange={(v) => update({ pageSize: Number(v) })}
-            >
-              <SelectTrigger className={filterControlClassName}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="25">25</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Presets + actions */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">{copy.quick}</span>
-          <Button
-            variant={highPresetActive ? "default" : "secondary"}
-            size="sm"
-            onClick={() => applyPreset("high")}
-          >
-            {copy.highRisk}
-          </Button>
-          <Button
-            variant={score80PresetActive ? "default" : "secondary"}
-            size="sm"
-            onClick={() => applyPreset("score80")}
-          >
-            {copy.scoreAtLeast80}
-          </Button>
-          <Button
-            variant={new24PresetActive ? "default" : "secondary"}
-            size="sm"
-            onClick={() => applyPreset("new24")}
-          >
-            {copy.last24Hours}
-          </Button>
-
-          <div className="ml-auto flex items-center gap-2">
-            {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                {copy.reset}
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              size="icon"
-              title={copied ? copy.copied : copy.copyFilterLink}
-              onClick={copyLink}
-            >
-              {copied ? (
-                <Check className="h-4 w-4 text-green-600" />
-              ) : (
-                <Link2 className="h-4 w-4" />
-              )}
-            </Button>
-            {!isViewer && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={exportMutation.isPending}
-                onClick={() =>
-                  exportMutation.mutate({
-                    indicator: Indicator.SUSPICIOUS_CONTRACTS,
-                    author: user?.username ?? "",
-                  })
+            {/* Risk level */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.riskLevel}</Label>
+              <Select
+                value={riskLevel ?? "any"}
+                onValueChange={(v) =>
+                  update({ riskLevel: v === "any" ? undefined : v })
                 }
               >
-                {exportMutation.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="mr-2 h-4 w-4" />
-                )}
-                {copy.requestExport}
-              </Button>
-            )}
+                <SelectTrigger className={filterControlClassName}>
+                  <SelectValue placeholder={copy.any} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="any">{copy.any}</SelectItem>
+                  <SelectItem value="high">{copy.highRiskOption}</SelectItem>
+                  <SelectItem value="medium">
+                    {copy.mediumRiskOption}
+                  </SelectItem>
+                  <SelectItem value="low">{copy.lowRiskOption}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Min score */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.minScore}</Label>
+              <Input
+                className={filterControlClassName}
+                type="number"
+                min="0"
+                max="100"
+                placeholder="0–100"
+                value={minScore}
+                onChange={(e) =>
+                  update({ minScore: e.target.value || undefined })
+                }
+              />
+            </div>
+
+            {/* Date from */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.updatedFrom}</Label>
+              <DatePicker
+                className={filterControlClassName}
+                value={fromDate}
+                onChange={(value) => update({ fromDate: value || undefined })}
+              />
+            </div>
+
+            {/* Date to */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.updatedTo}</Label>
+              <DatePicker
+                className={filterControlClassName}
+                value={toDate}
+                onChange={(value) => update({ toDate: value || undefined })}
+              />
+            </div>
+
+            {/* Customer BIN */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.customerBin}</Label>
+              <Input
+                className={filterControlClassName}
+                placeholder={copy.enterBin}
+                maxLength={12}
+                value={customerBin}
+                onChange={(e) =>
+                  update({ customerBin: e.target.value || undefined })
+                }
+              />
+            </div>
+
+            {/* Supplier BIN */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.supplierBin}</Label>
+              <Input
+                className={filterControlClassName}
+                placeholder={copy.enterBin}
+                maxLength={12}
+                value={supplierBin}
+                onChange={(e) =>
+                  update({ supplierBin: e.target.value || undefined })
+                }
+              />
+            </div>
+
+            {/* Contract status */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.contractStatus}</Label>
+              <Select
+                value={contractStatus || "all"}
+                onValueChange={(v) =>
+                  update({ contractStatus: v === "all" ? undefined : v })
+                }
+              >
+                <SelectTrigger className={filterControlClassName}>
+                  <SelectValue placeholder={copy.allStatuses} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{copy.allStatuses}</SelectItem>
+                  {CONTRACT_STATUS_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {copy.contractStatuses[o.value]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Trade method */}
+            {methodsData?.faktTradeMethods &&
+              methodsData.faktTradeMethods.length > 0 && (
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Label className="text-xs">{copy.procurementType}</Label>
+                  <Select
+                    value={faktTradeMethod ?? "all"}
+                    onValueChange={(v) =>
+                      update({ faktTradeMethod: v === "all" ? undefined : v })
+                    }
+                  >
+                    <SelectTrigger className={filterControlClassName}>
+                      <SelectValue placeholder={copy.allTypes} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{copy.allTypes}</SelectItem>
+                      {methodsData.faktTradeMethods.map((m) => (
+                        <SelectItem key={m} value={m}>
+                          {m}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+            {/* Page size */}
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label className="text-xs">{copy.pageSize}</Label>
+              <Select
+                value={String(pageSize)}
+                onValueChange={(v) => update({ pageSize: Number(v) })}
+              >
+                <SelectTrigger className={filterControlClassName}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="25">25</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-        </div>
-      </div>
+
+          {/* Presets + actions */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">{copy.quick}</span>
+            <Button
+              variant={highPresetActive ? "default" : "secondary"}
+              size="sm"
+              onClick={() => applyPreset("high")}
+            >
+              {copy.highRisk}
+            </Button>
+            <Button
+              variant={score80PresetActive ? "default" : "secondary"}
+              size="sm"
+              onClick={() => applyPreset("score80")}
+            >
+              {copy.scoreAtLeast80}
+            </Button>
+            <Button
+              variant={new24PresetActive ? "default" : "secondary"}
+              size="sm"
+              onClick={() => applyPreset("new24")}
+            >
+              {copy.last24Hours}
+            </Button>
+
+            <div className="ml-auto flex items-center gap-2">
+              {hasActiveFilters && (
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                  {copy.reset}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="icon"
+                title={copied ? copy.copied : copy.copyFilterLink}
+                onClick={copyLink}
+              >
+                {copied ? (
+                  <Check className="h-4 w-4 text-green-600" />
+                ) : (
+                  <Link2 className="h-4 w-4" />
+                )}
+              </Button>
+              {!isViewer && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={exportMutation.isPending}
+                  onClick={() =>
+                    exportMutation.mutate({
+                      indicator: Indicator.SUSPICIOUS_CONTRACTS,
+                      author: user?.username ?? "",
+                    })
+                  }
+                >
+                  {exportMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="mr-2 h-4 w-4" />
+                  )}
+                  {copy.requestExport}
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {isLoading ? (
         <div className="space-y-2">
@@ -2153,13 +2170,15 @@ function QueueStat({
   value: number;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-md border bg-background/70 px-3 py-2">
-      <div className="text-muted-foreground">{icon}</div>
-      <div>
-        <p className="text-sm font-semibold">{value}</p>
-        <p className="text-xs text-muted-foreground">{label}</p>
-      </div>
-    </div>
+    <Card size="sm">
+      <CardContent className="flex items-center gap-3 py-0">
+        <div className="text-muted-foreground">{icon}</div>
+        <div>
+          <p className="text-sm font-semibold">{value}</p>
+          <p className="text-xs text-muted-foreground">{label}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

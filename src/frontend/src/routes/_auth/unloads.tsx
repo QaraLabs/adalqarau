@@ -451,13 +451,6 @@ function getUnloadAgeCue(
   };
 }
 
-function getUnloadStatusHint(status: number, copy: UnloadsCopy): string {
-  return (
-    copy.hints[status as keyof Omit<typeof copy.hints, "fallback">] ??
-    copy.hints.fallback
-  );
-}
-
 function UnloadsPage() {
   const locale = getLocale();
   const copy = copyByLocale[locale];
@@ -640,7 +633,7 @@ function UnloadsPage() {
       accessorKey: "status",
       header: copy.status,
       cell: ({ row }) => (
-        <div className="space-y-1">
+        <div>
           <span
             className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}
           >
@@ -650,9 +643,6 @@ function UnloadsPage() {
             {copy.statuses[row.original.status as keyof typeof copy.statuses] ??
               String(row.original.status)}
           </span>
-          <div className="max-w-56 text-xs text-muted-foreground">
-            {getUnloadStatusHint(row.original.status, copy)}
-          </div>
         </div>
       ),
     },

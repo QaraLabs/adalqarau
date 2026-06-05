@@ -17,7 +17,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -25,6 +24,7 @@ import {
   useRegionLabels,
   useRoleLabels,
 } from "@/lib/bindings";
+import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { m } from "@/paraglide/messages.js";
 import ThemeToggle from "../theme-toggle";
 
@@ -43,14 +43,8 @@ export function AppHeader({ title }: { title?: string }) {
     void router.invalidate().then(() => router.navigate({ to: "/login" }));
   }
 
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((name) => name[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "?";
+  const displayName = getUserDisplayName(user);
+  const initials = getUserInitials(user);
 
   const roleLabel =
     user?.roles?.[0] != null ? (roleLabels[user.roles[0]] ?? "") : "";
@@ -61,16 +55,12 @@ export function AppHeader({ title }: { title?: string }) {
   const pageTitle = title ?? getPageTitle(pathname, indicatorNav);
 
   return (
-    <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
-      <div className="flex h-(--header-height) w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mx-2 data-[orientation=vertical]:h-4"
-          />
-          <h1 className="truncate text-base font-medium">{pageTitle}</h1>
-        </div>
+    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
+      <div className="flex w-full min-w-0 items-center gap-1 px-3 sm:px-4 lg:gap-2 lg:px-6">
+        <SidebarTrigger className="-ml-1 shrink-0" />
+        <h1 className="hidden min-w-0 flex-1 truncate text-sm font-medium min-[420px]:block sm:text-base">
+          {pageTitle}
+        </h1>
 
         <Button
           type="button"
@@ -85,7 +75,7 @@ export function AppHeader({ title }: { title?: string }) {
               }),
             )
           }
-          className="hidden min-w-[220px] justify-between rounded-lg sm:flex"
+          className="hidden min-w-[220px] justify-between rounded-lg lg:flex"
         >
           <span className="inline-flex items-center gap-2 text-muted-foreground">
             <Search data-icon="inline-start" />
@@ -97,7 +87,7 @@ export function AppHeader({ title }: { title?: string }) {
           </kbd>
         </Button>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <ThemeToggle />
           <LanguageSwitcher />
           <Button
@@ -118,9 +108,9 @@ export function AppHeader({ title }: { title?: string }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon-sm" className="rounded-lg">
-                <Avatar className="size-7">
-                  <AvatarFallback className="text-[10px]">
-                    {initials}
+                <Avatar className="size-full rounded-lg after:hidden">
+                  <AvatarFallback className="rounded-lg bg-transparent text-[10px] font-semibold">
+                    {initials || "U"}
                   </AvatarFallback>
                 </Avatar>
               </Button>
@@ -128,7 +118,7 @@ export function AppHeader({ title }: { title?: string }) {
             <DropdownMenuContent align="end" className="w-60 rounded-xl">
               <DropdownMenuLabel>
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-medium">{user?.name}</span>
+                  <span className="font-medium">{displayName}</span>
                   <span className="text-xs font-normal text-muted-foreground">
                     @{user?.username}
                   </span>

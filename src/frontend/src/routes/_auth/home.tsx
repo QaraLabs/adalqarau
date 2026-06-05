@@ -4,12 +4,18 @@ import {
   ArrowRight,
   CalendarClock,
   CheckCheck,
-  Clock3,
   ListChecks,
-  TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels } from "@/lib/bindings";
@@ -316,8 +322,7 @@ function HomePage() {
         <div className="grid min-w-0 gap-8">
           <section className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="flex items-center gap-2 text-base font-medium tracking-tight">
-                <Clock3 className="size-5" />
+              <h2 className="text-base font-medium tracking-tight">
                 {copy.myTasks}
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -347,8 +352,7 @@ function HomePage() {
 
           <section className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="flex items-center gap-2 text-base font-medium tracking-tight">
-                <TrendingUp className="size-5" />
+              <h2 className="text-base font-medium tracking-tight">
                 {copy.myActivity}
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -367,32 +371,34 @@ function HomePage() {
                   {copy.noActivity}
                 </p>
               ) : (
-                <div className="flex flex-col gap-2">
+                <ItemGroup className="gap-2">
                   {activityData.items.map((item) => (
-                    <div
+                    <Item
                       key={item.id}
-                      className="flex items-start gap-3 rounded-lg border border-border bg-background/40 px-3 py-3"
+                      variant="outline"
+                      size="sm"
+                      className="items-start bg-background/40"
                     >
                       <ActionBadge
                         action={item.action}
                         label={item.actionLabel}
                       />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
+                      <ItemContent>
+                        <ItemTitle className="truncate">
                           {item.entityLabel || item.indicator}
-                        </p>
+                        </ItemTitle>
                         {item.comment ? (
-                          <p className="truncate text-xs text-muted-foreground">
+                          <ItemDescription className="truncate text-xs">
                             {item.comment}
-                          </p>
+                          </ItemDescription>
                         ) : null}
-                      </div>
-                      <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
+                      </ItemContent>
+                      <ItemActions className="shrink-0 self-start pt-0.5 text-xs text-muted-foreground">
                         {formatTimestamp(item.timestamp)}
-                      </span>
-                    </div>
+                      </ItemActions>
+                    </Item>
                   ))}
-                </div>
+                </ItemGroup>
               )}
             </div>
           </section>
@@ -425,32 +431,34 @@ function HomePage() {
                   {copy.noDecisions}
                 </p>
               ) : (
-                <div className="flex flex-col gap-2">
+                <ItemGroup className="gap-2">
                   {decisionsData.items.slice(0, 6).map((item, index) => (
-                    <div
+                    <Item
                       key={index}
-                      className="flex items-start gap-3 rounded-lg border border-border bg-background/40 px-3 py-3"
+                      variant="outline"
+                      size="sm"
+                      className="items-start bg-background/40"
                     >
                       <DecisionBadge status={item.status} copy={copy} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
+                      <ItemContent>
+                        <ItemTitle className="truncate">
                           {item.indicatorLabel}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </ItemTitle>
+                        <ItemDescription className="truncate text-xs">
                           {item.resolvedBy}
-                        </p>
+                        </ItemDescription>
                         {item.comment ? (
-                          <p className="truncate text-xs text-muted-foreground italic">
+                          <ItemDescription className="truncate text-xs italic">
                             {item.comment}
-                          </p>
+                          </ItemDescription>
                         ) : null}
-                      </div>
-                      <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
+                      </ItemContent>
+                      <ItemActions className="shrink-0 self-start pt-0.5 text-xs text-muted-foreground">
                         {formatTimestamp(item.resolvedAt)}
-                      </span>
-                    </div>
+                      </ItemActions>
+                    </Item>
                   ))}
-                </div>
+                </ItemGroup>
               )}
             </div>
           </section>
@@ -530,41 +538,49 @@ function TaskRow({
   compact?: boolean;
 }) {
   return (
-    <Link
-      to={task.path}
+    <Card
+      size="sm"
       className={cn(
-        "group flex items-start justify-between gap-4 rounded-lg border bg-background/45 transition-colors hover:bg-accent",
-        compact ? "px-3 py-3" : "px-4 py-4",
+        "transition-colors hover:bg-accent",
         task.slaStatus === "stuck"
-          ? "border-destructive/35 bg-destructive/5"
+          ? "bg-destructive/5 ring-destructive/35"
           : task.slaStatus === "aging"
-            ? "border-amber-500/35 bg-amber-500/5"
-            : "border-border",
+            ? "bg-amber-500/5 ring-amber-500/35"
+            : null,
       )}
     >
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-medium">{task.label}</p>
-          <TaskSlaBadge status={task.slaStatus} copy={copy} />
-        </div>
-        <p className="truncate text-sm text-muted-foreground">
-          {task.description}
-        </p>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {task.regionName ? <span>{task.regionName}</span> : null}
-          <span>{copy.inProgress(task.assignedLabel)}</span>
-          {task.assignedAtDate ? (
-            <span>{copy.assigned(formatTimestamp(task.assignedAt))}</span>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-2">
-        <Badge variant="secondary" className="rounded-full px-3 py-1">
-          {task.mainValue}
-        </Badge>
-        <ArrowRight className="text-muted-foreground transition-colors group-hover:text-foreground" />
-      </div>
-    </Link>
+      <Link to={task.path} className="group block">
+        <CardContent
+          className={cn(
+            "flex items-start justify-between gap-4",
+            compact ? "py-0" : "py-1",
+          )}
+        >
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <p className="truncate text-sm font-medium">{task.label}</p>
+              <TaskSlaBadge status={task.slaStatus} copy={copy} />
+            </div>
+            <p className="truncate text-sm text-muted-foreground">
+              {task.description}
+            </p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {task.regionName ? <span>{task.regionName}</span> : null}
+              <span>{copy.inProgress(task.assignedLabel)}</span>
+              {task.assignedAtDate ? (
+                <span>{copy.assigned(formatTimestamp(task.assignedAt))}</span>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <Badge variant="secondary" className="rounded-full px-3 py-1">
+              {task.mainValue}
+            </Badge>
+            <ArrowRight className="text-muted-foreground transition-colors group-hover:text-foreground" />
+          </div>
+        </CardContent>
+      </Link>
+    </Card>
   );
 }
 

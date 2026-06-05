@@ -383,10 +383,10 @@ function FaqPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-6">
-      <section className="rounded-xl border bg-card p-8">
-        <div className="space-y-3">
+      <Card>
+        <CardContent className="space-y-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-secondary text-foreground">
+            <div className="flex h-11 w-11 items-center justify-center border bg-secondary text-foreground">
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
@@ -397,12 +397,12 @@ function FaqPage() {
           <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
             {copy.description}
           </p>
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
       <section className="space-y-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center border bg-secondary text-foreground">
             <PlayCircle className="h-5 w-5" />
           </div>
           <div className="min-w-0 space-y-1">
@@ -418,10 +418,7 @@ function FaqPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {lessons.map((lesson, index) => (
-            <article
-              key={lesson.src}
-              className="overflow-hidden rounded-xl border bg-card"
-            >
+            <Card key={lesson.src} className="p-0">
               <div className="aspect-video bg-muted">
                 <video
                   className="h-full w-full bg-black object-contain"
@@ -432,9 +429,9 @@ function FaqPage() {
                   <source src={lesson.src} type="video/mp4" />
                 </video>
               </div>
-              <div className="space-y-2 p-4">
+              <CardContent className="space-y-2 py-4">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-background text-xs font-semibold text-muted-foreground">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center border bg-background text-xs font-semibold text-muted-foreground">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -446,8 +443,8 @@ function FaqPage() {
                     </p>
                   </div>
                 </div>
-              </div>
-            </article>
+              </CardContent>
+            </Card>
           ))}
         </div>
       </section>

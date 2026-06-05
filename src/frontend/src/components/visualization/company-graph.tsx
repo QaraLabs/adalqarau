@@ -289,7 +289,7 @@ export function CompanyGraphSection() {
         <CardHeader>
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+              <div className="flex h-8 w-8 items-center justify-center border bg-primary/10">
                 <Network className="h-4 w-4 text-primary" />
               </div>
               <div>
@@ -358,7 +358,7 @@ export function CompanyGraphSection() {
               <Label className="text-xs">{copy.companyFocus}</Label>
               <div className="flex gap-2">
                 <Input
-                  className="h-10 font-mono text-xs"
+                  className="font-mono"
                   placeholder={copy.companyBin}
                   value={focusBinInput}
                   onChange={(event) => setFocusBinInput(event.target.value)}
@@ -371,7 +371,6 @@ export function CompanyGraphSection() {
                 />
                 <Button
                   variant="outline"
-                  className="h-10"
                   onClick={handleApplyFocus}
                   disabled={!focusBinInput.trim()}
                 >
@@ -388,9 +387,11 @@ export function CompanyGraphSection() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <Badge variant="outline">{copy.stableThreshold}</Badge>
-            <span>{copy.thresholdDescription}</span>
+          <div className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {copy.stableThreshold}
+            </span>{" "}
+            {copy.thresholdDescription}
           </div>
 
           {year === undefined ? (
@@ -456,17 +457,12 @@ export function CompanyGraphSection() {
                 ) : null}
               </div>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => graphRef.current?.fit()}
-              >
+              <Button variant="outline" onClick={() => graphRef.current?.fit()}>
                 <ZoomIn className="mr-1.5 h-3.5 w-3.5" />
                 {copy.fit}
               </Button>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => graphRef.current?.resetView()}
               >
                 <RotateCcw className="mr-1.5 h-4 w-4" />
@@ -574,10 +570,12 @@ export function CompanyGraphSection() {
 
 function MetricCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border p-3">
-      <div className="text-2xl font-bold">{value.toLocaleString()}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-    </div>
+    <Card size="sm">
+      <CardContent>
+        <div className="text-2xl font-bold">{value.toLocaleString()}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+      </CardContent>
+    </Card>
   );
 }
 

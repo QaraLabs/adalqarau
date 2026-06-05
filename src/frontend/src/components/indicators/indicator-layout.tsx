@@ -87,9 +87,6 @@ export function IndicatorLayout({
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Badge variant="outline" className="rounded-full px-3 py-1">
-              {m.indicator_layout_risk_indicator()}
-            </Badge>
             {showTitle ? (
               <h2 className="text-2xl font-semibold tracking-tight">{label}</h2>
             ) : null}
@@ -121,7 +118,7 @@ export function IndicatorLayout({
       <IndicatorFiltersPanel>
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[180px] flex-1 md:max-w-[220px]">
+            <div className="min-w-36 flex-1 md:max-w-44">
               <p className="mb-1 text-xs text-muted-foreground">
                 {m.indicator_layout_search_by()}
               </p>
@@ -132,7 +129,7 @@ export function IndicatorLayout({
                   onPageChange(1);
                 }}
               >
-                <SelectTrigger className="w-full text-sm">
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -149,13 +146,13 @@ export function IndicatorLayout({
               </Select>
             </div>
 
-            <div className="relative min-w-[280px] flex-[1.8]">
+            <div className="relative min-w-48 flex-[1.8]">
               <p className="mb-1 text-xs text-muted-foreground">
                 {m.indicator_layout_search_value()}
               </p>
-              <Search className="absolute bottom-2 left-3 size-5 text-muted-foreground" />
+              <Search className="absolute bottom-2 left-2.5 size-4 text-muted-foreground" />
               <Input
-                className="pl-10"
+                className="pl-8"
                 placeholder={searchPlaceholderByVariant[searchVariant]()}
                 value={searchText}
                 onChange={(event) => {
@@ -166,7 +163,7 @@ export function IndicatorLayout({
             </div>
 
             {years && years.length > 0 && onYearChange ? (
-              <div className="min-w-[180px] flex-1 md:max-w-[220px]">
+              <div className="min-w-32 flex-1 md:max-w-40">
                 <Select
                   value={
                     year?.toString() ??
@@ -177,7 +174,7 @@ export function IndicatorLayout({
                     onPageChange(1);
                   }}
                 >
-                  <SelectTrigger className="w-full text-sm">
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder={m.indicator_layout_year()} />
                   </SelectTrigger>
                   <SelectContent>
@@ -200,7 +197,7 @@ export function IndicatorLayout({
             ) : null}
 
             {onStatusChange ? (
-              <div className="min-w-[180px] flex-1 md:max-w-[220px]">
+              <div className="min-w-36 flex-1 md:max-w-44">
                 <Select
                   value={status?.toString() ?? "all"}
                   onValueChange={(value) => {
@@ -210,7 +207,7 @@ export function IndicatorLayout({
                     onPageChange(1);
                   }}
                 >
-                  <SelectTrigger className="w-full text-sm">
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder={m.indicator_layout_status()} />
                   </SelectTrigger>
                   <SelectContent>

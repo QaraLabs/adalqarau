@@ -49,7 +49,7 @@ function AuthLayout() {
   return (
     <SidebarProvider
       defaultOpen={defaultOpen}
-      className="min-h-dvh bg-sidebar"
+      className="min-h-dvh bg-background"
       style={
         {
           "--sidebar-width": "calc(var(--spacing) * 72)",

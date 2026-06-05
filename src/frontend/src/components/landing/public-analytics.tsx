@@ -9,6 +9,7 @@ import {
 } from "@/components/charts/wrapped-chart-legend";
 import { PublicIndicatorSections } from "@/components/landing/public-indicator-sections";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -337,33 +338,31 @@ export function PublicAnalyticsSection() {
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-3">
         {marketLoading
           ? Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-28 border-border py-5 sm:border-r sm:px-5 sm:first:pl-0 sm:last:border-r-0"
-              >
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="mt-4 h-7 w-20" />
-                <Skeleton className="mt-3 h-3 w-32" />
-              </div>
+              <Card key={index} size="sm">
+                <CardContent className="py-0">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="mt-3 h-6 w-20" />
+                  <Skeleton className="mt-2 h-3 w-32" />
+                </CardContent>
+              </Card>
             ))
           : summaryCards.map((card) => (
-              <div
-                key={card.label}
-                className="border-border py-5 sm:border-r sm:px-5 sm:first:pl-0 sm:last:border-r-0"
-              >
-                <p className="text-sm font-medium text-muted-foreground">
-                  {card.label}
-                </p>
-                <p className="mt-2 text-2xl font-semibold">
-                  {formatCompact(card.value, locale)}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {copy.period}
-                </p>
-              </div>
+              <Card key={card.label} size="sm">
+                <CardContent className="py-0">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {card.label}
+                  </p>
+                  <p className="mt-1.5 text-lg font-semibold">
+                    {formatCompact(card.value, locale)}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {copy.period}
+                  </p>
+                </CardContent>
+              </Card>
             ))}
       </div>
 
@@ -540,7 +539,7 @@ export function PublicAnalyticsSection() {
                   value={String(selectedYear)}
                   onValueChange={(value) => setSelectedYear(Number(value))}
                 >
-                  <SelectTrigger id="public-year" className="h-10 w-full">
+                  <SelectTrigger id="public-year" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -557,7 +556,7 @@ export function PublicAnalyticsSection() {
                 onValueChange={setSelectedRegionId}
                 disabled={regionOptions.length === 0}
               >
-                <SelectTrigger className="h-10 w-full">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder={copy.selectRegion} />
                 </SelectTrigger>
                 <SelectContent>
@@ -715,9 +714,12 @@ function FactGrid({ children }: { children: ReactNode }) {
 
 function FactBlock({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border/70 bg-muted/20 px-3 py-3 [&_dd]:mt-2 [&_dd]:text-sm [&_dd]:leading-5 [&_dd]:font-medium [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground">
-      {children}
-    </div>
+    <Card
+      size="sm"
+      className="[&_dd]:mt-1.5 [&_dd]:text-sm [&_dd]:leading-5 [&_dd]:font-medium [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground"
+    >
+      <CardContent className="py-0">{children}</CardContent>
+    </Card>
   );
 }
 
