@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
@@ -12,15 +13,8 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Tooltip,
   TooltipContent,
@@ -96,7 +90,7 @@ function ContractFragmentationPage() {
       }
     : undefined;
 
-  const { data, isLoading } = useContractFragmentations({
+  const { data, isLoading, isFetching } = useContractFragmentations({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? 0,
@@ -110,6 +104,179 @@ function ContractFragmentationPage() {
 
   const items = data?.contractFragmentations ?? [];
   const pagination = data?.page;
+  const columns: ColumnDef<(typeof items)[number]>[] = [
+    {
+      id: "id",
+      header: () => (
+        <SortableHeader
+          field="ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          ID
+        </SortableHeader>
+      ),
+      cell: ({ row }) => String(row.original.id),
+      meta: {
+        headerClassName: "w-20 whitespace-nowrap",
+        cellClassName: "font-mono text-xs text-muted-foreground",
+      },
+    },
+    {
+      id: "customer",
+      header: copy.customer,
+      cell: ({ row }) => (
+        <div>
+          <p className="text-sm leading-5 break-words">
+            {localizedName(row.original.customer, locale) || "—"}
+          </p>
+          {row.original.customer?.bin && (
+            <BinLabel
+              bin={row.original.customer.bin}
+              name={localizedName(row.original.customer, locale)}
+              linkable
+            />
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "supplier",
+      header: copy.supplier,
+      cell: ({ row }) => (
+        <div>
+          <p className="text-sm leading-5 break-words">
+            {localizedName(row.original.supplier, locale) || "—"}
+          </p>
+          {row.original.supplier?.bin && (
+            <BinLabel
+              bin={row.original.supplier.bin}
+              name={localizedName(row.original.supplier, locale)}
+              linkable
+            />
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "refEnstruCode",
+      header: copy.truCode,
+      meta: {
+        headerClassName: "w-36 whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) =>
+        row.original.refEnstruCode ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="cursor-help font-mono text-xs underline decoration-dotted">
+                  {row.original.refEnstruCode}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="max-w-xs text-xs">
+                  {row.original.refEnstruName ?? row.original.refEnstruCode}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      id: "procurementMethod",
+      header: copy.procurementMethod,
+      meta: {
+        cellClassName: "text-xs leading-5 break-words text-muted-foreground",
+      },
+      cell: ({ row }) => localizedTradeMethod(row.original, locale) || "—",
+    },
+    {
+      accessorKey: "contractCount",
+      header: () => (
+        <SortableHeader
+          field="COUNT"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.count}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm font-medium",
+      },
+      cell: ({ row }) => row.original.contractCount ?? "—",
+    },
+    {
+      accessorKey: "totalSum",
+      header: copy.sum,
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm font-medium whitespace-nowrap",
+      },
+      cell: ({ row }) =>
+        row.original.totalSum != null
+          ? formatCurrency(row.original.totalSum)
+          : "—",
+    },
+    {
+      id: "contracts",
+      header: copy.contracts,
+      meta: {
+        headerClassName: "whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) => (
+        <ContractFragmentationContractsDialog
+          contracts={row.original.contracts}
+        />
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: copy.status,
+      meta: {
+        headerClassName: "w-[140px] whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) => (
+        <StatusBadge
+          status={row.original.status ?? 1}
+          reason={row.original.reason}
+          assignedToName={row.original.assignedToName}
+        />
+      ),
+    },
+    ...(!isViewer
+      ? [
+          {
+            id: "actions",
+            header: copy.action,
+            meta: {
+              headerClassName: "w-[160px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusActions
+                currentStatus={row.original.status ?? 1}
+                onStatusChange={(status, reason) =>
+                  updateMutation.mutate({
+                    id: BigInt(row.original.id),
+                    status,
+                    reason,
+                  })
+                }
+                disabled={updateMutation.isPending}
+              />
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+  ];
 
   const truFilter = (
     <div className="flex flex-col gap-1">
@@ -159,6 +326,7 @@ function ContractFragmentationPage() {
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
+      isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
       extraFilters={
         <div className="flex flex-wrap items-end gap-3">
@@ -170,150 +338,12 @@ function ContractFragmentationPage() {
         </div>
       }
     >
-      {!items.length ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          {copy.noData}
-        </div>
-      ) : (
-        <div className="max-w-full">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20 whitespace-nowrap">
-                  <SortableHeader
-                    field="ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    ID
-                  </SortableHeader>
-                </TableHead>
-                <TableHead>{copy.customer}</TableHead>
-                <TableHead>{copy.supplier}</TableHead>
-                <TableHead className="w-36 whitespace-nowrap">
-                  {copy.truCode}
-                </TableHead>
-                <TableHead>{copy.procurementMethod}</TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="COUNT"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.count}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  {copy.sum}
-                </TableHead>
-                <TableHead className="whitespace-nowrap">
-                  {copy.contracts}
-                </TableHead>
-                <TableHead className="w-[140px] whitespace-nowrap">
-                  {copy.status}
-                </TableHead>
-                {!isViewer && (
-                  <TableHead className="w-[160px] whitespace-nowrap">
-                    {copy.action}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {String(item.id)}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.customer, locale) || "—"}
-                    </p>
-                    {item.customer?.bin && (
-                      <BinLabel
-                        bin={item.customer.bin}
-                        name={localizedName(item.customer, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.supplier, locale) || "—"}
-                    </p>
-                    {item.supplier?.bin && (
-                      <BinLabel
-                        bin={item.supplier.bin}
-                        name={localizedName(item.supplier, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {item.refEnstruCode ? (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="cursor-help font-mono text-xs underline decoration-dotted">
-                              {item.refEnstruCode}
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="max-w-xs text-xs">
-                              {item.refEnstruName ?? item.refEnstruCode}
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="text-xs leading-5 break-words text-muted-foreground">
-                    {localizedTradeMethod(item, locale) || "—"}
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
-                    {item.contractCount ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
-                    {item.totalSum != null
-                      ? formatCurrency(item.totalSum)
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <ContractFragmentationContractsDialog
-                      contracts={item.contracts}
-                    />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge
-                      status={item.status ?? 1}
-                      reason={item.reason}
-                      assignedToName={item.assignedToName}
-                    />
-                  </TableCell>
-                  {!isViewer && (
-                    <TableCell className="whitespace-nowrap">
-                      <StatusActions
-                        currentStatus={item.status ?? 1}
-                        onStatusChange={(s, r) =>
-                          updateMutation.mutate({
-                            id: BigInt(item.id),
-                            status: s,
-                            reason: r,
-                          })
-                        }
-                        disabled={updateMutation.isPending}
-                      />
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowId={(item) => String(item.id)}
+        emptyMessage={copy.noData}
+      />
     </IndicatorLayout>
   );
 }

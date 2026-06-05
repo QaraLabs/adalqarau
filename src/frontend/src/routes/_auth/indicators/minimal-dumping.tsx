@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
@@ -11,14 +12,7 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -86,7 +80,7 @@ function MinimalDumpingPage() {
       }
     : undefined;
 
-  const { data, isLoading } = useMinimalDumpingContracts({
+  const { data, isLoading, isFetching } = useMinimalDumpingContracts({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? 0,
@@ -99,6 +93,168 @@ function MinimalDumpingPage() {
 
   const items = data?.contracts ?? [];
   const pagination = data?.page;
+  const columns: ColumnDef<(typeof items)[number]>[] = [
+    {
+      id: "id",
+      header: () => (
+        <SortableHeader
+          field="ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          ID
+        </SortableHeader>
+      ),
+      cell: ({ row }) => <ContractLink id={row.original.id} />,
+      meta: {
+        headerClassName: "w-20 whitespace-nowrap",
+        cellClassName:
+          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+      },
+    },
+    {
+      id: "customer",
+      header: copy.customer,
+      cell: ({ row }) => {
+        const name = localizedName(row.original.customer, locale);
+        return (
+          <>
+            <p className="text-sm leading-5 break-words">{name || "—"}</p>
+            {row.original.customer?.bin ? (
+              <BinLabel bin={row.original.customer.bin} name={name} linkable />
+            ) : null}
+          </>
+        );
+      },
+    },
+    {
+      id: "supplier",
+      header: copy.supplier,
+      cell: ({ row }) => {
+        const name = localizedName(row.original.supplier, locale);
+        return (
+          <>
+            <p className="text-sm leading-5 break-words">{name || "—"}</p>
+            {row.original.supplier?.bin ? (
+              <BinLabel bin={row.original.supplier.bin} name={name} linkable />
+            ) : null}
+          </>
+        );
+      },
+    },
+    {
+      id: "totalPlannedSum",
+      header: () => (
+        <SortableHeader
+          field="TOTAL_PLANNED_SUM"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.plannedSum}
+        </SortableHeader>
+      ),
+      cell: ({ row }) =>
+        row.original.totalPlannedSum != null
+          ? formatCurrency(row.original.totalPlannedSum)
+          : "—",
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm font-medium whitespace-nowrap",
+      },
+    },
+    {
+      id: "totalContractSum",
+      header: () => (
+        <SortableHeader
+          field="TOTAL_CONTRACT_SUM"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.sum}
+        </SortableHeader>
+      ),
+      cell: ({ row }) =>
+        row.original.totalContractSum != null
+          ? formatCurrency(row.original.totalContractSum)
+          : "—",
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm font-medium whitespace-nowrap",
+      },
+    },
+    {
+      id: "dumpingPercentage",
+      header: () => (
+        <SortableHeader
+          field="DUMPING_PERCENTAGE"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.dumping}
+        </SortableHeader>
+      ),
+      cell: ({ row }) => (
+        <span className="text-sm font-medium text-destructive">
+          -{row.original.dumpingPercentage?.toFixed(1) ?? "—"}%
+        </span>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+    },
+    {
+      id: "procurementMethod",
+      header: copy.procurementMethod,
+      cell: ({ row }) => localizedTradeMethod(row.original, locale) || "—",
+      meta: {
+        cellClassName: "text-xs leading-5 break-words text-muted-foreground",
+      },
+    },
+    {
+      id: "status",
+      header: copy.status,
+      cell: ({ row }) => (
+        <StatusBadge
+          status={row.original.status ?? 1}
+          reason={row.original.reason}
+          assignedToName={row.original.assignedToName}
+        />
+      ),
+      meta: {
+        headerClassName: "w-[140px] whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+    },
+    ...(!isViewer
+      ? [
+          {
+            id: "action",
+            header: copy.action,
+            cell: ({ row }) => (
+              <StatusActions
+                currentStatus={row.original.status ?? 1}
+                onStatusChange={(s, r) =>
+                  updateMutation.mutate({
+                    id: BigInt(row.original.id),
+                    status: s,
+                    reason: r,
+                  })
+                }
+                disabled={updateMutation.isPending}
+              />
+            ),
+            meta: {
+              headerClassName: "w-[160px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+  ];
 
   return (
     <IndicatorLayout
@@ -118,6 +274,7 @@ function MinimalDumpingPage() {
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
+      isFetching={isFetching}
       unloadIndicator={Indicator.MINIMAL_DUMPING}
       extraFilters={
         <MethodPicker
@@ -127,143 +284,12 @@ function MinimalDumpingPage() {
         />
       }
     >
-      {!items.length ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          {copy.noData}
-        </div>
-      ) : (
-        <div className="max-w-full">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20 whitespace-nowrap">
-                  <SortableHeader
-                    field="ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    ID
-                  </SortableHeader>
-                </TableHead>
-                <TableHead>{copy.customer}</TableHead>
-                <TableHead>{copy.supplier}</TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="TOTAL_PLANNED_SUM"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.plannedSum}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="TOTAL_CONTRACT_SUM"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.sum}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="DUMPING_PERCENTAGE"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.dumping}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead>{copy.procurementMethod}</TableHead>
-                <TableHead className="w-[140px] whitespace-nowrap">
-                  {copy.status}
-                </TableHead>
-                {!isViewer && (
-                  <TableHead className="w-[160px] whitespace-nowrap">
-                    {copy.action}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                    <ContractLink id={item.id} />
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.customer, locale) || "—"}
-                    </p>
-                    {item.customer?.bin && (
-                      <BinLabel
-                        bin={item.customer.bin}
-                        name={localizedName(item.customer, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.supplier, locale) || "—"}
-                    </p>
-                    {item.supplier?.bin && (
-                      <BinLabel
-                        bin={item.supplier.bin}
-                        name={localizedName(item.supplier, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
-                    {item.totalPlannedSum != null
-                      ? formatCurrency(item.totalPlannedSum)
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-medium whitespace-nowrap">
-                    {item.totalContractSum != null
-                      ? formatCurrency(item.totalContractSum)
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="text-sm font-medium text-destructive">
-                      -{item.dumpingPercentage?.toFixed(1) ?? "—"}%
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-xs leading-5 break-words text-muted-foreground">
-                    {localizedTradeMethod(item, locale) || "—"}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge
-                      status={item.status ?? 1}
-                      reason={item.reason}
-                      assignedToName={item.assignedToName}
-                    />
-                  </TableCell>
-                  {!isViewer && (
-                    <TableCell className="whitespace-nowrap">
-                      <StatusActions
-                        currentStatus={item.status ?? 1}
-                        onStatusChange={(s, r) =>
-                          updateMutation.mutate({
-                            id: BigInt(item.id),
-                            status: s,
-                            reason: r,
-                          })
-                        }
-                        disabled={updateMutation.isPending}
-                      />
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowId={(item) => String(item.id)}
+        emptyMessage={copy.noData}
+      />
     </IndicatorLayout>
   );
 }

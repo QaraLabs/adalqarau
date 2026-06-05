@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
@@ -28,14 +29,8 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DataTable } from "@/components/ui/data-table";
 import {
   Dialog,
   DialogContent,
@@ -55,14 +50,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { authSession } from "@/lib/auth-context";
@@ -103,6 +90,7 @@ import {
   useIndicatorWeights,
   useResetIndicatorWeight,
 } from "@/shared/api/suspicious-contracts";
+import type { IndicatorWeightInfo } from "@/shared/api/suspicious-contracts";
 
 export const Route = createFileRoute("/_auth/admin")({
   beforeLoad: () => {
@@ -645,111 +633,131 @@ function IndicatorWeightsTab() {
     [IndicatorLearningPhase.PRECISION]: "Precision",
     [IndicatorLearningPhase.LOGISTIC]: "LogReg",
   };
+  const columns: ColumnDef<IndicatorWeightInfo>[] = [
+    {
+      accessorKey: "label",
+      header: copy.weights.indicator,
+      cell: ({ row }) => (
+        <div>
+          <p className="font-medium">{row.original.label}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {row.original.indicatorId}
+          </p>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "baseWeight",
+      header: copy.weights.base,
+      meta: {
+        headerClassName: "text-right",
+        cellClassName: "text-right text-sm",
+      },
+      cell: ({ row }) => row.original.baseWeight.toFixed(2),
+    },
+    {
+      accessorKey: "learnedWeight",
+      header: copy.weights.current,
+      meta: {
+        headerClassName: "text-right",
+        cellClassName: "text-right text-sm font-medium",
+      },
+      cell: ({ row }) => row.original.learnedWeight.toFixed(2),
+    },
+    {
+      accessorKey: "feedbackCount",
+      header: copy.weights.feedback,
+      meta: {
+        headerClassName: "text-right",
+        cellClassName: "text-right text-sm",
+      },
+    },
+    {
+      accessorKey: "precision",
+      header: copy.weights.precision,
+      meta: {
+        headerClassName: "text-right",
+        cellClassName: "text-right text-sm",
+      },
+      cell: ({ row }) => `${Math.round(row.original.precision * 100)}%`,
+    },
+    {
+      accessorKey: "phase",
+      header: copy.weights.phase,
+      cell: ({ row }) => (
+        <span className="rounded bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+          {phaseLabels[row.original.phase] ?? String(row.original.phase)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "trend",
+      header: copy.weights.trend,
+      cell: ({ row }) => (
+        <div className="flex items-center gap-1 text-sm">
+          <WeightTrendIcon trend={row.original.trend} />
+          <span>
+            {row.original.trend === IndicatorWeightTrend.UP
+              ? copy.weights.trendUp
+              : row.original.trend === IndicatorWeightTrend.DOWN
+                ? copy.weights.trendDown
+                : copy.weights.trendStable}
+          </span>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "updatedAt",
+      header: copy.weights.updated,
+      meta: {
+        headerClassName: "text-right",
+        cellClassName: "text-right text-xs text-muted-foreground",
+      },
+      cell: ({ row }) => formatTimestamp(row.original.updatedAt),
+    },
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) => (
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8"
+            onClick={() => resetMutation.mutate(row.original.indicatorId)}
+            disabled={resetMutation.isPending}
+          >
+            <RotateCcw className="mr-1 h-3.5 w-3.5" />
+            {copy.weights.reset}
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">{copy.weights.title}</CardTitle>
-        <CardDescription>{copy.weights.description}</CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <div className="space-y-2 p-4">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        ) : !data?.items.length ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">
-            {copy.weights.empty}
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{copy.weights.indicator}</TableHead>
-                <TableHead className="text-right">
-                  {copy.weights.base}
-                </TableHead>
-                <TableHead className="text-right">
-                  {copy.weights.current}
-                </TableHead>
-                <TableHead className="text-right">
-                  {copy.weights.feedback}
-                </TableHead>
-                <TableHead className="text-right">
-                  {copy.weights.precision}
-                </TableHead>
-                <TableHead>{copy.weights.phase}</TableHead>
-                <TableHead>{copy.weights.trend}</TableHead>
-                <TableHead className="text-right">
-                  {copy.weights.updated}
-                </TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((item) => (
-                <TableRow key={item.indicatorId}>
-                  <TableCell>
-                    <div>
-                      <p className="font-medium">{item.label}</p>
-                      <p className="font-mono text-xs text-muted-foreground">
-                        {item.indicatorId}
-                      </p>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right text-sm">
-                    {item.baseWeight.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
-                    {item.learnedWeight.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm">
-                    {item.feedbackCount}
-                  </TableCell>
-                  <TableCell className="text-right text-sm">
-                    {Math.round(item.precision * 100)}%
-                  </TableCell>
-                  <TableCell>
-                    <span className="rounded bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                      {phaseLabels[item.phase] ?? String(item.phase)}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1 text-sm">
-                      <WeightTrendIcon trend={item.trend} />
-                      <span>
-                        {item.trend === IndicatorWeightTrend.UP
-                          ? copy.weights.trendUp
-                          : item.trend === IndicatorWeightTrend.DOWN
-                            ? copy.weights.trendDown
-                            : copy.weights.trendStable}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right text-xs text-muted-foreground">
-                    {formatTimestamp(item.updatedAt)}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8"
-                      onClick={() => resetMutation.mutate(item.indicatorId)}
-                      disabled={resetMutation.isPending}
-                    >
-                      <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                      {copy.weights.reset}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <section className="space-y-3">
+      <div>
+        <h3 className="text-base font-medium">{copy.weights.title}</h3>
+        <p className="text-sm text-muted-foreground">
+          {copy.weights.description}
+        </p>
+      </div>
+      {isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-10 w-full" />
+          ))}
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={data?.items ?? []}
+          getRowId={(item) => item.indicatorId}
+          emptyMessage={copy.weights.empty}
+        />
+      )}
+    </section>
   );
 }
 
@@ -761,6 +769,7 @@ function AdminPageContent() {
   const indicatorStatusLabels = useIndicatorStatusLabels();
   const sortIndicatorLabels = useSortIndicatorLabels();
   const unloadIndicatorLabels = useUnloadIndicatorTokenLabels();
+  const adminSearchInputClassName = "h-9 w-full sm:max-w-sm";
   const statusOptions = [
     {
       value: IndicatorStatus.IN_REVIEW,
@@ -877,6 +886,280 @@ function AdminPageContent() {
       registerForm.reset();
     },
   });
+  const adminUnloadRows = adminUnloads?.unloads ?? [];
+  const adminReportRows = adminReports?.reports ?? [];
+  const userColumns: ColumnDef<(typeof filteredUsers)[number]>[] = [
+    {
+      accessorKey: "name",
+      header: copy.users.user,
+      cell: ({ row }) => {
+        const u = row.original;
+        return (
+          <div className="flex items-center gap-2">
+            <Avatar className="size-7">
+              <AvatarFallback className="text-[10px]">
+                {u.name
+                  ?.split(" ")
+                  .map((n) => n[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <p className="text-sm font-medium">{u.name}</p>
+              <p className="text-xs text-muted-foreground">@{u.username}</p>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "roles",
+      header: copy.users.roles,
+      cell: ({ row }) => (
+        <div className="flex flex-wrap gap-1">
+          {row.original.roles.map((role) => (
+            <Badge key={role} variant="secondary" className="py-0 text-xs">
+              {roleLabels[role] ?? role}
+            </Badge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "regions",
+      header: copy.users.regions,
+      meta: {
+        headerClassName: "hidden md:table-cell",
+        cellClassName: "hidden md:table-cell max-w-[680px]",
+      },
+      cell: ({ row }) => (
+        <p className="text-xs text-muted-foreground">
+          {row.original.regions
+            .map((region) => regionLabels[region])
+            .filter(Boolean)
+            .join(", ") || "—"}
+        </p>
+      ),
+    },
+    {
+      accessorKey: "telegramConnected",
+      header: "Telegram",
+      meta: {
+        headerClassName: "hidden md:table-cell",
+        cellClassName: "hidden md:table-cell",
+      },
+      cell: ({ row }) => (
+        <span
+          className={`text-xs ${
+            row.original.telegramConnected
+              ? "text-green-600 dark:text-green-400"
+              : "text-muted-foreground"
+          }`}
+        >
+          {row.original.telegramConnected ? copy.common.connected : "—"}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) => {
+        const u = row.original;
+        const userInfo = {
+          username: u.username,
+          name: u.name,
+          roles: u.roles,
+          regions: u.regions,
+        };
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 w-7 p-0"
+              onClick={() => setEditingUser(userInfo)}
+            >
+              <UserPen className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+              onClick={() => setUserToDelete(userInfo)}
+              disabled={deleteMutation.isPending}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        );
+      },
+    },
+  ];
+  const adminUnloadColumns: ColumnDef<(typeof adminUnloadRows)[number]>[] = [
+    {
+      accessorKey: "author",
+      header: copy.activity.user,
+      meta: { cellClassName: "text-sm" },
+      cell: ({ row }) => row.original.author || "—",
+    },
+    {
+      accessorKey: "indicator",
+      header: copy.activity.indicator,
+      meta: { cellClassName: "text-sm" },
+      cell: ({ row }) =>
+        unloadIndicatorLabels[row.original.indicator] ??
+        String(row.original.indicator),
+    },
+    {
+      accessorKey: "status",
+      header: copy.activity.status,
+      cell: ({ row }) => (
+        <span
+          className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}
+        >
+          {copy.unloadStatuses[
+            row.original.status as keyof typeof copy.unloadStatuses
+          ] ?? String(row.original.status)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "createdAt",
+      header: copy.exports.created,
+      meta: { cellClassName: "text-xs text-muted-foreground" },
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
+    },
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) => (
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+            onClick={() => deleteUnloadMutation.mutate(row.original.id)}
+            disabled={deleteUnloadMutation.isPending}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      ),
+    },
+  ];
+  const adminReportColumns: ColumnDef<(typeof adminReportRows)[number]>[] = [
+    {
+      accessorKey: "bin",
+      header: copy.exports.bin,
+      cell: ({ row }) => (
+        <span className="font-mono text-sm">{row.original.bin}</span>
+      ),
+    },
+    {
+      accessorKey: "createdBy",
+      header: copy.exports.createdBy,
+      meta: { cellClassName: "text-sm" },
+      cell: ({ row }) => row.original.createdBy || "—",
+    },
+    {
+      accessorKey: "createdAt",
+      header: copy.exports.created,
+      meta: { cellClassName: "text-xs text-muted-foreground" },
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
+    },
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) => (
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+            onClick={() => deleteReportMutation.mutate(row.original.id)}
+            disabled={deleteReportMutation.isPending}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      ),
+    },
+  ];
+  const actionColumns: ColumnDef<UserAction>[] = [
+    {
+      accessorKey: "login",
+      header: copy.activity.user,
+      meta: { cellClassName: "text-sm" },
+      cell: ({ row }) => (
+        <div>
+          <p className="font-medium">
+            {row.original.fullName || row.original.login}
+          </p>
+          {row.original.fullName && (
+            <p className="text-xs text-muted-foreground">
+              @{row.original.login}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "indicator",
+      header: copy.activity.indicator,
+      meta: { cellClassName: "text-sm" },
+      cell: ({ row }) =>
+        sortIndicatorLabels[row.original.indicator] ??
+        String(row.original.indicator),
+    },
+    {
+      accessorKey: "status",
+      header: copy.activity.status,
+      cell: ({ row }) => (
+        <span
+          className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}
+        >
+          {indicatorStatusLabels[row.original.status] ??
+            String(row.original.status)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "reason",
+      header: copy.activity.reason,
+      meta: {
+        cellClassName: "max-w-[240px] truncate text-sm text-muted-foreground",
+      },
+      cell: ({ row }) => (
+        <span title={row.original.reason}>{row.original.reason || "—"}</span>
+      ),
+    },
+    {
+      accessorKey: "createdAt",
+      header: copy.activity.time,
+      meta: { cellClassName: "text-xs text-muted-foreground" },
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
+    },
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) =>
+        row.original.isLatest ? (
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 w-7 p-0"
+              title={copy.activity.changeStatus}
+              onClick={() => openStatusDialog(row.original)}
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        ) : null,
+    },
+  ];
 
   return (
     <div className="space-y-4">
@@ -897,143 +1180,27 @@ function AdminPageContent() {
               placeholder={copy.users.searchPlaceholder}
               value={usersSearch}
               onChange={(e) => setUsersSearch(e.target.value)}
-              className="h-9 w-full sm:max-w-sm"
+              className={adminSearchInputClassName}
             />
             <Button size="sm" onClick={() => setRegisterOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               {copy.users.add}
             </Button>
           </div>
-          <Card>
-            <CardContent className="p-0">
-              {usersLoading ? (
-                <div className="space-y-2 p-4">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{copy.users.user}</TableHead>
-                        <TableHead>{copy.users.roles}</TableHead>
-                        <TableHead className="hidden md:table-cell">
-                          {copy.users.regions}
-                        </TableHead>
-                        <TableHead className="hidden md:table-cell">
-                          Telegram
-                        </TableHead>
-                        <TableHead />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredUsers.map((u) => (
-                        <TableRow key={u.username}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Avatar className="h-7 w-7">
-                                <AvatarFallback className="text-[10px]">
-                                  {u.name
-                                    ?.split(" ")
-                                    .map((n) => n[0])
-                                    .join("")
-                                    .slice(0, 2)
-                                    .toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <p className="text-sm font-medium">{u.name}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  @{u.username}
-                                </p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1">
-                              {u.roles.map((r) => (
-                                <Badge
-                                  key={r}
-                                  variant="secondary"
-                                  className="py-0 text-xs"
-                                >
-                                  {roleLabels[r] ?? r}
-                                </Badge>
-                              ))}
-                            </div>
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                            <p className="text-xs text-muted-foreground">
-                              {u.regions
-                                .map((r) => regionLabels[r])
-                                .filter(Boolean)
-                                .join(", ") || "—"}
-                            </p>
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                            <span
-                              className={`text-xs ${u.telegramConnected ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
-                            >
-                              {u.telegramConnected
-                                ? copy.common.connected
-                                : "—"}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 w-7 p-0"
-                                onClick={() =>
-                                  setEditingUser({
-                                    username: u.username,
-                                    name: u.name,
-                                    roles: u.roles,
-                                    regions: u.regions,
-                                  })
-                                }
-                              >
-                                <UserPen className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                onClick={() =>
-                                  setUserToDelete({
-                                    username: u.username,
-                                    name: u.name,
-                                    roles: u.roles,
-                                    regions: u.regions,
-                                  })
-                                }
-                                disabled={deleteMutation.isPending}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {filteredUsers.length === 0 && (
-                        <TableRow>
-                          <TableCell
-                            colSpan={5}
-                            className="py-8 text-center text-sm text-muted-foreground"
-                          >
-                            {copy.common.notFound}
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {usersLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : (
+            <DataTable
+              columns={userColumns}
+              data={filteredUsers}
+              getRowId={(user) => user.username}
+              emptyMessage={copy.common.notFound}
+            />
+          )}
         </TabsContent>
 
         {/* Activity tab */}
@@ -1043,95 +1210,23 @@ function AdminPageContent() {
               placeholder={copy.activity.searchPlaceholder}
               value={actionsSearch}
               onChange={(e) => setActionsSearch(e.target.value)}
-              className="h-8 max-w-xs text-sm"
+              className={adminSearchInputClassName}
             />
           </div>
-          <Card>
-            <CardContent className="p-0">
-              {actionsLoading ? (
-                <div className="space-y-2 p-4">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{copy.activity.user}</TableHead>
-                      <TableHead>{copy.activity.indicator}</TableHead>
-                      <TableHead>{copy.activity.status}</TableHead>
-                      <TableHead>{copy.activity.reason}</TableHead>
-                      <TableHead>{copy.activity.time}</TableHead>
-                      <TableHead />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {userActions.map((item) => (
-                      <TableRow key={String(item.id)}>
-                        <TableCell className="text-sm">
-                          <div>
-                            <p className="font-medium">
-                              {item.fullName || item.login}
-                            </p>
-                            {item.fullName && (
-                              <p className="text-xs text-muted-foreground">
-                                @{item.login}
-                              </p>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {sortIndicatorLabels[item.indicator] ??
-                            String(item.indicator)}
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[item.status] ?? "bg-muted text-muted-foreground"}`}
-                          >
-                            {indicatorStatusLabels[item.status] ??
-                              String(item.status)}
-                          </span>
-                        </TableCell>
-                        <TableCell
-                          className="max-w-[180px] truncate text-sm text-muted-foreground"
-                          title={item.reason}
-                        >
-                          {item.reason || "—"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {formatDateTime(item.createdAt)}
-                        </TableCell>
-                        <TableCell>
-                          {item.isLatest && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0"
-                              title={copy.activity.changeStatus}
-                              onClick={() => openStatusDialog(item)}
-                            >
-                              <Settings className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {userActions.length === 0 && (
-                      <TableRow>
-                        <TableCell
-                          colSpan={6}
-                          className="py-8 text-center text-sm text-muted-foreground"
-                        >
-                          {copy.common.noData}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+          {actionsLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : (
+            <DataTable
+              columns={actionColumns}
+              data={userActions}
+              getRowId={(action) => String(action.id)}
+              emptyMessage={copy.common.noData}
+            />
+          )}
           {actionsPagination && actionsPagination.totalPages > 1 && (
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <span>
@@ -1190,142 +1285,51 @@ function AdminPageContent() {
             </Button>
           </div>
 
-          {/* Unloads */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">
-                {copy.exports.unloads}
-              </CardTitle>
-              <CardDescription>
+          <section className="space-y-2">
+            <div>
+              <h3 className="text-base font-medium">{copy.exports.unloads}</h3>
+              <p className="text-sm text-muted-foreground">
                 {copy.exports.unloadsDescription}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {unloadsLoading ? (
-                <div className="space-y-2 p-4">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : !adminUnloads?.unloads?.length ? (
-                <div className="py-8 text-center text-sm text-muted-foreground">
-                  {copy.exports.noUnloads}
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{copy.activity.user}</TableHead>
-                      <TableHead>{copy.activity.indicator}</TableHead>
-                      <TableHead>{copy.activity.status}</TableHead>
-                      <TableHead>{copy.exports.created}</TableHead>
-                      <TableHead />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {adminUnloads.unloads.map((u) => (
-                      <TableRow key={String(u.id)}>
-                        <TableCell className="text-sm">
-                          {u.author || "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {unloadIndicatorLabels[u.indicator] ??
-                            String(u.indicator)}
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[u.status] ?? "bg-muted text-muted-foreground"}`}
-                          >
-                            {copy.unloadStatuses[
-                              u.status as keyof typeof copy.unloadStatuses
-                            ] ?? String(u.status)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {formatDateTime(u.createdAt)}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                            onClick={() => deleteUnloadMutation.mutate(u.id)}
-                            disabled={deleteUnloadMutation.isPending}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+              </p>
+            </div>
+            {unloadsLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
+            ) : (
+              <DataTable
+                columns={adminUnloadColumns}
+                data={adminUnloadRows}
+                getRowId={(unload) => String(unload.id)}
+                emptyMessage={copy.exports.noUnloads}
+              />
+            )}
+          </section>
 
-          {/* Company reports */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">
-                {copy.exports.reports}
-              </CardTitle>
-              <CardDescription>
+          <section className="space-y-2">
+            <div>
+              <h3 className="text-base font-medium">{copy.exports.reports}</h3>
+              <p className="text-sm text-muted-foreground">
                 {copy.exports.reportsDescription}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {reportsLoading ? (
-                <div className="space-y-2 p-4">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : !adminReports?.reports?.length ? (
-                <div className="py-8 text-center text-sm text-muted-foreground">
-                  {copy.exports.noReports}
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{copy.exports.bin}</TableHead>
-                      <TableHead>{copy.exports.createdBy}</TableHead>
-                      <TableHead>{copy.exports.created}</TableHead>
-                      <TableHead />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {adminReports.reports.map((r) => (
-                      <TableRow key={String(r.id)}>
-                        <TableCell className="font-mono text-sm">
-                          {r.bin}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {r.createdBy || "—"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {formatDateTime(r.createdAt)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                              onClick={() => deleteReportMutation.mutate(r.id)}
-                              disabled={deleteReportMutation.isPending}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+              </p>
+            </div>
+            {reportsLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
+            ) : (
+              <DataTable
+                columns={adminReportColumns}
+                data={adminReportRows}
+                getRowId={(report) => String(report.id)}
+                emptyMessage={copy.exports.noReports}
+              />
+            )}
+          </section>
         </TabsContent>
       </Tabs>
 

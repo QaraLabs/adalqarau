@@ -4,110 +4,22 @@ import {
   BarChart3,
   BadgeAlert,
   Building2,
-  CircleDot,
   FileSearch,
-  LockKeyhole,
-  Map,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { PublicAnalyticsSection } from "@/components/landing/public-analytics";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
-import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages.js";
-import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const evidenceRows = [
-  {
-    label: "BIN 050140004111",
-    metric: "73",
-    signal: "contract sum increase",
-    tone: "bg-red-500",
-  },
-  {
-    label: "BIN 090740019382",
-    metric: "41",
-    signal: "partnership intensity",
-    tone: "bg-amber-500",
-  },
-  {
-    label: "BIN 160540031249",
-    metric: "28",
-    signal: "accelerated payments",
-    tone: "bg-cyan-500",
-  },
-] as const;
-
-const riskBars = [64, 43, 78, 35, 92, 58, 49, 71] as const;
-
-const previewCopy: Record<
-  Locale,
-  {
-    title: string;
-    riskScore: string;
-    contracts: string;
-    regions: string;
-    signalQueue: string;
-    signalQueueDescription: string;
-    points: string;
-    signals: [string, string, string];
-  }
-> = {
-  ru: {
-    title: "Пульт риск-анализа",
-    riskScore: "оценка риска",
-    contracts: "договоры",
-    regions: "регионы",
-    signalQueue: "Очередь сигналов",
-    signalQueueDescription: "индикаторы для проверки аналитиком",
-    points: "пт",
-    signals: [
-      "изменение суммы контракта",
-      "интенсивность партнёрства",
-      "ускоренные платежи",
-    ],
-  },
-  en: {
-    title: "Procurement risk desk",
-    riskScore: "risk score",
-    contracts: "contracts",
-    regions: "regions",
-    signalQueue: "Signal queue",
-    signalQueueDescription: "ranked indicators for analyst review",
-    points: "pts",
-    signals: [
-      "contract sum increase",
-      "partnership intensity",
-      "accelerated payments",
-    ],
-  },
-  kk: {
-    title: "Тәуекел талдау пульті",
-    riskScore: "тәуекел бағасы",
-    contracts: "шарттар",
-    regions: "өңірлер",
-    signalQueue: "Сигналдар кезегі",
-    signalQueueDescription: "талдаушы тексеретін индикаторлар",
-    points: "ұпай",
-    signals: [
-      "шарт сомасының өзгеруі",
-      "серіктестік қарқындылығы",
-      "жеделдетілген төлемдер",
-    ],
-  },
-};
-
 function LandingPage() {
   const { isAuthenticated } = useAuth();
-  const locale = getLocale();
-  const preview = previewCopy[locale];
   const currentYear = new Date().getFullYear();
   const quickLinks = [
     {
@@ -177,139 +89,35 @@ function LandingPage() {
             </div>
           </header>
 
-          <section className="grid min-h-[calc(100dvh-73px)] gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,0.95fr)_minmax(420px,1.05fr)] lg:items-center lg:gap-14">
-            <div className="flex flex-col gap-8">
-              <div className="max-w-4xl space-y-5">
-                <h1 className="font-display text-4xl leading-[1.06] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                  {m.landing_hero_title()}
-                </h1>
-                <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg lg:text-xl lg:leading-9">
-                  {m.landing_hero_description()}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                {isAuthenticated ? (
-                  <Button asChild size="lg">
-                    <Link to="/home">
-                      {m.common_continue_work()}
-                      <ArrowRight data-icon="inline-end" />
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button asChild size="lg">
-                    <Link to="/login">
-                      {m.common_go_to_login()}
-                      <ArrowRight data-icon="inline-end" />
-                    </Link>
-                  </Button>
-                )}
-                <Button asChild size="lg" variant="outline">
-                  <Link to="/faq">{m.common_help()}</Link>
-                </Button>
-              </div>
+          <section className="flex min-h-[calc(100dvh-73px)] flex-col justify-center gap-8 py-12 sm:py-16">
+            <div className="max-w-4xl space-y-5">
+              <h1 className="font-display text-4xl leading-[1.06] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                {m.landing_hero_title()}
+              </h1>
+              <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg lg:text-xl lg:leading-9">
+                {m.landing_hero_description()}
+              </p>
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-border/80 bg-background/90 shadow-sm">
-              <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <CircleDot className="size-4 text-red-500" />
-                  <span className="text-sm font-semibold">{preview.title}</span>
-                </div>
-                <span className="text-xs text-muted-foreground">2016-2019</span>
-              </div>
-
-              <div className="grid gap-0 md:grid-cols-[0.88fr_1.12fr]">
-                <div className="border-border p-5 md:border-r">
-                  <div className="mb-5 flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                        {preview.riskScore}
-                      </p>
-                      <p className="mt-2 text-5xl font-semibold tracking-tight">
-                        86
-                      </p>
-                    </div>
-                    <Sparkles className="size-5 text-chart-4" />
-                  </div>
-                  <div className="flex h-44 items-end gap-2 border-b border-l border-border px-2 pb-2">
-                    {riskBars.map((height, index) => (
-                      <div
-                        key={`${height}-${index}`}
-                        className="w-full rounded-t-sm bg-foreground"
-                        style={{
-                          height: `${height}%`,
-                          opacity: 0.22 + index * 0.07,
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-                    <div className="border border-border p-3">
-                      <p className="text-muted-foreground">
-                        {preview.contracts}
-                      </p>
-                      <p className="mt-1 text-lg font-semibold">24.8k</p>
-                    </div>
-                    <div className="border border-border p-3">
-                      <p className="text-muted-foreground">{preview.regions}</p>
-                      <p className="mt-1 text-lg font-semibold">20</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col">
-                  <div className="border-b border-border p-5">
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-semibold">
-                          {preview.signalQueue}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {preview.signalQueueDescription}
-                        </p>
-                      </div>
-                      <Map className="size-4 text-muted-foreground" />
-                    </div>
-                  </div>
-                  <div className="divide-y divide-border">
-                    {evidenceRows.map((row, index) => (
-                      <div
-                        key={row.label}
-                        className="grid grid-cols-[1fr_auto] items-center gap-4 px-5 py-4"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`size-2 rounded-full ${row.tone}`}
-                            />
-                            <p className="truncate text-sm font-medium">
-                              {row.label}
-                            </p>
-                          </div>
-                          <p className="mt-1 truncate text-xs text-muted-foreground">
-                            {preview.signals[index] ?? row.signal}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xl font-semibold">{row.metric}</p>
-                          <p className="text-[11px] text-muted-foreground">
-                            {preview.points}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-auto border-t border-border p-5">
-                    <div className="flex items-start gap-3">
-                      <LockKeyhole className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <p className="text-sm leading-6 text-muted-foreground">
-                        {m.landing_public_available_description()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {isAuthenticated ? (
+                <Button asChild size="lg">
+                  <Link to="/home">
+                    {m.common_continue_work()}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                </Button>
+              ) : (
+                <Button asChild size="lg">
+                  <Link to="/login">
+                    {m.common_go_to_login()}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                </Button>
+              )}
+              <Button asChild size="lg" variant="outline">
+                <Link to="/faq">{m.common_help()}</Link>
+              </Button>
             </div>
           </section>
         </div>

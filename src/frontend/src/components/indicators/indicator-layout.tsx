@@ -33,6 +33,7 @@ interface IndicatorLayoutProps {
   totalPages: number;
   onPageChange: (p: number) => void;
   isLoading: boolean;
+  isFetching?: boolean;
   extraFilters?: React.ReactNode;
   extraFiltersBelow?: boolean;
   unloadIndicator?: number;
@@ -65,6 +66,7 @@ export function IndicatorLayout({
   totalPages,
   onPageChange,
   isLoading,
+  isFetching = false,
   extraFilters,
   extraFiltersBelow = false,
   unloadIndicator,
@@ -234,15 +236,27 @@ export function IndicatorLayout({
         </div>
       </IndicatorFiltersPanel>
 
-      <div className={cn("max-w-full min-w-0", contentClassName)}>
+      <div className={cn("relative max-w-full min-w-0", contentClassName)}>
+        {isFetching && !isLoading ? (
+          <div className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-muted">
+            <div className="h-full w-1/3 animate-pulse bg-primary" />
+          </div>
+        ) : null}
         {isLoading ? (
-          <div className="flex flex-col gap-2 p-4">
+          <div className="flex flex-col gap-2">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} className="h-12 w-full" />
             ))}
           </div>
         ) : (
-          children
+          <div
+            className={cn(
+              "transition-opacity",
+              isFetching ? "opacity-60" : "opacity-100",
+            )}
+          >
+            {children}
+          </div>
         )}
       </div>
 

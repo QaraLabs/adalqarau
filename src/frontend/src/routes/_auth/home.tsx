@@ -9,14 +9,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels } from "@/lib/bindings";
@@ -312,133 +305,57 @@ function HomePage() {
         ))}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(340px,0.88fr)]">
-        <Card className="min-h-[240px]">
-          <CardHeader className="gap-3">
-            <div className="flex flex-col gap-2">
-              <CardTitle className="text-3xl">
-                {greeting}, {user?.name?.split(" ")[0] ?? user?.username}
-              </CardTitle>
-              <CardDescription>{copy.todayQueue}</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {tasksLoading ? (
-              <div className="grid gap-2">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <Skeleton key={index} className="h-16 w-full" />
-                ))}
-              </div>
-            ) : !todayTaskViews.length ? (
-              <div className="rounded-lg border border-border bg-background/45 px-4 py-5">
-                <p className="text-sm font-medium">{copy.noUrgentTasks}</p>
-                <p className="text-sm text-muted-foreground">
-                  {copy.noUrgentDescription}
-                </p>
-              </div>
-            ) : (
-              <div className="grid gap-2">
-                {todayTaskViews.slice(0, 4).map((task) => (
-                  <TaskRow key={task.key} task={task} copy={copy} compact />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-0">
-            <CardTitle className="text-base">{copy.latestDecisions}</CardTitle>
-            <CardDescription>{copy.teamDecisions}</CardDescription>
-            <CardAction>
-              <Badge variant="outline" className="rounded-full px-3 py-1">
-                {copy.teamFeed}
-              </Badge>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {decisionsLoading ? (
-              <div className="flex flex-col gap-2">
-                {Array.from({ length: 4 }).map((_, index) => (
-                  <Skeleton key={index} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : !decisionsData?.items.length ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                {copy.noDecisions}
-              </p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {decisionsData.items.slice(0, 6).map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-start gap-3 rounded-lg border border-border bg-background/40 px-3 py-3"
-                  >
-                    <DecisionBadge status={item.status} copy={copy} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {item.indicatorLabel}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {item.resolvedBy}
-                      </p>
-                      {item.comment ? (
-                        <p className="truncate text-xs text-muted-foreground italic">
-                          {item.comment}
-                        </p>
-                      ) : null}
-                    </div>
-                    <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
-                      {formatTimestamp(item.resolvedAt)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <section className="flex flex-col gap-2">
+        <h1 className="text-3xl font-medium tracking-tight">
+          {greeting}, {user?.name?.split(" ")[0] ?? user?.username}
+        </h1>
+        <p className="text-sm text-muted-foreground">{copy.todayQueue}</p>
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
-        <Card>
-          <CardHeader className="pb-0">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Clock3 />
-              {copy.myTasks}
-            </CardTitle>
-            <CardDescription>{copy.tasksSorted}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {tasksLoading ? (
-              <div className="flex flex-col gap-2">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <Skeleton key={index} className="h-14 w-full" />
-                ))}
-              </div>
-            ) : !taskViews.length ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                {copy.noTasks}
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
+        <div className="grid min-w-0 gap-8">
+          <section className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="flex items-center gap-2 text-base font-medium tracking-tight">
+                <Clock3 className="size-5" />
+                {copy.myTasks}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {copy.tasksSorted}
               </p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {taskViews.map((task) => (
-                  <TaskRow key={task.key} task={task} copy={copy} />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </div>
+            <div>
+              {tasksLoading ? (
+                <div className="flex flex-col gap-2">
+                  {Array.from({ length: 3 }).map((_, index) => (
+                    <Skeleton key={index} className="h-14 w-full" />
+                  ))}
+                </div>
+              ) : !taskViews.length ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  {copy.noTasks}
+                </p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {taskViews.map((task) => (
+                    <TaskRow key={task.key} task={task} copy={copy} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
 
-        <div className="grid gap-4">
-          <Card>
-            <CardHeader className="pb-0">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <TrendingUp />
+          <section className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="flex items-center gap-2 text-base font-medium tracking-tight">
+                <TrendingUp className="size-5" />
                 {copy.myActivity}
-              </CardTitle>
-              <CardDescription>{copy.recentActions}</CardDescription>
-            </CardHeader>
-            <CardContent>
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {copy.recentActions}
+              </p>
+            </div>
+            <div>
               {activityLoading ? (
                 <div className="flex flex-col gap-2">
                   {Array.from({ length: 4 }).map((_, index) => (
@@ -477,8 +394,66 @@ function HomePage() {
                   ))}
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
+        </div>
+
+        <div className="grid min-w-0 gap-8">
+          <section className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-col items-end gap-1 text-right">
+              <div className="flex items-center justify-end gap-4">
+                <Badge variant="outline" className="rounded-full px-3 py-1">
+                  {copy.teamFeed}
+                </Badge>
+                <h2 className="text-base font-medium tracking-tight">
+                  {copy.latestDecisions}
+                </h2>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {copy.teamDecisions}
+              </p>
+            </div>
+            <div>
+              {decisionsLoading ? (
+                <div className="flex flex-col gap-2">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Skeleton key={index} className="h-10 w-full" />
+                  ))}
+                </div>
+              ) : !decisionsData?.items.length ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  {copy.noDecisions}
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {decisionsData.items.slice(0, 6).map((item, index) => (
+                    <div
+                      key={index}
+                      className="flex items-start gap-3 rounded-lg border border-border bg-background/40 px-3 py-3"
+                    >
+                      <DecisionBadge status={item.status} copy={copy} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">
+                          {item.indicatorLabel}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.resolvedBy}
+                        </p>
+                        {item.comment ? (
+                          <p className="truncate text-xs text-muted-foreground italic">
+                            {item.comment}
+                          </p>
+                        ) : null}
+                      </div>
+                      <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">
+                        {formatTimestamp(item.resolvedAt)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>

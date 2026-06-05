@@ -1,7 +1,7 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  ChevronDown,
   Clock,
   Download,
   List,
@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import {
   Dialog,
   DialogContent,
@@ -27,14 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import {
   useIndicatorLabels,
@@ -465,39 +458,6 @@ function getUnloadStatusHint(status: number, copy: UnloadsCopy): string {
   );
 }
 
-function CollapsibleSection({
-  title,
-  count,
-  open,
-  onToggle,
-  children,
-}: {
-  title: string;
-  count: number;
-  open: boolean;
-  onToggle: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between px-4 py-3 text-left"
-        onClick={onToggle}
-      >
-        <div className="flex items-center gap-3">
-          <span className="font-medium">{title}</span>
-          <Badge variant="secondary">{count}</Badge>
-        </div>
-        <ChevronDown
-          className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-      {open && <div className="border-t p-4 pt-3">{children}</div>}
-    </div>
-  );
-}
-
 function UnloadsPage() {
   const locale = getLocale();
   const copy = copyByLocale[locale];
@@ -512,8 +472,6 @@ function UnloadsPage() {
   const isViewer = useAuth().isViewer;
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedIndicator, setSelectedIndicator] = useState<string>("4");
-  const [unloadsOpen, setUnloadsOpen] = useState(true);
-  const [reportsOpen, setReportsOpen] = useState(true);
   const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
     null,
   );
@@ -534,6 +492,229 @@ function UnloadsPage() {
   const reports = reportsData?.reports ?? [];
   const isEmpty =
     !unloads.length && !reports.length && !unloadsLoading && !reportsLoading;
+  const reportColumns: ColumnDef<MyCompanyReport>[] = [
+    {
+      accessorKey: "companyName",
+      header: copy.name,
+      cell: ({ row }) => {
+        const report = row.original;
+        const isGenerating = !report.url;
+        return (
+          <div>
+            <div className="font-medium">{report.companyName || "—"}</div>
+            {isGenerating && (
+              <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {copy.generating}
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "bin",
+      header: copy.bin,
+      cell: ({ row }) => (
+        <span className="font-mono text-sm">{row.original.bin}</span>
+      ),
+    },
+    {
+      accessorKey: "reportDate",
+      header: copy.date,
+      cell: ({ row }) => (
+        <span className="text-sm text-muted-foreground">
+          {formatTimestamp(row.original.reportDate ?? row.original.createdAt)}
+        </span>
+      ),
+    },
+    {
+      id: "indicators",
+      header: copy.indicators,
+      cell: ({ row }) => {
+        const report = row.original;
+        return (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-2"
+            disabled={!report.url}
+            onClick={() => setSelectedReport(report)}
+          >
+            <List className="h-4 w-4" />
+            {copy.show}
+          </Button>
+        );
+      },
+    },
+    {
+      id: "action",
+      header: copy.action,
+      meta: {
+        headerClassName: "text-right",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) =>
+        row.original.url ? (
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() =>
+              window.open(row.original.url, "_blank", "noopener,noreferrer")
+            }
+          >
+            {copy.download}
+          </Button>
+        ) : null,
+    },
+  ];
+  const unloadColumns: ColumnDef<(typeof unloads)[number]>[] = [
+    {
+      accessorKey: "indicator",
+      header: copy.indicator,
+      meta: { cellClassName: "min-w-48 text-sm font-medium" },
+      cell: ({ row }) =>
+        getUnloadIndicatorLabel(row.original.indicator, unloadIndicatorLabels),
+    },
+    {
+      accessorKey: "request",
+      header: copy.params,
+      meta: { cellClassName: "max-w-md" },
+      cell: ({ row }) => (
+        <div className="flex flex-wrap gap-1.5">
+          {getRequestChips(row.original.request, copy, sortIndicatorLabels).map(
+            (chip) => (
+              <span
+                key={chip.label}
+                className={`rounded border px-2 py-0.5 text-xs ${
+                  chip.muted
+                    ? "border-dashed text-muted-foreground"
+                    : "bg-muted/40"
+                }`}
+              >
+                {chip.label}
+              </span>
+            ),
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "createdAt",
+      header: copy.created,
+      meta: { cellClassName: "text-sm text-muted-foreground" },
+      cell: ({ row }) => (
+        <div>
+          <div>{formatTimestamp(row.original.createdAt)}</div>
+          <div className="text-xs">
+            {formatRelativeTime(timestampToDate(row.original.createdAt))}
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "updatedAt",
+      header: copy.updatedHead,
+      meta: { cellClassName: "text-sm text-muted-foreground" },
+      cell: ({ row }) => {
+        const ageCue = getUnloadAgeCue(row.original, copy);
+        const AgeIcon = ageCue.icon;
+        return (
+          <div>
+            <div>{formatTimestamp(row.original.updatedAt)}</div>
+            <div
+              className={`flex items-center gap-1 text-xs ${
+                ageCue.variant === "warning"
+                  ? "text-amber-700 dark:text-amber-400"
+                  : ""
+              }`}
+            >
+              <AgeIcon className="h-3 w-3" />
+              {ageCue.label}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "status",
+      header: copy.status,
+      cell: ({ row }) => (
+        <div className="space-y-1">
+          <span
+            className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}
+          >
+            {row.original.status === 2 && (
+              <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />
+            )}
+            {copy.statuses[row.original.status as keyof typeof copy.statuses] ??
+              String(row.original.status)}
+          </span>
+          <div className="max-w-56 text-xs text-muted-foreground">
+            {getUnloadStatusHint(row.original.status, copy)}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "action",
+      header: copy.action,
+      meta: {
+        headerClassName: "text-right",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => {
+        const unload = row.original;
+        const canRepeat = !isViewer && unload.indicator !== 0;
+        return (
+          <div className="flex justify-end gap-2">
+            {unload.status === 3 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => downloadMutation.mutate(unload.unloadId)}
+                disabled={downloadMutation.isPending}
+              >
+                <Download className="mr-1 h-3 w-3" />
+                {copy.download}
+              </Button>
+            )}
+            {unload.status === 1 || unload.status === 2 ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-xs text-muted-foreground"
+                onClick={() => cancelMutation.mutate(unload.unloadId)}
+                disabled={cancelMutation.isPending}
+              >
+                <X className="mr-1 h-3 w-3" />
+                {copy.cancel}
+              </Button>
+            ) : null}
+            {canRepeat && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-xs"
+                onClick={() =>
+                  createMutation.mutate({
+                    indicator: unload.indicator,
+                    author: user?.username ?? "",
+                    request: unload.request,
+                  })
+                }
+                disabled={createMutation.isPending}
+              >
+                <RotateCcw className="mr-1 h-3 w-3" />
+                {copy.repeat}
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
 
   return (
     <div className="space-y-4">
@@ -560,239 +741,32 @@ function UnloadsPage() {
           {copy.emptyAll}
         </div>
       ) : (
-        <div className="space-y-4">
-          <CollapsibleSection
-            title={copy.companyReports}
-            count={reports.length}
-            open={reportsOpen}
-            onToggle={() => setReportsOpen((v) => !v)}
-          >
-            {!reports.length ? (
-              <div className="py-6 text-center text-sm text-muted-foreground">
-                {copy.noCompanyReports}
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{copy.name}</TableHead>
-                    <TableHead>{copy.bin}</TableHead>
-                    <TableHead>{copy.date}</TableHead>
-                    <TableHead>{copy.indicators}</TableHead>
-                    <TableHead className="text-right">{copy.action}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {reports.map((report) => {
-                    const isGenerating = !report.url;
-                    return (
-                      <TableRow key={String(report.id)}>
-                        <TableCell>
-                          <div className="font-medium">
-                            {report.companyName || "—"}
-                          </div>
-                          {isGenerating && (
-                            <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              {copy.generating}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-mono text-sm">
-                          {report.bin}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {formatTimestamp(
-                            report.reportDate ?? report.createdAt,
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 gap-2"
-                            disabled={isGenerating}
-                            onClick={() => setSelectedReport(report)}
-                          >
-                            <List className="h-4 w-4" />
-                            {copy.show}
-                          </Button>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {report.url && (
-                            <Button
-                              variant="link"
-                              size="sm"
-                              onClick={() =>
-                                window.open(
-                                  report.url,
-                                  "_blank",
-                                  "noopener,noreferrer",
-                                )
-                              }
-                            >
-                              {copy.download}
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </CollapsibleSection>
+        <div className="space-y-6">
+          <section className="space-y-3">
+            <div className="flex items-center gap-3">
+              <h3 className="text-base font-medium">{copy.companyReports}</h3>
+              <Badge variant="secondary">{reports.length}</Badge>
+            </div>
+            <DataTable
+              columns={reportColumns}
+              data={reports}
+              getRowId={(report) => String(report.id)}
+              emptyMessage={copy.noCompanyReports}
+            />
+          </section>
 
-          <CollapsibleSection
-            title={copy.dataUnloads}
-            count={unloads.length}
-            open={unloadsOpen}
-            onToggle={() => setUnloadsOpen((v) => !v)}
-          >
-            {!unloads.length ? (
-              <div className="py-6 text-center text-sm text-muted-foreground">
-                {copy.noDataUnloads}
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{copy.indicator}</TableHead>
-                    <TableHead>{copy.params}</TableHead>
-                    <TableHead>{copy.created}</TableHead>
-                    <TableHead>{copy.updatedHead}</TableHead>
-                    <TableHead>{copy.status}</TableHead>
-                    <TableHead className="text-right">{copy.action}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {unloads.map((unload) => {
-                    const ageCue = getUnloadAgeCue(unload, copy);
-                    const AgeIcon = ageCue.icon;
-                    const canRepeat = !isViewer && unload.indicator !== 0;
-                    return (
-                      <TableRow key={String(unload.unloadId)}>
-                        <TableCell className="min-w-48 text-sm font-medium">
-                          {getUnloadIndicatorLabel(
-                            unload.indicator,
-                            unloadIndicatorLabels,
-                          )}
-                        </TableCell>
-                        <TableCell className="max-w-md">
-                          <div className="flex flex-wrap gap-1.5">
-                            {getRequestChips(
-                              unload.request,
-                              copy,
-                              sortIndicatorLabels,
-                            ).map((chip) => (
-                              <span
-                                key={chip.label}
-                                className={`rounded border px-2 py-0.5 text-xs ${
-                                  chip.muted
-                                    ? "border-dashed text-muted-foreground"
-                                    : "bg-muted/40"
-                                }`}
-                              >
-                                {chip.label}
-                              </span>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          <div>{formatTimestamp(unload.createdAt)}</div>
-                          <div className="text-xs">
-                            {formatRelativeTime(
-                              timestampToDate(unload.createdAt),
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          <div>{formatTimestamp(unload.updatedAt)}</div>
-                          <div
-                            className={`flex items-center gap-1 text-xs ${
-                              ageCue.variant === "warning"
-                                ? "text-amber-700 dark:text-amber-400"
-                                : ""
-                            }`}
-                          >
-                            <AgeIcon className="h-3 w-3" />
-                            {ageCue.label}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[unload.status] ?? "bg-muted text-muted-foreground"}`}
-                            >
-                              {unload.status === 2 && (
-                                <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />
-                              )}
-                              {copy.statuses[
-                                unload.status as keyof typeof copy.statuses
-                              ] ?? String(unload.status)}
-                            </span>
-                            <div className="max-w-56 text-xs text-muted-foreground">
-                              {getUnloadStatusHint(unload.status, copy)}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            {unload.status === 3 && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 text-xs"
-                                onClick={() =>
-                                  downloadMutation.mutate(unload.unloadId)
-                                }
-                                disabled={downloadMutation.isPending}
-                              >
-                                <Download className="mr-1 h-3 w-3" />
-                                {copy.download}
-                              </Button>
-                            )}
-                            {unload.status === 1 || unload.status === 2 ? (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 text-xs text-muted-foreground"
-                                onClick={() =>
-                                  cancelMutation.mutate(unload.unloadId)
-                                }
-                                disabled={cancelMutation.isPending}
-                              >
-                                <X className="mr-1 h-3 w-3" />
-                                {copy.cancel}
-                              </Button>
-                            ) : null}
-                            {canRepeat && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 text-xs"
-                                onClick={() =>
-                                  createMutation.mutate({
-                                    indicator: unload.indicator,
-                                    author: user?.username ?? "",
-                                    request: unload.request,
-                                  })
-                                }
-                                disabled={createMutation.isPending}
-                              >
-                                <RotateCcw className="mr-1 h-3 w-3" />
-                                {copy.repeat}
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </CollapsibleSection>
+          <section className="space-y-3">
+            <div className="flex items-center gap-3">
+              <h3 className="text-base font-medium">{copy.dataUnloads}</h3>
+              <Badge variant="secondary">{unloads.length}</Badge>
+            </div>
+            <DataTable
+              columns={unloadColumns}
+              data={unloads}
+              getRowId={(unload) => String(unload.unloadId)}
+              emptyMessage={copy.noDataUnloads}
+            />
+          </section>
         </div>
       )}
 

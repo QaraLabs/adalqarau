@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { X } from "lucide-react";
@@ -14,15 +15,8 @@ import {
 } from "@/components/indicators/status-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
@@ -189,7 +183,7 @@ function JointBiddersPage() {
       }
     : undefined;
 
-  const { data, isLoading } = useJointBidders({
+  const { data, isLoading, isFetching } = useJointBidders({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? 0,
@@ -204,6 +198,207 @@ function JointBiddersPage() {
 
   const items = data?.jointBidders ?? [];
   const pagination = data?.page;
+  const participantCell = (
+    participant:
+      | (typeof items)[number]["participant1"]
+      | (typeof items)[number]["participant2"]
+      | (typeof items)[number]["participant3"]
+      | (typeof items)[number]["participant4"],
+    bin?: string,
+  ) => (
+    <div>
+      <p className="text-sm leading-5 break-words">
+        {localizedName(participant, locale) || bin || "—"}
+      </p>
+      {bin && (
+        <BinLabel
+          bin={bin}
+          name={localizedName(participant, locale)}
+          linkable
+        />
+      )}
+    </div>
+  );
+  const columns: ColumnDef<(typeof items)[number]>[] = [
+    {
+      id: "id",
+      header: () => (
+        <SortableHeader
+          field="ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          ID
+        </SortableHeader>
+      ),
+      cell: ({ row }) => String(row.original.id),
+      meta: {
+        headerClassName: "w-20 whitespace-nowrap",
+        cellClassName:
+          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+      },
+    },
+    {
+      id: "participant1",
+      header: copy.participant(1),
+      cell: ({ row }) =>
+        participantCell(
+          row.original.participant1,
+          row.original.participantBin1,
+        ),
+    },
+    {
+      id: "participant2",
+      header: copy.participant(2),
+      cell: ({ row }) =>
+        participantCell(
+          row.original.participant2,
+          row.original.participantBin2,
+        ),
+    },
+    ...(participantCount >= 3
+      ? [
+          {
+            id: "participant3",
+            header: copy.participant(3),
+            cell: ({ row }) =>
+              participantCell(
+                row.original.participant3,
+                row.original.participantBin3,
+              ),
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+    ...(participantCount >= 4
+      ? [
+          {
+            id: "participant4",
+            header: copy.participant(4),
+            cell: ({ row }) =>
+              participantCell(
+                row.original.participant4,
+                row.original.participantBin4,
+              ),
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+    {
+      accessorKey: "jointTenderCount",
+      header: () => (
+        <SortableHeader
+          field="JOINT_TENDER_COUNT"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.jointTenders}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => (
+        <JointBidderContractsDialog
+          bins={[
+            row.original.participantBin1,
+            row.original.participantBin2,
+            row.original.participantBin3,
+            row.original.participantBin4,
+          ].filter((bin): bin is string => !!bin)}
+          year={year ?? row.original.year ?? 0}
+        />
+      ),
+    },
+    {
+      accessorKey: "participant1Percentage",
+      header: () => (
+        <SortableHeader
+          field="PARTICIPANT_1_PERCENTAGE"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.participantPercent(1)}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => (
+        <span className="text-xs text-muted-foreground">
+          {row.original.participant1Percentage != null
+            ? `${row.original.participant1Percentage.toFixed(1)}%`
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "participant2Percentage",
+      header: () => (
+        <SortableHeader
+          field="PARTICIPANT_2_PERCENTAGE"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.participantPercent(2)}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => (
+        <span className="text-xs text-muted-foreground">
+          {row.original.participant2Percentage != null
+            ? `${row.original.participant2Percentage.toFixed(1)}%`
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: copy.status,
+      meta: {
+        headerClassName: "w-[140px] whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) => (
+        <StatusBadge
+          status={row.original.status ?? 1}
+          reason={row.original.reason}
+          assignedToName={row.original.assignedToName}
+        />
+      ),
+    },
+    ...(!isViewer
+      ? [
+          {
+            id: "actions",
+            header: copy.action,
+            meta: {
+              headerClassName: "w-[160px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusActions
+                currentStatus={row.original.status ?? 1}
+                onStatusChange={(status, reason) =>
+                  updateMutation.mutate({
+                    id: BigInt(row.original.id),
+                    status,
+                    reason,
+                  })
+                }
+                disabled={updateMutation.isPending}
+              />
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+  ];
 
   const countToggle = (
     <div className="flex flex-col gap-1">
@@ -260,197 +455,15 @@ function JointBiddersPage() {
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
+      isFetching={isFetching}
       unloadIndicator={Indicator.JOINT_BIDDERS}
     >
-      {!items.length ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          {copy.noData}
-        </div>
-      ) : (
-        <div className="max-w-full">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20 whitespace-nowrap">
-                  <SortableHeader
-                    field="ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    ID
-                  </SortableHeader>
-                </TableHead>
-                <TableHead>{copy.participant(1)}</TableHead>
-                <TableHead>{copy.participant(2)}</TableHead>
-                {participantCount >= 3 && (
-                  <TableHead>{copy.participant(3)}</TableHead>
-                )}
-                {participantCount >= 4 && (
-                  <TableHead>{copy.participant(4)}</TableHead>
-                )}
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="JOINT_TENDER_COUNT"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.jointTenders}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="PARTICIPANT_1_PERCENTAGE"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.participantPercent(1)}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="PARTICIPANT_2_PERCENTAGE"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.participantPercent(2)}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="w-[140px] whitespace-nowrap">
-                  {copy.status}
-                </TableHead>
-                {!isViewer && (
-                  <TableHead className="w-[160px] whitespace-nowrap">
-                    {copy.action}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                    {String(item.id)}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.participant1, locale) ||
-                        item.participantBin1}
-                    </p>
-                    {item.participantBin1 && (
-                      <BinLabel
-                        bin={item.participantBin1}
-                        name={localizedName(item.participant1, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.participant2, locale) ||
-                        item.participantBin2}
-                    </p>
-                    {item.participantBin2 && (
-                      <BinLabel
-                        bin={item.participantBin2}
-                        name={localizedName(item.participant2, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  {participantCount >= 3 && (
-                    <TableCell>
-                      {item.participantBin3 ? (
-                        <>
-                          <p className="text-sm leading-5 break-words">
-                            {localizedName(item.participant3, locale) ||
-                              item.participantBin3}
-                          </p>
-                          <BinLabel
-                            bin={item.participantBin3}
-                            name={localizedName(item.participant3, locale)}
-                            linkable
-                          />
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                  )}
-                  {participantCount >= 4 && (
-                    <TableCell>
-                      {item.participantBin4 ? (
-                        <>
-                          <p className="text-sm leading-5 break-words">
-                            {localizedName(item.participant4, locale) ||
-                              item.participantBin4}
-                          </p>
-                          <BinLabel
-                            bin={item.participantBin4}
-                            name={localizedName(item.participant4, locale)}
-                            linkable
-                          />
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                  )}
-                  <TableCell className="text-right">
-                    <JointBidderContractsDialog
-                      bins={[
-                        item.participantBin1,
-                        item.participantBin2,
-                        item.participantBin3,
-                        item.participantBin4,
-                      ].filter((bin): bin is string => !!bin)}
-                      year={year ?? item.year ?? 0}
-                    />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="text-xs text-muted-foreground">
-                      {item.participant1Percentage != null
-                        ? `${item.participant1Percentage.toFixed(1)}%`
-                        : "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="text-xs text-muted-foreground">
-                      {item.participant2Percentage != null
-                        ? `${item.participant2Percentage.toFixed(1)}%`
-                        : "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge
-                      status={item.status ?? 1}
-                      reason={item.reason}
-                      assignedToName={item.assignedToName}
-                    />
-                  </TableCell>
-                  {!isViewer && (
-                    <TableCell className="whitespace-nowrap">
-                      <StatusActions
-                        currentStatus={item.status ?? 1}
-                        onStatusChange={(s, r) =>
-                          updateMutation.mutate({
-                            id: BigInt(item.id),
-                            status: s,
-                            reason: r,
-                          })
-                        }
-                        disabled={updateMutation.isPending}
-                      />
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowId={(item) => String(item.id)}
+        emptyMessage={copy.noData}
+      />
     </IndicatorLayout>
   );
 }

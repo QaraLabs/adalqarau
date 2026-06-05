@@ -1,8 +1,9 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
-import { ExternalLink } from "lucide-react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
+import { ContractLink } from "@/components/indicators/contract-link";
 import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
@@ -12,16 +13,8 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { useAuth } from "@/lib/auth-context";
-import { createContractURL } from "@/lib/goszakup";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -89,7 +82,7 @@ function ContractSumIncreasePage() {
       }
     : undefined;
 
-  const { data, isLoading } = useContractSumIncreases({
+  const { data, isLoading, isFetching } = useContractSumIncreases({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? 0,
@@ -102,6 +95,160 @@ function ContractSumIncreasePage() {
 
   const items = data?.contractSumIncreases ?? [];
   const pagination = data?.page;
+  const columns: ColumnDef<(typeof items)[number]>[] = [
+    {
+      id: "id",
+      header: () => (
+        <SortableHeader
+          field="ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          ID
+        </SortableHeader>
+      ),
+      cell: ({ row }) => String(row.original.id),
+      meta: {
+        headerClassName: "w-20 whitespace-nowrap",
+        cellClassName:
+          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+      },
+    },
+    {
+      id: "firstId",
+      header: () => (
+        <SortableHeader
+          field="FIRST_ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          {copy.mainContract}
+        </SortableHeader>
+      ),
+      cell: ({ row }) =>
+        row.original.firstId ? <ContractLink id={row.original.firstId} /> : "—",
+      meta: { headerClassName: "whitespace-nowrap" },
+    },
+    {
+      id: "lastId",
+      header: () => (
+        <SortableHeader
+          field="LAST_ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          {copy.additionalAgreement}
+        </SortableHeader>
+      ),
+      cell: ({ row }) =>
+        row.original.lastId ? <ContractLink id={row.original.lastId} /> : "—",
+      meta: { headerClassName: "whitespace-nowrap" },
+    },
+    {
+      id: "customer",
+      header: copy.customer,
+      cell: ({ row }) => {
+        const name = localizedName(row.original.customer, locale);
+        return (
+          <>
+            <p className="text-sm leading-5 break-words">{name || "—"}</p>
+            {row.original.customer?.bin ? (
+              <BinLabel bin={row.original.customer.bin} name={name} linkable />
+            ) : null}
+          </>
+        );
+      },
+    },
+    {
+      id: "supplier",
+      header: copy.supplier,
+      cell: ({ row }) => {
+        const name = localizedName(row.original.supplier, locale);
+        return (
+          <>
+            <p className="text-sm leading-5 break-words">{name || "—"}</p>
+            {row.original.supplier?.bin ? (
+              <BinLabel bin={row.original.supplier.bin} name={name} linkable />
+            ) : null}
+          </>
+        );
+      },
+    },
+    {
+      id: "contractSumDiffPercent",
+      header: () => (
+        <SortableHeader
+          field="CONTRACT_SUM_DIFF_PERCENT"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.sumChange}
+        </SortableHeader>
+      ),
+      cell: ({ row }) =>
+        row.original.contractSumDiffPercent != null
+          ? `+${row.original.contractSumDiffPercent.toFixed(1)}%`
+          : "—",
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm font-medium",
+      },
+    },
+    {
+      id: "procurementMethod",
+      header: copy.procurementMethod,
+      cell: ({ row }) => localizedTradeMethod(row.original, locale) || "—",
+      meta: {
+        cellClassName: "text-xs leading-5 break-words text-muted-foreground",
+      },
+    },
+    {
+      id: "status",
+      header: copy.status,
+      cell: ({ row }) => (
+        <StatusBadge
+          status={row.original.status ?? 1}
+          reason={row.original.reason}
+          assignedToName={row.original.assignedToName}
+        />
+      ),
+      meta: {
+        headerClassName: "w-[140px] whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+    },
+    ...(!isViewer
+      ? [
+          {
+            id: "action",
+            header: copy.action,
+            cell: ({ row }) => (
+              <div className="flex items-center gap-2">
+                <ContractSumIncreaseHistoryDialog
+                  rootContractId={row.original.firstId || row.original.id}
+                />
+                <StatusActions
+                  currentStatus={row.original.status ?? 1}
+                  onStatusChange={(s, r) =>
+                    updateMutation.mutate({
+                      id: BigInt(row.original.id),
+                      status: s,
+                      reason: r,
+                    })
+                  }
+                  disabled={updateMutation.isPending}
+                />
+              </div>
+            ),
+            meta: {
+              headerClassName: "w-[160px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+  ];
 
   return (
     <IndicatorLayout
@@ -121,6 +268,7 @@ function ContractSumIncreasePage() {
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
+      isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_SUM_INCREASE}
       extraFilters={
         <MethodPicker
@@ -130,166 +278,12 @@ function ContractSumIncreasePage() {
         />
       }
     >
-      {!items.length ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          {copy.noData}
-        </div>
-      ) : (
-        <div className="max-w-full">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20 whitespace-nowrap">
-                  <SortableHeader
-                    field="ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    ID
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="whitespace-nowrap">
-                  <SortableHeader
-                    field="FIRST_ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    {copy.mainContract}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="whitespace-nowrap">
-                  <SortableHeader
-                    field="LAST_ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    {copy.additionalAgreement}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead>{copy.customer}</TableHead>
-                <TableHead>{copy.supplier}</TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="CONTRACT_SUM_DIFF_PERCENT"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.sumChange}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead>{copy.procurementMethod}</TableHead>
-                <TableHead className="w-[140px] whitespace-nowrap">
-                  {copy.status}
-                </TableHead>
-                {!isViewer && (
-                  <TableHead className="w-[160px] whitespace-nowrap">
-                    {copy.action}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                    {String(item.id)}
-                  </TableCell>
-                  <TableCell>
-                    {item.firstId ? (
-                      <a
-                        href={createContractURL(item.firstId)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 font-mono text-xs text-primary hover:underline"
-                      >
-                        {String(item.firstId)}
-                        <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {item.lastId ? (
-                      <a
-                        href={createContractURL(item.lastId)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 font-mono text-xs text-primary hover:underline"
-                      >
-                        {String(item.lastId)}
-                        <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.customer, locale) || "—"}
-                    </p>
-                    {item.customer?.bin && (
-                      <BinLabel
-                        bin={item.customer.bin}
-                        name={localizedName(item.customer, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.supplier, locale) || "—"}
-                    </p>
-                    {item.supplier?.bin && (
-                      <BinLabel
-                        bin={item.supplier.bin}
-                        name={localizedName(item.supplier, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
-                    {item.contractSumDiffPercent != null
-                      ? `+${item.contractSumDiffPercent.toFixed(1)}%`
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-xs leading-5 break-words text-muted-foreground">
-                    {localizedTradeMethod(item, locale) || "—"}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge
-                      status={item.status ?? 1}
-                      reason={item.reason}
-                      assignedToName={item.assignedToName}
-                    />
-                  </TableCell>
-                  {!isViewer && (
-                    <TableCell className="whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <ContractSumIncreaseHistoryDialog
-                          rootContractId={item.firstId || item.id}
-                        />
-                        <StatusActions
-                          currentStatus={item.status ?? 1}
-                          onStatusChange={(s, r) =>
-                            updateMutation.mutate({
-                              id: BigInt(item.id),
-                              status: s,
-                              reason: r,
-                            })
-                          }
-                          disabled={updateMutation.isPending}
-                        />
-                      </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowId={(item) => String(item.id)}
+        emptyMessage={copy.noData}
+      />
     </IndicatorLayout>
   );
 }

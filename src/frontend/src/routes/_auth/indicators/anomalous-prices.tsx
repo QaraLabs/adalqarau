@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { FileText } from "lucide-react";
@@ -12,6 +13,7 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -25,14 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
@@ -145,7 +139,7 @@ function AnomalousPricesPage() {
       }
     : undefined;
 
-  const { data, isLoading } = useAnomalousPrices({
+  const { data, isLoading, isFetching } = useAnomalousPrices({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? 0,
@@ -159,6 +153,197 @@ function AnomalousPricesPage() {
 
   const items = data?.anomalousPrices ?? [];
   const pagination = data?.page;
+  const columns: ColumnDef<(typeof items)[number]>[] = [
+    {
+      id: "id",
+      header: () => (
+        <SortableHeader
+          field="ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          ID
+        </SortableHeader>
+      ),
+      cell: ({ row }) => String(row.original.id),
+      meta: {
+        headerClassName: "w-20 whitespace-nowrap",
+        cellClassName:
+          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+      },
+    },
+    {
+      accessorKey: "contractId",
+      header: copy.contract,
+      meta: {
+        headerClassName: "whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) => <ContractLink id={row.original.contractId} />,
+    },
+    {
+      id: "customer",
+      header: copy.customer,
+      cell: ({ row }) => {
+        const name = localizedName(row.original.customer, locale);
+        return (
+          <div>
+            <p className="text-sm leading-5 break-words">
+              {name || row.original.customerBin || "—"}
+            </p>
+            {row.original.customerBin && (
+              <BinLabel bin={row.original.customerBin} name={name} linkable />
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: "supplier",
+      header: copy.supplier,
+      cell: ({ row }) => {
+        const name = localizedName(row.original.supplier, locale);
+        return (
+          <div>
+            <p className="text-sm leading-5 break-words">
+              {name || row.original.supplierBin || "—"}
+            </p>
+            {row.original.supplierBin && (
+              <BinLabel bin={row.original.supplierBin} name={name} linkable />
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "refEnstruCode",
+      header: copy.truCode,
+      meta: {
+        headerClassName: "w-40 whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) =>
+        row.original.refEnstruCode ? (
+          <TruCodeLabel
+            code={row.original.refEnstruCode}
+            name={row.original.refEnstruName}
+            label={copy.truCode}
+          />
+        ) : (
+          "—"
+        ),
+    },
+    {
+      accessorKey: "actualPrice",
+      header: () => (
+        <SortableHeader
+          field="ACTUAL_PRICE"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.sum}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm font-medium",
+      },
+      cell: ({ row }) =>
+        row.original.actualPrice != null
+          ? formatCurrency(row.original.actualPrice)
+          : "—",
+    },
+    {
+      id: "deviation",
+      header: copy.deviation,
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => {
+        const medianPrice =
+          row.original.goszakupMedianPrice ?? row.original.enstruMedianPrice;
+        const deviation =
+          row.original.goszakupDeviationPercentage ??
+          row.original.enstruDeviationPercentage;
+        const isOverpriced =
+          row.original.actualPrice != null &&
+          medianPrice != null &&
+          row.original.actualPrice >= medianPrice;
+        return deviation != null ? (
+          <span
+            className={`text-xs font-medium ${isOverpriced ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`}
+          >
+            {`${isOverpriced ? "+" : "-"}${formatPercent(deviation).replace(/^[+-]/, "")}`}
+          </span>
+        ) : (
+          "—"
+        );
+      },
+    },
+    {
+      id: "deviationType",
+      header: copy.deviationType,
+      meta: { headerClassName: "whitespace-nowrap" },
+      cell: ({ row }) => {
+        const medianPrice =
+          row.original.goszakupMedianPrice ?? row.original.enstruMedianPrice;
+        const isOverpriced =
+          row.original.actualPrice != null &&
+          medianPrice != null &&
+          row.original.actualPrice >= medianPrice;
+        if (medianPrice == null) return "—";
+        return (
+          <span
+            className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${isOverpriced ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
+          >
+            {isOverpriced ? copy.overpriced : copy.underpriced}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "status",
+      header: copy.status,
+      meta: {
+        headerClassName: "w-[140px] whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) => (
+        <StatusBadge
+          status={row.original.status ?? 1}
+          reason={row.original.reason}
+          assignedToName={row.original.assignedToName}
+        />
+      ),
+    },
+    ...(!isViewer
+      ? [
+          {
+            id: "actions",
+            header: copy.action,
+            meta: {
+              headerClassName: "w-[160px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusActions
+                currentStatus={row.original.status ?? 1}
+                onStatusChange={(status, reason) =>
+                  updateMutation.mutate({
+                    id: BigInt(row.original.id),
+                    status,
+                    reason,
+                  })
+                }
+                disabled={updateMutation.isPending}
+              />
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+  ];
 
   const truFilter = (
     <div className="flex flex-col gap-1">
@@ -239,175 +424,15 @@ function AnomalousPricesPage() {
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
+      isFetching={isFetching}
       unloadIndicator={Indicator.ANOMALOUS_PRICES}
     >
-      {!items.length ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          {copy.noData}
-        </div>
-      ) : (
-        <div className="max-w-full">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20 whitespace-nowrap">
-                  <SortableHeader
-                    field="ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    ID
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="whitespace-nowrap">
-                  {copy.contract}
-                </TableHead>
-                <TableHead>{copy.customer}</TableHead>
-                <TableHead>{copy.supplier}</TableHead>
-                <TableHead className="w-40 whitespace-nowrap">
-                  {copy.truCode}
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="ACTUAL_PRICE"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.sum}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  {copy.deviation}
-                </TableHead>
-                <TableHead className="whitespace-nowrap">
-                  {copy.deviationType}
-                </TableHead>
-                <TableHead className="w-[140px] whitespace-nowrap">
-                  {copy.status}
-                </TableHead>
-                {!isViewer && (
-                  <TableHead className="w-[160px] whitespace-nowrap">
-                    {copy.action}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => {
-                const customerName = localizedName(item.customer, locale);
-                const supplierName = localizedName(item.supplier, locale);
-                const medianPrice =
-                  item.goszakupMedianPrice ?? item.enstruMedianPrice;
-                const dev =
-                  item.goszakupDeviationPercentage ??
-                  item.enstruDeviationPercentage;
-                const isOverpriced =
-                  item.actualPrice != null &&
-                  medianPrice != null &&
-                  item.actualPrice >= medianPrice;
-                return (
-                  <TableRow key={String(item.id)}>
-                    <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                      {String(item.id)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <ContractLink id={item.contractId} />
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm leading-5 break-words">
-                        {customerName || item.customerBin || "—"}
-                      </p>
-                      {item.customerBin && (
-                        <BinLabel
-                          bin={item.customerBin}
-                          name={customerName}
-                          linkable
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm leading-5 break-words">
-                        {supplierName || item.supplierBin || "—"}
-                      </p>
-                      {item.supplierBin && (
-                        <BinLabel
-                          bin={item.supplierBin}
-                          name={supplierName}
-                          linkable
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {item.refEnstruCode ? (
-                        <TruCodeLabel
-                          code={item.refEnstruCode}
-                          name={item.refEnstruName}
-                          label={copy.truCode}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right text-sm font-medium">
-                      {item.actualPrice != null
-                        ? formatCurrency(item.actualPrice)
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {dev != null ? (
-                        <span
-                          className={`text-xs font-medium ${isOverpriced ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`}
-                        >
-                          {`${isOverpriced ? "+" : "-"}${formatPercent(dev).replace(/^[+-]/, "")}`}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {(() => {
-                        if (medianPrice == null) {
-                          return "—";
-                        }
-                        return (
-                          <span
-                            className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${isOverpriced ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
-                          >
-                            {isOverpriced ? copy.overpriced : copy.underpriced}
-                          </span>
-                        );
-                      })()}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <StatusBadge
-                        status={item.status ?? 1}
-                        reason={item.reason}
-                        assignedToName={item.assignedToName}
-                      />
-                    </TableCell>
-                    {!isViewer && (
-                      <TableCell className="whitespace-nowrap">
-                        <StatusActions
-                          currentStatus={item.status ?? 1}
-                          onStatusChange={(s, r) =>
-                            updateMutation.mutate({
-                              id: BigInt(item.id),
-                              status: s,
-                              reason: r,
-                            })
-                          }
-                          disabled={updateMutation.isPending}
-                        />
-                      </TableCell>
-                    )}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowId={(item) => String(item.id)}
+        emptyMessage={copy.noData}
+      />
     </IndicatorLayout>
   );
 }

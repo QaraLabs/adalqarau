@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
@@ -11,14 +12,7 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { useAuth } from "@/lib/auth-context";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
@@ -127,7 +121,7 @@ function PartnershipIntensityPage() {
       }
     : undefined;
 
-  const { data, isLoading } = usePartnershipIntensities({
+  const { data, isLoading, isFetching } = usePartnershipIntensities({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? 0,
@@ -138,6 +132,175 @@ function PartnershipIntensityPage() {
 
   const items = data?.pairs ?? [];
   const pagination = data?.page;
+  const columns: ColumnDef<(typeof items)[number]>[] = [
+    {
+      id: "id",
+      header: () => (
+        <SortableHeader
+          field="ID"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+        >
+          ID
+        </SortableHeader>
+      ),
+      cell: ({ row }) => String(row.original.id),
+      meta: {
+        headerClassName: "w-20 whitespace-nowrap",
+        cellClassName:
+          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+      },
+    },
+    {
+      id: "customer",
+      header: copy.customer,
+      cell: ({ row }) => (
+        <div>
+          <p className="text-sm leading-5 break-words">
+            {localizedName(row.original.customer, locale) || "—"}
+          </p>
+          {row.original.customer?.bin && (
+            <BinLabel
+              bin={row.original.customer.bin}
+              name={localizedName(row.original.customer, locale)}
+              linkable
+            />
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "supplier",
+      header: copy.supplier,
+      cell: ({ row }) => (
+        <div>
+          <p className="text-sm leading-5 break-words">
+            {localizedName(row.original.supplier, locale) || "—"}
+          </p>
+          {row.original.supplier?.bin && (
+            <BinLabel
+              bin={row.original.supplier.bin}
+              name={localizedName(row.original.supplier, locale)}
+              linkable
+            />
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "customerPercentage",
+      header: () => (
+        <SortableHeader
+          field="CUSTOMER_PERCENTAGE"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.customerPercent}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => (
+        <span className="text-xs font-medium">
+          {row.original.customerPercentage != null
+            ? `${row.original.customerPercentage.toFixed(1)}%`
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "supplierPercentage",
+      header: () => (
+        <SortableHeader
+          field="SUPPLIER_PERCENTAGE"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.supplierPercent}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => (
+        <span className="text-xs font-medium">
+          {row.original.supplierPercentage != null
+            ? `${row.original.supplierPercentage.toFixed(1)}%`
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "count",
+      header: () => (
+        <SortableHeader
+          field="COUNT"
+          sort={sort}
+          onSort={(s) => update({ sort: s })}
+          className="justify-end"
+        >
+          {copy.contracts}
+        </SortableHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right",
+      },
+      cell: ({ row }) => (
+        <PartnershipContractsDialog
+          customerBin={row.original.customer?.bin ?? ""}
+          supplierBin={row.original.supplier?.bin ?? ""}
+          year={row.original.year ?? year ?? 0}
+          count={row.original.count ?? 0}
+        />
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: copy.status,
+      meta: {
+        headerClassName: "w-[140px] whitespace-nowrap",
+        cellClassName: "whitespace-nowrap",
+      },
+      cell: ({ row }) => (
+        <StatusBadge
+          status={row.original.status ?? 1}
+          reason={row.original.reason}
+          assignedToName={row.original.assignedToName}
+        />
+      ),
+    },
+    ...(!isViewer
+      ? [
+          {
+            id: "actions",
+            header: copy.action,
+            meta: {
+              headerClassName: "w-[160px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusActions
+                currentStatus={row.original.status ?? 1}
+                onStatusChange={(status, reason) =>
+                  updateMutation.mutate({
+                    id: BigInt(row.original.id),
+                    status,
+                    reason,
+                  })
+                }
+                disabled={updateMutation.isPending}
+              />
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
+  ];
 
   return (
     <IndicatorLayout
@@ -157,148 +320,15 @@ function PartnershipIntensityPage() {
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
+      isFetching={isFetching}
       unloadIndicator={Indicator.PARTNERSHIP_INTENSITY}
     >
-      {!items.length ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          {copy.noData}
-        </div>
-      ) : (
-        <div className="max-w-full">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20 whitespace-nowrap">
-                  <SortableHeader
-                    field="ID"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                  >
-                    ID
-                  </SortableHeader>
-                </TableHead>
-                <TableHead>{copy.customer}</TableHead>
-                <TableHead>{copy.supplier}</TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="CUSTOMER_PERCENTAGE"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.customerPercent}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="SUPPLIER_PERCENTAGE"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.supplierPercent}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="text-right whitespace-nowrap">
-                  <SortableHeader
-                    field="COUNT"
-                    sort={sort}
-                    onSort={(s) => update({ sort: s })}
-                    className="justify-end"
-                  >
-                    {copy.contracts}
-                  </SortableHeader>
-                </TableHead>
-                <TableHead className="w-[140px] whitespace-nowrap">
-                  {copy.status}
-                </TableHead>
-                {!isViewer && (
-                  <TableHead className="w-[160px] whitespace-nowrap">
-                    {copy.action}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={String(item.id)}>
-                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                    {String(item.id)}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.customer, locale) || "—"}
-                    </p>
-                    {item.customer?.bin && (
-                      <BinLabel
-                        bin={item.customer.bin}
-                        name={localizedName(item.customer, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm leading-5 break-words">
-                      {localizedName(item.supplier, locale) || "—"}
-                    </p>
-                    {item.supplier?.bin && (
-                      <BinLabel
-                        bin={item.supplier.bin}
-                        name={localizedName(item.supplier, locale)}
-                        linkable
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="text-xs font-medium">
-                      {item.customerPercentage != null
-                        ? `${item.customerPercentage.toFixed(1)}%`
-                        : "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="text-xs font-medium">
-                      {item.supplierPercentage != null
-                        ? `${item.supplierPercentage.toFixed(1)}%`
-                        : "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <PartnershipContractsDialog
-                      customerBin={item.customer?.bin ?? ""}
-                      supplierBin={item.supplier?.bin ?? ""}
-                      year={item.year ?? year ?? 0}
-                      count={item.count ?? 0}
-                    />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge
-                      status={item.status ?? 1}
-                      reason={item.reason}
-                      assignedToName={item.assignedToName}
-                    />
-                  </TableCell>
-                  {!isViewer && (
-                    <TableCell className="whitespace-nowrap">
-                      <StatusActions
-                        currentStatus={item.status ?? 1}
-                        onStatusChange={(s, r) =>
-                          updateMutation.mutate({
-                            id: BigInt(item.id),
-                            status: s,
-                            reason: r,
-                          })
-                        }
-                        disabled={updateMutation.isPending}
-                      />
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowId={(item) => String(item.id)}
+        emptyMessage={copy.noData}
+      />
     </IndicatorLayout>
   );
 }

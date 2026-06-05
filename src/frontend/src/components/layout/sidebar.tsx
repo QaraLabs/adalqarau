@@ -127,7 +127,7 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={isActive("/indicators")}
+                  isActive={false}
                   tooltip={m.common_risk_indicators()}
                 >
                   <Link to="/indicators/contract-sum-increase">

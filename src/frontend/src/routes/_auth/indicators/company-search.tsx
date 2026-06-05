@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import {
@@ -14,19 +15,19 @@ import {
   FileWarning,
   Scissors,
   ShieldAlert,
-  Sparkles,
   TrendingDown,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { RiskScore } from "@/components/risk-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -51,6 +52,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { CompanyWithIndicators } from "@/gen/company_indicators/v1/company_indicators_pb";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
 import {
@@ -496,28 +498,19 @@ function CompanySearchPage() {
   }
 
   return (
-    <div className="space-y-6 pb-6">
-      <div className="overflow-hidden rounded-xl border bg-card p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5" />
-              {copy.eyebrow}
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-semibold tracking-tight">
-                {copy.title}
-              </h2>
-              <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-                {copy.description}
-              </p>
-            </div>
-          </div>
-        </div>
+    <div className="flex flex-col gap-6 pb-6">
+      <div className="flex flex-col gap-2">
+        <Badge variant="outline" className="w-fit rounded-full px-3 py-1">
+          {copy.eyebrow}
+        </Badge>
+        <h2 className="text-2xl font-semibold tracking-tight">{copy.title}</h2>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+          {copy.description}
+        </p>
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
-        <TabsList className="h-auto rounded-lg border bg-card p-1">
+        <TabsList>
           <TabsTrigger value="search">{copy.topCompaniesTab}</TabsTrigger>
           <TabsTrigger value="indicators">{copy.byCompanyTab}</TabsTrigger>
         </TabsList>
@@ -618,408 +611,411 @@ function CompanySearchTab({
   const companies = data?.companies ?? [];
   const pageInfo = data?.page;
 
+  const columns = useMemo<ColumnDef<CompanyWithIndicators>[]>(
+    () => [
+      {
+        id: "expand",
+        header: "",
+        cell: ({ row }) => {
+          const isExpanded = expandedRows.has(row.index);
+
+          return (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleRow(row.index);
+              }}
+            >
+              <ChevronRight
+                className={cn(
+                  "h-4 w-4 transition-transform",
+                  isExpanded && "rotate-90",
+                )}
+              />
+            </Button>
+          );
+        },
+        meta: {
+          headerClassName: "w-12",
+          cellClassName: "w-12",
+        },
+      },
+      {
+        accessorKey: "company",
+        header: copy.company,
+        cell: ({ row }) => {
+          const company = row.original.company;
+          const bin = company?.bin ?? "";
+          const companyName = localizedName(company, locale);
+          const companyFullName = localizedFullName(company, locale);
+
+          return (
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate font-medium">{companyName || bin}</span>
+              {companyFullName && companyFullName !== companyName ? (
+                <span className="line-clamp-2 text-sm text-muted-foreground">
+                  {companyFullName}
+                </span>
+              ) : null}
+            </div>
+          );
+        },
+      },
+      {
+        id: "bin",
+        header: copy.binLabel,
+        cell: ({ row }) => row.original.company?.bin ?? "",
+        meta: {
+          headerClassName: "w-40 min-w-40 text-center whitespace-nowrap",
+          cellClassName:
+            "w-40 min-w-40 whitespace-nowrap text-center font-mono text-sm",
+        },
+      },
+      {
+        id: "risk",
+        header: copy.risk,
+        cell: ({ row }) => (
+          <RiskScore
+            score={row.original.company?.riskScore}
+            level={row.original.company?.riskLevel}
+            showLabel={false}
+            className="justify-center"
+          />
+        ),
+        meta: {
+          headerClassName: "w-40 min-w-40 text-center whitespace-nowrap",
+          cellClassName: "w-40 min-w-40 text-center",
+        },
+      },
+      {
+        accessorKey: "totalIndicatorCount",
+        header: copy.total,
+        cell: ({ row }) => (
+          <Badge variant="secondary" className="text-base font-semibold">
+            {row.original.totalIndicatorCount}
+          </Badge>
+        ),
+        meta: {
+          headerClassName: "w-24 min-w-24 text-center whitespace-nowrap",
+          cellClassName: "w-24 min-w-24 text-center",
+        },
+      },
+      {
+        id: "actions",
+        header: copy.actions,
+        cell: ({ row }) => {
+          const bin = row.original.company?.bin ?? "";
+
+          return (
+            <div className="flex items-center justify-center gap-1">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onOpenIndicators(bin);
+                      }}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{copy.indicatorDetails}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              {!isViewer && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={!bin || reportMutation.isPending}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          if (bin) reportMutation.mutate({ bin });
+                        }}
+                      >
+                        <FileText className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{copy.createDocxReport}</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void navigator.clipboard.writeText(bin);
+                      }}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{copy.copyBin}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          );
+        },
+        meta: {
+          headerClassName: "w-28 min-w-28 text-center whitespace-nowrap",
+          cellClassName: "w-28 min-w-28 text-center",
+        },
+      },
+    ],
+    [copy, expandedRows, isViewer, locale, onOpenIndicators, reportMutation],
+  );
+
   return (
-    <div className="space-y-5">
-      <Card className="rounded-xl border bg-card/80 shadow-sm">
-        <CardHeader className="pb-3">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Building2 className="h-4 w-4" />
-                </div>
-                {copy.topCompaniesTitle}
-              </CardTitle>
-              <p className="text-sm leading-6 text-muted-foreground">
-                {copy.topCompaniesDescription}
-              </p>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg border bg-background/70 px-3 py-2">
-                <p className="text-sm font-semibold">
-                  {companies.length || "—"}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {copy.inResults}
-                </p>
-              </div>
-              <div className="rounded-lg border bg-background/70 px-3 py-2">
-                <p className="text-sm font-semibold">{enabled.size}</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {copy.active}
-                </p>
-              </div>
-              <div className="rounded-lg border bg-background/70 px-3 py-2">
-                <p className="text-sm font-semibold">
-                  {pageInfo?.totalPages ?? 1}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {copy.pages}
-                </p>
-              </div>
-            </div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <Building2 className="h-4 w-4" />
           </div>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="rounded-[1.25rem] border bg-background/60 p-4">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-sm font-medium">
-                {copy.indicatorFilter}
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setEnabled(new Set(INDICATOR_CONFIG.map((c) => c.key)));
-                    setPage(1);
-                  }}
-                >
-                  {copy.selectAll}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setEnabled(new Set());
-                    setPage(1);
-                  }}
-                >
-                  {copy.clearAll}
-                </Button>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 2xl:grid-cols-4">
-              {INDICATOR_CONFIG.map((config) => {
-                const isEnabled = enabled.has(config.key);
-                const label = indicatorLabels[config.labelKey];
-                return (
-                  <TooltipProvider key={config.key}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          className={cn(
-                            "flex items-center gap-2 rounded-2xl border px-3 py-3 text-sm transition-all",
-                            isEnabled
-                              ? `${config.bgColor} border-transparent shadow-sm`
-                              : "border-border/70 bg-muted/20 opacity-60 hover:opacity-100",
-                          )}
-                          onClick={() => toggleIndicator(config.key)}
+          <div className="flex flex-col gap-1">
+            <h3 className="text-lg font-semibold tracking-tight">
+              {copy.topCompaniesTitle}
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {copy.topCompaniesDescription}
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-lg border bg-background px-3 py-2">
+            <p className="text-sm font-semibold">{companies.length || "—"}</p>
+            <p className="text-[11px] text-muted-foreground">
+              {copy.inResults}
+            </p>
+          </div>
+          <div className="rounded-lg border bg-background px-3 py-2">
+            <p className="text-sm font-semibold">{enabled.size}</p>
+            <p className="text-[11px] text-muted-foreground">{copy.active}</p>
+          </div>
+          <div className="rounded-lg border bg-background px-3 py-2">
+            <p className="text-sm font-semibold">{pageInfo?.totalPages ?? 1}</p>
+            <p className="text-[11px] text-muted-foreground">{copy.pages}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4 border-y py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h4 className="text-sm font-medium">{copy.indicatorFilter}</h4>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setEnabled(new Set(INDICATOR_CONFIG.map((c) => c.key)));
+                setPage(1);
+              }}
+            >
+              {copy.selectAll}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setEnabled(new Set());
+                setPage(1);
+              }}
+            >
+              {copy.clearAll}
+            </Button>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 2xl:grid-cols-4">
+          {INDICATOR_CONFIG.map((config) => {
+            const isEnabled = enabled.has(config.key);
+            const label = indicatorLabels[config.labelKey];
+            return (
+              <TooltipProvider key={config.key}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition",
+                        isEnabled
+                          ? `${config.bgColor} border-transparent`
+                          : "border-border bg-background opacity-60 hover:opacity-100",
+                      )}
+                      onClick={() => toggleIndicator(config.key)}
+                    >
+                      <div
+                        className={cn(
+                          "flex size-4 shrink-0 items-center justify-center rounded border",
+                          isEnabled
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-input bg-background",
+                        )}
+                      >
+                        {isEnabled ? <Check className="h-3 w-3" /> : null}
+                      </div>
+                      <config.icon className={cn("h-4 w-4", config.color)} />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>{label}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            className="h-10 w-full sm:w-[26rem]"
+            placeholder={copy.companySearchPlaceholder}
+            value={query}
+            onChange={(e) => handleQueryChange(e.target.value)}
+            autoComplete="off"
+          />
+          <Select
+            value={String(sortBy)}
+            onValueChange={(value) => {
+              setSortBy(Number(value) as CompanySearchSort);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="h-10 w-full sm:w-[16rem]">
+              <SelectValue placeholder={copy.sortPlaceholder} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String(CompanySearchSort.TOTAL_INDICATORS)}>
+                {copy.sortByIndicators}
+              </SelectItem>
+              <SelectItem value={String(CompanySearchSort.RISK_SCORE)}>
+                {copy.sortByRisk}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          {isFetching && !isPending ? (
+            <span className="text-xs text-muted-foreground">
+              {m.common_loading()}
+            </span>
+          ) : null}
+          {hasInput && !isQueryValid ? (
+            <span className="text-xs text-muted-foreground">
+              {copy.minTwoChars}
+            </span>
+          ) : null}
+        </div>
+
+        {!queryEnabled && enabled.size === 0 ? (
+          <div className="rounded-lg border bg-background py-12 text-center text-muted-foreground">
+            <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
+            <p>{copy.selectIndicator}</p>
+          </div>
+        ) : hasInput && !isQueryValid ? (
+          <div className="rounded-lg border bg-background py-12 text-center text-muted-foreground">
+            <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
+            <p>{copy.minTwoCharsSearch}</p>
+          </div>
+        ) : queryEnabled && isPending ? (
+          <div className="flex flex-col gap-2">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={companies}
+            getRowId={(company, index) =>
+              `${company.company?.bin ?? "company"}-${index}`
+            }
+            emptyMessage={copy.companiesNotFound}
+            className="min-w-0 [&_table]:table-fixed"
+            getRowClassName={(row) =>
+              cn("cursor-pointer", expandedRows.has(row.index) && "bg-muted/40")
+            }
+            onRowClick={(row) => toggleRow(row.index)}
+            renderSubRow={(row) => {
+              if (!expandedRows.has(row.index)) return null;
+
+              return (
+                <div className="grid grid-cols-2 gap-2 bg-muted/20 p-4 sm:grid-cols-4">
+                  {INDICATOR_CONFIG.filter((c) => enabled.has(c.key)).map(
+                    (config) => {
+                      const label = indicatorLabels[config.labelKey];
+                      const count =
+                        row.original.indicatorCounts?.[
+                          config.key as keyof typeof row.original.indicatorCounts
+                        ] ?? 0;
+                      const numericCount = Number(count);
+
+                      return (
+                        <div
+                          key={config.key}
+                          className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
                         >
                           <div
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${isEnabled ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
+                            className={cn(
+                              "flex size-8 shrink-0 items-center justify-center rounded-md bg-muted",
+                              config.color,
+                            )}
                           >
-                            {isEnabled && <Check className="h-3 w-3" />}
+                            <config.icon className="h-4 w-4" />
                           </div>
-                          <config.icon className={`h-4 w-4 ${config.color}`} />
-                          <span className="truncate">{label}</span>
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>{label}</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <Input
-                className="h-11 w-full rounded-2xl border-border/70 bg-background/70 text-sm sm:w-[26rem]"
-                placeholder={copy.companySearchPlaceholder}
-                value={query}
-                onChange={(e) => handleQueryChange(e.target.value)}
-                autoComplete="off"
-              />
-              <Select
-                value={String(sortBy)}
-                onValueChange={(value) => {
-                  setSortBy(Number(value) as CompanySearchSort);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background/70 sm:w-[16rem]">
-                  <SelectValue placeholder={copy.sortPlaceholder} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem
-                    value={String(CompanySearchSort.TOTAL_INDICATORS)}
-                  >
-                    {copy.sortByIndicators}
-                  </SelectItem>
-                  <SelectItem value={String(CompanySearchSort.RISK_SCORE)}>
-                    {copy.sortByRisk}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              {isFetching && !isPending && (
-                <span className="text-xs text-muted-foreground">
-                  {m.common_loading()}
-                </span>
-              )}
-              {hasInput && !isQueryValid && (
-                <span className="text-xs text-muted-foreground">
-                  {copy.minTwoChars}
-                </span>
-              )}
-            </div>
-
-            {!queryEnabled && enabled.size === 0 ? (
-              <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
-                <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
-                <p>{copy.selectIndicator}</p>
-              </div>
-            ) : hasInput && !isQueryValid ? (
-              <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
-                <AlertTriangle className="mx-auto mb-4 h-12 w-12 opacity-50" />
-                <p>{copy.minTwoCharsSearch}</p>
-              </div>
-            ) : queryEnabled && isPending ? (
-              <div className="space-y-2 rounded-[1.25rem] border bg-background/50 p-4">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : companies.length === 0 ? (
-              <div className="rounded-[1.25rem] border bg-background/50 py-12 text-center text-muted-foreground">
-                <Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" />
-                <p>{copy.companiesNotFound}</p>
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-[1.25rem] border bg-background/50">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12" />
-                      <TableHead>{copy.company}</TableHead>
-                      <TableHead className="w-32 text-center">
-                        {copy.binLabel}
-                      </TableHead>
-                      <TableHead className="w-40 text-center">
-                        {copy.risk}
-                      </TableHead>
-                      <TableHead className="w-24 text-center">
-                        {copy.total}
-                      </TableHead>
-                      <TableHead className="w-24 text-center">
-                        {copy.actions}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {companies.map((company, index) => {
-                      const bin = company.company?.bin ?? "";
-                      const isExpanded = expandedRows.has(index);
-                      const companyName = localizedName(
-                        company.company,
-                        locale,
-                      );
-                      const companyFullName = localizedFullName(
-                        company.company,
-                        locale,
-                      );
-                      return (
-                        <Fragment key={`${bin}-${index}`}>
-                          <TableRow
-                            className="cursor-pointer hover:bg-muted/40"
-                            onClick={() => toggleRow(index)}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">
+                              {label}
+                            </p>
+                          </div>
+                          <Badge
+                            variant={numericCount > 0 ? "default" : "secondary"}
                           >
-                            <TableCell className="w-12">
-                              <ChevronRight
-                                className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-90" : ""}`}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex flex-col gap-0.5">
-                                <span className="font-medium">
-                                  {companyName || bin}
-                                </span>
-                                {companyFullName &&
-                                  companyFullName !== companyName && (
-                                    <span className="text-sm text-muted-foreground">
-                                      {companyFullName}
-                                    </span>
-                                  )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-center font-mono text-sm">
-                              {bin}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <RiskScore
-                                score={company.company?.riskScore}
-                                level={company.company?.riskLevel}
-                                showLabel={false}
-                                className="justify-center"
-                              />
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Badge
-                                variant="secondary"
-                                className="text-base font-semibold"
-                              >
-                                {company.totalIndicatorCount}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <div className="flex items-center justify-center gap-1">
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          onOpenIndicators(bin);
-                                        }}
-                                      >
-                                        <Eye className="h-4 w-4" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      {copy.indicatorDetails}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                                {!isViewer && (
-                                  <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          disabled={
-                                            !bin || reportMutation.isPending
-                                          }
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (bin)
-                                              reportMutation.mutate({ bin });
-                                          }}
-                                        >
-                                          <FileText className="h-4 w-4" />
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        {copy.createDocxReport}
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </TooltipProvider>
-                                )}
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          void navigator.clipboard.writeText(
-                                            bin,
-                                          );
-                                        }}
-                                      >
-                                        <Copy className="h-4 w-4" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      {copy.copyBin}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                          {isExpanded && (
-                            <TableRow>
-                              <TableCell
-                                colSpan={6}
-                                className="bg-muted/20 p-4"
-                              >
-                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                  {INDICATOR_CONFIG.filter((c) =>
-                                    enabled.has(c.key),
-                                  ).map((config) => {
-                                    const label =
-                                      indicatorLabels[config.labelKey];
-                                    const count =
-                                      company.indicatorCounts?.[
-                                        config.key as keyof typeof company.indicatorCounts
-                                      ] ?? 0;
-                                    const numericCount = Number(count);
-                                    return (
-                                      <div
-                                        key={config.key}
-                                        className="flex items-center gap-3 rounded-2xl border bg-card/80 px-4 py-3"
-                                      >
-                                        <div
-                                          className={cn(
-                                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-background",
-                                            config.color,
-                                          )}
-                                        >
-                                          <config.icon className="h-5 w-5" />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                          <p className="text-sm leading-5 font-medium">
-                                            {label}
-                                          </p>
-                                        </div>
-                                        <div className="text-right">
-                                          <div
-                                            className={cn(
-                                              "rounded-xl px-3 py-1.5 text-lg font-semibold",
-                                              numericCount > 0
-                                                ? "bg-primary text-primary-foreground"
-                                                : "bg-muted text-muted-foreground",
-                                            )}
-                                          >
-                                            {numericCount}
-                                          </div>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          )}
-                        </Fragment>
+                            {numericCount}
+                          </Badge>
+                        </div>
                       );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+                    },
+                  )}
+                </div>
+              );
+            }}
+          />
+        )}
 
-            {(pageInfo?.totalPages ?? 0) > 1 && (
-              <div className="flex items-center justify-center gap-2 pt-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  {copy.previous}
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  {page} / {pageInfo?.totalPages ?? 1}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= (pageInfo?.totalPages ?? 1)}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  {copy.next}
-                </Button>
-              </div>
-            )}
+        {(pageInfo?.totalPages ?? 0) > 1 && (
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              {copy.previous}
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              {page} / {pageInfo?.totalPages ?? 1}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= (pageInfo?.totalPages ?? 1)}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              {copy.next}
+            </Button>
           </div>
-        </CardContent>
-      </Card>
+        )}
+      </div>
     </div>
   );
 }

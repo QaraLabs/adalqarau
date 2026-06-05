@@ -1,3 +1,4 @@
+import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import {
@@ -25,8 +26,8 @@ import {
   StatusBadge,
 } from "@/components/indicators/status-actions";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DataTable } from "@/components/ui/data-table";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
@@ -52,14 +53,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
@@ -964,6 +957,240 @@ function SuspiciousContractsPage() {
     void updateContractStatus(contract, status);
   }
 
+  const columns: ColumnDef<SuspiciousContract>[] = [
+    {
+      accessorKey: "contractNumber",
+      header: copy.contractNumber,
+      meta: { headerClassName: "min-w-[180px]" },
+      cell: ({ row }) => {
+        const contract = row.original;
+        return (
+          <a
+            href={createContractURL(contract.contractId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span
+              className="max-w-[160px] truncate"
+              title={contract.contractNumber || String(contract.contractId)}
+            >
+              {contract.contractNumber || String(contract.contractId)}
+            </span>
+            <ExternalLink className="h-3 w-3 shrink-0 opacity-60" />
+          </a>
+        );
+      },
+    },
+    {
+      accessorKey: "customerBin",
+      header: copy.customer,
+      meta: { headerClassName: "min-w-[200px]" },
+      cell: ({ row }) => {
+        const contract = row.original;
+        const localizedCustomerName = customerName(contract, locale);
+        return contract.customerBin ? (
+          <Link
+            to="/indicators/company-search"
+            search={{ bin: contract.customerBin }}
+            className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
+            title={localizedCustomerName || contract.customerBin}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {localizedCustomerName
+              ? `${localizedCustomerName} (${contract.customerBin})`
+              : contract.customerBin}
+          </Link>
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        );
+      },
+    },
+    {
+      accessorKey: "supplierBin",
+      header: copy.supplier,
+      meta: { headerClassName: "min-w-[200px]" },
+      cell: ({ row }) => {
+        const contract = row.original;
+        const localizedSupplierName = supplierName(contract, locale);
+        return contract.supplierBin ? (
+          <Link
+            to="/indicators/company-search"
+            search={{ bin: contract.supplierBin }}
+            className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
+            title={localizedSupplierName || contract.supplierBin}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {localizedSupplierName
+              ? `${localizedSupplierName} (${contract.supplierBin})`
+              : contract.supplierBin}
+          </Link>
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        );
+      },
+    },
+    {
+      accessorKey: "contractSum",
+      header: () => (
+        <button
+          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
+          onClick={() => toggleSort("contractSum")}
+        >
+          {copy.sum}
+          <span className="text-muted-foreground">
+            {sortIcon("contractSum")}
+          </span>
+        </button>
+      ),
+      meta: {
+        headerClassName: "min-w-[140px]",
+        cellClassName: "text-sm font-medium whitespace-nowrap",
+      },
+      cell: ({ row }) =>
+        row.original.contractSum
+          ? formatCurrency(row.original.contractSum)
+          : "—",
+    },
+    {
+      accessorKey: "score",
+      header: () => (
+        <button
+          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
+          onClick={() => toggleSort("score")}
+        >
+          {copy.score}
+          <span className="text-muted-foreground">{sortIcon("score")}</span>
+        </button>
+      ),
+      meta: { headerClassName: "min-w-[120px]" },
+      cell: ({ row }) => {
+        const contract = row.original;
+        const riskInfo = getRiskInfo(contract.riskLevel, copy);
+        return (
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`rounded px-1.5 py-0.5 text-xs font-semibold ${riskBadgeClass(contract.score)}`}
+            >
+              {contract.score}
+            </span>
+            <span className="hidden text-xs text-muted-foreground md:block">
+              {riskInfo.label}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "contractVerdict",
+      header: copy.status,
+      meta: { headerClassName: "min-w-[130px]" },
+      cell: ({ row }) => (
+        <StatusBadge
+          status={row.original.contractVerdict}
+          reason={row.original.verdictComment}
+          assignedToName={row.original.verdictUpdatedByName}
+        />
+      ),
+    },
+    ...(!isViewer
+      ? [
+          {
+            id: "actions",
+            header: "",
+            meta: {
+              headerClassName: "w-14",
+              cellClassName: "whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusActions
+                currentStatus={row.original.contractVerdict}
+                onStatusChange={(status) =>
+                  handleStatusChange(row.original, status)
+                }
+                disabled={setVerdictMutation.isPending}
+              />
+            ),
+          } satisfies ColumnDef<SuspiciousContract>,
+        ]
+      : []),
+    {
+      id: "mainRisks",
+      header: copy.mainRisks,
+      meta: { headerClassName: "min-w-[220px]" },
+      cell: ({ row }) => {
+        const contract = row.original;
+        const activeFactors = getActiveFactors(contract);
+        const topFactor = activeFactors[0];
+        if (contract.topReasons.length === 0 && !topFactor) {
+          return <span className="text-sm text-muted-foreground">—</span>;
+        }
+        return (
+          <div className="space-y-1.5">
+            {topFactor ? (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
+                  {getFactorLabel(topFactor.factor, copy)}
+                </span>
+                <span className="text-muted-foreground">
+                  {formatContribution(topFactor.contribution)}
+                </span>
+              </div>
+            ) : null}
+            {contract.topReasons.length > 0 ? (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="flex cursor-default items-center gap-1 text-sm">
+                      <span className="max-w-[180px] truncate">
+                        {contract.topReasons[0]}
+                      </span>
+                      {contract.topReasons.length > 1 ? (
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          +{contract.topReasons.length - 1}
+                        </span>
+                      ) : null}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <ul className="space-y-1">
+                      {contract.topReasons.map((reason, index) => (
+                        <li key={index} className="text-xs">
+                          {reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "lastUpdateDate",
+      header: () => (
+        <button
+          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
+          onClick={() => toggleSort("lastUpdateDate")}
+        >
+          {copy.updated}
+          <span className="text-muted-foreground">
+            {sortIcon("lastUpdateDate")}
+          </span>
+        </button>
+      ),
+      meta: {
+        headerClassName: "min-w-[120px]",
+        cellClassName: "text-xs whitespace-nowrap text-muted-foreground",
+      },
+      cell: ({ row }) =>
+        formatRelativeTime(timestampToDate(row.original.lastUpdateDate)),
+    },
+  ];
+
   async function submitVerdict() {
     if (!verdictDialog) return;
 
@@ -1386,271 +1613,30 @@ function SuspiciousContractsPage() {
         </div>
       </div>
 
-      {/* Table */}
-      <Card className="min-w-0 overflow-hidden">
-        <CardContent className="min-w-0 p-0">
-          {isLoading ? (
-            <div className="space-y-2 p-4">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : !displayedItems.length ? (
-            <div className="py-16 text-center text-sm text-muted-foreground">
-              {copy.noContracts}
-            </div>
-          ) : (
-            <div className="max-w-full min-w-0 overflow-x-auto">
-              <Table className="min-w-[1180px]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[180px]">
-                      {copy.contractNumber}
-                    </TableHead>
-                    <TableHead className="min-w-[200px]">
-                      {copy.customer}
-                    </TableHead>
-                    <TableHead className="min-w-[200px]">
-                      {copy.supplier}
-                    </TableHead>
-                    <TableHead className="min-w-[140px]">
-                      <button
-                        className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-                        onClick={() => toggleSort("contractSum")}
-                      >
-                        {copy.sum}{" "}
-                        <span className="text-muted-foreground">
-                          {sortIcon("contractSum")}
-                        </span>
-                      </button>
-                    </TableHead>
-                    <TableHead className="min-w-[120px]">
-                      <button
-                        className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-                        onClick={() => toggleSort("score")}
-                      >
-                        {copy.score}{" "}
-                        <span className="text-muted-foreground">
-                          {sortIcon("score")}
-                        </span>
-                      </button>
-                    </TableHead>
-                    <TableHead className="min-w-[130px]">
-                      {copy.status}
-                    </TableHead>
-                    {!isViewer && <TableHead className="w-14" />}
-                    <TableHead className="min-w-[220px]">
-                      {copy.mainRisks}
-                    </TableHead>
-                    <TableHead className="min-w-[120px]">
-                      <button
-                        className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-                        onClick={() => toggleSort("lastUpdateDate")}
-                      >
-                        {copy.updated}{" "}
-                        <span className="text-muted-foreground">
-                          {sortIcon("lastUpdateDate")}
-                        </span>
-                      </button>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {displayedItems.map((contract) => {
-                    const isSelected = contract.contractId === selectedId;
-                    const activeFactors = getActiveFactors(contract);
-                    const topFactor = activeFactors[0];
-                    const riskInfo = getRiskInfo(contract.riskLevel, copy);
-                    const localizedCustomerName = customerName(
-                      contract,
-                      locale,
-                    );
-                    const localizedSupplierName = supplierName(
-                      contract,
-                      locale,
-                    );
-                    return (
-                      <TableRow
-                        key={String(contract.contractId)}
-                        className={`cursor-pointer ${isSelected ? "bg-muted/50" : ""}`}
-                        onClick={() =>
-                          setSelectedId(isSelected ? null : contract.contractId)
-                        }
-                      >
-                        {/* Contract number */}
-                        <TableCell>
-                          <a
-                            href={createContractURL(contract.contractId)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <span
-                              className="max-w-[160px] truncate"
-                              title={
-                                contract.contractNumber ||
-                                String(contract.contractId)
-                              }
-                            >
-                              {contract.contractNumber ||
-                                String(contract.contractId)}
-                            </span>
-                            <ExternalLink className="h-3 w-3 shrink-0 opacity-60" />
-                          </a>
-                        </TableCell>
-
-                        {/* Customer */}
-                        <TableCell>
-                          {contract.customerBin ? (
-                            <Link
-                              to="/indicators/company-search"
-                              search={{ bin: contract.customerBin }}
-                              className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
-                              title={
-                                localizedCustomerName || contract.customerBin
-                              }
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {localizedCustomerName
-                                ? `${localizedCustomerName} (${contract.customerBin})`
-                                : contract.customerBin}
-                            </Link>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              —
-                            </span>
-                          )}
-                        </TableCell>
-
-                        {/* Supplier */}
-                        <TableCell>
-                          {contract.supplierBin ? (
-                            <Link
-                              to="/indicators/company-search"
-                              search={{ bin: contract.supplierBin }}
-                              className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
-                              title={
-                                localizedSupplierName || contract.supplierBin
-                              }
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {localizedSupplierName
-                                ? `${localizedSupplierName} (${contract.supplierBin})`
-                                : contract.supplierBin}
-                            </Link>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              —
-                            </span>
-                          )}
-                        </TableCell>
-
-                        {/* Sum */}
-                        <TableCell className="text-sm font-medium whitespace-nowrap">
-                          {contract.contractSum
-                            ? formatCurrency(contract.contractSum)
-                            : "—"}
-                        </TableCell>
-
-                        {/* Score */}
-                        <TableCell>
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-xs font-semibold ${riskBadgeClass(contract.score)}`}
-                            >
-                              {contract.score}
-                            </span>
-                            <span className="hidden text-xs text-muted-foreground md:block">
-                              {riskInfo.label}
-                            </span>
-                          </div>
-                        </TableCell>
-
-                        <TableCell>
-                          <StatusBadge
-                            status={contract.contractVerdict}
-                            reason={contract.verdictComment}
-                            assignedToName={contract.verdictUpdatedByName}
-                          />
-                        </TableCell>
-
-                        {!isViewer && (
-                          <TableCell className="whitespace-nowrap">
-                            <StatusActions
-                              currentStatus={contract.contractVerdict}
-                              onStatusChange={(status) =>
-                                handleStatusChange(contract, status)
-                              }
-                              disabled={setVerdictMutation.isPending}
-                            />
-                          </TableCell>
-                        )}
-
-                        {/* Top reasons */}
-                        <TableCell>
-                          {contract.topReasons.length === 0 && !topFactor ? (
-                            <span className="text-sm text-muted-foreground">
-                              —
-                            </span>
-                          ) : (
-                            <div className="space-y-1.5">
-                              {topFactor ? (
-                                <div className="flex items-center gap-2 text-xs">
-                                  <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
-                                    {getFactorLabel(topFactor.factor, copy)}
-                                  </span>
-                                  <span className="text-muted-foreground">
-                                    {formatContribution(topFactor.contribution)}
-                                  </span>
-                                </div>
-                              ) : null}
-                              {contract.topReasons.length > 0 ? (
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <div className="flex cursor-default items-center gap-1 text-sm">
-                                        <span className="max-w-[180px] truncate">
-                                          {contract.topReasons[0]}
-                                        </span>
-                                        {contract.topReasons.length > 1 ? (
-                                          <span className="shrink-0 text-xs text-muted-foreground">
-                                            +{contract.topReasons.length - 1}
-                                          </span>
-                                        ) : null}
-                                      </div>
-                                    </TooltipTrigger>
-                                    <TooltipContent className="max-w-xs">
-                                      <ul className="space-y-1">
-                                        {contract.topReasons.map((r, i) => (
-                                          <li key={i} className="text-xs">
-                                            {r}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              ) : null}
-                            </div>
-                          )}
-                        </TableCell>
-
-                        {/* Updated */}
-                        <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
-                          {formatRelativeTime(
-                            timestampToDate(contract.lastUpdateDate),
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={displayedItems}
+          getRowId={(contract) => String(contract.contractId)}
+          emptyMessage={copy.noContracts}
+          className="min-w-0"
+          getRowClassName={(row) =>
+            `cursor-pointer ${
+              row.original.contractId === selectedId ? "bg-muted/50" : ""
+            }`
+          }
+          onRowClick={(row) => {
+            const id = row.original.contractId;
+            setSelectedId(id === selectedId ? null : id);
+          }}
+        />
+      )}
 
       {/* Pagination */}
       <div className="flex items-center justify-between">

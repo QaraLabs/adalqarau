@@ -162,7 +162,7 @@ function PublicContractSumIncreaseSection({
   const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const searchOptions = buildSearchOptions(searchText, searchVariant);
-  const { data, isLoading } = usePublicContractSumIncreases({
+  const { data, isLoading, isFetching } = usePublicContractSumIncreases({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? initialYear,
@@ -199,6 +199,7 @@ function PublicContractSumIncreaseSection({
       totalPages={data?.page?.totalPages ?? 1}
       onPageChange={setPage}
       isLoading={isLoading}
+      isFetching={isFetching}
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
@@ -292,7 +293,7 @@ function PublicContractFragmentationSection({
   const [truCode, setTruCode] = useState("");
   const [truCodeInput, setTruCodeInput] = useState("");
 
-  const { data, isLoading } = usePublicContractFragmentations({
+  const { data, isLoading, isFetching } = usePublicContractFragmentations({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
@@ -330,6 +331,7 @@ function PublicContractFragmentationSection({
       totalPages={data?.page?.totalPages ?? 1}
       onPageChange={setPage}
       isLoading={isLoading}
+      isFetching={isFetching}
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
@@ -525,6 +527,7 @@ function PublicDumpingSection({
       totalPages={query.data?.page?.totalPages ?? 1}
       onPageChange={setPage}
       isLoading={query.isLoading}
+      isFetching={query.isFetching}
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
@@ -644,7 +647,7 @@ function PublicAcceleratedPaymentsSection({
   const [year, setYear] = useState<number | undefined>(initialYear);
   const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
-  const { data, isLoading } = usePublicAcceleratedPayments({
+  const { data, isLoading, isFetching } = usePublicAcceleratedPayments({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
@@ -680,6 +683,7 @@ function PublicAcceleratedPaymentsSection({
       totalPages={data?.page?.totalPages ?? 1}
       onPageChange={setPage}
       isLoading={isLoading}
+      isFetching={isFetching}
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
@@ -787,7 +791,7 @@ function PublicAnomalousPricesSection({
   const [truCode, setTruCode] = useState("");
   const [truCodeInput, setTruCodeInput] = useState("");
   const [deviationType, setDeviationType] = useState<number | undefined>();
-  const { data, isLoading } = usePublicAnomalousPrices({
+  const { data, isLoading, isFetching } = usePublicAnomalousPrices({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
@@ -825,6 +829,7 @@ function PublicAnomalousPricesSection({
       totalPages={data?.page?.totalPages ?? 1}
       onPageChange={setPage}
       isLoading={isLoading}
+      isFetching={isFetching}
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
@@ -1001,7 +1006,7 @@ function PublicPartnershipIntensitySection({
   const [year, setYear] = useState<number | undefined>(initialYear);
   const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
-  const { data, isLoading } = usePublicPartnershipIntensities({
+  const { data, isLoading, isFetching } = usePublicPartnershipIntensities({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
@@ -1037,6 +1042,7 @@ function PublicPartnershipIntensitySection({
       totalPages={data?.page?.totalPages ?? 1}
       onPageChange={setPage}
       isLoading={isLoading}
+      isFetching={isFetching}
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
@@ -1138,7 +1144,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
   const [binInput, setBinInput] = useState("");
   const effectiveCount =
     filterBins.length >= 2 ? filterBins.length : participantCount;
-  const { data, isLoading } = usePublicJointBidders({
+  const { data, isLoading, isFetching } = usePublicJointBidders({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
@@ -1260,6 +1266,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
       totalPages={data?.page?.totalPages ?? 1}
       onPageChange={setPage}
       isLoading={isLoading}
+      isFetching={isFetching}
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
