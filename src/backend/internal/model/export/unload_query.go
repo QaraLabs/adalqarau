@@ -2,6 +2,7 @@ package export
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
@@ -40,16 +41,24 @@ func (u *Unload) FromProto(req *pb.CreateUnloadRequest, filter GetIndicatorFilte
 }
 
 func (u *Unload) ToRequestJSONB() (json.RawMessage, error) {
+	const op = "export.Unload.ToRequestJSONB"
+
 	data, err := json.Marshal(u.Request)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: marshal request: %w", op, err)
 	}
 
 	return json.RawMessage(data), nil
 }
 
 func (u *Unload) FromRequestJSONB(data []byte) error {
-	return json.Unmarshal(data, &u.Request)
+	const op = "export.Unload.FromRequestJSONB"
+
+	if err := json.Unmarshal(data, &u.Request); err != nil {
+		return fmt.Errorf("%s: unmarshal request: %w", op, err)
+	}
+
+	return nil
 }
 
 type Status int32

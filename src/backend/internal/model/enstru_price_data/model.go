@@ -25,7 +25,7 @@ type EnstruWithUnit struct {
 
 // CalculateMedian calculates the median from a slice of price values.
 func CalculateMedian(values []*float64) *float64 {
-	var prices []float64
+	prices := make([]float64, 0, len(values))
 
 	for _, v := range values {
 		if v != nil && *v > 0 {

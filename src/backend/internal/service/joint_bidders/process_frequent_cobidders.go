@@ -8,6 +8,8 @@ import (
 )
 
 func (s *Service) ProcessFrequentCobidders(ctx context.Context) error {
+	const op = "joint_bidders.Service.ProcessFrequentCobidders"
+
 	cfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		cfg = serviceconfig.DefaultBusinessConfig()
@@ -17,7 +19,7 @@ func (s *Service) ProcessFrequentCobidders(ctx context.Context) error {
 		ctx,
 		cfg.FrequentCobiddersThreshold,
 	); processErr != nil {
-		return fmt.Errorf("process frequent cobidders: %w", processErr)
+		return fmt.Errorf("%s: process frequent cobidders: %w", op, processErr)
 	}
 
 	return nil
@@ -25,6 +27,8 @@ func (s *Service) ProcessFrequentCobidders(ctx context.Context) error {
 
 // ProcessFrequentCobidders3 processes triples of suppliers that frequently bid together.
 func (s *Service) ProcessFrequentCobidders3(ctx context.Context) error {
+	const op = "joint_bidders.Service.ProcessFrequentCobidders3"
+
 	cfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		cfg = serviceconfig.DefaultBusinessConfig()
@@ -34,7 +38,7 @@ func (s *Service) ProcessFrequentCobidders3(ctx context.Context) error {
 		ctx,
 		cfg.FrequentCobiddersThreshold,
 	); processErr != nil {
-		return fmt.Errorf("process frequent cobidders triples: %w", processErr)
+		return fmt.Errorf("%s: process frequent cobidders triples: %w", op, processErr)
 	}
 
 	return nil

@@ -2,7 +2,7 @@ package collect_enstru_prices
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
@@ -27,11 +27,13 @@ func RunCollectEnstruPricesCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "collect_enstru_prices.RunCollectEnstruPricesCron"
+
 	if !cfg.Cron.Jobs.CollectEnstruPrices.Enabled {
-		return errors.New("cron job disabled: collecting ENSTRU prices")
+		return fmt.Errorf("%s: cron job disabled: collecting ENSTRU prices", op)
 	}
 
-	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from contract_plans")
+	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from contract_plans", "op", op)
 
 	// Initialize components
 	enstruPriceRepo := enstru_price_data.NewRepository(pool)
@@ -42,10 +44,17 @@ func RunCollectEnstruPricesCron(
 	// Get last processed plan ID from cron_info
 	lastProcessedPlanID, err := enstruPriceRepo.GetLastProcessedPlanID(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: get last processed plan ID: %w", op, err)
 	}
 
-	logger.Info(ctx, "Starting from plan ID", "last_processed_plan_id", lastProcessedPlanID)
+	logger.Info(
+		ctx,
+		"Starting from plan ID",
+		"op",
+		op,
+		"last_processed_plan_id",
+		lastProcessedPlanID,
+	)
 
 	// Fetch batch of contract_plans
 	plans, err := enstruPriceRepo.GetContractPlansBatch(
@@ -54,15 +63,15 @@ func RunCollectEnstruPricesCron(
 		defaultBatchSize,
 	)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: get contract plans batch: %w", op, err)
 	}
 
 	if len(plans) == 0 {
-		logger.Info(ctx, "No more contract plans to process")
+		logger.Info(ctx, "No more contract plans to process", "op", op)
 		return nil
 	}
 
-	logger.Info(ctx, "Processing contract plans batch", "batch_size", len(plans))
+	logger.Info(ctx, "Processing contract plans batch", "op", op, "batch_size", len(plans))
 
 	// Process batch
 	proc := &syncProcessor{
@@ -81,10 +90,11 @@ func RunCollectEnstruPricesCron(
 		maxPlanID,
 		lastProcessedPlanID,
 	); updateErr != nil {
-		return updateErr
+		return fmt.Errorf("%s: update sync progress: %w", op, updateErr)
 	}
 
 	logger.Info(ctx, "Cron job completed: syncing ENSTRU registry from contract_plans",
+		"op", op,
 		"processed", processedCount,
 		"new_enstru_codes", newEnstruCount,
 	)
@@ -124,7 +134,8 @@ func (p *syncProcessor) processPlan(ctx context.Context, plan struct {
 	ID            int64
 	RefEnstruCode string
 	RefUnitsCode  string
-}) bool {
+},
+) bool {
 	// Check if ENSTRU code already exists in registry
 	exists, err := p.registryRepo.Exists(p.ctx, plan.RefEnstruCode)
 	if err != nil {

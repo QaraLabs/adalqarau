@@ -13,6 +13,8 @@ type Payment struct {
 }
 
 func (cp *Payment) UnmarshalJSON(data []byte) error {
+	const op = "contract.Payment.UnmarshalJSON"
+
 	type Alias struct {
 		ContractID int64  `json:"contractId"`
 		PayDate    string `json:"payDate"`
@@ -21,7 +23,7 @@ func (cp *Payment) UnmarshalJSON(data []byte) error {
 
 	var aux Alias
 	if err := json.Unmarshal(data, &aux); err != nil {
-		return err
+		return fmt.Errorf("%s: unmarshal: %w", op, err)
 	}
 
 	cp.ContractID = aux.ContractID
@@ -30,7 +32,7 @@ func (cp *Payment) UnmarshalJSON(data []byte) error {
 	if aux.PaySum != "" {
 		var err error
 		if cp.PaySum, err = strconv.ParseFloat(aux.PaySum, 64); err != nil {
-			return fmt.Errorf("failed to parse PaySum: %w", err)
+			return fmt.Errorf("%s: parse PaySum: %w", op, err)
 		}
 	}
 

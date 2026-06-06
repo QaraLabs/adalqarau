@@ -14,9 +14,16 @@ func (impl *Implementation) GetIndicatorWeights(
 	ctx context.Context,
 	_ *connect.Request[pb.GetIndicatorWeightsRequest],
 ) (*connect.Response[pb.GetIndicatorWeightsResponse], error) {
+	const op = "suspicious_contracts.Implementation.GetIndicatorWeights"
+
 	items, err := impl.svc.GetIndicatorWeights(ctx)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить веса индикаторов")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить веса индикаторов",
+			human_error.Internal,
+		)
 	}
 
 	respItems := make([]*pb.IndicatorWeightInfo, 0, len(items))

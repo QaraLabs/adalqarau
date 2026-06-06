@@ -61,13 +61,15 @@ func (r *Repository) RecalculateWeights(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
 ) error {
+	const op = "suspicious_contracts.Repository.RecalculateWeights"
+
 	if err := r.ensureIndicatorWeights(ctx, cfg); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	totalVerdicts, err := r.countFinalVerdicts(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	phase := model.IndicatorLearningPhasePrecision
@@ -77,24 +79,24 @@ func (r *Repository) RecalculateWeights(
 
 	aggregates, err := r.loadFeedbackAggregates(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	current, err := r.loadIndicatorWeights(ctx, cfg)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	trained := map[string]float64{}
 	if phase == model.IndicatorLearningPhaseLogistic {
 		trained, err = r.trainLogisticWeights(ctx, cfg)
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to begin weight recalculation transaction: %w", err)
+		return fmt.Errorf("%s: failed to begin weight recalculation transaction: %w", op, err)
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -136,7 +138,7 @@ func (r *Repository) RecalculateWeights(
 				updated_at = $8
 			WHERE indicator_id = $1
 		`, indicatorID, baseWeight, record.LearnedWeight, learnedWeight, agg.FeedbackCount, precision, string(phase), updatedAt); err != nil {
-			return fmt.Errorf("failed updating indicator weight %s: %w", indicatorID, err)
+			return fmt.Errorf("%s: failed updating indicator weight %s: %w", op, indicatorID, err)
 		}
 
 		if math.Abs(record.LearnedWeight-learnedWeight) > weightDiffEpsilon ||
@@ -166,7 +168,7 @@ func (r *Repository) RecalculateWeights(
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit indicator weights recalculation: %w", err)
+		return fmt.Errorf("%s: failed to commit indicator weights recalculation: %w", op, err)
 	}
 
 	return nil
@@ -176,9 +178,11 @@ func (r *Repository) SetContractVerdict(
 	ctx context.Context,
 	update model.ContractVerdictUpdate,
 ) error {
+	const op = "suspicious_contracts.Repository.SetContractVerdict"
+
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to begin verdict transaction: %w", err)
+		return fmt.Errorf("%s: failed to begin verdict transaction: %w", op, err)
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -199,7 +203,7 @@ func (r *Repository) SetContractVerdict(
 			updated_at = EXCLUDED.updated_at,
 			updated_by = EXCLUDED.updated_by
 	`, update.ContractID, string(update.Verdict), update.Comment, now, update.CreatedBy); err != nil {
-		return fmt.Errorf("failed upserting contract verdict: %w", err)
+		return fmt.Errorf("%s: failed upserting contract verdict: %w", op, err)
 	}
 
 	if _, err = tx.Exec(ctx, `
@@ -211,7 +215,7 @@ func (r *Repository) SetContractVerdict(
 			created_by
 		) VALUES ($1, $2, $3, $4, $5)
 	`, update.ContractID, string(update.Verdict), update.Comment, now, update.CreatedBy); err != nil {
-		return fmt.Errorf("failed inserting contract verdict history: %w", err)
+		return fmt.Errorf("%s: failed inserting contract verdict history: %w", op, err)
 	}
 
 	for _, indicatorVerdict := range update.IndicatorVerdicts {
@@ -225,12 +229,12 @@ func (r *Repository) SetContractVerdict(
 				created_by
 			) VALUES ($1, $2, $3, $4, $5, $6)
 		`, update.ContractID, indicatorVerdict.IndicatorID, string(update.Verdict), string(indicatorVerdict.Verdict), now, update.CreatedBy); err != nil {
-			return fmt.Errorf("failed inserting indicator feedback: %w", err)
+			return fmt.Errorf("%s: failed inserting indicator feedback: %w", op, err)
 		}
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit verdict transaction: %w", err)
+		return fmt.Errorf("%s: failed to commit verdict transaction: %w", op, err)
 	}
 
 	return nil
@@ -241,6 +245,8 @@ func (r *Repository) GetContractByID(
 	contractID int64,
 	allowedRegionIDs []int64,
 ) (*model.Contract, error) {
+	const op = "suspicious_contracts.Repository.GetContractByID"
+
 	filter := model.ListFilter{
 		ContractID:       &contractID,
 		Page:             1,
@@ -249,7 +255,7 @@ func (r *Repository) GetContractByID(
 	}
 	items, _, _, err := r.ListContracts(ctx, filter, []int64{}, []int64{})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	if len(items) == 0 {
 		return nil, fmt.Errorf("contract not found")
@@ -261,9 +267,11 @@ func (r *Repository) GetIndicatorWeights(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
 ) ([]model.IndicatorWeightInfo, error) {
+	const op = "suspicious_contracts.Repository.GetIndicatorWeights"
+
 	records, err := r.loadIndicatorWeights(ctx, cfg)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	keys := make([]string, 0, len(records))
 	for key := range records {
@@ -293,18 +301,20 @@ func (r *Repository) ResetIndicatorWeight(
 	indicatorID string,
 	cfg config.ConfigSuspiciousContracts,
 ) (*model.IndicatorWeightInfo, error) {
+	const op = "suspicious_contracts.Repository.ResetIndicatorWeight"
+
 	if err := r.ensureIndicatorWeights(ctx, cfg); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defaults := defaultIndicatorWeights(cfg)
 	baseWeight, ok := defaults[indicatorID]
 	if !ok {
-		return nil, fmt.Errorf("unknown indicator_id %q", indicatorID)
+		return nil, fmt.Errorf("%s: unknown indicator_id %q", op, indicatorID)
 	}
 
 	records, err := r.loadIndicatorWeights(ctx, cfg)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	record := records[indicatorID]
 	now := time.Now().UTC()
@@ -319,7 +329,7 @@ func (r *Repository) ResetIndicatorWeight(
 			updated_at = $5
 		WHERE indicator_id = $1
 	`, indicatorID, baseWeight, record.LearnedWeight, string(model.IndicatorLearningPhasePrecision), now); err != nil {
-		return nil, fmt.Errorf("failed resetting indicator weight: %w", err)
+		return nil, fmt.Errorf("%s: failed resetting indicator weight: %w", op, err)
 	}
 
 	if _, err = r.pool.Exec(ctx, `
@@ -335,7 +345,7 @@ func (r *Repository) ResetIndicatorWeight(
 			created_at
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`, indicatorID, baseWeight, record.LearnedWeight, baseWeight, record.FeedbackCount, record.Precision, string(model.IndicatorLearningPhasePrecision), "manual reset to base weight", now); err != nil {
-		return nil, fmt.Errorf("failed logging indicator reset: %w", err)
+		return nil, fmt.Errorf("%s: failed logging indicator reset: %w", op, err)
 	}
 
 	return &model.IndicatorWeightInfo{

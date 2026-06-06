@@ -14,6 +14,8 @@ func (s *Service) GetMinimalDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.MinimalDumpingContract, int, error) {
+	const op = "minimal_dumping.Service.GetMinimalDumpingContracts"
+
 	cacheKey := cache.GenerateKey("minimal_dumping:get", filter)
 	var cached struct {
 		Contracts []analysis.MinimalDumpingContract
@@ -25,28 +27,33 @@ func (s *Service) GetMinimalDumpingContracts(
 
 	contracts, err := s.repo.GetMinimalDumpingContracts(ctx, filter)
 	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get minimal dumping contracts: %w", err)
+		return nil, 0, fmt.Errorf("%s: get minimal dumping contracts: %w", op, err)
 	}
 
 	contracts, err = s.EnrichMinimalDumpingContracts(ctx, contracts)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	totalCount, err := s.repo.GetTotalMinimalDumpingContractsCount(ctx, filter)
 	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get total count: %w", err)
+		return nil, 0, fmt.Errorf("%s: get total count: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Contracts []analysis.MinimalDumpingContract
 		Count     int
-	}{contracts, int(totalCount)})
+	}{
+		Contracts: contracts,
+		Count:     int(totalCount),
+	})
 
 	return contracts, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	const op = "minimal_dumping.Service.GetAvailableYears"
+
 	cacheKey := cache.GenerateKey("minimal_dumping:available_years", nil)
 	var cached []int32
 	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
@@ -55,7 +62,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	years, err := s.repo.GetAvailableYears(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get available years: %w", err)
+		return nil, fmt.Errorf("%s: get available years: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, years)
@@ -63,6 +70,8 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	const op = "minimal_dumping.Service.GetAvailableFaktTradeMethods"
+
 	cacheKey := cache.GenerateKey("minimal_dumping:available_trade_methods", nil)
 	var cached []string
 	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
@@ -71,7 +80,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get available fakt trade methods: %w", err)
+		return nil, fmt.Errorf("%s: get available fakt trade methods: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, methods)
@@ -79,13 +88,22 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "minimal_dumping.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }
 
 func (s *Service) EnrichMinimalDumpingContracts(
 	ctx context.Context,
 	contracts []analysis.MinimalDumpingContract,
 ) ([]analysis.MinimalDumpingContract, error) {
+	const op = "minimal_dumping.Service.EnrichMinimalDumpingContracts"
+
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, contract := range contracts {
@@ -109,12 +127,12 @@ func (s *Service) EnrichMinimalDumpingContracts(
 
 	suppliers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	customers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	for i, pair := range contracts {

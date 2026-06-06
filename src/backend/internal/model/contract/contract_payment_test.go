@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -119,7 +118,9 @@ func TestContractPayment_JSONMarshaling(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, "2023-12-31", raw["payDate"])
-	assert.InDelta(t, 2500.50, raw["paySum"].(float64), 0)
+	paySum, ok := raw["paySum"].(float64)
+	require.True(t, ok)
+	assert.InDelta(t, 2500.50, paySum, 0)
 
 	jsonData := `{"contractId": 456, "payDate": "2023-12-31", "paySum": "2500.50"}`
 	var unmarshaled contract.Payment

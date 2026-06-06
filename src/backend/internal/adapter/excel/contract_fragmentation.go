@@ -17,11 +17,17 @@ func GenerateContractFragmentationExcelStream(
 	ctx context.Context,
 	items []analysis.ContractFragmentation,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateContractFragmentationExcelStream"
+
 	f := excelize.NewFile()
 	if err := createSheetContractFragmentation(ctx, f, "Sheet1", items); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createSheetContractFragmentation(

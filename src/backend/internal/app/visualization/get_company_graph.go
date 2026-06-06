@@ -26,7 +26,7 @@ func (impl *Implementation) GetCompanyGraph(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyGraphRequest],
 ) (*connect.Response[pb.GetCompanyGraphResponse], error) {
-	const op = "GetCompanyGraph"
+	const op = "visualization.Implementation.GetCompanyGraph"
 
 	// Extract user context for region filtering
 	ctxInfo, err := context_info.GetContextInfo(ctx)

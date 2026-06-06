@@ -14,9 +14,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-const publicHTTPCacheTTL = 12 * time.Hour
+const _publicHTTPCacheTTL = 12 * time.Hour
 
-var publicCacheableHTTPPaths = map[string]bool{
+var _publicCacheableHTTPPaths = map[string]bool{
 	"/v1/accelerated_payments":                                                   true,
 	"/v1/accelerated_payments/fakt_trade_methods":                                true,
 	"/v1/accelerated_payments/years":                                             true,
@@ -118,7 +118,7 @@ func (c *publicHTTPCache) get(key string) (publicHTTPCacheEntry, bool) {
 func (c *publicHTTPCache) set(key string, entry publicHTTPCacheEntry) {
 	entry.body = bytes.Clone(entry.body)
 	entry.header = cloneHTTPHeader(entry.header)
-	entry.expiresAt = time.Now().Add(publicHTTPCacheTTL)
+	entry.expiresAt = time.Now().Add(_publicHTTPCacheTTL)
 
 	c.mu.Lock()
 	c.items[key] = entry
@@ -126,13 +126,15 @@ func (c *publicHTTPCache) set(key string, entry publicHTTPCacheEntry) {
 }
 
 func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
+	const op = "middleware.PublicHTTPCacheMiddleware"
+
 	cache := newPublicHTTPCache()
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if (r.Method != http.MethodGet && r.Method != http.MethodPost) ||
 				r.Header.Get("Authorization") != "" ||
-				!publicCacheableHTTPPaths[r.URL.Path] {
+				!_publicCacheableHTTPPaths[r.URL.Path] {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -147,6 +149,7 @@ func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
 			cacheKey := buildPublicHTTPCacheKey(r, bodyBytes)
 			if entry, found := cache.get(cacheKey); found {
 				logger.Debug(r.Context(), "Public HTTP cache hit",
+					slog.String("operation", op),
 					slog.String("path", r.URL.Path),
 					slog.String("cache_key", cacheKey),
 				)
@@ -165,6 +168,7 @@ func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
 					body:       recorder.body.Bytes(),
 				})
 				logger.Debug(r.Context(), "Public HTTP cache set",
+					slog.String("operation", op),
 					slog.String("path", r.URL.Path),
 					slog.String("cache_key", cacheKey),
 				)

@@ -17,9 +17,16 @@ func (impl *Implementation) SetContractVerdict(
 	ctx context.Context,
 	req *connect.Request[pb.SetContractVerdictRequest],
 ) (*connect.Response[pb.SetContractVerdictResponse], error) {
+	const op = "suspicious_contracts.Implementation.SetContractVerdict"
+
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить данные пользователя")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить данные пользователя",
+			human_error.Internal,
+		)
 	}
 
 	if req.Msg.GetContractId() <= 0 {
@@ -71,7 +78,12 @@ func (impl *Implementation) SetContractVerdict(
 		CreatedByName:     strings.TrimSpace(ctxInfo.Name),
 	}, allowedRegionIDs)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось сохранить статус договора")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось сохранить статус договора",
+			human_error.Internal,
+		)
 	}
 
 	return connect.NewResponse(

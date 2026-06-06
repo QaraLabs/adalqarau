@@ -15,7 +15,7 @@ func (impl *Implementation) GetMarketStats(
 	ctx context.Context,
 	req *connect.Request[pb.GetMarketStatsRequest],
 ) (*connect.Response[pb.GetMarketStatsResponse], error) {
-	const op = "GetMarketStats"
+	const op = "visualization.Implementation.GetMarketStats"
 
 	fromYear, toYear, err := resolveVisualizationYearRange(
 		ctx,

@@ -36,6 +36,8 @@ func generateID() string {
 
 // RequestIDHTTPMiddleware adds request ID and correlation ID to HTTP requests.
 func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
+	const op = "middleware.RequestIDHTTPMiddleware"
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
@@ -56,6 +58,7 @@ func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
 		w.Header().Set(CorrelationIDHeader, correlationID)
 
 		logger.Debug(ctx, "Request IDs assigned",
+			slog.String("operation", op),
 			slog.String("request_id", requestID),
 			slog.String("correlation_id", correlationID))
 
@@ -65,6 +68,8 @@ func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
 
 // RequestIDGRPCInterceptor adds request ID and correlation ID to gRPC requests.
 func RequestIDGRPCInterceptor() grpc.UnaryServerInterceptor {
+	const op = "middleware.RequestIDGRPCInterceptor"
+
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		md, ok := metadata.FromIncomingContext(ctx)
 		if !ok {
@@ -91,6 +96,7 @@ func RequestIDGRPCInterceptor() grpc.UnaryServerInterceptor {
 		ctx = metadata.NewOutgoingContext(ctx, outgoingMD)
 
 		logger.Debug(ctx, "Request IDs assigned",
+			slog.String("operation", op),
 			slog.String("request_id", requestID),
 			slog.String("correlation_id", correlationID),
 			slog.String("grpc_method", info.FullMethod))

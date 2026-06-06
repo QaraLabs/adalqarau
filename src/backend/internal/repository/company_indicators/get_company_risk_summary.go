@@ -14,18 +14,30 @@ func (r *Repository) GetCompanyRiskSummary(
 	bin string,
 	year int32,
 ) (*company_indicators.RiskSummary, error) {
+	const op = "company_indicators.Repository.GetCompanyRiskSummary"
+
 	if year == 0 {
-		return r.getCachedCompanyRiskSummary(ctx, bin)
+		summary, err := r.getCachedCompanyRiskSummary(ctx, bin)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		return summary, nil
 	}
 
-	return r.getLiveCompanyRiskSummary(ctx, bin, year)
+	summary, err := r.getLiveCompanyRiskSummary(ctx, bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return summary, nil
 }
 
 func (r *Repository) getCachedCompanyRiskSummary(
 	ctx context.Context,
 	bin string,
 ) (*company_indicators.RiskSummary, error) {
-	const op = "Repository.getCachedCompanyRiskSummary"
+	const op = "company_indicators.Repository.getCachedCompanyRiskSummary"
 
 	summary := &company_indicators.RiskSummary{}
 
@@ -85,7 +97,7 @@ func (r *Repository) getLiveCompanyRiskSummary(
 	bin string,
 	year int32,
 ) (*company_indicators.RiskSummary, error) {
-	const op = "Repository.GetCompanyRiskSummary"
+	const op = "company_indicators.Repository.getLiveCompanyRiskSummary"
 
 	summary := &company_indicators.RiskSummary{}
 

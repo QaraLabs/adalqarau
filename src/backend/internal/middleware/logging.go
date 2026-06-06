@@ -15,10 +15,13 @@ import (
 
 // LoggingInterceptor logs all gRPC requests.
 func LoggingInterceptor() grpc.UnaryServerInterceptor {
+	const op = "middleware.LoggingInterceptor"
+
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		start := time.Now()
 
 		logger.Info(ctx, "gRPC request started",
+			slog.String("operation", op),
 			slog.String("method", info.FullMethod),
 			slog.String("type", "grpc"))
 
@@ -29,6 +32,7 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 		if err != nil {
 			grpcStatus := status.Code(err)
 			logger.Error(ctx, "gRPC request completed with error",
+				slog.String("operation", op),
 				slog.String("method", info.FullMethod),
 				slog.String("type", "grpc"),
 				slog.String("duration", duration.String()),
@@ -36,6 +40,7 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 				logger.WithError(err))
 		} else {
 			logger.Info(ctx, "gRPC request completed successfully",
+				slog.String("operation", op),
 				slog.String("method", info.FullMethod),
 				slog.String("type", "grpc"),
 				slog.String("duration", duration.String()),
@@ -48,10 +53,13 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 
 // LoggingHTTPMiddleware logs all HTTP requests.
 func LoggingHTTPMiddleware(next http.Handler) http.Handler {
+	const op = "middleware.LoggingHTTPMiddleware"
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 
 		logger.Info(r.Context(), "HTTP request started",
+			slog.String("operation", op),
 			slog.String("method", r.Method),
 			slog.String("path", r.URL.Path),
 			slog.String("query", r.URL.RawQuery),
@@ -67,6 +75,7 @@ func LoggingHTTPMiddleware(next http.Handler) http.Handler {
 		duration := time.Since(start)
 
 		logger.Info(r.Context(), "HTTP request completed",
+			slog.String("operation", op),
 			slog.String("method", r.Method),
 			slog.String("path", r.URL.Path),
 			slog.String("query", r.URL.RawQuery),

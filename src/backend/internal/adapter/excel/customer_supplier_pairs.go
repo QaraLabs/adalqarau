@@ -14,11 +14,17 @@ func GenerateCustomerSupplierPairsExcelStream(
 	ctx context.Context,
 	pairs []analysis.CustomerSupplierPair,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateCustomerSupplierPairsExcelStream"
+
 	f := excelize.NewFile()
 	if err := createSheetCustomerSupplierPairs(ctx, f, "Sheet1", pairs); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 // GenerateCustomerSupplierPairsMultiSheetExcelStream generates Excel with 2 sheets:
@@ -29,6 +35,8 @@ func GenerateCustomerSupplierPairsMultiSheetExcelStream(
 	allTimePairs []analysis.CustomerSupplierPair,
 	yearlyPairs []analysis.CustomerSupplierPair,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateCustomerSupplierPairsMultiSheetExcelStream"
+
 	f := excelize.NewFile()
 
 	// Create all-time sheet
@@ -39,7 +47,7 @@ func GenerateCustomerSupplierPairsMultiSheetExcelStream(
 		allTimePairs,
 		true,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create all-time sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create all-time sheet: %w", op, err)
 	}
 
 	// Create yearly sheet
@@ -50,13 +58,17 @@ func GenerateCustomerSupplierPairsMultiSheetExcelStream(
 		yearlyPairs,
 		false,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create yearly sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create yearly sheet: %w", op, err)
 	}
 
 	// Delete default Sheet1 if it exists
 	_ = f.DeleteSheet("Sheet1")
 
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createNamedSheetCustomerSupplierPairs(

@@ -12,6 +12,8 @@ func (r *Repository) GetContractsWithoutRegion(
 	afterID int64,
 	limit int,
 ) ([]contractmodel.RegionBackfillCandidate, error) {
+	const op = "contract.Repository.GetContractsWithoutRegion"
+
 	rows, err := r.pool.Query(
 		ctx,
 		`
@@ -25,7 +27,7 @@ func (r *Repository) GetContractsWithoutRegion(
 		limit,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("query contracts without region: %w", err)
+		return nil, fmt.Errorf("%s: query contracts without region: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -33,13 +35,13 @@ func (r *Repository) GetContractsWithoutRegion(
 	for rows.Next() {
 		var candidate contractmodel.RegionBackfillCandidate
 		if err = rows.Scan(&candidate.ID, &candidate.CustomerLegalAddress); err != nil {
-			return nil, fmt.Errorf("scan contract region backfill candidate: %w", err)
+			return nil, fmt.Errorf("%s: scan contract region backfill candidate: %w", op, err)
 		}
 		candidates = append(candidates, candidate)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate contract region backfill candidates: %w", err)
+		return nil, fmt.Errorf("%s: iterate contract region backfill candidates: %w", op, err)
 	}
 
 	return candidates, nil
@@ -49,6 +51,8 @@ func (r *Repository) UpdateContractRegionIDs(
 	ctx context.Context,
 	regionIDsByContractID map[int64]int32,
 ) (int64, error) {
+	const op = "contract.Repository.UpdateContractRegionIDs"
+
 	if len(regionIDsByContractID) == 0 {
 		return 0, nil
 	}
@@ -74,7 +78,7 @@ func (r *Repository) UpdateContractRegionIDs(
 		regionIDs,
 	)
 	if err != nil {
-		return 0, fmt.Errorf("update contract region ids: %w", err)
+		return 0, fmt.Errorf("%s: update contract region ids: %w", op, err)
 	}
 
 	return tag.RowsAffected(), nil

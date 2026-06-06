@@ -14,7 +14,7 @@ func (impl *Implementation) ClearAllExports(
 	ctx context.Context,
 	_ *connect.Request[pb.ClearAllExportsRequest],
 ) (*connect.Response[pb.ClearAllExportsResponse], error) {
-	const op = "ClearAllExports"
+	const op = "admin.Implementation.ClearAllExports"
 
 	deletedFiles, err := impl.svc.ClearAllExports(ctx)
 	if err != nil {

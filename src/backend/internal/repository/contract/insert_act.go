@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
@@ -10,10 +11,17 @@ import (
 )
 
 func (r *Repository) InsertAct(ctx context.Context, contractID int64, act contract.Act) error {
-	return r.queries.InsertAct(ctx, db.InsertActParams{
+	const op = "contract.Repository.InsertAct"
+
+	err := r.queries.InsertAct(ctx, db.InsertActParams{
 		ContractID: contractID,
 		TypeAct:    strconv.Itoa(int(act.TypeAct)),
 	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (r *Repository) InsertActTx(
@@ -22,8 +30,15 @@ func (r *Repository) InsertActTx(
 	contractID int64,
 	act contract.Act,
 ) error {
-	return r.queries.WithTx(tx).InsertAct(ctx, db.InsertActParams{
+	const op = "contract.Repository.InsertActTx"
+
+	err := r.queries.WithTx(tx).InsertAct(ctx, db.InsertActParams{
 		ContractID: contractID,
 		TypeAct:    strconv.Itoa(int(act.TypeAct)),
 	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }

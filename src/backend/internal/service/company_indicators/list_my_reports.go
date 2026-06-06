@@ -2,6 +2,7 @@ package company_indicators
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -16,6 +17,8 @@ func (s *Service) ListMyCompanyReports(
 	ctx context.Context,
 	_ *pb.ListMyCompanyReportsRequest,
 ) (*pb.ListMyCompanyReportsResponse, error) {
+	const op = "company_indicators.Service.ListMyCompanyReports"
+
 	if s.reportCacheRepo == nil || s.reportStorage == nil {
 		return &pb.ListMyCompanyReportsResponse{}, nil
 	}
@@ -27,7 +30,10 @@ func (s *Service) ListMyCompanyReports(
 
 	rows, err := s.reportCacheRepo.ListUserReports(ctx, info.Username)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить список отчетов")
+		return nil, human_error.Internal(
+			fmt.Errorf("%s: %w", op, err),
+			"Не удалось получить список отчетов",
+		)
 	}
 
 	reports := make([]*pb.MyCompanyReport, 0, len(rows))
@@ -39,6 +45,7 @@ func (s *Service) ListMyCompanyReports(
 				"Failed to generate URL for user report",
 				logger.WithError(urlErr),
 				logger.WithSafeString("bin", row.BIN),
+				logger.WithOperation(op),
 			)
 
 			continue

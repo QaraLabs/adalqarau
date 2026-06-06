@@ -46,16 +46,18 @@ func GenerateAllIndicatorsExcelStream(
 	contracts []contract.Contract,
 	contractPayments []contract.Payment,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateAllIndicatorsExcelStream"
+
 	f := excelize.NewFile()
 	if err := f.DeleteSheet(defaultSheetName); err != nil {
-		return nil, fmt.Errorf("failed to delete default sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to delete default sheet: %w", op, err)
 	}
 
 	if err := createSheetContractDiff(ctx, f, sheetContractDiff, contractDiffs); err != nil {
-		return nil, fmt.Errorf("failed to create contract diff sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create contract diff sheet: %w", op, err)
 	}
 	if err := createSheetCustomerSupplierPairs(ctx, f, sheetCustomerSupplier, pairs); err != nil {
-		return nil, fmt.Errorf("failed to create customer supplier pairs sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create customer supplier pairs sheet: %w", op, err)
 	}
 	if err := createSheetProblematicContracts(
 		ctx,
@@ -63,7 +65,7 @@ func GenerateAllIndicatorsExcelStream(
 		sheetProblematic,
 		problematicContracts,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create problematic contracts sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create problematic contracts sheet: %w", op, err)
 	}
 	if err := createSheetDumpingContracts(
 		ctx,
@@ -71,7 +73,7 @@ func GenerateAllIndicatorsExcelStream(
 		sheetDumpingContracts,
 		dumpingContracts,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create dumping contracts sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create dumping contracts sheet: %w", op, err)
 	}
 	if err := createSheetMinimalDumpingContracts(
 		ctx,
@@ -79,10 +81,10 @@ func GenerateAllIndicatorsExcelStream(
 		sheetMinimalDumpingContract,
 		minimalDumpingContracts,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create minimal dumping contracts sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create minimal dumping contracts sheet: %w", op, err)
 	}
 	if err := createSheetContracts(ctx, f, sheetContracts, contracts); err != nil {
-		return nil, fmt.Errorf("failed to create contracts sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create contracts sheet: %w", op, err)
 	}
 	if err := createMultipleSheetsForContractPayments(
 		ctx,
@@ -90,16 +92,20 @@ func GenerateAllIndicatorsExcelStream(
 		sheetPaymentsBase,
 		contractPayments,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create contract payments sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create contract payments sheet: %w", op, err)
 	}
 
 	index, err := f.GetSheetIndex(sheetContractDiff)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get sheet index: %w", err)
+		return nil, fmt.Errorf("%s: failed to get sheet index: %w", op, err)
 	}
 	f.SetActiveSheet(index)
 
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createSheetContracts(

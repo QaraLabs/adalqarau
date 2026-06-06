@@ -1,11 +1,10 @@
 package region
 
 import (
-	"errors"
-
-	"github.com/samber/lo"
+	"fmt"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/samber/lo"
 )
 
 // Region represents a Kazakhstan region or city.
@@ -168,6 +167,8 @@ func (regions Regions) AccessFilterInt64s() ([]int64, bool) {
 }
 
 func (regions Regions) ResolveRequestedInt32s(requested []int32) ([]int, error) {
+	const op = "region.Regions.ResolveRequestedInt32s"
+
 	if len(requested) == 0 {
 		return lo.Map(regions, func(r Region, _ int) int { return int(r.ToInt32()) }), nil
 	}
@@ -175,7 +176,7 @@ func (regions Regions) ResolveRequestedInt32s(requested []int32) ([]int, error) 
 	resolved := make([]int, 0, len(requested))
 	for _, requestedRegion := range requested {
 		if !regions.HasRegion(FromInt32(requestedRegion)) {
-			return nil, errors.New("region access denied")
+			return nil, fmt.Errorf("%s: region access denied", op)
 		}
 		resolved = append(resolved, int(requestedRegion))
 	}

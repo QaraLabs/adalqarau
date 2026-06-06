@@ -13,7 +13,7 @@ func (impl *Implementation) DeleteUnload(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteUnloadRequest],
 ) (*connect.Response[pb.DeleteUnloadResponse], error) {
-	const op = "DeleteUnload"
+	const op = "admin.Implementation.DeleteUnload"
 
 	err := impl.svc.DeleteUnload(ctx, req.Msg.GetId())
 	if err != nil {

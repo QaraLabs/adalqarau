@@ -10,7 +10,7 @@ import (
 )
 
 func (r *Repository) CreateUser(ctx context.Context, user auth.User) error {
-	const op = "Repository.CreateUser"
+	const op = "auth.Repository.CreateUser"
 
 	roleIDs := lo.Map(user.Roles, func(role auth.UserRole, _ int) int32 { return int32(role) })
 

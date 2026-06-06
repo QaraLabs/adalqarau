@@ -111,8 +111,8 @@ func TestRetrier_Do_ContextCancellation(t *testing.T) {
 }
 
 func TestRetrier_Do_WithOnRetryCallback(t *testing.T) {
-	retryCallbacks := []uint{}
-	retryErrors := []error{}
+	var retryCallbacks []uint
+	var retryErrors []error
 
 	cfg := Config{
 		MaxRetries:    3,
@@ -214,7 +214,7 @@ func TestRetrier_DoWithResult_AllRetriesFail(t *testing.T) {
 }
 
 func TestRetrier_DoWithResult_WithOnRetryCallback(t *testing.T) {
-	retryCallbacks := []uint{}
+	var retryCallbacks []uint
 
 	cfg := Config{
 		MaxRetries:    3,

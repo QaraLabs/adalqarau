@@ -88,7 +88,7 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 			expectedCount:     0,
 			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
 				return assert.Error(t, err) &&
-					assert.Contains(t, err.Error(), "failed to get minimal dumping contracts")
+					assert.Contains(t, err.Error(), "get minimal dumping contracts")
 			},
 		},
 		{
@@ -101,7 +101,7 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 			expectedCount:     0,
 			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
 				return assert.Error(t, err) &&
-					assert.Contains(t, err.Error(), "failed to get total count")
+					assert.Contains(t, err.Error(), "get total count")
 			},
 		},
 	}
@@ -249,7 +249,7 @@ func TestService_GetAvailableYears(t *testing.T) {
 			expectedYears: nil,
 			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
 				return assert.Error(t, err) &&
-					assert.Contains(t, err.Error(), "failed to get available years")
+					assert.Contains(t, err.Error(), "get available years")
 			},
 		},
 	}
@@ -323,7 +323,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 			expectedMethods: nil,
 			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
 				return assert.Error(t, err) &&
-					assert.Contains(t, err.Error(), "failed to get available fakt trade methods")
+					assert.Contains(t, err.Error(), "get available fakt trade methods")
 			},
 		},
 	}
@@ -492,7 +492,12 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 			name:    "repository error",
 			request: updateRequest,
 			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
-				return assert.Error(t, err) && assert.Equal(t, "update error", err.Error())
+				return assert.Error(t, err) &&
+					assert.Equal(
+						t,
+						"minimal_dumping.Service.UpdateMinimalDumpingContract: update error",
+						err.Error(),
+					)
 			},
 		},
 	}

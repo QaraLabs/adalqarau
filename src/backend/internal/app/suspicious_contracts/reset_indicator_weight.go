@@ -15,6 +15,8 @@ func (impl *Implementation) ResetIndicatorWeight(
 	ctx context.Context,
 	req *connect.Request[pb.ResetIndicatorWeightRequest],
 ) (*connect.Response[pb.ResetIndicatorWeightResponse], error) {
+	const op = "suspicious_contracts.Implementation.ResetIndicatorWeight"
+
 	indicatorID := strings.TrimSpace(req.Msg.GetIndicatorId())
 	if indicatorID == "" {
 		return nil, human_error.BadRequest(nil, "indicatorId не может быть пустым")
@@ -22,7 +24,12 @@ func (impl *Implementation) ResetIndicatorWeight(
 
 	item, err := impl.svc.ResetIndicatorWeight(ctx, indicatorID)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось сбросить вес индикатора")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось сбросить вес индикатора",
+			human_error.Internal,
+		)
 	}
 
 	return connect.NewResponse(&pb.ResetIndicatorWeightResponse{

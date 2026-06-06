@@ -14,7 +14,7 @@ func (impl *Implementation) GetUnloadList(
 	ctx context.Context,
 	req *connect.Request[pb.GetUnloadListRequest],
 ) (*connect.Response[pb.GetUnloadListResponse], error) {
-	const op = "GetUnloadList"
+	const op = "unload_excel.Implementation.GetUnloadList"
 
 	if req.Msg.GetLogin() == "" {
 		logger.Error(ctx, "Missing login in GetUnloadListRequest")

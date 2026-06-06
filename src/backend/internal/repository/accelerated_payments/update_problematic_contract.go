@@ -11,6 +11,8 @@ func (r *Repository) UpdateProblematicContract(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
+	const op = "repository.Repository.UpdateProblematicContract"
+
 	query := `
 		WITH updated AS (
 			UPDATE indicators.accelerated_payments
@@ -52,7 +54,8 @@ func (r *Repository) UpdateProblematicContract(
 	)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to update problematic_contract and insert indicator_event: %w",
+			"%s: failed to update problematic_contract and insert indicator_event: %w",
+			op,
 			err,
 		)
 	}

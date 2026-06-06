@@ -11,6 +11,8 @@ func (r *Repository) UpdateContractDiff(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
+	const op = "contract_sum_increase.Repository.UpdateContractDiff"
+
 	query := `
 		WITH updated AS (
 			UPDATE indicators.contract_sum_increase
@@ -51,7 +53,11 @@ func (r *Repository) UpdateContractDiff(
 		int(common.InReview),
 	)
 	if err != nil {
-		return fmt.Errorf("failed to update contract_diff and insert indicator_event: %w", err)
+		return fmt.Errorf(
+			"%s: failed to update contract_diff and insert indicator_event: %w",
+			op,
+			err,
+		)
 	}
 
 	return nil

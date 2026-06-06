@@ -17,7 +17,7 @@ func (s *Service) SetUserRoles(
 	username string,
 	roles auth.UserRoles,
 ) (auth.UserRoles, error) {
-	const op = "Service.SetUserRoles"
+	const op = "auth.Service.SetUserRoles"
 
 	// Check if the current user has admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)

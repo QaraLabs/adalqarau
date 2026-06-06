@@ -19,7 +19,7 @@ func (impl *Implementation) GetHighRiskCobidders(
 	ctx context.Context,
 	req *connect.Request[pb.GetHighRiskCobiddersRequest],
 ) (*connect.Response[pb.GetHighRiskCobiddersResponse], error) {
-	const op = "GetHighRiskCobidders"
+	const op = "visualization.Implementation.GetHighRiskCobidders"
 
 	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {

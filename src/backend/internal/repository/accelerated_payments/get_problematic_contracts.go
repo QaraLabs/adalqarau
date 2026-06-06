@@ -16,7 +16,7 @@ func (r *Repository) GetProblematicContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ProblematicContract, error) {
-	const op = "Repository.GetProblematicContracts"
+	const op = "repository.Repository.GetProblematicContracts"
 
 	params := buildProblematicContractsParams(filter)
 
@@ -123,7 +123,7 @@ func mapProblematicContractsAll(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "Repository.GetAvailableYears"
+	const op = "repository.Repository.GetAvailableYears"
 
 	years, err := r.queries.GetAvailableYearsAcceleratedPayments(ctx)
 	if err != nil {
@@ -134,7 +134,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	const op = "Repository.GetAvailableFaktTradeMethods"
+	const op = "repository.Repository.GetAvailableFaktTradeMethods"
 
 	methods, err := r.queries.GetAvailableTradeMethodsAcceleratedPayments(ctx)
 	if err != nil {
@@ -148,7 +148,9 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	return r.queries.CountProblematicContracts(ctx, db.CountProblematicContractsParams{
+	const op = "repository.Repository.GetTotalProblematicContractsCount"
+
+	count, err := r.queries.CountProblematicContracts(ctx, db.CountProblematicContractsParams{
 		Status:          lo.EmptyableToPtr(filter.Status),
 		Year:            lo.EmptyableToPtr(filter.Year),
 		RegionIds:       filter.Regions.ToInt32s(),
@@ -157,4 +159,9 @@ func (r *Repository) GetTotalProblematicContractsCount(
 		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
 		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
 	})
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
 }

@@ -20,14 +20,26 @@ func (impl *Implementation) GetSuspiciousContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetSuspiciousContractsRequest],
 ) (*connect.Response[pb.GetSuspiciousContractsResponse], error) {
+	const op = "suspicious_contracts.Implementation.GetSuspiciousContracts"
+
 	filter, err := parseListFilter(req.Msg)
 	if err != nil {
-		return nil, human_error.BadRequest(err, "Некорректные параметры фильтра")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Некорректные параметры фильтра",
+			human_error.BadRequest,
+		)
 	}
 
 	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
 	if ctxErr != nil {
-		return nil, human_error.Internal(ctxErr, "Не удалось получить данные пользователя")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			ctxErr,
+			"Не удалось получить данные пользователя",
+			human_error.Internal,
+		)
 	}
 
 	allowedRegionIDs, hasAllRegionsAccess := ctxInfo.Regions.AccessFilterInt64s()
@@ -43,7 +55,12 @@ func (impl *Implementation) GetSuspiciousContracts(
 
 	items, total, freshness, stale, err := impl.svc.ListContracts(ctx, filter)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить список подозрительных договоров")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить список подозрительных договоров",
+			human_error.Internal,
+		)
 	}
 
 	respItems := make([]*pb.SuspiciousContract, 0, len(items))

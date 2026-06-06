@@ -88,7 +88,7 @@ func ErrorNotificationInterceptor(
 	telegramSvc TelegramNotifier,
 	cfg config.ConfigTelegramErrorNotifications,
 ) grpc.UnaryServerInterceptor {
-	const op = "ErrorNotificationInterceptor"
+	const op = "middleware.ErrorNotificationInterceptor"
 
 	notificationManager, managerErr := newErrorNotificationManager(cfg)
 	if managerErr != nil {
@@ -128,7 +128,7 @@ func ErrorNotificationHTTPMiddleware(
 	telegramSvc TelegramNotifier,
 	cfg config.ConfigTelegramErrorNotifications,
 ) http.Handler {
-	const op = "ErrorNotificationHTTPMiddleware"
+	const op = "middleware.ErrorNotificationHTTPMiddleware"
 
 	notificationManager, managerErr := newErrorNotificationManager(cfg)
 	if managerErr != nil {

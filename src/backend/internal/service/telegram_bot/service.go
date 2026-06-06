@@ -49,6 +49,8 @@ func New(
 
 // StartPolling starts polling for Telegram updates with graceful shutdown support.
 func (s *Service) StartPolling(ctx context.Context) {
+	const op = "telegram_bot.Service.StartPolling"
+
 	logger.Info(ctx, "Starting Telegram bot polling...")
 	offset := 0
 
@@ -64,7 +66,8 @@ func (s *Service) StartPolling(ctx context.Context) {
 				logger.Info(ctx, "Telegram bot polling stopped due to context cancellation")
 				return
 			}
-			logger.Error(ctx, "Error getting updates", logger.WithError(err))
+			logger.Error(ctx, "Error getting updates",
+				slog.String("operation", op), logger.WithError(err))
 
 			if waitOrStop(ctx, telegramPollingInterval) {
 				return

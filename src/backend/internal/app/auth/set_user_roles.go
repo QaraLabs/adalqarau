@@ -13,7 +13,7 @@ func (impl *Implementation) SetUserRoles(
 	ctx context.Context,
 	req *connect.Request[pb.SetUserRolesRequest],
 ) (*connect.Response[pb.SetUserRolesResponse], error) {
-	const op = "SetUserRoles"
+	const op = "auth.Implementation.SetUserRoles"
 
 	roles := toUserRoles(req.Msg.GetRoles())
 

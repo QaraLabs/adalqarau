@@ -15,7 +15,7 @@ func (impl *Implementation) GetJointBidders(
 	ctx context.Context,
 	req *connect.Request[pb.GetJointBiddersRequest],
 ) (*connect.Response[pb.GetJointBiddersResponse], error) {
-	const op = "GetFrequentCobidders"
+	const op = "joint_bidders.Implementation.GetJointBidders"
 
 	response, err := handlers.ProcessGetContracts(
 		ctx,

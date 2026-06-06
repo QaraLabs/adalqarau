@@ -13,7 +13,7 @@ func (impl *Implementation) GetAcceleratedPaymentsFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAcceleratedPaymentsFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetAcceleratedPaymentsFaktTradeMethodsResponse], error) {
-	const op = "GetProblematicContractsFaktTradeMethods"
+	const op = "accelerated_payments.Implementation.GetAcceleratedPaymentsFaktTradeMethods"
 
 	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,

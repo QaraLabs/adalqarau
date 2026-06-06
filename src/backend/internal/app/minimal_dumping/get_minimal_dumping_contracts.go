@@ -16,14 +16,15 @@ func (impl *Implementation) GetMinimalDumpingContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetMinimalDumpingContractsRequest],
 ) (*connect.Response[pb.GetMinimalDumpingContractsResponse], error) {
-	const op = "GetMinimalDumpingContracts"
+	const op = "minimal_dumping.Implementation.GetMinimalDumpingContracts"
 
+	page, limit := handlers.LegacyPageAndLimit(req.Msg)
 	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            req.Msg.GetPage(),
-			Limit:           req.Msg.GetLimit(),
+			Page:            page,
+			Limit:           limit,
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),

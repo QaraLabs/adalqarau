@@ -15,7 +15,7 @@ func (impl *Implementation) GetRegionalTrends(
 	ctx context.Context,
 	req *connect.Request[pb.GetRegionalTrendsRequest],
 ) (*connect.Response[pb.GetRegionalTrendsResponse], error) {
-	const op = "GetRegionalTrends"
+	const op = "visualization.Implementation.GetRegionalTrends"
 
 	regionID := req.Msg.GetRegionId()
 	if regionID == 0 {

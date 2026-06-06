@@ -15,7 +15,7 @@ func (impl *Implementation) GetTenderCompetition(
 	ctx context.Context,
 	req *connect.Request[pb.GetTenderCompetitionRequest],
 ) (*connect.Response[pb.GetTenderCompetitionResponse], error) {
-	const op = "GetTenderCompetition"
+	const op = "visualization.Implementation.GetTenderCompetition"
 
 	fromYear, toYear, err := resolveVisualizationYearRange(
 		ctx,

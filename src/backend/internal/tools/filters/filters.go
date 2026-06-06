@@ -6,9 +6,8 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 // Pagination constants.
@@ -36,6 +35,8 @@ func RepackGetIndicatorFilter(
 	faktTradeMethod string,
 	status int32,
 ) (export.GetIndicatorFilter, error) {
+	const op = "filters.RepackGetIndicatorFilter"
+
 	// Validate and sanitize page parameter
 	if page < DefaultPage {
 		page = DefaultPage
@@ -55,6 +56,8 @@ func RepackGetIndicatorFilter(
 	logger.Debug(
 		ctx,
 		"Filtering sort criteria",
+		"operation",
+		op,
 		"originalCount",
 		len(sortCriteria),
 		"indicator",
@@ -65,6 +68,8 @@ func RepackGetIndicatorFilter(
 		logger.Debug(
 			ctx,
 			"Checking criterion",
+			"operation",
+			op,
 			"field",
 			criterion.SortField,
 			"criterionIndicator",
@@ -74,29 +79,33 @@ func RepackGetIndicatorFilter(
 		)
 		if criterion.Indicator == indicator {
 			filteredSortCriteria = append(filteredSortCriteria, criterion)
-			logger.Debug(ctx, "Added criterion to filtered list", "field", criterion.SortField)
+			logger.Debug(
+				ctx,
+				"Added criterion to filtered list",
+				"operation",
+				op,
+				"field",
+				criterion.SortField,
+			)
 		}
 	}
 
 	// If no relevant criteria found, use defaults
 	if len(filteredSortCriteria) == 0 {
-		logger.Debug(ctx, "No matching criteria found, using defaults")
+		logger.Debug(ctx, "No matching criteria found, using defaults", "operation", op)
 		defaultSorts := SelectDefaultSortCriteria(indicator)
 		if len(defaultSorts) > 0 {
 			filteredSortCriteria = defaultSorts
-			logger.Debug(ctx, "Applied default sorts", "count", len(defaultSorts))
+			logger.Debug(ctx, "Applied default sorts", "operation", op, "count", len(defaultSorts))
 		}
 	}
 
 	sortCriteria = filteredSortCriteria
-	logger.Debug(ctx, "Final sort criteria", "count", len(sortCriteria))
+	logger.Debug(ctx, "Final sort criteria", "operation", op, "count", len(sortCriteria))
 
 	var sortQueries []string
 	for _, sort := range sortCriteria {
 		order := "ASC NULLS LAST"
-		if sort.SortOrder == pbshared.SortOrder_SORT_ORDER_ASC {
-			order = "ASC NULLS LAST"
-		}
 		if sort.SortOrder == pbshared.SortOrder_SORT_ORDER_DESC {
 			order = "DESC NULLS LAST"
 		}

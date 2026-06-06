@@ -185,7 +185,7 @@ func (s *Service) queryContracts(
 
 	var respData GraphQLResponse
 	if err := client.Run(ctx, req, &respData); err != nil {
-		return nil, fmt.Errorf("failed to fetch data: %w", err)
+		return nil, fmt.Errorf("fetch data: %w", err)
 	}
 
 	return respData.Contract, nil
@@ -201,12 +201,14 @@ const (
 )
 
 func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
+	const op = "contract.Service.FetchContracts"
+
 	logger.Info(ctx, "Fetching contracts by lastUpdateDate...")
 
 	// Get last sync time
 	lastSyncTime, err := s.repo.GetLastSyncTime(ctx, contractEntityType)
 	if err != nil {
-		return fmt.Errorf("failed to get last sync time: %w", err)
+		return fmt.Errorf("get last sync time: %w", err)
 	}
 
 	// Apply buffer to catch any missed updates
@@ -214,6 +216,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	syncTo := time.Now()
 
 	logger.Info(ctx, "Sync date range",
+		slog.String("operation", op),
 		slog.String("from", syncFrom.Format("2006-01-02")),
 		slog.String("to", syncTo.Format("2006-01-02")))
 
@@ -227,15 +230,16 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	}
 
 	if err = s.fetchContractsByDateLoop(ctx, cfg, dateFilter, progress); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Update last sync time on success
 	if err = s.repo.UpdateLastSyncTime(ctx, contractEntityType, syncTo); err != nil {
-		return fmt.Errorf("failed to update last sync time: %w", err)
+		return fmt.Errorf("update last sync time: %w", err)
 	}
 
 	logger.Info(ctx, "Sync completed successfully",
+		slog.String("operation", op),
 		slog.Int("total_synced", progress.totalSynced))
 
 	return nil
@@ -270,7 +274,7 @@ func (s *Service) fetchContractsByDateLoop(
 		}
 
 		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
-			return fmt.Errorf("error saving contracts: %w", err)
+			return fmt.Errorf("save contracts: %w", err)
 		}
 
 		count := len(contracts)
@@ -314,7 +318,7 @@ func (s *Service) fetchBatchByDate(
 
 	contracts, err := s.queryContracts(ctx, cfg, filter)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query contracts: %w", err)
+		return nil, fmt.Errorf("query contracts: %w", err)
 	}
 
 	return contracts, nil
@@ -322,7 +326,13 @@ func (s *Service) fetchBatchByDate(
 
 // FetchContractsParallel is deprecated, use FetchContracts instead.
 func (s *Service) FetchContractsParallel(ctx context.Context, cfg config.Config) error {
-	return s.FetchContracts(ctx, cfg)
+	const op = "contract.Service.FetchContractsParallel"
+
+	if err := s.FetchContracts(ctx, cfg); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 // FetchContractsForDateRange syncs contracts for a specific date range.
@@ -333,7 +343,10 @@ func (s *Service) FetchContractsForDateRange(
 	syncFrom time.Time,
 	syncTo time.Time,
 ) error {
+	const op = "contract.Service.FetchContractsForDateRange"
+
 	logger.Info(ctx, "Fetching contracts for date range",
+		slog.String("operation", op),
 		slog.String("from", syncFrom.Format("2006-01-02")),
 		slog.String("to", syncTo.Format("2006-01-02")))
 
@@ -346,10 +359,11 @@ func (s *Service) FetchContractsForDateRange(
 	}
 
 	if err := s.fetchContractsByDateLoop(ctx, cfg, dateFilter, progress); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	logger.Info(ctx, "Date range sync completed",
+		slog.String("operation", op),
 		slog.Int("total_synced", progress.totalSynced))
 
 	return nil

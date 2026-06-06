@@ -13,7 +13,7 @@ func (impl *Implementation) GetContractFragmentationFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractFragmentationFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetContractFragmentationFaktTradeMethodsResponse], error) {
-	const op = "GetContractFragmentationFaktTradeMethods"
+	const op = "contract_fragmentation.Implementation.GetContractFragmentationFaktTradeMethods"
 
 	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,

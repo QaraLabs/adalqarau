@@ -13,7 +13,7 @@ func (r *Repository) UpdateFrequentCobidder(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
-	const op = "Repository.UpdateFrequentCobidder"
+	const op = "joint_bidders.Repository.UpdateFrequentCobidder"
 
 	// Select table based on participant count
 	tableName := "partnerships.joint_bidders_2_years"

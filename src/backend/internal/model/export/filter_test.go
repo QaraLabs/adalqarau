@@ -6,7 +6,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -88,7 +87,7 @@ func TestGetIndicatorFilter_ToJSONB(t *testing.T) {
 func TestSortOption_IsEmpty(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name     string
 		option   export.SortOption
 		expected bool
@@ -132,11 +131,11 @@ func TestSortOption_IsEmpty(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			result := tc.option.IsEmpty()
-			assert.Equal(t, tc.expected, result)
+			result := tt.option.IsEmpty()
+			assert.Equal(t, tt.expected, result)
 		})
 	}
 }

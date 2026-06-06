@@ -14,7 +14,7 @@ func (impl *Implementation) UpdateUserName(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateUserNameRequest],
 ) (*connect.Response[pb.UpdateUserNameResponse], error) {
-	const op = "UpdateUserName"
+	const op = "auth.Implementation.UpdateUserName"
 
 	updatedName, err := impl.svc.UpdateUserName(ctx, req.Msg.GetUsername(), req.Msg.GetName())
 	if err != nil {

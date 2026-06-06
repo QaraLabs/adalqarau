@@ -2,7 +2,7 @@ package process_minimal_dumping
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
@@ -17,8 +17,10 @@ func RunProcessMinimalDumpingContractsCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_minimal_dumping.RunProcessMinimalDumpingContractsCron"
+
 	if !cfg.Cron.Jobs.ProcessMinimalDumpingContracts.Enabled {
-		return errors.New("cron job disabled: processing minimal dumping contracts")
+		return fmt.Errorf("%s: cron job disabled: processing minimal dumping contracts", op)
 	}
 
 	minimalDumpingRepo := minimaldumpingrepo.NewRepository(pool)
@@ -31,12 +33,12 @@ func RunProcessMinimalDumpingContractsCron(
 		nil,
 	)
 
-	logger.Info(ctx, "Cron job started: processing minimal dumping contracts")
+	logger.Info(ctx, "Cron job started: processing minimal dumping contracts", "op", op)
 	if err := minimalDumpingSvc.ProcessMinimalDumpingContracts(ctx); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: Processing minimal dumping contracts")
+	logger.Info(ctx, "Cron job completed: Processing minimal dumping contracts", "op", op)
 
 	return nil
 }

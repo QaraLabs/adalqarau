@@ -17,11 +17,17 @@ func GenerateSuspiciousContractsExcelStream(
 	ctx context.Context,
 	items []suspicious_contracts.Contract,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateSuspiciousContractsExcelStream"
+
 	f := excelize.NewFile()
 	if err := createSheetSuspiciousContracts(ctx, f, "Sheet1", items); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createSheetSuspiciousContracts(

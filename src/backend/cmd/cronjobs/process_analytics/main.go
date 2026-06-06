@@ -136,17 +136,21 @@ func RunProcessAnalyticsCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_analytics.RunProcessAnalyticsCron"
+
 	if !cfg.Cron.Jobs.ProcessAnalytics.Enabled {
-		return errors.New("cron job disabled: process analytics")
+		return fmt.Errorf("%s: cron job disabled: process analytics", op)
 	}
 
-	logger.Info(ctx, "Cron job started: process analytics")
+	logger.Info(ctx, "Cron job started: process analytics", "op", op)
 
 	businessCfg, cfgErr := serviceconfigrepo.NewRepository(pool).GetBusinessConfig(ctx)
 	if cfgErr != nil {
 		logger.Error(
 			ctx,
 			"Failed to load business config, using defaults",
+			"op",
+			op,
 			logger.WithError(cfgErr),
 		)
 	}
@@ -173,21 +177,23 @@ func RunProcessAnalyticsCron(
 			logger.Error(
 				ctx,
 				fmt.Sprintf("Error refreshing %s cache", r.name),
+				"op", op,
 				"duration_ms", time.Since(start).Milliseconds(),
 				logger.WithError(err),
 			)
-			runErr = errors.Join(runErr, fmt.Errorf("refresh %s: %w", r.name, err))
+			runErr = errors.Join(runErr, fmt.Errorf("%s: refresh %s: %w", op, r.name, err))
 			continue
 		}
 		logger.Info(
 			ctx,
 			"Analytics cache refreshed",
+			"op", op,
 			"cache", r.name,
 			"duration_ms", time.Since(start).Milliseconds(),
 		)
 	}
 
-	logger.Info(ctx, "Cron job completed: process analytics")
+	logger.Info(ctx, "Cron job completed: process analytics", "op", op)
 
 	return runErr
 }

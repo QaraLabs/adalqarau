@@ -3,6 +3,7 @@ package contract_fragmentation
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -17,6 +18,8 @@ const (
 )
 
 func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
+	const op = "contract_fragmentation.Service.ProcessContractFragmentations"
+
 	cfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		cfg = serviceconfig.DefaultBusinessConfig()
@@ -46,6 +49,7 @@ func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 	fullRun := lastFull != todayInt
 	if !fullRun && maxID > 0 && maxID <= lastID {
 		logger.Info(ctx, "Skipping contract fragmentation processing",
+			slog.String("operation", op),
 			"last_processed_id", lastID,
 			"max_contract_id", maxID,
 			"last_full_run", lastFull,
@@ -60,6 +64,7 @@ func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 		BackoffFactor: retry.DefaultBackoffFactor,
 		OnRetry: func(n uint, err error) {
 			logger.Warn(ctx, "Retrying process contract fragmentation",
+				slog.String("operation", op),
 				"attempt", n,
 				"error", err.Error(),
 			)

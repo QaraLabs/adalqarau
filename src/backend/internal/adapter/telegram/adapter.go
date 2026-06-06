@@ -64,7 +64,12 @@ func (a *Adapter) GetToken() string {
 }
 
 func (a *Adapter) SendMessage(ctx context.Context, text string, topicID *int) error {
-	return a.SendMessageWithFormat(ctx, text, topicID, "")
+	const op = "telegram.Adapter.SendMessage"
+
+	if err := a.SendMessageWithFormat(ctx, text, topicID, ""); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
 }
 
 func (a *Adapter) SendMessageWithFormat(
@@ -73,8 +78,11 @@ func (a *Adapter) SendMessageWithFormat(
 	topicID *int,
 	parseMode string,
 ) error {
+	const op = "telegram.Adapter.SendMessageWithFormat"
+
 	if os.Getenv("TELEGRAM_DISABLED") == "1" {
-		logger.Info(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1")
+		logger.Info(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1",
+			slog.String("operation", op))
 		return nil
 	}
 
@@ -88,7 +96,7 @@ func (a *Adapter) SendMessageWithFormat(
 
 		jsonData, err := json.Marshal(msg)
 		if err != nil {
-			return fmt.Errorf("failed to marshal message: %w", err)
+			return fmt.Errorf("%s: failed to marshal message: %w", op, err)
 		}
 
 		url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", a.token)
@@ -99,28 +107,29 @@ func (a *Adapter) SendMessageWithFormat(
 			bytes.NewBuffer(jsonData),
 		)
 		if err != nil {
-			return fmt.Errorf("failed to create request: %w", err)
+			return fmt.Errorf("%s: failed to create request: %w", op, err)
 		}
 
 		req.Header.Set("Content-Type", "application/json")
 
 		resp, err := a.client.Do(req)
 		if err != nil {
-			return fmt.Errorf("failed to send message: %w", err)
+			return fmt.Errorf("%s: failed to send message: %w", op, err)
 		}
 		defer resp.Body.Close()
 
 		if resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
+			return fmt.Errorf("%s: telegram API returned status %d", op, resp.StatusCode)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	logger.Info(ctx, "Telegram message sent successfully",
+		slog.String("operation", op),
 		slog.String("chat_id", strconv.FormatInt(a.chatID, 10)))
 
 	return nil

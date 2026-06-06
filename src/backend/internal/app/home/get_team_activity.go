@@ -18,7 +18,7 @@ func (impl *Implementation) GetTeamActivity(
 	ctx context.Context,
 	req *connect.Request[pb.GetTeamActivityRequest],
 ) (*connect.Response[pb.GetTeamActivityResponse], error) {
-	const op = "GetTeamActivity"
+	const op = "home.Implementation.GetTeamActivity"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {

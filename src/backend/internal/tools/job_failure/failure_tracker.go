@@ -95,13 +95,15 @@ func NewFailureTracker(cfg *Config) *FailureTracker {
 // LoadStateFromDB loads failure state from the database on startup.
 // This should be called once when the scheduler starts.
 func (ft *FailureTracker) LoadStateFromDB(ctx context.Context) error {
+	const op = "job_failure.FailureTracker.LoadStateFromDB"
+
 	if !ft.persistent || ft.repository == nil {
 		return nil
 	}
 
 	state, err := ft.repository.LoadState(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to load failure state from DB: %w", err)
+		return fmt.Errorf("%s: failed to load failure state from DB: %w", op, err)
 	}
 
 	ft.mu.Lock()
@@ -125,6 +127,7 @@ func (ft *FailureTracker) LoadStateFromDB(ctx context.Context) error {
 	}
 
 	logger.Info(ctx, "Loaded job failure state from database",
+		slog.String("operation", op),
 		slog.Int("dead_lettered_count", len(ft.deadLetterJobs)),
 		slog.Int("failure_summaries", len(ft.summaries)))
 
@@ -133,12 +136,15 @@ func (ft *FailureTracker) LoadStateFromDB(ctx context.Context) error {
 
 // RecordFailure records a job failure and determines if the job should be dead-lettered.
 func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureRecord) bool {
+	const op = "job_failure.FailureTracker.RecordFailure"
+
 	ft.mu.Lock()
 	defer ft.mu.Unlock()
 
 	// Check if job is already dead-lettered
 	if ft.deadLetterJobs[record.JobName] {
 		logger.Warn(ctx, "Job is already dead-lettered, ignoring failure",
+			slog.String("operation", op),
 			slog.String("job", record.JobName))
 		return true
 	}
@@ -153,6 +159,7 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 		dbRecord, err := ft.repository.RecordFailure(ctx, record.JobName, record.JobID, errorMsg)
 		if err != nil {
 			logger.Error(ctx, "Failed to persist job failure to database",
+				slog.String("operation", op),
 				slog.String("job", record.JobName),
 				logger.WithError(err))
 		} else {
@@ -161,9 +168,6 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 	}
 
 	// Add failure record to in-memory cache
-	if ft.failures[record.JobName] == nil {
-		ft.failures[record.JobName] = make([]*FailureRecord, 0)
-	}
 	ft.failures[record.JobName] = append(ft.failures[record.JobName], record)
 
 	// Update summary
@@ -183,6 +187,7 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 
 	// Log the failure
 	logger.Error(ctx, "Job failure recorded",
+		slog.String("operation", op),
 		slog.String("job", record.JobName),
 		slog.String("job_id", record.JobID),
 		slog.Int("attempt", record.AttemptNum),
@@ -335,6 +340,8 @@ func (ft *FailureTracker) GetAllSummaries() map[string]*FailureSummary {
 
 // ResetJob resets the failure tracking for a job (useful for manual recovery).
 func (ft *FailureTracker) ResetJob(ctx context.Context, jobName string) {
+	const op = "job_failure.FailureTracker.ResetJob"
+
 	ft.mu.Lock()
 	defer ft.mu.Unlock()
 
@@ -342,6 +349,7 @@ func (ft *FailureTracker) ResetJob(ctx context.Context, jobName string) {
 	if ft.persistent && ft.repository != nil {
 		if err := ft.repository.ResetJob(ctx, jobName); err != nil {
 			logger.Error(ctx, "Failed to persist job reset to database",
+				slog.String("operation", op),
 				slog.String("job", jobName),
 				logger.WithError(err))
 		}
@@ -352,11 +360,14 @@ func (ft *FailureTracker) ResetJob(ctx context.Context, jobName string) {
 	delete(ft.deadLetterJobs, jobName)
 
 	logger.Info(ctx, "Job failure tracking reset",
+		slog.String("operation", op),
 		slog.String("job", jobName))
 }
 
 // SendPeriodicSummary sends a summary of all job failures via Telegram.
 func (ft *FailureTracker) SendPeriodicSummary(ctx context.Context) error {
+	const op = "job_failure.FailureTracker.SendPeriodicSummary"
+
 	if ft.telegramAdapter == nil {
 		return nil
 	}
@@ -390,11 +401,16 @@ func (ft *FailureTracker) SendPeriodicSummary(ctx context.Context) error {
 		message += "✅ No job failures in the last period"
 	}
 
-	return ft.telegramAdapter.SendMessageWithFormat(ctx, message, nil, "Markdown")
+	if err := ft.telegramAdapter.SendMessageWithFormat(ctx, message, nil, "Markdown"); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
 }
 
 // StartPeriodicSummary starts a background goroutine that sends periodic summaries.
 func (ft *FailureTracker) StartPeriodicSummary(ctx context.Context) {
+	const op = "job_failure.FailureTracker.StartPeriodicSummary"
+
 	if ft.telegramAdapter == nil || ft.summaryInterval <= 0 {
 		return
 	}
@@ -410,6 +426,7 @@ func (ft *FailureTracker) StartPeriodicSummary(ctx context.Context) {
 			case <-ticker.C:
 				if err := ft.SendPeriodicSummary(ctx); err != nil {
 					logger.Error(ctx, "Failed to send periodic job failure summary",
+						slog.String("operation", op),
 						logger.WithError(err))
 				}
 			}
@@ -417,5 +434,6 @@ func (ft *FailureTracker) StartPeriodicSummary(ctx context.Context) {
 	}()
 
 	logger.Info(ctx, "Periodic job failure summary started",
+		slog.String("operation", op),
 		slog.String("interval", ft.summaryInterval.String()))
 }

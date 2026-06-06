@@ -273,7 +273,11 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processfrequentcobidders.RunProcessFrequentCobiddersPairsCron(runCtx, cfg, pool)
+				return processfrequentcobidders.RunProcessFrequentCobiddersPairsCron(
+					runCtx,
+					cfg,
+					pool,
+				)
 			},
 		},
 		{
@@ -288,7 +292,11 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processfrequentcobidders.RunProcessFrequentCobiddersTriplesCron(runCtx, cfg, pool)
+				return processfrequentcobidders.RunProcessFrequentCobiddersTriplesCron(
+					runCtx,
+					cfg,
+					pool,
+				)
 			},
 		},
 		{

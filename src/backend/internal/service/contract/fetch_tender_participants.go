@@ -39,7 +39,7 @@ func (s *Service) queryTenderParticipants(
 
 	var respData contract.TrdAppResponse
 	if err := client.Run(ctx, req, &respData); err != nil {
-		return nil, fmt.Errorf("failed to fetch tender participants: %w", err)
+		return nil, fmt.Errorf("fetch tender participants: %w", err)
 	}
 
 	// Set trdBuyID for all participants
@@ -87,7 +87,7 @@ func (s *Service) fetchAndSaveTenderParticipants(
 
 	// Save participants
 	if err := s.repo.InsertTenderParticipants(ctx, enrichedParticipants); err != nil {
-		return fmt.Errorf("failed to save tender participants: %w", err)
+		return fmt.Errorf("save tender participants: %w", err)
 	}
 
 	logger.Debug(ctx, "Saved tender participants",

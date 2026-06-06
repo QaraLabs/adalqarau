@@ -12,6 +12,8 @@ import (
 )
 
 func (r *Repository) InsertCompanies(ctx context.Context, companies []company.Company) error {
+	const op = "contract.Repository.InsertCompanies"
+
 	if len(companies) == 0 {
 		return nil
 	}
@@ -85,12 +87,12 @@ func (r *Repository) InsertCompanies(ctx context.Context, companies []company.Co
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
-		return fmt.Errorf("failed to build SQL query for companies: %w", err)
+		return fmt.Errorf("%s: failed to build SQL query for companies: %w", op, err)
 	}
 
 	_, err = r.pool.Exec(ctx, query, args...)
 	if err != nil {
-		return fmt.Errorf("failed to execute SQL query for companies: %w", err)
+		return fmt.Errorf("%s: failed to execute SQL query for companies: %w", op, err)
 	}
 
 	return nil
@@ -102,6 +104,8 @@ func (r *Repository) InsertCompaniesTx(
 	tx pgx.Tx,
 	companies []company.Company,
 ) error {
+	const op = "contract.Repository.InsertCompaniesTx"
+
 	if len(companies) == 0 {
 		return nil
 	}
@@ -175,12 +179,12 @@ func (r *Repository) InsertCompaniesTx(
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
-		return fmt.Errorf("failed to build SQL query for companies: %w", err)
+		return fmt.Errorf("%s: failed to build SQL query for companies: %w", op, err)
 	}
 
 	_, err = tx.Exec(ctx, query, args...)
 	if err != nil {
-		return fmt.Errorf("failed to execute SQL query for companies: %w", err)
+		return fmt.Errorf("%s: failed to execute SQL query for companies: %w", op, err)
 	}
 
 	return nil

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"os"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -28,28 +29,32 @@ func main() {
 
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		panic(fmt.Sprintf("Failed to load config: %v", err))
+		_, _ = fmt.Fprintf(os.Stderr, "error: load config: %v\n", err)
+		os.Exit(1)
 	}
 
 	ctx = logger.InitLogger(ctx, cfg.IsLocal())
-	pool := setupDatabase(ctx, cfg)
+	pool, err := setupDatabase(ctx, cfg)
+	if err != nil {
+		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
+	}
 	defer pool.Close()
 
 	interruptCtx, cancel := cmdutils.NewInterruptContext()
 	defer cancel()
 
 	if err = startUnloadRequestListener(interruptCtx, cfg, pool); err != nil {
-		logger.Fatal(ctx, "Failed to start background unload processor", logger.WithError(err))
+		logger.Fatal(ctx, "Start background unload processor error", logger.WithError(err))
 	}
 
 	client, err := hatchet.NewClient()
 	if err != nil {
-		logger.Fatal(ctx, "Failed to create Hatchet client", logger.WithError(err))
+		logger.Fatal(ctx, "Create Hatchet client error", logger.WithError(err))
 	}
 
 	workflows, err := buildWorkflows(ctx, cfg, pool, client)
 	if err != nil {
-		logger.Fatal(ctx, "Failed to build Hatchet workflows", logger.WithError(err))
+		logger.Fatal(ctx, "Build Hatchet workflows error", logger.WithError(err))
 	}
 	if len(workflows) == 0 {
 		logger.Fatal(ctx, "No Hatchet workflows enabled")
@@ -61,7 +66,7 @@ func main() {
 		hatchet.WithSlots(max(cfg.Cron.Scheduler.MaxConcurrentJobs, 1)),
 	)
 	if err != nil {
-		logger.Fatal(ctx, "Failed to create Hatchet worker", logger.WithError(err))
+		logger.Fatal(ctx, "Create Hatchet worker error", logger.WithError(err))
 	}
 
 	logger.Info(ctx, "Starting Hatchet worker", slog.Int("workflow_count", len(workflows)))
@@ -71,14 +76,14 @@ func main() {
 	}
 }
 
-func setupDatabase(ctx context.Context, cfg *config.Config) *pgxpool.Pool {
+func setupDatabase(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
 	hostPort := net.JoinHostPort(cfg.Database.Host, cfg.Database.Port)
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
 	parseConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		logger.Fatal(ctx, "Failed to parse database config", logger.WithError(err))
+		return nil, fmt.Errorf("parse database config: %w", err)
 	}
 
 	parseConfig.MaxConnLifetime = maxConnectionLifetime
@@ -91,14 +96,14 @@ func setupDatabase(ctx context.Context, cfg *config.Config) *pgxpool.Pool {
 
 	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
-		logger.Fatal(ctx, "Failed to connect to database", logger.WithError(err))
+		return nil, fmt.Errorf("connect to database: %w", err)
 	}
 
 	pool := pgxPool
 	if err = pool.Ping(ctx); err != nil {
 		pool.Close()
-		logger.Fatal(ctx, "Failed to ping database", logger.WithError(err))
+		return nil, fmt.Errorf("ping database: %w", err)
 	}
 
-	return pool
+	return pool, nil
 }

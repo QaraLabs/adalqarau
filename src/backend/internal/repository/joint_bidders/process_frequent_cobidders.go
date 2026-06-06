@@ -206,12 +206,18 @@ func (r *Repository) ProcessFrequentCobidders(
 	ctx context.Context,
 	threshold float64,
 ) error {
-	return r.processFrequentCobiddersWithQueries(
+	const op = "joint_bidders.Repository.ProcessFrequentCobidders"
+
+	if err := r.processFrequentCobiddersWithQueries(
 		ctx, threshold,
 		processFrequentCobiddersQueryByYear,
 		processFrequentCobiddersQueryAllTime,
 		"pairs",
-	)
+	); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 // Step 1 query: Insert base triple data by year (3 BINs, joint_count, region).
@@ -429,6 +435,8 @@ func (r *Repository) ProcessFrequentCobidders3(
 	ctx context.Context,
 	threshold float64,
 ) error {
+	const op = "joint_bidders.Repository.ProcessFrequentCobidders3"
+
 	start := time.Now()
 
 	if err := r.executeTripleStep(
@@ -436,28 +444,28 @@ func (r *Repository) ProcessFrequentCobidders3(
 		"Step 1: Inserting base triple data by year",
 		insertBaseTripleDataByYear,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
 		"Step 2: Updating totals by year",
 		updateTripleTotalsByYear,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
 		"Step 2b: Updating percentages by year",
 		updateTriplePercentagesByYear,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
 		"Step 3: Updating max percentage by year",
 		updateTripleMaxPercentageByYear,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
@@ -465,35 +473,35 @@ func (r *Repository) ProcessFrequentCobidders3(
 		updateTripleHiddenByYear,
 		threshold,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
 		"Step 5: Inserting base triple data all-time",
 		insertBaseTripleDataAllTime,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
 		"Step 6: Updating totals all-time",
 		updateTripleTotalsAndPercentagesAllTime,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
 		"Step 6b: Updating percentages all-time",
 		updateTriplePercentagesAllTime,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
 		"Step 7: Updating max percentage all-time",
 		updateTripleMaxPercentageAllTime,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := r.executeTripleStep(
 		ctx,
@@ -501,10 +509,11 @@ func (r *Repository) ProcessFrequentCobidders3(
 		updateTripleHiddenAllTime,
 		threshold,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	logger.Info(ctx, "ProcessFrequentCobidders3 completed",
+		"op", op,
 		"total_duration_ms", time.Since(start).Milliseconds(),
 		"threshold", threshold,
 	)

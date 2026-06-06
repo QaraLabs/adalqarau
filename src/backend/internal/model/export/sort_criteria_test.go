@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,7 +13,7 @@ import (
 func TestSortCriteria_FieldValidation(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name     string
 		criteria export.SortCriteria
 		expected export.SortCriteria
@@ -86,10 +85,10 @@ func TestSortCriteria_FieldValidation(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tc.expected, tc.criteria)
+			assert.Equal(t, tt.expected, tt.criteria)
 		})
 	}
 }
@@ -135,7 +134,7 @@ func TestSortCriteria_ZeroValues(t *testing.T) {
 func TestSortCriteria_EnumValues(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name      string
 		sortOrder pbshared.SortOrder
 		indicator pbshared.SortIndicator
@@ -167,17 +166,17 @@ func TestSortCriteria_EnumValues(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			criteria := export.SortCriteria{
 				SortField: "test_field",
-				SortOrder: tc.sortOrder,
-				Indicator: tc.indicator,
+				SortOrder: tt.sortOrder,
+				Indicator: tt.indicator,
 			}
 
-			assert.Equal(t, tc.sortOrder, criteria.SortOrder)
-			assert.Equal(t, tc.indicator, criteria.Indicator)
+			assert.Equal(t, tt.sortOrder, criteria.SortOrder)
+			assert.Equal(t, tt.indicator, criteria.Indicator)
 
 			data, err := json.Marshal(criteria)
 			require.NoError(t, err)
@@ -194,7 +193,7 @@ func TestSortCriteria_EnumValues(t *testing.T) {
 func TestSortCriteria_SortFieldValues(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name      string
 		sortField string
 	}{
@@ -228,25 +227,25 @@ func TestSortCriteria_SortFieldValues(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			criteria := export.SortCriteria{
-				SortField: tc.sortField,
+				SortField: tt.sortField,
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			}
 
-			assert.Equal(t, tc.sortField, criteria.SortField)
+			assert.Equal(t, tt.sortField, criteria.SortField)
 
 			data, err := json.Marshal(criteria)
 			require.NoError(t, err)
-			assert.Contains(t, string(data), tc.sortField)
+			assert.Contains(t, string(data), tt.sortField)
 
 			var unmarshaled export.SortCriteria
 			err = json.Unmarshal(data, &unmarshaled)
 			require.NoError(t, err)
-			assert.Equal(t, tc.sortField, unmarshaled.SortField)
+			assert.Equal(t, tt.sortField, unmarshaled.SortField)
 		})
 	}
 }

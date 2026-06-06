@@ -11,6 +11,8 @@ func (r *Repository) UpdateContractFragmentation(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
+	const op = "contract_fragmentation.Repository.UpdateContractFragmentation"
+
 	query := `
 		WITH updated AS (
 			UPDATE indicators.contract_fragmentation
@@ -57,7 +59,8 @@ func (r *Repository) UpdateContractFragmentation(
 	)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to update contract_fragmentation and insert indicator_event: %w",
+			"%s: failed to update contract_fragmentation and insert indicator_event: %w",
+			op,
 			err,
 		)
 	}

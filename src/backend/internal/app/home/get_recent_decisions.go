@@ -17,7 +17,7 @@ func (impl *Implementation) GetRecentDecisions(
 	ctx context.Context,
 	req *connect.Request[pb.GetRecentDecisionsRequest],
 ) (*connect.Response[pb.GetRecentDecisionsResponse], error) {
-	const op = "GetRecentDecisions"
+	const op = "home.Implementation.GetRecentDecisions"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {

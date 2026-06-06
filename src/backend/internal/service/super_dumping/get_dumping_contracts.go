@@ -2,6 +2,7 @@ package super_dumping
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -14,6 +15,8 @@ func (s *Service) GetDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.DumpingContract, int, error) {
+	const op = "super_dumping.Service.GetDumpingContracts"
+
 	cacheKey := cache.GenerateKey("super_dumping:get", filter)
 	var cached struct {
 		Contracts []analysis.DumpingContract
@@ -25,28 +28,33 @@ func (s *Service) GetDumpingContracts(
 
 	contracts, err := s.repo.GetDumpingContracts(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	contracts, err = s.EnrichDumpingContracts(ctx, contracts)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	totalCount, err := s.repo.GetTotalDumpingContractsCount(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Contracts []analysis.DumpingContract
 		Count     int
-	}{contracts, int(totalCount)})
+	}{
+		Contracts: contracts,
+		Count:     int(totalCount),
+	})
 
 	return contracts, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	const op = "super_dumping.Service.GetAvailableYears"
+
 	cacheKey := cache.GenerateKey("super_dumping:available_years", nil)
 	var cached []int32
 	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
@@ -55,7 +63,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	years, err := s.repo.GetAvailableYears(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, years)
@@ -63,6 +71,8 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	const op = "super_dumping.Service.GetAvailableFaktTradeMethods"
+
 	cacheKey := cache.GenerateKey("super_dumping:available_trade_methods", nil)
 	var cached []string
 	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
@@ -71,7 +81,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, methods)
@@ -79,13 +89,22 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "super_dumping.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }
 
 func (s *Service) EnrichDumpingContracts(
 	ctx context.Context,
 	contracts []analysis.DumpingContract,
 ) ([]analysis.DumpingContract, error) {
+	const op = "super_dumping.Service.EnrichDumpingContracts"
+
 	// Skip enrichment if there are no contracts
 	if len(contracts) == 0 {
 		return contracts, nil
@@ -117,7 +136,7 @@ func (s *Service) EnrichDumpingContracts(
 	if len(supplierBINList) > 0 {
 		suppliers, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
@@ -125,7 +144,7 @@ func (s *Service) EnrichDumpingContracts(
 	if len(customerBINList) > 0 {
 		customers, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 

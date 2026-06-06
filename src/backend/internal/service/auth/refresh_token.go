@@ -15,7 +15,7 @@ func (s *Service) RefreshToken(
 	ctx context.Context,
 	oldRefreshToken string,
 ) (auth.Token, auth.User, error) {
-	const op = "Service.RefreshToken"
+	const op = "auth.Service.RefreshToken"
 
 	user, _, err := s.validateRefreshToken(ctx, oldRefreshToken)
 	if err != nil {
@@ -66,7 +66,7 @@ func (s *Service) validateRefreshToken(
 	ctx context.Context,
 	tokenString string,
 ) (auth.User, jwt.MapClaims, error) {
-	const op = "Service.validateRefreshToken"
+	const op = "auth.Service.validateRefreshToken"
 
 	token, err := jwt.Parse(tokenString, func(_ *jwt.Token) (interface{}, error) {
 		return []byte(s.secretKey), nil

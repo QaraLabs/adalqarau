@@ -17,18 +17,20 @@ const (
 // HashPasswordBcrypt generates a secure password hash using bcrypt.
 // This is the recommended method for new password hashing.
 func HashPasswordBcrypt(password string) (string, error) {
+	const op = "password.HashPasswordBcrypt"
+
 	if password == "" {
-		return "", errors.New("password cannot be empty")
+		return "", fmt.Errorf("%s: %w", op, errors.New("password cannot be empty"))
 	}
 	// bcrypt has a 72-byte input limit; beyond that the extra bytes are ignored.
 	// We enforce this to prevent surprising behavior.
 	if len([]byte(password)) > MaxLength {
-		return "", errors.New("password length exceeds 72 bytes")
+		return "", fmt.Errorf("%s: %w", op, errors.New("password length exceeds 72 bytes"))
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), BcryptCost)
 	if err != nil {
-		return "", fmt.Errorf("failed to hash password with bcrypt: %w", err)
+		return "", fmt.Errorf("%s: failed to hash password with bcrypt: %w", op, err)
 	}
 
 	return string(hash), nil
@@ -36,11 +38,16 @@ func HashPasswordBcrypt(password string) (string, error) {
 
 // VerifyPasswordBcrypt verifies a password against a bcrypt hash.
 func VerifyPasswordBcrypt(password, hash string) error {
+	const op = "password.VerifyPasswordBcrypt"
+
 	if password == "" {
-		return errors.New("password cannot be empty")
+		return fmt.Errorf("%s: %w", op, errors.New("password cannot be empty"))
 	}
 	if !strings.HasPrefix(hash, "$2") {
-		return errors.New("invalid bcrypt hash")
+		return fmt.Errorf("%s: %w", op, errors.New("invalid bcrypt hash"))
 	}
-	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
 }

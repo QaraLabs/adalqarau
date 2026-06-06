@@ -28,12 +28,14 @@ func (r *Repository) GetDistinctEnstruCodes(
 	ctx context.Context,
 	limit, offset int,
 ) ([]enstru_price_data.EnstruWithUnit, error) {
+	const op = "enstru_price_data.Repository.GetDistinctEnstruCodes"
+
 	rows, err := r.queries.ListDistinctEnstruCodes(ctx, db.ListDistinctEnstruCodesParams{
 		Limit:  int32(limit),
 		Offset: int32(offset),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("query distinct enstru codes: %w", err)
+		return nil, fmt.Errorf("%s: query distinct enstru codes: %w", op, err)
 	}
 
 	return lo.Map(
@@ -48,12 +50,14 @@ func (r *Repository) GetDistinctEnstruCodes(
 }
 
 func (r *Repository) GetExistingYears(ctx context.Context, enstru, unit string) ([]int, error) {
+	const op = "enstru_price_data.Repository.GetExistingYears"
+
 	years, err := r.queries.ListExistingEnstruYears(ctx, db.ListExistingEnstruYearsParams{
 		RefEnstruCode: enstru,
 		RefUnitsCode:  unit,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("query existing years: %w", err)
+		return nil, fmt.Errorf("%s: query existing years: %w", op, err)
 	}
 
 	return lo.Map(years, func(year int32, _ int) int { return int(year) }), nil
@@ -63,9 +67,11 @@ func (r *Repository) GetDistinctUnitsForEnstru(
 	ctx context.Context,
 	enstruCode string,
 ) ([]string, error) {
+	const op = "enstru_price_data.Repository.GetDistinctUnitsForEnstru"
+
 	units, err := r.queries.ListDistinctUnitsForEnstru(ctx, &enstruCode)
 	if err != nil {
-		return nil, fmt.Errorf("query distinct units: %w", err)
+		return nil, fmt.Errorf("%s: query distinct units: %w", op, err)
 	}
 
 	return lo.Map(units, func(unit *string, _ int) string { return lo.FromPtr(unit) }), nil
@@ -76,13 +82,15 @@ func (r *Repository) HasPriceData(
 	enstru, unit string,
 	year int,
 ) (bool, error) {
+	const op = "enstru_price_data.Repository.HasPriceData"
+
 	exists, err := r.queries.HasPriceData(ctx, db.HasPriceDataParams{
 		RefEnstruCode: enstru,
 		RefUnitsCode:  unit,
 		Year:          int32(year),
 	})
 	if err != nil {
-		return false, fmt.Errorf("check existence: %w", err)
+		return false, fmt.Errorf("%s: check existence: %w", op, err)
 	}
 
 	return exists, nil
@@ -126,11 +134,13 @@ func (r *Repository) UpsertPriceData(
 	ctx context.Context,
 	data *enstru_price_data.EnstruPriceData,
 ) error {
+	const op = "enstru_price_data.Repository.UpsertPriceData"
+
 	var medianPrice pgtype.Numeric
 	if data.MedianPrice != nil {
 		value := strconv.FormatFloat(*data.MedianPrice, 'f', -1, 64)
 		if err := medianPrice.Scan(value); err != nil {
-			return fmt.Errorf("scan median price: %w", err)
+			return fmt.Errorf("%s: scan median price: %w", op, err)
 		}
 	}
 
@@ -142,11 +152,12 @@ func (r *Repository) UpsertPriceData(
 		MedianPrice:   medianPrice,
 	})
 	if err != nil {
-		return fmt.Errorf("upsert price data: %w", err)
+		return fmt.Errorf("%s: upsert price data: %w", op, err)
 	}
 	data.ID = id
 
 	logger.Info(ctx, "Upserted price data",
+		"op", op,
 		"id", data.ID,
 		"enstru", data.RefEnstruCode,
 		"unit", data.RefUnitsCode,
@@ -159,6 +170,8 @@ func (r *Repository) UpsertPriceData(
 
 // SavePriceReport saves a price report to the database.
 func (r *Repository) SavePriceReport(ctx context.Context, report *goszakup.PriceReport) error {
+	const op = "enstru_price_data.Repository.SavePriceReport"
+
 	prices := make([]*float64, len(report.Records))
 	for i, record := range report.Records {
 		prices[i] = record.AvgPriceContract
@@ -168,7 +181,7 @@ func (r *Repository) SavePriceReport(ctx context.Context, report *goszakup.Price
 
 	recordsJSON, err := json.Marshal(report.Records)
 	if err != nil {
-		return fmt.Errorf("marshal records: %w", err)
+		return fmt.Errorf("%s: marshal records: %w", op, err)
 	}
 
 	data := &enstru_price_data.EnstruPriceData{

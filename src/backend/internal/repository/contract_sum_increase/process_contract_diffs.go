@@ -13,6 +13,8 @@ func (r *Repository) ProcessContractDiffs(
 	percentageThreshold float64,
 	sumThreshold float64,
 ) error {
+	const op = "contract_sum_increase.Repository.ProcessContractDiffs"
+
 	start := time.Now()
 
 	const query = `
@@ -154,10 +156,11 @@ func (r *Repository) ProcessContractDiffs(
 	err := r.pool.QueryRow(ctx, query, percentageThreshold, sumThreshold).
 		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
-		return fmt.Errorf("failed to process contract diffs: %w", err)
+		return fmt.Errorf("%s: failed to process contract diffs: %w", op, err)
 	}
 
 	logger.Info(ctx, "Processed contract diffs",
+		"op", op,
 		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"percentage_threshold", percentageThreshold,

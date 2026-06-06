@@ -15,7 +15,7 @@ func (r *Repository) GetDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.DumpingContract, error) {
-	const op = "Repository.GetDumpingContracts"
+	const op = "super_dumping.Repository.GetDumpingContracts"
 
 	params := buildDumpingContractsParams(filter)
 
@@ -123,7 +123,7 @@ func mapDumpingContractsAll(rows []db.GetDumpingContractsAllRow) []analysis.Dump
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "Repository.GetAvailableYears"
+	const op = "super_dumping.Repository.GetAvailableYears"
 
 	years, err := r.queries.GetAvailableYearsSuperDumping(ctx)
 	if err != nil {
@@ -134,7 +134,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	const op = "Repository.GetAvailableFaktTradeMethods"
+	const op = "super_dumping.Repository.GetAvailableFaktTradeMethods"
 
 	methods, err := r.queries.GetAvailableTradeMethodsSuperDumping(ctx)
 	if err != nil {
@@ -148,7 +148,9 @@ func (r *Repository) GetTotalDumpingContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	return r.queries.CountDumpingContracts(ctx, db.CountDumpingContractsParams{
+	const op = "super_dumping.Repository.GetTotalDumpingContractsCount"
+
+	count, err := r.queries.CountDumpingContracts(ctx, db.CountDumpingContractsParams{
 		Status:          lo.EmptyableToPtr(filter.Status),
 		Year:            lo.EmptyableToPtr(filter.Year),
 		RegionIds:       filter.Regions.ToInt32s(),
@@ -157,4 +159,9 @@ func (r *Repository) GetTotalDumpingContractsCount(
 		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
 		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
 	})
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
 }

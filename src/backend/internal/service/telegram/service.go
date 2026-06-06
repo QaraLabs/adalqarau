@@ -67,7 +67,7 @@ func New(
 }
 
 func (s *Service) GenerateConnectCode(ctx context.Context, telegramID int64) (string, error) {
-	const op = "Service.GenerateConnectCode"
+	const op = "telegram.Service.GenerateConnectCode"
 
 	code, err := s.codeStore.GenerateCode(ctx, telegramID)
 	if err != nil {
@@ -78,7 +78,7 @@ func (s *Service) GenerateConnectCode(ctx context.Context, telegramID int64) (st
 }
 
 func (s *Service) ConnectUser(ctx context.Context, code string, username string) error {
-	const op = "Service.ConnectUser"
+	const op = "telegram.Service.ConnectUser"
 
 	telegramID, valid := s.codeStore.ValidateAndConsume(ctx, code)
 	if !valid {
@@ -94,7 +94,7 @@ func (s *Service) ConnectUser(ctx context.Context, code string, username string)
 	// Update user's telegram ID
 	err = s.telegramRepo.UpdateUserTelegramID(ctx, user.Username, telegramID)
 	if err != nil {
-		return fmt.Errorf("%s: failed to update user telegram ID: %w", op, err)
+		return fmt.Errorf("%s: update user telegram ID: %w", op, err)
 	}
 
 	return nil
@@ -105,7 +105,7 @@ func (s *Service) SendNotificationToUser(
 	username string,
 	message string,
 ) error {
-	const op = "Service.SendNotificationToUser"
+	const op = "telegram.Service.SendNotificationToUser"
 
 	user, err := s.telegramRepo.GetUserByUsername(ctx, username)
 	if err != nil {
@@ -129,7 +129,7 @@ func (s *Service) SendNotificationToUser(
 
 // SendNotificationToAdminChat sends a notification to the configured admin chat.
 func (s *Service) SendNotificationToAdminChat(ctx context.Context, message string) error {
-	const op = "Service.SendNotificationToAdminChat"
+	const op = "telegram.Service.SendNotificationToAdminChat"
 
 	// Send the message with Markdown parsing
 	var topicID *int
@@ -139,7 +139,7 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 
 	err := s.telegram.SendMessageWithFormat(ctx, message, topicID, "Markdown")
 	if err != nil {
-		return fmt.Errorf("%s: failed to send admin notification: %w", op, err)
+		return fmt.Errorf("%s: send admin notification: %w", op, err)
 	}
 
 	logger.Info(ctx, "Admin notification sent successfully", slog.String("operation", op))

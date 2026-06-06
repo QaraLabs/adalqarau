@@ -15,7 +15,7 @@ func (impl *Implementation) GetIndicatorsByRegion(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsByRegionRequest],
 ) (*connect.Response[pb.GetIndicatorsByRegionResponse], error) {
-	const op = "GetIndicatorsByRegion"
+	const op = "visualization.Implementation.GetIndicatorsByRegion"
 
 	year, err := resolveVisualizationOptionalYear(ctx, req.Msg.Year != nil, req.Msg.GetYear())
 	if err != nil {

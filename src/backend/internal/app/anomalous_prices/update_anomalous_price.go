@@ -14,21 +14,29 @@ func (impl *Implementation) UpdateAnomalousPrice(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateAnomalousPriceRequest],
 ) (*connect.Response[pb.UpdateAnomalousPriceResponse], error) {
-	const op = "UpdateAnomalousPrice"
+	const op = "anomalous_prices.Implementation.UpdateAnomalousPrice"
 
 	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
 		return nil, err
 	}
 
+	reason := req.Msg.GetReason()
+	assignedTo := req.Msg.GetAssignedTo()
+	updateRequest := handlers.ContractUpdateRequest{
+		ID:     req.Msg.GetId(),
+		Status: int32(req.Msg.GetStatus()),
+	}
+	if req.Msg.Reason != nil {
+		updateRequest.Reason = &reason
+	}
+	if req.Msg.AssignedTo != nil {
+		updateRequest.AssignedTo = &assignedTo
+	}
+
 	resp, err := handlers.ProcessContractUpdate(
 		ctx,
 		op,
-		handlers.ContractUpdateRequest{
-			ID:         req.Msg.GetId(),
-			Status:     int32(req.Msg.GetStatus()),
-			Reason:     req.Msg.Reason,
-			AssignedTo: req.Msg.AssignedTo,
-		},
+		updateRequest,
 		export.IndicatorAnomalousPrices,
 		impl.svc.UpdateAnomalousPrice,
 		func() *pb.UpdateAnomalousPriceResponse {

@@ -22,7 +22,7 @@ func (s *Service) getUserActionTopicID() *int {
 }
 
 func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error {
-	const op = "Service.NotifyCloseIndicator"
+	const op = "telegram.Service.NotifyCloseIndicator"
 
 	indicatorName := updateReq.Indicator.GetIndicatorName()
 	statusName := s.getIndicatorStatusName(updateReq.Status)

@@ -17,6 +17,8 @@ func GenerateFrequentCobiddersExcelStream(
 	cobidders []analysis.FrequentCobidder,
 	participantCount int32,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateFrequentCobiddersExcelStream"
+
 	f := excelize.NewFile()
 	if err := createSheetFrequentCobidders(
 		ctx,
@@ -25,9 +27,13 @@ func GenerateFrequentCobiddersExcelStream(
 		cobidders,
 		participantCount,
 	); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 // FrequentCobiddersMultiSheetData holds data for multi-sheet export.
@@ -47,6 +53,8 @@ func GenerateFrequentCobiddersMultiSheetExcelStream(
 	ctx context.Context,
 	data FrequentCobiddersMultiSheetData,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateFrequentCobiddersMultiSheetExcelStream"
+
 	f := excelize.NewFile()
 
 	// Sheet 1: Pairs all-time
@@ -58,7 +66,7 @@ func GenerateFrequentCobiddersMultiSheetExcelStream(
 		common.ParticipantCountPairs,
 		true,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create pairs all-time sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create pairs all-time sheet: %w", op, err)
 	}
 
 	// Sheet 2: Triples all-time
@@ -70,7 +78,7 @@ func GenerateFrequentCobiddersMultiSheetExcelStream(
 		common.ParticipantCountTriples,
 		false,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create triples all-time sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create triples all-time sheet: %w", op, err)
 	}
 
 	// Sheet 3: Pairs yearly
@@ -82,7 +90,7 @@ func GenerateFrequentCobiddersMultiSheetExcelStream(
 		common.ParticipantCountPairs,
 		false,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create pairs yearly sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create pairs yearly sheet: %w", op, err)
 	}
 
 	// Sheet 4: Triples yearly
@@ -94,13 +102,17 @@ func GenerateFrequentCobiddersMultiSheetExcelStream(
 		common.ParticipantCountTriples,
 		false,
 	); err != nil {
-		return nil, fmt.Errorf("failed to create triples yearly sheet: %w", err)
+		return nil, fmt.Errorf("%s: failed to create triples yearly sheet: %w", op, err)
 	}
 
 	// Delete default Sheet1 if it exists
 	_ = f.DeleteSheet("Sheet1")
 
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createNamedSheetFrequentCobidders(
@@ -415,7 +427,11 @@ func buildFrequentCobidderRow(
 // cellStyleRange creates a StyleRange for a single cell.
 func cellStyleRange(col rune, row, style int) StyleRange {
 	cell := fmt.Sprintf("%c%d", col, row)
-	return StyleRange{cell, cell, style}
+	return StyleRange{
+		Start: cell,
+		End:   cell,
+		Style: style,
+	}
 }
 
 func applyFrequentCobidderCellStyles(

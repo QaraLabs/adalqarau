@@ -96,7 +96,11 @@ func (f *FrequentCobidder) ToProto() *pb.JointBidder {
 
 // ToProtoSlice converts a slice of FrequentCobidder to protobuf messages.
 func (f *FrequentCobidder) ToProtoSlice(cobidders []FrequentCobidder) []*pb.JointBidder {
-	var pbCobidders []*pb.JointBidder
+	if len(cobidders) == 0 {
+		return nil
+	}
+
+	pbCobidders := make([]*pb.JointBidder, 0, len(cobidders))
 	for _, c := range cobidders {
 		pbCobidders = append(pbCobidders, c.ToProto())
 	}

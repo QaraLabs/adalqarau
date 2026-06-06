@@ -17,7 +17,7 @@ func (r *Repository) GetPartnershipContracts(
 	limit int32,
 	offset int32,
 ) ([]contract.Contract, int64, error) {
-	const op = "Repository.GetPartnershipContracts"
+	const op = "repository.Repository.GetPartnershipContracts"
 
 	const where = `
 		customer_bin = $1 AND supplier_bin = $2

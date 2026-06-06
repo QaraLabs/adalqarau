@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -13,15 +14,22 @@ func (r *Repository) InsertContractPayment(
 	contractID int64,
 	payment contract.Payment,
 ) error {
+	const op = "contract.Repository.InsertContractPayment"
+
 	if payment.PayDate == "" || payment.PaySum == 0 {
 		return nil
 	}
 
-	return r.queries.UpsertContractPayment(ctx, db.UpsertContractPaymentParams{
+	err := r.queries.UpsertContractPayment(ctx, db.UpsertContractPaymentParams{
 		ContractID: contractID,
 		PayDate:    payment.PayDate,
 		PaySum:     payment.PaySum,
 	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (r *Repository) InsertContractPaymentTx(
@@ -30,13 +38,20 @@ func (r *Repository) InsertContractPaymentTx(
 	contractID int64,
 	payment contract.Payment,
 ) error {
+	const op = "contract.Repository.InsertContractPaymentTx"
+
 	if payment.PayDate == "" || payment.PaySum == 0 {
 		return nil
 	}
 
-	return r.queries.WithTx(tx).UpsertContractPayment(ctx, db.UpsertContractPaymentParams{
+	err := r.queries.WithTx(tx).UpsertContractPayment(ctx, db.UpsertContractPaymentParams{
 		ContractID: contractID,
 		PayDate:    payment.PayDate,
 		PaySum:     payment.PaySum,
 	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }

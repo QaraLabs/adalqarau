@@ -13,7 +13,7 @@ func (impl *Implementation) GetSuperDumpingYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetSuperDumpingYearsRequest],
 ) (*connect.Response[pb.GetSuperDumpingYearsResponse], error) {
-	const op = "GetDumpingContractsYears"
+	const op = "super_dumping.Implementation.GetSuperDumpingYears"
 
 	result, err := handlers.HandleYearsRequest(
 		ctx,

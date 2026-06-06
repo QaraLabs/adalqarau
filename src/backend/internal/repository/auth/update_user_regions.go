@@ -13,7 +13,7 @@ func (r *Repository) UpdateUserRegions(
 	userID int32,
 	regions region.Regions,
 ) error {
-	const op = "Repository.UpdateUserRegions"
+	const op = "auth.Repository.UpdateUserRegions"
 
 	if err := r.queries.UpdateUserRegions(ctx, db.UpdateUserRegionsParams{
 		ID:       userID,

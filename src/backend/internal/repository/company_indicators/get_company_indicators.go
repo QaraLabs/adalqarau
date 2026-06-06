@@ -36,13 +36,32 @@ func (r *Repository) GetCompanyIndicators(
 	indicatorType *pbshared.SortIndicator,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "company_indicators.Repository.GetCompanyIndicators"
+
 	if indicatorType != nil &&
 		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED &&
 		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_ALL {
-		return r.getCompanyIndicatorsByType(ctx, bin, year, *indicatorType, limit, offset)
+		appearances, err := r.getCompanyIndicatorsByType(
+			ctx,
+			bin,
+			year,
+			*indicatorType,
+			limit,
+			offset,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		return appearances, nil
 	}
 
-	return r.getCompanyIndicatorsAll(ctx, bin, year, limit, offset)
+	appearances, err := r.getCompanyIndicatorsAll(ctx, bin, year, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
 }
 
 func (r *Repository) indicatorFetchers() []indicatorFetcher {
@@ -97,7 +116,7 @@ func (r *Repository) getCompanyIndicatorsByType(
 	indicatorType pbshared.SortIndicator,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.GetCompanyIndicators"
+	const op = "company_indicators.Repository.getCompanyIndicatorsByType"
 
 	for _, fetcher := range r.indicatorFetchers() {
 		if fetcher.indicator != indicatorType {
@@ -119,7 +138,7 @@ func (r *Repository) getCompanyIndicatorsAll(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.GetCompanyIndicators"
+	const op = "company_indicators.Repository.getCompanyIndicatorsAll"
 	if limit == 0 {
 		var appearances []company_indicators.IndicatorAppearance
 		for _, fetcher := range r.indicatorFetchers() {
@@ -202,7 +221,7 @@ func (r *Repository) getDumpingContractAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getDumpingContractAppearances"
+	const op = "company_indicators.Repository.getDumpingContractAppearances"
 
 	queryBuilder := squirrel.Select(
 		"dc.id",
@@ -313,7 +332,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getMinimalDumpingContractAppearances"
+	const op = "company_indicators.Repository.getMinimalDumpingContractAppearances"
 
 	queryBuilder := squirrel.Select(
 		"mdc.id",
@@ -424,7 +443,7 @@ func (r *Repository) getContractDiffAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getContractDiffAppearances"
+	const op = "company_indicators.Repository.getContractDiffAppearances"
 
 	queryBuilder := squirrel.Select(
 		"cd.id",
@@ -531,7 +550,7 @@ func (r *Repository) getContractFragmentationAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getContractFragmentationAppearances"
+	const op = "company_indicators.Repository.getContractFragmentationAppearances"
 
 	queryBuilder := squirrel.Select(
 		"cf.id",
@@ -657,7 +676,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getCustomerSupplierPairAppearances"
+	const op = "company_indicators.Repository.getCustomerSupplierPairAppearances"
 
 	// All data is in partnership_intensity_years table
 	// year=0 for all-time, year>0 for yearly data
@@ -770,7 +789,7 @@ func (r *Repository) getProblematicContractAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getProblematicContractAppearances"
+	const op = "company_indicators.Repository.getProblematicContractAppearances"
 
 	queryBuilder := squirrel.Select(
 		"pc.id",
@@ -888,7 +907,7 @@ func (r *Repository) getFrequentCobiddersAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getFrequentCobiddersAppearances"
+	const op = "company_indicators.Repository.getFrequentCobiddersAppearances"
 
 	if limit == 0 {
 		var allAppearances []company_indicators.IndicatorAppearance
@@ -1171,17 +1190,18 @@ func (r *Repository) scanFrequentCobidderRowForTable(
 	participantPercentage := participant1Percentage
 	counterpartyPercentage := participant2Percentage
 
-	if bin == participantBin2 {
+	switch {
+	case bin == participantBin2:
 		counterpartyBin = participantBin1
 		participantTotal = participant2Total
 		participantPercentage = participant2Percentage
 		counterpartyPercentage = participant1Percentage
-	} else if participantCount >= common.ParticipantCountTriples && bin == participantBin3 {
+	case participantCount >= common.ParticipantCountTriples && bin == participantBin3:
 		counterpartyBin = participantBin1 + "," + participantBin2
 		participantTotal = participant3Total
 		participantPercentage = participant3Percentage
 		counterpartyPercentage = maxPercentage
-	} else if participantCount >= common.ParticipantCountQuadruples && bin == participantBin4 {
+	case participantCount >= common.ParticipantCountQuadruples && bin == participantBin4:
 		counterpartyBin = participantBin1 + "," + participantBin2 + "," + participantBin3
 		participantTotal = participant4Total
 		participantPercentage = participant4Percentage
@@ -1215,7 +1235,7 @@ func (r *Repository) getAnomalousPricesAppearances(
 	year int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.getAnomalousPricesAppearances"
+	const op = "company_indicators.Repository.getAnomalousPricesAppearances"
 
 	queryBuilder := squirrel.Select(
 		"ap.id",

@@ -3,6 +3,7 @@ package contract_sum_increase
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -10,6 +11,8 @@ import (
 )
 
 func (s *Service) ProcessContractDiffs(ctx context.Context) error {
+	const op = "contract_sum_increase.Service.ProcessContractDiffs"
+
 	cfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		cfg = serviceconfig.DefaultBusinessConfig()
@@ -22,6 +25,7 @@ func (s *Service) ProcessContractDiffs(ctx context.Context) error {
 		BackoffFactor: retry.DefaultBackoffFactor,
 		OnRetry: func(n uint, err error) {
 			logger.Warn(ctx, "Retrying process contract diffs",
+				slog.String("operation", op),
 				"attempt", n,
 				"error", err.Error(),
 			)

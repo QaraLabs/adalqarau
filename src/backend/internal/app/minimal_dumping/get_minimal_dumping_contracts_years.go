@@ -13,7 +13,7 @@ func (impl *Implementation) GetMinimalDumpingYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetMinimalDumpingYearsRequest],
 ) (*connect.Response[pb.GetMinimalDumpingYearsResponse], error) {
-	const op = "GetMinimalDumpingContractsYears"
+	const op = "minimal_dumping.Implementation.GetMinimalDumpingYears"
 
 	result, err := handlers.HandleYearsRequest(
 		ctx,

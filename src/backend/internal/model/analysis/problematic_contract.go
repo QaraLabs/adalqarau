@@ -50,7 +50,11 @@ func (p *ProblematicContract) ToProto() *pb.AcceleratedPayment {
 func (p *ProblematicContract) ToProtoSlice(
 	contracts []ProblematicContract,
 ) []*pb.AcceleratedPayment {
-	var pbContracts []*pb.AcceleratedPayment
+	if len(contracts) == 0 {
+		return nil
+	}
+
+	pbContracts := make([]*pb.AcceleratedPayment, 0, len(contracts))
 	for _, contract := range contracts {
 		pbContracts = append(pbContracts, contract.ToProto())
 	}

@@ -15,12 +15,18 @@ func GenerateContractDiffExcelStream(
 	ctx context.Context,
 	contractDiffs []analysis.ContractDiff,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateContractDiffExcelStream"
+
 	f := excelize.NewFile()
 
 	if err := createSheetContractDiff(ctx, f, "Sheet1", contractDiffs); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createSheetContractDiff(

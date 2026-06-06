@@ -19,7 +19,7 @@ func (impl *Implementation) GetAnomalousPrices(
 	ctx context.Context,
 	req *connect.Request[pb.GetAnomalousPricesRequest],
 ) (*connect.Response[pb.GetAnomalousPricesResponse], error) {
-	const op = "GetAnomalousPrices"
+	const op = "anomalous_prices.Implementation.GetAnomalousPrices"
 
 	ctxInfo, err := handlers.GetContextInfoSafely(ctx, op)
 	if err != nil {
@@ -120,7 +120,7 @@ func (impl *Implementation) GetAnomalousPricesYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAnomalousPricesYearsRequest],
 ) (*connect.Response[pb.GetAnomalousPricesYearsResponse], error) {
-	const op = "GetAnomalousPricesYears"
+	const op = "anomalous_prices.Implementation.GetAnomalousPricesYears"
 
 	resp, err := handlers.HandleYearsRequest(
 		ctx,

@@ -3,6 +3,7 @@ package enstru_price_collector
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
@@ -34,6 +35,8 @@ func NewService(repo *enstru_price_data.Repository, client *goszakup.Client) *Se
 // CollectPrices collects price data for a batch of ENSTRU codes.
 // Returns the number of ENSTRU codes processed in this batch.
 func (s *Service) CollectPrices(ctx context.Context, offset int) (int, error) {
+	const op = "enstru_price_collector.Service.CollectPrices"
+
 	start := time.Now()
 
 	// Get batch of ENSTRU codes
@@ -48,6 +51,7 @@ func (s *Service) CollectPrices(ctx context.Context, offset int) (int, error) {
 	}
 
 	logger.Info(ctx, "Processing ENSTRU batch",
+		slog.String("operation", op),
 		"batch_size", len(enstruCodes),
 		"offset", offset,
 	)
@@ -59,6 +63,7 @@ func (s *Service) CollectPrices(ctx context.Context, offset int) (int, error) {
 	for _, enstru := range enstruCodes {
 		if collectErr := s.collectForEnstru(ctx, enstru, currentYear); collectErr != nil {
 			logger.Error(ctx, "Failed to collect for ENSTRU",
+				slog.String("operation", op),
 				"enstru", enstru.RefEnstruCode,
 				"unit", enstru.RefUnitsCode,
 				logger.WithError(collectErr),
@@ -71,6 +76,7 @@ func (s *Service) CollectPrices(ctx context.Context, offset int) (int, error) {
 	}
 
 	logger.Info(ctx, "Completed ENSTRU batch",
+		slog.String("operation", op),
 		"total", len(enstruCodes),
 		"success", successCount,
 		"errors", errorCount,
@@ -199,6 +205,8 @@ func (s *Service) getUnitName(unitCode string) string {
 // CollectForSingleEnstru collects price data for a single ENSTRU and unit pair.
 // It determines which years are missing and fetches data for those years.
 func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCode string) error {
+	const op = "enstru_price_collector.Service.CollectForSingleEnstru"
+
 	currentYear := time.Now().Year()
 
 	// Get existing years
@@ -217,6 +225,7 @@ func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCo
 	for year := minYear; year <= currentYear; year++ {
 		if existingYearsMap[year] {
 			logger.Debug(ctx, "Skipping existing year",
+				slog.String("operation", op),
 				"enstru", enstruCode,
 				"unit", unitCode,
 				"year", year,
@@ -226,6 +235,7 @@ func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCo
 
 		if fetchErr := s.fetchAndSaveYear(ctx, enstruCode, unitCode, year); fetchErr != nil {
 			logger.Error(ctx, "Failed to fetch year",
+				slog.String("operation", op),
 				"enstru", enstruCode,
 				"unit", unitCode,
 				"year", year,

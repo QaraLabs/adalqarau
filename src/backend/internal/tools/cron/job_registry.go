@@ -51,14 +51,16 @@ func (jr *JobRegistry) RegisterJob(
 	handler JobHandler,
 	cfg config.JobConfig,
 ) (*JobMetadata, error) {
+	const op = "cron.JobRegistry.RegisterJob"
+
 	if name == "" {
-		return nil, errors.New("job name cannot be empty")
+		return nil, fmt.Errorf("%s: %w", op, errors.New("job name cannot be empty"))
 	}
 	if handler == nil {
-		return nil, errors.New("job handler cannot be nil")
+		return nil, fmt.Errorf("%s: %w", op, errors.New("job handler cannot be nil"))
 	}
 	if cfg == nil {
-		return nil, errors.New("job config cannot be nil")
+		return nil, fmt.Errorf("%s: %w", op, errors.New("job config cannot be nil"))
 	}
 
 	jr.mu.Lock()
@@ -66,7 +68,7 @@ func (jr *JobRegistry) RegisterJob(
 
 	// Check if job already exists
 	if _, exists := jr.jobs[name]; exists {
-		return nil, fmt.Errorf("job with name '%s' already registered", name)
+		return nil, fmt.Errorf("%s: job with name '%s' already registered", op, name)
 	}
 
 	// Generate unique ID
@@ -82,10 +84,11 @@ func (jr *JobRegistry) RegisterJob(
 		var err error
 		validatedSchedule, err = jr.validator.ValidateSchedule(scheduleStr)
 		if err != nil {
-			return nil, fmt.Errorf("invalid schedule for job '%s': %w", name, err)
+			return nil, fmt.Errorf("%s: invalid schedule for job '%s': %w", op, name, err)
 		}
 
 		logger.Info(ctx, "Job schedule validated",
+			slog.String("operation", op),
 			slog.String("job", name),
 			slog.String("original_schedule", validatedSchedule.Original),
 			slog.String("jittered_schedule", validatedSchedule.WithJitter),
@@ -108,6 +111,7 @@ func (jr *JobRegistry) RegisterJob(
 	jr.jobs[name] = metadata
 
 	logger.Info(ctx, "Job registered successfully",
+		slog.String("operation", op),
 		slog.String("job", name),
 		slog.String("job_id", jobID),
 		slog.Bool("enabled", metadata.Enabled),
@@ -152,16 +156,19 @@ func (jr *JobRegistry) GetEnabledJobs() map[string]*JobMetadata {
 
 // UnregisterJob removes a job from the registry.
 func (jr *JobRegistry) UnregisterJob(ctx context.Context, name string) error {
+	const op = "cron.JobRegistry.UnregisterJob"
+
 	jr.mu.Lock()
 	defer jr.mu.Unlock()
 
 	if _, exists := jr.jobs[name]; !exists {
-		return fmt.Errorf("job '%s' not found", name)
+		return fmt.Errorf("%s: job '%s' not found", op, name)
 	}
 
 	delete(jr.jobs, name)
 
 	logger.Info(ctx, "Job unregistered",
+		slog.String("operation", op),
 		slog.String("job", name))
 
 	return nil
@@ -169,6 +176,8 @@ func (jr *JobRegistry) UnregisterJob(ctx context.Context, name string) error {
 
 // ValidateAllSchedules validates all registered job schedules.
 func (jr *JobRegistry) ValidateAllSchedules() error {
+	const op = "cron.JobRegistry.ValidateAllSchedules"
+
 	jr.mu.RLock()
 	defer jr.mu.RUnlock()
 
@@ -184,7 +193,7 @@ func (jr *JobRegistry) ValidateAllSchedules() error {
 	}
 
 	if len(errorMessages) > 0 {
-		return fmt.Errorf("schedule validation errorMessages: %v", errorMessages)
+		return fmt.Errorf("%s: schedule validation errorMessages: %v", op, errorMessages)
 	}
 
 	return nil

@@ -2,6 +2,7 @@ package unload_excel
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"strconv"
 	"time"
@@ -14,13 +15,15 @@ func (s *Service) GetUserCompanyReports(
 	ctx context.Context,
 	login string,
 ) ([]*pbcompany.MyCompanyReport, error) {
+	const op = "unload_excel.Service.GetUserCompanyReports"
+
 	if s.companyReportRepo == nil || s.companyReportStorage == nil {
 		return nil, nil
 	}
 
 	rows, err := s.companyReportRepo.ListUserReports(ctx, login)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	reports := make([]*pbcompany.MyCompanyReport, 0, len(rows))

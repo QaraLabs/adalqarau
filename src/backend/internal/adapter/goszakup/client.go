@@ -81,11 +81,14 @@ func (c *Client) FetchPriceReport(
 	enstru, unitCode, unitName string,
 	year int,
 ) (*PriceReport, error) {
+	const op = "goszakup.Client.FetchPriceReport"
+
 	var lastErr error
 
 	for attempt := range c.maxRetries {
 		if attempt > 0 {
 			logger.Warn(ctx, "Retrying fetch price report",
+				"operation", op,
 				"attempt", attempt+1,
 				"max_retries", c.maxRetries,
 				"enstru", enstru,
@@ -99,7 +102,7 @@ func (c *Client) FetchPriceReport(
 			elapsed := time.Since(c.lastRequestTime)
 			if elapsed < c.rateLimit {
 				waitTime := c.rateLimit - elapsed
-				logger.Debug(ctx, "Rate limiting", "wait_time", waitTime)
+				logger.Debug(ctx, "Rate limiting", "operation", op, "wait_time", waitTime)
 				time.Sleep(waitTime)
 			}
 		}
@@ -115,16 +118,16 @@ func (c *Client) FetchPriceReport(
 
 		// Don't retry on context cancellation
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return nil, fmt.Errorf("%s: %w", op, ctx.Err())
 		}
 
 		// Check if error is retryable (5xx or timeout)
 		if !isRetryableError(err) {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
-	return nil, fmt.Errorf("failed after %d attempts: %w", c.maxRetries, lastErr)
+	return nil, fmt.Errorf("%s: failed after %d attempts: %w", op, c.maxRetries, lastErr)
 }
 
 func (c *Client) fetchPriceReportOnce(

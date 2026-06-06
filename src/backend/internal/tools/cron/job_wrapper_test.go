@@ -293,7 +293,8 @@ func TestJobWrapper_GetConcurrencyStats_WithRunningJobs(t *testing.T) {
 	stats := wrapper.GetConcurrencyStats()
 
 	assert.Equal(t, int32(1), stats["global_running"])
-	jobCounts := stats["job_counts"].(map[string]int32)
+	jobCounts, ok := stats["job_counts"].(map[string]int32)
+	require.True(t, ok)
 	assert.Equal(t, int32(1), jobCounts["test-job"])
 }
 

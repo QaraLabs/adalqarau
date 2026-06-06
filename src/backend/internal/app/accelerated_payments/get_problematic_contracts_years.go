@@ -13,7 +13,7 @@ func (impl *Implementation) GetAcceleratedPaymentsYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAcceleratedPaymentsYearsRequest],
 ) (*connect.Response[pb.GetAcceleratedPaymentsYearsResponse], error) {
-	const op = "GetProblematicContractsYears"
+	const op = "accelerated_payments.Implementation.GetAcceleratedPaymentsYears"
 
 	resp, err := handlers.HandleYearsRequest(
 		ctx,

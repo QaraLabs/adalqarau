@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
@@ -10,14 +11,17 @@ func (r *Repository) GetUnloadListByLogin(
 	ctx context.Context,
 	login string,
 ) ([]export.Unload, error) {
+	const op = "repository.Repository.GetUnloadListByLogin"
+
 	rows, err := r.queries.ListUnloadRequestsByAuthor(ctx, login)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: list unload requests by author: %w", op, err)
 	}
 
 	unloads := make([]export.Unload, 0, len(rows))
 	for _, row := range rows {
-		unload, err := unloadFromDB(
+		var unload export.Unload
+		unload, err = unloadFromDB(
 			row.ID,
 			row.Request,
 			row.Status,
@@ -28,7 +32,7 @@ func (r *Repository) GetUnloadListByLogin(
 			row.Indicator,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)
 		}
 		unloads = append(unloads, unload)
 	}

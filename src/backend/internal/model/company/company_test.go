@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

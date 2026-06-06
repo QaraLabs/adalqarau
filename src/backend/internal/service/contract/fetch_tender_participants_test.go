@@ -13,7 +13,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 
 	s := &Service{}
 
-	testCases := []struct {
+	tests := []struct {
 		name      string
 		contracts []contractModel.Contract
 		expected  []int64
@@ -70,12 +70,12 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			result := s.collectUniqueTrdBuyIDs(tc.contracts)
-			assert.Equal(t, tc.expected, result)
+			result := s.collectUniqueTrdBuyIDs(tt.contracts)
+			assert.Equal(t, tt.expected, result)
 		})
 	}
 }
@@ -85,7 +85,7 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 
 	s := &Service{}
 
-	testCases := []struct {
+	tests := []struct {
 		name        string
 		participant contractModel.TenderParticipant
 		expected    string
@@ -171,12 +171,12 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			result := s.resolveTenderParticipantBIN(tc.participant)
-			assert.Equal(t, tc.expected, result)
+			result := s.resolveTenderParticipantBIN(tt.participant)
+			assert.Equal(t, tt.expected, result)
 		})
 	}
 }

@@ -11,6 +11,8 @@ func (r *Repository) UpdateDumpingContract(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
+	const op = "super_dumping.Repository.UpdateDumpingContract"
+
 	query := `
 		WITH updated AS (
 			UPDATE indicators.super_dumping
@@ -52,7 +54,8 @@ func (r *Repository) UpdateDumpingContract(
 	)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to update indicators.super_dumping and insert indicator_event: %w",
+			"%s: failed to update indicators.super_dumping and insert indicator_event: %w",
+			op,
 			err,
 		)
 	}

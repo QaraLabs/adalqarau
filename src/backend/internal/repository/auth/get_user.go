@@ -17,7 +17,7 @@ func (r *Repository) GetUser(
 	ctx context.Context,
 	username, passwordHash string,
 ) (auth.User, error) {
-	const op = "Repository.GetUser"
+	const op = "auth.Repository.GetUser"
 
 	row, err := r.queries.GetUserByCredentials(ctx, db.GetUserByCredentialsParams{
 		Username: username,
@@ -30,7 +30,7 @@ func (r *Repository) GetUser(
 				"Пользователь не найден или неверный пароль",
 			)
 		}
-		return auth.User{}, fmt.Errorf("auth.GetUser: query failed: %w", err)
+		return auth.User{}, fmt.Errorf("%s: auth.GetUser: query failed: %w", op, err)
 	}
 
 	roles := auth.UserRoles(
@@ -53,7 +53,7 @@ func (r *Repository) GetUser(
 }
 
 func (r *Repository) GetUserByUsername(ctx context.Context, username string) (auth.User, error) {
-	const op = "Repository.GetUserByUsername"
+	const op = "auth.Repository.GetUserByUsername"
 
 	row, err := r.queries.GetAuthUserByUsername(ctx, username)
 	if err != nil {
@@ -63,7 +63,7 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (au
 				"Пользователь не найден",
 			)
 		}
-		return auth.User{}, fmt.Errorf("auth.GetUserByUsername: query failed: %w", err)
+		return auth.User{}, fmt.Errorf("%s: auth.GetUserByUsername: query failed: %w", op, err)
 	}
 
 	roles := auth.UserRoles(

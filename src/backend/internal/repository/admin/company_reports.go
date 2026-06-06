@@ -35,7 +35,7 @@ func (r *Repository) GetCompanyReports(
 	ctx context.Context,
 	filter CompanyReportsFilter,
 ) ([]CompanyReport, error) {
-	const op = "Repository.GetCompanyReports"
+	const op = "admin.Repository.GetCompanyReports"
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
@@ -114,7 +114,7 @@ func (r *Repository) CountCompanyReports(
 	ctx context.Context,
 	filter CompanyReportsFilter,
 ) (int64, error) {
-	const op = "Repository.CountCompanyReports"
+	const op = "admin.Repository.CountCompanyReports"
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
@@ -147,7 +147,7 @@ func (r *Repository) GetCompanyReportByID(
 	ctx context.Context,
 	reportID int64,
 ) (*CompanyReport, error) {
-	const op = "Repository.GetCompanyReportByID"
+	const op = "admin.Repository.GetCompanyReportByID"
 
 	row, err := r.queries.GetCompanyReportByID(ctx, reportID)
 	if err != nil {
@@ -173,11 +173,11 @@ func (r *Repository) DeleteCompanyReportByID(
 	ctx context.Context,
 	reportID int64,
 ) error {
-	const op = "Repository.DeleteCompanyReportByID"
+	const op = "admin.Repository.DeleteCompanyReportByID"
 
 	if _, err := r.queries.DeleteCompanyReportByID(ctx, reportID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return err
+			return fmt.Errorf("%s: %w", op, err)
 		}
 		return fmt.Errorf("%s: %w", op, err)
 	}

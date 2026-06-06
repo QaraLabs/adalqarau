@@ -14,7 +14,7 @@ func (impl *Implementation) SearchUsers(
 	ctx context.Context,
 	req *connect.Request[pb.SearchUsersRequest],
 ) (*connect.Response[pb.SearchUsersResponse], error) {
-	const op = "SearchUsers"
+	const op = "auth.Implementation.SearchUsers"
 
 	role := auth.UserRole(req.Msg.GetRole())
 

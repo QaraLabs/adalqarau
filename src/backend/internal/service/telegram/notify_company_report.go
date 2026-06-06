@@ -14,7 +14,7 @@ func (s *Service) NotifyCompanyReportGenerated(
 	bin string,
 	url string,
 ) error {
-	const op = "Service.NotifyCompanyReportGenerated"
+	const op = "telegram.Service.NotifyCompanyReportGenerated"
 
 	login := strings.TrimSpace(username)
 	if login == "" {

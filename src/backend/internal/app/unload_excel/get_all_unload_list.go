@@ -14,7 +14,7 @@ func (impl *Implementation) GetAllUnloadList(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAllUnloadListRequest],
 ) (*connect.Response[pb.GetAllUnloadListResponse], error) {
-	const op = "GetAllUnloadList"
+	const op = "unload_excel.Implementation.GetAllUnloadList"
 
 	unloads, err := impl.svc.GetUnloadList(ctx)
 	if err != nil {

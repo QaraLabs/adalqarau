@@ -2,6 +2,7 @@ package company_indicators
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -19,6 +20,8 @@ func (s *Service) GetCompanyIndicators(
 	ctx context.Context,
 	req *pb.GetCompanyIndicatorsRequest,
 ) (*pb.GetCompanyIndicatorsResponse, error) {
+	const op = "company_indicators.Service.GetCompanyIndicators"
+
 	// Validate BIN
 	if req.GetBin() == "" {
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
@@ -74,7 +77,7 @@ func (s *Service) GetCompanyIndicators(
 	// Prepare response with counterparty information
 	pbAppearances, err := s.enrichAppearancesWithCounterparties(ctx, appearances)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Get total count for pagination
@@ -264,5 +267,12 @@ func (s *Service) calculateTotalCount(
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "company_indicators.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }

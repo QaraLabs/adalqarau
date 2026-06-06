@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -85,7 +86,9 @@ func RetryTransaction(
 	},
 	operation RetryTransactionOperation,
 ) error {
-	return retrygo.Do(func() error {
+	const op = "postgres.RetryTransaction"
+
+	if err := retrygo.Do(func() error {
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return err
@@ -121,5 +124,8 @@ func RetryTransaction(
 		retrygo.DelayType(retrygo.BackOffDelay),
 		retrygo.Context(ctx),
 		retrygo.RetryIf(IsRetryableError),
-	)
+	); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
 }

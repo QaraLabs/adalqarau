@@ -13,7 +13,7 @@ func (impl *Implementation) DeleteUser(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteUserRequest],
 ) (*connect.Response[pb.DeleteUserResponse], error) {
-	const op = "DeleteUser"
+	const op = "auth.Implementation.DeleteUser"
 
 	err := impl.svc.DeleteUser(ctx, req.Msg.GetUsername())
 	if err != nil {

@@ -2,6 +2,7 @@ package home
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
@@ -67,6 +68,8 @@ func (s *Service) GetCompanyGraph(
 	ctx context.Context,
 	params CompanyGraphParams,
 ) (*CompanyGraphResult, error) {
+	const op = "home.Service.GetCompanyGraph"
+
 	cacheKey := cache.GenerateKey("visualization:company_graph", params)
 	var cached CompanyGraphResult
 	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
@@ -92,7 +95,7 @@ func (s *Service) GetCompanyGraph(
 		edges, err = s.repo.GetPartnershipGraphEdges(ctx, filter)
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	result := buildGraphResult(edges, params)

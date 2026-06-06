@@ -16,7 +16,7 @@ func (s *Service) SearchUsers(
 	search string,
 	role auth.UserRole,
 ) ([]auth.User, error) {
-	const op = "Service.SearchUsers"
+	const op = "auth.Service.SearchUsers"
 
 	// Check if the current user has admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)

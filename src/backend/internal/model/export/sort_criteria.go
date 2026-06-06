@@ -12,14 +12,20 @@ type SortCriteria struct {
 }
 
 func (sc *SortCriteria) FromProto(criteria []*pbshared.SortCriteria) ([]SortCriteria, error) {
-	var extractedCriteria []SortCriteria
+	const op = "export.SortCriteria.FromProto"
+
+	if len(criteria) == 0 {
+		return nil, nil
+	}
+
+	extractedCriteria := make([]SortCriteria, 0, len(criteria))
 
 	for _, crit := range criteria {
 		indicator := crit.GetIndicator()
 		sortField := crit.GetSortField()
 
 		if sortField == "" {
-			return nil, errors.New("sort field cannot be empty")
+			return nil, errors.Errorf("%s: sort field cannot be empty", op)
 		}
 
 		extractedCriteria = append(extractedCriteria, SortCriteria{

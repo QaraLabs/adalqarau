@@ -16,8 +16,9 @@ excluded_rules = [
     "renaming-column",              # Column renames are intentional
     "ban-drop-not-null",            # Dropping NOT NULL is intentional
     "adding-not-nullable-field",    # Adding NOT NULL in down migrations
+    "adding-foreign-key-constraint", # Existing migrations add foreign keys intentionally
+    "changing-column-type",         # Existing migrations change column types intentionally
     "prefer-robust-stmts",          # Goose migrations are transactional by default
-    "require-timeout-settings",     # Timeouts managed at application level
     "require-concurrent-index-deletion", # Down migrations run in transactions
     "ban-truncate-cascade",         # Intentional truncation during migration resets
     "constraint-missing-not-valid", # Tables are truncated before adding constraints

@@ -14,7 +14,7 @@ func (s *Service) UpdateUserName(
 	username string,
 	name string,
 ) (string, error) {
-	const op = "Service.UpdateUserName"
+	const op = "auth.Service.UpdateUserName"
 
 	// Check if the current user has admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)

@@ -31,7 +31,6 @@ func NewErrorLimiter(
 	maxErrorBodySize int,
 ) *ErrorLimiter {
 	return &ErrorLimiter{
-		entries:             make([]ErrorEntry, 0),
 		rateLimitWindow:     rateLimitWindow,
 		maxErrorsPerWindow:  maxErrorsPerWindow,
 		deduplicationWindow: deduplicationWindow,

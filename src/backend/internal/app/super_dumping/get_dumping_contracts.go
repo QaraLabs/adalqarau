@@ -16,14 +16,15 @@ func (impl *Implementation) GetSuperDumpingContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetSuperDumpingContractsRequest],
 ) (*connect.Response[pb.GetSuperDumpingContractsResponse], error) {
-	const op = "GetDumpingContracts"
+	const op = "super_dumping.Implementation.GetSuperDumpingContracts"
 
+	page, limit := handlers.LegacyPageAndLimit(req.Msg)
 	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            req.Msg.GetPage(),
-			Limit:           req.Msg.GetLimit(),
+			Page:            page,
+			Limit:           limit,
 			Pagination:      req.Msg.GetPagination(),
 			SortCriteria:    req.Msg.GetSortCriteria(),
 			SearchText:      req.Msg.GetSearchText(),

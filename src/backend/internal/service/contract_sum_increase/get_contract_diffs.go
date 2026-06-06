@@ -17,7 +17,7 @@ func (s *Service) GetContractDiffs(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractDiff, int, error) {
-	const op = "Service.GetContractDiffs"
+	const op = "contract_sum_increase.Service.GetContractDiffs"
 
 	// Try cache first
 	cacheKey := cache.GenerateKey("contract_sum_increase:get_diffs", filter)
@@ -48,13 +48,16 @@ func (s *Service) GetContractDiffs(
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Diffs []analysis.ContractDiff
 		Count int
-	}{contractDiffs, int(totalCount)})
+	}{
+		Diffs: contractDiffs,
+		Count: int(totalCount),
+	})
 
 	return contractDiffs, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "Service.GetAvailableYears"
+	const op = "contract_sum_increase.Service.GetAvailableYears"
 
 	// Try cache first
 	cacheKey := cache.GenerateKey("contract_sum_increase:available_years", nil)
@@ -73,7 +76,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	const op = "Service.GetAvailableFaktTradeMethods"
+	const op = "contract_sum_increase.Service.GetAvailableFaktTradeMethods"
 
 	// Try cache first
 	cacheKey := cache.GenerateKey("contract_sum_increase:available_trade_methods", nil)
@@ -92,14 +95,21 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "contract_sum_increase.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }
 
 func (s *Service) EnrichContractDiffs(
 	ctx context.Context,
 	contractDiffs []analysis.ContractDiff,
 ) ([]analysis.ContractDiff, error) {
-	const op = "Service.EnrichContractDiffs"
+	const op = "contract_sum_increase.Service.EnrichContractDiffs"
 
 	// Skip enrichment if there are no contract diffs
 	if len(contractDiffs) == 0 {
@@ -164,7 +174,7 @@ func (s *Service) GetContractDiffsByRootContractID(
 	ctx context.Context,
 	rootContractID int64,
 ) (*analysis.ContractDiff, []contract.Contract, error) {
-	const op = "Service.GetContractDiffsByRootContractID"
+	const op = "contract_sum_increase.Service.GetContractDiffsByRootContractID"
 
 	logger.Debugf(
 		ctx,
@@ -269,7 +279,7 @@ func (s *Service) EnrichSingleContractDiff(
 	ctx context.Context,
 	contractDiff analysis.ContractDiff,
 ) (analysis.ContractDiff, error) {
-	const op = "Service.EnrichSingleContractDiff"
+	const op = "contract_sum_increase.Service.EnrichSingleContractDiff"
 
 	logger.Debugf(ctx, "%s: START - Enriching contract diff ID=%d", op, contractDiff.ID)
 

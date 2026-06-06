@@ -31,6 +31,8 @@ func (r *Repository) GetFrequentCobidders(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, error) {
+	const op = "joint_bidders.Repository.GetFrequentCobidders"
+
 	participantCount := filter.ParticipantCount
 	if participantCount == 0 {
 		participantCount = participantCountDefault
@@ -38,9 +40,19 @@ func (r *Repository) GetFrequentCobidders(
 
 	switch participantCount {
 	case participantCountTriple:
-		return r.getFrequentCobidders3(ctx, filter)
+		cobidders, err := r.getFrequentCobidders3(ctx, filter)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		return cobidders, nil
 	default:
-		return r.getFrequentCobidders2(ctx, filter)
+		cobidders, err := r.getFrequentCobidders2(ctx, filter)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		return cobidders, nil
 	}
 }
 
@@ -48,7 +60,7 @@ func (r *Repository) getFrequentCobidders2(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, error) {
-	const op = "Repository.getFrequentCobidders2"
+	const op = "joint_bidders.Repository.getFrequentCobidders2"
 
 	queryBuilder := r.buildSelectQuery(filter)
 
@@ -70,7 +82,7 @@ func (r *Repository) getFrequentCobidders3(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, error) {
-	const op = "Repository.getFrequentCobidders3"
+	const op = "joint_bidders.Repository.getFrequentCobidders3"
 
 	queryBuilder := r.buildSelectQuery3(filter)
 
@@ -241,7 +253,7 @@ func (r *Repository) GetTotalCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	const op = "Repository.GetTotalCount"
+	const op = "joint_bidders.Repository.GetTotalCount"
 
 	participantCount := filter.ParticipantCount
 	if participantCount == 0 {
@@ -277,6 +289,8 @@ func (r *Repository) getJointTenderCount(
 	bins []string,
 	year int32,
 ) (int, error) {
+	const op = "joint_bidders.Repository.getJointTenderCount"
+
 	var jointCount int
 	if year != 0 {
 		query := `
@@ -287,7 +301,7 @@ func (r *Repository) getJointTenderCount(
 				GROUP BY tp.trd_buy_id HAVING COUNT(DISTINCT tp.supplier_bin) = $2
 			) joint_tenders`
 		if err := r.pool.QueryRow(ctx, query, bins, len(bins), year).Scan(&jointCount); err != nil {
-			return 0, err
+			return 0, fmt.Errorf("%s: count yearly joint tenders: %w", op, err)
 		}
 	} else {
 		query := `
@@ -297,7 +311,7 @@ func (r *Repository) getJointTenderCount(
 				GROUP BY trd_buy_id HAVING COUNT(DISTINCT supplier_bin) = $2
 			) joint_tenders`
 		if err := r.pool.QueryRow(ctx, query, bins, len(bins)).Scan(&jointCount); err != nil {
-			return 0, err
+			return 0, fmt.Errorf("%s: count joint tenders: %w", op, err)
 		}
 	}
 	return jointCount, nil
@@ -308,6 +322,8 @@ func (r *Repository) getParticipantTotals(
 	bins []string,
 	year int32,
 ) (map[string]int, error) {
+	const op = "joint_bidders.Repository.getParticipantTotals"
+
 	var rows pgx.Rows
 	var err error
 	if year != 0 {
@@ -323,7 +339,7 @@ func (r *Repository) getParticipantTotals(
 		rows, err = r.pool.Query(ctx, query, bins)
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: query totals: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -332,7 +348,7 @@ func (r *Repository) getParticipantTotals(
 		var bin string
 		var total int
 		if scanErr := rows.Scan(&bin, &total); scanErr != nil {
-			return nil, scanErr
+			return nil, fmt.Errorf("%s: scan total: %w", op, scanErr)
 		}
 		totals[bin] = total
 	}
@@ -392,7 +408,7 @@ func buildMultiBINResult(
 func (r *Repository) GetMultiBINJointParticipation(
 	ctx context.Context, bins []string, filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, error) {
-	const op = "Repository.GetMultiBINJointParticipation"
+	const op = "joint_bidders.Repository.GetMultiBINJointParticipation"
 	if len(bins) < binFilterCountThree || len(bins) > binFilterCountFour {
 		return nil, fmt.Errorf("%s: expected 3-4 BINs, got %d", op, len(bins))
 	}
@@ -402,7 +418,7 @@ func (r *Repository) GetMultiBINJointParticipation(
 		return nil, fmt.Errorf("%s: failed to get joint count: %w", op, err)
 	}
 	if jointCount == 0 {
-		return []analysis.FrequentCobidder{}, nil
+		return nil, nil
 	}
 
 	totals, err := r.getParticipantTotals(ctx, bins, filter.Year)
@@ -420,7 +436,7 @@ func (r *Repository) GetMultiBINTotalCount(
 	bins []string,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	const op = "Repository.GetMultiBINTotalCount"
+	const op = "joint_bidders.Repository.GetMultiBINTotalCount"
 
 	var query string
 	var count int64
@@ -463,7 +479,7 @@ func (r *Repository) GetMultiBINTotalCount(
 
 // GetAvailableYears returns the list of years with available frequent co-bidders data.
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "Repository.GetAvailableYears"
+	const op = "joint_bidders.Repository.GetAvailableYears"
 
 	const query = "SELECT DISTINCT year FROM partnerships.joint_bidders_2_years ORDER BY year DESC"
 

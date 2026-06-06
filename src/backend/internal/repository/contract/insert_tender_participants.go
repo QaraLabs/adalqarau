@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -15,6 +16,8 @@ func (r *Repository) InsertTenderParticipants(
 	ctx context.Context,
 	participants []contract.TenderParticipant,
 ) error {
+	const op = "contract.Repository.InsertTenderParticipants"
+
 	if len(participants) == 0 {
 		return nil
 	}
@@ -63,11 +66,11 @@ func (r *Repository) InsertTenderParticipants(
 
 	query, args, err := insertBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	_, err = r.pool.Exec(ctx, query, args...)
-	return err
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 // InsertTenderParticipantsTx inserts tender participants within an existing transaction.
@@ -76,6 +79,8 @@ func (r *Repository) InsertTenderParticipantsTx(
 	tx pgx.Tx,
 	participants []contract.TenderParticipant,
 ) error {
+	const op = "contract.Repository.InsertTenderParticipantsTx"
+
 	if len(participants) == 0 {
 		return nil
 	}
@@ -124,11 +129,11 @@ func (r *Repository) InsertTenderParticipantsTx(
 
 	query, args, err := insertBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	_, err = tx.Exec(ctx, query, args...)
-	return err
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 // resolveSupplierBIN resolves the supplier BIN from various sources.

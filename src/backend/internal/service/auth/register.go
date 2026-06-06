@@ -14,7 +14,7 @@ import (
 )
 
 func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, error) {
-	const op = "Service.Register"
+	const op = "auth.Service.Register"
 
 	// Verify admin privileges
 	contextInfo, err := s.verifyAdminPrivileges(ctx)
@@ -67,7 +67,7 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 
 	createdUser, err := s.repo.GetUserByUsername(ctx, user.Username)
 	if err != nil {
-		return auth.Token{}, fmt.Errorf("%s: failed to fetch created user: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: fetch created user: %w", op, err)
 	}
 
 	// Generate tokens
@@ -175,7 +175,7 @@ func (s *Service) generateTokenPair(
 			time.Now().Add(refreshTokenTTL),
 		); err != nil {
 			return auth.Token{}, fmt.Errorf(
-				"%s: failed to persist refresh token: %w",
+				"%s: persist refresh token: %w",
 				operation,
 				err,
 			)

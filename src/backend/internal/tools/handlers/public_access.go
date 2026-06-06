@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	publicHistoricalFromYear int32 = 2016
-	publicHistoricalToYear   int32 = 2019
+	_publicHistoricalFromYear int32 = 2016
+	_publicHistoricalToYear   int32 = 2019
 )
 
 type publicRequestContextKey struct{}
@@ -21,8 +21,8 @@ func MarkPublicRequest(ctx context.Context) context.Context {
 }
 
 func IsPublicRequest(ctx context.Context) bool {
-	flag, _ := ctx.Value(publicRequestContextKey{}).(bool)
-	return flag
+	flag, ok := ctx.Value(publicRequestContextKey{}).(bool)
+	return ok && flag
 }
 
 func IsAuthenticatedRequest(ctx context.Context) bool {
@@ -31,16 +31,18 @@ func IsAuthenticatedRequest(ctx context.Context) bool {
 }
 
 func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
+	const op = "handlers.ResolveHistoricalYear"
+
 	if IsAuthenticatedRequest(ctx) {
 		return year, nil
 	}
 
 	if year == 0 {
-		return publicHistoricalToYear, nil
+		return _publicHistoricalToYear, nil
 	}
-	if year < publicHistoricalFromYear || year > publicHistoricalToYear {
+	if year < _publicHistoricalFromYear || year > _publicHistoricalToYear {
 		return 0, human_error.Forbidden(
-			fmt.Errorf("public historical year %d is not allowed", year),
+			fmt.Errorf("%s: public historical year %d is not allowed", op, year),
 			"Без авторизации доступны только данные за 2016-2019 годы",
 		)
 	}

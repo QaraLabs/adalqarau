@@ -2,6 +2,7 @@ package retry
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/avast/retry-go/v4"
@@ -49,6 +50,8 @@ func New(config Config) *Retrier {
 
 // Do executes an operation with retry logic.
 func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error) error {
+	const op = "retry.Retrier.Do"
+
 	options := []retry.Option{
 		retry.Attempts(r.config.MaxRetries),
 		retry.Delay(r.config.BaseDelay),
@@ -61,9 +64,12 @@ func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error)
 		options = append(options, retry.OnRetry(r.config.OnRetry))
 	}
 
-	return retry.Do(func() error {
+	if err := retry.Do(func() error {
 		return operation(ctx)
-	}, options...)
+	}, options...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
 }
 
 // DoWithResult executes an operation that returns a result with retry logic.
@@ -71,6 +77,8 @@ func (r *Retrier) DoWithResult(
 	ctx context.Context,
 	operation func(context.Context) (interface{}, error),
 ) (interface{}, error) {
+	const op = "retry.Retrier.DoWithResult"
+
 	var result interface{}
 
 	options := []retry.Option{
@@ -90,6 +98,9 @@ func (r *Retrier) DoWithResult(
 		result, err = operation(ctx)
 		return err
 	}, options...)
+	if err != nil {
+		return result, fmt.Errorf("%s: %w", op, err)
+	}
 
-	return result, err
+	return result, nil
 }

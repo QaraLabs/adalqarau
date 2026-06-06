@@ -26,7 +26,7 @@ func (r *Repository) SearchCompanies(
 	sortBy int32,
 	limit, offset uint64,
 ) (*SearchCompaniesResult, error) {
-	const op = "Repository.SearchCompanies"
+	const op = "company_indicators.Repository.SearchCompanies"
 
 	// Determine if query is BIN (numeric) or name search (empty = no filter)
 	isBinSearch := query != "" && isNumericQuery(query)

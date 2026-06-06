@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -90,7 +89,7 @@ func TestRegion_JSONMarshalingZeroValues(t *testing.T) {
 func TestRegion_FieldValidation(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name     string
 		region   common.Region
 		expected common.Region
@@ -141,10 +140,10 @@ func TestRegion_FieldValidation(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tc.expected, tc.region)
+			assert.Equal(t, tt.expected, tt.region)
 		})
 	}
 }
@@ -152,7 +151,7 @@ func TestRegion_FieldValidation(t *testing.T) {
 func TestRegion_JSONUnmarshalingInvalidData(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name     string
 		jsonData string
 	}{
@@ -170,11 +169,11 @@ func TestRegion_JSONUnmarshalingInvalidData(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var region common.Region
-			err := json.Unmarshal([]byte(tc.jsonData), &region)
+			err := json.Unmarshal([]byte(tt.jsonData), &region)
 			assert.Error(t, err)
 		})
 	}

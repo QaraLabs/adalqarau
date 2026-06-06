@@ -17,7 +17,7 @@ func (impl *Implementation) GetIndicatorsSummary(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsSummaryRequest],
 ) (*connect.Response[pb.GetIndicatorsSummaryResponse], error) {
-	const op = "GetIndicatorsSummary"
+	const op = "home.Implementation.GetIndicatorsSummary"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {

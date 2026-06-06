@@ -14,7 +14,7 @@ func (impl *Implementation) UpdateUserRegions(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateUserRegionsRequest],
 ) (*connect.Response[pb.UpdateUserRegionsResponse], error) {
-	const op = "UpdateUserRegions"
+	const op = "auth.Implementation.UpdateUserRegions"
 
 	// Convert protobuf regions to model regions
 	regions := region.FromProtoSlice(req.Msg.GetRegions())

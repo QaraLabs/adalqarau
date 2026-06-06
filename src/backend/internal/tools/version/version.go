@@ -2,7 +2,7 @@
 // Variables are set via ldflags during build.
 package version
 
-const shortCommitLen = 7
+const _shortCommitLen = 7
 
 // Build information set via ldflags.
 var (
@@ -25,8 +25,8 @@ func Full() string {
 		return Version
 	}
 	commitShort := Commit
-	if len(commitShort) > shortCommitLen {
-		commitShort = commitShort[:shortCommitLen]
+	if len(commitShort) > _shortCommitLen {
+		commitShort = commitShort[:_shortCommitLen]
 	}
 	return Version + "-" + commitShort
 }

@@ -31,6 +31,13 @@ type contractsResponse struct {
 }
 
 func main() {
+	if err := run(); err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	var (
 		fromDate = flag.String(
 			"from",
@@ -44,15 +51,15 @@ func main() {
 	flag.Parse()
 
 	if *limit <= 0 {
-		fail(errors.New("limit must be > 0"))
+		return errors.New("limit must be > 0")
 	}
 
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		fail(fmt.Errorf("load config: %w", err))
+		return fmt.Errorf("load config: %w", err)
 	}
 	if cfg.Api.BaseUrl == "" || cfg.Api.Token == "" {
-		fail(errors.New("api.base_url or api.token is empty in config/.env"))
+		return errors.New("api.base_url or api.token is empty in config/.env")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
@@ -69,7 +76,7 @@ func main() {
 	for {
 		rows, pageErr := fetchPage(ctx, client, cfg.Api.Token, *fromDate, *toDate, *limit, after)
 		if pageErr != nil {
-			fail(fmt.Errorf("fetch page %d: %w", pages+1, pageErr))
+			return fmt.Errorf("fetch page %d: %w", pages+1, pageErr)
 		}
 
 		if len(rows) == 0 {
@@ -89,16 +96,14 @@ func main() {
 
 		nextAfter := rows[len(rows)-1].ID
 		if nextAfter == after {
-			fail(
-				fmt.Errorf(
-					"pagination cursor did not advance: previous_after=%d, next_after=%d",
-					after,
-					nextAfter,
-				),
+			return fmt.Errorf(
+				"pagination cursor did not advance: previous_after=%d, next_after=%d",
+				after,
+				nextAfter,
 			)
 		}
 		if _, exists := seenCursors[nextAfter]; exists {
-			fail(fmt.Errorf("pagination cursor loop detected: next_after=%d", nextAfter))
+			return fmt.Errorf("pagination cursor loop detected: next_after=%d", nextAfter)
 		}
 
 		_, _ = fmt.Fprintf(
@@ -123,6 +128,8 @@ func main() {
 		len(seen),
 		duplicates,
 	)
+
+	return nil
 }
 
 func fetchPage(
@@ -147,9 +154,4 @@ func fetchPage(
 	}
 
 	return resp.Contract, nil
-}
-
-func fail(err error) {
-	fmt.Fprintln(os.Stderr, "error:", err)
-	os.Exit(1)
 }

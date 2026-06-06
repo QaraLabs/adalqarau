@@ -13,7 +13,7 @@ func (impl *Implementation) RefreshToken(
 	ctx context.Context,
 	req *connect.Request[pb.RefreshTokenRequest],
 ) (*connect.Response[pb.RefreshTokenResponse], error) {
-	const op = "RefreshToken"
+	const op = "auth.Implementation.RefreshToken"
 
 	token, user, err := impl.svc.RefreshToken(ctx, req.Msg.GetRefreshToken())
 	if err != nil {

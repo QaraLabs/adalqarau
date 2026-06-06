@@ -22,6 +22,12 @@ func GetContextInfoSafely(
 	ctx context.Context,
 	operation string,
 ) (*context_info.ContextInfo, error) {
+	const op = "handlers.GetContextInfoSafely"
+
+	if operation == "" {
+		operation = op
+	}
+
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
 		if IsPublicRequest(ctx) {
@@ -41,6 +47,12 @@ func ParseSortCriteria(
 	sortCriteria []*pbshared.SortCriteria,
 	operation string,
 ) ([]export.SortCriteria, error) {
+	const op = "handlers.ParseSortCriteria"
+
+	if operation == "" {
+		operation = op
+	}
+
 	criteria, err := new(export.SortCriteria).FromProto(sortCriteria)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -77,6 +89,12 @@ func BuildIndicatorFilter(
 	status int32,
 	operation string,
 ) (export.GetIndicatorFilter, error) {
+	const op = "handlers.BuildIndicatorFilter"
+
+	if operation == "" {
+		operation = op
+	}
+
 	yearValue := int32(0)
 	if year != nil {
 		yearValue = *year
@@ -128,6 +146,12 @@ func HandleYearsRequest[T any](
 	responseBuilder func([]int32) T,
 	notFoundMessage string,
 ) (T, error) {
+	const op = "handlers.HandleYearsRequest"
+
+	if operation == "" {
+		operation = op
+	}
+
 	var zero T
 
 	years, err := getYearsFunc(ctx)
@@ -159,6 +183,12 @@ func HandleFaktTradeMethodsRequest[T any](
 	responseBuilder func([]string) T,
 	notFoundMessage string,
 ) (T, error) {
+	const op = "handlers.HandleFaktTradeMethodsRequest"
+
+	if operation == "" {
+		operation = op
+	}
+
 	var zero T
 
 	faktTradeMethods, err := getFaktTradeMethodsFunc(ctx)
@@ -195,6 +225,12 @@ func ResolveLastUpdated(
 	fetch func(context.Context) (*time.Time, error),
 	operation string,
 ) *timestamppb.Timestamp {
+	const op = "handlers.ResolveLastUpdated"
+
+	if operation == "" {
+		operation = op
+	}
+
 	updatedAt, err := fetch(ctx)
 	if err != nil {
 		logger.Warn(ctx, "Failed to load last updated timestamp",

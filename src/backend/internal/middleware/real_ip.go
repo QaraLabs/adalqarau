@@ -18,13 +18,13 @@ const (
 	CloudflareConnectingIP = "CF-Connecting-IP"
 
 	// IP mask sizes for CIDR notation.
-	ipv4MaskSize = 32  // IPv4 mask size
-	ipv6MaskSize = 128 // IPv6 mask size
+	_ipv4MaskSize = 32  // IPv4 mask size
+	_ipv6MaskSize = 128 // IPv6 mask size
 )
 
 type realIPContextKey struct{}
 
-var realIPKey = realIPContextKey{}
+var _realIPKey = realIPContextKey{}
 
 // RealIPConfig represents the configuration for real IP extraction.
 type RealIPConfig struct {
@@ -63,6 +63,8 @@ func ProductionRealIPConfig(trustedProxies []string) *RealIPConfig {
 
 // RealIPHTTPMiddleware extracts the real client IP from trusted proxies.
 func RealIPHTTPMiddleware(cfg *RealIPConfig) func(http.Handler) http.Handler {
+	const op = "middleware.RealIPHTTPMiddleware"
+
 	if cfg == nil {
 		cfg = DefaultRealIPConfig()
 	}
@@ -76,12 +78,13 @@ func RealIPHTTPMiddleware(cfg *RealIPConfig) func(http.Handler) http.Handler {
 			realIP := extractRealIPFromRequest(r, cfg, trustedNets)
 
 			// Add real IP to context
-			ctx = context.WithValue(ctx, realIPKey, realIP)
+			ctx = context.WithValue(ctx, _realIPKey, realIP)
 
 			// Set X-Real-IP header for downstream services
 			r.Header.Set(RealIPHeader, realIP)
 
 			logger.Debug(ctx, "Real IP extracted",
+				slog.String("operation", op),
 				slog.String("real_ip", realIP),
 				slog.String("remote_addr", r.RemoteAddr),
 				slog.String("x_forwarded_for", r.Header.Get(ForwardedForHeader)))
@@ -227,9 +230,9 @@ func parseIPAddress(proxy string) *net.IPNet {
 // getIPMaskSize returns the appropriate mask size for an IP address.
 func getIPMaskSize(ip net.IP) int {
 	if ip.To4() != nil {
-		return ipv4MaskSize
+		return _ipv4MaskSize
 	}
-	return ipv6MaskSize
+	return _ipv6MaskSize
 }
 
 // isTrustedProxy checks if an IP is in the list of trusted proxies.
@@ -244,7 +247,7 @@ func isTrustedProxy(ip net.IP, trustedNets []*net.IPNet) bool {
 
 // GetRealIP extracts the real IP from context.
 func GetRealIP(ctx context.Context) string {
-	if ip, ok := ctx.Value(realIPKey).(string); ok {
+	if ip, ok := ctx.Value(_realIPKey).(string); ok {
 		return ip
 	}
 	return ""
@@ -252,5 +255,5 @@ func GetRealIP(ctx context.Context) string {
 
 // WithRealIP adds a real IP to the context.
 func WithRealIP(ctx context.Context, realIP string) context.Context {
-	return context.WithValue(ctx, realIPKey, realIP)
+	return context.WithValue(ctx, _realIPKey, realIP)
 }

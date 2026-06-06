@@ -2,7 +2,7 @@ package process_contract_fragmentation
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	fragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
@@ -17,11 +17,13 @@ func RunContractFragmentationCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_contract_fragmentation.RunContractFragmentationCron"
+
 	if !cfg.Cron.Jobs.ProcessContractFragmentation.Enabled {
-		return errors.New("cron job disabled: processing contract fragmentation")
+		return fmt.Errorf("%s: cron job disabled: processing contract fragmentation", op)
 	}
 
-	logger.Info(ctx, "Cron job started: processing contract fragmentation")
+	logger.Info(ctx, "Cron job started: processing contract fragmentation", "op", op)
 
 	repo := fragmentationrepo.NewRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
@@ -33,12 +35,12 @@ func RunContractFragmentationCron(
 		nil,
 	)
 
-	logger.Info(ctx, "Processing contract fragmentation...")
+	logger.Info(ctx, "Processing contract fragmentation...", "op", op)
 	if err := service.ProcessContractFragmentations(ctx); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: processing contract fragmentation")
+	logger.Info(ctx, "Cron job completed: processing contract fragmentation", "op", op)
 
 	return nil
 }

@@ -15,7 +15,7 @@ func (impl *Implementation) GetIndicatorsByYear(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsByYearRequest],
 ) (*connect.Response[pb.GetIndicatorsByYearResponse], error) {
-	const op = "GetIndicatorsByYear"
+	const op = "visualization.Implementation.GetIndicatorsByYear"
 
 	fromYear, toYear, err := resolveVisualizationYearRange(
 		ctx,

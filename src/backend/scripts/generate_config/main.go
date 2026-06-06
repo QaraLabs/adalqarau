@@ -43,7 +43,7 @@ func main() {
 	}
 
 	if err := generator.Generate(); err != nil {
-		fmt.Fprintf(os.Stderr, "ERROR: Failed to generate config: %v\n", err)
+		fmt.Fprintf(os.Stderr, "ERROR: generate config: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -60,14 +60,16 @@ type ConfigGenerator struct {
 }
 
 func (g *ConfigGenerator) Generate() error {
+	const op = "main.ConfigGenerator.Generate"
+
 	content, err := os.ReadFile(g.InputFile)
 	if err != nil {
-		return fmt.Errorf("failed to read %s: %w", g.InputFile, err)
+		return fmt.Errorf("%s: read %s: %w", op, g.InputFile, err)
 	}
 
 	var raw map[string]interface{}
 	if err := yaml.Unmarshal(content, &raw); err != nil {
-		return fmt.Errorf("failed to parse YAML: %w", err)
+		return fmt.Errorf("%s: parse YAML: %w", op, err)
 	}
 
 	g.typeDefs = make(map[string]bool)
@@ -86,7 +88,11 @@ func (g *ConfigGenerator) Generate() error {
 		formatted = buf.Bytes()
 	}
 
-	return os.WriteFile(g.OutputFile, formatted, 0644)
+	if err := os.WriteFile(g.OutputFile, formatted, 0o644); err != nil {
+		return fmt.Errorf("%s: write %s: %w", op, g.OutputFile, err)
+	}
+
+	return nil
 }
 
 func (g *ConfigGenerator) writeHeader(buf *bytes.Buffer) {

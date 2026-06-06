@@ -13,7 +13,7 @@ func (impl *Implementation) GetContractSumIncreaseFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractSumIncreaseFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetContractSumIncreaseFaktTradeMethodsResponse], error) {
-	const op = "GetContractDiffFaktTradeMethods"
+	const op = "contract_sum_increase.Implementation.GetContractSumIncreaseFaktTradeMethods"
 
 	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,

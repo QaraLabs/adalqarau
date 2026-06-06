@@ -24,7 +24,7 @@ func (impl *Implementation) CreateUnload(
 	ctx context.Context,
 	req *connect.Request[pb.CreateUnloadRequest],
 ) (*connect.Response[pb.CreateUnloadResponse], error) {
-	const op = "CreateUnload"
+	const op = "unload_excel.Implementation.CreateUnload"
 
 	if err := handlers.EnsureNotViewer(
 		ctx,

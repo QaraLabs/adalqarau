@@ -3,6 +3,7 @@ package indicator_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
@@ -16,8 +17,12 @@ type mockProcessor struct {
 }
 
 func (m *mockProcessor) Process(ctx context.Context) error {
+	const op = "indicator_test.mockProcessor.Process"
+
 	if m.processFunc != nil {
-		return m.processFunc(ctx)
+		if err := m.processFunc(ctx); err != nil {
+			return fmt.Errorf("%s: %w", op, err)
+		}
 	}
 	return nil
 }
@@ -63,7 +68,7 @@ func TestProcessor_Process_Error(t *testing.T) {
 	err := processor.Process(ctx)
 
 	require.Error(t, err)
-	assert.Equal(t, expectedErr, err)
+	assert.ErrorIs(t, err, expectedErr)
 }
 
 func TestProcessor_Process_ContextCancellation(t *testing.T) {
@@ -86,7 +91,7 @@ func TestProcessor_Process_ContextCancellation(t *testing.T) {
 	err := processor.Process(ctx)
 
 	require.Error(t, err)
-	assert.Equal(t, context.Canceled, err)
+	assert.ErrorIs(t, err, context.Canceled)
 }
 
 func TestProcessor_MultipleProcessors(t *testing.T) {

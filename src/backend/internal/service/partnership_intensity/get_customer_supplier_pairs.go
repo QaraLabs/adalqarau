@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -14,6 +15,8 @@ func (s *Service) GetCustomerSupplierPairs(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.CustomerSupplierPair, int, error) {
+	const op = "service.Service.GetCustomerSupplierPairs"
+
 	cacheKey := cache.GenerateKey("partnership_intensity:get", filter)
 	var cached struct {
 		Pairs []analysis.CustomerSupplierPair
@@ -25,23 +28,26 @@ func (s *Service) GetCustomerSupplierPairs(
 
 	customerSupplierPairs, err := s.repo.GetCustomerSupplierPairs(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	customerSupplierPairs, err = s.EnrichCustomerSupplierPairs(ctx, customerSupplierPairs)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	totalCount, err := s.repo.GetTotalCustomerSupplierPairsCount(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Pairs []analysis.CustomerSupplierPair
 		Count int
-	}{customerSupplierPairs, int(totalCount)})
+	}{
+		Pairs: customerSupplierPairs,
+		Count: int(totalCount),
+	})
 
 	return customerSupplierPairs, int(totalCount), nil
 }
@@ -50,6 +56,8 @@ func (s *Service) EnrichCustomerSupplierPairs(
 	ctx context.Context,
 	pairs []analysis.CustomerSupplierPair,
 ) ([]analysis.CustomerSupplierPair, error) {
+	const op = "service.Service.EnrichCustomerSupplierPairs"
+
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, pair := range pairs {
@@ -73,12 +81,12 @@ func (s *Service) EnrichCustomerSupplierPairs(
 
 	suppliers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	customers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	for i, pair := range pairs {
@@ -102,5 +110,12 @@ func (s *Service) EnrichCustomerSupplierPairs(
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "service.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }

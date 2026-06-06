@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"google.golang.org/protobuf/reflect/protoreflect"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
@@ -30,6 +32,12 @@ func ProcessContractUpdate[T any](
 	responseBuilder func() T,
 	errorMessage string,
 ) (T, error) {
+	const op = "handlers.ProcessContractUpdate"
+
+	if operation == "" {
+		operation = op
+	}
+
 	var zero T
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
@@ -87,6 +95,19 @@ type GetContractsRequest struct {
 	TruCode          string
 }
 
+// LegacyPageAndLimit reads deprecated top-level page and limit fields for backward-compatible requests.
+func LegacyPageAndLimit(req protoreflect.ProtoMessage) (int32, int32) {
+	if req == nil {
+		return 0, 0
+	}
+
+	msg := req.ProtoReflect()
+	fields := msg.Descriptor().Fields()
+
+	return legacyInt32Field(msg, fields.ByName("page")),
+		legacyInt32Field(msg, fields.ByName("limit"))
+}
+
 func ProcessGetContracts[Response any, Proto any, Contract any](
 	ctx context.Context,
 	operation string,
@@ -96,6 +117,12 @@ func ProcessGetContracts[Response any, Proto any, Contract any](
 	contractsToProto func([]Contract) []*Proto,
 	responseBuilder func([]*Proto, *pbshared.PageDescriptor) Response,
 ) (Response, error) {
+	const op = "handlers.ProcessGetContracts"
+
+	if operation == "" {
+		operation = op
+	}
+
 	var zero Response
 
 	contextInfo, err := GetContextInfoSafely(ctx, operation)
@@ -162,6 +189,14 @@ func resolvePageAndLimit(req GetContractsRequest) (int32, int32) {
 	}
 
 	return 1, 0
+}
+
+func legacyInt32Field(msg protoreflect.Message, field protoreflect.FieldDescriptor) int32 {
+	if field == nil || field.Kind() != protoreflect.Int32Kind {
+		return 0
+	}
+
+	return int32(msg.Get(field).Int())
 }
 
 func applyExtraFilters(filter *export.GetIndicatorFilter, req GetContractsRequest) {

@@ -6,7 +6,7 @@ import (
 )
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "Repository.GetAvailableYears"
+	const op = "contract_fragmentation.Repository.GetAvailableYears"
 
 	years, err := r.queries.GetAvailableYearsContractFragmentation(ctx)
 	if err != nil {
@@ -17,7 +17,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	const op = "Repository.GetAvailableFaktTradeMethods"
+	const op = "contract_fragmentation.Repository.GetAvailableFaktTradeMethods"
 
 	methods, err := r.queries.GetAvailableTradeMethodsContractFragmentation(ctx)
 	if err != nil {

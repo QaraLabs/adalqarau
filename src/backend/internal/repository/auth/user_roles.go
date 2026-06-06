@@ -10,7 +10,7 @@ import (
 )
 
 func (r *Repository) AddUserRole(ctx context.Context, userID int32, role auth.UserRole) error {
-	const op = "Repository.AddUserRole"
+	const op = "auth.Repository.AddUserRole"
 
 	if err := r.queries.AddUserRole(ctx, db.AddUserRoleParams{
 		ID:     userID,
@@ -23,7 +23,7 @@ func (r *Repository) AddUserRole(ctx context.Context, userID int32, role auth.Us
 }
 
 func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role auth.UserRole) error {
-	const op = "Repository.RemoveUserRole"
+	const op = "auth.Repository.RemoveUserRole"
 
 	if err := r.queries.RemoveUserRole(ctx, db.RemoveUserRoleParams{
 		ID:     userID,
@@ -36,7 +36,7 @@ func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role auth
 }
 
 func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (auth.UserRoles, error) {
-	const op = "Repository.GetUserRoles"
+	const op = "auth.Repository.GetUserRoles"
 
 	roleIDs, err := r.queries.GetUserRoles(ctx, userID)
 	if err != nil {
@@ -53,7 +53,7 @@ func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (auth.UserR
 }
 
 func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles auth.UserRoles) error {
-	const op = "Repository.SetUserRoles"
+	const op = "auth.Repository.SetUserRoles"
 
 	roleIDs := lo.Map(roles, func(role auth.UserRole, _ int) int32 { return int32(role) })
 

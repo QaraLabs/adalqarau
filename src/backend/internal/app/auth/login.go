@@ -24,7 +24,7 @@ func (impl *Implementation) Login(
 	ctx context.Context,
 	req *connect.Request[pb.LoginRequest],
 ) (*connect.Response[pb.LoginResponse], error) {
-	const op = "Login"
+	const op = "auth.Implementation.Login"
 
 	reqValidation := loginRequestValidation{
 		Username: req.Msg.GetUsername(),

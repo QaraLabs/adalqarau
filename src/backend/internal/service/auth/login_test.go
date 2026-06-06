@@ -194,26 +194,34 @@ func validateGeneratedToken(
 	require.NoError(t, err)
 	require.True(t, token.Valid)
 
-	claims, ok := token.Claims.(jwt.MapClaims)
-	require.True(t, ok)
+	claims, claimsOK := token.Claims.(jwt.MapClaims)
+	require.True(t, claimsOK)
 
 	assert.Equal(t, expectedUser.Username, claims["username"])
 	assert.Equal(t, expectedUser.Name, claims["name"])
 
 	if len(expectedUser.Regions) > 0 {
-		regionsInterface := claims["regions"].([]interface{})
+		regionsInterface, regionsOK := claims["regions"].([]interface{})
+		require.True(t, regionsOK)
+
 		regions := make([]int32, len(regionsInterface))
 		for i, r := range regionsInterface {
-			regions[i] = int32(r.(float64))
+			regionID, regionOK := r.(float64)
+			require.True(t, regionOK)
+			regions[i] = int32(regionID)
 		}
 		assert.Equal(t, expectedUser.Regions.ToInt32s(), regions)
 	}
 
 	if len(expectedUser.Roles) > 0 {
-		rolesInterface := claims["roles"].([]interface{})
+		rolesInterface, rolesOK := claims["roles"].([]interface{})
+		require.True(t, rolesOK)
+
 		roles := make([]int32, len(rolesInterface))
 		for i, r := range rolesInterface {
-			roles[i] = int32(r.(float64))
+			roleID, roleOK := r.(float64)
+			require.True(t, roleOK)
+			roles[i] = int32(roleID)
 		}
 		expectedRoleIDs := make([]int32, len(expectedUser.Roles))
 		for i, role := range expectedUser.Roles {

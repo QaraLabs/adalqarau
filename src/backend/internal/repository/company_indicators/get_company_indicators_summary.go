@@ -30,7 +30,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	bin string,
 	year int32,
 ) (*company_indicators.IndicatorSummary, error) {
-	const op = "Repository.GetCompanyIndicatorsSummary"
+	const op = "company_indicators.Repository.GetCompanyIndicatorsSummary"
 
 	allTime, err := r.getCompanyIndicatorAllTimeCounts(ctx, bin)
 	if err != nil {

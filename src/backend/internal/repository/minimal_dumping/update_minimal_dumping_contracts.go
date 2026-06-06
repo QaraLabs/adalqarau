@@ -11,6 +11,8 @@ func (r *Repository) UpdateMinimalDumpingContract(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
+	const op = "minimal_dumping.Repository.UpdateMinimalDumpingContract"
+
 	query := `
 		WITH updated AS (
 			UPDATE indicators.minimal_dumping
@@ -52,7 +54,7 @@ func (r *Repository) UpdateMinimalDumpingContract(
 		updateRequest.AssignedTo,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to update minimal dumping contract: %w", err)
+		return fmt.Errorf("%s: failed to update minimal dumping contract: %w", op, err)
 	}
 
 	return nil

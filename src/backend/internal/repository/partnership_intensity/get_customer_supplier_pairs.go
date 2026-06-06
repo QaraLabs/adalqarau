@@ -16,7 +16,7 @@ func (r *Repository) GetCustomerSupplierPairs(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.CustomerSupplierPair, error) {
-	const op = "Repository.GetCustomerSupplierPairs"
+	const op = "repository.Repository.GetCustomerSupplierPairs"
 
 	queryBuilder := r.sb.Select(
 		"csp.id",
@@ -177,6 +177,8 @@ func (r *Repository) GetTotalCustomerSupplierPairsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
+	const op = "repository.Repository.GetTotalCustomerSupplierPairsCount"
+
 	queryBuilder := r.sb.Select("COUNT(*)").From("partnerships.partnership_intensity_years")
 	queryBuilder = r.applyFilters(queryBuilder, filter, "")
 
@@ -187,10 +189,10 @@ func (r *Repository) GetTotalCustomerSupplierPairsCount(
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	var count int64
 	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	return count, err
+	return count, fmt.Errorf("%s: %w", op, err)
 }

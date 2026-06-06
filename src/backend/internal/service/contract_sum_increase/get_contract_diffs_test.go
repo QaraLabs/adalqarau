@@ -336,14 +336,14 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			mc := minimock.NewController(t)
-			svc := newTestService(mc, test.prepare(mc))
+			svc := newTestService(mc, tt.prepare(mc))
 			methods, err := svc.GetAvailableFaktTradeMethods(t.Context())
-			test.wantErr(t, err)
-			assert.Equal(t, test.wantMethods, methods)
+			tt.wantErr(t, err)
+			assert.Equal(t, tt.wantMethods, methods)
 		})
 	}
 }

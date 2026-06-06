@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 )
@@ -15,7 +16,9 @@ func (s *Service) GetPartnershipContracts(
 	limit int32,
 	offset int32,
 ) ([]contract.Contract, int64, error) {
-	return s.repo.GetPartnershipContracts(
+	const op = "service.Service.GetPartnershipContracts"
+
+	contracts, total, err := s.repo.GetPartnershipContracts(
 		ctx,
 		customerBIN,
 		supplierBIN,
@@ -24,4 +27,9 @@ func (s *Service) GetPartnershipContracts(
 		limit,
 		offset,
 	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return contracts, total, nil
 }

@@ -12,7 +12,7 @@ import (
 // GetUsers returns all users from the database.
 // Requires administrator privileges.
 func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
-	const op = "Service.GetUsers"
+	const op = "auth.Service.GetUsers"
 
 	// Get context information to check admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)

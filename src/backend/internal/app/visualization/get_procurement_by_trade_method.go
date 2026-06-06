@@ -15,7 +15,7 @@ func (impl *Implementation) GetProcurementByTradeMethod(
 	ctx context.Context,
 	req *connect.Request[pb.GetProcurementByTradeMethodRequest],
 ) (*connect.Response[pb.GetProcurementByTradeMethodResponse], error) {
-	const op = "GetProcurementByTradeMethod"
+	const op = "visualization.Implementation.GetProcurementByTradeMethod"
 
 	fromYear, toYear, err := resolveVisualizationYearRange(
 		ctx,

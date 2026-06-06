@@ -13,7 +13,7 @@ func (impl *Implementation) DeleteCompanyReport(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteCompanyReportRequest],
 ) (*connect.Response[pb.DeleteCompanyReportResponse], error) {
-	const op = "DeleteCompanyReport"
+	const op = "admin.Implementation.DeleteCompanyReport"
 
 	err := impl.svc.DeleteCompanyReport(ctx, req.Msg.GetId())
 	if err != nil {

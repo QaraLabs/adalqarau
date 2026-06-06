@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
@@ -41,6 +42,8 @@ func (s *Service) GetRecentUserActions(
 	ctx context.Context,
 	filter UserActionsFilter,
 ) (UserActionsResult, error) {
+	const op = "admin.Service.GetRecentUserActions"
+
 	// Apply default pagination values
 	if filter.Limit <= 0 {
 		filter.Limit = 20
@@ -59,7 +62,7 @@ func (s *Service) GetRecentUserActions(
 
 	repoActions, total, err := s.repo.GetRecentUserActions(ctx, repoFilter)
 	if err != nil {
-		return UserActionsResult{}, err
+		return UserActionsResult{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	actions := make([]UserAction, len(repoActions))

@@ -21,7 +21,7 @@ func (i *Service) Connect(
 	ctx context.Context,
 	req *connect.Request[telegramPb.ConnectRequest],
 ) (*connect.Response[telegramPb.ConnectResponse], error) {
-	const op = "Service.Connect"
+	const op = "telegram.Service.Connect"
 
 	reqValidation := connectRequestValidation{
 		Code: req.Msg.GetCode(),

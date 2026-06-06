@@ -31,12 +31,14 @@ func NewChecker(
 	dbPool *pgxpool.Pool,
 	s3Adapter *s3Adapter.Adapter,
 ) (*Checker, error) {
+	const op = "health.NewChecker"
+
 	h, err := health.New(health.WithComponent(health.Component{
 		Name:    "adalqarau-api",
 		Version: version.Full(),
 	}))
 	if err != nil {
-		return nil, fmt.Errorf("failed to create health checker: %w", err)
+		return nil, fmt.Errorf("%s: failed to create health checker: %w", op, err)
 	}
 
 	checker := &Checker{
@@ -47,7 +49,7 @@ func NewChecker(
 
 	// Register health checks
 	if err = checker.registerChecks(); err != nil {
-		return nil, fmt.Errorf("failed to register health checks: %w", err)
+		return nil, fmt.Errorf("%s: failed to register health checks: %w", op, err)
 	}
 
 	return checker, nil

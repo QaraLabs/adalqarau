@@ -13,7 +13,7 @@ func (s *Service) Login(
 	ctx context.Context,
 	loginReq auth.User,
 ) (auth.Token, auth.User, error) {
-	const op = "Service.Login"
+	const op = "auth.Service.Login"
 
 	// Получаем пользователя по username (без фильтрации по паролю)
 	user, err := s.repo.GetUserByUsername(ctx, loginReq.Username)
@@ -46,7 +46,7 @@ func (s *Service) Login(
 			time.Now().Add(refreshTokenTTL),
 		); err != nil {
 			return auth.Token{}, auth.User{}, fmt.Errorf(
-				"%s: failed to persist refresh token: %w",
+				"%s: persist refresh token: %w",
 				op,
 				err,
 			)

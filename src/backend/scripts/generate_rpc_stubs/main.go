@@ -39,7 +39,7 @@ type ServiceInfo struct {
 
 func main() {
 	if err := generateRPCStubs(); err != nil {
-		fmt.Fprintf(os.Stderr, "ERROR: Failed to generate RPC stubs: %v\n", err)
+		fmt.Fprintf(os.Stderr, "ERROR: generate RPC stubs: %v\n", err)
 		os.Exit(1)
 	}
 }
@@ -50,13 +50,13 @@ func generateRPCStubs() error {
 	// Find all protobuf files
 	protoFiles, err := findProtoFiles("../protobuf/api")
 	if err != nil {
-		return fmt.Errorf("failed to find proto files: %w", err)
+		return fmt.Errorf("find proto files: %w", err)
 	}
 
 	// Parse services from proto files
 	services, err := parseServices(protoFiles)
 	if err != nil {
-		return fmt.Errorf("failed to parse services: %w", err)
+		return fmt.Errorf("parse services: %w", err)
 	}
 
 	if len(services) == 0 {
@@ -73,7 +73,7 @@ func generateRPCStubs() error {
 		count, generateErr := generateServiceStubs(service)
 		if generateErr != nil {
 			return fmt.Errorf(
-				"failed to generate stubs for service %s: %w",
+				"generate stubs for service %s: %w",
 				service.Name,
 				generateErr,
 			)
@@ -83,10 +83,10 @@ func generateRPCStubs() error {
 
 	if generated > 0 {
 		fmt.Fprintf(os.Stderr, "INFO: ✅ Generated RPC method stubs: %d\n", generated)
-	} else {
-		fmt.Fprintf(os.Stderr, "INFO: ℹ️  All RPC methods are already implemented\n")
+		return nil
 	}
 
+	fmt.Fprintf(os.Stderr, "INFO: ℹ️  All RPC methods are already implemented\n")
 	return nil
 }
 
@@ -114,7 +114,7 @@ func parseServices(protoFiles []string) ([]ServiceInfo, error) {
 	for _, file := range protoFiles {
 		fileServices, err := parseProtoFile(file)
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse %s: %w", file, err)
+			return nil, fmt.Errorf("parse %s: %w", file, err)
 		}
 		for _, service := range fileServices {
 			fmt.Fprintf(os.Stderr, "INFO: 🔍 Found service: %s (methods: %d)\n",
@@ -406,7 +406,7 @@ func (i *Implementation) {{.MethodName}}(
 	ctx context.Context,
 	req *pb.{{.RequestType}},
 ) (*pb.{{.ResponseType}}, error) {
-	const op = "{{.MethodName}}"
+	const op = "{{.DirName}}.Implementation.{{.MethodName}}"
 
 	// TODO: Implement {{.MethodName}} logic
 	// Replace this placeholder with actual implementation

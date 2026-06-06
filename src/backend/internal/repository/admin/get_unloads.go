@@ -17,7 +17,7 @@ func (r *Repository) GetUnloads(
 	ctx context.Context,
 	filter UnloadsFilter,
 ) ([]Unload, error) {
-	const op = "Repository.GetUnloads"
+	const op = "admin.Repository.GetUnloads"
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
@@ -73,7 +73,7 @@ func (r *Repository) GetUnloads(
 }
 
 func (r *Repository) CountUnloads(ctx context.Context, filter UnloadsFilter) (int64, error) {
-	const op = "Repository.CountUnloads"
+	const op = "admin.Repository.CountUnloads"
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 

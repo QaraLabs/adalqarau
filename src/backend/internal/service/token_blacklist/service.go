@@ -26,20 +26,22 @@ func NewService(pool *pgxpool.Pool) *Service {
 
 // BlacklistToken adds a token to the blacklist with an expiration time.
 func (s *Service) BlacklistToken(ctx context.Context, token string, expiresAt time.Time) error {
+	const op = "token_blacklist.Service.BlacklistToken"
+
 	ttl := time.Until(expiresAt)
 	if ttl <= 0 {
 		return nil
 	}
 
 	if err := s.cleanupExpired(ctx); err != nil {
-		return fmt.Errorf("failed to cleanup expired tokens: %w", err)
+		return fmt.Errorf("%s: cleanup expired tokens: %w", op, err)
 	}
 
 	if err := s.queries.UpsertBlacklistedToken(ctx, db.UpsertBlacklistedTokenParams{
 		TokenHash: hashToken(token),
 		ExpiresAt: pgtype.Timestamptz{Time: expiresAt.UTC(), Valid: true},
 	}); err != nil {
-		return fmt.Errorf("failed to blacklist token: %w", err)
+		return fmt.Errorf("%s: upsert blacklisted token: %w", op, err)
 	}
 
 	return nil
@@ -47,9 +49,11 @@ func (s *Service) BlacklistToken(ctx context.Context, token string, expiresAt ti
 
 // IsBlacklisted checks if a token is blacklisted.
 func (s *Service) IsBlacklisted(ctx context.Context, token string) (bool, error) {
+	const op = "token_blacklist.Service.IsBlacklisted"
+
 	exists, err := s.queries.IsTokenBlacklisted(ctx, hashToken(token))
 	if err != nil {
-		return false, fmt.Errorf("failed to check token blacklist status: %w", err)
+		return false, fmt.Errorf("%s: check token blacklist status: %w", op, err)
 	}
 
 	return exists, nil
@@ -58,6 +62,8 @@ func (s *Service) IsBlacklisted(ctx context.Context, token string) (bool, error)
 // InvalidateUserTokens invalidates all tokens for a specific user.
 // This is used when a user changes their password or deletes their account.
 func (s *Service) InvalidateUserTokens(ctx context.Context, userID int64, ttl time.Duration) error {
+	const op = "token_blacklist.Service.InvalidateUserTokens"
+
 	if ttl <= 0 {
 		return nil
 	}
@@ -66,7 +72,7 @@ func (s *Service) InvalidateUserTokens(ctx context.Context, userID int64, ttl ti
 	expiresAt := invalidationTime.Add(ttl)
 
 	if err := s.cleanupExpired(ctx); err != nil {
-		return fmt.Errorf("failed to cleanup expired tokens: %w", err)
+		return fmt.Errorf("%s: cleanup expired tokens: %w", op, err)
 	}
 
 	if err := s.queries.UpsertUserTokenInvalidation(ctx, db.UpsertUserTokenInvalidationParams{
@@ -74,11 +80,11 @@ func (s *Service) InvalidateUserTokens(ctx context.Context, userID int64, ttl ti
 		InvalidatedAt: pgtype.Timestamptz{Time: invalidationTime, Valid: true},
 		ExpiresAt:     pgtype.Timestamptz{Time: expiresAt, Valid: true},
 	}); err != nil {
-		return fmt.Errorf("failed to store token invalidation marker: %w", err)
+		return fmt.Errorf("%s: store token invalidation marker: %w", op, err)
 	}
 
 	if err := s.queries.RevokeUserRefreshTokens(ctx, userID); err != nil {
-		return fmt.Errorf("failed to revoke user refresh tokens: %w", err)
+		return fmt.Errorf("%s: revoke user refresh tokens: %w", op, err)
 	}
 
 	return nil
@@ -91,12 +97,14 @@ func (s *Service) IsUserTokenValid(
 	userID int64,
 	issuedAt time.Time,
 ) (bool, error) {
+	const op = "token_blacklist.Service.IsUserTokenValid"
+
 	invalidatedAt, err := s.queries.GetUserTokenInvalidatedAt(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return true, nil
 		}
-		return false, fmt.Errorf("failed to check user token validity: %w", err)
+		return false, fmt.Errorf("%s: check user token validity: %w", op, err)
 	}
 
 	return !issuedAt.UTC().Before(invalidatedAt.Time.UTC()), nil
@@ -110,12 +118,14 @@ func (s *Service) StoreRefreshToken(
 	rememberMe bool,
 	expiresAt time.Time,
 ) error {
+	const op = "token_blacklist.Service.StoreRefreshToken"
+
 	if time.Until(expiresAt) <= 0 {
 		return nil
 	}
 
 	if err := s.cleanupExpired(ctx); err != nil {
-		return fmt.Errorf("failed to cleanup expired tokens: %w", err)
+		return fmt.Errorf("%s: cleanup expired tokens: %w", op, err)
 	}
 
 	if err := s.queries.UpsertRefreshSession(ctx, db.UpsertRefreshSessionParams{
@@ -124,7 +134,7 @@ func (s *Service) StoreRefreshToken(
 		RememberMe: rememberMe,
 		ExpiresAt:  pgtype.Timestamptz{Time: expiresAt.UTC(), Valid: true},
 	}); err != nil {
-		return fmt.Errorf("failed to persist refresh token: %w", err)
+		return fmt.Errorf("%s: persist refresh token: %w", op, err)
 	}
 
 	return nil
@@ -139,13 +149,15 @@ func (s *Service) RotateRefreshToken(
 	rememberMe bool,
 	newExpiresAt time.Time,
 ) error {
+	const op = "token_blacklist.Service.RotateRefreshToken"
+
 	if err := s.cleanupExpired(ctx); err != nil {
-		return fmt.Errorf("failed to cleanup expired tokens: %w", err)
+		return fmt.Errorf("%s: cleanup expired tokens: %w", op, err)
 	}
 
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to begin transaction: %w", err)
+		return fmt.Errorf("%s: begin refresh token rotation transaction: %w", op, err)
 	}
 	defer func() {
 		if rollbackErr := tx.Rollback(ctx); rollbackErr != nil &&
@@ -154,6 +166,7 @@ func (s *Service) RotateRefreshToken(
 				ctx,
 				"Failed to rollback refresh token transaction",
 				logger.WithError(rollbackErr),
+				logger.WithOperation(op),
 			)
 		}
 	}()
@@ -167,13 +180,13 @@ func (s *Service) RotateRefreshToken(
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return errors.New("refresh token session not found")
+			return fmt.Errorf("%s: refresh token session not found", op)
 		}
-		return fmt.Errorf("failed to lock refresh token session: %w", err)
+		return fmt.Errorf("%s: lock refresh token session: %w", op, err)
 	}
 
 	if err = queries.RevokeRefreshSession(ctx, oldTokenHash); err != nil {
-		return fmt.Errorf("failed to revoke old refresh token: %w", err)
+		return fmt.Errorf("%s: revoke old refresh token: %w", op, err)
 	}
 
 	if err = queries.InsertRefreshSession(ctx, db.InsertRefreshSessionParams{
@@ -182,11 +195,11 @@ func (s *Service) RotateRefreshToken(
 		RememberMe: rememberMe,
 		ExpiresAt:  pgtype.Timestamptz{Time: newExpiresAt.UTC(), Valid: true},
 	}); err != nil {
-		return fmt.Errorf("failed to store new refresh token: %w", err)
+		return fmt.Errorf("%s: store new refresh token: %w", op, err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit refresh token rotation: %w", err)
+		return fmt.Errorf("%s: commit refresh token rotation: %w", op, err)
 	}
 
 	return nil

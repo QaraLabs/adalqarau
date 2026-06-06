@@ -3,3 +3,4 @@ lint:
     remove:
       - INDENT
       - MAX_LINE_LENGTH
+      - REPEATED_FIELD_NAMES_PLURALIZED

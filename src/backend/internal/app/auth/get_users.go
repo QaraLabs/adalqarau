@@ -13,7 +13,7 @@ func (impl *Implementation) GetUsers(
 	ctx context.Context,
 	_ *connect.Request[pb.GetUsersRequest],
 ) (*connect.Response[pb.GetUsersResponse], error) {
-	const op = "GetUsers"
+	const op = "auth.Implementation.GetUsers"
 
 	users, err := impl.svc.GetUsers(ctx)
 	if err != nil {

@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
@@ -34,6 +35,8 @@ type UnloadsResult struct {
 }
 
 func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (UnloadsResult, error) {
+	const op = "admin.Service.GetUnloads"
+
 	if filter.Page <= 0 {
 		filter.Page = 1
 	}
@@ -66,12 +69,12 @@ func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (Unloads
 
 	repoUnloads, err := s.repo.GetUnloads(ctx, repoFilter)
 	if err != nil {
-		return UnloadsResult{}, err
+		return UnloadsResult{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	total, err := s.repo.CountUnloads(ctx, repoFilter)
 	if err != nil {
-		return UnloadsResult{}, err
+		return UnloadsResult{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	unloads := make([]Unload, len(repoUnloads))

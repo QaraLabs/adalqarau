@@ -2,6 +2,7 @@ package suspicious_contracts
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"time"
 
@@ -60,22 +61,29 @@ func NewService(repo Repository, cfg config.ConfigSuspiciousContracts) *Service 
 }
 
 func (s *Service) RecalculateScores(ctx context.Context) error {
+	const op = "suspicious_contracts.Service.RecalculateScores"
+
 	if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err := s.repo.CleanupHistory(ctx, s.cfg.History.RetentionDays); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
-	return s.repo.RefreshCompanyRiskView(ctx)
+	if err := s.repo.RefreshCompanyRiskView(ctx); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
 }
 
 func (s *Service) ListContracts(
 	ctx context.Context,
 	filter suspicious_contracts.ListFilter,
 ) ([]suspicious_contracts.Contract, int64, *time.Time, bool, error) {
+	const op = "suspicious_contracts.Service.ListContracts"
+
 	preventiveStatusIDs := make([]int64, 0, len(s.cfg.PreventiveStatusIds))
 	for _, id := range s.cfg.PreventiveStatusIds {
 		preventiveStatusIDs = append(preventiveStatusIDs, int64(id))
@@ -112,7 +120,7 @@ func (s *Service) ListContracts(
 		finalStatusIDs,
 	)
 	if err != nil {
-		return nil, 0, nil, false, err
+		return nil, 0, nil, false, fmt.Errorf("%s: %w", op, err)
 	}
 	if freshness == nil {
 		return items, total, nil, true, nil
@@ -129,7 +137,21 @@ func (s *Service) GetScoreHistory(
 	limit int,
 	allowedRegionIDs []int64,
 ) ([]suspicious_contracts.ScoreHistoryPoint, error) {
-	return s.repo.GetScoreHistory(ctx, contractID, fromDate, toDate, limit, allowedRegionIDs)
+	const op = "suspicious_contracts.Service.GetScoreHistory"
+
+	history, err := s.repo.GetScoreHistory(
+		ctx,
+		contractID,
+		fromDate,
+		toDate,
+		limit,
+		allowedRegionIDs,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return history, nil
 }
 
 func (s *Service) SetContractVerdict(
@@ -137,42 +159,57 @@ func (s *Service) SetContractVerdict(
 	update suspicious_contracts.ContractVerdictUpdate,
 	allowedRegionIDs []int64,
 ) (*suspicious_contracts.Contract, error) {
+	const op = "suspicious_contracts.Service.SetContractVerdict"
+
 	if _, err := s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	if err := s.repo.SetContractVerdict(ctx, update); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	if update.Verdict == suspicious_contracts.ContractVerdictDone ||
 		update.Verdict == suspicious_contracts.ContractVerdictCancelled {
 		if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		if os.Getenv("SUSPICIOUS_CONTRACTS_SYNC_SCORE_RECALC_AFTER_VERDICT") == "1" {
 			if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("%s: %w", op, err)
 			}
 		}
 	}
-	return s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs)
+	contract, err := s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return contract, nil
 }
 
 func (s *Service) GetIndicatorWeights(
 	ctx context.Context,
 ) ([]suspicious_contracts.IndicatorWeightInfo, error) {
-	return s.repo.GetIndicatorWeights(ctx, s.cfg)
+	const op = "suspicious_contracts.Service.GetIndicatorWeights"
+
+	weights, err := s.repo.GetIndicatorWeights(ctx, s.cfg)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return weights, nil
 }
 
 func (s *Service) ResetIndicatorWeight(
 	ctx context.Context,
 	indicatorID string,
 ) (*suspicious_contracts.IndicatorWeightInfo, error) {
+	const op = "suspicious_contracts.Service.ResetIndicatorWeight"
+
 	item, err := s.repo.ResetIndicatorWeight(ctx, indicatorID, s.cfg)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	if err = s.repo.RecalculateScores(ctx, s.cfg); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	return item, nil
 }

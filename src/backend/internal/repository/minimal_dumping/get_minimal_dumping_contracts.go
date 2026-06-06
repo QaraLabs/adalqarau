@@ -16,7 +16,7 @@ func (r *Repository) GetMinimalDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.MinimalDumpingContract, error) {
-	const op = "Repository.GetMinimalDumpingContracts"
+	const op = "minimal_dumping.Repository.GetMinimalDumpingContracts"
 
 	params := buildMinimalDumpingContractsParams(filter)
 
@@ -158,7 +158,9 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	return r.queries.CountMinimalDumpingContracts(ctx, db.CountMinimalDumpingContractsParams{
+	const op = "minimal_dumping.Repository.GetTotalMinimalDumpingContractsCount"
+
+	count, err := r.queries.CountMinimalDumpingContracts(ctx, db.CountMinimalDumpingContractsParams{
 		Status:          lo.EmptyableToPtr(filter.Status),
 		Year:            lo.EmptyableToPtr(filter.Year),
 		RegionIds:       filter.Regions.ToInt32s(),
@@ -167,12 +169,31 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
 		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
 	})
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	return r.queries.GetAvailableYearsMinimalDumping(ctx)
+	const op = "minimal_dumping.Repository.GetAvailableYears"
+
+	years, err := r.queries.GetAvailableYearsMinimalDumping(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return years, nil
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	return r.queries.GetAvailableTradeMethodsMinimalDumping(ctx)
+	const op = "minimal_dumping.Repository.GetAvailableFaktTradeMethods"
+
+	methods, err := r.queries.GetAvailableTradeMethodsMinimalDumping(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return methods, nil
 }

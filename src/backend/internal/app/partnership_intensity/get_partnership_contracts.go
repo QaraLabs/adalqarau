@@ -18,7 +18,7 @@ func (impl *Implementation) GetPartnershipContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetPartnershipContractsRequest],
 ) (*connect.Response[pb.GetPartnershipContractsResponse], error) {
-	const op = "GetPartnershipContracts"
+	const op = "partnership_intensity.Implementation.GetPartnershipContracts"
 
 	if req.Msg.GetCustomerBin() == "" || req.Msg.GetSupplierBin() == "" {
 		return nil, human_error.GetHumanErrorOrWrap(

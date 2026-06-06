@@ -134,14 +134,17 @@ func (r *Repository) ProcessContractsForPairs(
 	threshold float64,
 	minCount int,
 ) error {
+	const op = "repository.Repository.ProcessContractsForPairs"
+
 	start := time.Now()
 
 	// Step 1: Insert base pair data by year
 	_, err := r.pool.Exec(ctx, insertBasePairDataByYear)
 	if err != nil {
-		return fmt.Errorf("failed to insert base pair data by year: %w", err)
+		return fmt.Errorf("%s: failed to insert base pair data by year: %w", op, err)
 	}
 	logger.Info(ctx, "Inserted base pair data by year",
+		"op", op,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 
@@ -149,9 +152,10 @@ func (r *Repository) ProcessContractsForPairs(
 	stepStart := time.Now()
 	_, err = r.pool.Exec(ctx, updateSupplierPercentageByYear)
 	if err != nil {
-		return fmt.Errorf("failed to update supplier percentage: %w", err)
+		return fmt.Errorf("%s: failed to update supplier percentage: %w", op, err)
 	}
 	logger.Info(ctx, "Updated supplier percentages",
+		"op", op,
 		"duration_ms", time.Since(stepStart).Milliseconds(),
 	)
 
@@ -159,9 +163,10 @@ func (r *Repository) ProcessContractsForPairs(
 	stepStart = time.Now()
 	_, err = r.pool.Exec(ctx, updateCustomerPercentageByYear)
 	if err != nil {
-		return fmt.Errorf("failed to update customer percentage: %w", err)
+		return fmt.Errorf("%s: failed to update customer percentage: %w", op, err)
 	}
 	logger.Info(ctx, "Updated customer percentages",
+		"op", op,
 		"duration_ms", time.Since(stepStart).Milliseconds(),
 	)
 
@@ -169,14 +174,16 @@ func (r *Repository) ProcessContractsForPairs(
 	stepStart = time.Now()
 	_, err = r.pool.Exec(ctx, updateHiddenByYear, minCount, threshold)
 	if err != nil {
-		return fmt.Errorf("failed to update hidden flag by year: %w", err)
+		return fmt.Errorf("%s: failed to update hidden flag by year: %w", op, err)
 	}
 	logger.Info(ctx, "Updated hidden flags by year",
+		"op", op,
 		"duration_ms", time.Since(stepStart).Milliseconds(),
 	)
 
 	byYearDuration := time.Since(start)
 	logger.Info(ctx, "Processed customer supplier pairs by year",
+		"op", op,
 		"threshold", threshold,
 		"min_count", minCount,
 		"duration_ms", byYearDuration.Milliseconds(),
@@ -186,9 +193,10 @@ func (r *Repository) ProcessContractsForPairs(
 	startAllTime := time.Now()
 	_, err = r.pool.Exec(ctx, insertAllTimeData)
 	if err != nil {
-		return fmt.Errorf("failed to insert all-time data: %w", err)
+		return fmt.Errorf("%s: failed to insert all-time data: %w", op, err)
 	}
 	logger.Info(ctx, "Inserted all-time pair data",
+		"op", op,
 		"duration_ms", time.Since(startAllTime).Milliseconds(),
 	)
 
@@ -196,9 +204,10 @@ func (r *Repository) ProcessContractsForPairs(
 	stepStart = time.Now()
 	_, err = r.pool.Exec(ctx, updatePercentagesAllTime)
 	if err != nil {
-		return fmt.Errorf("failed to update all-time percentages: %w", err)
+		return fmt.Errorf("%s: failed to update all-time percentages: %w", op, err)
 	}
 	logger.Info(ctx, "Updated all-time percentages",
+		"op", op,
 		"duration_ms", time.Since(stepStart).Milliseconds(),
 	)
 
@@ -206,19 +215,22 @@ func (r *Repository) ProcessContractsForPairs(
 	stepStart = time.Now()
 	_, err = r.pool.Exec(ctx, updateHiddenAllTime, minCount, threshold)
 	if err != nil {
-		return fmt.Errorf("failed to update all-time hidden flag: %w", err)
+		return fmt.Errorf("%s: failed to update all-time hidden flag: %w", op, err)
 	}
 	logger.Info(ctx, "Updated all-time hidden flags",
+		"op", op,
 		"duration_ms", time.Since(stepStart).Milliseconds(),
 	)
 
 	logger.Info(ctx, "Processed customer supplier pairs all time",
+		"op", op,
 		"threshold", threshold,
 		"min_count", minCount,
 		"duration_ms", time.Since(startAllTime).Milliseconds(),
 	)
 
 	logger.Info(ctx, "Completed customer supplier pairs processing",
+		"op", op,
 		"total_duration_ms", time.Since(start).Milliseconds(),
 	)
 

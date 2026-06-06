@@ -5,7 +5,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-
 	"github.com/stretchr/testify/assert"
 )
 

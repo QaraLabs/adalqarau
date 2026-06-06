@@ -49,11 +49,13 @@ func (gsm *GracefulShutdownManager) IsShuttingDown() bool {
 
 // Shutdown executes all shutdown functions.
 func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
+	const op = "internal.GracefulShutdownManager.Shutdown"
+
 	gsm.mu.Lock()
 	gsm.isShuttingDown = true
 	gsm.mu.Unlock()
 
-	logger.Info(ctx, "Starting graceful shutdown...")
+	logger.Info(ctx, "Starting graceful shutdown...", "op", op)
 	time.Sleep(gracefulShutdownDelay)
 
 	ctxShutdown, cancel := context.WithTimeout(ctx, serverShutdownTimeout)
@@ -66,7 +68,8 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 			defer wg.Done()
 			if err := shutdownFn(ctxShutdown); err != nil {
 				logger.Error(ctx, "Error during shutdown",
-					slog.String("function_index", string(rune(index))),
+					slog.String("op", op),
+					slog.Int("function_index", index),
 					logger.WithError(err))
 			}
 		}(i, fn)
@@ -80,9 +83,9 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 
 	select {
 	case <-done:
-		logger.Info(ctx, "All services shut down gracefully")
+		logger.Info(ctx, "All services shut down gracefully", "op", op)
 	case <-ctxShutdown.Done():
-		logger.Warn(ctx, "Shutdown timeout reached, forcing exit")
+		logger.Warn(ctx, "Shutdown timeout reached, forcing exit", "op", op)
 	}
 }
 
@@ -92,12 +95,15 @@ func ShutdownConnectServer(
 	connectServer *http.Server,
 	deps *Dependencies,
 ) {
+	const op = "internal.ShutdownConnectServer"
+
 	var shutdownManager *GracefulShutdownManager
 
 	// Use existing shutdown manager from dependencies if available
 	if deps != nil && deps.ShutdownManager != nil {
 		shutdownManager = deps.ShutdownManager
-	} else {
+	}
+	if shutdownManager == nil {
 		shutdownManager = NewGracefulShutdownManager()
 		// Fallback: register database cleanup if not already done
 		if deps != nil && deps.Pool != nil {
@@ -108,7 +114,7 @@ func ShutdownConnectServer(
 	// Register dependency context cancellation
 	if deps != nil {
 		shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-			logger.Info(ctx, "Cancelling dependency contexts...")
+			logger.Info(ctx, "Cancelling dependency contexts...", "op", op)
 			if deps.Cancel != nil {
 				deps.Cancel()
 			}
@@ -118,7 +124,7 @@ func ShutdownConnectServer(
 
 	// Register Connect server shutdown
 	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Shutting down Connect server...")
+		logger.Info(ctx, "Shutting down Connect server...", "op", op)
 		return connectServer.Shutdown(ctx)
 	})
 
@@ -129,13 +135,15 @@ func ShutdownConnectServer(
 
 	// Execute graceful shutdown
 	shutdownManager.Shutdown(ctx)
-	logger.Info(ctx, "All services exited properly")
+	logger.Info(ctx, "All services exited properly", "op", op)
 }
 
 // SetupDatabaseShutdown sets up proper database connection cleanup.
 func SetupDatabaseShutdown(shutdownManager *GracefulShutdownManager, pool *pgxpool.Pool) {
+	const op = "internal.SetupDatabaseShutdown"
+
 	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Closing database connection pool...")
+		logger.Info(ctx, "Closing database connection pool...", "op", op)
 		pool.Close()
 		return nil
 	})

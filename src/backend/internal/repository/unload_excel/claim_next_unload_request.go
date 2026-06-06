@@ -2,21 +2,24 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 func (r *Repository) ClaimNextUnloadRequest(ctx context.Context) (export.Unload, error) {
+	const op = "repository.Repository.ClaimNextUnloadRequest"
+
 	row, err := r.queries.ClaimNextUnloadRequest(ctx, db.ClaimNextUnloadRequestParams{
 		Status:   int32(export.UnloadStatusCreated),
 		Status_2: int32(export.UnloadStatusInProgress),
 	})
 	if err != nil {
-		return export.Unload{}, err
+		return export.Unload{}, fmt.Errorf("%s: claim next unload request: %w", op, err)
 	}
 
-	return unloadFromDB(
+	unload, err := unloadFromDB(
 		row.ID,
 		row.Request,
 		row.Status,
@@ -26,4 +29,9 @@ func (r *Repository) ClaimNextUnloadRequest(ctx context.Context) (export.Unload,
 		row.UpdatedAt,
 		row.Indicator,
 	)
+	if err != nil {
+		return export.Unload{}, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)
+	}
+
+	return unload, nil
 }

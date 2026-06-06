@@ -7,7 +7,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -15,7 +14,7 @@ import (
 func TestIndicatorStatus_Constants(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name     string
 		status   common.IndicatorStatus
 		expected int
@@ -27,10 +26,10 @@ func TestIndicatorStatus_Constants(t *testing.T) {
 		{"Cancelled", common.Cancelled, 4},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tc.expected, int(tc.status))
+			assert.Equal(t, tt.expected, int(tt.status))
 		})
 	}
 }
@@ -38,7 +37,7 @@ func TestIndicatorStatus_Constants(t *testing.T) {
 func TestIndicatorStatus_String(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name     string
 		status   common.IndicatorStatus
 		expected string
@@ -50,11 +49,11 @@ func TestIndicatorStatus_String(t *testing.T) {
 		{"Cancelled", common.Cancelled, "Отменено"},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			result := tc.status.String()
-			assert.Equal(t, tc.expected, result)
+			result := tt.status.String()
+			assert.Equal(t, tt.expected, result)
 		})
 	}
 }
@@ -123,7 +122,7 @@ func TestGetUpdateRequest(t *testing.T) {
 
 	createdAt := time.Date(2023, 6, 15, 10, 30, 0, 0, time.UTC)
 
-	testCases := map[string]testCase{
+	tests := map[string]testCase{
 		"With reason and assignedTo": {
 			indicator:        export.IndicatorContractDiff,
 			indicatorID:      12345,
@@ -148,22 +147,22 @@ func TestGetUpdateRequest(t *testing.T) {
 		},
 	}
 
-	for name, tc := range testCases {
+	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			result := common.GetUpdateRequest(
-				tc.indicator,
-				tc.indicatorID,
-				tc.status,
-				tc.login,
-				tc.createdAt,
-				tc.reason,
-				tc.assignedTo,
+				tt.indicator,
+				tt.indicatorID,
+				tt.status,
+				tt.login,
+				tt.createdAt,
+				tt.reason,
+				tt.assignedTo,
 			)
 
-			assertBasicFields(t, result, tc)
-			assertReasonField(t, result, tc)
-			assertAssignedToField(t, result, tc)
+			assertBasicFields(t, result, tt)
+			assertReasonField(t, result, tt)
+			assertAssignedToField(t, result, tt)
 		})
 	}
 }
@@ -180,27 +179,27 @@ type testCase struct {
 	expectAssignedTo bool
 }
 
-func assertBasicFields(t *testing.T, result common.UpdateRequest, tc testCase) {
-	assert.Equal(t, tc.indicator, result.Indicator)
-	assert.Equal(t, tc.indicatorID, result.IndicatorID)
-	assert.Equal(t, common.IndicatorStatus(tc.status), result.Status)
-	assert.Equal(t, tc.login, result.Login)
-	assert.True(t, result.CreatedAt.Equal(tc.createdAt))
+func assertBasicFields(t *testing.T, result common.UpdateRequest, tt testCase) {
+	assert.Equal(t, tt.indicator, result.Indicator)
+	assert.Equal(t, tt.indicatorID, result.IndicatorID)
+	assert.Equal(t, common.IndicatorStatus(tt.status), result.Status)
+	assert.Equal(t, tt.login, result.Login)
+	assert.True(t, result.CreatedAt.Equal(tt.createdAt))
 }
 
-func assertReasonField(t *testing.T, result common.UpdateRequest, tc testCase) {
-	if tc.expectReason {
+func assertReasonField(t *testing.T, result common.UpdateRequest, tt testCase) {
+	if tt.expectReason {
 		require.NotNil(t, result.Reason)
-		assert.Equal(t, tc.reason, *result.Reason)
+		assert.Equal(t, tt.reason, *result.Reason)
 	} else {
 		assert.Nil(t, result.Reason)
 	}
 }
 
-func assertAssignedToField(t *testing.T, result common.UpdateRequest, tc testCase) {
-	if tc.expectAssignedTo {
+func assertAssignedToField(t *testing.T, result common.UpdateRequest, tt testCase) {
+	if tt.expectAssignedTo {
 		require.NotNil(t, result.AssignedTo)
-		assert.Equal(t, tc.assignedTo, *result.AssignedTo)
+		assert.Equal(t, tt.assignedTo, *result.AssignedTo)
 	} else {
 		assert.Nil(t, result.AssignedTo)
 	}

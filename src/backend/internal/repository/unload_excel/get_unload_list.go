@@ -2,19 +2,23 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error) {
+	const op = "repository.Repository.GetUnloadList"
+
 	rows, err := r.queries.ListUnloadRequests(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: list unload requests: %w", op, err)
 	}
 
 	unloads := make([]export.Unload, 0, len(rows))
 	for _, row := range rows {
-		unload, err := unloadFromDB(
+		var unload export.Unload
+		unload, err = unloadFromDB(
 			row.ID,
 			row.Request,
 			row.Status,
@@ -25,7 +29,7 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error)
 			row.Indicator,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)
 		}
 		unloads = append(unloads, unload)
 	}

@@ -16,7 +16,7 @@ func (s *Service) GetContractFragmentations(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractFragmentation, int, error) {
-	const op = "Service.GetContractFragmentations"
+	const op = "contract_fragmentation.Service.GetContractFragmentations"
 
 	// Try cache first
 	cacheKey := cache.GenerateKey("contract_fragmentation:get", filter)
@@ -80,13 +80,16 @@ func (s *Service) GetContractFragmentations(
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Items []analysis.ContractFragmentation
 		Count int
-	}{items, int(totalCount)})
+	}{
+		Items: items,
+		Count: int(totalCount),
+	})
 
 	return items, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "Service.GetAvailableYears"
+	const op = "contract_fragmentation.Service.GetAvailableYears"
 
 	cacheKey := cache.GenerateKey("contract_fragmentation:available_years", nil)
 	var cached []int32
@@ -104,7 +107,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	const op = "Service.GetAvailableFaktTradeMethods"
+	const op = "contract_fragmentation.Service.GetAvailableFaktTradeMethods"
 
 	cacheKey := cache.GenerateKey("contract_fragmentation:available_trade_methods", nil)
 	var cached []string
@@ -122,14 +125,21 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "contract_fragmentation.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }
 
 func (s *Service) EnrichContractFragmentations(
 	ctx context.Context,
 	items []analysis.ContractFragmentation,
 ) ([]analysis.ContractFragmentation, error) {
-	const op = "Service.EnrichContractFragmentations"
+	const op = "contract_fragmentation.Service.EnrichContractFragmentations"
 
 	if len(items) == 0 {
 		return items, nil

@@ -10,7 +10,7 @@ import (
 )
 
 func (r *Repository) GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error) {
-	const op = "Repository.GetCompanyByBIN"
+	const op = "customer_supplier.Repository.GetCompanyByBIN"
 
 	if bin == "" {
 		return &company.Company{}, nil

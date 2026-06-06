@@ -11,6 +11,8 @@ func (r *Repository) UpdateCustomerSupplierPair(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
+	const op = "repository.Repository.UpdateCustomerSupplierPair"
+
 	query := `
 		WITH updated AS (
 			UPDATE partnerships.partnership_intensity_years
@@ -52,7 +54,8 @@ func (r *Repository) UpdateCustomerSupplierPair(
 	)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to update customer_supplier_pair and insert indicator_event: %w",
+			"%s: failed to update customer_supplier_pair and insert indicator_event: %w",
+			op,
 			err,
 		)
 	}

@@ -2,7 +2,7 @@ package process_contract_sum_increase
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
@@ -13,8 +13,10 @@ import (
 )
 
 func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
+	const op = "process_contract_sum_increase.RunContractDiffCron"
+
 	if !cfg.Cron.Jobs.ProcessContractDiff.Enabled {
-		return errors.New("cron job disabled: processing contracts diff")
+		return fmt.Errorf("%s: cron job disabled: processing contracts diff", op)
 	}
 
 	contractDiffRepo := contractdiffrepo.NewContractDiffRepository(pool)
@@ -27,12 +29,12 @@ func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool *pgxpool.
 		nil,
 	)
 
-	logger.Info(ctx, "Cron job started: processing contracts diff")
+	logger.Info(ctx, "Cron job started: processing contracts diff", "op", op)
 	if err := contractDiffService.ProcessContractDiffs(ctx); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: Processing contracts diff")
+	logger.Info(ctx, "Cron job completed: Processing contracts diff", "op", op)
 
 	return nil
 }

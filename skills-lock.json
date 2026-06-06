@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "go-uber-style-guide": {
+      "source": "metalagman/agent-skills",
+      "sourceType": "github",
+      "skillPath": "go-uber-style-guide/SKILL.md",
+      "computedHash": "f59f138f2040571a04bcee78ac74524c8b19343aa39842b0e8b9ab55493e5b30"
+    },
     "improve-codebase-architecture": {
       "source": "mattpocock/skills",
       "sourceType": "github",

@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	expectedIndicatorSummaryQueryCount = 12
-	expectedIndicatorListQueryCount    = 9
+	expectedIndicatorSummaryRowQueryCount  = 1
+	expectedIndicatorSummaryRowsQueryCount = 1
+	expectedIndicatorListQueryCount        = 9
 )
 
 type statusFilterRowStub struct{}
@@ -134,18 +135,33 @@ func assertUsesIntegerInReviewStatus(t *testing.T, calls []recordedCall) {
 	}
 }
 
-func TestRepository_GetCompanyIndicatorsSummary_UsesIntegerStatusArguments(t *testing.T) {
+func assertUsesCompanyIndicatorCountsCache(t *testing.T, pool *statusFilterPoolStub, bin string) {
+	t.Helper()
+
+	require.Len(t, pool.rowCalls, expectedIndicatorSummaryRowQueryCount)
+	require.Len(t, pool.queryCalls, expectedIndicatorSummaryRowsQueryCount)
+
+	allTimeCall := pool.rowCalls[0]
+	assert.Contains(t, allTimeCall.query, "analytics_company_indicator_counts")
+	assert.Equal(t, []any{bin}, allTimeCall.args)
+
+	yearlyCall := pool.queryCalls[0]
+	assert.Contains(t, yearlyCall.query, "analytics_company_indicator_yearly_counts")
+	assert.Equal(t, []any{bin}, yearlyCall.args)
+}
+
+func TestRepository_GetCompanyIndicatorsSummary_UsesCachedIndicatorCounts(t *testing.T) {
 	t.Parallel()
 
+	bin := "060140010653"
 	pool := &statusFilterPoolStub{}
 	repo := NewCompanyIndicatorsRepository(pool)
 
-	summary, err := repo.GetCompanyIndicatorsSummary(t.Context(), "060140010653", 0)
+	summary, err := repo.GetCompanyIndicatorsSummary(t.Context(), bin, 0)
 
 	require.NoError(t, err)
 	require.NotNil(t, summary)
-	require.Len(t, pool.rowCalls, expectedIndicatorSummaryQueryCount)
-	assertUsesIntegerInReviewStatus(t, pool.rowCalls)
+	assertUsesCompanyIndicatorCountsCache(t, pool, bin)
 }
 
 func TestRepository_GetCompanyIndicatorsAll_UsesIntegerStatusArguments(t *testing.T) {

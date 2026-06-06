@@ -3,6 +3,7 @@ package anomalous_prices
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
@@ -50,10 +51,18 @@ func NewService(
 }
 
 func (s *Service) ProcessAnomalousPrices(ctx context.Context) error {
-	return s.ProcessAnomalousPricesForYear(ctx, nil)
+	const op = "anomalous_prices.Service.ProcessAnomalousPrices"
+
+	if err := s.ProcessAnomalousPricesForYear(ctx, nil); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (s *Service) ProcessAnomalousPricesForYear(ctx context.Context, year *int) error {
+	const op = "anomalous_prices.Service.ProcessAnomalousPricesForYear"
+
 	cfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		cfg = serviceconfig.DefaultBusinessConfig()
@@ -66,6 +75,7 @@ func (s *Service) ProcessAnomalousPricesForYear(ctx context.Context, year *int) 
 		BackoffFactor: retry.DefaultBackoffFactor,
 		OnRetry: func(n uint, err error) {
 			logger.Warn(ctx, "Retrying process anomalous prices",
+				slog.String("operation", op),
 				"attempt", n,
 				"error", err.Error(),
 			)
@@ -90,7 +100,7 @@ func (s *Service) GetAnomalousPrices(
 	ctx context.Context,
 	params anomalous_prices.GetParams,
 ) ([]anomalous_prices.AnomalousPrice, int, error) {
-	const op = "Service.GetAnomalousPrices"
+	const op = "anomalous_prices.Service.GetAnomalousPrices"
 
 	cacheKey := cache.GenerateKey("anomalous_prices:get", params)
 	var cached struct {
@@ -114,7 +124,10 @@ func (s *Service) GetAnomalousPrices(
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Prices []anomalous_prices.AnomalousPrice
 		Total  int
-	}{results, total})
+	}{
+		Prices: results,
+		Total:  total,
+	})
 
 	return results, total, nil
 }
@@ -123,7 +136,7 @@ func (s *Service) enrichAnomalousPrices(
 	ctx context.Context,
 	prices []anomalous_prices.AnomalousPrice,
 ) ([]anomalous_prices.AnomalousPrice, error) {
-	const op = "Service.enrichAnomalousPrices"
+	const op = "anomalous_prices.Service.enrichAnomalousPrices"
 
 	if len(prices) == 0 {
 		return prices, nil
@@ -184,6 +197,8 @@ func (s *Service) UpdateAnomalousPrice(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
+	const op = "anomalous_prices.Service.UpdateAnomalousPrice"
+
 	if err := s.repo.UpdateStatus(
 		ctx,
 		updateRequest.IndicatorID,
@@ -191,19 +206,21 @@ func (s *Service) UpdateAnomalousPrice(
 		updateRequest.Reason,
 		updateRequest.Login,
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	s.cache.InvalidateIndicator(ctx, "anomalous_prices")
 
 	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	return nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	const op = "anomalous_prices.Service.GetAvailableYears"
+
 	cacheKey := cache.GenerateKey("anomalous_prices:available_years", nil)
 	var cached []int32
 	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
@@ -212,7 +229,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	years, err := s.repo.GetAvailableYears(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, years)
@@ -220,7 +237,14 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "anomalous_prices.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }
 
 // GetAnomalousPricesForExport returns anomalous prices without company enrichment.
@@ -229,5 +253,12 @@ func (s *Service) GetAnomalousPricesForExport(
 	ctx context.Context,
 	params anomalous_prices.GetParams,
 ) ([]anomalous_prices.AnomalousPrice, int, error) {
-	return s.repo.GetAnomalousPrices(ctx, params)
+	const op = "anomalous_prices.Service.GetAnomalousPricesForExport"
+
+	prices, total, err := s.repo.GetAnomalousPrices(ctx, params)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return prices, total, nil
 }

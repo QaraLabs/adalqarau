@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 
@@ -10,6 +11,8 @@ import (
 )
 
 func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.Contract) error {
+	const op = "contract.Repository.InsertContracts"
+
 	if len(contracts) == 0 {
 		return nil
 	}
@@ -96,11 +99,11 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
 
 	query, args, err := insertBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	_, err = r.pool.Exec(ctx, query, args...)
-	return err
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 // InsertContractsTx inserts contracts within an existing transaction.
@@ -109,6 +112,8 @@ func (r *Repository) InsertContractsTx(
 	tx pgx.Tx,
 	contracts []contract.Contract,
 ) error {
+	const op = "contract.Repository.InsertContractsTx"
+
 	if len(contracts) == 0 {
 		return nil
 	}
@@ -195,11 +200,11 @@ func (r *Repository) InsertContractsTx(
 
 	query, args, err := insertBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	_, err = tx.Exec(ctx, query, args...)
-	return err
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 func resolveFaktTradeNameKk(c contract.Contract) string {

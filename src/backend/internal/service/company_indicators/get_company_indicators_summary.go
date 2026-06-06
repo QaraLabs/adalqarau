@@ -2,6 +2,7 @@ package company_indicators
 
 import (
 	"context"
+	"fmt"
 
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
@@ -13,6 +14,8 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	ctx context.Context,
 	req *pb.GetCompanyIndicatorsSummaryRequest,
 ) (*pb.GetCompanyIndicatorsSummaryResponse, error) {
+	const op = "company_indicators.Service.GetCompanyIndicatorsSummary"
+
 	// Validate BIN
 	if req.GetBin() == "" {
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
@@ -21,7 +24,11 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	// Get company info
 	companyInfo, err := s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
 	if err != nil {
-		return nil, human_error.NotFound(err, "Не удалось получить информацию о компании")
+		return nil, fmt.Errorf(
+			"%s: %w",
+			op,
+			human_error.NotFound(err, "Не удалось получить информацию о компании"),
+		)
 	}
 
 	year := int32(0)
@@ -32,12 +39,20 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	// Get summary
 	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, req.GetBin(), year)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить сводку по компании")
+		return nil, fmt.Errorf(
+			"%s: %w",
+			op,
+			human_error.Internal(err, "Не удалось получить сводку по компании"),
+		)
 	}
 
 	riskSummary, err := s.repo.GetCompanyRiskSummary(ctx, req.GetBin(), year)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить индекс риска компании")
+		return nil, fmt.Errorf(
+			"%s: %w",
+			op,
+			human_error.Internal(err, "Не удалось получить индекс риска компании"),
+		)
 	}
 
 	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)

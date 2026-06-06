@@ -2,6 +2,7 @@ package home
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/hatchet"
@@ -10,5 +11,12 @@ import (
 const analyticsJobName = "process_analytics"
 
 func (r *Repository) GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return hatchetrepo.GetLastSucceededRunTime(ctx, analyticsJobName)
+	const op = "home.Repository.GetAnalyticsLastUpdatedAt"
+
+	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, analyticsJobName)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return updatedAt, nil
 }

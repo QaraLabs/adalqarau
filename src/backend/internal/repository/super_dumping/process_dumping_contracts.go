@@ -13,6 +13,8 @@ func (r *Repository) ProcessDumpingContracts(
 	percentageThreshold float64,
 	sumThreshold float64,
 ) error {
+	const op = "super_dumping.Repository.ProcessDumpingContracts"
+
 	start := time.Now()
 
 	const query = `
@@ -85,10 +87,11 @@ func (r *Repository) ProcessDumpingContracts(
 	err := r.pool.QueryRow(ctx, query, percentageThreshold, sumThreshold).
 		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
-		return fmt.Errorf("failed to process dumping contracts: %w", err)
+		return fmt.Errorf("%s: failed to process dumping contracts: %w", op, err)
 	}
 
 	logger.Info(ctx, "Processed dumping contracts",
+		"op", op,
 		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"percentage_threshold", percentageThreshold,

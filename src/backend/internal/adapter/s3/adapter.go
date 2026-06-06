@@ -1,4 +1,4 @@
-package adapter
+package s3_adapter
 
 import (
 	"bytes"
@@ -57,6 +57,8 @@ func NewAdapter(client *s3.Client, publicURL, bucket string) *Adapter {
 }
 
 func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) {
+	const op = "s3_adapter.NewMinioClient"
+
 	awsCfg, err := awsconfig.LoadDefaultConfig(
 		ctx,
 		awsconfig.WithRegion("us-east-1"),
@@ -65,7 +67,7 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 		),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load aws config: %w", err)
+		return nil, fmt.Errorf("%s: failed to load aws config: %w", op, err)
 	}
 
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
@@ -74,13 +76,14 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 	})
 
 	logger.Info(ctx, "S3 client for MinIO created",
+		slog.String("operation", op),
 		slog.String("endpoint", cfg.Endpoint),
 		slog.String("bucket", cfg.Bucket))
 
 	// Check if bucket exists, create if it doesn't
 	err = ensureBucketExists(ctx, client, cfg.Bucket)
 	if err != nil {
-		return nil, fmt.Errorf("failed to ensure bucket exists: %w", err)
+		return nil, fmt.Errorf("%s: failed to ensure bucket exists: %w", op, err)
 	}
 
 	return client, nil
@@ -185,6 +188,8 @@ func (a *Adapter) UploadFile(
 	data []byte,
 	contentType string,
 ) (string, error) {
+	const op = "s3_adapter.Adapter.UploadFile"
+
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		r := bytes.NewReader(data)
 		_, err := a.client.PutObject(ctx, &s3.PutObjectInput{
@@ -196,12 +201,14 @@ func (a *Adapter) UploadFile(
 		return err
 	})
 	if err != nil {
-		return "", fmt.Errorf("failed to upload file: %w", err)
+		return "", fmt.Errorf("%s: failed to upload file: %w", op, err)
 	}
 	return key, nil
 }
 
 func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, error) {
+	const op = "s3_adapter.Adapter.GetFile"
+
 	var result []byte
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		output, err := a.client.GetObject(ctx, &s3.GetObjectInput{
@@ -221,12 +228,14 @@ func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, erro
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to get file: %w", err)
+		return nil, fmt.Errorf("%s: failed to get file: %w", op, err)
 	}
 	return result, nil
 }
 
 func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
+	const op = "s3_adapter.Adapter.DeleteFile"
+
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		_, err := a.client.DeleteObject(ctx, &s3.DeleteObjectInput{
 			Bucket: aws.String(bucket),
@@ -235,18 +244,20 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("failed to delete file: %w", err)
+		return fmt.Errorf("%s: failed to delete file: %w", op, err)
 	}
 	return nil
 }
 
 func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
+	const op = "s3_adapter.Adapter.GetPermanentFileURL"
+
 	// For MinIO with path-style access and a known public URL structure.
 	// This might need adjustment if your MinIO public access is configured differently.
 	// The AWS SDK S3 presigner is more for generating temporary signed URLs.
 	// If MinIO is fronted by a CDN or reverse proxy, that URL should be used.
 	if a.publicURL == "" {
-		return "", errors.New("public URL for S3 adapter is not configured")
+		return "", fmt.Errorf("%s: public URL for S3 adapter is not configured", op)
 	}
 	// Ensure no double slashes and include bucket in path
 	base, _ := url.Parse(a.publicURL)
@@ -255,6 +266,8 @@ func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 }
 
 func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, error) {
+	const op = "s3_adapter.Adapter.FileExists"
+
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		_, headErr := a.client.HeadObject(ctx, &s3.HeadObjectInput{
 			Bucket: aws.String(bucket),
@@ -277,7 +290,7 @@ func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, err
 			}
 		}
 
-		return false, fmt.Errorf("failed to check file existence: %w", err)
+		return false, fmt.Errorf("%s: failed to check file existence: %w", op, err)
 	}
 
 	return true, nil
@@ -285,8 +298,10 @@ func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, err
 
 // HealthCheck performs a health check on the S3/MinIO connection.
 func (a *Adapter) HealthCheck(ctx context.Context) error {
+	const op = "s3_adapter.Adapter.HealthCheck"
+
 	if a.client == nil {
-		return errors.New("s3 client not initialized")
+		return fmt.Errorf("%s: s3 client not initialized", op)
 	}
 
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
@@ -295,7 +310,7 @@ func (a *Adapter) HealthCheck(ctx context.Context) error {
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("s3 health check failed: %w", err)
+		return fmt.Errorf("%s: s3 health check failed: %w", op, err)
 	}
 
 	return nil

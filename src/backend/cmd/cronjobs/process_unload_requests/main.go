@@ -2,7 +2,7 @@ package process_unload_requests
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -73,22 +73,24 @@ func RunProcessUnloadRequests(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_unload_requests.RunProcessUnloadRequests"
+
 	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {
-		return errors.New("cron job disabled: processing unload requests")
+		return fmt.Errorf("%s: cron job disabled: processing unload requests", op)
 	}
 
 	unloadExcelSvc, err := NewUnloadExcelService(ctx, cfg, pool)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job started: processing unload requests")
+	logger.Info(ctx, "Cron job started: processing unload requests", "op", op)
 
 	if err = unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: processing unload requests")
+	logger.Info(ctx, "Cron job completed: processing unload requests", "op", op)
 
 	return nil
 }
@@ -98,6 +100,7 @@ func NewUnloadExcelService(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) (*unload_excel.Service, error) {
+	const op = "process_unload_requests.NewUnloadExcelService"
 
 	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
@@ -185,14 +188,14 @@ func NewUnloadExcelService(
 
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: create minio client: %w", op, err)
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
 	telegramRepo := telegramrepo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: parse telegram chat ID: %w", op, err)
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 

@@ -14,6 +14,8 @@ func (r *Repository) GetContractFragmentationContracts(
 	minSum float64,
 	maxSum float64,
 ) (map[int64][]analysis.ContractFragmentationContract, error) {
+	const op = "contract_fragmentation.Repository.GetContractFragmentationContracts"
+
 	if len(ids) == 0 {
 		return map[int64][]analysis.ContractFragmentationContract{}, nil
 	}
@@ -23,14 +25,14 @@ func (r *Repository) GetContractFragmentationContracts(
 
 	rows, err := r.queries.ListContractFragmentationContracts(ctx, ids)
 	if err != nil {
-		return nil, fmt.Errorf("query contract fragmentation contracts: %w", err)
+		return nil, fmt.Errorf("%s: query contract fragmentation contracts: %w", op, err)
 	}
 
 	contractsByID := make(map[int64][]analysis.ContractFragmentationContract)
 	for _, row := range rows {
 		var contracts []analysis.ContractFragmentationContract
 		if unmarshalErr := json.Unmarshal(row.Contracts, &contracts); unmarshalErr != nil {
-			return nil, fmt.Errorf("unmarshal contract list: %w", unmarshalErr)
+			return nil, fmt.Errorf("%s: unmarshal contract list: %w", op, unmarshalErr)
 		}
 
 		contractsByID[row.ID] = contracts

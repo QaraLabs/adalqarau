@@ -36,6 +36,8 @@ func New(store *postgreskv.Client) *Cache {
 // Get retrieves a value from cache and unmarshals it into dest.
 // Returns true if the value was found in cache, false otherwise.
 func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
+	const op = "cache.Cache.Get"
+
 	if c == nil || c.store == nil {
 		return false, nil
 	}
@@ -43,6 +45,7 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 	data, err := c.store.Get(ctx, key)
 	if err != nil {
 		logger.Warn(ctx, "Cache get error",
+			slog.String("operation", op),
 			slog.String("key", key),
 			logger.WithError(err))
 		return false, nil // Cache errors are non-fatal
@@ -54,17 +57,21 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 
 	if unmarshalErr := json.Unmarshal([]byte(data), dest); unmarshalErr != nil {
 		logger.Warn(ctx, "Cache unmarshal error",
+			slog.String("operation", op),
 			slog.String("key", key),
 			logger.WithError(unmarshalErr))
 		return false, nil // Unmarshal errors are non-fatal
 	}
 
-	logger.Debug(ctx, "Cache hit", slog.String("key", key))
+	logger.Debug(ctx, "Cache hit",
+		slog.String("operation", op), slog.String("key", key))
 	return true, nil
 }
 
 // Set stores a value in cache after marshaling it to JSON.
 func (c *Cache) Set(ctx context.Context, key string, value any) error {
+	const op = "cache.Cache.Set"
+
 	if c == nil || c.store == nil {
 		return nil
 	}
@@ -72,6 +79,7 @@ func (c *Cache) Set(ctx context.Context, key string, value any) error {
 	data, err := json.Marshal(value)
 	if err != nil {
 		logger.Warn(ctx, "Cache marshal error",
+			slog.String("operation", op),
 			slog.String("key", key),
 			logger.WithError(err))
 		return nil // Marshal errors are non-fatal
@@ -79,29 +87,35 @@ func (c *Cache) Set(ctx context.Context, key string, value any) error {
 
 	if setErr := c.store.Set(ctx, key, string(data), c.ttl); setErr != nil {
 		logger.Warn(ctx, "Cache set error",
+			slog.String("operation", op),
 			slog.String("key", key),
 			logger.WithError(setErr))
 		return nil // Cache errors are non-fatal
 	}
 
-	logger.Debug(ctx, "Cache set", slog.String("key", key))
+	logger.Debug(ctx, "Cache set",
+		slog.String("operation", op), slog.String("key", key))
 	return nil
 }
 
 // Invalidate deletes all keys matching the given pattern.
 func (c *Cache) Invalidate(ctx context.Context, pattern string) error {
+	const op = "cache.Cache.Invalidate"
+
 	if c == nil || c.store == nil {
 		return nil
 	}
 
 	if err := c.store.DeletePattern(ctx, pattern); err != nil {
 		logger.Warn(ctx, "Cache invalidation error",
+			slog.String("operation", op),
 			slog.String("pattern", pattern),
 			logger.WithError(err))
 		return nil // Cache errors are non-fatal
 	}
 
-	logger.Debug(ctx, "Cache invalidated", slog.String("pattern", pattern))
+	logger.Debug(ctx, "Cache invalidated",
+		slog.String("operation", op), slog.String("pattern", pattern))
 	return nil
 }
 

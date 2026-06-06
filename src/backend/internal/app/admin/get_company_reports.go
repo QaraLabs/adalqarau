@@ -15,7 +15,7 @@ func (impl *Implementation) GetCompanyReports(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyReportsRequest],
 ) (*connect.Response[pb.GetCompanyReportsResponse], error) {
-	const op = "GetCompanyReports"
+	const op = "admin.Implementation.GetCompanyReports"
 
 	filter := admin.CompanyReportsFilter{
 		Bin: req.Msg.GetBin(),

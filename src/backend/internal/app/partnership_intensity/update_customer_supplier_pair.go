@@ -15,7 +15,7 @@ func (impl *Implementation) UpdatePartnershipIntensity(
 	ctx context.Context,
 	req *connect.Request[pb.UpdatePartnershipIntensityRequest],
 ) (*connect.Response[pb.UpdatePartnershipIntensityResponse], error) {
-	const op = "UpdateCustomerSupplierPair"
+	const op = "partnership_intensity.Implementation.UpdatePartnershipIntensity"
 
 	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
 		return nil, err

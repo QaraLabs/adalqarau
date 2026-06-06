@@ -7,10 +7,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
@@ -67,6 +63,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/token_blacklist"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -161,16 +159,20 @@ type Servers struct {
 	Visualization         *visualizationimpl.Implementation
 }
 
-func InitializeApp() *config.Config {
+func InitializeApp() (*config.Config, error) {
+	const op = "internal.InitializeApp"
+
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		panic(fmt.Sprintf("Failed to load configuration: %v", err))
+		return nil, fmt.Errorf("%s: load configuration: %w", op, err)
 	}
 
-	return cfg
+	return cfg, nil
 }
 
-func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
+func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error) {
+	const op = "internal.SetupDatabase"
+
 	hostPort := net.JoinHostPort(cfg.Database.Host, cfg.Database.Port)
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
@@ -178,7 +180,7 @@ func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
 	// Parse the DSN and configure timeouts
 	parseConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		logger.Fatalf(ctx, "Failed to parse database parseConfig: %v", err)
+		return nil, fmt.Errorf("%s: parse database config: %w", op, err)
 	}
 
 	// Configure connection pool timeouts
@@ -190,18 +192,20 @@ func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
 
 	pool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
-		logger.Fatalf(ctx, "Failed to connect to database: %v", err)
+		return nil, fmt.Errorf("%s: connect to database: %w", op, err)
 	}
 
 	RunMigrations(ctx, dsn)
-	return pool
+	return pool, nil
 }
 
 func SetupDependencies(
 	ctx context.Context,
 	cfg config.Config,
 	pool *pgxpool.Pool,
-) *Dependencies {
+) (*Dependencies, error) {
+	const op = "internal.SetupDependencies"
+
 	// Create shutdown manager early
 	shutdownManager := NewGracefulShutdownManager()
 
@@ -210,7 +214,7 @@ func SetupDependencies(
 
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
-		logger.Fatalf(ctx, "Error creating minio client: %v", err)
+		return nil, fmt.Errorf("%s: create minio client: %w", op, err)
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
@@ -223,7 +227,7 @@ func SetupDependencies(
 	// Setup health checker and handler
 	healthChecker, err := health.NewChecker(pool, s3)
 	if err != nil {
-		logger.Fatalf(ctx, "Error creating health checker: %v", err)
+		return nil, fmt.Errorf("%s: create health checker: %w", op, err)
 	}
 	healthHandler := health.NewHandler(healthChecker)
 
@@ -241,7 +245,7 @@ func SetupDependencies(
 		Pool:            pool,
 		HealthChecker:   healthChecker,
 		HealthHandler:   healthHandler,
-	}
+	}, nil
 }
 
 func setupRepositories(pool *pgxpool.Pool) struct {

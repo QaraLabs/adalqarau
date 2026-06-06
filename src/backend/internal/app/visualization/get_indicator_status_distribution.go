@@ -15,7 +15,7 @@ func (impl *Implementation) GetIndicatorStatusDistribution(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorStatusDistributionRequest],
 ) (*connect.Response[pb.GetIndicatorStatusDistributionResponse], error) {
-	const op = "GetIndicatorStatusDistribution"
+	const op = "visualization.Implementation.GetIndicatorStatusDistribution"
 
 	yearPtr, err := resolveVisualizationOptionalYear(ctx, req.Msg.Year != nil, req.Msg.GetYear())
 	if err != nil {

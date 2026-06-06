@@ -2,7 +2,7 @@ package process_suspicious_contracts
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
@@ -16,18 +16,20 @@ func RunProcessSuspiciousContractsCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_suspicious_contracts.RunProcessSuspiciousContractsCron"
+
 	if !cfg.Cron.Jobs.ProcessSuspiciousContracts.Enabled {
-		return errors.New("cron job disabled: processing suspicious contracts")
+		return fmt.Errorf("%s: cron job disabled: processing suspicious contracts", op)
 	}
 
 	repo := suspiciouscontractsrepo.NewRepository(pool)
 	svc := suspiciouscontracts.NewService(repo, cfg.SuspiciousContracts)
 
-	logger.Info(ctx, "Cron job started: processing suspicious contracts")
+	logger.Info(ctx, "Cron job started: processing suspicious contracts", "op", op)
 	if err := svc.RecalculateScores(ctx); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
-	logger.Info(ctx, "Cron job completed: processing suspicious contracts")
+	logger.Info(ctx, "Cron job completed: processing suspicious contracts", "op", op)
 
 	return nil
 }

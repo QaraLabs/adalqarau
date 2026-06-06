@@ -13,7 +13,7 @@ import (
 
 // HumanErrorInterceptor creates a gRPC interceptor that converts all errors to human_error if they aren't already.
 func HumanErrorInterceptor() grpc.UnaryServerInterceptor {
-	const op = "HumanErrorInterceptor"
+	const op = "middleware.HumanErrorInterceptor"
 
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		resp, err := handler(ctx, req)
@@ -39,7 +39,7 @@ func HumanErrorInterceptor() grpc.UnaryServerInterceptor {
 
 // HumanErrorHTTPMiddleware creates HTTP middleware that converts all errors to human_error.
 func HumanErrorHTTPMiddleware(next http.Handler) http.Handler {
-	const op = "HumanErrorHTTPMiddleware"
+	const op = "middleware.HumanErrorHTTPMiddleware"
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		wrapper := &humanErrorResponseWriter{

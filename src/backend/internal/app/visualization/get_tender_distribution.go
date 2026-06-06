@@ -17,7 +17,7 @@ func (impl *Implementation) GetTenderDistribution(
 	ctx context.Context,
 	req *connect.Request[pb.GetTenderDistributionRequest],
 ) (*connect.Response[pb.GetTenderDistributionResponse], error) {
-	const op = "GetTenderDistribution"
+	const op = "visualization.Implementation.GetTenderDistribution"
 
 	var year *int32
 	if req.Msg.Year != nil {

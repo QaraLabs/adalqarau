@@ -161,7 +161,7 @@ func TestProcessUnloadRequests_RepositoryError(t *testing.T) {
 	err := service.ProcessUnloadRequests(t.Context())
 
 	require.Error(t, err)
-	assert.Equal(t, expectedErr, err)
+	assert.ErrorIs(t, err, expectedErr)
 }
 
 func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {

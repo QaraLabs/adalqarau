@@ -2,7 +2,7 @@ package process_anomalous_prices
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	anomalousrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
@@ -17,21 +17,23 @@ func RunProcessAnomalousPricesCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_anomalous_prices.RunProcessAnomalousPricesCron"
+
 	if !cfg.Cron.Jobs.ProcessAnomalousPrices.Enabled {
-		return errors.New("cron job disabled: processing anomalous prices")
+		return fmt.Errorf("%s: cron job disabled: processing anomalous prices", op)
 	}
 
-	logger.Info(ctx, "Cron job started: processing anomalous prices")
+	logger.Info(ctx, "Cron job started: processing anomalous prices", "op", op)
 
 	anomalousRepo := anomalousrepo.NewRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
 	svc := anomalousPrices.NewService(anomalousRepo, configRepo, nil, nil, nil)
 
 	if err := svc.ProcessAnomalousPrices(ctx); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: processing anomalous prices")
+	logger.Info(ctx, "Cron job completed: processing anomalous prices", "op", op)
 
 	return nil
 }

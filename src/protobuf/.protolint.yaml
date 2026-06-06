@@ -7,6 +7,7 @@ lint:
       - FIELD_HAS_COMMENT
       - ENUM_HAS_COMMENT
       - ENUM_FIELD_HAS_COMMENT
+      - REPEATED_FIELD_NAMES_PLURALIZED
   rules_option:
     indent:
       style: 2

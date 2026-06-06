@@ -16,7 +16,7 @@ func (s *Service) UpdateUserRegions(
 	username string,
 	regions region.Regions,
 ) (region.Regions, error) {
-	const op = "Service.UpdateUserRegions"
+	const op = "auth.Service.UpdateUserRegions"
 
 	// Check if the current user has admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)

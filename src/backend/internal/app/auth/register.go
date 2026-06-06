@@ -23,7 +23,7 @@ func (impl *Implementation) Register(
 	ctx context.Context,
 	req *connect.Request[pb.RegisterRequest],
 ) (*connect.Response[pb.RegisterResponse], error) {
-	const op = "Register"
+	const op = "auth.Implementation.Register"
 
 	reqValidation := registerRequestValidation{
 		Username: req.Msg.GetUsername(),

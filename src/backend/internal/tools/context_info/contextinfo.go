@@ -2,7 +2,7 @@ package context_info
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -23,21 +23,26 @@ type ContextInfo struct {
 }
 
 func GetContextInfo(ctx context.Context) (*ContextInfo, error) {
+	const op = "context_info.GetContextInfo"
+
 	userID, ok := ctx.Value(userIDKey{}).(int32)
 	if !ok {
-		return nil, errors.New("user ID not found in context")
+		return nil, fmt.Errorf("%s: user ID not found in context", op)
 	}
 
 	username, ok := ctx.Value(usernameKey{}).(string)
 	if !ok || username == "" {
-		return nil, errors.New("username not found in context")
+		return nil, fmt.Errorf("%s: username not found in context", op)
 	}
 
-	name, _ := ctx.Value(nameKey{}).(string)
+	name, ok := ctx.Value(nameKey{}).(string)
+	if !ok {
+		name = ""
+	}
 
 	regions, ok := ctx.Value(regionsKey{}).(region.Regions)
 	if !ok {
-		return nil, errors.New("regions not found in context")
+		return nil, fmt.Errorf("%s: regions not found in context", op)
 	}
 
 	roles, ok := ctx.Value(rolesKey{}).(auth.UserRoles)

@@ -3,6 +3,7 @@ package process_joint_bidders
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	frequentcobiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
@@ -17,11 +18,13 @@ func RunProcessFrequentCobiddersCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_joint_bidders.RunProcessFrequentCobiddersCron"
+
 	if !cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Enabled {
-		return errors.New("cron job disabled: processing frequent cobidders")
+		return fmt.Errorf("%s: cron job disabled: processing frequent cobidders", op)
 	}
 
-	logger.Info(ctx, "Cron job started: processing frequent cobidders")
+	logger.Info(ctx, "Cron job started: processing frequent cobidders", "op", op)
 
 	var runErr error
 	if err := processFrequentCobiddersPairs(ctx, cfg, pool); err != nil {
@@ -32,9 +35,13 @@ func RunProcessFrequentCobiddersCron(
 		runErr = errors.Join(runErr, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: processing frequent cobidders")
+	logger.Info(ctx, "Cron job completed: processing frequent cobidders", "op", op)
 
-	return runErr
+	if runErr != nil {
+		return fmt.Errorf("%s: %w", op, runErr)
+	}
+
+	return nil
 }
 
 func RunProcessFrequentCobiddersPairsCron(
@@ -42,17 +49,19 @@ func RunProcessFrequentCobiddersPairsCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_joint_bidders.RunProcessFrequentCobiddersPairsCron"
+
 	if !cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Enabled {
-		return errors.New("cron job disabled: processing frequent cobidders pairs")
+		return fmt.Errorf("%s: cron job disabled: processing frequent cobidders pairs", op)
 	}
 
-	logger.Info(ctx, "Cron job started: processing frequent cobidders pairs")
+	logger.Info(ctx, "Cron job started: processing frequent cobidders pairs", "op", op)
 
 	if err := processFrequentCobiddersPairs(ctx, cfg, pool); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: processing frequent cobidders pairs")
+	logger.Info(ctx, "Cron job completed: processing frequent cobidders pairs", "op", op)
 
 	return nil
 }
@@ -62,17 +71,19 @@ func RunProcessFrequentCobiddersTriplesCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_joint_bidders.RunProcessFrequentCobiddersTriplesCron"
+
 	if !cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Enabled {
-		return errors.New("cron job disabled: processing frequent cobidders triples")
+		return fmt.Errorf("%s: cron job disabled: processing frequent cobidders triples", op)
 	}
 
-	logger.Info(ctx, "Cron job started: processing frequent cobidders triples")
+	logger.Info(ctx, "Cron job started: processing frequent cobidders triples", "op", op)
 
 	if err := processFrequentCobiddersTriples(ctx, cfg, pool); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: processing frequent cobidders triples")
+	logger.Info(ctx, "Cron job completed: processing frequent cobidders triples", "op", op)
 
 	return nil
 }

@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
@@ -42,6 +43,8 @@ func (s *Service) GetCompanyReports(
 	ctx context.Context,
 	filter CompanyReportsFilter,
 ) (CompanyReportsResult, error) {
+	const op = "admin.Service.GetCompanyReports"
+
 	if filter.Page <= 0 {
 		filter.Page = 1
 	}
@@ -75,12 +78,12 @@ func (s *Service) GetCompanyReports(
 
 	repoReports, err := s.repo.GetCompanyReports(ctx, repoFilter)
 	if err != nil {
-		return CompanyReportsResult{}, err
+		return CompanyReportsResult{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	total, err := s.repo.CountCompanyReports(ctx, repoFilter)
 	if err != nil {
-		return CompanyReportsResult{}, err
+		return CompanyReportsResult{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	reports := make([]CompanyReport, len(repoReports))

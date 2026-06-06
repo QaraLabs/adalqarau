@@ -660,7 +660,7 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 		ProblematicContractsCount:    30,
 	}
 
-	testCases := []struct {
+	tests := []struct {
 		name          string
 		indicatorType *pbshared.SortIndicator
 		expected      int32
@@ -709,17 +709,17 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 
 	// We need to test the calculateTotalCount method indirectly through GetCompanyIndicators
 	// since it's a private method. The test cases above cover the logic.
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			// Logic verification - matches the switch cases in calculateTotalCount
 			var result int32
-			if tc.indicatorType == nil {
+			if tt.indicatorType == nil {
 				result = summary.TotalCount
 			} else {
-				result = expectedCountForIndicator(summary, *tc.indicatorType)
+				result = expectedCountForIndicator(summary, *tt.indicatorType)
 			}
-			assert.Equal(t, tc.expected, result)
+			assert.Equal(t, tt.expected, result)
 		})
 	}
 }

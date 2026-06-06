@@ -35,12 +35,15 @@ func (je *JobExecutor) ExecuteWithRetry(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "job_failure.JobExecutor.ExecuteWithRetry"
+
 	// Check if job is dead-lettered
 	if je.tracker.IsDeadLettered(jobName) {
 		logger.Warn(ctx, "Job is dead-lettered, skipping execution",
+			slog.String("operation", op),
 			slog.String("job", jobName),
 			slog.String("job_id", jobID))
-		return fmt.Errorf("job %s is dead-lettered", jobName)
+		return fmt.Errorf("%s: job %s is dead-lettered", op, jobName)
 	}
 
 	var lastErr error
@@ -87,7 +90,7 @@ func (je *JobExecutor) ExecuteWithRetry(
 
 		deadLettered := je.tracker.RecordFailure(ctx, record)
 		if deadLettered {
-			return fmt.Errorf("job %s dead-lettered after %d failures", jobName, attempt)
+			return fmt.Errorf("%s: job %s dead-lettered after %d failures", op, jobName, attempt)
 		}
 
 		// Don't delay after the last attempt
@@ -95,6 +98,7 @@ func (je *JobExecutor) ExecuteWithRetry(
 			// Simple exponential backoff
 			delay := time.Duration(attempt) * time.Second
 			logger.Info(ctx, "Job failed, retrying after delay",
+				slog.String("operation", op),
 				slog.String("job", jobName),
 				slog.String("job_id", jobID),
 				slog.Int("attempt", attempt),
@@ -103,11 +107,17 @@ func (je *JobExecutor) ExecuteWithRetry(
 
 			select {
 			case <-ctx.Done():
-				return ctx.Err()
+				return fmt.Errorf("%s: %w", op, ctx.Err())
 			case <-time.After(delay):
 			}
 		}
 	}
 
-	return fmt.Errorf("job %s failed after %d attempts: %w", jobName, je.maxRetries, lastErr)
+	return fmt.Errorf(
+		"%s: job %s failed after %d attempts: %w",
+		op,
+		jobName,
+		je.maxRetries,
+		lastErr,
+	)
 }

@@ -25,7 +25,7 @@ type StorageObject struct {
 }
 
 func (r *Repository) GetUnloadByID(ctx context.Context, unloadID int64) (*Unload, error) {
-	const op = "Repository.GetUnloadByID"
+	const op = "admin.Repository.GetUnloadByID"
 
 	row, err := r.queries.GetAdminUnloadByID(ctx, unloadID)
 	if err != nil {
@@ -36,7 +36,7 @@ func (r *Repository) GetUnloadByID(ctx context.Context, unloadID int64) (*Unload
 }
 
 func (r *Repository) DeleteUnloadByID(ctx context.Context, unloadID int64) error {
-	const op = "Repository.DeleteUnloadByID"
+	const op = "admin.Repository.DeleteUnloadByID"
 
 	if _, err := r.queries.DeleteAdminUnloadByID(ctx, unloadID); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
@@ -46,7 +46,7 @@ func (r *Repository) DeleteUnloadByID(ctx context.Context, unloadID int64) error
 }
 
 func (r *Repository) ListUnloadURLs(ctx context.Context) ([]string, error) {
-	const op = "Repository.ListUnloadURLs"
+	const op = "admin.Repository.ListUnloadURLs"
 
 	urls, err := r.queries.ListAdminUnloadURLs(ctx)
 	if err != nil {
@@ -57,7 +57,7 @@ func (r *Repository) ListUnloadURLs(ctx context.Context) ([]string, error) {
 }
 
 func (r *Repository) ListCompanyReportStorageObjects(ctx context.Context) ([]StorageObject, error) {
-	const op = "Repository.ListCompanyReportStorageObjects"
+	const op = "admin.Repository.ListCompanyReportStorageObjects"
 
 	rows, err := r.queries.ListCompanyReportStorageObjects(ctx)
 	if err != nil {
@@ -70,7 +70,7 @@ func (r *Repository) ListCompanyReportStorageObjects(ctx context.Context) ([]Sto
 }
 
 func (r *Repository) TruncateExportsTables(ctx context.Context) error {
-	const op = "Repository.TruncateExportsTables"
+	const op = "admin.Repository.TruncateExportsTables"
 
 	if err := r.queries.TruncateExportTables(ctx); err != nil {
 		return fmt.Errorf("%s: truncate export tables: %w", op, err)

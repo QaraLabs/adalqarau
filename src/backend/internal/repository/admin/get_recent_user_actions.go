@@ -33,7 +33,7 @@ func (r *Repository) GetRecentUserActions(
 	ctx context.Context,
 	filter UserActionsFilter,
 ) ([]UserAction, int64, error) {
-	const op = "Repository.GetRecentUserActions"
+	const op = "admin.Repository.GetRecentUserActions"
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 

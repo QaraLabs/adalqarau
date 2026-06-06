@@ -23,8 +23,10 @@ func NewHandler(healthChecker *Checker) *Handler {
 
 // HealthHandler handles GET /health requests.
 func (h *Handler) HealthHandler(w http.ResponseWriter, r *http.Request) {
+	const op = "health.Handler.HealthHandler"
+
 	ctx := r.Context()
-	logger.Debug(ctx, "Health check requested")
+	logger.Debug(ctx, "Health check requested", slog.String("operation", op))
 
 	health := h.healthChecker.CheckHealth(ctx)
 	h.writeHealthResponse(ctx, w, health)
@@ -32,8 +34,10 @@ func (h *Handler) HealthHandler(w http.ResponseWriter, r *http.Request) {
 
 // ReadinessHandler handles GET /readiness requests.
 func (h *Handler) ReadinessHandler(w http.ResponseWriter, r *http.Request) {
+	const op = "health.Handler.ReadinessHandler"
+
 	ctx := r.Context()
-	logger.Debug(ctx, "Readiness check requested")
+	logger.Debug(ctx, "Readiness check requested", slog.String("operation", op))
 
 	health := h.healthChecker.CheckReadiness(ctx)
 	h.writeHealthResponse(ctx, w, health)
@@ -41,8 +45,10 @@ func (h *Handler) ReadinessHandler(w http.ResponseWriter, r *http.Request) {
 
 // LivenessHandler handles GET /liveness requests.
 func (h *Handler) LivenessHandler(w http.ResponseWriter, r *http.Request) {
+	const op = "health.Handler.LivenessHandler"
+
 	ctx := r.Context()
-	logger.Debug(ctx, "Liveness check requested")
+	logger.Debug(ctx, "Liveness check requested", slog.String("operation", op))
 
 	health := h.healthChecker.CheckLiveness(ctx)
 	h.writeHealthResponse(ctx, w, health)
@@ -60,7 +66,7 @@ func (h *Handler) writeHealthResponse(
 	w.Header().Set("Expires", "0")
 
 	// Determine HTTP status code based on health status
-	var statusCode int
+	statusCode := http.StatusOK
 	if status, ok := health["status"].(string); ok {
 		switch status {
 		case "UP":
@@ -72,8 +78,6 @@ func (h *Handler) writeHealthResponse(
 		default:
 			statusCode = http.StatusInternalServerError
 		}
-	} else {
-		statusCode = http.StatusOK // Default to OK if status is missing
 	}
 
 	w.WriteHeader(statusCode)
@@ -105,5 +109,4 @@ func RegisterRoutes(mux *http.ServeMux, handler *Handler) {
 	mux.HandleFunc("/healthz", handler.HealthHandler)
 	mux.HandleFunc("/readyz", handler.ReadinessHandler)
 	mux.HandleFunc("/livez", handler.LivenessHandler)
-
 }

@@ -19,7 +19,7 @@ func (r *Repository) GetContractDiffs(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractDiff, error) {
-	const op = "Repository.GetContractDiffs"
+	const op = "contract_sum_increase.Repository.GetContractDiffs"
 
 	params := buildContractDiffsParams(filter)
 
@@ -182,7 +182,7 @@ func (r *Repository) GetContractDiffByRootID(
 	ctx context.Context,
 	rootContractID int64,
 ) (*analysis.ContractDiff, error) {
-	const op = "Repository.GetContractDiffByRootID"
+	const op = "contract_sum_increase.Repository.GetContractDiffByRootID"
 
 	logger.Debugf(
 		ctx,
@@ -222,7 +222,7 @@ func (r *Repository) GetContractsByRootID(
 	ctx context.Context,
 	rootContractID int64,
 ) ([]contractmodel.Contract, error) {
-	const op = "Repository.GetContractsByRootID"
+	const op = "contract_sum_increase.Repository.GetContractsByRootID"
 
 	rows, err := r.queries.GetContractsByRootID(ctx, rootContractID)
 	if err != nil {
@@ -249,7 +249,7 @@ func (r *Repository) GetContractsByRootID(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "Repository.GetAvailableYears"
+	const op = "contract_sum_increase.Repository.GetAvailableYears"
 
 	years, err := r.queries.GetAvailableYearsContractSumIncrease(ctx)
 	if err != nil {
@@ -260,7 +260,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	const op = "Repository.GetAvailableFaktTradeMethods"
+	const op = "contract_sum_increase.Repository.GetAvailableFaktTradeMethods"
 
 	methods, err := r.queries.GetAvailableTradeMethodsContractSumIncrease(ctx)
 	if err != nil {
@@ -274,7 +274,9 @@ func (r *Repository) GetTotalContractDiffsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	return r.queries.CountContractDiffs(ctx, db.CountContractDiffsParams{
+	const op = "contract_sum_increase.Repository.GetTotalContractDiffsCount"
+
+	count, err := r.queries.CountContractDiffs(ctx, db.CountContractDiffsParams{
 		Status:          lo.EmptyableToPtr(filter.Status),
 		Year:            lo.EmptyableToPtr(filter.Year),
 		RegionIds:       filter.Regions.ToInt32s(),
@@ -283,4 +285,9 @@ func (r *Repository) GetTotalContractDiffsCount(
 		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
 		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
 	})
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
 }

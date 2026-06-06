@@ -48,6 +48,8 @@ func (s *Service) GenerateCompanyReport(
 	ctx context.Context,
 	req *pb.GenerateCompanyReportRequest,
 ) (*pb.GenerateCompanyReportResponse, error) {
+	const op = "company_indicators.Service.GenerateCompanyReport"
+
 	if s.reportStorage == nil {
 		return nil, human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
@@ -77,7 +79,7 @@ func (s *Service) GenerateCompanyReport(
 		defaultBucket,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	if foundInCache {
 		return cachedResp, nil
@@ -88,12 +90,12 @@ func (s *Service) GenerateCompanyReport(
 		&pb.GetCompanyIndicatorsSummaryRequest{Bin: bin},
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	appearances, err := s.getAllAppearancesForReport(ctx, bin, selectedIndicators)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	reportBytes, err := buildCompanyReportDOCX(

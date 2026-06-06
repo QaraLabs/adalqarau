@@ -6,7 +6,7 @@ import (
 )
 
 func (r *Repository) GetCompaniesCount(ctx context.Context) (int64, error) {
-	const op = "Repository.GetCompaniesCount"
+	const op = "customer_supplier.Repository.GetCompaniesCount"
 
 	count, err := r.queries.CountCompanies(ctx)
 	if err != nil {

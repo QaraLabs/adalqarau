@@ -49,7 +49,11 @@ func (d *ContractDiff) ToProto() *pb.ContractSumIncrease {
 }
 
 func (d *ContractDiff) ToProtoSlice(contractDiffs []ContractDiff) []*pb.ContractSumIncrease {
-	var pbContractDiffs []*pb.ContractSumIncrease
+	if len(contractDiffs) == 0 {
+		return nil
+	}
+
+	pbContractDiffs := make([]*pb.ContractSumIncrease, 0, len(contractDiffs))
 	for _, diff := range contractDiffs {
 		pbContractDiffs = append(pbContractDiffs, diff.ToProto())
 	}

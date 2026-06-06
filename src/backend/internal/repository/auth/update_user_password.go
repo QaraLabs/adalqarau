@@ -12,7 +12,7 @@ func (r *Repository) UpdateUserPassword(
 	userID int32,
 	passwordHash string,
 ) error {
-	const op = "UpdateUserPassword"
+	const op = "auth.Repository.UpdateUserPassword"
 
 	if err := r.queries.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{
 		Password: passwordHash,

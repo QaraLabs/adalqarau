@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -18,6 +19,8 @@ func (s *Service) SaveContracts(
 	cfg config.Config,
 	contracts []contract.Contract,
 ) error {
+	const op = "contract.Service.SaveContracts"
+
 	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		businessCfg = serviceconfig.DefaultBusinessConfig()
@@ -32,13 +35,14 @@ func (s *Service) SaveContracts(
 		updatedContracts,
 		businessCfg.SaveContractsBatchSize,
 	); saveErr != nil {
-		return saveErr
+		return fmt.Errorf("%s: %w", op, saveErr)
 	}
 
 	// Fetch and save tender participants for contracts with trdBuyId
 	if fetchErr := s.fetchAndSaveTenderParticipants(ctx, cfg, updatedContracts); fetchErr != nil {
 		// Log but don't fail - tender participants are supplementary data
-		logger.Warn(ctx, "Failed to fetch tender participants", logger.WithError(fetchErr))
+		logger.Warn(ctx, "Failed to fetch tender participants",
+			slog.String("operation", op), logger.WithError(fetchErr))
 	}
 
 	return nil
@@ -88,7 +92,7 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 	return s.repo.WithTx(ctx, func(tx pgx.Tx) error {
 		// Insert contracts first
 		if err := s.repo.InsertContractsTx(ctx, tx, contractBatch); err != nil {
-			return fmt.Errorf("failed to insert contracts batch: %w", err)
+			return fmt.Errorf("insert contracts batch: %w", err)
 		}
 
 		var companies []company.Company
@@ -101,7 +105,7 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 		}
 
 		if err := s.repo.InsertCompaniesTx(ctx, tx, companies); err != nil {
-			return fmt.Errorf("failed to insert suppliers: %w", err)
+			return fmt.Errorf("insert companies: %w", err)
 		}
 
 		return nil
@@ -132,7 +136,7 @@ func (s *Service) saveContractActsTx(
 ) error {
 	for _, act := range contract.Acts {
 		if err := s.repo.InsertActTx(ctx, tx, contract.ID, act); err != nil {
-			return fmt.Errorf("failed to insert act for contract %d: %w", contract.ID, err)
+			return fmt.Errorf("insert act for contract %d: %w", contract.ID, err)
 		}
 	}
 	return nil
@@ -145,7 +149,7 @@ func (s *Service) saveContractPaymentsTx(
 ) error {
 	for _, payment := range contract.ContractPayments {
 		if err := s.repo.InsertContractPaymentTx(ctx, tx, contract.ID, payment); err != nil {
-			return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
+			return fmt.Errorf("insert payment for contract %d: %w", contract.ID, err)
 		}
 	}
 	return nil
@@ -162,7 +166,7 @@ func (s *Service) saveContractPlansTx(
 			plan.Sanitize()
 			if err := s.repo.InsertContractPlanTx(ctx, tx, contract.ID, plan); err != nil {
 				return fmt.Errorf(
-					"failed to insert contract plan for contract %d: %w",
+					"insert contract plan for contract %d: %w",
 					contract.ID,
 					err,
 				)

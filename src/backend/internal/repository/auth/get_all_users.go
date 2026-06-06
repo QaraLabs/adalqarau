@@ -10,7 +10,7 @@ import (
 )
 
 func (r *Repository) GetAllUsers(ctx context.Context) ([]auth.User, error) {
-	const op = "Repository.GetAllUsers"
+	const op = "auth.Repository.GetAllUsers"
 
 	rows, err := r.queries.ListUsers(ctx)
 	if err != nil {

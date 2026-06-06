@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 
@@ -14,15 +15,17 @@ func (r *Repository) InsertContractPlan(
 	contractID int64,
 	plan contract.Plan,
 ) error {
+	const op = "contract.Repository.InsertContractPlan"
+
 	insertBuilder := r.buildContractPlanInsert(contractID, plan)
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	_, err = r.pool.Exec(ctx, query, args...)
-	return err
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 // InsertContractPlanTx inserts contract plan within an existing transaction.
@@ -32,15 +35,17 @@ func (r *Repository) InsertContractPlanTx(
 	contractID int64,
 	plan contract.Plan,
 ) error {
+	const op = "contract.Repository.InsertContractPlanTx"
+
 	insertBuilder := r.buildContractPlanInsert(contractID, plan)
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	_, err = tx.Exec(ctx, query, args...)
-	return err
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 func (r *Repository) buildContractPlanInsert(

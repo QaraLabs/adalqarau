@@ -21,7 +21,7 @@ import (
 func AuthInterceptor(
 	validateTokenFunc func(ctx context.Context, token string) (bool, auth.User, int64, error),
 ) grpc.UnaryServerInterceptor {
-	const op = "AuthInterceptor"
+	const op = "middleware.AuthInterceptor"
 
 	publicMethods := map[string]bool{
 		"/auth.v1.AuthService/Login":         true,
@@ -116,7 +116,7 @@ func AuthInterceptor(
 }
 
 func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.Handler {
-	const op = "AuthHTTPInterceptor"
+	const op = "middleware.AuthHTTPInterceptor"
 
 	publicRoutes := map[string]bool{
 		"/v1/auth/login":    true,

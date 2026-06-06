@@ -23,7 +23,7 @@ func (s *Service) SearchCompanies(
 	ctx context.Context,
 	req *connect.Request[pb.SearchCompaniesRequest],
 ) (*connect.Response[pb.SearchCompaniesResponse], error) {
-	const op = "Service.SearchCompanies"
+	const op = "company_indicators.Service.SearchCompanies"
 
 	query := req.Msg.GetQuery()
 	// Allow empty query (returns top companies) or query with at least 2 chars

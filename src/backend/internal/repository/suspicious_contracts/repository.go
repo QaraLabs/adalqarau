@@ -83,6 +83,8 @@ func (r *Repository) RecalculateScores(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
 ) error {
+	const op = "suspicious_contracts.Repository.RecalculateScores"
+
 	finalStatusIDs := lo.Map(cfg.FinalStatusIds, func(id int, _ int) int64 { return int64(id) })
 	preventiveStatusIDs := lo.Map(
 		cfg.PreventiveStatusIds,
@@ -106,12 +108,12 @@ func (r *Repository) RecalculateScores(
 
 	hasCustomerSupplierPairs, err := r.hasCustomerSupplierPairsTable(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to detect customer_supplier_pairs table: %w", err)
+		return fmt.Errorf("%s: failed to detect customer_supplier_pairs table: %w", op, err)
 	}
 
 	weightRecords, err := r.loadIndicatorWeights(ctx, cfg)
 	if err != nil {
-		return fmt.Errorf("failed to load indicator weights: %w", err)
+		return fmt.Errorf("%s: failed to load indicator weights: %w", op, err)
 	}
 
 	concentrationSelect := "0::float8"
@@ -126,6 +128,7 @@ func (r *Repository) RecalculateScores(
 	} else {
 		logger.Warn(ctx,
 			"customer_supplier_pairs table is missing; link concentration factor will be zero",
+			"op", op,
 		)
 	}
 
@@ -207,13 +210,13 @@ func (r *Repository) RecalculateScores(
 
 	rows, err := r.pool.Query(ctx, query, statusFilterValues, contractScopedIndicators)
 	if err != nil {
-		return fmt.Errorf("failed to load candidate contracts: %w", err)
+		return fmt.Errorf("%s: failed to load candidate contracts: %w", op, err)
 	}
 	defer rows.Close()
 
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to open transaction: %w", err)
+		return fmt.Errorf("%s: failed to open transaction: %w", op, err)
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -252,7 +255,7 @@ func (r *Repository) RecalculateScores(
 			&concentration,
 			&eventsCount,
 		); scanErr != nil {
-			return fmt.Errorf("failed to scan candidate contract: %w", scanErr)
+			return fmt.Errorf("%s: failed to scan candidate contract: %w", op, scanErr)
 		}
 
 		score, riskLevel, breakdown, topReasons := calculateScore(
@@ -269,11 +272,11 @@ func (r *Repository) RecalculateScores(
 
 		breakdownJSON, marshalErr := json.Marshal(breakdown)
 		if marshalErr != nil {
-			return fmt.Errorf("failed to marshal factor breakdown: %w", marshalErr)
+			return fmt.Errorf("%s: failed to marshal factor breakdown: %w", op, marshalErr)
 		}
 		reasonsJSON, marshalErr := json.Marshal(topReasons)
 		if marshalErr != nil {
-			return fmt.Errorf("failed to marshal top reasons: %w", marshalErr)
+			return fmt.Errorf("%s: failed to marshal top reasons: %w", op, marshalErr)
 		}
 
 		var prevScore int
@@ -300,7 +303,7 @@ func (r *Repository) RecalculateScores(
 				top_reasons = EXCLUDED.top_reasons,
 				calculated_at = EXCLUDED.calculated_at
 		`, contractID, score, riskLevel, string(breakdownJSON), string(reasonsJSON)); execErr != nil {
-			return fmt.Errorf("failed to upsert suspicious score: %w", execErr)
+			return fmt.Errorf("%s: failed to upsert suspicious score: %w", op, execErr)
 		}
 
 		if _, execErr := tx.Exec(ctx, `
@@ -311,13 +314,14 @@ func (r *Repository) RecalculateScores(
 				calculated_at
 			) VALUES ($1, $2, $3, NOW())
 		`, contractID, score, riskLevel); execErr != nil {
-			return fmt.Errorf("failed to insert score history: %w", execErr)
+			return fmt.Errorf("%s: failed to insert score history: %w", op, execErr)
 		}
 
 		if math.Abs(float64(score-prevScore)) >= largeScoreChangeThreshold ||
 			(prevRisk != "" && prevRisk != riskLevel) {
 			logger.Info(ctx,
 				"Suspicious score changed significantly",
+				"op", op,
 				"contract_id", contractID,
 				"contract_number", contractNumber,
 				"status_id", statusID,
@@ -333,7 +337,7 @@ func (r *Repository) RecalculateScores(
 	}
 
 	if err = rows.Err(); err != nil {
-		return fmt.Errorf("failed iterating candidate contracts: %w", err)
+		return fmt.Errorf("%s: failed iterating candidate contracts: %w", op, err)
 	}
 
 	if len(preventiveStatusIDs) > 0 {
@@ -345,7 +349,7 @@ func (r *Repository) RecalculateScores(
 				WHERE ref_contract_status_id <> ALL($1::bigint[])
 			)
 		`, preventiveStatusIDs); err != nil {
-			return fmt.Errorf("failed cleaning non-preventive rows: %w", err)
+			return fmt.Errorf("%s: failed cleaning non-preventive rows: %w", op, err)
 		}
 	} else {
 		if _, err = tx.Exec(ctx, `
@@ -356,7 +360,7 @@ func (r *Repository) RecalculateScores(
 				WHERE ref_contract_status_id = ANY($1::bigint[])
 			)
 		`, finalStatusIDs); err != nil {
-			return fmt.Errorf("failed cleaning finalized rows: %w", err)
+			return fmt.Errorf("%s: failed cleaning finalized rows: %w", op, err)
 		}
 	}
 
@@ -365,15 +369,16 @@ func (r *Repository) RecalculateScores(
 		VALUES ('suspicious_contracts', 1)
 		ON CONFLICT (entity_type) DO UPDATE SET last_processed_id = EXCLUDED.last_processed_id
 	`); err != nil {
-		return fmt.Errorf("failed updating cron_info: %w", err)
+		return fmt.Errorf("%s: failed updating cron_info: %w", op, err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit suspicious scores transaction: %w", err)
+		return fmt.Errorf("%s: failed to commit suspicious scores transaction: %w", op, err)
 	}
 
 	logger.Info(ctx,
 		"Suspicious score recalculation completed",
+		"op", op,
 		"updated_contracts", updated,
 		"preventive_statuses", len(preventiveStatusIDs),
 		"excluded_final_statuses", len(finalStatusIDs),
@@ -382,6 +387,7 @@ func (r *Repository) RecalculateScores(
 	if updated == 0 && len(finalStatusIDs) > 0 {
 		logger.Warn(ctx,
 			"Suspicious recalculation produced no rows; retrying without final status filter",
+			"op", op,
 			"excluded_final_statuses", len(finalStatusIDs),
 		)
 
@@ -394,6 +400,8 @@ func (r *Repository) RecalculateScores(
 }
 
 func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
+	const op = "suspicious_contracts.Repository.CleanupHistory"
+
 	if keepDays <= 0 {
 		keepDays = cleanupHistoryDefaultDays
 	}
@@ -402,7 +410,7 @@ func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
 		WHERE calculated_at < NOW() - make_interval(days => $1)
 	`, keepDays)
 	if err != nil {
-		return fmt.Errorf("failed to cleanup score history: %w", err)
+		return fmt.Errorf("%s: failed to cleanup score history: %w", op, err)
 	}
 	return nil
 }
@@ -413,6 +421,8 @@ func (r *Repository) ListContracts(
 	preventiveStatusIDs []int64,
 	finalStatusIDs []int64,
 ) ([]suspicious_contracts.Contract, int64, *time.Time, error) {
+	const op = "suspicious_contracts.Repository.ListContracts"
+
 	page := filter.Page
 	if page <= 0 {
 		page = 1
@@ -432,7 +442,7 @@ func (r *Repository) ListContracts(
 		WHERE 1 = 1
 	`
 
-	args := []any{}
+	var args []any
 	argPos := 1
 
 	if len(preventiveStatusIDs) > 0 {
@@ -657,7 +667,7 @@ func (r *Repository) ListContracts(
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("failed listing suspicious contracts: %w", err)
+		return nil, 0, nil, fmt.Errorf("%s: failed listing suspicious contracts: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -697,22 +707,26 @@ func (r *Repository) ListContracts(
 			&verdictHistoryRaw,
 			&indicatorFeedbackRaw,
 		); scanErr != nil {
-			return nil, 0, nil, fmt.Errorf("failed scanning suspicious contract: %w", scanErr)
+			return nil, 0, nil, fmt.Errorf(
+				"%s: failed scanning suspicious contract: %w",
+				op,
+				scanErr,
+			)
 		}
 		if err = json.Unmarshal(reasonsRaw, &item.TopReasons); err != nil {
-			return nil, 0, nil, fmt.Errorf("failed decoding top_reasons: %w", err)
+			return nil, 0, nil, fmt.Errorf("%s: failed decoding top_reasons: %w", op, err)
 		}
 		if err = json.Unmarshal(breakdownRaw, &item.FactorBreakdown); err != nil {
-			return nil, 0, nil, fmt.Errorf("failed decoding factor_breakdown: %w", err)
+			return nil, 0, nil, fmt.Errorf("%s: failed decoding factor_breakdown: %w", op, err)
 		}
 		if err = json.Unmarshal(participantsRaw, &item.Participants); err != nil {
-			return nil, 0, nil, fmt.Errorf("failed decoding participants: %w", err)
+			return nil, 0, nil, fmt.Errorf("%s: failed decoding participants: %w", op, err)
 		}
 		if err = json.Unmarshal(verdictHistoryRaw, &item.VerdictHistory); err != nil {
-			return nil, 0, nil, fmt.Errorf("failed decoding verdict history: %w", err)
+			return nil, 0, nil, fmt.Errorf("%s: failed decoding verdict history: %w", op, err)
 		}
 		if err = json.Unmarshal(indicatorFeedbackRaw, &item.IndicatorFeedback); err != nil {
-			return nil, 0, nil, fmt.Errorf("failed decoding indicator feedback: %w", err)
+			return nil, 0, nil, fmt.Errorf("%s: failed decoding indicator feedback: %w", op, err)
 		}
 		item.ContractVerdict = normalizeContractVerdict(verdictRaw)
 		item.VerdictUpdatedAt = verdictUpdatedAt
@@ -721,7 +735,11 @@ func (r *Repository) ListContracts(
 		}
 	}
 	if err = rows.Err(); err != nil {
-		return nil, 0, nil, fmt.Errorf("failed iterating suspicious contracts rows: %w", err)
+		return nil, 0, nil, fmt.Errorf(
+			"%s: failed iterating suspicious contracts rows: %w",
+			op,
+			err,
+		)
 	}
 
 	var freshness *time.Time
@@ -747,6 +765,8 @@ func (r *Repository) GetScoreHistory(
 	limit int,
 	allowedRegionIDs []int64,
 ) ([]suspicious_contracts.ScoreHistoryPoint, error) {
+	const op = "suspicious_contracts.Repository.GetScoreHistory"
+
 	if limit <= 0 {
 		limit = defaultHistoryLimit
 	}
@@ -784,7 +804,7 @@ func (r *Repository) GetScoreHistory(
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("failed loading score history: %w", err)
+		return nil, fmt.Errorf("%s: failed loading score history: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -792,12 +812,12 @@ func (r *Repository) GetScoreHistory(
 	for rows.Next() {
 		var item suspicious_contracts.ScoreHistoryPoint
 		if scanErr := rows.Scan(&item.Score, &item.RiskLevel, &item.CalculatedAt); scanErr != nil {
-			return nil, fmt.Errorf("failed scanning score history row: %w", scanErr)
+			return nil, fmt.Errorf("%s: failed scanning score history row: %w", op, scanErr)
 		}
 		items = append(items, item)
 	}
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed iterating score history rows: %w", err)
+		return nil, fmt.Errorf("%s: failed iterating score history rows: %w", op, err)
 	}
 
 	return items, nil
@@ -1057,12 +1077,14 @@ func round2(v float64) float64 {
 }
 
 func (r *Repository) RefreshCompanyRiskView(ctx context.Context) error {
+	const op = "suspicious_contracts.Repository.RefreshCompanyRiskView"
+
 	if _, err := r.pool.Exec(
 		ctx,
 		"REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk",
 	); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	_, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk_trend")
-	return err
+	return fmt.Errorf("%s: %w", op, err)
 }

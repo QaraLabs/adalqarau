@@ -22,9 +22,11 @@ func (r *Repository) Insert(
 	ctx context.Context,
 	enstruCode string,
 ) (*ref_enstru_registry.RefEnstruRegistry, error) {
+	const op = "ref_enstru_registry.Repository.Insert"
+
 	row, err := r.queries.CreateRefEnstruRegistry(ctx, enstruCode)
 	if err != nil {
-		return nil, fmt.Errorf("insert enstru code: %w", err)
+		return nil, fmt.Errorf("%s: insert enstru code: %w", op, err)
 	}
 
 	return &ref_enstru_registry.RefEnstruRegistry{
@@ -36,9 +38,11 @@ func (r *Repository) Insert(
 }
 
 func (r *Repository) Exists(ctx context.Context, enstruCode string) (bool, error) {
+	const op = "ref_enstru_registry.Repository.Exists"
+
 	exists, err := r.queries.RefEnstruRegistryExists(ctx, enstruCode)
 	if err != nil {
-		return false, fmt.Errorf("check existence: %w", err)
+		return false, fmt.Errorf("%s: check existence: %w", op, err)
 	}
 
 	return exists, nil
@@ -49,12 +53,14 @@ func (r *Repository) GetBatch(
 	lastID int64,
 	limit int,
 ) ([]ref_enstru_registry.RefEnstruRegistry, error) {
+	const op = "ref_enstru_registry.Repository.GetBatch"
+
 	rows, err := r.queries.ListRefEnstruRegistryBatch(ctx, db.ListRefEnstruRegistryBatchParams{
 		ID:    lastID,
 		Limit: int32(limit),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("query batch: %w", err)
+		return nil, fmt.Errorf("%s: query batch: %w", op, err)
 	}
 
 	results := make([]ref_enstru_registry.RefEnstruRegistry, 0, len(rows))

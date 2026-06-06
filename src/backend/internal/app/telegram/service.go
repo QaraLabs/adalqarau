@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
@@ -30,23 +31,54 @@ func New(telegramService NotificationService) *Service {
 }
 
 func (i *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload) error {
-	return i.telegramService.NotifyUnloadCreated(ctx, unload)
+	const op = "telegram.Service.NotifyUnloadCreated"
+
+	if err := i.telegramService.NotifyUnloadCreated(ctx, unload); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (i *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unload) error {
-	return i.telegramService.NotifyUnloadCompleted(ctx, unload)
+	const op = "telegram.Service.NotifyUnloadCompleted"
+
+	if err := i.telegramService.NotifyUnloadCompleted(ctx, unload); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (i *Service) GenerateConnectCode(ctx context.Context, telegramID int64) (string, error) {
-	return i.telegramService.GenerateConnectCode(ctx, telegramID)
+	const op = "telegram.Service.GenerateConnectCode"
+
+	code, err := i.telegramService.GenerateConnectCode(ctx, telegramID)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
+	}
+
+	return code, nil
 }
 
 func (i *Service) ConnectUser(ctx context.Context, code string, username string) error {
-	return i.telegramService.ConnectUser(ctx, code, username)
+	const op = "telegram.Service.ConnectUser"
+
+	if err := i.telegramService.ConnectUser(ctx, code, username); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (i *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error {
-	return i.telegramService.NotifyUserUnloadCompleted(ctx, unload)
+	const op = "telegram.Service.NotifyUserUnloadCompleted"
+
+	if err := i.telegramService.NotifyUserUnloadCompleted(ctx, unload); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (i *Service) NotifyCompanyReportGenerated(
@@ -55,5 +87,11 @@ func (i *Service) NotifyCompanyReportGenerated(
 	bin string,
 	url string,
 ) error {
-	return i.telegramService.NotifyCompanyReportGenerated(ctx, username, bin, url)
+	const op = "telegram.Service.NotifyCompanyReportGenerated"
+
+	if err := i.telegramService.NotifyCompanyReportGenerated(ctx, username, bin, url); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }

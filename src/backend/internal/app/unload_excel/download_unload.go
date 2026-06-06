@@ -15,7 +15,7 @@ func (impl *Implementation) DownloadUnload(
 	ctx context.Context,
 	req *connect.Request[pb.DownloadUnloadRequest],
 ) (*connect.Response[pb.DownloadUnloadResponse], error) {
-	const op = "DownloadUnload"
+	const op = "unload_excel.Implementation.DownloadUnload"
 
 	if err := handlers.EnsureNotViewer(
 		ctx,

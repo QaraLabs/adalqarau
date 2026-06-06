@@ -25,6 +25,8 @@ type ValidateTokenFunc func(ctx context.Context, token string) (bool, auth.User,
 
 // RequestIDConnectInterceptor adds request ID and correlation ID to Connect requests.
 func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
+	const op = "middleware.RequestIDConnectInterceptor"
+
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			requestID := req.Header().Get(RequestIDHeader)
@@ -41,6 +43,7 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 			ctx = context.WithValue(ctx, correlationIDKey, correlationID)
 
 			logger.Debug(ctx, "Request IDs assigned",
+				slog.String("operation", op),
 				slog.String("request_id", requestID),
 				slog.String("correlation_id", correlationID),
 				slog.String("procedure", req.Spec().Procedure))
@@ -61,7 +64,7 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 
 // AuthConnectInterceptor validates JWT tokens for Connect requests.
 func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterceptorFunc {
-	const op = "AuthConnectInterceptor"
+	const op = "middleware.AuthConnectInterceptor"
 
 	publicProcedures := map[string]bool{
 		"/auth.v1.AuthService/Login":         true,
@@ -151,11 +154,14 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 
 // LoggingConnectInterceptor logs all Connect requests.
 func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
+	const op = "middleware.LoggingConnectInterceptor"
+
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			start := time.Now()
 
 			logger.Info(ctx, "Connect request started",
+				slog.String("operation", op),
 				slog.String("procedure", req.Spec().Procedure),
 				slog.String("type", "connect"))
 
@@ -170,6 +176,7 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 					codeStr = connectErr.Code().String()
 				}
 				logger.Error(ctx, "Connect request completed with error",
+					slog.String("operation", op),
 					slog.String("procedure", req.Spec().Procedure),
 					slog.String("type", "connect"),
 					slog.String("duration", duration.String()),
@@ -177,6 +184,7 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 					logger.WithError(err))
 			} else {
 				logger.Info(ctx, "Connect request completed successfully",
+					slog.String("operation", op),
 					slog.String("procedure", req.Spec().Procedure),
 					slog.String("type", "connect"),
 					slog.String("duration", duration.String()),
@@ -190,7 +198,7 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 
 // HumanErrorConnectInterceptor converts errors to human_error if they aren't already.
 func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
-	const op = "HumanErrorConnectInterceptor"
+	const op = "middleware.HumanErrorConnectInterceptor"
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
@@ -229,7 +237,7 @@ func ErrorNotificationConnectInterceptor(
 	telegramSvc TelegramNotifier,
 	cfg config.ConfigTelegramErrorNotifications,
 ) connect.UnaryInterceptorFunc {
-	const op = "ErrorNotificationConnectInterceptor"
+	const op = "middleware.ErrorNotificationConnectInterceptor"
 
 	notificationManager, managerErr := newErrorNotificationManager(cfg)
 	if managerErr != nil {
@@ -268,7 +276,7 @@ func ErrorNotificationConnectInterceptor(
 
 // ViewerAccessConnectInterceptor restricts viewer users to read-only operations.
 func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
-	const op = "ViewerAccessConnectInterceptor"
+	const op = "middleware.ViewerAccessConnectInterceptor"
 
 	viewerAllowedProcedures := map[string]bool{
 		"/auth.v1.AuthService/ValidateToken": true,

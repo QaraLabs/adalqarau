@@ -20,7 +20,7 @@ func (r *Repository) GetContractFragmentations(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractFragmentation, error) {
-	const op = "Repository.GetContractFragmentations"
+	const op = "contract_fragmentation.Repository.GetContractFragmentations"
 
 	params := buildContractFragmentationsParams(filter)
 
@@ -60,7 +60,7 @@ func (r *Repository) getContractFragmentationsDefaultSort(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractFragmentation, error) {
-	const op = "Repository.getContractFragmentationsDefaultSort"
+	const op = "contract_fragmentation.Repository.getContractFragmentationsDefaultSort"
 
 	query, args := buildContractFragmentationsDefaultSortQuery(filter)
 
@@ -124,7 +124,8 @@ func (r *Repository) getContractFragmentationsDefaultSort(
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 
-		item, err := mapContractFragmentation(
+		var item analysis.ContractFragmentation
+		item, err = mapContractFragmentation(
 			id,
 			customerBin,
 			supplierBin,
@@ -191,7 +192,7 @@ func buildContractFragmentationsDefaultSortQuery(
 		LEFT JOIN users u ON cf.assigned_to = u.username
 		WHERE cf.hidden = false
 	`
-	args := []any{}
+	var args []any
 	argPos := 1
 
 	addFilter := func(condition string, value any) {
@@ -257,7 +258,9 @@ func (r *Repository) GetTotalContractFragmentationsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	return r.queries.CountContractFragmentations(ctx, db.CountContractFragmentationsParams{
+	const op = "contract_fragmentation.Repository.GetTotalContractFragmentationsCount"
+
+	count, err := r.queries.CountContractFragmentations(ctx, db.CountContractFragmentationsParams{
 		Status:          lo.EmptyableToPtr(filter.Status),
 		Year:            lo.EmptyableToPtr(filter.Year),
 		RegionIds:       filter.Regions.ToInt32s(),
@@ -267,6 +270,11 @@ func (r *Repository) GetTotalContractFragmentationsCount(
 		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
 		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
 	})
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
 }
 
 func buildContractFragmentationsParams(
@@ -328,7 +336,7 @@ func mapContractFragmentations(
 			row.AssignedToName,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("map contract fragmentation %d: %w", row.ID, err)
 		}
 		items = append(items, item)
 	}
@@ -365,7 +373,7 @@ func mapContractFragmentationsAll(
 			row.AssignedToName,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("map contract fragmentation %d: %w", row.ID, err)
 		}
 		items = append(items, item)
 	}

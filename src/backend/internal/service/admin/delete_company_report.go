@@ -12,7 +12,7 @@ import (
 )
 
 func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error {
-	const op = "Service.DeleteCompanyReport"
+	const op = "admin.Service.DeleteCompanyReport"
 
 	if reportID <= 0 {
 		return human_error.BadRequest(nil, "Некорректный идентификатор отчета")

@@ -60,6 +60,8 @@ func (r *Repository) GetAnomalousPrices(
 	ctx context.Context,
 	params GetParams,
 ) ([]AnomalousPrice, int, error) {
+	const op = "anomalous_prices.Repository.GetAnomalousPrices"
+
 	baseQuery := r.buildBaseQuery()
 	baseQuery = r.applyFilters(baseQuery, params)
 
@@ -67,7 +69,7 @@ func (r *Repository) GetAnomalousPrices(
 	countQuery = r.applyFilters(countQuery, params)
 	totalCount, err := r.getTotalCount(ctx, countQuery)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	baseQuery = r.applySorting(baseQuery, params)
@@ -75,7 +77,7 @@ func (r *Repository) GetAnomalousPrices(
 
 	results, err := r.executeQuery(ctx, baseQuery)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return results, totalCount, nil
@@ -277,9 +279,11 @@ func (r *Repository) UpdateStatus(
 	reason *string,
 	username string,
 ) error {
+	const op = "anomalous_prices.Repository.UpdateStatus"
+
 	const indicatorAnomalousPrices = 8
 
-	return r.queries.UpdateAnomalousPriceStatus(ctx, db.UpdateAnomalousPriceStatusParams{
+	err := r.queries.UpdateAnomalousPriceStatus(ctx, db.UpdateAnomalousPriceStatusParams{
 		Indicator: int32(indicatorAnomalousPrices),
 		ID:        id,
 		Status:    int32(status),
@@ -287,12 +291,19 @@ func (r *Repository) UpdateStatus(
 		Reason:    reason,
 		ReasonSet: reason != nil,
 	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	const op = "anomalous_prices.Repository.GetAvailableYears"
+
 	years, err := r.queries.ListAvailableAnomalousPriceYears(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("query years: %w", err)
+		return nil, fmt.Errorf("%s: query years: %w", op, err)
 	}
 	return years, nil
 }

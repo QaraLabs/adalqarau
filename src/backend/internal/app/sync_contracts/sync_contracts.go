@@ -2,6 +2,7 @@ package sync_contracts
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -17,12 +18,19 @@ func RunSyncContractsOnce(
 	cfg *config.Config,
 	service *contract.Service,
 ) error {
+	const op = "sync_contracts.RunSyncContractsOnce"
+
 	syncUntil := time.Now().UTC()
 	syncFrom := syncUntil.Add(-syncWindow)
 
 	logger.Info(ctx, "Starting incremental contract sync",
+		slog.String("op", op),
 		slog.String("from", syncFrom.Format(time.RFC3339)),
 		slog.String("to", syncUntil.Format(time.RFC3339)))
 
-	return service.FetchContractsForDateRange(ctx, *cfg, syncFrom, syncUntil)
+	if err := service.FetchContractsForDateRange(ctx, *cfg, syncFrom, syncUntil); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }

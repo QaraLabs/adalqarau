@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -52,7 +53,7 @@ func unloadFromDB(
 	}
 
 	if err := unload.FromRequestJSONB(requestJSON); err != nil {
-		return export.Unload{}, err
+		return export.Unload{}, fmt.Errorf("parse unload request JSONB: %w", err)
 	}
 
 	return unload, nil

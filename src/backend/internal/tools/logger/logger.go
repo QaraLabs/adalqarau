@@ -49,64 +49,101 @@ func fromContext(ctx context.Context) *slog.Logger {
 
 // Info logs an info level message.
 func Info(ctx context.Context, msg string, args ...any) {
+	const op = "logger.Info"
+
 	logger := fromContext(ctx)
+	args = withDefaultOperation(op, args)
 	logger.InfoContext(ctx, msg, args...)
 }
 
 // Infof logs an info level message with format.
 func Infof(ctx context.Context, format string, args ...any) {
+	const op = "logger.Infof"
+
 	logger := fromContext(ctx)
-	logger.InfoContext(ctx, fmt.Sprintf(format, args...))
+	logger.InfoContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
 }
 
 // Error logs an error level message.
 func Error(ctx context.Context, msg string, args ...any) {
+	const op = "logger.Error"
+
 	logger := fromContext(ctx)
+	args = withDefaultOperation(op, args)
 	logger.ErrorContext(ctx, msg, args...)
 }
 
 // Errorf logs an error level message with format.
 func Errorf(ctx context.Context, format string, args ...any) {
+	const op = "logger.Errorf"
+
 	logger := fromContext(ctx)
-	logger.ErrorContext(ctx, fmt.Sprintf(format, args...))
+	logger.ErrorContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
 }
 
 // Fatal logs an error level message and exits with code 1.
 func Fatal(ctx context.Context, msg string, args ...any) {
+	const op = "logger.Fatal"
+
 	logger := fromContext(ctx)
+	args = withDefaultOperation(op, args)
 	logger.ErrorContext(ctx, msg, args...)
 	os.Exit(1)
 }
 
 // Fatalf logs an error level message with format and exits with code 1.
 func Fatalf(ctx context.Context, format string, args ...any) {
+	const op = "logger.Fatalf"
+
 	logger := fromContext(ctx)
-	logger.ErrorContext(ctx, fmt.Sprintf(format, args...))
+	logger.ErrorContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
 	os.Exit(1)
 }
 
 // Debug logs a debug level message.
 func Debug(ctx context.Context, msg string, args ...any) {
+	const op = "logger.Debug"
+
 	logger := fromContext(ctx)
+	args = withDefaultOperation(op, args)
 	logger.DebugContext(ctx, msg, args...)
 }
 
 // Debugf logs a debug level message with format.
 func Debugf(ctx context.Context, format string, args ...any) {
+	const op = "logger.Debugf"
+
 	logger := fromContext(ctx)
-	logger.DebugContext(ctx, fmt.Sprintf(format, args...))
+	logger.DebugContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
 }
 
 // Warn logs a warn level message.
 func Warn(ctx context.Context, msg string, args ...any) {
+	const op = "logger.Warn"
+
 	logger := fromContext(ctx)
+	args = withDefaultOperation(op, args)
 	logger.WarnContext(ctx, msg, args...)
 }
 
 // Warnf logs a warn level message with format.
 func Warnf(ctx context.Context, format string, args ...any) {
+	const op = "logger.Warnf"
+
 	logger := fromContext(ctx)
-	logger.WarnContext(ctx, fmt.Sprintf(format, args...))
+	logger.WarnContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
+}
+
+func withDefaultOperation(op string, args []any) []any {
+	for i, arg := range args {
+		if attr, ok := arg.(slog.Attr); ok && attr.Key == "operation" {
+			return args
+		}
+		if key, ok := arg.(string); ok && key == "operation" && i+1 < len(args) {
+			return args
+		}
+	}
+	return append(args, slog.String("operation", op))
 }
 
 // WithError adds error to structured logging arguments.
@@ -116,14 +153,14 @@ func WithError(err error) slog.Attr {
 
 // PII Scrubbing patterns - improved and compiled once for performance.
 var (
-	emailPattern = regexp.MustCompile(`[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}`)
-	tokenPattern = regexp.MustCompile(
+	_emailPattern = regexp.MustCompile(`[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}`)
+	_tokenPattern = regexp.MustCompile(
 		`(?i)(token|key|secret|password|auth)["\s]*[:=]["\s]*[a-zA-Z0-9+/=]{8,}`,
 	)
-	binPattern   = regexp.MustCompile(`\b\d{12}\b`) // 12-digit BIN numbers
-	phonePattern = regexp.MustCompile(`\+?\d{1,4}[-.\s]?\(?\d{1,4}\)?[-.\s]?\d{1,4}[-.\s]?\d{1,9}`)
-	cardPattern  = regexp.MustCompile(`\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b`)
-	jwtPattern   = regexp.MustCompile(`\b[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\b`)
+	_binPattern   = regexp.MustCompile(`\b\d{12}\b`) // 12-digit BIN numbers
+	_phonePattern = regexp.MustCompile(`\+?\d{1,4}[-.\s]?\(?\d{1,4}\)?[-.\s]?\d{1,4}[-.\s]?\d{1,9}`)
+	_cardPattern  = regexp.MustCompile(`\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b`)
+	_jwtPattern   = regexp.MustCompile(`\b[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\b`)
 )
 
 // ScrubPII removes personally identifiable information from a string for safe logging.
@@ -132,22 +169,22 @@ func ScrubPII(input string) string {
 	result := input
 
 	// Replace emails
-	result = emailPattern.ReplaceAllString(result, "[EMAIL_REDACTED]")
+	result = _emailPattern.ReplaceAllString(result, "[EMAIL_REDACTED]")
 
 	// Replace JWT tokens first (more specific)
-	result = jwtPattern.ReplaceAllString(result, "[JWT_REDACTED]")
+	result = _jwtPattern.ReplaceAllString(result, "[JWT_REDACTED]")
 
 	// Replace other tokens/secrets
-	result = tokenPattern.ReplaceAllString(result, "$1: [TOKEN_REDACTED]")
+	result = _tokenPattern.ReplaceAllString(result, "$1: [TOKEN_REDACTED]")
 
 	// Replace credit card numbers
-	result = cardPattern.ReplaceAllString(result, "[CARD_REDACTED]")
+	result = _cardPattern.ReplaceAllString(result, "[CARD_REDACTED]")
 
 	// Replace BIN numbers
-	result = binPattern.ReplaceAllString(result, "[BIN_REDACTED]")
+	result = _binPattern.ReplaceAllString(result, "[BIN_REDACTED]")
 
 	// Replace phone numbers
-	result = phonePattern.ReplaceAllString(result, "[PHONE_REDACTED]")
+	result = _phonePattern.ReplaceAllString(result, "[PHONE_REDACTED]")
 
 	return result
 }

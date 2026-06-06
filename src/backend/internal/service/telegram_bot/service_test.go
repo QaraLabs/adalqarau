@@ -247,14 +247,14 @@ func TestHandleUpdate_NonCommandMessage(t *testing.T) {
 	ctx := t.Context()
 
 	// Test that regular messages without / prefix are ignored
-	testCases := []string{
+	texts := []string{
 		"hello",
 		"Hello world",
 		"test message",
 		"привет",
 	}
 
-	for _, text := range testCases {
+	for _, text := range texts {
 		update := telegram.Update{
 			UpdateID: 1,
 			Message: telegram.Message{

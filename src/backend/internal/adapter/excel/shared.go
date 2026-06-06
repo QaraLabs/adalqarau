@@ -27,6 +27,8 @@ func cellRef(column string, row int) string {
 }
 
 func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, headers []string) {
+	const op = "excel.SetColumnWidths"
+
 	for colIndex, header := range headers {
 		column, _ := excelize.ColumnNumberToName(colIndex + 1)
 		width := float64(len(header) + ColumnPadding)
@@ -34,6 +36,7 @@ func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, header
 		err := f.SetColWidth(sheet, column, column, width)
 		if err != nil {
 			logger.Info(ctx, "failed to set column width",
+				slog.String("operation", op),
 				slog.String("column", column),
 				logger.WithError(err))
 		}
@@ -41,11 +44,13 @@ func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, header
 }
 
 func CreatePipeAndWrite(f *excelize.File) (*io.PipeReader, error) {
+	const op = "excel.CreatePipeAndWrite"
+
 	reader, writer := io.Pipe()
 	go func() {
 		defer writer.Close()
 		if err := f.Write(writer); err != nil {
-			writer.CloseWithError(fmt.Errorf("failed to write excel data: %w", err))
+			writer.CloseWithError(fmt.Errorf("%s: failed to write excel data: %w", op, err))
 		}
 	}()
 	return reader, nil
@@ -60,9 +65,11 @@ type StyleRange struct {
 
 // ApplyCellStyles applies the given style ranges to the specified row in the Excel sheet.
 func ApplyCellStyles(f *excelize.File, sheet string, styleRanges []StyleRange) error {
+	const op = "excel.ApplyCellStyles"
+
 	for _, sr := range styleRanges {
 		if err := f.SetCellStyle(sheet, sr.Start, sr.End, sr.Style); err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
+			return fmt.Errorf("%s: failed to set cell style: %w", op, err)
 		}
 	}
 	return nil
@@ -124,6 +131,8 @@ func GenerateDumpingContractsExcelStreamGeneric[T DumpingContractLike](
 	contracts []T,
 	sheetPrefix string,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateDumpingContractsExcelStreamGeneric"
+
 	f := excelize.NewFile()
 	if err := createSheetDumpingContractsGeneric(
 		ctx,
@@ -132,9 +141,13 @@ func GenerateDumpingContractsExcelStreamGeneric[T DumpingContractLike](
 		contracts,
 		sheetPrefix,
 	); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createSheetDumpingContractsGeneric[T DumpingContractLike](

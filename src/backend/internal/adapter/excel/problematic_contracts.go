@@ -15,11 +15,17 @@ func GenerateProblematicContractsExcelStream(
 	ctx context.Context,
 	contracts []analysis.ProblematicContract,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateProblematicContractsExcelStream"
+
 	f := excelize.NewFile()
 	if err := createSheetProblematicContracts(ctx, f, "Sheet1", contracts); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createSheetProblematicContracts(

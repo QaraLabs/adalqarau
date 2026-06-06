@@ -175,6 +175,8 @@ func (jw *JobWrapper) WrapJobWithLimits(
 	jobConfig config.JobConfig,
 	timeout time.Duration,
 ) func(context.Context, *config.Config, *pgxpool.Pool) {
+	const op = "cron.JobWrapper.WrapJobWithLimits"
+
 	return func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
 		jobID := uuid.New().String()
 
@@ -201,6 +203,7 @@ func (jw *JobWrapper) WrapJobWithLimits(
 		defer jw.scheduleExecutionCleanup(jobID)
 
 		logger.Info(ctx, "Job execution started",
+			slog.String("operation", op),
 			slog.String("job", jobName),
 			slog.String("job_id", jobID),
 			slog.String("timeout", timeout.String()))

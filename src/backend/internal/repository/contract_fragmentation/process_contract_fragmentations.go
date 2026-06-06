@@ -393,6 +393,8 @@ func (r *Repository) ProcessContractFragmentations(
 	minSum float64,
 	maxSum float64,
 ) error {
+	const op = "contract_fragmentation.Repository.ProcessContractFragmentations"
+
 	start := time.Now()
 
 	var hiddenCount, upsertedCount int
@@ -405,10 +407,11 @@ func (r *Repository) ProcessContractFragmentations(
 		fragmentationFaktTradeNames(),
 	).Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
-		return fmt.Errorf("failed to process contract fragmentation: %w", err)
+		return fmt.Errorf("%s: failed to process contract fragmentation: %w", op, err)
 	}
 
 	logger.Info(ctx, "Processed contract fragmentation",
+		"op", op,
 		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"month_range", monthRange,

@@ -2,6 +2,7 @@ package joint_bidders
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -16,6 +17,8 @@ func (s *Service) GetFrequentCobidders(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, int, error) {
+	const op = "joint_bidders.Service.GetFrequentCobidders"
+
 	cacheKey := cache.GenerateKey("joint_bidders:get", filter)
 	var cached struct {
 		Cobidders []analysis.FrequentCobidder
@@ -27,29 +30,34 @@ func (s *Service) GetFrequentCobidders(
 
 	cobidders, err := s.repo.GetFrequentCobidders(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	cobidders, err = s.enrichCobidders(ctx, cobidders)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	totalCount, err := s.repo.GetTotalCount(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Cobidders []analysis.FrequentCobidder
 		Count     int
-	}{cobidders, int(totalCount)})
+	}{
+		Cobidders: cobidders,
+		Count:     int(totalCount),
+	})
 
 	return cobidders, int(totalCount), nil
 }
 
 // GetAvailableYears returns the list of years with available data.
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	const op = "joint_bidders.Service.GetAvailableYears"
+
 	cacheKey := cache.GenerateKey("joint_bidders:available_years", nil)
 	var cached []int32
 	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
@@ -58,7 +66,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	years, err := s.repo.GetAvailableYears(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, years)
@@ -66,7 +74,14 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return s.repo.GetLastUpdatedAt(ctx)
+	const op = "joint_bidders.Service.GetLastUpdatedAt"
+
+	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lastUpdatedAt, nil
 }
 
 func (s *Service) enrichCobidders(

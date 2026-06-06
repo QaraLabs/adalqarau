@@ -13,7 +13,7 @@ func (impl *Implementation) GetContractSumIncreaseYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractSumIncreaseYearsRequest],
 ) (*connect.Response[pb.GetContractSumIncreaseYearsResponse], error) {
-	const op = "GetContractDiffYears"
+	const op = "contract_sum_increase.Implementation.GetContractSumIncreaseYears"
 
 	resp, err := handlers.HandleYearsRequest(
 		ctx,

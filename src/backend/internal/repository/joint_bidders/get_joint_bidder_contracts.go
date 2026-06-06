@@ -15,7 +15,7 @@ func (r *Repository) GetJointBidderContracts(
 	limit int32,
 	offset int32,
 ) ([]contract.Contract, int64, error) {
-	const op = "Repository.GetJointBidderContracts"
+	const op = "joint_bidders.Repository.GetJointBidderContracts"
 
 	const jointTenders = `
 		SELECT tp.trd_buy_id

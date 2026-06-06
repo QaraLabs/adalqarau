@@ -16,7 +16,7 @@ func (impl *Implementation) GetUnloads(
 	ctx context.Context,
 	req *connect.Request[pb.GetUnloadsRequest],
 ) (*connect.Response[pb.GetUnloadsResponse], error) {
-	const op = "GetUnloads"
+	const op = "admin.Implementation.GetUnloads"
 
 	filter := admin.UnloadsFilter{
 		Author: req.Msg.GetAuthor(),

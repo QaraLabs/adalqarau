@@ -17,7 +17,7 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 	ctx context.Context,
 	req *connect.Request[pb.GetContractSumIncreasesByRootContractIdsRequest],
 ) (*connect.Response[pb.GetContractSumIncreasesByRootContractIdsResponse], error) {
-	const op = "GetContractDiffsByRootContractIds"
+	const op = "contract_sum_increase.Implementation.GetContractSumIncreasesByRootContractIds"
 
 	rootContractIDs := req.Msg.GetRootContractIds()
 	logger.Debugf(

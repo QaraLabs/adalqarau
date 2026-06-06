@@ -24,6 +24,8 @@ func (r *Repository) ProcessProblematicContracts(
 	paymentDays int,
 	sumThreshold float64,
 ) error {
+	const op = "repository.Repository.ProcessProblematicContracts"
+
 	start := time.Now()
 
 	const query = `
@@ -104,10 +106,11 @@ func (r *Repository) ProcessProblematicContracts(
 		sumThreshold,
 	).Scan(&deletedCount, &upsertedCount)
 	if err != nil {
-		return fmt.Errorf("failed to process problematic contracts: %w", err)
+		return fmt.Errorf("%s: failed to process problematic contracts: %w", op, err)
 	}
 
 	logger.Info(ctx, "Processed problematic contracts",
+		"op", op,
 		"deleted", deletedCount,
 		"upserted", upsertedCount,
 		"payment_days", paymentDays,

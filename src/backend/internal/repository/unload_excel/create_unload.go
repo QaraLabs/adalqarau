@@ -10,7 +10,7 @@ import (
 )
 
 func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
-	const op = "repository.CreateUnload"
+	const op = "repository.Repository.CreateUnload"
 
 	requestJSON, err := unload.ToRequestJSONB()
 	if err != nil {
@@ -21,7 +21,9 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 	if err != nil {
 		return 0, fmt.Errorf("%s: begin transaction: %w", op, err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
 
 	queries := r.queries.WithTx(tx)
 	var id int64

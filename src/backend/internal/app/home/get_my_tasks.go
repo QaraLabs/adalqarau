@@ -17,7 +17,7 @@ func (impl *Implementation) GetMyTasks(
 	ctx context.Context,
 	req *connect.Request[pb.GetMyTasksRequest],
 ) (*connect.Response[pb.GetMyTasksResponse], error) {
-	const op = "GetMyTasks"
+	const op = "home.Implementation.GetMyTasks"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {

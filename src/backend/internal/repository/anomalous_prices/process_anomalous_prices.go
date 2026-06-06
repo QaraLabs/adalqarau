@@ -206,10 +206,12 @@ func (r *Repository) ProcessAnomalousPrices(
 	minPrice float64,
 	year *int,
 ) error {
+	const op = "anomalous_prices.Repository.ProcessAnomalousPrices"
+
 	start := time.Now()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("begin anomalous prices transaction: %w", err)
+		return fmt.Errorf("%s: begin anomalous prices transaction: %w", op, err)
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -217,21 +219,22 @@ func (r *Repository) ProcessAnomalousPrices(
 
 	_, err = tx.Exec(ctx, "SET LOCAL statement_timeout = '"+anomalousPricesStatementTimeout+"'")
 	if err != nil {
-		return fmt.Errorf("set anomalous prices statement timeout: %w", err)
+		return fmt.Errorf("%s: set anomalous prices statement timeout: %w", op, err)
 	}
 
 	var hiddenCount, upsertedCount int
 	err = tx.QueryRow(ctx, processAnomalousPricesQuery, threshold, minPrice, year).
 		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
-		return fmt.Errorf("failed to process anomalous prices: %w", err)
+		return fmt.Errorf("%s: failed to process anomalous prices: %w", op, err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit anomalous prices transaction: %w", err)
+		return fmt.Errorf("%s: commit anomalous prices transaction: %w", op, err)
 	}
 
 	logger.Info(ctx, "Processed anomalous prices",
+		"op", op,
 		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"threshold", threshold,
@@ -243,9 +246,11 @@ func (r *Repository) ProcessAnomalousPrices(
 }
 
 func (r *Repository) ListAnomalousPricesYears(ctx context.Context) ([]int, error) {
+	const op = "anomalous_prices.Repository.ListAnomalousPricesYears"
+
 	rows, err := r.queries.ListAnomalousPricesYears(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list anomalous years: %w", err)
+		return nil, fmt.Errorf("%s: list anomalous years: %w", op, err)
 	}
 
 	years := make([]int, 0, len(rows))

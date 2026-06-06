@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -27,77 +28,94 @@ const (
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
+	const op = "unload_excel.Service.ProcessUnloadRequests"
+
 	for {
 		// Check if context is cancelled
 		select {
 		case <-ctx.Done():
-			logger.Info(ctx, "Context cancelled, stopping unload processing")
-			return ctx.Err()
+			logger.Info(
+				ctx,
+				"Context cancelled, stopping unload processing",
+				slog.String("operation", op),
+			)
+			return fmt.Errorf("%s: %w", op, ctx.Err())
 		default:
 		}
 
 		unload, err := s.repo.GetNextUnloadRequest(ctx)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				logger.Info(ctx, "No more unload requests to process")
+				logger.Info(ctx, "No more unload requests to process", slog.String("operation", op))
 				return nil
 			}
-			logger.Error(ctx, "Failed to fetch unload request", logger.WithError(err))
-			return err
+			return fmt.Errorf("%s: get next unload request: %w", op, err)
 		}
 
 		if err = s.ProcessSingleUnloadRequest(ctx, unload); err != nil {
+			logger.Error(
+				ctx,
+				"Process unload request",
+				slog.String("operation", op),
+				logger.WithError(err),
+				"unload_id",
+				unload.ID,
+			)
 			continue
 		}
 
-		logger.Infof(ctx, "Successfully processed unload request ID: %d", unload.ID)
+		logger.Info(
+			ctx,
+			"Successfully processed unload request",
+			slog.String("operation", op),
+			slog.Int64("unload_id", unload.ID),
+		)
 
 		// Small delay to avoid hammering the database
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return fmt.Errorf("%s: %w", op, ctx.Err())
 		case <-time.After(pollingDelay):
 		}
 	}
 }
 
 func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {
+	const op = "unload_excel.Service.ProcessSingleUnloadRequest"
+
 	reader, fileName, err := s.generateExcelFile(ctx, unload)
 	if err != nil {
-		logger.Error(
-			ctx,
-			"Excel file generation failed",
-			logger.WithError(err),
-			"unload_id",
-			unload.ID,
-		)
 		s.markUnloadFailed(ctx, unload)
-		return err
+		return fmt.Errorf("%s: generate Excel file for unload %d: %w", op, unload.ID, err)
 	}
 
 	if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
-		logger.Error(
-			ctx,
-			"Failed to complete unload process",
-			logger.WithError(err),
-			"unload_id",
-			unload.ID,
-		)
 		s.markUnloadFailed(ctx, unload)
-		return err
+		return fmt.Errorf("%s: complete unload %d: %w", op, unload.ID, err)
 	}
 
-	logger.Infof(ctx, "Successfully processed unload request ID: %d", unload.ID)
+	logger.Info(
+		ctx,
+		"Successfully processed unload request",
+		slog.String("operation", op),
+		slog.Int64("unload_id", unload.ID),
+	)
 	return nil
 }
 
 func (s *Service) ProcessSingleUnloadRequestByID(ctx context.Context, unloadID int64) error {
+	const op = "unload_excel.Service.ProcessSingleUnloadRequestByID"
+
 	unload, err := s.repo.GetUnloadRequestByID(ctx, unloadID)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	return s.ProcessSingleUnloadRequest(ctx, unload)
+	if err = s.ProcessSingleUnloadRequest(ctx, unload); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (s *Service) markUnloadFailed(ctx context.Context, unload export.Unload) {
@@ -160,7 +178,7 @@ func (s *Service) uploadAndCompleteUnload(
 ) error {
 	buf := new(bytes.Buffer)
 	if _, err := io.Copy(buf, reader); err != nil {
-		return fmt.Errorf("failed to read Excel stream: %w", err)
+		return fmt.Errorf("read Excel stream: %w", err)
 	}
 
 	bucket := s.s3.GetBucket()
@@ -172,16 +190,16 @@ func (s *Service) uploadAndCompleteUnload(
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	)
 	if err != nil {
-		return fmt.Errorf("failed to upload file to S3: %w", err)
+		return fmt.Errorf("upload file to S3: %w", err)
 	}
 
 	url, err := s.s3.GetPermanentFileURL(bucket, key)
 	if err != nil {
-		return fmt.Errorf("failed to get permanent file URL: %w", err)
+		return fmt.Errorf("get permanent file URL: %w", err)
 	}
 
 	if err = s.repo.CompleteUnload(ctx, unload.ID, url); err != nil {
-		return fmt.Errorf("failed to update unload status: %w", err)
+		return fmt.Errorf("complete unload status: %w", err)
 	}
 
 	unload.Status = export.UnloadStatusCompleted
@@ -243,17 +261,17 @@ func (s *Service) handleContractDiff(
 
 	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, contractDiffRequest)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
+		return nil, "", fmt.Errorf("get contract diffs: %w", err)
 	}
 
 	reader, err := excel.GenerateContractDiffExcelStream(ctx, contractDiffs)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for contract diffs: %w", err)
+		return nil, "", fmt.Errorf("generate Excel for contract diffs: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -278,7 +296,7 @@ func (s *Service) handleCustomerSupplierPairs(
 			allTimeRequest,
 		)
 		if allTimeErr != nil {
-			return nil, "", fmt.Errorf("failed to get all-time pairs: %w", allTimeErr)
+			return nil, "", fmt.Errorf("get all-time pairs: %w", allTimeErr)
 		}
 
 		// Fetch yearly data (year>0 in DB)
@@ -289,7 +307,7 @@ func (s *Service) handleCustomerSupplierPairs(
 			yearlyRequest,
 		)
 		if yearlyErr != nil {
-			return nil, "", fmt.Errorf("failed to get yearly pairs: %w", yearlyErr)
+			return nil, "", fmt.Errorf("get yearly pairs: %w", yearlyErr)
 		}
 
 		reader, err = excel.GenerateCustomerSupplierPairsMultiSheetExcelStream(
@@ -298,24 +316,24 @@ func (s *Service) handleCustomerSupplierPairs(
 			yearlyPairs,
 		)
 		if err != nil {
-			return nil, "", fmt.Errorf("failed to generate multi-sheet Excel for pairs: %w", err)
+			return nil, "", fmt.Errorf("generate multi-sheet Excel for pairs: %w", err)
 		}
 	} else {
 		// Single year export - use original behavior
 		pairs, _, pairsErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, baseRequest)
 		if pairsErr != nil {
-			return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", pairsErr)
+			return nil, "", fmt.Errorf("get customer supplier pairs: %w", pairsErr)
 		}
 
 		reader, err = excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
 		if err != nil {
-			return nil, "", fmt.Errorf("failed to generate Excel for pairs: %w", err)
+			return nil, "", fmt.Errorf("generate Excel for pairs: %w", err)
 		}
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -332,17 +350,17 @@ func (s *Service) handleProblematicContracts(
 		problematicContractsRequest,
 	)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
+		return nil, "", fmt.Errorf("get problematic contracts: %w", err)
 	}
 
 	reader, err := excel.GenerateProblematicContractsExcelStream(ctx, problematicContracts)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for problematic contracts: %w", err)
+		return nil, "", fmt.Errorf("generate Excel for problematic contracts: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -372,7 +390,7 @@ func (s *Service) handlerAllIndicators(
 
 	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, contractDiffRequest)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
+		return nil, "", fmt.Errorf("get contract diffs: %w", err)
 	}
 
 	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(
@@ -380,7 +398,7 @@ func (s *Service) handlerAllIndicators(
 		customerSupplierPairRequest,
 	)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
+		return nil, "", fmt.Errorf("get customer supplier pairs: %w", err)
 	}
 
 	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(
@@ -388,12 +406,12 @@ func (s *Service) handlerAllIndicators(
 		problematicContractsRequest,
 	)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
+		return nil, "", fmt.Errorf("get problematic contracts: %w", err)
 	}
 
 	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, dumpingContractsRequest)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get dumping contracts: %w", err)
+		return nil, "", fmt.Errorf("get dumping contracts: %w", err)
 	}
 
 	minimalDumpingContracts, _, err := s.minimalDumpingContracts.GetMinimalDumpingContracts(
@@ -401,17 +419,17 @@ func (s *Service) handlerAllIndicators(
 		minimalDumpingContractsRequest,
 	)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get minimal dumping contracts: %w", err)
+		return nil, "", fmt.Errorf("get minimal dumping contracts: %w", err)
 	}
 
 	contracts, _, err := s.contract.GetContracts(ctx, baseRequest)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get contracts: %w", err)
+		return nil, "", fmt.Errorf("get contracts: %w", err)
 	}
 
 	contractPayments, _, err := s.contract.GetContractPayments(ctx)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get contract payments: %w", err)
+		return nil, "", fmt.Errorf("get contract payments: %w", err)
 	}
 
 	reader, err := excel.GenerateAllIndicatorsExcelStream(
@@ -425,12 +443,12 @@ func (s *Service) handlerAllIndicators(
 		contractPayments,
 	)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for all indicators: %w", err)
+		return nil, "", fmt.Errorf("generate Excel for all indicators: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -444,17 +462,17 @@ func (s *Service) handleDumpingContracts(
 
 	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, dumpingContractsRequest)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get dumping contracts: %w", err)
+		return nil, "", fmt.Errorf("get dumping contracts: %w", err)
 	}
 
 	reader, err := excel.GenerateDumpingContractsExcelStream(ctx, dumpingContracts)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for dumping contracts: %w", err)
+		return nil, "", fmt.Errorf("generate Excel for dumping contracts: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -471,20 +489,20 @@ func (s *Service) handleMinimalDumpingContracts(
 		minimalDumpingContractsRequest,
 	)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get minimal dumping contracts: %w", err)
+		return nil, "", fmt.Errorf("get minimal dumping contracts: %w", err)
 	}
 
 	reader, err := excel.GenerateMinimalDumpingContractsExcelStream(ctx, minimalDumpingContracts)
 	if err != nil {
 		return nil, "", fmt.Errorf(
-			"failed to generate Excel for minimal dumping contracts: %w",
+			"generate Excel for minimal dumping contracts: %w",
 			err,
 		)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -510,7 +528,7 @@ func (s *Service) handleFrequentCobidders(
 			pairsAllTimeRequest,
 		)
 		if pairsAllTimeErr != nil {
-			return nil, "", fmt.Errorf("failed to get pairs all-time: %w", pairsAllTimeErr)
+			return nil, "", fmt.Errorf("get pairs all-time: %w", pairsAllTimeErr)
 		}
 
 		// Fetch triples all-time (participantCount=3, year=0)
@@ -522,7 +540,7 @@ func (s *Service) handleFrequentCobidders(
 			triplesAllTimeRequest,
 		)
 		if triplesAllTimeErr != nil {
-			return nil, "", fmt.Errorf("failed to get triples all-time: %w", triplesAllTimeErr)
+			return nil, "", fmt.Errorf("get triples all-time: %w", triplesAllTimeErr)
 		}
 
 		// Fetch pairs yearly (participantCount=2, year>0)
@@ -534,7 +552,7 @@ func (s *Service) handleFrequentCobidders(
 			pairsYearlyRequest,
 		)
 		if pairsYearlyErr != nil {
-			return nil, "", fmt.Errorf("failed to get pairs yearly: %w", pairsYearlyErr)
+			return nil, "", fmt.Errorf("get pairs yearly: %w", pairsYearlyErr)
 		}
 
 		// Fetch triples yearly (participantCount=3, year>0)
@@ -546,7 +564,7 @@ func (s *Service) handleFrequentCobidders(
 			triplesYearlyRequest,
 		)
 		if triplesYearlyErr != nil {
-			return nil, "", fmt.Errorf("failed to get triples yearly: %w", triplesYearlyErr)
+			return nil, "", fmt.Errorf("get triples yearly: %w", triplesYearlyErr)
 		}
 
 		data := excel.FrequentCobiddersMultiSheetData{
@@ -559,7 +577,7 @@ func (s *Service) handleFrequentCobidders(
 		reader, err = excel.GenerateFrequentCobiddersMultiSheetExcelStream(ctx, data)
 		if err != nil {
 			return nil, "", fmt.Errorf(
-				"failed to generate multi-sheet Excel for cobidders: %w",
+				"generate multi-sheet Excel for cobidders: %w",
 				err,
 			)
 		}
@@ -567,7 +585,7 @@ func (s *Service) handleFrequentCobidders(
 		// Single year export - use original behavior
 		cobidders, _, cobiddersErr := s.frequentCobidders.GetFrequentCobidders(ctx, baseRequest)
 		if cobiddersErr != nil {
-			return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", cobiddersErr)
+			return nil, "", fmt.Errorf("get frequent cobidders: %w", cobiddersErr)
 		}
 
 		// Default to 2 participants if not specified
@@ -577,13 +595,13 @@ func (s *Service) handleFrequentCobidders(
 		}
 		reader, err = excel.GenerateFrequentCobiddersExcelStream(ctx, cobidders, participantCount)
 		if err != nil {
-			return nil, "", fmt.Errorf("failed to generate Excel for frequent cobidders: %w", err)
+			return nil, "", fmt.Errorf("generate Excel for frequent cobidders: %w", err)
 		}
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -625,17 +643,17 @@ func (s *Service) handleAnomalousPrices(
 
 	prices, _, err := s.anomalousPrices.GetAnomalousPricesForExport(ctx, params)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get anomalous prices: %w", err)
+		return nil, "", fmt.Errorf("get anomalous prices: %w", err)
 	}
 
 	reader, err := excel.GenerateAnomalousPricesExcelStream(ctx, prices)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for anomalous prices: %w", err)
+		return nil, "", fmt.Errorf("generate Excel for anomalous prices: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -649,17 +667,17 @@ func (s *Service) handleContractFragmentation(
 
 	items, _, err := s.contractFragmentation.GetContractFragmentations(ctx, request)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get contract fragmentations: %w", err)
+		return nil, "", fmt.Errorf("get contract fragmentations: %w", err)
 	}
 
 	reader, err := excel.GenerateContractFragmentationExcelStream(ctx, items)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for contract fragmentations: %w", err)
+		return nil, "", fmt.Errorf("generate Excel for contract fragmentations: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }
@@ -676,17 +694,17 @@ func (s *Service) handleSuspiciousContracts(
 
 	items, _, _, _, err := s.suspiciousContracts.ListContracts(ctx, filter)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get suspicious contracts: %w", err)
+		return nil, "", fmt.Errorf("get suspicious contracts: %w", err)
 	}
 
 	reader, err := excel.GenerateSuspiciousContractsExcelStream(ctx, items)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for suspicious contracts: %w", err)
+		return nil, "", fmt.Errorf("generate Excel for suspicious contracts: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
 }

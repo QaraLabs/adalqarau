@@ -53,19 +53,21 @@ func NewScheduleValidator() *ScheduleValidator {
 
 // ValidateSchedule validates a cron expression and returns a validated schedule.
 func (sv *ScheduleValidator) ValidateSchedule(schedule string) (*ValidatedSchedule, error) {
+	const op = "cron.ScheduleValidator.ValidateSchedule"
+
 	if schedule == "" {
-		return nil, errors.New("schedule cannot be empty")
+		return nil, fmt.Errorf("%s: %w", op, errors.New("schedule cannot be empty"))
 	}
 
 	// Parse the original schedule
 	parsedSchedule, err := sv.parser.Parse(schedule)
 	if err != nil {
-		return nil, fmt.Errorf("invalid cron schedule '%s': %w", schedule, err)
+		return nil, fmt.Errorf("%s: invalid cron schedule '%s': %w", op, schedule, err)
 	}
 
 	// Check if the schedule has a reasonable interval
 	if err = sv.validateInterval(schedule, parsedSchedule); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Generate jittered version

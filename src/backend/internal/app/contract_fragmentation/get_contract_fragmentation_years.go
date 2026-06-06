@@ -13,7 +13,7 @@ func (impl *Implementation) GetContractFragmentationYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetContractFragmentationYearsRequest],
 ) (*connect.Response[pb.GetContractFragmentationYearsResponse], error) {
-	const op = "GetContractFragmentationYears"
+	const op = "contract_fragmentation.Implementation.GetContractFragmentationYears"
 
 	resp, err := handlers.HandleYearsRequest(
 		ctx,

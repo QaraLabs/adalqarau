@@ -19,7 +19,7 @@ func (r *Repository) SearchUsers(
 	search string,
 	role auth.UserRole,
 ) ([]auth.User, error) {
-	const op = "Repository.SearchUsers"
+	const op = "auth.Repository.SearchUsers"
 
 	builder := sq.Select("id", "username", "region_id", "name", "role_ids", "telegram_id").
 		From("users").

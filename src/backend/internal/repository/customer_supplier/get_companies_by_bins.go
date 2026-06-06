@@ -12,7 +12,7 @@ func (r *Repository) GetCompaniesByBINs(
 	ctx context.Context,
 	bins []string,
 ) (map[string]*company.Company, error) {
-	const op = "Repository.GetCompaniesByBINs"
+	const op = "customer_supplier.Repository.GetCompaniesByBINs"
 
 	if len(bins) == 0 {
 		return make(map[string]*company.Company), nil

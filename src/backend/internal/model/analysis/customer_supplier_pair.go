@@ -43,7 +43,11 @@ func (p *CustomerSupplierPair) ToProto() *pb.PartnershipIntensity {
 func (p *CustomerSupplierPair) ToProtoSlice(
 	pairs []CustomerSupplierPair,
 ) []*pb.PartnershipIntensity {
-	var pbPairs []*pb.PartnershipIntensity
+	if len(pairs) == 0 {
+		return nil
+	}
+
+	pbPairs := make([]*pb.PartnershipIntensity, 0, len(pairs))
 	for _, pair := range pairs {
 		pbPairs = append(pbPairs, pair.ToProto())
 	}

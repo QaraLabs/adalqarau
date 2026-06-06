@@ -2,7 +2,6 @@ package contract
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -35,10 +34,13 @@ func (s *Service) BackfillContractRegionIDs(
 	ctx context.Context,
 	batchSize int,
 ) (RegionBackfillResult, error) {
+	const op = "contract.Service.BackfillContractRegionIDs"
+
 	backfillRepo, ok := s.repo.(contractRegionBackfillRepository)
 	if !ok {
-		return RegionBackfillResult{}, errors.New(
-			"repository does not support contract region backfill",
+		return RegionBackfillResult{}, fmt.Errorf(
+			"%s: repository does not support contract region backfill",
+			op,
 		)
 	}
 
@@ -48,16 +50,16 @@ func (s *Service) BackfillContractRegionIDs(
 
 	regions, err := s.repo.GetAllRegions(ctx)
 	if err != nil {
-		return RegionBackfillResult{}, fmt.Errorf("get regions: %w", err)
+		return RegionBackfillResult{}, fmt.Errorf("%s: get regions: %w", op, err)
 	}
 	regionMap := s.buildSaveContractRegionMap(regions)
 
 	var result RegionBackfillResult
 	var afterID int64
 	for {
-		candidates, err := backfillRepo.GetContractsWithoutRegion(ctx, afterID, batchSize)
-		if err != nil {
-			return result, err
+		candidates, getErr := backfillRepo.GetContractsWithoutRegion(ctx, afterID, batchSize)
+		if getErr != nil {
+			return result, fmt.Errorf("%s: %w", op, getErr)
 		}
 		if len(candidates) == 0 {
 			return result, nil
@@ -78,9 +80,9 @@ func (s *Service) BackfillContractRegionIDs(
 			updates[candidate.ID] = regionID
 		}
 
-		updated, err := backfillRepo.UpdateContractRegionIDs(ctx, updates)
-		if err != nil {
-			return result, err
+		updated, updateErr := backfillRepo.UpdateContractRegionIDs(ctx, updates)
+		if updateErr != nil {
+			return result, fmt.Errorf("%s: %w", op, updateErr)
 		}
 		result.Updated += updated
 
@@ -92,6 +94,7 @@ func (s *Service) BackfillContractRegionIDs(
 			slog.Int64("updated", result.Updated),
 			slog.Int64("unresolved", result.Unresolved),
 			slog.Int64("last_contract_id", afterID),
+			logger.WithOperation(op),
 		)
 
 		if len(candidates) < batchSize {

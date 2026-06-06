@@ -6,7 +6,7 @@ import (
 )
 
 func (r *Repository) DeleteUser(ctx context.Context, userID int32) error {
-	const op = "Repository.DeleteUser"
+	const op = "auth.Repository.DeleteUser"
 
 	rowsAffected, err := r.queries.DeleteUser(ctx, userID)
 	if err != nil {

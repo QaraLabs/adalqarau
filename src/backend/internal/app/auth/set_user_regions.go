@@ -13,7 +13,7 @@ func (impl *Implementation) SetUserRegions(
 	ctx context.Context,
 	req *pb.UpdateUserRegionsRequest,
 ) (*pb.UpdateUserRegionsResponse, error) {
-	const op = "SetUserRegions"
+	const op = "auth.Implementation.SetUserRegions"
 
 	// Call the service to set user regions
 	updatedRegions, err := impl.svc.SetUserRegions(

@@ -9,7 +9,7 @@ import (
 )
 
 func ViewerAccessMiddleware(next http.Handler) http.Handler {
-	const op = "ViewerAccessMiddleware"
+	const op = "middleware.ViewerAccessMiddleware"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		roles, ok := context_info.GetRoles(r.Context())
 		if ok && roles.IsViewer() {

@@ -13,7 +13,7 @@ func (impl *Implementation) ChangePassword(
 	ctx context.Context,
 	req *connect.Request[pb.ChangePasswordRequest],
 ) (*connect.Response[pb.ChangePasswordResponse], error) {
-	const op = "ChangePassword"
+	const op = "auth.Implementation.ChangePassword"
 
 	err := impl.svc.ChangePassword(
 		ctx,

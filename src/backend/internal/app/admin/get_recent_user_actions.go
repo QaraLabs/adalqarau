@@ -15,7 +15,7 @@ func (impl *Implementation) GetRecentUserActions(
 	ctx context.Context,
 	req *connect.Request[pb.GetRecentUserActionsRequest],
 ) (*connect.Response[pb.GetRecentUserActionsResponse], error) {
-	const op = "GetRecentUserActions"
+	const op = "admin.Implementation.GetRecentUserActions"
 
 	filter := admin.UserActionsFilter{
 		Login: req.Msg.GetLogin(),

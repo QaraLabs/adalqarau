@@ -11,11 +11,15 @@ import (
 )
 
 func RunMigrations(ctx context.Context, dsn string) {
+	const op = "internal.RunMigrations"
+
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		logger.Error(
 			ctx,
 			"Failed to open database connection for migrations",
+			"op",
+			op,
 			logger.WithError(err),
 		)
 		return
@@ -28,9 +32,9 @@ func RunMigrations(ctx context.Context, dsn string) {
 	}
 
 	if err = goose.Up(db, migrationsDir); err != nil {
-		logger.Error(ctx, "Failed to run migrations", logger.WithError(err))
+		logger.Error(ctx, "Failed to run migrations", "op", op, logger.WithError(err))
 		return
 	}
 
-	logger.Info(ctx, "Database migrations applied successfully")
+	logger.Info(ctx, "Database migrations applied successfully", "op", op)
 }

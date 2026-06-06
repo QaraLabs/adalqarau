@@ -13,7 +13,7 @@ func (impl *Implementation) GetSuperDumpingFaktTradeMethods(
 	ctx context.Context,
 	_ *connect.Request[pb.GetSuperDumpingFaktTradeMethodsRequest],
 ) (*connect.Response[pb.GetSuperDumpingFaktTradeMethodsResponse], error) {
-	const op = "GetDumpingContractsFaktTradeMethods"
+	const op = "super_dumping.Implementation.GetSuperDumpingFaktTradeMethods"
 
 	result, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,

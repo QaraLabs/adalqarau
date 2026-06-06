@@ -30,7 +30,11 @@ func (d *DumpingContract) ToProto() *pb.SuperDumpingContract {
 }
 
 func (d *DumpingContract) ToProtoSlice(contracts []DumpingContract) []*pb.SuperDumpingContract {
-	var pbContracts []*pb.SuperDumpingContract
+	if len(contracts) == 0 {
+		return nil
+	}
+
+	pbContracts := make([]*pb.SuperDumpingContract, 0, len(contracts))
 	for _, contract := range contracts {
 		pbContracts = append(pbContracts, contract.ToProto())
 	}

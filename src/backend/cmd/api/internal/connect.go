@@ -36,7 +36,9 @@ import (
 const ConnectPort = 7000
 
 // SetupConnectServer creates and configures the Connect server.
-func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
+func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, error) {
+	const op = "internal.SetupConnectServer"
+
 	mux := http.NewServeMux()
 
 	// Create interceptors chain
@@ -58,7 +60,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
 	// Create transcoder for REST support (reads google.api.http annotations)
 	transcoder, err := vanguard.NewTranscoder(services)
 	if err != nil {
-		logger.Fatalf(ctx, "Failed to create vanguard transcoder: %v", err)
+		return nil, fmt.Errorf("%s: create vanguard transcoder: %w", op, err)
 	}
 
 	// Register transcoder at root to handle all RPC and REST requests
@@ -145,14 +147,14 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
 	}
 
 	go func() {
-		logger.Infof(ctx, "Starting Connect server on :%d", ConnectPort)
+		logger.Info(ctx, "Starting Connect server", "op", op, "port", ConnectPort)
 		if listenErr := server.ListenAndServe(); listenErr != nil &&
 			listenErr != http.ErrServerClosed {
-			logger.Error(ctx, "Connect server failed", logger.WithError(listenErr))
+			logger.Error(ctx, "Connect server failed", "op", op, logger.WithError(listenErr))
 		}
 	}()
 
-	return server
+	return server, nil
 }
 
 // createVanguardServices creates vanguard services for all handlers.

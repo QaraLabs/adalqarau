@@ -2,6 +2,7 @@ package export
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -62,7 +63,14 @@ func (f *GetIndicatorFilter) ToProto() *pb.Request {
 }
 
 func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {
-	return json.Marshal(f)
+	const op = "export.GetIndicatorFilter.ToJSONB"
+
+	data, err := json.Marshal(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: marshal: %w", op, err)
+	}
+
+	return data, nil
 }
 
 type SortOption struct {

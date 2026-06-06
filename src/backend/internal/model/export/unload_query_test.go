@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -156,7 +155,7 @@ func TestUnload_CompletedAtNilHandling(t *testing.T) {
 func TestStatus_EnumValues(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name     string
 		status   export.Status
 		expected export.Status
@@ -169,10 +168,10 @@ func TestStatus_EnumValues(t *testing.T) {
 		{"canceled status", export.UnloadStatusCanceled, 5},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tc.expected, tc.status)
+			assert.Equal(t, tt.expected, tt.status)
 		})
 	}
 }
@@ -180,7 +179,7 @@ func TestStatus_EnumValues(t *testing.T) {
 func TestIndicator_EnumValues(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name      string
 		indicator export.Indicator
 		expected  export.Indicator
@@ -193,10 +192,10 @@ func TestIndicator_EnumValues(t *testing.T) {
 		{"dumping contracts indicator", export.IndicatorDumpingContracts, 5},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tc.expected, tc.indicator)
+			assert.Equal(t, tt.expected, tt.indicator)
 		})
 	}
 }
@@ -204,7 +203,7 @@ func TestIndicator_EnumValues(t *testing.T) {
 func TestIndicator_GetIndicatorName(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name         string
 		indicator    export.Indicator
 		expectedName string
@@ -251,11 +250,11 @@ func TestIndicator_GetIndicatorName(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			actualName := tc.indicator.GetIndicatorName()
-			assert.Equal(t, tc.expectedName, actualName)
+			actualName := tt.indicator.GetIndicatorName()
+			assert.Equal(t, tt.expectedName, actualName)
 		})
 	}
 }
@@ -336,7 +335,7 @@ func TestUnload_JSONBMethodsErrorHandling(t *testing.T) {
 func TestUnload_StatusTransitions(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
+	tests := []struct {
 		name                  string
 		initialStatus         export.Status
 		finalStatus           export.Status
@@ -368,22 +367,22 @@ func TestUnload_StatusTransitions(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			unload := export.Unload{
-				Status: tc.initialStatus,
+				Status: tt.initialStatus,
 			}
 
 			// Simulate status transition
-			unload.Status = tc.finalStatus
-			if tc.shouldHaveCompletedAt {
+			unload.Status = tt.finalStatus
+			if tt.shouldHaveCompletedAt {
 				now := time.Now()
 				unload.CompletedAt = &now
 			}
 
-			assert.Equal(t, tc.finalStatus, unload.Status)
-			if tc.shouldHaveCompletedAt {
+			assert.Equal(t, tt.finalStatus, unload.Status)
+			if tt.shouldHaveCompletedAt {
 				assert.NotNil(t, unload.CompletedAt)
 			} else {
 				assert.Nil(t, unload.CompletedAt)

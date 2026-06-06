@@ -14,7 +14,7 @@ import (
 // DeleteUser removes a user from the system.
 // Requires administrator privileges. Cannot delete own account.
 func (s *Service) DeleteUser(ctx context.Context, username string) error {
-	const op = "Service.DeleteUser"
+	const op = "auth.Service.DeleteUser"
 
 	// Validate username
 	if strings.TrimSpace(username) == "" {

@@ -15,7 +15,7 @@ import (
 const storagePathParts = 2
 
 func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
-	const op = "Service.DeleteUnload"
+	const op = "admin.Service.DeleteUnload"
 
 	if unloadID <= 0 {
 		return human_error.BadRequest(nil, "Некорректный идентификатор выгрузки")
@@ -58,7 +58,7 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 }
 
 func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
-	const op = "Service.ClearAllExports"
+	const op = "admin.Service.ClearAllExports"
 
 	if err := s.ensureAdmin(ctx); err != nil {
 		return 0, err

@@ -2,6 +2,7 @@ package home
 
 import (
 	"context"
+	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
 
@@ -40,6 +41,8 @@ func (r *Repository) GetPartnershipGraphEdges(
 	ctx context.Context,
 	filter CompanyGraphFilter,
 ) ([]CompanyGraphEdge, error) {
+	const op = "home.Repository.GetPartnershipGraphEdges"
+
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	var edges []CompanyGraphEdge
@@ -50,7 +53,7 @@ func (r *Repository) GetPartnershipGraphEdges(
 		edges, err = r.getPartnershipGraphEdgesAllYears(ctx, psql, filter)
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Convert fractions (0-1) stored in DB to percentages (0-100)
@@ -139,14 +142,27 @@ func (r *Repository) GetJointBiddersGraphEdges(
 	ctx context.Context,
 	filter CompanyGraphFilter,
 ) ([]CompanyGraphEdge, error) {
+	const op = "home.Repository.GetJointBiddersGraphEdges"
+
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	tableName := "partnerships.joint_bidders_2_years"
 
 	if filter.Year != nil {
-		return r.getJointBiddersGraphEdgesByYear(ctx, psql, tableName, filter)
+		edges, err := r.getJointBiddersGraphEdgesByYear(ctx, psql, tableName, filter)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		return edges, nil
 	}
-	return r.getJointBiddersGraphEdgesAllYears(ctx, psql, tableName, filter)
+
+	edges, err := r.getJointBiddersGraphEdgesAllYears(ctx, psql, tableName, filter)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return edges, nil
 }
 
 // getJointBiddersGraphEdgesByYear queries a single year from joint_bidders tables.
@@ -234,6 +250,8 @@ func (r *Repository) GetCompanyNames(
 	ctx context.Context,
 	bins []string,
 ) (map[string]string, error) {
+	const op = "home.Repository.GetCompanyNames"
+
 	if len(bins) == 0 {
 		return map[string]string{}, nil
 	}
@@ -242,7 +260,7 @@ func (r *Repository) GetCompanyNames(
 
 	rows, err := r.pool.Query(ctx, rawSQL, bins)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -250,7 +268,7 @@ func (r *Repository) GetCompanyNames(
 	for rows.Next() {
 		var bin, name string
 		if scanErr := rows.Scan(&bin, &name); scanErr != nil {
-			return nil, scanErr
+			return nil, fmt.Errorf("%s: %w", op, scanErr)
 		}
 		names[bin] = name
 	}

@@ -23,7 +23,7 @@ func (s *Service) ChangePassword(
 	newPassword string,
 ) error {
 	const (
-		op                = "Service.ChangePassword"
+		op                = "auth.Service.ChangePassword"
 		minPasswordLength = 12
 	)
 
@@ -84,7 +84,7 @@ func (s *Service) ChangePassword(
 	// Новые пароли всегда хешируются с bcrypt
 	newPasswordHash, err := password.HashPasswordBcrypt(newPassword)
 	if err != nil {
-		return fmt.Errorf("%s: failed to hash new password with bcrypt: %w", op, err)
+		return fmt.Errorf("%s: hash new password with bcrypt: %w", op, err)
 	}
 
 	// Update password in database
@@ -101,6 +101,7 @@ func (s *Service) ChangePassword(
 			userTokenInvalidationTTL,
 		); invalidateErr != nil {
 			logger.Error(ctx, "Failed to invalidate user tokens after password change",
+				slog.String("operation", op),
 				logger.WithError(invalidateErr),
 				slog.Int64("user_id", int64(targetUser.ID)))
 			// Don't fail the password change if token invalidation fails

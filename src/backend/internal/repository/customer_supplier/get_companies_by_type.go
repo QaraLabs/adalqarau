@@ -12,7 +12,7 @@ func (r *Repository) GetCompaniesByType(
 	ctx context.Context,
 	isCustomer, isSupplier bool,
 ) ([]company.Company, error) {
-	const op = "Repository.GetCompaniesByType"
+	const op = "customer_supplier.Repository.GetCompaniesByType"
 
 	if !isCustomer && !isSupplier {
 		return nil, nil

@@ -20,7 +20,7 @@ func (impl *Implementation) GetJointBidderContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetJointBidderContractsRequest],
 ) (*connect.Response[pb.GetJointBidderContractsResponse], error) {
-	const op = "GetJointBidderContracts"
+	const op = "joint_bidders.Implementation.GetJointBidderContracts"
 
 	if len(req.Msg.GetParticipantBins()) < minimumContractParticipants {
 		return nil, human_error.GetHumanErrorOrWrap(

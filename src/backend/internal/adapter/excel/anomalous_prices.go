@@ -18,11 +18,17 @@ func GenerateAnomalousPricesExcelStream(
 	ctx context.Context,
 	prices []anomalous_prices.AnomalousPrice,
 ) (*io.PipeReader, error) {
+	const op = "excel.GenerateAnomalousPricesExcelStream"
+
 	f := excelize.NewFile()
 	if err := createSheetAnomalousPrices(ctx, f, "Sheet1", prices); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return reader, nil
 }
 
 func createSheetAnomalousPrices(

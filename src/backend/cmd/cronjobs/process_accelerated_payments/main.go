@@ -2,15 +2,14 @@ package process_accelerated_payments
 
 import (
 	"context"
-	"errors"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	problematicrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProblematicContractsCron(
@@ -18,8 +17,10 @@ func RunProblematicContractsCron(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) error {
+	const op = "process_accelerated_payments.RunProblematicContractsCron"
+
 	if !cfg.Cron.Jobs.ProcessProblematicContracts.Enabled {
-		return errors.New("cron job disabled: processing problematic contracts")
+		return fmt.Errorf("%s: cron job disabled: processing problematic contracts", op)
 	}
 
 	contractRepo := problematicrepo.NewProblematicContractRepository(pool)
@@ -32,13 +33,13 @@ func RunProblematicContractsCron(
 		nil,
 	)
 
-	logger.Info(ctx, "Cron job started: processing problematic contracts")
+	logger.Info(ctx, "Cron job started: processing problematic contracts", "op", op)
 
 	if err := contractService.ProcessProblematicContracts(ctx); err != nil {
-		return err
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Cron job completed: Processing problematic contracts")
+	logger.Info(ctx, "Cron job completed: Processing problematic contracts", "op", op)
 
 	return nil
 }

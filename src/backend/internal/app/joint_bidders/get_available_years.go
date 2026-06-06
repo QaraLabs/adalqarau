@@ -13,7 +13,7 @@ func (impl *Implementation) GetAvailableYears(
 	ctx context.Context,
 	_ *connect.Request[pb.GetAvailableYearsRequest],
 ) (*connect.Response[pb.GetAvailableYearsResponse], error) {
-	const op = "GetAvailableYears"
+	const op = "joint_bidders.Implementation.GetAvailableYears"
 
 	resp, err := handlers.HandleYearsRequest(
 		ctx,

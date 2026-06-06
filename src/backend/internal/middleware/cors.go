@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-const dayInSeconds = 24 * 60 * 60
+const _dayInSeconds = 24 * 60 * 60
 
 // CORSConfig represents CORS configuration options.
 type CORSConfig struct {
@@ -37,13 +37,24 @@ func DefaultCORSConfig() *CORSConfig {
 			http.MethodPatch,
 		},
 		AllowedHeaders: []string{
-			"*", // Allow all headers for maximum compatibility with HTTP and gRPC
+			"Content-Type",
+			"Authorization",
+			RequestIDHeader,
+			CorrelationIDHeader,
+			"Connect-Protocol-Version",
+			"Connect-Timeout-Ms",
+			"X-Grpc-Web",
+			"X-User-Agent",
 		},
 		ExposedHeaders: []string{
-			"*", // Expose all headers including gRPC-specific ones (grpc-status, grpc-message)
+			RequestIDHeader,
+			CorrelationIDHeader,
+			"grpc-status",
+			"grpc-message",
+			"grpc-status-details-bin",
 		},
-		AllowCredentials: false,        // Set to true if using cookies/auth
-		MaxAge:           dayInSeconds, // 24 hours in seconds
+		AllowCredentials: false,         // Set to true if using cookies/auth
+		MaxAge:           _dayInSeconds, // 24 hours in seconds
 	}
 }
 
@@ -171,6 +182,8 @@ func contains(slice []string, item string) bool {
 
 // ConfigFromEnv creates CORS configuration from environment variables or config.
 func ConfigFromEnv(cfg *config.Config) *CORSConfig {
+	const op = "middleware.ConfigFromEnv"
+
 	// Always use permissive CORS configuration to allow requests from any origin
 	// This allows any website to call the backend without CORS errors
 	corsConfig := DefaultCORSConfig()
@@ -183,6 +196,7 @@ func ConfigFromEnv(cfg *config.Config) *CORSConfig {
 	}
 
 	logger.Info(ctx, "CORS configuration loaded",
+		slog.String("operation", op),
 		slog.String("allowed_origins", strings.Join(corsConfig.AllowedOrigins, ",")),
 		slog.Bool("allow_credentials", corsConfig.AllowCredentials),
 		slog.Bool("is_production", isProduction))

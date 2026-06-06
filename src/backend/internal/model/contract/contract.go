@@ -10,10 +10,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 // MinFinYear represents the minimum financial year supported in the system.
@@ -74,26 +73,28 @@ type Unit struct {
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {
+	const op = "contract.Contract.UnmarshalJSON"
+
 	var aux contractJSON
 	if err := json.Unmarshal(data, &aux); err != nil {
-		return err
+		return fmt.Errorf("%s: unmarshal: %w", op, err)
 	}
 
-	contractSum, err := parseFloat("contractSum", aux.ContractSum)
+	contractSum, err := parseFloat(op, "contractSum", aux.ContractSum)
 	if err != nil {
-		return fmt.Errorf("failed to parse contractSum: %w", err)
+		return fmt.Errorf("%s: failed to parse contractSum: %w", op, err)
 	}
 
-	faktSum, err := parseFloat("faktSum", aux.FaktSum)
+	faktSum, err := parseFloat(op, "faktSum", aux.FaktSum)
 	if err != nil {
-		return fmt.Errorf("failed to parse faktSum: %w", err)
+		return fmt.Errorf("%s: failed to parse faktSum: %w", op, err)
 	}
 
 	c.assignFromJSON(aux, contractSum, faktSum)
 	return nil
 }
 
-func parseFloat(fieldName string, val any) (float64, error) {
+func parseFloat(op, fieldName string, val any) (float64, error) {
 	switch v := val.(type) {
 	case float64:
 		return v, nil
@@ -104,6 +105,7 @@ func parseFloat(fieldName string, val any) (float64, error) {
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil {
 			logger.Warn(context.Background(), "Failed to parse float from string",
+				slog.String("op", op),
 				slog.String("field", fieldName),
 				slog.String("value", v),
 				logger.WithError(err))
@@ -118,6 +120,7 @@ func parseFloat(fieldName string, val any) (float64, error) {
 		return 0, nil
 	default:
 		logger.Warn(context.Background(), "Unexpected type for float field",
+			slog.String("op", op),
 			slog.String("field", fieldName),
 			slog.String("type", fmt.Sprintf("%T", v)),
 			slog.String("value", fmt.Sprintf("%v", v)))
@@ -225,81 +228,86 @@ func (c *Contract) ToContractsProto(
 
 // ValidateInvariants validates contract model invariants before persistence or usage.
 func (c *Contract) ValidateInvariants() error {
+	const op = "contract.Contract.ValidateInvariants"
+
+	badRequest := func(msg string) error {
+		return human_error.BadRequest(fmt.Errorf("%s: %s", op, msg), msg)
+	}
+
 	// Validate contract sum is not negative
 	if c.ContractSum < 0 {
-		return human_error.BadRequest(nil, "сумма договора не может быть отрицательной")
+		return badRequest("сумма договора не может быть отрицательной")
 	}
 
 	// Validate fakt sum is not negative
 	if c.FaktSum < 0 {
-		return human_error.BadRequest(nil, "фактическая сумма не может быть отрицательной")
+		return badRequest("фактическая сумма не может быть отрицательной")
 	}
 
 	// Validate ID is not negative
 	if c.ID < 0 {
-		return human_error.BadRequest(nil, "ID договора не может быть отрицательным")
+		return badRequest("ID договора не может быть отрицательным")
 	}
 
 	// Validate RootID is not negative
 	if c.RootID < 0 {
-		return human_error.BadRequest(nil, "ID корневого договора не может быть отрицательным")
+		return badRequest("ID корневого договора не может быть отрицательным")
 	}
 
 	// Validate ParentID is not negative
 	if c.ParentID < 0 {
-		return human_error.BadRequest(nil, "ID родительского договора не может быть отрицательным")
+		return badRequest("ID родительского договора не может быть отрицательным")
 	}
 
 	// Validate RefContractYearTypeID is positive
 	if c.RefContractYearTypeID <= 0 {
-		return human_error.BadRequest(nil, "ID типа года договора должен быть положительным")
+		return badRequest("ID типа года договора должен быть положительным")
 	}
 
 	// Validate CustomerBIN is not blank
 	if c.CustomerBIN == "" {
-		return human_error.BadRequest(nil, "БИН заказчика не может быть пустым")
+		return badRequest("БИН заказчика не может быть пустым")
 	}
 
 	// Validate SupplierBIN is not blank
 	if c.SupplierBIN == "" {
-		return human_error.BadRequest(nil, "БИН поставщика не может быть пустым")
+		return badRequest("БИН поставщика не может быть пустым")
 	}
 
 	// Validate CrDate is not blank
 	if c.CrDate == "" {
-		return human_error.BadRequest(nil, "дата создания не может быть пустой")
+		return badRequest("дата создания не может быть пустой")
 	}
 
 	// Validate FinYear is positive and within range
 	if c.FinYear <= 0 {
-		return human_error.BadRequest(nil, "финансовый год должен быть положительным")
+		return badRequest("финансовый год должен быть положительным")
 	}
 	if c.FinYear < MinFinYear || c.FinYear > time.Now().Year() {
-		return human_error.BadRequest(
-			nil,
+		return badRequest(
 			fmt.Sprintf("финансовый год должен быть между 2016 и %d", time.Now().Year()),
 		)
 	}
 
 	// Validate RefContractStatusID is positive
 	if c.RefContractStatusID <= 0 {
-		return human_error.BadRequest(nil, "ID статуса договора должен быть положительным")
+		return badRequest("ID статуса договора должен быть положительным")
 	}
 
 	// Validate RefSubjectTypeID is positive
 	if c.RefSubjectTypeID <= 0 {
-		return human_error.BadRequest(nil, "ID типа предмета должен быть положительным")
+		return badRequest("ID типа предмета должен быть положительным")
 	}
 
 	// Validate RefContractTypeID is positive
 	if c.RefContractTypeID <= 0 {
-		return human_error.BadRequest(nil, "ID типа договора должен быть положительным")
+		return badRequest("ID типа договора должен быть положительным")
 	}
 
 	// Validate region
 	reg := region.FromInt32(c.RegionID)
 	if !reg.IsValid() {
-		return human_error.BadRequest(nil, "недопустимое значение региона")
+		return badRequest("недопустимое значение региона")
 	}
 
 	return nil

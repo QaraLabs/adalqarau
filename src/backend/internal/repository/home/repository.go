@@ -203,11 +203,13 @@ func (r *Repository) GetIndicatorsSummary(
 	regions region.Regions,
 	year int32,
 ) ([]IndicatorSummary, error) {
+	const op = "home.Repository.GetIndicatorsSummary"
+
 	tables := getIndicatorTables()
 
 	countsMap, err := r.batchGetStatusCounts(ctx, tables, regions, year)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	lastUpdatedMap, err := r.batchGetLastUpdated(ctx, tables)
@@ -325,6 +327,8 @@ func (r *Repository) GetMyTasks(
 	regions region.Regions,
 	limit int32,
 ) ([]MyTask, int64, error) {
+	const op = "home.Repository.GetMyTasks"
+
 	tables := getAllIndicatorTables()
 	var allTasks []MyTask
 	var total int64
@@ -332,7 +336,7 @@ func (r *Repository) GetMyTasks(
 	for _, table := range tables {
 		tasks, count, err := r.getTasksFromTable(ctx, table, username, regions, limit)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf("%s: %w", op, err)
 		}
 		allTasks = append(allTasks, tasks...)
 		total += count
@@ -434,6 +438,8 @@ func (r *Repository) GetMyActivity(
 	username string,
 	limit int32,
 ) ([]ActivityItem, error) {
+	const op = "home.Repository.GetMyActivity"
+
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	sql, args, err := psql.Select(
@@ -450,12 +456,12 @@ func (r *Repository) GetMyActivity(
 		Limit(uint64(limit)).
 		ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -472,7 +478,7 @@ func (r *Repository) GetMyActivity(
 			&item.EntityID,
 			&item.Comment,
 		); scanErr != nil {
-			return nil, scanErr
+			return nil, fmt.Errorf("%s: %w", op, scanErr)
 		}
 
 		item.Username = username
@@ -490,6 +496,8 @@ func (r *Repository) GetRecentDecisions(
 	_ region.Regions,
 	limit int32,
 ) ([]DecisionItem, error) {
+	const op = "home.Repository.GetRecentDecisions"
+
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	query := psql.Select(
@@ -508,12 +516,12 @@ func (r *Repository) GetRecentDecisions(
 
 	sql, args, err := query.ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -542,7 +550,7 @@ func (r *Repository) GetRecentDecisions(
 			&createdAt,
 			&reason,
 		); scanErr != nil {
-			return nil, scanErr
+			return nil, fmt.Errorf("%s: %w", op, scanErr)
 		}
 
 		item := DecisionItem{
@@ -576,6 +584,8 @@ func (r *Repository) GetAllTasks(
 	assignedTo *string,
 	limit int32,
 ) ([]MyTask, int64, error) {
+	const op = "home.Repository.GetAllTasks"
+
 	tables := getAllIndicatorTables()
 	var allTasks []MyTask
 	var total int64
@@ -583,7 +593,7 @@ func (r *Repository) GetAllTasks(
 	for _, table := range tables {
 		tasks, count, err := r.getAllTasksFromTable(ctx, table, regions, assignedTo, limit)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf("%s: %w", op, err)
 		}
 		allTasks = append(allTasks, tasks...)
 		total += count
@@ -693,6 +703,8 @@ func (r *Repository) GetTeamActivity(
 	username *string,
 	limit int32,
 ) ([]ActivityItem, error) {
+	const op = "home.Repository.GetTeamActivity"
+
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	query := psql.Select(
@@ -714,12 +726,12 @@ func (r *Repository) GetTeamActivity(
 
 	sql, args, err := query.ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -737,7 +749,7 @@ func (r *Repository) GetTeamActivity(
 			&item.Comment,
 			&item.Username,
 		); scanErr != nil {
-			return nil, scanErr
+			return nil, fmt.Errorf("%s: %w", op, scanErr)
 		}
 
 		item.Action = statusToAction(status)
@@ -749,6 +761,8 @@ func (r *Repository) GetTeamActivity(
 
 // GetAvailableYears returns available financial years from contract_diffs.
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	const op = "home.Repository.GetAvailableYears"
+
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	sql, args, err := psql.Select("DISTINCT year").
@@ -758,12 +772,12 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		OrderBy("year DESC").
 		ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -771,7 +785,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	for rows.Next() {
 		var year int32
 		if scanErr := rows.Scan(&year); scanErr != nil {
-			return nil, scanErr
+			return nil, fmt.Errorf("%s: %w", op, scanErr)
 		}
 		years = append(years, year)
 	}
@@ -876,7 +890,7 @@ func (r *Repository) GetIndicatorsByYear(
 		return result, nil
 	}
 
-	return []IndicatorYearData{}, nil
+	return nil, nil
 }
 
 func (r *Repository) tryIndicatorsByYearFromCache(
@@ -912,7 +926,7 @@ func (r *Repository) tryIndicatorsByYearFromCache(
 			indicatorMap[indicator] = &IndicatorYearData{
 				Indicator: indicator,
 				Label:     label,
-				Years:     make([]YearCount, 0),
+				Years:     nil,
 			}
 			indicatorOrder = append(indicatorOrder, indicator)
 		}
@@ -940,16 +954,18 @@ func (r *Repository) GetIndicatorsByRegion(
 	ctx context.Context,
 	year *int32,
 ) ([]RegionIndicatorData, error) {
+	const op = "home.Repository.GetIndicatorsByRegion"
+
 	if year == nil {
 		if result := r.tryIndicatorsByRegionFromCache(ctx); result != nil {
 			return result, nil
 		}
-		return []RegionIndicatorData{}, nil
+		return nil, nil
 	}
 
 	regions, err := r.getAllRegions(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	tables := getAllIndicatorTables()
@@ -961,7 +977,7 @@ func (r *Repository) GetIndicatorsByRegion(
 		for _, table := range tables {
 			count, countErr := r.getRegionCountForTable(ctx, table, reg.RegionID, year)
 			if countErr != nil {
-				return nil, countErr
+				return nil, fmt.Errorf("%s: %w", op, countErr)
 			}
 			indicators = append(indicators, IndicatorCount{
 				Indicator: table.Indicator,
@@ -972,7 +988,7 @@ func (r *Repository) GetIndicatorsByRegion(
 
 		totalContracts, totalErr := r.getRegionContractsCount(ctx, reg.RegionID, year)
 		if totalErr != nil {
-			return nil, totalErr
+			return nil, fmt.Errorf("%s: %w", op, totalErr)
 		}
 
 		results = append(results, RegionIndicatorData{
@@ -1269,7 +1285,7 @@ func (r *Repository) GetTenderCompetitionByYear(
 		return stats, nil
 	}
 
-	return []TenderCompetitionYearStats{}, nil
+	return nil, nil
 }
 
 func (r *Repository) tryTenderCompetitionFromCache(
@@ -1406,6 +1422,8 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 	threshold float64,
 	participantCount int32,
 ) ([]HighRiskCobiddersYearStats, error) {
+	const op = "home.Repository.GetHighRiskCobiddersByYear"
+
 	if threshold <= 0 {
 		threshold = 70
 	}
@@ -1430,12 +1448,12 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 
 	sql, args, err := query.ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -1443,7 +1461,7 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 	for rows.Next() {
 		var s HighRiskCobiddersYearStats
 		if scanErr := rows.Scan(&s.Year, &s.PairCount); scanErr != nil {
-			return nil, scanErr
+			return nil, fmt.Errorf("%s: %w", op, scanErr)
 		}
 		stats = append(stats, s)
 	}
@@ -1477,7 +1495,7 @@ func buildPartnershipResult(
 	for _, tm := range availableTradeMethods {
 		years := tradeMethodMap[tm]
 		if years == nil {
-			years = []PartnershipYearData{}
+			years = nil
 		}
 		tradeMethods = append(tradeMethods, TradeMethodPartnershipData{
 			TradeMethod:   tm,
@@ -1542,8 +1560,8 @@ func (r *Repository) GetPartnershipByTradeMethod(
 	}
 
 	return &PartnershipByTradeMethodResult{
-		TradeMethods:          []TradeMethodPartnershipData{},
-		AvailableTradeMethods: []string{},
+		TradeMethods:          nil,
+		AvailableTradeMethods: nil,
 	}, nil
 }
 
@@ -1561,6 +1579,8 @@ func (r *Repository) getPartnershipFromCache(
 // RefreshAnalyticsMaterializedViews refreshes all analytics materialized views.
 // This should be called periodically by a cronjob.
 func (r *Repository) RefreshAnalyticsMaterializedViews(ctx context.Context) error {
+	const op = "home.Repository.RefreshAnalyticsMaterializedViews"
+
 	views := []string{MVTenderCompetition, MVPartnershipByTradeMethod}
 
 	for _, view := range views {
@@ -1569,7 +1589,7 @@ func (r *Repository) RefreshAnalyticsMaterializedViews(ctx context.Context) erro
 		if _, err := r.pool.Exec(ctx, query); err != nil {
 			query = "REFRESH MATERIALIZED VIEW " + view
 			if _, err = r.pool.Exec(ctx, query); err != nil {
-				return err
+				return fmt.Errorf("%s: %w", op, err)
 			}
 		}
 	}
@@ -1596,9 +1616,11 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 	regionID int32,
 	fromYear, toYear int32,
 ) (*RegionalTrendsResult, error) {
+	const op = "home.Repository.GetIndicatorsByYearAndRegion"
+
 	indicators, err := r.getRegionalIndicatorCounts(ctx, regionID, fromYear, toYear)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	cached := r.tryRegionalTrendsFromCache(ctx, regionID, fromYear, toYear)

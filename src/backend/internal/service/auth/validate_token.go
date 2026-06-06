@@ -19,7 +19,7 @@ func (s *Service) ValidateToken(
 	ctx context.Context,
 	tokenString string,
 ) (bool, auth.User, int64, error) {
-	const op = "Service.ValidateToken"
+	const op = "auth.Service.ValidateToken"
 
 	token, err := jwt.Parse(tokenString, func(_ *jwt.Token) (interface{}, error) {
 		return []byte(s.secretKey), nil
@@ -117,7 +117,7 @@ func (s *Service) checkTokenBlacklist(
 	isBlacklisted, blacklistErr := s.tokenBlacklist.IsBlacklisted(ctx, tokenString)
 	if blacklistErr != nil {
 		return human_error.Unauthorized(
-			fmt.Errorf("%s: failed to check token blacklist: %w", operation, blacklistErr),
+			fmt.Errorf("%s: check token blacklist: %w", operation, blacklistErr),
 			"Ошибка проверки токена",
 		)
 	}
@@ -138,7 +138,7 @@ func (s *Service) checkTokenBlacklist(
 	isValid, validErr := s.tokenBlacklist.IsUserTokenValid(ctx, int64(userID), issuedAt)
 	if validErr != nil {
 		return human_error.Unauthorized(
-			fmt.Errorf("%s: failed to check user token validity: %w", operation, validErr),
+			fmt.Errorf("%s: check user token validity: %w", operation, validErr),
 			"Ошибка проверки токена",
 		)
 	}

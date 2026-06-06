@@ -21,19 +21,28 @@ func NewAdvisoryLockManager(pool *pgxpool.Pool) *AdvisoryLockManager {
 }
 
 func (alm *AdvisoryLockManager) TryAcquireLock(ctx context.Context, jobName string) (bool, error) {
+	const op = "cron.AdvisoryLockManager.TryAcquireLock"
+
 	lockKey := alm.hashJobName(jobName)
 
 	acquired, err := alm.queries.TryAdvisoryLock(ctx, lockKey)
 	if err != nil {
-		return false, fmt.Errorf("failed to acquire advisory lock for job %s: %w", jobName, err)
+		return false, fmt.Errorf(
+			"%s: failed to acquire advisory lock for job %s: %w",
+			op,
+			jobName,
+			err,
+		)
 	}
 
 	if acquired {
 		logger.Debug(ctx, "Advisory lock acquired",
+			slog.String("operation", op),
 			slog.String("job", jobName),
 			slog.Int64("lock_key", lockKey))
 	} else {
 		logger.Debug(ctx, "Advisory lock not acquired (held by another process)",
+			slog.String("operation", op),
 			slog.String("job", jobName),
 			slog.Int64("lock_key", lockKey))
 	}
@@ -42,19 +51,23 @@ func (alm *AdvisoryLockManager) TryAcquireLock(ctx context.Context, jobName stri
 }
 
 func (alm *AdvisoryLockManager) ReleaseLock(ctx context.Context, jobName string) error {
+	const op = "cron.AdvisoryLockManager.ReleaseLock"
+
 	lockKey := alm.hashJobName(jobName)
 
 	released, err := alm.queries.ReleaseAdvisoryLock(ctx, lockKey)
 	if err != nil {
-		return fmt.Errorf("failed to release advisory lock for job %s: %w", jobName, err)
+		return fmt.Errorf("%s: failed to release advisory lock for job %s: %w", op, jobName, err)
 	}
 
 	if released {
 		logger.Debug(ctx, "Advisory lock released",
+			slog.String("operation", op),
 			slog.String("job", jobName),
 			slog.Int64("lock_key", lockKey))
 	} else {
 		logger.Warn(ctx, "Advisory lock was not held by this session",
+			slog.String("operation", op),
 			slog.String("job", jobName),
 			slog.Int64("lock_key", lockKey))
 	}
@@ -66,12 +79,15 @@ func (alm *AdvisoryLockManager) TryAcquireXactLock(
 	ctx context.Context,
 	jobName string,
 ) (bool, error) {
+	const op = "cron.AdvisoryLockManager.TryAcquireXactLock"
+
 	lockKey := alm.hashJobName(jobName)
 
 	acquired, err := alm.queries.TryAdvisoryXactLock(ctx, lockKey)
 	if err != nil {
 		return false, fmt.Errorf(
-			"failed to acquire xact advisory lock for job %s: %w",
+			"%s: failed to acquire xact advisory lock for job %s: %w",
+			op,
 			jobName,
 			err,
 		)
@@ -87,6 +103,8 @@ func (alm *AdvisoryLockManager) hashJobName(jobName string) int64 {
 }
 
 func (alm *AdvisoryLockManager) IsLockHeld(ctx context.Context, jobName string) (bool, error) {
+	const op = "cron.AdvisoryLockManager.IsLockHeld"
+
 	lockKey := alm.hashJobName(jobName)
 
 	var count int
@@ -98,7 +116,7 @@ func (alm *AdvisoryLockManager) IsLockHeld(ctx context.Context, jobName string) 
 		AND objid = ($1 & 4294967295)::int
 	`, lockKey).Scan(&count)
 	if err != nil {
-		return false, fmt.Errorf("failed to check lock status for job %s: %w", jobName, err)
+		return false, fmt.Errorf("%s: failed to check lock status for job %s: %w", op, jobName, err)
 	}
 
 	return count > 0, nil

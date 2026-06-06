@@ -12,7 +12,7 @@ func (r *Repository) UpdateUserName(
 	userID int32,
 	name string,
 ) error {
-	const op = "Repository.UpdateUserName"
+	const op = "auth.Repository.UpdateUserName"
 
 	if name == "" {
 		return fmt.Errorf("%s: name cannot be empty", op)

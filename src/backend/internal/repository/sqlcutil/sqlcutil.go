@@ -54,13 +54,15 @@ func TimestamptzPtr(value pgtype.Timestamptz) *time.Time {
 }
 
 func NumericPtr(value pgtype.Numeric) (*float64, error) {
+	const op = "sqlcutil.NumericPtr"
+
 	if !value.Valid {
 		return nil, nil
 	}
 
 	floatValue, err := value.Float64Value()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	if !floatValue.Valid {
 		return nil, nil

@@ -32,7 +32,11 @@ func (d *MinimalDumpingContract) ToProto() *pb.MinimalDumpingContract {
 func (d *MinimalDumpingContract) ToProtoSlice(
 	contracts []MinimalDumpingContract,
 ) []*pb.MinimalDumpingContract {
-	var pbContracts []*pb.MinimalDumpingContract
+	if len(contracts) == 0 {
+		return nil
+	}
+
+	pbContracts := make([]*pb.MinimalDumpingContract, 0, len(contracts))
 	for _, contract := range contracts {
 		pbContracts = append(pbContracts, contract.ToProto())
 	}

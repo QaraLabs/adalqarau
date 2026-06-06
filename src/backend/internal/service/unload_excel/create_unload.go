@@ -2,6 +2,7 @@ package unload_excel
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
@@ -9,9 +10,11 @@ import (
 )
 
 func (s *Service) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
+	const op = "unload_excel.Service.CreateUnload"
+
 	unloadID, err := s.repo.CreateUnload(ctx, unload)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	unload.ID = unloadID
@@ -20,6 +23,7 @@ func (s *Service) CreateUnload(ctx context.Context, unload export.Unload) (int64
 			ctx,
 			"Failed to send telegram notification for unload creation",
 			logger.WithError(notifyErr),
+			logger.WithOperation(op),
 		)
 	}
 

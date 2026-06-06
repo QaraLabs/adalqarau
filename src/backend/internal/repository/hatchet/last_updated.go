@@ -11,14 +11,16 @@ import (
 )
 
 func GetLastSucceededRunTime(ctx context.Context, workflowName string) (*time.Time, error) {
+	const op = "hatchet.GetLastSucceededRunTime"
+
 	client, err := hatchet.NewClient()
 	if err != nil {
-		return nil, fmt.Errorf("create hatchet client: %w", err)
+		return nil, fmt.Errorf("%s: create hatchet client: %w", op, err)
 	}
 
 	workflowID, err := client.Workflows().GetId(ctx, workflowName)
 	if err != nil {
-		return nil, fmt.Errorf("get hatchet workflow %s: %w", workflowName, err)
+		return nil, fmt.Errorf("%s: get hatchet workflow %s: %w", op, workflowName, err)
 	}
 
 	limit := int64(1000)
@@ -32,7 +34,7 @@ func GetLastSucceededRunTime(ctx context.Context, workflowName string) (*time.Ti
 		WorkflowIds: &workflowIDs,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("list hatchet workflow runs %s: %w", workflowName, err)
+		return nil, fmt.Errorf("%s: list hatchet workflow runs %s: %w", op, workflowName, err)
 	}
 
 	var latest *time.Time

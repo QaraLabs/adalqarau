@@ -65,7 +65,8 @@ func main() {
 	ctx := context.Background()
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		panic(fmt.Sprintf("Failed to load parseConfig: %v", err))
+		_, _ = fmt.Fprintf(os.Stderr, "error: load config: %v\n", err)
+		os.Exit(1)
 	}
 
 	// Initialize logger
@@ -77,7 +78,7 @@ func main() {
 	// Parse the DSN and configure timeouts
 	parseConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		logger.Fatal(ctx, "Failed to parse database parseConfig", logger.WithError(err))
+		logger.Fatal(ctx, "Parse database config error", logger.WithError(err))
 	}
 
 	// Configure connection pool timeouts
@@ -89,8 +90,7 @@ func main() {
 
 	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
-		logger.Error(ctx, "Failed to connect to database", logger.WithError(err))
-		panic(err)
+		logger.Fatal(ctx, "Connect to database error", logger.WithError(err))
 	}
 	pool := pgxPool
 
