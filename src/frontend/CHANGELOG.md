@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.16.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.16.0...frontend-v5.16.1) (2026-06-06)
+
+
+### Miscellaneous Chores
+
+* remove legacy agent artifacts ([94cf0c2](https://github.com/QaraLabs/adalqarau/commit/94cf0c2ae835af891b17f94d235f8d8776e0c5aa))
+
+
+### Build System
+
+* **frontend:** generate artifacts during checks ([c65ebbd](https://github.com/QaraLabs/adalqarau/commit/c65ebbd07f4bb5dcff2906c7ec4b7e28e468a679))
+* **frontend:** generate paraglide before checks ([5e0c0ee](https://github.com/QaraLabs/adalqarau/commit/5e0c0eec92c30fd805cba577a9b773433e750e2b))
+
 ## [5.16.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.15.0...frontend-v5.16.0) (2026-06-05)
 
 
