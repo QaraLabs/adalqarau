@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 src/gen/
+src/paraglide/
 src/routeTree.gen.ts
 *.local
 .env

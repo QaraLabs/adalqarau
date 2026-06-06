@@ -946,7 +946,7 @@ function SuspiciousContractsPage() {
   ) {
     await setVerdictMutation.mutateAsync({
       contractId: contract.contractId,
-      verdict: status as unknown as ContractVerdict,
+      verdict: status,
       comment: comment?.trim() ?? "",
       indicatorVerdicts: [],
     });

@@ -888,7 +888,7 @@ function CompanySearchTab({
           <Select
             value={String(sortBy)}
             onValueChange={(value) => {
-              setSortBy(Number(value) as CompanySearchSort);
+              setSortBy(Number(value));
               setPage(1);
             }}
           >

@@ -314,9 +314,7 @@ export function CompanyGraphSection() {
               <Label className="text-xs">{copy.graphType}</Label>
               <Select
                 value={String(graphType)}
-                onValueChange={(value) =>
-                  setGraphType(Number(value) as GraphType)
-                }
+                onValueChange={(value) => setGraphType(Number(value))}
               >
                 <SelectTrigger>
                   <SelectValue />

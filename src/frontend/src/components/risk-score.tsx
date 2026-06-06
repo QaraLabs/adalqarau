@@ -71,9 +71,7 @@ export function RiskScore({
   const locale = getLocale();
   const resolved = LEVEL_STYLES[level] ?? LEVEL_STYLES[RiskLevel.UNSPECIFIED];
   const Icon = resolved.Icon;
-  const label =
-    LABELS[locale][level as keyof (typeof LABELS)[typeof locale]] ??
-    LABELS[locale][RiskLevel.UNSPECIFIED];
+  const label = LABELS[locale][level] ?? LABELS[locale][RiskLevel.UNSPECIFIED];
 
   return (
     <Badge

@@ -239,12 +239,12 @@ frontend-format-check:
 # Run frontend type checking
 [group('frontend')]
 frontend-type-check:
-    cd "{{FRONTEND_DIR}}" && pnpm routes-gen && pnpm type-check
+    cd "{{FRONTEND_DIR}}" && pnpm routes-gen && pnpm paraglide-gen && pnpm type-check
 
 # Generate frontend Connect types from proto
 [group('frontend')]
 frontend-generate:
-    cd "{{FRONTEND_DIR}}" && pnpm grpc-gen
+    cd "{{FRONTEND_DIR}}" && pnpm grpc-gen && pnpm paraglide-gen
 
 # Preview frontend build
 [group('frontend')]
