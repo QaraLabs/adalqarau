@@ -74,7 +74,7 @@ function ContractFragmentationPage() {
 
   function update(updates: Record<string, unknown>, resetPage = true) {
     void navigate({
-      search: (prev) => ({
+      search: (prev: Record<string, unknown>) => ({
         ...prev,
         ...updates,
         ...(resetPage ? { page: undefined } : {}),
