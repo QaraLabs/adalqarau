@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.2...backend-v1.32.3) (2026-06-06)
+
+
+### Build System
+
+* **backend:** generate artifacts during deploy ([13df898](https://github.com/QaraLabs/adalqarau/commit/13df898f5b487109e07ef1995c3272b5143a9137))
+
 ## [1.32.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.1...backend-v1.32.2) (2026-06-01)
 
 
