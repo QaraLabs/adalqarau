@@ -53,7 +53,7 @@ just backend-format      # Format code
 
 ### Frontend Commands
 
-**Requires Node.js 24**
+**Requires Node.js 25**
 
 ```bash
 just frontend-install      # Install dependencies
