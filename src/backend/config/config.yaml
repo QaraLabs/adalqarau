@@ -45,11 +45,20 @@ cron:
       singleton: true
       timeout: "2h"
 
-    # Cobidders (night window 01:00-04:00 UTC+5)
-    process_frequent_cobidders:
+    # Cobidders pairs
+    process_frequent_cobidders_pairs:
       enabled: true
-      schedule: "0 14 20 * * *"
-      retry_attempts: 3
+      schedule: "0 30 21 * * *"
+      retry_attempts: 1
+      retry_delay: "30s"
+      singleton: true
+      timeout: "3h"
+
+    # Cobidders triples
+    process_frequent_cobidders_triples:
+      enabled: true
+      schedule: "0 30 0 * * *"
+      retry_attempts: 1
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
@@ -75,7 +84,7 @@ cron:
     # Minimal dumping (night window 01:00-04:00 UTC+5)
     process_minimal_dumping_contracts:
       enabled: true
-      schedule: "0 26 20 * * *"
+      schedule: "0 30 23 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -111,7 +120,7 @@ cron:
     # Analytics processing (night window 01:00-04:00 UTC+5)
     process_analytics:
       enabled: true
-      schedule: "0 0 23 * * *"
+      schedule: "0 0 1 * * *"
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true

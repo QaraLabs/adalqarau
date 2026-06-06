@@ -108,28 +108,52 @@ func buildWorkflows(
 		return nil, err
 	}
 	manualWorkflows := buildManualWorkflows(cfg, pool, client)
+	legacyWorkflows := buildLegacyWorkflows(client)
 	workflows := make(
 		[]hatchet.WorkflowBase,
 		0,
-		len(specs)+len(anomalousWorkflows)+len(manualWorkflows),
+		len(specs)+len(anomalousWorkflows)+len(manualWorkflows)+len(legacyWorkflows),
 	)
 	workflows = append(workflows, anomalousWorkflows...)
 	workflows = append(workflows, manualWorkflows...)
+	workflows = append(workflows, legacyWorkflows...)
 	for _, spec := range specs {
 		if !spec.Config.Enabled {
 			logger.Info(ctx, "Hatchet workflow disabled", slog.String("workflow", spec.Name))
 			continue
 		}
 
-		workflow, err := newCronTask(client, spec)
-		if err != nil {
-			return nil, fmt.Errorf("create workflow %s: %w", spec.Name, err)
+		workflow, workflowErr := newCronTask(client, spec)
+		if workflowErr != nil {
+			return nil, fmt.Errorf("create workflow %s: %w", spec.Name, workflowErr)
 		}
 
 		workflows = append(workflows, workflow)
 	}
 
 	return workflows, nil
+}
+
+func buildLegacyWorkflows(client *hatchet.Client) []hatchet.WorkflowBase {
+	return []hatchet.WorkflowBase{
+		client.NewStandaloneTask(
+			"process_frequent_cobidders",
+			func(ctx hatchet.Context, _ struct{}) (*jobResult, error) {
+				return &jobResult{
+					Status:     "retired",
+					RetryCount: ctx.RetryCount(),
+					FinishedAt: time.Now().UTC().Format(time.RFC3339),
+				}, nil
+			},
+			hatchet.WithWorkflowDescription(
+				"Retired combined frequent cobidders workflow; pairs and triples run separately",
+			),
+			hatchet.WithRetries(0),
+			hatchet.WithScheduleTimeout(time.Minute),
+			hatchet.WithExecutionTimeout(time.Minute),
+			hatchet.WithConcurrency(singletonConcurrency("process_frequent_cobidders")),
+		),
+	}
 }
 
 func buildJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
@@ -238,18 +262,33 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 			},
 		},
 		{
-			Name:        "process_frequent_cobidders",
-			Description: "Process frequent cobidders indicators",
+			Name:        "process_frequent_cobidders_pairs",
+			Description: "Process frequent cobidders pair indicators",
 			Config: newJobRuntimeConfig(
-				cfg.Cron.Jobs.ProcessFrequentCobidders.Enabled,
-				cfg.Cron.Jobs.ProcessFrequentCobidders.Schedule,
-				cfg.Cron.Jobs.ProcessFrequentCobidders.RetryAttempts,
-				cfg.Cron.Jobs.ProcessFrequentCobidders.RetryDelay,
-				cfg.Cron.Jobs.ProcessFrequentCobidders.Singleton,
-				cfg.Cron.Jobs.ProcessFrequentCobidders.Timeout,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Enabled,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Schedule,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.RetryAttempts,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.RetryDelay,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Singleton,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processfrequentcobidders.RunProcessFrequentCobiddersCron(runCtx, cfg, pool)
+				return processfrequentcobidders.RunProcessFrequentCobiddersPairsCron(runCtx, cfg, pool)
+			},
+		},
+		{
+			Name:        "process_frequent_cobidders_triples",
+			Description: "Process frequent cobidders triple indicators",
+			Config: newJobRuntimeConfig(
+				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Enabled,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Schedule,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.RetryAttempts,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.RetryDelay,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Singleton,
+				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Timeout,
+			),
+			Run: func(runCtx context.Context) error {
+				return processfrequentcobidders.RunProcessFrequentCobiddersTriplesCron(runCtx, cfg, pool)
 			},
 		},
 		{

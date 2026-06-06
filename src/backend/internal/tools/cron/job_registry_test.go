@@ -364,9 +364,18 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			expectSchedule: "0 */10 * * * *",
 		},
 		{
-			name:           "ProcessFrequentCobidders",
-			config:         config.ConfigCronJobsProcessFrequentCobidders{Schedule: "0 0 * * * *"},
+			name: "ProcessFrequentCobiddersPairs",
+			config: config.ConfigCronJobsProcessFrequentCobiddersPairs{
+				Schedule: "0 0 * * * *",
+			},
 			expectSchedule: "0 0 * * * *",
+		},
+		{
+			name: "ProcessFrequentCobiddersTriples",
+			config: config.ConfigCronJobsProcessFrequentCobiddersTriples{
+				Schedule: "0 30 * * * *",
+			},
+			expectSchedule: "0 30 * * * *",
 		},
 		{
 			name: "ProcessMinimalDumpingContracts",
@@ -432,9 +441,14 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 			expectTimeout: 10 * time.Minute,
 		},
 		{
-			name:          "ProcessFrequentCobidders",
-			config:        config.ConfigCronJobsProcessFrequentCobidders{Timeout: "15m"},
+			name:          "ProcessFrequentCobiddersPairs",
+			config:        config.ConfigCronJobsProcessFrequentCobiddersPairs{Timeout: "15m"},
 			expectTimeout: 15 * time.Minute,
+		},
+		{
+			name:          "ProcessFrequentCobiddersTriples",
+			config:        config.ConfigCronJobsProcessFrequentCobiddersTriples{Timeout: "25m"},
+			expectTimeout: 25 * time.Minute,
 		},
 		{
 			name:          "ProcessMinimalDumpingContracts",

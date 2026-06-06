@@ -117,6 +117,10 @@ func (cl *ConcurrencyLimiter) isSingleton(jobConfig config.JobConfig) bool {
 		return c.Singleton
 	case config.ConfigCronJobsProcessDumpingContracts:
 		return c.Singleton
+	case config.ConfigCronJobsProcessFrequentCobiddersPairs:
+		return c.Singleton
+	case config.ConfigCronJobsProcessFrequentCobiddersTriples:
+		return c.Singleton
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
 		return c.Singleton
 	case config.ConfigCronJobsProcessPairs:

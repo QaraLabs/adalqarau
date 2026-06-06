@@ -5,8 +5,6 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 )
 
 func (s *Service) ProcessFrequentCobidders(ctx context.Context) error {
@@ -15,25 +13,10 @@ func (s *Service) ProcessFrequentCobidders(ctx context.Context) error {
 		cfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	retrier := retry.New(retry.Config{
-		MaxRetries:    retry.DefaultMaxRetries,
-		BaseDelay:     retry.DefaultBaseDelayMs,
-		MaxDelay:      retry.DefaultMaxDelaySeconds,
-		BackoffFactor: retry.DefaultBackoffFactor,
-		OnRetry: func(n uint, err error) {
-			logger.Warn(ctx, "Retrying process frequent cobidders",
-				"attempt", n,
-				"error", err.Error(),
-			)
-		},
-	})
-
-	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessFrequentCobidders(
-			ctx,
-			cfg.FrequentCobiddersThreshold,
-		)
-	}); processErr != nil {
+	if processErr := s.repo.ProcessFrequentCobidders(
+		ctx,
+		cfg.FrequentCobiddersThreshold,
+	); processErr != nil {
 		return fmt.Errorf("process frequent cobidders: %w", processErr)
 	}
 
@@ -47,25 +30,10 @@ func (s *Service) ProcessFrequentCobidders3(ctx context.Context) error {
 		cfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	retrier := retry.New(retry.Config{
-		MaxRetries:    retry.DefaultMaxRetries,
-		BaseDelay:     retry.DefaultBaseDelayMs,
-		MaxDelay:      retry.DefaultMaxDelaySeconds,
-		BackoffFactor: retry.DefaultBackoffFactor,
-		OnRetry: func(n uint, err error) {
-			logger.Warn(ctx, "Retrying process frequent cobidders triples",
-				"attempt", n,
-				"error", err.Error(),
-			)
-		},
-	})
-
-	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessFrequentCobidders3(
-			ctx,
-			cfg.FrequentCobiddersThreshold,
-		)
-	}); processErr != nil {
+	if processErr := s.repo.ProcessFrequentCobidders3(
+		ctx,
+		cfg.FrequentCobiddersThreshold,
+	); processErr != nil {
 		return fmt.Errorf("process frequent cobidders triples: %w", processErr)
 	}
 

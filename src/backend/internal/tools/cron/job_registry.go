@@ -203,7 +203,9 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 		return c.Schedule
 	case config.ConfigCronJobsProcessDumpingContracts:
 		return c.Schedule
-	case config.ConfigCronJobsProcessFrequentCobidders:
+	case config.ConfigCronJobsProcessFrequentCobiddersPairs:
+		return c.Schedule
+	case config.ConfigCronJobsProcessFrequentCobiddersTriples:
 		return c.Schedule
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
 		return c.Schedule
@@ -237,7 +239,9 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessDumpingContracts:
 		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessFrequentCobidders:
+	case config.ConfigCronJobsProcessFrequentCobiddersPairs:
+		timeoutStr = c.Timeout
+	case config.ConfigCronJobsProcessFrequentCobiddersTriples:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
 		timeoutStr = c.Timeout

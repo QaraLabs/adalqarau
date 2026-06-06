@@ -170,6 +170,16 @@ func TestConcurrencyLimiter_isSingleton_AllJobTypes(t *testing.T) {
 			singleton: true,
 		},
 		{
+			name:      "ProcessFrequentCobiddersPairs singleton",
+			config:    config.ConfigCronJobsProcessFrequentCobiddersPairs{Singleton: true},
+			singleton: true,
+		},
+		{
+			name:      "ProcessFrequentCobiddersTriples singleton",
+			config:    config.ConfigCronJobsProcessFrequentCobiddersTriples{Singleton: true},
+			singleton: true,
+		},
+		{
 			name:      "ProcessMinimalDumpingContracts singleton",
 			config:    config.ConfigCronJobsProcessMinimalDumpingContracts{Singleton: true},
 			singleton: true,

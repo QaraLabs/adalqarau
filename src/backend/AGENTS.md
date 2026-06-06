@@ -79,6 +79,8 @@ Run `just backend-generate` after changing:
 - Never log credentials, tokens, passwords, raw auth headers, or sensitive
   personal data.
 - Use goose annotations in migrations.
+- Use `TEXT` for textual migration columns, never `VARCHAR` or bounded text
+  lengths.
 - Use `-- +goose NO TRANSACTION` for `CREATE INDEX CONCURRENTLY`,
   `DROP INDEX CONCURRENTLY`, and other statements that cannot run in a
   transaction.
