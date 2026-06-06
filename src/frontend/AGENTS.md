@@ -1,10 +1,10 @@
-# CLAUDE.md | AGENTS.md
+# AGENTS.md
 
 This file provides guidance to AI agents working in `src/frontend/`.
 
 ## Purpose
 
-`frontend` is the React/TanStack Start frontend for DACA (`Адал Қарау`), the Kazakhstan public procurement analysis system focused on corruption-risk detection, analyst workflows, company investigation, exports, and admin tooling.
+`frontend` is the React/TanStack Start frontend for AdalQarau (`Адал Қарау`), the Kazakhstan public procurement analysis system focused on corruption-risk detection, analyst workflows, company investigation, exports, and admin tooling.
 
 ## Priority
 
