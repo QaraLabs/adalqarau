@@ -6,9 +6,9 @@ Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics an
 
 | Binary | Description |
 |---|---|
-| `daca-api` | Connect RPC / gRPC API server |
-| `daca-hatchet-worker` | Hatchet worker for scheduled jobs |
-| `daca-telegram-bot` | Telegram bot |
+| `adalqarau-api` | Connect RPC / gRPC API server |
+| `adalqarau-hatchet-worker` | Hatchet worker for scheduled jobs |
+| `adalqarau-telegram-bot` | Telegram bot |
 
 ## Development
 
@@ -34,4 +34,4 @@ just backend-format     # format code
 
 ## Deploy
 
-Handled via GitHub Actions (`docker-build` workflow). Builds a single image pushed to the local registry (`localhost:5000/daca-backend:{version}`), then updates `~/adalqarau/docker-compose.yml` on the server.
+Handled via GitHub Actions (`docker-build` workflow). Builds a single image pushed to the local registry (`localhost:5000/adalqarau-backend:{version}`), then updates `~/adalqarau/docker-compose.yml` on the server.

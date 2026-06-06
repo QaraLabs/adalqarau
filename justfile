@@ -25,6 +25,7 @@ GOLANGCI_LINT_VERSION := "v1.64.8"
 PROTOLINT_VERSION := "v0.55.6"
 SQUAWK_VERSION := "v2.34.0"
 MINIMOCK_VERSION := "v3.4.7"
+SQLC_VERSION := "v1.30.0"
 PROTOC_GEN_GO_VERSION := "v1.36.10"
 PROTOC_GATEWAY_VERSION := "v2.28.0"
 PROTOC_VALIDATE_VERSION := "v1.2.1"
@@ -89,9 +90,9 @@ release: generate format lint test
 # Backend Commands
 # ==============================================================================
 
-# Generate all backend code (proto + stubs + config)
+# Generate all backend code (proto + SQLC + stubs + config)
 [group('backend')]
-backend-generate: _buf-gen _fix-imports _gen-stubs _gen-config _go-generate
+backend-generate: _buf-gen _fix-imports _sqlc-gen _gen-stubs _gen-config _go-generate
     @echo "✓ Backend code generation complete"
 
 # Install backend generation tools locally into src/backend/bin
@@ -100,12 +101,14 @@ backend-install-tools:
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "{{BIN_DIR}}"
+    GOBIN="{{BIN_DIR}}" go install github.com/bufbuild/buf/cmd/buf@{{BUF_VERSION}}
     GOBIN="{{BIN_DIR}}" go install google.golang.org/protobuf/cmd/protoc-gen-go@{{PROTOC_GEN_GO_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@{{PROTOC_GATEWAY_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/envoyproxy/protoc-gen-validate@{{PROTOC_VALIDATE_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@{{PROTOC_VTPROTO_VERSION}}
     GOBIN="{{BIN_DIR}}" go install connectrpc.com/connect/cmd/protoc-gen-connect-go@{{PROTOC_CONNECT_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/gojuno/minimock/v3/cmd/minimock@{{MINIMOCK_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install github.com/sqlc-dev/sqlc/cmd/sqlc@{{SQLC_VERSION}}
     echo "✓ Backend generation tools installed to {{BIN_DIR}}"
 
 # Build backend binaries
@@ -115,9 +118,9 @@ backend-build:
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
     mkdir -p bin
-    go build -v -ldflags "{{LDFLAGS}}" -o bin/daca-api ./cmd/api
-    go build -v -ldflags "{{LDFLAGS}}" -o bin/daca-hatchet-worker ./cmd/hatchet_worker
-    go build -v -ldflags "{{LDFLAGS}}" -o bin/telegram-bot ./cmd/telegram_bot
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-api ./cmd/api
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-hatchet-worker ./cmd/hatchet_worker
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-telegram-bot ./cmd/telegram_bot
     echo "✓ Backend build complete (version: {{GIT_VERSION}}, commit: {{GIT_COMMIT}})"
 
 # Run backend tests with coverage
@@ -236,7 +239,7 @@ frontend-format-check:
 # Run frontend type checking
 [group('frontend')]
 frontend-type-check:
-    cd "{{FRONTEND_DIR}}" && pnpm type-check
+    cd "{{FRONTEND_DIR}}" && pnpm routes-gen && pnpm type-check
 
 # Generate frontend Connect types from proto
 [group('frontend')]
@@ -276,6 +279,15 @@ _fix-imports:
     -e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
     -e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \
     {} +
+
+# Generate SQLC database code
+[private]
+_sqlc-gen:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{BACKEND_DIR}}"
+    SQLC=$(command -v sqlc 2>/dev/null || echo "bin/sqlc")
+    $SQLC generate
 
 # Generate RPC stubs
 [private]

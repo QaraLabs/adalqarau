@@ -17,7 +17,7 @@ env:
   REPO_DIR: /home/vm/adalqarau/adalqarau
   INFRA_DIR: /home/vm/adalqarau
   REGISTRY: localhost:5000
-  IMAGE: localhost:5000/daca-backend
+  IMAGE: localhost:5000/adalqarau-backend
 
 jobs:
   build:
@@ -46,8 +46,9 @@ jobs:
 
       - name: Build and push image
         run: |
-          cd "${{ env.REPO_DIR }}/src/backend"
+          cd "${{ env.REPO_DIR }}"
           docker build \
+            -f src/backend/Dockerfile \
             --build-arg BUILD_VERSION=${{ inputs.version }} \
             --build-arg BUILD_COMMIT=$(git -C "${{ env.REPO_DIR }}" rev-parse HEAD) \
             -t ${{ env.IMAGE }}:${{ inputs.version }} \

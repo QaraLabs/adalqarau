@@ -1,6 +1,6 @@
 name: daca-prod
 
-# DACA-API Docker Compose
+# AdalQarau backend Docker Compose
 # Configure via .env file (see .env.example)
 #
 # Resource limits: configured to use max 5.5 CPU, 7.5GB RAM
@@ -95,13 +95,13 @@ services:
   # Application
   api:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: src/backend/Dockerfile
       args:
         BUILD_VERSION: ${BUILD_VERSION:-dev}
         BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-api
-    command: ./daca-api
+    command: ./adalqarau-api
     ports:
       - "${API_PORT:-7000}:7000"
     environment:
@@ -119,13 +119,13 @@ services:
 
   hatchet-worker:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: src/backend/Dockerfile
       args:
         BUILD_VERSION: ${BUILD_VERSION:-dev}
         BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-hatchet-worker
-    command: ./daca-hatchet-worker
+    command: ./adalqarau-hatchet-worker
     environment:
       <<: *app-env
     depends_on:
@@ -141,13 +141,13 @@ services:
 
   telegram-bot:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: src/backend/Dockerfile
       args:
         BUILD_VERSION: ${BUILD_VERSION:-dev}
         BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-telegram-bot
-    command: ./daca-telegram-bot
+    command: ./adalqarau-telegram-bot
     environment:
       <<: *app-env
     depends_on:

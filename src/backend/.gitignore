@@ -28,6 +28,10 @@ go.work.sum
 
 # Generated files
 buf.gen.yaml
+config/config.go
+internal/db/
+internal/pb/
+internal/service/**/mocks/
 
 .DS_Store
 
@@ -38,5 +42,3 @@ coverage
 .venv
 .idea
 .vscode
-CLAUDE.md
-.claude

@@ -56,7 +56,7 @@ func main() {
 	}
 
 	worker, err := client.NewWorker(
-		"daca-hatchet-worker",
+		"adalqarau-hatchet-worker",
 		hatchet.WithWorkflows(workflows...),
 		hatchet.WithSlots(max(cfg.Cron.Scheduler.MaxConcurrentJobs, 1)),
 	)

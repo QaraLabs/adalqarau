@@ -32,7 +32,7 @@ func NewChecker(
 	s3Adapter *s3Adapter.Adapter,
 ) (*Checker, error) {
 	h, err := health.New(health.WithComponent(health.Component{
-		Name:    "daca-api",
+		Name:    "adalqarau-api",
 		Version: version.Full(),
 	}))
 	if err != nil {

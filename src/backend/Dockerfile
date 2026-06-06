@@ -1,34 +1,63 @@
 # Build stage
 FROM golang:1.26.1 AS builder
 
-WORKDIR /app
+WORKDIR /app/src/backend
 
 ARG BUILD_VERSION=dev
 ARG BUILD_COMMIT=unknown
 ARG BUILDKIT_INLINE_CACHE=1
 ENV CGO_ENABLED=0
 ENV GOOS=linux
+ENV PATH="/go/bin:${PATH}"
 
 # Version package path for ldflags
 ENV VERSION_PKG=github.com/QaraLabs/adalqarau/src/backend/internal/tools/version
 
 # Copy dependency files first for better caching
-COPY go.mod go.sum ./
+COPY src/backend/go.mod src/backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go mod download
 
 # Copy source code
+WORKDIR /app
 COPY . .
+WORKDIR /app/src/backend
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go install github.com/bufbuild/buf/cmd/buf@v1.50.0 && \
+    go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10 && \
+    go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.28.0 && \
+    go install github.com/envoyproxy/protoc-gen-validate@v1.2.1 && \
+    go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@v0.6.1-0.20240319094008-0393e58bdf10 && \
+    go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.19.1 && \
+    go install github.com/gojuno/minimock/v3/cmd/minimock@v3.4.7 && \
+    go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    buf generate && \
+    find internal/pb -name "*.pb.go" -exec sed -i \
+        -e 's|github.com/QaraLabs/adalqarau/src/backend/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
+        -e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
+        -e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \
+        {} + && \
+    sqlc generate && \
+    go run scripts/generate_rpc_stubs/main.go && \
+    go run scripts/generate_config/main.go && \
+    grep -rl '//go:generate minimock.*-o ./mocks' internal/service --include="*.go" 2>/dev/null | \
+        xargs -I{} dirname {} | sort -u | xargs -I{} mkdir -p {}/mocks || true && \
+    go generate ./...
 
 # Build binaries with optimizations and caching
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     BUILD_TIME=$(date -u '+%Y-%m-%dT%H:%M:%SZ') && \
     LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-api ./cmd/api && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-telegram-bot ./cmd/telegram_bot && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-hatchet-worker ./cmd/hatchet_worker
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-api ./cmd/api && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-telegram-bot ./cmd/telegram_bot && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-hatchet-worker ./cmd/hatchet_worker
 
 # Runtime stage
 FROM alpine:latest
@@ -39,13 +68,13 @@ RUN apk --no-cache add ca-certificates tzdata
 WORKDIR /app
 
 # Copy only the built binaries from builder stage
-COPY --from=builder /app/daca-api .
-COPY --from=builder /app/daca-telegram-bot .
-COPY --from=builder /app/daca-hatchet-worker .
+COPY --from=builder /app/src/backend/adalqarau-api .
+COPY --from=builder /app/src/backend/adalqarau-telegram-bot .
+COPY --from=builder /app/src/backend/adalqarau-hatchet-worker .
 
 # Copy configuration files
-COPY --from=builder /app/config ./config
-COPY --from=builder /app/migrations ./migrations
+COPY --from=builder /app/src/backend/config ./config
+COPY --from=builder /app/src/backend/migrations ./migrations
 
 # Create non-root user
 RUN addgroup -g 1001 -S appgroup && \
@@ -58,4 +87,4 @@ RUN chown -R appuser:appgroup /app
 USER appuser
 
 # Default command (can be overridden by docker-compose)
-CMD ["./daca-api"]
+CMD ["./adalqarau-api"]
