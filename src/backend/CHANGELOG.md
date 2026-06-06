@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.32.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.3...backend-v1.32.4) (2026-06-06)
+
+
+### Bug Fixes
+
+* **backend:** align Go style guide linting ([74d5827](https://github.com/QaraLabs/adalqarau/commit/74d5827bac13fcc5e46a1a3f1e98f8c40fb07ec6))
+* **backend:** split frequent cobidders jobs ([023da3f](https://github.com/QaraLabs/adalqarau/commit/023da3fe77f30ba3581cd0df565892cd57dfb266))
+
+
+### Documentation
+
+* improve agent instructions ([064f8ea](https://github.com/QaraLabs/adalqarau/commit/064f8eaa2f7804566bfe26ad8e7b229cb5962fdb))
+
 ## [1.32.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.2...backend-v1.32.3) (2026-06-06)
 
 
