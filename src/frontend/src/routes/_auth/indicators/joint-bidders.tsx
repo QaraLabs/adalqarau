@@ -433,7 +433,7 @@ function JointBiddersPage() {
   return (
     <IndicatorLayout
       label={copy.jointBidders}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -444,8 +444,7 @@ function JointBiddersPage() {
       onYearChange={(v) => update({ year: v || undefined })}
       status={status}
       onStatusChange={(v) => update({ status: v || undefined })}
-      extraFiltersBelow
-      extraFilters={
+      filterRows={
         <div className="flex flex-wrap gap-4">
           {countToggle}
           {binFilter}

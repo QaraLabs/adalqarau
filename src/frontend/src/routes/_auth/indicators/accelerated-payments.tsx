@@ -263,7 +263,7 @@ function AcceleratedPaymentsPage() {
   return (
     <IndicatorLayout
       label={copy.acceleratedPayments}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

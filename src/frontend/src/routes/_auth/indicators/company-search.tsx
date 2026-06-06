@@ -681,7 +681,7 @@ function CompanySearchTab({
           <RiskScore
             score={row.original.company?.riskScore}
             level={row.original.company?.riskLevel}
-            showLabel={false}
+            display="compact"
             className="justify-center"
           />
         ),
@@ -1505,7 +1505,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
               <RiskScore
                 score={summaryData.risk.riskScore}
                 level={summaryData.risk.riskLevel}
-                showLabel={false}
+                display="compact"
               />
             </div>
             <CompanyRiskTrend trend={summaryData.risk} />
@@ -1859,7 +1859,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                           <RiskScore
                             score={entry.contract.score}
                             level={toRiskLevel(entry.contract.score)}
-                            showLabel={false}
+                            display="compact"
                           />
                         </TableCell>
                         <TableCell>

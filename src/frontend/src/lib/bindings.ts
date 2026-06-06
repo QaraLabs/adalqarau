@@ -199,7 +199,7 @@ export const INDICATOR_NAV = getIndicatorNav();
 
 export const ALL_REGIONS = Object.values(Region).filter(
   (v) => typeof v === "number",
-) as number[];
+);
 
 export const ALL_ROLES = [
   UserRole.USER,

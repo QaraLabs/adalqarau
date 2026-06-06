@@ -335,7 +335,7 @@ function PublicContractFragmentationSection({
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
-      extraFilters={
+      filters={
         <div className="flex gap-1">
           <Input
             className="h-9 w-32 font-mono text-sm"
@@ -531,7 +531,7 @@ function PublicDumpingSection({
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
-      extraFilters={
+      filters={
         <MethodPicker
           value={faktTradeMethod}
           onChange={(v) => {
@@ -833,7 +833,7 @@ function PublicAnomalousPricesSection({
       allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
-      extraFilters={
+      filters={
         <div className="flex flex-wrap gap-3">
           <Select
             value={(deviationType ?? 0).toString()}
@@ -1190,8 +1190,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
         setStatus(v);
         setPage(1);
       }}
-      extraFiltersBelow
-      extraFilters={
+      filterRows={
         <div className="flex flex-wrap gap-4">
           <div className="flex flex-col gap-1">
             <p className="text-xs text-muted-foreground">

@@ -259,7 +259,7 @@ function SuperDumpingPage() {
   return (
     <IndicatorLayout
       label={copy.superDumping}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -276,7 +276,7 @@ function SuperDumpingPage() {
       isLoading={isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.SUPER_DUMPING}
-      extraFilters={
+      filters={
         <MethodPicker
           value={faktTradeMethod}
           onChange={(v) => update({ faktTradeMethod: v || undefined })}

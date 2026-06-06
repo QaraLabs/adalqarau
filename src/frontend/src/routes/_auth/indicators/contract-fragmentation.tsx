@@ -311,7 +311,7 @@ function ContractFragmentationPage() {
   return (
     <IndicatorLayout
       label={copy.contractFragmentation}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -328,7 +328,7 @@ function ContractFragmentationPage() {
       isLoading={isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
-      extraFilters={
+      filters={
         <div className="flex flex-wrap items-end gap-3">
           <MethodPicker
             value={faktTradeMethod}

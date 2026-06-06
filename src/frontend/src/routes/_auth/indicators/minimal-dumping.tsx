@@ -259,7 +259,7 @@ function MinimalDumpingPage() {
   return (
     <IndicatorLayout
       label={copy.minimalDumping}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -276,7 +276,7 @@ function MinimalDumpingPage() {
       isLoading={isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.MINIMAL_DUMPING}
-      extraFilters={
+      filters={
         <MethodPicker
           value={faktTradeMethod}
           onChange={(v) => update({ faktTradeMethod: v || undefined })}

@@ -378,7 +378,7 @@ function AnomalousPricesPage() {
   return (
     <IndicatorLayout
       label={copy.anomalousPrices}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -389,7 +389,7 @@ function AnomalousPricesPage() {
       onYearChange={(v) => update({ year: v || undefined })}
       status={status}
       onStatusChange={(v) => update({ status: v || undefined })}
-      extraFilters={
+      filters={
         <div className="flex flex-wrap items-end gap-3">
           <Select
             value={deviationType.toString()}

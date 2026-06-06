@@ -305,7 +305,7 @@ function PartnershipIntensityPage() {
   return (
     <IndicatorLayout
       label={copy.partnershipIntensity}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

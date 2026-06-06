@@ -253,7 +253,7 @@ function ContractSumIncreasePage() {
   return (
     <IndicatorLayout
       label={copy.contractSumIncrease}
-      showTitle={false}
+      title={null}
       totalCount={pagination?.totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
@@ -270,7 +270,7 @@ function ContractSumIncreasePage() {
       isLoading={isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_SUM_INCREASE}
-      extraFilters={
+      filters={
         <MethodPicker
           value={faktTradeMethod}
           onChange={(v) => update({ faktTradeMethod: v || undefined })}

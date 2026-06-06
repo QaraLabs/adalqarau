@@ -58,14 +58,14 @@ const LEVEL_STYLES: Record<
 type RiskScoreProps = {
   score?: number | null;
   level?: RiskLevel;
-  showLabel?: boolean;
+  display?: "full" | "compact";
   className?: string;
 };
 
 export function RiskScore({
   score,
   level = RiskLevel.UNSPECIFIED,
-  showLabel = true,
+  display = "full",
   className,
 }: RiskScoreProps) {
   const locale = getLocale();
@@ -84,7 +84,9 @@ export function RiskScore({
     >
       <Icon className={cn("h-3.5 w-3.5", resolved.iconClass)} />
       <span>{score ?? 0}</span>
-      {showLabel ? <span className="hidden sm:inline">{label}</span> : null}
+      {display === "full" ? (
+        <span className="hidden sm:inline">{label}</span>
+      ) : null}
     </Badge>
   );
 }

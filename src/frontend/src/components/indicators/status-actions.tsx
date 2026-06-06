@@ -113,8 +113,8 @@ export function StatusBadge({
       {statusLabels[status] ?? String(status)}
     </span>
   );
-  const assignedLabel =
-    copy.assignedLabels[status as keyof typeof copy.assignedLabels];
+  const assignedLabels: Partial<Record<number, string>> = copy.assignedLabels;
+  const assignedLabel = assignedLabels[status];
   const hasTooltip = (assignedLabel && assignedToName) || reason;
   if (!hasTooltip) return badge;
   return (

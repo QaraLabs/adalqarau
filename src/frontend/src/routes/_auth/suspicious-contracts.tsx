@@ -115,6 +115,15 @@ const intlLocales: Record<Locale, string> = {
   kk: "kk-KZ",
 };
 
+const contractVerdictByIndicatorStatus: Partial<
+  Record<IndicatorStatus, ContractVerdict>
+> = {
+  [IndicatorStatus.IN_REVIEW]: ContractVerdict.IN_REVIEW,
+  [IndicatorStatus.IN_PROGRESS]: ContractVerdict.IN_PROGRESS,
+  [IndicatorStatus.DONE]: ContractVerdict.DONE,
+  [IndicatorStatus.CANCELLED]: ContractVerdict.CANCELLED,
+};
+
 const copyByLocale = {
   ru: {
     title: "Подозрительные договоры",
@@ -957,7 +966,7 @@ function SuspiciousContractsPage() {
       status === IndicatorStatus.DONE ||
       status === IndicatorStatus.CANCELLED
     ) {
-      openVerdictDialog(contract, status as unknown as ContractVerdict);
+      openVerdictDialog(contract, contractVerdictByIndicatorStatus[status]!);
       return;
     }
 
