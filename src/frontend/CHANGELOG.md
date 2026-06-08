@@ -1,5 +1,24 @@
 # Changelog
 
+## [5.17.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.16.1...frontend-v5.17.0) (2026-06-08)
+
+
+### Features
+
+* update dashboard ([6218df0](https://github.com/QaraLabs/adalqarau/commit/6218df0cb11d18aa0ba933bd4a99fda5b7c81736))
+* update frontend ([1d7e900](https://github.com/QaraLabs/adalqarau/commit/1d7e90071830816e865652ce8774a42dfb1f6b68))
+* update ui ([8ec54b4](https://github.com/QaraLabs/adalqarau/commit/8ec54b4e95fb843bb09f15082c1180f0f6518403))
+
+
+### Documentation
+
+* improve agent instructions ([064f8ea](https://github.com/QaraLabs/adalqarau/commit/064f8eaa2f7804566bfe26ad8e7b229cb5962fdb))
+
+
+### Code Refactoring
+
+* update components composition ([0e76bef](https://github.com/QaraLabs/adalqarau/commit/0e76bef1597207de8f7c2da3d2c2ede9035a3cde))
+
 ## [5.16.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.16.0...frontend-v5.16.1) (2026-06-06)
 
 
