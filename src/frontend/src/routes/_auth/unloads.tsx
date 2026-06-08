@@ -493,12 +493,14 @@ function UnloadsPage() {
       cell: ({ row }) =>
         row.original.url ? (
           <Button
-            variant="link"
             size="sm"
+            variant="outline"
+            className="h-7 text-xs"
             onClick={() =>
               window.open(row.original.url, "_blank", "noopener,noreferrer")
             }
           >
+            <Download className="mr-1 h-3 w-3" />
             {copy.download}
           </Button>
         ) : null,
@@ -552,7 +554,14 @@ function UnloadsPage() {
       accessorKey: "updatedAt",
       header: copy.updatedHead,
       meta: { cellClassName: "text-sm text-muted-foreground" },
-      cell: ({ row }) => <div>{formatTimestamp(row.original.updatedAt)}</div>,
+      cell: ({ row }) => (
+        <div>
+          <div>{formatTimestamp(row.original.updatedAt)}</div>
+          <div className="text-xs">
+            {formatRelativeTime(timestampToDate(row.original.updatedAt))}
+          </div>
+        </div>
+      ),
     },
     {
       accessorKey: "status",
