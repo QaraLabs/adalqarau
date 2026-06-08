@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.19.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.18.0...frontend-v5.19.0) (2026-06-08)
+
+
+### Features
+
+* update pages ([d54d0a3](https://github.com/QaraLabs/adalqarau/commit/d54d0a38b6674f0ba8009e0df6a96afed5fdf405))
+* update susp contracts page ([d5f338e](https://github.com/QaraLabs/adalqarau/commit/d5f338e667bc8f480b0725771777911e6c5961e8))
+
+
+### Bug Fixes
+
+* remove useless comments ([cc5b72c](https://github.com/QaraLabs/adalqarau/commit/cc5b72cc7b225ffac9fe0657c6c81c5558df4972))
+
 ## [5.18.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.17.0...frontend-v5.18.0) (2026-06-08)
 
 
