@@ -1056,7 +1056,8 @@ function SuspiciousContractsPage() {
       ),
       meta: {
         headerClassName: "min-w-[140px]",
-        cellClassName: "table-cell-nowrap text-sm font-medium whitespace-nowrap",
+        cellClassName:
+          "table-cell-nowrap text-sm font-medium whitespace-nowrap",
       },
       cell: ({ row }) =>
         row.original.contractSum

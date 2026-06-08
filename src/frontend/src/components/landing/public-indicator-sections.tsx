@@ -131,7 +131,7 @@ export function PublicIndicatorSections({
             <TabsTrigger
               key={indicator.value}
               value={indicator.value}
-              className="h-16 rounded-none border-b-2 border-transparent px-3 py-2 text-center text-xs font-medium whitespace-normal shadow-none data-active:border-foreground data-active:bg-transparent data-active:text-foreground data-active:shadow-none sm:text-sm"
+              className="h-16 rounded-none border-b-2 border-transparent px-3 py-2 text-center text-xs font-medium whitespace-normal shadow-none sm:text-sm data-active:border-foreground data-active:bg-transparent data-active:text-foreground data-active:shadow-none"
             >
               {indicator.title}
             </TabsTrigger>

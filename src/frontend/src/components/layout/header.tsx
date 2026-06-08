@@ -1,57 +1,18 @@
-import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import {
-  HelpCircle,
-  LayoutDashboard,
-  LogOut,
-  Search,
-  Settings,
-} from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
+import { Search } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useAuth } from "@/lib/auth-context";
-import {
-  useIndicatorNav,
-  useRegionLabels,
-  useRoleLabels,
-} from "@/lib/bindings";
-import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
+import { useIndicatorNav } from "@/lib/bindings";
 import { m } from "@/paraglide/messages.js";
 import ThemeToggle from "../theme-toggle";
 
 export function AppHeader({ title }: { title?: string }) {
-  const { user, logout } = useAuth();
   const indicatorNav = useIndicatorNav();
-  const regionLabels = useRegionLabels();
-  const roleLabels = useRoleLabels();
-  const router = useRouter();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
 
-  function handleLogout() {
-    logout();
-    void router.invalidate().then(() => router.navigate({ to: "/login" }));
-  }
-
-  const displayName = getUserDisplayName(user);
-  const initials = getUserInitials(user);
-
-  const roleLabel =
-    user?.roles?.[0] != null ? (roleLabels[user.roles[0]] ?? "") : "";
-  const userRegionLabels = user?.regions
-    ?.map((region) => regionLabels[region])
-    .filter(Boolean)
-    .join(", ");
   const pageTitle = title ?? getPageTitle(pathname, indicatorNav);
 
   return (
@@ -90,70 +51,6 @@ export function AppHeader({ title }: { title?: string }) {
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <ThemeToggle />
           <LanguageSwitcher />
-          <Button
-            asChild
-            variant="outline"
-            size="icon-sm"
-            className="rounded-lg"
-          >
-            <Link
-              to="/faq"
-              aria-label={m.common_help()}
-              title={m.common_help()}
-            >
-              <HelpCircle />
-            </Link>
-          </Button>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon-sm">
-                <Avatar size="sm">
-                  <AvatarFallback>{initials || "U"}</AvatarFallback>
-                </Avatar>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60 rounded-xl">
-              <DropdownMenuLabel>
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-medium">{displayName}</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    @{user?.username}
-                  </span>
-                  {roleLabel ? (
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {roleLabel}
-                    </span>
-                  ) : null}
-                  {userRegionLabels ? (
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {userRegionLabels}
-                    </span>
-                  ) : null}
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuItem asChild>
-                <Link to="/home">
-                  <LayoutDashboard />
-                  {m.common_home()}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/account">
-                  <Settings />
-                  {m.common_account()}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleLogout}
-                className="text-destructive focus:text-destructive"
-              >
-                <LogOut />
-                {m.common_logout()}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
     </header>

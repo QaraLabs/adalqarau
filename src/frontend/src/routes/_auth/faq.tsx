@@ -1,12 +1,6 @@
 import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  BookOpen,
-  ChevronDown,
-  LifeBuoy,
-  PlayCircle,
-  Send,
-} from "lucide-react";
+import { ChevronDown, LifeBuoy, Send } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -382,38 +376,28 @@ function FaqPage() {
   }));
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-6">
-      <Card>
-        <CardContent className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center border bg-secondary text-foreground">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-semibold">{copy.title}</h2>
-              <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
-            </div>
-          </div>
-          <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
-            {copy.description}
-          </p>
-        </CardContent>
-      </Card>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pb-6">
+      <header className="space-y-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-normal sm:text-3xl">
+            {copy.title}
+          </h1>
+          <p className="text-base text-muted-foreground">{copy.subtitle}</p>
+        </div>
+        <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
+          {copy.description}
+        </p>
+      </header>
 
       <section className="space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center border bg-secondary text-foreground">
-            <PlayCircle className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <h3 className="text-xl font-semibold">{copy.videoTitle}</h3>
-            <p className="text-sm font-medium text-muted-foreground">
-              {copy.videoSubtitle}
-            </p>
-            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-              {copy.videoDescription}
-            </p>
-          </div>
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-xl font-semibold">{copy.videoTitle}</h2>
+          <p className="text-sm font-medium text-muted-foreground">
+            {copy.videoSubtitle}
+          </p>
+          <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+            {copy.videoDescription}
+          </p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
