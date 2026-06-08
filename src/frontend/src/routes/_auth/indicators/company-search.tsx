@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { zodValidator } from "@tanstack/zod-adapter";
 import {
   AlertTriangle,
   ArrowDownUp,
@@ -90,13 +89,11 @@ import { useSuspiciousContracts } from "@/shared/api/suspicious-contracts";
 import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
-  validateSearch: zodValidator(
-    z.object({
-      bin: z.coerce.string().optional(),
-      tab: z.coerce.string().optional(),
-      query: z.coerce.string().optional(),
-    }),
-  ),
+  validateSearch: z.object({
+    bin: z.coerce.string().optional(),
+    tab: z.coerce.string().optional(),
+    query: z.coerce.string().optional(),
+  }),
   component: CompanySearchPage,
 });
 
@@ -500,9 +497,6 @@ function CompanySearchPage() {
   return (
     <div className="flex flex-col gap-6 pb-6">
       <div className="flex flex-col gap-2">
-        <Badge variant="outline" className="w-fit rounded-full px-3 py-1">
-          {copy.eyebrow}
-        </Badge>
         <h2 className="text-2xl font-semibold tracking-tight">{copy.title}</h2>
         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
           {copy.description}
@@ -780,10 +774,7 @@ function CompanySearchTab({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <Building2 className="h-4 w-4" />
-          </div>
+        <div className="flex items-start">
           <div className="flex flex-col gap-1">
             <h3 className="text-lg font-semibold tracking-tight">
               {copy.topCompaniesTitle}
@@ -811,7 +802,7 @@ function CompanySearchTab({
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 border-y py-4">
+      <div className="flex flex-col gap-4 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h4 className="text-sm font-medium">{copy.indicatorFilter}</h4>
           <div className="flex gap-2">

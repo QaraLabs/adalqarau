@@ -63,6 +63,7 @@ function getPageTitle(
   const indicator = indicatorNav.find((item) => item.to === pathname);
 
   if (indicator) return indicator.label;
+
   if (pathname === "/home") return m.common_home();
   if (pathname.startsWith("/suspicious-contracts"))
     return m.common_suspicious_contracts();

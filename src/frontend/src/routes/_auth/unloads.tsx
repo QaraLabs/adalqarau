@@ -1,15 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  Clock,
-  Download,
-  List,
-  Loader2,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { Download, List, Loader2, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
+import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -39,6 +32,7 @@ import {
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { useListMyCompanyReports } from "@/shared/api/company-indicators";
 import type {
@@ -79,8 +73,6 @@ const CREATE_UNLOAD_INDICATORS = [
   Indicator.CONTRACT_FRAGMENTATION,
   Indicator.SUSPICIOUS_CONTRACTS,
 ] as const;
-
-const STALE_ACTIVE_UNLOAD_MS = 15 * 60 * 1000;
 
 const copyByLocale = {
   ru: {
@@ -402,55 +394,6 @@ function getRequestChips(
   return chips.length ? chips : [{ label: copy.noExtraFilters }];
 }
 
-function getUnloadAgeCue(
-  unload: {
-    status: number;
-    createdAt?: { seconds?: bigint; nanos?: number };
-    updatedAt?: { seconds?: bigint; nanos?: number };
-  },
-  copy: UnloadsCopy,
-): {
-  label: string;
-  variant: "default" | "warning" | "muted";
-  icon: typeof Clock | typeof AlertTriangle;
-} {
-  const updatedAt = timestampToDate(unload.updatedAt);
-  const createdAt = timestampToDate(unload.createdAt);
-  const referenceDate = updatedAt ?? createdAt;
-  const active = unload.status === 1 || unload.status === 2;
-
-  if (!referenceDate) {
-    return {
-      label: copy.noUpdateTime,
-      variant: "muted",
-      icon: AlertTriangle,
-    };
-  }
-
-  const ageMs = Date.now() - referenceDate.getTime();
-  if (active && ageMs > STALE_ACTIVE_UNLOAD_MS) {
-    return {
-      label: copy.noUpdates(formatRelativeTime(referenceDate)),
-      variant: "warning",
-      icon: AlertTriangle,
-    };
-  }
-
-  if (active) {
-    return {
-      label: copy.updated(formatRelativeTime(referenceDate)),
-      variant: "default",
-      icon: Clock,
-    };
-  }
-
-  return {
-    label: copy.changed(formatRelativeTime(referenceDate)),
-    variant: "muted",
-    icon: Clock,
-  };
-}
-
 function UnloadsPage() {
   const locale = getLocale();
   const copy = copyByLocale[locale];
@@ -609,25 +552,7 @@ function UnloadsPage() {
       accessorKey: "updatedAt",
       header: copy.updatedHead,
       meta: { cellClassName: "text-sm text-muted-foreground" },
-      cell: ({ row }) => {
-        const ageCue = getUnloadAgeCue(row.original, copy);
-        const AgeIcon = ageCue.icon;
-        return (
-          <div>
-            <div>{formatTimestamp(row.original.updatedAt)}</div>
-            <div
-              className={`flex items-center gap-1 text-xs ${
-                ageCue.variant === "warning"
-                  ? "text-amber-700 dark:text-amber-400"
-                  : ""
-              }`}
-            >
-              <AgeIcon className="h-3 w-3" />
-              {ageCue.label}
-            </div>
-          </div>
-        );
-      },
+      cell: ({ row }) => <div>{formatTimestamp(row.original.updatedAt)}</div>,
     },
     {
       accessorKey: "status",
@@ -707,18 +632,21 @@ function UnloadsPage() {
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <Page>
+      <Page.Header>
         <div>
-          <h2 className="text-xl font-semibold">{copy.pageTitle}</h2>
+          <Page.Heading>{copy.pageTitle}</Page.Heading>
+          <Page.Description>{m.unloads_page_description()}</Page.Description>
         </div>
         {!isViewer && (
-          <Button onClick={() => setCreateOpen(true)}>
-            <Download className="mr-2 h-4 w-4" />
-            {copy.createUnload}
-          </Button>
+          <Page.Actions>
+            <Button onClick={() => setCreateOpen(true)}>
+              <Download className="mr-2 h-4 w-4" />
+              {copy.createUnload}
+            </Button>
+          </Page.Actions>
         )}
-      </div>
+      </Page.Header>
 
       {unloadsLoading && reportsLoading ? (
         <div className="space-y-2">
@@ -858,6 +786,6 @@ function UnloadsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

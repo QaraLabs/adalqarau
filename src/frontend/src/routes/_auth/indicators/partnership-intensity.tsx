@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
@@ -28,16 +27,14 @@ import { Indicator } from "@/shared/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
   {
-    validateSearch: zodValidator(
-      z.object({
-        page: z.number().optional().catch(undefined),
-        searchText: z.coerce.string().optional(),
-        searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-        year: z.number().optional().catch(undefined),
-        status: z.number().optional().catch(undefined),
-        sort: z.string().optional(),
-      }),
-    ),
+    validateSearch: z.object({
+      page: z.number().optional().catch(undefined),
+      searchText: z.coerce.string().optional(),
+      searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
+      year: z.number().optional().catch(undefined),
+      status: z.number().optional().catch(undefined),
+      sort: z.string().optional(),
+    }),
     component: PartnershipIntensityPage,
   },
 );

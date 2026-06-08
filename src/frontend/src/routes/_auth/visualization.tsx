@@ -1,6 +1,6 @@
 import type { TrendingUp } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as echarts from "echarts";
 import {
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import {
   applyLegendSelection,
   getLegendItems,
@@ -51,7 +52,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
@@ -80,11 +81,24 @@ import type {
   YearCount,
 } from "@/shared/api/visualization";
 
+type IndicatorType = "main" | "partnership" | "all";
+const VISUALIZATION_PAGE_TABS = [
+  "overview",
+  "competition",
+  "risk",
+  "regions",
+  "methods",
+  "networks",
+] as const;
+type VisualizationPageTab = (typeof VISUALIZATION_PAGE_TABS)[number];
+
 export const Route = createFileRoute("/_auth/visualization")({
+  validateSearch: z.object({
+    tab: z.enum(VISUALIZATION_PAGE_TABS).optional().catch(undefined),
+  }),
   component: VisualizationPage,
 });
 
-type IndicatorType = "main" | "partnership" | "all";
 type IndicatorRoute =
   | "/indicators/contract-sum-increase"
   | "/indicators/contract-fragmentation"
@@ -170,6 +184,14 @@ const copyByLocale = {
   ru: {
     title: "Аналитика",
     description: "Статистика госзакупок и коррупционных рисков",
+    pageTabs: {
+      overview: "Обзор",
+      competition: "Конкуренция",
+      risk: "Индикаторы риска",
+      regions: "Регионы",
+      methods: "Способы закупки",
+      networks: "Связи",
+    },
     showCurrentYear: (year: number) => `Показать ${year} год`,
     all: "Все",
     clear: "Очистить",
@@ -310,6 +332,14 @@ const copyByLocale = {
   en: {
     title: "Analytics",
     description: "Public procurement and corruption risk statistics",
+    pageTabs: {
+      overview: "Overview",
+      competition: "Competition",
+      risk: "Risk indicators",
+      regions: "Regions",
+      methods: "Procurement methods",
+      networks: "Networks",
+    },
     showCurrentYear: (year: number) => `Show ${year}`,
     all: "All",
     clear: "Clear",
@@ -449,6 +479,14 @@ const copyByLocale = {
     title: "Аналитика",
     description:
       "Мемлекеттік сатып алу және сыбайлас жемқорлық тәуекелдерінің статистикасы",
+    pageTabs: {
+      overview: "Шолу",
+      competition: "Бәсеке",
+      risk: "Тәуекел индикаторлары",
+      regions: "Өңірлер",
+      methods: "Сатып алу тәсілдері",
+      networks: "Байланыстар",
+    },
     showCurrentYear: (year: number) => `${year} жылды көрсету`,
     all: "Барлығы",
     clear: "Тазарту",
@@ -597,6 +635,7 @@ type RegionLabels = Record<number, string>;
 type VisualizationCopy = {
   title: string;
   description: string;
+  pageTabs: Record<VisualizationPageTab, string>;
   showCurrentYear: (year: number) => string;
   all: string;
   clear: string;
@@ -723,6 +762,9 @@ function VisualizationPage() {
   const regionLabels = useRegionLabels();
   const copy = copyByLocale[locale];
   const currentYear = new Date().getFullYear();
+  const { tab } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const activePageTab = tab ?? "overview";
   const [showCurrentYear, setShowCurrentYear] = useState(false);
   const [selectedIndicatorType, setSelectedIndicatorType] =
     useState<IndicatorType>("main");
@@ -919,7 +961,7 @@ function VisualizationPage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold">{copy.title}</h2>
@@ -939,663 +981,690 @@ function VisualizationPage() {
         </div>
       </div>
 
-      <section className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {marketLoading
-            ? Array.from({ length: 3 }).map((_, index) => (
-                <MetricCardSkeleton key={index} />
-              ))
-            : summaryStats.map((stat) => (
-                <Card key={stat.label} size="sm">
-                  <CardContent className="space-y-2 py-0">
-                    <p className="text-sm text-muted-foreground">
-                      {stat.label}
-                    </p>
-                    <p className="text-2xl font-semibold tracking-tight sm:text-[2rem]">
-                      {formatNumber(stat.value)}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-        </div>
+      <Tabs
+        value={activePageTab}
+        onValueChange={(value) =>
+          navigate({
+            search: (prev) => ({
+              ...prev,
+              tab: value as VisualizationPageTab,
+            }),
+          })
+        }
+      >
+        <TabsList>
+          {VISUALIZATION_PAGE_TABS.map((tab) => (
+            <TabsTrigger key={tab} value={tab}>
+              {copy.pageTabs[tab]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-        {marketLoading ? (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <ChartCard
-              title={copy.marketByYearTitle}
-              description={copy.marketByYearDescription}
-              option={{}}
-              height="380px"
-              loading
-            />
-            <ChartCard
-              title={copy.cumulativeMarketTitle}
-              description={copy.cumulativeMarketDescription}
-              option={{}}
-              height="380px"
-              loading
-            />
-          </div>
-        ) : marketStats?.years.length ? (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <ChartCard
-              title={copy.marketByYearTitle}
-              description={copy.marketByYearDescription}
-              option={buildMarketGrowthChart(
-                marketStats.years,
-                showCurrentYear,
-                currentYear,
-                copy,
-              )}
-              height="380px"
-            />
-            <ChartCard
-              title={copy.cumulativeMarketTitle}
-              description={copy.cumulativeMarketDescription}
-              option={buildCumulativeMarketChart(
-                marketStats.years,
-                showCurrentYear,
-                currentYear,
-                copy,
-              )}
-              height="380px"
-            />
-          </div>
-        ) : null}
-
-        <div className="grid gap-3 lg:grid-cols-3">
-          <ActionSummaryCard
-            icon={FileSearch}
-            title={copy.checkContractsTitle}
-            description={
-              latestMarketYear
-                ? copy.contractsInSample(
-                    latestMarketYear.year,
-                    formatNumber(Number(latestMarketYear.contractCount)),
-                  )
-                : copy.checkContractsFallback
-            }
-            meta={
-              marketGrowth == null
-                ? copy.highRisksFirst
-                : copy.yearToYear(formatSignedPercent(marketGrowth))
-            }
-            action={
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  to="/suspicious-contracts"
-                  search={{ sortBy: "score", sortOrder: "desc" }}
-                >
-                  {copy.contracts}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-            }
-          />
-          <ActionSummaryCard
-            icon={Building2}
-            title={copy.inspectCompanyTitle}
-            description={copy.inspectCompanyDescription}
-            meta={copy.inspectCompanyMeta}
-            action={
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  to="/indicators/company-search"
-                  search={{ tab: "indicators" }}
-                >
-                  {copy.companySearch}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-            }
-          />
-          <ActionSummaryCard
-            icon={AlertTriangle}
-            title={copy.signalsTitle}
-            description={copy.signalsDescription}
-            meta={copy.signalsMeta}
-            action={
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  to="/suspicious-contracts"
-                  search={{
-                    minScore: "60",
-                    sortBy: "score",
-                    sortOrder: "desc",
-                  }}
-                >
-                  {copy.risk60}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-            }
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <SectionTitle icon={Users} title={copy.competitionSection} />
-        <ChartCard
-          title={copy.avgParticipantsTitle}
-          description={copy.avgParticipantsDescription}
-          option={buildCompetitionTrendChart(
-            competitionAll?.years ?? [],
-            competitionCompetitive?.years ?? [],
-            showCurrentYear,
-            currentYear,
-            copy,
-          )}
-          height="420px"
-          loading={competitionAllLoading || competitionCompetitiveLoading}
-        />
-        <div className="grid gap-6 lg:grid-cols-2">
-          <ChartCard
-            title={copy.participantDistributionTitle}
-            description={copy.allTenders}
-            option={buildTenderDistributionPieChart(
-              tenderDistAll?.buckets ?? [],
-              copy,
-            )}
-            height="420px"
-            loading={tenderDistAllLoading}
-          />
-          <ChartCard
-            title={copy.competitiveDistributionTitle}
-            description={copy.competitiveTenders}
-            option={buildTenderDistributionBarChart(
-              tenderDistCompetitive?.buckets ?? [],
-              copy,
-            )}
-            height="420px"
-            loading={tenderDistCompetitiveLoading}
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <SectionTitle
-          icon={AlertTriangle}
-          title={copy.indicatorTrendsSection}
-        />
-        <Card>
-          <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle>{copy.indicatorsByYearTitle}</CardTitle>
-              <CardDescription>
-                {copy.indicatorsByYearDescription}
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <IndicatorTabs
-                value={selectedIndicatorType}
-                onChange={setSelectedIndicatorType}
-                copy={copy}
-              />
-              <LabeledSwitch
-                id="normalized-indicators"
-                checked={showNormalizedIndicators}
-                onCheckedChange={setShowNormalizedIndicators}
-                label={copy.normalizedValues}
-              />
-              <LabeledSwitch
-                id="log-scale-indicators"
-                checked={showLogScaleIndicators}
-                onCheckedChange={setShowLogScaleIndicators}
-                label={copy.logScale}
-              />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {yearLoading ? (
-              <Skeleton className="h-[450px] w-full" />
-            ) : (
-              <LegendAwareChart
-                option={indicatorYearOption}
-                className="h-[450px] w-full"
-                defaultHiddenNames={[
-                  copy.indicators.ANOMALOUS_PRICES,
-                  ...DEFAULT_HIDDEN_YEAR_INDICATORS,
-                ]}
-              />
-            )}
-          </CardContent>
-        </Card>
-        <div className="grid gap-3 lg:grid-cols-2">
-          <IndicatorActionCard
-            stat={topYearIndicator}
-            title={copy.topYearIndicatorTitle}
-            fallback={copy.noIndicatorData}
-            copy={copy}
-          />
-          <ActionSummaryCard
-            icon={FileSearch}
-            title={copy.suspiciousContractsTitle}
-            description={copy.suspiciousContractsDescription}
-            meta={copy.suspiciousContractsMeta}
-            action={
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  to="/suspicious-contracts"
-                  search={{ sortBy: "score", sortOrder: "desc" }}
-                >
-                  {copy.open}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-            }
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <SectionTitle icon={MapPin} title={copy.regionalAnalysisSection} />
-        <Card>
-          <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle>{copy.indicatorsByRegionTitle}</CardTitle>
-              <CardDescription>
-                {showNormalizedRegions
-                  ? copy.normalizedRegionDescription
-                  : copy.totalRegionDescription}
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <IndicatorTabs
-                value={selectedRegionIndicatorType}
-                onChange={setSelectedRegionIndicatorType}
-                copy={copy}
-              />
-              <LabeledSwitch
-                id="normalized-regions"
-                checked={showNormalizedRegions}
-                onCheckedChange={setShowNormalizedRegions}
-                label={copy.normalizedValues}
-              />
-              <LabeledSwitch
-                id="log-scale-regions"
-                checked={showLogScaleRegions}
-                onCheckedChange={setShowLogScaleRegions}
-                label={copy.logScale}
-              />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {regionLoading ? (
-              <Skeleton className="h-[450px] w-full" />
-            ) : (
-              <LegendAwareChart
-                option={regionStackedOption}
-                className="h-[450px] w-full"
-                defaultHiddenNames={[
-                  copy.indicators.ANOMALOUS_PRICES,
-                  ...DEFAULT_HIDDEN_YEAR_INDICATORS,
-                ]}
-              />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle>{copy.regionalTrendsTitle}</CardTitle>
-              <CardDescription>
-                {showNormalizedRegionTrends
-                  ? copy.normalizedRegionalTrendsDescription
-                  : copy.regionalTrendsDescription}
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <IndicatorTabs
-                value={selectedTrendsIndicatorType}
-                onChange={setSelectedTrendsIndicatorType}
-                copy={copy}
-              />
-              <LabeledSwitch
-                id="normalized-region-trends"
-                checked={showNormalizedRegionTrends}
-                onCheckedChange={setShowNormalizedRegionTrends}
-                label={copy.normalizedValues}
-              />
-              <LabeledSwitch
-                id="log-scale-region-trends"
-                checked={showLogScaleRegionTrends}
-                onCheckedChange={setShowLogScaleRegionTrends}
-                label={copy.logScale}
-              />
-              <Select
-                value={selectedRegionId ?? ""}
-                onValueChange={setSelectedRegionId}
-              >
-                <SelectTrigger className="w-[260px]">
-                  <SelectValue placeholder={copy.selectRegion} />
-                </SelectTrigger>
-                <SelectContent>
-                  {regionOptions.map((region) => (
-                    <SelectItem
-                      key={region.regionId}
-                      value={String(region.regionId)}
-                    >
-                      {getRegionDisplayName(region, copy, regionLabels)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {!selectedRegionId ? (
-              <div className="flex h-[450px] items-center justify-center bg-muted text-lg text-muted-foreground">
-                {copy.selectRegionPrompt}
-              </div>
-            ) : regionalTrendsLoading ? (
-              <Skeleton className="h-[450px] w-full" />
-            ) : (
-              <LegendAwareChart
-                option={regionalTrendsOption}
-                className="h-[450px] w-full"
-                defaultHiddenNames={[
-                  copy.indicators.ANOMALOUS_PRICES,
-                  ...DEFAULT_HIDDEN_YEAR_INDICATORS,
-                ]}
-              />
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="grid gap-3 lg:grid-cols-2">
-          <ActionSummaryCard
-            icon={MapPin}
-            title={copy.topRegionTitle}
-            description={
-              topRegion
-                ? `${topRegion.name}: ${copy.indicatorCount(formatNumber(topRegion.total))}`
-                : copy.noRegionData
-            }
-            meta={copy.openRegionContractsMeta}
-            action={
-              topRegion ? (
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    to="/suspicious-contracts"
-                    search={{
-                      regionId: topRegion.regionId,
-                      sortBy: "score",
-                      sortOrder: "desc",
-                    }}
-                  >
-                    {copy.regionContracts}
-                    <ArrowRight data-icon="inline-end" />
-                  </Link>
-                </Button>
-              ) : null
-            }
-          />
-          <IndicatorActionCard
-            stat={topRegionalTrend}
-            title={
-              selectedRegionName
-                ? copy.activeIndicator(selectedRegionName)
-                : copy.activeRegionIndicator
-            }
-            fallback={copy.selectRegionForTrend}
-            copy={copy}
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <SectionTitle icon={FileText} title={copy.tradeMethodsSection} />
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline">
-                {copy.tradeMethodsSection}
-                <Badge
-                  variant={
-                    selectedMethodsCount === allTradeMethods.length
-                      ? "default"
-                      : "secondary"
-                  }
-                  className="ml-2"
-                >
-                  {methodBadgeText}
-                </Badge>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-0" align="end">
-              <div className="flex items-center justify-between border-b p-3">
-                <span className="text-sm font-medium">
-                  {copy.chooseMethods}
-                </span>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="px-2"
-                    onClick={() =>
-                      setSelectedMethods(
-                        Object.fromEntries(
-                          allTradeMethods.map((method) => [method, true]),
-                        ),
-                      )
-                    }
-                  >
-                    {copy.all}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="px-2"
-                    onClick={() =>
-                      setSelectedMethods(
-                        Object.fromEntries(
-                          allTradeMethods.map((method) => [method, false]),
-                        ),
-                      )
-                    }
-                  >
-                    {copy.clear}
-                  </Button>
-                </div>
-              </div>
-              <div className="max-h-[300px] overflow-y-auto p-2">
-                {allTradeMethods.map((method) => (
-                  <label
-                    key={method}
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
-                  >
-                    <Checkbox
-                      checked={Boolean(selectedMethods[method])}
-                      onCheckedChange={() =>
-                        setSelectedMethods((prev) => ({
-                          ...prev,
-                          [method]: !prev[method],
-                        }))
-                      }
-                    />
-                    <span
-                      className="h-3 w-3 shrink-0 rounded-sm"
-                      style={{
-                        backgroundColor:
-                          methodColorMap.get(method) ?? CHART_COLORS.gray,
-                      }}
-                    />
-                    <span className="truncate text-sm">
-                      {tradeMethodLabels.get(method) ?? method}
-                    </span>
-                  </label>
+        <TabsContent value="overview" className="mt-4 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {marketLoading
+              ? Array.from({ length: 3 }).map((_, index) => (
+                  <MetricCardSkeleton key={index} />
+                ))
+              : summaryStats.map((stat) => (
+                  <Card key={stat.label} size="sm">
+                    <CardContent className="space-y-2 py-0">
+                      <p className="text-sm text-muted-foreground">
+                        {stat.label}
+                      </p>
+                      <p className="text-2xl font-semibold tracking-tight sm:text-[2rem]">
+                        {formatNumber(stat.value)}
+                      </p>
+                    </CardContent>
+                  </Card>
                 ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
+          </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <ChartCard
-            title={copy.partnershipsByMethodTitle}
-            description={copy.partnershipsByMethodDescription}
-            option={buildTradeMethodStackedBarChart(
-              filteredTradeMethods,
-              methodColorMap,
-              showCurrentYear,
-              currentYear,
-              locale,
-              copy,
-            )}
-            height="400px"
-            loading={tradeLoading}
-          />
-          <ChartCard
-            title={copy.methodShareTitle}
-            description={copy.methodShareDescription}
-            option={buildTradeMethodAreaChart(
-              filteredTradeMethods,
-              methodColorMap,
-              showCurrentYear,
-              currentYear,
-              locale,
-              copy,
-            )}
-            height="400px"
-            loading={tradeLoading}
-          />
-        </div>
+          {marketLoading ? (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <ChartCard
+                title={copy.marketByYearTitle}
+                description={copy.marketByYearDescription}
+                option={{}}
+                height="380px"
+                loading
+              />
+              <ChartCard
+                title={copy.cumulativeMarketTitle}
+                description={copy.cumulativeMarketDescription}
+                option={{}}
+                height="380px"
+                loading
+              />
+            </div>
+          ) : marketStats?.years.length ? (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <ChartCard
+                title={copy.marketByYearTitle}
+                description={copy.marketByYearDescription}
+                option={buildMarketGrowthChart(
+                  marketStats.years,
+                  showCurrentYear,
+                  currentYear,
+                  copy,
+                )}
+                height="380px"
+              />
+              <ChartCard
+                title={copy.cumulativeMarketTitle}
+                description={copy.cumulativeMarketDescription}
+                option={buildCumulativeMarketChart(
+                  marketStats.years,
+                  showCurrentYear,
+                  currentYear,
+                  copy,
+                )}
+                height="380px"
+              />
+            </div>
+          ) : null}
 
-        <div className="grid gap-3 lg:grid-cols-2">
-          <ActionSummaryCard
-            icon={FileText}
-            title={copy.topTradeMethodTitle}
-            description={
-              topTradeMethod
-                ? `${topTradeMethod.displayName}: ${copy.signalCount(formatNumber(topTradeMethod.count))}`
-                : copy.noTradeMethodSelected
-            }
-            meta={
-              topTradeMethod
-                ? copy.tradeMethodPeak(topTradeMethod.year)
-                : copy.tradeMethodFilterMeta
-            }
-            action={
-              topTradeMethod ? (
+          <div className="grid gap-3 lg:grid-cols-3">
+            <ActionSummaryCard
+              icon={FileSearch}
+              title={copy.checkContractsTitle}
+              description={
+                latestMarketYear
+                  ? copy.contractsInSample(
+                      latestMarketYear.year,
+                      formatNumber(Number(latestMarketYear.contractCount)),
+                    )
+                  : copy.checkContractsFallback
+              }
+              meta={
+                marketGrowth == null
+                  ? copy.highRisksFirst
+                  : copy.yearToYear(formatSignedPercent(marketGrowth))
+              }
+              action={
                 <Button asChild size="sm" variant="outline">
                   <Link
                     to="/suspicious-contracts"
-                    search={{
-                      faktTradeMethod: topTradeMethod.tradeMethod,
-                      sortBy: "score",
-                      sortOrder: "desc",
-                    }}
+                    search={{ sortBy: "score", sortOrder: "desc" }}
                   >
                     {copy.contracts}
                     <ArrowRight data-icon="inline-end" />
                   </Link>
                 </Button>
-              ) : null
-            }
+              }
+            />
+            <ActionSummaryCard
+              icon={Building2}
+              title={copy.inspectCompanyTitle}
+              description={copy.inspectCompanyDescription}
+              meta={copy.inspectCompanyMeta}
+              action={
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    to="/indicators/company-search"
+                    search={{ tab: "indicators" }}
+                  >
+                    {copy.companySearch}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                </Button>
+              }
+            />
+            <ActionSummaryCard
+              icon={AlertTriangle}
+              title={copy.signalsTitle}
+              description={copy.signalsDescription}
+              meta={copy.signalsMeta}
+              action={
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    to="/suspicious-contracts"
+                    search={{
+                      minScore: "60",
+                      sortBy: "score",
+                      sortOrder: "desc",
+                    }}
+                  >
+                    {copy.risk60}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                </Button>
+              }
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="competition" className="mt-4 space-y-4">
+          <SectionTitle icon={Users} title={copy.competitionSection} />
+          <ChartCard
+            title={copy.avgParticipantsTitle}
+            description={copy.avgParticipantsDescription}
+            option={buildCompetitionTrendChart(
+              competitionAll?.years ?? [],
+              competitionCompetitive?.years ?? [],
+              showCurrentYear,
+              currentYear,
+              copy,
+            )}
+            height="420px"
+            loading={competitionAllLoading || competitionCompetitiveLoading}
           />
-          <ActionSummaryCard
-            icon={Users}
-            title={copy.jointBiddersTitle}
-            description={copy.jointBiddersDescription}
-            meta={copy.jointBiddersMeta}
-            action={
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  to="/indicators/joint-bidders"
-                  search={
-                    cobiddersActionYear ? { year: cobiddersActionYear } : {}
-                  }
-                >
-                  {copy.open}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-            }
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ChartCard
+              title={copy.participantDistributionTitle}
+              description={copy.allTenders}
+              option={buildTenderDistributionPieChart(
+                tenderDistAll?.buckets ?? [],
+                copy,
+              )}
+              height="420px"
+              loading={tenderDistAllLoading}
+            />
+            <ChartCard
+              title={copy.competitiveDistributionTitle}
+              description={copy.competitiveTenders}
+              option={buildTenderDistributionBarChart(
+                tenderDistCompetitive?.buckets ?? [],
+                copy,
+              )}
+              height="420px"
+              loading={tenderDistCompetitiveLoading}
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="risk" className="mt-4 space-y-4">
+          <SectionTitle
+            icon={AlertTriangle}
+            title={copy.indicatorTrendsSection}
           />
-        </div>
-      </section>
+          <Card>
+            <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>{copy.indicatorsByYearTitle}</CardTitle>
+                <CardDescription>
+                  {copy.indicatorsByYearDescription}
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <IndicatorTabs
+                  value={selectedIndicatorType}
+                  onChange={setSelectedIndicatorType}
+                  copy={copy}
+                />
+                <LabeledSwitch
+                  id="normalized-indicators"
+                  checked={showNormalizedIndicators}
+                  onCheckedChange={setShowNormalizedIndicators}
+                  label={copy.normalizedValues}
+                />
+                <LabeledSwitch
+                  id="log-scale-indicators"
+                  checked={showLogScaleIndicators}
+                  onCheckedChange={setShowLogScaleIndicators}
+                  label={copy.logScale}
+                />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {yearLoading ? (
+                <Skeleton className="h-[450px] w-full" />
+              ) : (
+                <LegendAwareChart
+                  option={indicatorYearOption}
+                  className="h-[450px] w-full"
+                  defaultHiddenNames={[
+                    copy.indicators.ANOMALOUS_PRICES,
+                    ...DEFAULT_HIDDEN_YEAR_INDICATORS,
+                  ]}
+                />
+              )}
+            </CardContent>
+          </Card>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <IndicatorActionCard
+              stat={topYearIndicator}
+              title={copy.topYearIndicatorTitle}
+              fallback={copy.noIndicatorData}
+              copy={copy}
+            />
+            <ActionSummaryCard
+              icon={FileSearch}
+              title={copy.suspiciousContractsTitle}
+              description={copy.suspiciousContractsDescription}
+              meta={copy.suspiciousContractsMeta}
+              action={
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    to="/suspicious-contracts"
+                    search={{ sortBy: "score", sortOrder: "desc" }}
+                  >
+                    {copy.open}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                </Button>
+              }
+            />
+          </div>
+        </TabsContent>
 
-      <section className="space-y-4">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          {copy.indicatorStatusesSection}
-        </h3>
-        <ChartCard
-          title={copy.statusDistributionTitle}
-          description={copy.statusDistributionDescription}
-          option={buildStatusDistChart(statusDist?.byIndicators ?? [], copy)}
-          height="360px"
-          loading={statusLoading}
-        />
-        <ActionSummaryCard
-          icon={AlertTriangle}
-          title={copy.processingQueueTitle}
-          description={
-            statusAction
-              ? copy.processingQueueDescription(
-                  statusAction.label,
-                  formatNumber(statusAction.pending),
-                )
-              : copy.noActiveQueue
-          }
-          meta={copy.statusFilterMeta}
-          action={
-            statusAction ? (
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  to={statusAction.route}
-                  search={{ status: statusAction.status }}
+        <TabsContent value="regions" className="mt-4 space-y-4">
+          <SectionTitle icon={MapPin} title={copy.regionalAnalysisSection} />
+          <Card>
+            <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>{copy.indicatorsByRegionTitle}</CardTitle>
+                <CardDescription>
+                  {showNormalizedRegions
+                    ? copy.normalizedRegionDescription
+                    : copy.totalRegionDescription}
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <IndicatorTabs
+                  value={selectedRegionIndicatorType}
+                  onChange={setSelectedRegionIndicatorType}
+                  copy={copy}
+                />
+                <LabeledSwitch
+                  id="normalized-regions"
+                  checked={showNormalizedRegions}
+                  onCheckedChange={setShowNormalizedRegions}
+                  label={copy.normalizedValues}
+                />
+                <LabeledSwitch
+                  id="log-scale-regions"
+                  checked={showLogScaleRegions}
+                  onCheckedChange={setShowLogScaleRegions}
+                  label={copy.logScale}
+                />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {regionLoading ? (
+                <Skeleton className="h-[450px] w-full" />
+              ) : (
+                <LegendAwareChart
+                  option={regionStackedOption}
+                  className="h-[450px] w-full"
+                  defaultHiddenNames={[
+                    copy.indicators.ANOMALOUS_PRICES,
+                    ...DEFAULT_HIDDEN_YEAR_INDICATORS,
+                  ]}
+                />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>{copy.regionalTrendsTitle}</CardTitle>
+                <CardDescription>
+                  {showNormalizedRegionTrends
+                    ? copy.normalizedRegionalTrendsDescription
+                    : copy.regionalTrendsDescription}
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <IndicatorTabs
+                  value={selectedTrendsIndicatorType}
+                  onChange={setSelectedTrendsIndicatorType}
+                  copy={copy}
+                />
+                <LabeledSwitch
+                  id="normalized-region-trends"
+                  checked={showNormalizedRegionTrends}
+                  onCheckedChange={setShowNormalizedRegionTrends}
+                  label={copy.normalizedValues}
+                />
+                <LabeledSwitch
+                  id="log-scale-region-trends"
+                  checked={showLogScaleRegionTrends}
+                  onCheckedChange={setShowLogScaleRegionTrends}
+                  label={copy.logScale}
+                />
+                <Select
+                  value={selectedRegionId ?? ""}
+                  onValueChange={setSelectedRegionId}
                 >
-                  {copy.openList}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-            ) : null
-          }
-        />
-      </section>
+                  <SelectTrigger className="w-[260px]">
+                    <SelectValue placeholder={copy.selectRegion} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {regionOptions.map((region) => (
+                      <SelectItem
+                        key={region.regionId}
+                        value={String(region.regionId)}
+                      >
+                        {getRegionDisplayName(region, copy, regionLabels)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {!selectedRegionId ? (
+                <div className="flex h-[450px] items-center justify-center bg-muted text-lg text-muted-foreground">
+                  {copy.selectRegionPrompt}
+                </div>
+              ) : regionalTrendsLoading ? (
+                <Skeleton className="h-[450px] w-full" />
+              ) : (
+                <LegendAwareChart
+                  option={regionalTrendsOption}
+                  className="h-[450px] w-full"
+                  defaultHiddenNames={[
+                    copy.indicators.ANOMALOUS_PRICES,
+                    ...DEFAULT_HIDDEN_YEAR_INDICATORS,
+                  ]}
+                />
+              )}
+            </CardContent>
+          </Card>
 
-      <section className="space-y-4">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          {copy.highRiskCobiddersSection}
-        </h3>
-        <ChartCard
-          title={copy.groupsByYearTitle}
-          description={copy.groupsByYearDescription}
-          option={buildCobiddersChart(
-            cobidders?.years ?? [],
-            showCurrentYear,
-            currentYear,
-          )}
-          height="320px"
-          loading={cobiddersLoading}
-        />
-        <ActionSummaryCard
-          icon={Users}
-          title={copy.groupDetailsTitle}
-          description={copy.groupDetailsDescription}
-          meta={
-            cobiddersActionYear
-              ? copy.yearMeta(cobiddersActionYear)
-              : copy.yearManualMeta
-          }
-          action={
-            <Button asChild size="sm" variant="outline">
-              <Link
-                to="/indicators/joint-bidders"
-                search={
-                  cobiddersActionYear ? { year: cobiddersActionYear } : {}
-                }
-              >
-                {copy.openGroups}
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
-          }
-        />
-      </section>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <ActionSummaryCard
+              icon={MapPin}
+              title={copy.topRegionTitle}
+              description={
+                topRegion
+                  ? `${topRegion.name}: ${copy.indicatorCount(formatNumber(topRegion.total))}`
+                  : copy.noRegionData
+              }
+              meta={copy.openRegionContractsMeta}
+              action={
+                topRegion ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link
+                      to="/suspicious-contracts"
+                      search={{
+                        regionId: topRegion.regionId,
+                        sortBy: "score",
+                        sortOrder: "desc",
+                      }}
+                    >
+                      {copy.regionContracts}
+                      <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                ) : null
+              }
+            />
+            <IndicatorActionCard
+              stat={topRegionalTrend}
+              title={
+                selectedRegionName
+                  ? copy.activeIndicator(selectedRegionName)
+                  : copy.activeRegionIndicator
+              }
+              fallback={copy.selectRegionForTrend}
+              copy={copy}
+            />
+          </div>
+        </TabsContent>
 
-      <CompanyGraphSection />
+        <TabsContent value="methods" className="mt-4 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <SectionTitle icon={FileText} title={copy.tradeMethodsSection} />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline">
+                  {copy.tradeMethodsSection}
+                  <Badge
+                    variant={
+                      selectedMethodsCount === allTradeMethods.length
+                        ? "default"
+                        : "secondary"
+                    }
+                    className="ml-2"
+                  >
+                    {methodBadgeText}
+                  </Badge>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-0" align="end">
+                <div className="flex items-center justify-between border-b p-3">
+                  <span className="text-sm font-medium">
+                    {copy.chooseMethods}
+                  </span>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="px-2"
+                      onClick={() =>
+                        setSelectedMethods(
+                          Object.fromEntries(
+                            allTradeMethods.map((method) => [method, true]),
+                          ),
+                        )
+                      }
+                    >
+                      {copy.all}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="px-2"
+                      onClick={() =>
+                        setSelectedMethods(
+                          Object.fromEntries(
+                            allTradeMethods.map((method) => [method, false]),
+                          ),
+                        )
+                      }
+                    >
+                      {copy.clear}
+                    </Button>
+                  </div>
+                </div>
+                <div className="max-h-[300px] overflow-y-auto p-2">
+                  {allTradeMethods.map((method) => (
+                    <label
+                      key={method}
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+                    >
+                      <Checkbox
+                        checked={Boolean(selectedMethods[method])}
+                        onCheckedChange={() =>
+                          setSelectedMethods((prev) => ({
+                            ...prev,
+                            [method]: !prev[method],
+                          }))
+                        }
+                      />
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-sm"
+                        style={{
+                          backgroundColor:
+                            methodColorMap.get(method) ?? CHART_COLORS.gray,
+                        }}
+                      />
+                      <span className="truncate text-sm">
+                        {tradeMethodLabels.get(method) ?? method}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ChartCard
+              title={copy.partnershipsByMethodTitle}
+              description={copy.partnershipsByMethodDescription}
+              option={buildTradeMethodStackedBarChart(
+                filteredTradeMethods,
+                methodColorMap,
+                showCurrentYear,
+                currentYear,
+                locale,
+                copy,
+              )}
+              height="400px"
+              loading={tradeLoading}
+            />
+            <ChartCard
+              title={copy.methodShareTitle}
+              description={copy.methodShareDescription}
+              option={buildTradeMethodAreaChart(
+                filteredTradeMethods,
+                methodColorMap,
+                showCurrentYear,
+                currentYear,
+                locale,
+                copy,
+              )}
+              height="400px"
+              loading={tradeLoading}
+            />
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <ActionSummaryCard
+              icon={FileText}
+              title={copy.topTradeMethodTitle}
+              description={
+                topTradeMethod
+                  ? `${topTradeMethod.displayName}: ${copy.signalCount(formatNumber(topTradeMethod.count))}`
+                  : copy.noTradeMethodSelected
+              }
+              meta={
+                topTradeMethod
+                  ? copy.tradeMethodPeak(topTradeMethod.year)
+                  : copy.tradeMethodFilterMeta
+              }
+              action={
+                topTradeMethod ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link
+                      to="/suspicious-contracts"
+                      search={{
+                        faktTradeMethod: topTradeMethod.tradeMethod,
+                        sortBy: "score",
+                        sortOrder: "desc",
+                      }}
+                    >
+                      {copy.contracts}
+                      <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                ) : null
+              }
+            />
+            <ActionSummaryCard
+              icon={Users}
+              title={copy.jointBiddersTitle}
+              description={copy.jointBiddersDescription}
+              meta={copy.jointBiddersMeta}
+              action={
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    to="/indicators/joint-bidders"
+                    search={
+                      cobiddersActionYear ? { year: cobiddersActionYear } : {}
+                    }
+                  >
+                    {copy.open}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                </Button>
+              }
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="networks" className="mt-4 space-y-4">
+          <SectionTitle icon={Users} title={copy.pageTabs.networks} />
+
+          <div className="space-y-4">
+            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {copy.indicatorStatusesSection}
+            </h3>
+            <ChartCard
+              title={copy.statusDistributionTitle}
+              description={copy.statusDistributionDescription}
+              option={buildStatusDistChart(
+                statusDist?.byIndicators ?? [],
+                copy,
+              )}
+              height="360px"
+              loading={statusLoading}
+            />
+            <ActionSummaryCard
+              icon={AlertTriangle}
+              title={copy.processingQueueTitle}
+              description={
+                statusAction
+                  ? copy.processingQueueDescription(
+                      statusAction.label,
+                      formatNumber(statusAction.pending),
+                    )
+                  : copy.noActiveQueue
+              }
+              meta={copy.statusFilterMeta}
+              action={
+                statusAction ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link
+                      to={statusAction.route}
+                      search={{ status: statusAction.status }}
+                    >
+                      {copy.openList}
+                      <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                ) : null
+              }
+            />
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {copy.highRiskCobiddersSection}
+            </h3>
+            <ChartCard
+              title={copy.groupsByYearTitle}
+              description={copy.groupsByYearDescription}
+              option={buildCobiddersChart(
+                cobidders?.years ?? [],
+                showCurrentYear,
+                currentYear,
+              )}
+              height="320px"
+              loading={cobiddersLoading}
+            />
+            <ActionSummaryCard
+              icon={Users}
+              title={copy.groupDetailsTitle}
+              description={copy.groupDetailsDescription}
+              meta={
+                cobiddersActionYear
+                  ? copy.yearMeta(cobiddersActionYear)
+                  : copy.yearManualMeta
+              }
+              action={
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    to="/indicators/joint-bidders"
+                    search={
+                      cobiddersActionYear ? { year: cobiddersActionYear } : {}
+                    }
+                  >
+                    {copy.openGroups}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                </Button>
+              }
+            />
+          </div>
+
+          <CompanyGraphSection />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -1816,7 +1885,7 @@ function ChartSkeleton({ height }: { height: string }) {
             />
           ))}
         </div>
-        <div className="absolute inset-x-12 bottom-7 top-10 flex items-end justify-between gap-3">
+        <div className="absolute inset-x-12 top-10 bottom-7 flex items-end justify-between gap-3">
           {[62, 78, 72, 58, 82, 70, 54, 46, 88].map((heightPercent, index) => (
             <Skeleton
               key={index}
