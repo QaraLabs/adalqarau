@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.4...backend-v1.32.5) (2026-06-08)
+
+
+### Bug Fixes
+
+* **backend:** return nil after partnership count scan ([18412dd](https://github.com/QaraLabs/adalqarau/commit/18412ddd704023eaaa3d9aa42a2f8838904ed735))
+
 ## [1.32.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.3...backend-v1.32.4) (2026-06-06)
 
 
