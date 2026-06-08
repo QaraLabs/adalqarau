@@ -304,9 +304,9 @@ function indicatorLabel(
 
 function getUnloadIndicatorLabel(
   indicator: number,
-  unloadIndicatorLabels: Record<Indicator, string>,
+  unloadIndicatorLabels: Record<number, string>,
 ): string {
-  return unloadIndicatorLabels[indicator as Indicator] ?? String(indicator);
+  return unloadIndicatorLabels[indicator] ?? String(indicator);
 }
 
 function reportIndicators(

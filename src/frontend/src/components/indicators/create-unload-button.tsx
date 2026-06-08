@@ -123,11 +123,10 @@ export function CreateUnloadButton({
       <Button
         size="sm"
         variant="outline"
-        className="h-8 gap-1.5 text-xs"
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
-        <Download className="h-3.5 w-3.5" />
+        <Download data-icon="inline-start" />
         {copy.unload}
       </Button>
 
@@ -183,7 +182,7 @@ export function CreateUnloadButton({
                       Math.min(Math.max(1, Number(e.target.value)), MAX_PAGES),
                     )
                   }
-                  className="h-7 w-20 text-sm"
+                  className="w-20"
                 />
                 <span className="text-xs text-muted-foreground">
                   ({copy.records(selectedPages * PAGE_SIZE)})

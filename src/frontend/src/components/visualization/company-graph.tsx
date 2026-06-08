@@ -10,7 +10,7 @@ import {
   forceManyBody,
   forceSimulation,
 } from "d3-force";
-import { ExternalLink, Network, RotateCcw, Search, ZoomIn } from "lucide-react";
+import { ExternalLink, Network, RotateCcw, ZoomIn } from "lucide-react";
 import {
   forwardRef,
   useCallback,
@@ -21,13 +21,7 @@ import {
 } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +29,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -287,25 +289,25 @@ export function CompanyGraphSection() {
       </h3>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center border bg-primary/10">
-                <Network className="h-4 w-4 text-primary" />
-              </div>
-              <div>
-                <CardTitle>{copy.graphTitle}</CardTitle>
-                <CardDescription>{copy.graphDescription}</CardDescription>
-              </div>
-            </div>
+          <Item size="sm" className="p-0">
+            <ItemMedia variant="icon">
+              <Network />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>{copy.graphTitle}</ItemTitle>
+              <ItemDescription>{copy.graphDescription}</ItemDescription>
+            </ItemContent>
             {meta ? (
-              <Badge variant="secondary">
-                {copy.nodesEdges(
-                  Number(meta.returnedNodes),
-                  Number(meta.returnedEdges),
-                )}
-              </Badge>
+              <ItemActions>
+                <Badge variant="secondary">
+                  {copy.nodesEdges(
+                    Number(meta.returnedNodes),
+                    Number(meta.returnedEdges),
+                  )}
+                </Badge>
+              </ItemActions>
             ) : null}
-          </div>
+          </Item>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -379,7 +381,7 @@ export function CompanyGraphSection() {
 
             <div className="flex items-end">
               <Button variant="ghost" className="px-0" onClick={handleReset}>
-                <RotateCcw className="mr-1.5 h-4 w-4" />
+                <RotateCcw data-icon="inline-start" />
                 {copy.reset}
               </Button>
             </div>
@@ -426,9 +428,7 @@ export function CompanyGraphSection() {
 
             <div className="flex items-center gap-3">
               <div className="relative w-72">
-                <Search className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  className="pl-9"
                   placeholder={copy.searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
@@ -456,14 +456,14 @@ export function CompanyGraphSection() {
               </div>
 
               <Button variant="outline" onClick={() => graphRef.current?.fit()}>
-                <ZoomIn className="mr-1.5 h-3.5 w-3.5" />
+                <ZoomIn data-icon="inline-start" />
                 {copy.fit}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => graphRef.current?.resetView()}
               >
-                <RotateCcw className="mr-1.5 h-4 w-4" />
+                <RotateCcw data-icon="inline-start" />
                 {copy.resetView}
               </Button>
             </div>

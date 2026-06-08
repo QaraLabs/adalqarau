@@ -28,6 +28,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import {
   Popover,
@@ -1002,7 +1010,7 @@ function VisualizationPage() {
                   search={{ sortBy: "score", sortOrder: "desc" }}
                 >
                   {copy.contracts}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
             }
@@ -1019,7 +1027,7 @@ function VisualizationPage() {
                   search={{ tab: "indicators" }}
                 >
                   {copy.companySearch}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
             }
@@ -1040,7 +1048,7 @@ function VisualizationPage() {
                   }}
                 >
                   {copy.risk60}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
             }
@@ -1154,7 +1162,7 @@ function VisualizationPage() {
                   search={{ sortBy: "score", sortOrder: "desc" }}
                 >
                   {copy.open}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
             }
@@ -1300,7 +1308,7 @@ function VisualizationPage() {
                     }}
                   >
                     {copy.regionContracts}
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight data-icon="inline-end" />
                   </Link>
                 </Button>
               ) : null
@@ -1463,7 +1471,7 @@ function VisualizationPage() {
                     }}
                   >
                     {copy.contracts}
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight data-icon="inline-end" />
                   </Link>
                 </Button>
               ) : null
@@ -1483,7 +1491,7 @@ function VisualizationPage() {
                   }
                 >
                   {copy.open}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
             }
@@ -1522,7 +1530,7 @@ function VisualizationPage() {
                   search={{ status: statusAction.status }}
                 >
                   {copy.openList}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
             ) : null
@@ -1563,7 +1571,7 @@ function VisualizationPage() {
                 }
               >
                 {copy.openGroups}
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
           }
@@ -1605,19 +1613,21 @@ function ActionSummaryCard({
 }) {
   return (
     <Card size="sm">
-      <CardHeader className="gap-2">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center border bg-secondary text-foreground">
-            <Icon className="size-4" />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <CardTitle className="text-sm">{title}</CardTitle>
-            <CardDescription className="line-clamp-2">
-              {description}
-            </CardDescription>
-          </div>
-        </div>
-        {action ? <CardAction>{action}</CardAction> : null}
+      <CardHeader>
+        <Item size="sm" className="p-0">
+          <ItemMedia variant="icon">
+            <Icon />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>{title}</ItemTitle>
+            <ItemDescription>{description}</ItemDescription>
+          </ItemContent>
+          {action ? (
+            <ItemActions>
+              <CardAction>{action}</CardAction>
+            </ItemActions>
+          ) : null}
+        </Item>
       </CardHeader>
       <CardContent className="pt-0">
         <p className="text-xs text-muted-foreground">{meta}</p>
@@ -1656,7 +1666,7 @@ function IndicatorActionCard({
           <Button asChild size="sm" variant="outline">
             <Link to={stat.route} search={{ year: stat.year }}>
               {copy.goToIndicator}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight data-icon="inline-end" />
             </Link>
           </Button>
         ) : null

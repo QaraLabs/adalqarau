@@ -9,12 +9,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Database,
   Download,
   ExternalLink,
   Filter,
   Link2,
-  Loader2,
   ShieldAlert,
   TrendingUp,
   Users,
@@ -22,9 +20,25 @@ import {
 import { useState } from "react";
 import { z } from "zod";
 import {
+  EmptyState,
+  InlinePending,
+  LoadingRows,
+} from "@/components/data-state";
+import { DetailList } from "@/components/detail-list";
+import {
+  FilterActions,
+  FilterField,
+  FilterGrid,
+} from "@/components/filter-layout";
+import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
+import { MetricCard } from "@/components/metric-card";
+import { Page } from "@/components/page-shell";
+import { RiskBadge, RiskProgress } from "@/components/risk-badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -46,6 +60,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -59,8 +74,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Tooltip,
   TooltipContent,
@@ -132,10 +147,6 @@ const copyByLocale = {
     preventiveControl: "Раздел превентивного контроля",
     preventiveControlDescription:
       "Показывает закупки с выявленными признаками риска. Данные обновляются каждые 12 часов.",
-    staleAttention: "Данные требуют внимания",
-    freshData: "Данные актуальны",
-    lastRecalculation: (value: string) => `Последний пересчёт: ${value}`,
-    missingRecalculation: "Время пересчёта не передано API",
     inQueue: "В очереди",
     inProgress: "В работе",
     confirmedFactorsShort: "Подтв. факторов",
@@ -278,10 +289,6 @@ const copyByLocale = {
     preventiveControl: "Preventive control section",
     preventiveControlDescription:
       "Shows procurements with detected risk signals. Data is updated every 12 hours.",
-    staleAttention: "Data needs attention",
-    freshData: "Data is up to date",
-    lastRecalculation: (value: string) => `Last recalculation: ${value}`,
-    missingRecalculation: "Recalculation time was not returned by the API",
     inQueue: "In queue",
     inProgress: "In progress",
     confirmedFactorsShort: "Confirmed factors",
@@ -425,10 +432,6 @@ const copyByLocale = {
     preventiveControl: "Алдын ала бақылау бөлімі",
     preventiveControlDescription:
       "Анықталған тәуекел белгілері бар сатып алуларды көрсетеді. Деректер әр 12 сағат сайын жаңартылады.",
-    staleAttention: "Деректер назар аударуды қажет етеді",
-    freshData: "Деректер өзекті",
-    lastRecalculation: (value: string) => `Соңғы қайта есептеу: ${value}`,
-    missingRecalculation: "API қайта есептеу уақытын жібермеді",
     inQueue: "Кезекте",
     inProgress: "Жұмыста",
     confirmedFactorsShort: "Расталған факторлар",
@@ -589,18 +592,6 @@ export const Route = createFileRoute("/_auth/suspicious-contracts")({
   component: SuspiciousContractsPage,
 });
 
-const RISK_LEVEL_CLASSES: Record<string, string> = {
-  high: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  medium:
-    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-  low: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  HIGH: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  MEDIUM:
-    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-  LOW: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  CRITICAL: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-};
-
 const riskKeys: Record<string, keyof SuspiciousContractsCopy["risks"]> = {
   high: "high",
   medium: "medium",
@@ -611,14 +602,16 @@ const riskKeys: Record<string, keyof SuspiciousContractsCopy["risks"]> = {
   CRITICAL: "critical",
 };
 
-const fallbackRiskClass = "bg-muted text-muted-foreground";
+function riskToneFromScore(score: number) {
+  if (score >= 80) return "high";
+  if (score >= 60) return "medium";
+  return "low";
+}
 
-function riskBadgeClass(score: number) {
-  if (score >= 80)
-    return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
-  if (score >= 60)
-    return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
-  return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
+function riskToneFromLevel(riskLevel: string) {
+  const key = riskKeys[riskLevel] ?? riskKeys[riskLevel?.toLowerCase()];
+  if (key === "critical") return "high";
+  return key ?? "default";
 }
 
 function formatPrecision(precision: number) {
@@ -629,10 +622,7 @@ function getRiskInfo(riskLevel: string, copy: SuspiciousContractsCopy) {
   const key = riskKeys[riskLevel] ?? riskKeys[riskLevel?.toLowerCase()];
   return {
     label: key ? copy.risks[key] : riskLevel || copy.undefinedRisk,
-    class:
-      RISK_LEVEL_CLASSES[riskLevel] ??
-      RISK_LEVEL_CLASSES[riskLevel?.toLowerCase()] ??
-      fallbackRiskClass,
+    tone: riskToneFromLevel(riskLevel),
   };
 }
 
@@ -736,7 +726,6 @@ function SuspiciousContractsPage() {
   const copy = copyByLocale[locale];
   const regionLabels = useRegionLabels();
   const navigate = useNavigate({ from: Route.fullPath });
-  const filterControlClassName = "w-full";
   const {
     page = 1,
     pageSize = 50,
@@ -815,10 +804,6 @@ function SuspiciousContractsPage() {
   const total = meta ? Number(meta.total) : 0;
   const formattedTotal = formatCount(total, locale);
   const totalPages = meta ? Math.max(1, Math.ceil(total / pageSize)) : 1;
-  const isStale = meta?.stale ?? false;
-  const dataFreshness = meta?.dataFreshness
-    ? timestampToDate(meta.dataFreshness)
-    : null;
   const activeQueueMode = QUEUE_MODES.some((mode) => mode.value === queueMode)
     ? queueMode
     : "risk";
@@ -977,7 +962,10 @@ function SuspiciousContractsPage() {
     {
       accessorKey: "contractNumber",
       header: copy.contractNumber,
-      meta: { headerClassName: "min-w-[180px]" },
+      meta: {
+        headerClassName: "min-w-[180px]",
+        cellClassName: "table-cell-nowrap",
+      },
       cell: ({ row }) => {
         const contract = row.original;
         return (
@@ -1002,7 +990,10 @@ function SuspiciousContractsPage() {
     {
       accessorKey: "customerBin",
       header: copy.customer,
-      meta: { headerClassName: "min-w-[200px]" },
+      meta: {
+        headerClassName: "w-[260px]",
+        cellClassName: "w-[260px] max-w-[260px]",
+      },
       cell: ({ row }) => {
         const contract = row.original;
         const localizedCustomerName = customerName(contract, locale);
@@ -1010,7 +1001,7 @@ function SuspiciousContractsPage() {
           <Link
             to="/indicators/company-search"
             search={{ bin: contract.customerBin }}
-            className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
+            className="block text-sm leading-5 break-words text-primary underline-offset-4 hover:underline"
             title={localizedCustomerName || contract.customerBin}
             onClick={(event) => event.stopPropagation()}
           >
@@ -1026,7 +1017,10 @@ function SuspiciousContractsPage() {
     {
       accessorKey: "supplierBin",
       header: copy.supplier,
-      meta: { headerClassName: "min-w-[200px]" },
+      meta: {
+        headerClassName: "w-[240px]",
+        cellClassName: "w-[240px] max-w-[240px]",
+      },
       cell: ({ row }) => {
         const contract = row.original;
         const localizedSupplierName = supplierName(contract, locale);
@@ -1034,7 +1028,7 @@ function SuspiciousContractsPage() {
           <Link
             to="/indicators/company-search"
             search={{ bin: contract.supplierBin }}
-            className="block max-w-[200px] truncate text-sm text-primary underline-offset-4 hover:underline"
+            className="block text-sm leading-5 break-words text-primary underline-offset-4 hover:underline"
             title={localizedSupplierName || contract.supplierBin}
             onClick={(event) => event.stopPropagation()}
           >
@@ -1062,7 +1056,7 @@ function SuspiciousContractsPage() {
       ),
       meta: {
         headerClassName: "min-w-[140px]",
-        cellClassName: "text-sm font-medium whitespace-nowrap",
+        cellClassName: "table-cell-nowrap text-sm font-medium whitespace-nowrap",
       },
       cell: ({ row }) =>
         row.original.contractSum
@@ -1080,17 +1074,18 @@ function SuspiciousContractsPage() {
           <span className="text-muted-foreground">{sortIcon("score")}</span>
         </button>
       ),
-      meta: { headerClassName: "min-w-[120px]" },
+      meta: {
+        headerClassName: "min-w-[120px]",
+        cellClassName: "table-cell-nowrap",
+      },
       cell: ({ row }) => {
         const contract = row.original;
         const riskInfo = getRiskInfo(contract.riskLevel, copy);
         return (
           <div className="flex items-center gap-1.5">
-            <span
-              className={`rounded px-1.5 py-0.5 text-xs font-semibold ${riskBadgeClass(contract.score)}`}
-            >
+            <RiskBadge tone={riskToneFromScore(contract.score)}>
               {contract.score}
-            </span>
+            </RiskBadge>
             <span className="hidden text-xs text-muted-foreground md:block">
               {riskInfo.label}
             </span>
@@ -1101,7 +1096,10 @@ function SuspiciousContractsPage() {
     {
       accessorKey: "contractVerdict",
       header: copy.status,
-      meta: { headerClassName: "min-w-[130px]" },
+      meta: {
+        headerClassName: "min-w-[130px]",
+        cellClassName: "table-cell-nowrap",
+      },
       cell: ({ row }) => (
         <StatusBadge
           status={row.original.contractVerdict}
@@ -1117,7 +1115,7 @@ function SuspiciousContractsPage() {
             header: "",
             meta: {
               headerClassName: "w-14",
-              cellClassName: "whitespace-nowrap",
+              cellClassName: "table-cell-nowrap whitespace-nowrap",
             },
             cell: ({ row }) => (
               <StatusActions
@@ -1134,7 +1132,10 @@ function SuspiciousContractsPage() {
     {
       id: "mainRisks",
       header: copy.mainRisks,
-      meta: { headerClassName: "min-w-[220px]" },
+      meta: {
+        headerClassName: "w-[260px]",
+        cellClassName: "w-[260px] max-w-[260px]",
+      },
       cell: ({ row }) => {
         const contract = row.original;
         const activeFactors = getActiveFactors(contract);
@@ -1159,7 +1160,7 @@ function SuspiciousContractsPage() {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="flex cursor-default items-center gap-1 text-sm">
-                      <span className="max-w-[180px] truncate">
+                      <span className="leading-5 break-words">
                         {contract.topReasons[0]}
                       </span>
                       {contract.topReasons.length > 1 ? (
@@ -1200,7 +1201,8 @@ function SuspiciousContractsPage() {
       ),
       meta: {
         headerClassName: "min-w-[120px]",
-        cellClassName: "text-xs whitespace-nowrap text-muted-foreground",
+        cellClassName:
+          "table-cell-nowrap text-xs whitespace-nowrap text-muted-foreground",
       },
       cell: ({ row }) =>
         formatRelativeTime(timestampToDate(row.original.lastUpdateDate)),
@@ -1229,115 +1231,64 @@ function SuspiciousContractsPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="flex items-start justify-between">
+    <Page>
+      <Page.Header>
         <div>
-          <h2 className="text-xl font-semibold">{copy.title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {copy.subtitle(formattedTotal)}
-          </p>
+          <Page.Heading>{copy.title}</Page.Heading>
+          <Page.Description>{copy.subtitle(formattedTotal)}</Page.Description>
         </div>
-        {isFetching && !isLoading && (
-          <Loader2 className="mt-1 h-4 w-4 animate-spin text-muted-foreground" />
-        )}
-      </div>
+        <Page.Updating show={isFetching && !isLoading} />
+      </Page.Header>
 
-      {/* Info banner */}
-      <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-400">
-        <p className="font-medium">{copy.preventiveControl}</p>
-        <p className="mt-0.5 text-amber-700 dark:text-amber-500">
-          {copy.preventiveControlDescription}
-        </p>
-      </div>
+      <Alert>
+        <AlertTriangle />
+        <AlertTitle>{copy.preventiveControl}</AlertTitle>
+        <AlertDescription>{copy.preventiveControlDescription}</AlertDescription>
+      </Alert>
 
-      {/* Staleness indicator */}
-      <Card
-        size="sm"
-        className={`${
-          isStale
-            ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
-            : ""
-        }`}
-      >
-        <CardContent className="grid gap-3 md:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))]">
-          <div className="flex min-w-0 items-start gap-3">
-            {isStale ? (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            ) : (
-              <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            )}
-            <div className="min-w-0">
-              <p className="text-sm font-medium">
-                {isStale ? copy.staleAttention : copy.freshData}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {dataFreshness
-                  ? copy.lastRecalculation(formatRelativeTime(dataFreshness))
-                  : copy.missingRecalculation}
-              </p>
-            </div>
-          </div>
-          <QueueStat
-            icon={<ShieldAlert className="h-4 w-4" />}
-            label={copy.inQueue}
-            value={pendingReviewCount}
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <QueueStat
+          icon={ShieldAlert}
+          label={copy.inQueue}
+          value={pendingReviewCount}
+        />
+        <QueueStat
+          icon={Clock}
+          label={copy.inProgress}
+          value={inProgressCount}
+        />
+        <QueueStat
+          icon={Check}
+          label={copy.confirmedFactorsShort}
+          value={confirmedFeedbackCount}
+        />
+        <div className="min-w-0">
+          <MetricCard
+            icon={AlertCircle}
+            value={highRiskCount}
+            title={copy.highRiskCount}
           />
-          <QueueStat
-            icon={<Clock className="h-4 w-4" />}
-            label={copy.inProgress}
-            value={inProgressCount}
-          />
-          <QueueStat
-            icon={<Check className="h-4 w-4" />}
-            label={copy.confirmedFactorsShort}
-            value={confirmedFeedbackCount}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Summary stats */}
-      {displayedItems.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
-          <Card size="sm">
-            <CardContent className="text-center">
-              <div className="flex items-center justify-center gap-1.5 text-red-600 dark:text-red-400">
-                <AlertCircle className="h-4 w-4" />
-                <span className="text-2xl font-bold">{highRiskCount}</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {copy.highRiskCount}
-              </p>
-            </CardContent>
-          </Card>
-          <Card size="sm">
-            <CardContent className="text-center">
-              <div className="flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="h-4 w-4" />
-                <span className="text-2xl font-bold">{mediumRiskCount}</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {copy.mediumRiskCount}
-              </p>
-            </CardContent>
-          </Card>
-          <Card size="sm">
-            <CardContent className="text-center">
-              <div className="flex items-center justify-center gap-1.5 text-blue-600 dark:text-blue-400">
-                <TrendingUp className="h-4 w-4" />
-                <span className="text-2xl font-bold">{avgScore ?? "—"}</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {copy.averageScoreOnPage}
-              </p>
-            </CardContent>
-          </Card>
         </div>
-      )}
+        <div className="min-w-0">
+          <MetricCard
+            icon={AlertTriangle}
+            value={mediumRiskCount}
+            title={copy.mediumRiskCount}
+          />
+        </div>
+        <div className="min-w-0">
+          <MetricCard
+            icon={TrendingUp}
+            value={avgScore ?? "-"}
+            title={copy.averageScoreOnPage}
+          />
+        </div>
+      </div>
 
       {/* Filters */}
-      <Card>
+      <Card className="min-w-0">
         <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <CardTitle>{copy.investigationQueue}</CardTitle>
             <CardDescription>
               {copy.investigationQueueDescription}
@@ -1360,48 +1311,57 @@ function SuspiciousContractsPage() {
           </Select>
         </CardHeader>
         <CardContent>
-          <div className="mb-3 grid gap-2 md:grid-cols-4">
-            {QUEUE_MODES.map((mode) => (
-              <button
-                key={mode.value}
-                type="button"
-                className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                  activeQueueMode === mode.value
-                    ? "border-primary bg-primary/5"
-                    : "bg-background hover:bg-muted/50"
-                }`}
-                onClick={() => applyQueueMode(mode.value)}
-              >
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  {mode.value === "fresh" ? (
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                  ) : mode.value === "amount" ? (
-                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  ) : mode.value === "review" ? (
-                    <Filter className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <ArrowDownUp className="h-4 w-4 text-muted-foreground" />
-                  )}
-                  {copy.queueModes[mode.value].label}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {copy.queueModes[mode.value].description}
-                </p>
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+          <ToggleGroup
+            type="single"
+            value={activeQueueMode}
+            onValueChange={(value) => {
+              if (value) applyQueueMode(value as QueueMode);
+            }}
+            className="mb-3 grid w-full min-w-0 gap-2 md:grid-cols-4"
+            variant="outline"
+          >
+            {QUEUE_MODES.map((mode) => {
+              const Icon =
+                mode.value === "fresh"
+                  ? Clock
+                  : mode.value === "amount"
+                    ? TrendingUp
+                    : mode.value === "review"
+                      ? Filter
+                      : ArrowDownUp;
+
+              return (
+                <ToggleGroupItem
+                  key={mode.value}
+                  value={mode.value}
+                  className="h-auto min-w-0 justify-start px-3 py-2 text-left"
+                >
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                      <Icon data-icon="inline-start" />
+                      <span className="truncate">
+                        {copy.queueModes[mode.value].label}
+                      </span>
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {copy.queueModes[mode.value].description}
+                    </span>
+                  </span>
+                </ToggleGroupItem>
+              );
+            })}
+          </ToggleGroup>
+          <FilterGrid>
             {/* Region */}
             {accessibleRegions.length > 1 && (
-              <div className="flex min-w-0 flex-col gap-1">
-                <Label className="text-xs">{copy.region}</Label>
+              <FilterField label={copy.region}>
                 <Select
                   value={regionId ? String(regionId) : "all"}
                   onValueChange={(v) =>
                     update({ regionId: v === "all" ? undefined : Number(v) })
                   }
                 >
-                  <SelectTrigger className={filterControlClassName}>
+                  <SelectTrigger>
                     <SelectValue placeholder={copy.allRegions} />
                   </SelectTrigger>
                   <SelectContent>
@@ -1413,19 +1373,18 @@ function SuspiciousContractsPage() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </FilterField>
             )}
 
             {/* Risk level */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.riskLevel}</Label>
+            <FilterField label={copy.riskLevel}>
               <Select
                 value={riskLevel ?? "any"}
                 onValueChange={(v) =>
                   update({ riskLevel: v === "any" ? undefined : v })
                 }
               >
-                <SelectTrigger className={filterControlClassName}>
+                <SelectTrigger>
                   <SelectValue placeholder={copy.any} />
                 </SelectTrigger>
                 <SelectContent>
@@ -1437,13 +1396,11 @@ function SuspiciousContractsPage() {
                   <SelectItem value="low">{copy.lowRiskOption}</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </FilterField>
 
             {/* Min score */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.minScore}</Label>
+            <FilterField label={copy.minScore}>
               <Input
-                className={filterControlClassName}
                 type="number"
                 min="0"
                 max="100"
@@ -1453,33 +1410,27 @@ function SuspiciousContractsPage() {
                   update({ minScore: e.target.value || undefined })
                 }
               />
-            </div>
+            </FilterField>
 
             {/* Date from */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.updatedFrom}</Label>
+            <FilterField label={copy.updatedFrom}>
               <DatePicker
-                className={filterControlClassName}
                 value={fromDate}
                 onChange={(value) => update({ fromDate: value || undefined })}
               />
-            </div>
+            </FilterField>
 
             {/* Date to */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.updatedTo}</Label>
+            <FilterField label={copy.updatedTo}>
               <DatePicker
-                className={filterControlClassName}
                 value={toDate}
                 onChange={(value) => update({ toDate: value || undefined })}
               />
-            </div>
+            </FilterField>
 
             {/* Customer BIN */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.customerBin}</Label>
+            <FilterField label={copy.customerBin}>
               <Input
-                className={filterControlClassName}
                 placeholder={copy.enterBin}
                 maxLength={12}
                 value={customerBin}
@@ -1487,13 +1438,11 @@ function SuspiciousContractsPage() {
                   update({ customerBin: e.target.value || undefined })
                 }
               />
-            </div>
+            </FilterField>
 
             {/* Supplier BIN */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.supplierBin}</Label>
+            <FilterField label={copy.supplierBin}>
               <Input
-                className={filterControlClassName}
                 placeholder={copy.enterBin}
                 maxLength={12}
                 value={supplierBin}
@@ -1501,18 +1450,17 @@ function SuspiciousContractsPage() {
                   update({ supplierBin: e.target.value || undefined })
                 }
               />
-            </div>
+            </FilterField>
 
             {/* Contract status */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.contractStatus}</Label>
+            <FilterField label={copy.contractStatus}>
               <Select
                 value={contractStatus || "all"}
                 onValueChange={(v) =>
                   update({ contractStatus: v === "all" ? undefined : v })
                 }
               >
-                <SelectTrigger className={filterControlClassName}>
+                <SelectTrigger>
                   <SelectValue placeholder={copy.allStatuses} />
                 </SelectTrigger>
                 <SelectContent>
@@ -1524,20 +1472,19 @@ function SuspiciousContractsPage() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </FilterField>
 
             {/* Trade method */}
             {methodsData?.faktTradeMethods &&
               methodsData.faktTradeMethods.length > 0 && (
-                <div className="flex min-w-0 flex-col gap-1">
-                  <Label className="text-xs">{copy.procurementType}</Label>
+                <FilterField label={copy.procurementType}>
                   <Select
                     value={faktTradeMethod ?? "all"}
                     onValueChange={(v) =>
                       update({ faktTradeMethod: v === "all" ? undefined : v })
                     }
                   >
-                    <SelectTrigger className={filterControlClassName}>
+                    <SelectTrigger>
                       <SelectValue placeholder={copy.allTypes} />
                     </SelectTrigger>
                     <SelectContent>
@@ -1549,17 +1496,16 @@ function SuspiciousContractsPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </FilterField>
               )}
 
             {/* Page size */}
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label className="text-xs">{copy.pageSize}</Label>
+            <FilterField label={copy.pageSize}>
               <Select
                 value={String(pageSize)}
                 onValueChange={(v) => update({ pageSize: Number(v) })}
               >
-                <SelectTrigger className={filterControlClassName}>
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1568,11 +1514,11 @@ function SuspiciousContractsPage() {
                   <SelectItem value="100">100</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </FilterField>
+          </FilterGrid>
 
           {/* Presets + actions */}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <FilterActions className="mt-3">
             <span className="text-xs text-muted-foreground">{copy.quick}</span>
             <Button
               variant={highPresetActive ? "default" : "secondary"}
@@ -1609,9 +1555,9 @@ function SuspiciousContractsPage() {
                 onClick={copyLink}
               >
                 {copied ? (
-                  <Check className="h-4 w-4 text-green-600" />
+                  <Check data-icon="inline-start" />
                 ) : (
-                  <Link2 className="h-4 w-4" />
+                  <Link2 data-icon="inline-start" />
                 )}
               </Button>
               {!isViewer && (
@@ -1627,24 +1573,20 @@ function SuspiciousContractsPage() {
                   }
                 >
                   {exportMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <InlinePending />
                   ) : (
-                    <Download className="mr-2 h-4 w-4" />
+                    <Download data-icon="inline-start" />
                   )}
                   {copy.requestExport}
                 </Button>
               )}
             </div>
-          </div>
+          </FilterActions>
         </CardContent>
       </Card>
 
       {isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
+        <LoadingRows />
       ) : (
         <DataTable
           columns={columns}
@@ -1681,7 +1623,7 @@ function SuspiciousContractsPage() {
             onClick={() => update({ page: Math.max(1, page - 1) }, false)}
             disabled={page <= 1}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft data-icon="inline-start" />
           </Button>
           <Button
             variant="outline"
@@ -1691,7 +1633,7 @@ function SuspiciousContractsPage() {
             }
             disabled={page >= totalPages}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight data-icon="inline-start" />
           </Button>
         </div>
       </div>
@@ -1711,7 +1653,7 @@ function SuspiciousContractsPage() {
 
               {/* Basic info */}
               <div className="grid grid-cols-2 gap-3">
-                <InfoItem
+                <DetailList.InfoItem
                   label={copy.contractNumber}
                   value={
                     <a
@@ -1722,22 +1664,20 @@ function SuspiciousContractsPage() {
                     >
                       {selectedContract.contractNumber ||
                         String(selectedContract.contractId)}
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink data-icon="inline-end" />
                     </a>
                   }
                 />
-                <InfoItem
+                <DetailList.InfoItem
                   label={copy.riskScore}
                   value={
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-xs font-semibold ${riskBadgeClass(selectedContract.score)}`}
-                    >
-                      {selectedContract.score} —{" "}
+                    <RiskBadge tone={riskToneFromScore(selectedContract.score)}>
+                      {selectedContract.score} -{" "}
                       {getRiskInfo(selectedContract.riskLevel, copy).label}
-                    </span>
+                    </RiskBadge>
                   }
                 />
-                <InfoItem
+                <DetailList.InfoItem
                   label={copy.customer}
                   value={
                     selectedContract.customerBin ? (
@@ -1755,7 +1695,7 @@ function SuspiciousContractsPage() {
                     )
                   }
                 />
-                <InfoItem
+                <DetailList.InfoItem
                   label={copy.supplier}
                   value={
                     selectedContract.supplierBin ? (
@@ -1773,7 +1713,7 @@ function SuspiciousContractsPage() {
                     )
                   }
                 />
-                <InfoItem
+                <DetailList.InfoItem
                   label={copy.contractSum}
                   value={
                     selectedContract.contractSum
@@ -1781,7 +1721,7 @@ function SuspiciousContractsPage() {
                       : "—"
                   }
                 />
-                <InfoItem
+                <DetailList.InfoItem
                   label={copy.updated}
                   value={formatRelativeTime(
                     timestampToDate(selectedContract.lastUpdateDate),
@@ -1790,91 +1730,94 @@ function SuspiciousContractsPage() {
               </div>
 
               {selectedContract.participants.length > 0 && (
-                <div className="rounded-lg border bg-card px-4 py-3">
-                  <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    {copy.procurementParticipants}
-                  </div>
-                  <div className="space-y-2">
-                    {selectedContract.participants.map((participant) => (
-                      <div
-                        key={`${participant.supplierBin}-${String(
-                          participant.supplierPid,
-                        )}`}
-                        className="flex min-w-0 items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
-                            {participantSupplierName(participant, locale) ||
-                              participant.supplierBin}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {participant.supplierBin}
-                          </p>
-                        </div>
-                        <Link
-                          to="/indicators/company-search"
-                          search={{ bin: participant.supplierBin }}
-                          className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
-                        >
-                          {copy.check}
-                        </Link>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <Users data-icon="inline-start" />
+                      {copy.procurementParticipants}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <DetailList>
+                      {selectedContract.participants.map((participant) => (
+                        <DetailList.Item
+                          key={`${participant.supplierBin}-${String(
+                            participant.supplierPid,
+                          )}`}
+                          title={
+                            participantSupplierName(participant, locale) ||
+                            participant.supplierBin
+                          }
+                          description={participant.supplierBin}
+                          action={
+                            <Button variant="link" size="sm" asChild>
+                              <Link
+                                to="/indicators/company-search"
+                                search={{ bin: participant.supplierBin }}
+                              >
+                                {copy.check}
+                              </Link>
+                            </Button>
+                          }
+                        />
+                      ))}
+                    </DetailList>
+                  </CardContent>
+                </Card>
               )}
 
-              <div className="rounded-lg border bg-card px-4 py-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm text-muted-foreground">
-                        {copy.status}
-                      </span>
-                      <StatusBadge
-                        status={selectedContract.contractVerdict}
-                        reason={selectedContract.verdictComment}
-                        assignedToName={selectedContract.verdictUpdatedByName}
-                      />
+              <Card size="sm">
+                <CardContent>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-muted-foreground">
+                          {copy.status}
+                        </span>
+                        <StatusBadge
+                          status={selectedContract.contractVerdict}
+                          reason={selectedContract.verdictComment}
+                          assignedToName={selectedContract.verdictUpdatedByName}
+                        />
+                      </div>
+                      {selectedContract.verdictUpdatedAt ? (
+                        <p className="text-xs text-muted-foreground">
+                          {copy.lastChange(
+                            selectedContract.verdictUpdatedByName ||
+                              copy.analyst,
+                            formatTimestamp(selectedContract.verdictUpdatedAt),
+                          )}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          {copy.statusNeverChanged}
+                        </p>
+                      )}
+                      {selectedContract.verdictComment ? (
+                        <p className="text-sm text-muted-foreground">
+                          {selectedContract.verdictComment}
+                        </p>
+                      ) : null}
                     </div>
-                    {selectedContract.verdictUpdatedAt ? (
-                      <p className="text-xs text-muted-foreground">
-                        {copy.lastChange(
-                          selectedContract.verdictUpdatedByName || copy.analyst,
-                          formatTimestamp(selectedContract.verdictUpdatedAt),
-                        )}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        {copy.statusNeverChanged}
-                      </p>
+                    {!isViewer && (
+                      <StatusActions
+                        currentStatus={selectedContract.contractVerdict}
+                        onStatusChange={(status) =>
+                          handleStatusChange(selectedContract, status)
+                        }
+                        disabled={setVerdictMutation.isPending}
+                      />
                     )}
-                    {selectedContract.verdictComment ? (
-                      <p className="text-sm text-muted-foreground">
-                        {selectedContract.verdictComment}
-                      </p>
-                    ) : null}
                   </div>
-                  {!isViewer && (
-                    <StatusActions
-                      currentStatus={selectedContract.contractVerdict}
-                      onStatusChange={(status) =>
-                        handleStatusChange(selectedContract, status)
-                      }
-                      disabled={setVerdictMutation.isPending}
-                    />
-                  )}
-                </div>
-              </div>
-
+                </CardContent>
+              </Card>
               {/* Factor breakdowns */}
               {selectedContract.factorBreakdowns.length > 0 && (
                 <div>
                   <h4 className="mb-2 text-sm font-medium">
                     {copy.riskFactorBreakdown}
                   </h4>
-                  <div className="space-y-2">
+                  <DetailList>
                     {[...selectedContract.factorBreakdowns]
                       .sort((a, b) => b.contribution - a.contribution)
                       .map((f, i) => {
@@ -1884,56 +1827,48 @@ function SuspiciousContractsPage() {
                           );
 
                         return (
-                          <div
+                          <DetailList.Item
                             key={i}
-                            className="space-y-1 rounded-lg border px-3 py-2"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="space-y-1">
-                                <span className="text-sm font-medium">
-                                  {getFactorLabel(f.factor, copy)}
-                                </span>
-                                <div className="flex flex-wrap gap-1">
-                                  <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                            title={getFactorLabel(f.factor, copy)}
+                            description={
+                              <span className="flex flex-col gap-2">
+                                <span className="flex flex-wrap gap-1">
+                                  <Badge variant="secondary">
                                     {copy.precision(
                                       formatPrecision(f.precision),
                                     )}
-                                  </span>
+                                  </Badge>
                                   {currentFeedback ? (
-                                    <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                    <Badge variant="secondary">
                                       {
                                         copy.indicatorVerdicts[
                                           currentFeedback.verdict
                                         ]
                                       }
-                                    </span>
+                                    </Badge>
                                   ) : null}
-                                </div>
-                              </div>
-                              <span className="shrink-0 text-xs text-muted-foreground">
-                                {copy.contribution(
-                                  formatContribution(f.contribution),
-                                )}
+                                </span>
+                                <Progress
+                                  value={Math.min(
+                                    100,
+                                    Math.max(4, f.contribution),
+                                  )}
+                                />
+                                <span>
+                                  {copy.value(f.value)} ·{" "}
+                                  {copy.weight(
+                                    `${(f.weight * 100).toFixed(0)}%`,
+                                  )}
+                                </span>
                               </span>
-                            </div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                              <div
-                                className="h-full rounded-full bg-primary"
-                                style={{
-                                  width: `${Math.min(100, Math.max(4, f.contribution))}%`,
-                                }}
-                              />
-                            </div>
-                            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                              <span>{copy.value(f.value)}</span>
-                              <span>
-                                {copy.weight(`${(f.weight * 100).toFixed(0)}%`)}
-                              </span>
-                            </div>
-                          </div>
+                            }
+                            action={copy.contribution(
+                              formatContribution(f.contribution),
+                            )}
+                          />
                         );
                       })}
-                  </div>
+                  </DetailList>
                 </div>
               )}
 
@@ -1941,17 +1876,11 @@ function SuspiciousContractsPage() {
               {selectedContract.topReasons.length > 0 && (
                 <div>
                   <h4 className="mb-2 text-sm font-medium">{copy.mainRisks}</h4>
-                  <ul className="space-y-1">
+                  <DetailList>
                     {selectedContract.topReasons.map((r, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-2 text-sm text-muted-foreground"
-                      >
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                        {r}
-                      </li>
+                      <DetailList.Item key={i} title={r} />
                     ))}
-                  </ul>
+                  </DetailList>
                 </div>
               )}
 
@@ -1960,31 +1889,23 @@ function SuspiciousContractsPage() {
                   <h4 className="mb-2 text-sm font-medium">
                     {copy.statusHistory}
                   </h4>
-                  <div className="space-y-2">
+                  <DetailList>
                     {selectedContract.verdictHistory.map((entry, index) => (
-                      <div
+                      <DetailList.Item
                         key={`${String(entry.createdBy)}-${index}`}
-                        className="rounded-lg border px-3 py-2"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                        title={
+                          <span className="flex items-center gap-2">
                             <StatusBadge status={entry.verdict} />
                             <span className="text-xs text-muted-foreground">
                               {entry.createdByName || copy.analyst}
                             </span>
-                          </div>
-                          <span className="text-xs text-muted-foreground">
-                            {formatTimestamp(entry.createdAt)}
                           </span>
-                        </div>
-                        {entry.comment ? (
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            {entry.comment}
-                          </p>
-                        ) : null}
-                      </div>
+                        }
+                        description={entry.comment}
+                        action={formatTimestamp(entry.createdAt)}
+                      />
                     ))}
-                  </div>
+                  </DetailList>
                 </div>
               )}
 
@@ -1994,31 +1915,27 @@ function SuspiciousContractsPage() {
                   <h4 className="mb-2 text-sm font-medium">
                     {copy.scoreHistory}
                   </h4>
-                  <div className="space-y-1.5">
+                  <DetailList>
                     {groupScoreHistory(historyData.items).map((group, i) => {
                       const riskInfo = getRiskInfo(group.riskLevel, copy);
                       return (
-                        <div
+                        <DetailList.Item
                           key={i}
-                          className="flex items-center justify-between rounded-lg border px-3 py-2"
-                        >
-                          <span className="font-mono text-sm font-semibold">
-                            {group.score}
-                          </span>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${riskInfo.class}`}
-                          >
-                            {riskInfo.label}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {group.from === group.to
+                          title={group.score}
+                          description={
+                            <RiskBadge tone={riskInfo.tone}>
+                              {riskInfo.label}
+                            </RiskBadge>
+                          }
+                          action={
+                            group.from === group.to
                               ? group.from
-                              : `${group.to} — ${group.from}`}
-                          </span>
-                        </div>
+                              : `${group.to} — ${group.from}`
+                          }
+                        />
                       );
                     })}
-                  </div>
+                  </DetailList>
                 </div>
               )}
             </div>
@@ -2055,9 +1972,7 @@ function SuspiciousContractsPage() {
             <div className="space-y-2">
               <Label>{copy.indicatorsQuestion}</Label>
               {verdictFactors.length === 0 ? (
-                <div className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
-                  {copy.noActiveFactors}
-                </div>
+                <EmptyState title={copy.noActiveFactors} />
               ) : (
                 <div className="space-y-2 rounded-lg border px-3 py-3">
                   {verdictFactors.map((factor) => (
@@ -2131,7 +2046,7 @@ function SuspiciousContractsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 
@@ -2174,20 +2089,14 @@ function QueueStat({
   label,
   value,
 }: {
-  icon: React.ReactNode;
+  icon: typeof ShieldAlert;
   label: string;
   value: number;
 }) {
   return (
-    <Card size="sm">
-      <CardContent className="flex items-center gap-3 py-0">
-        <div className="text-muted-foreground">{icon}</div>
-        <div>
-          <p className="text-sm font-semibold">{value}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="min-w-0">
+      <MetricCard icon={icon} value={value} title={label} />
+    </div>
   );
 }
 
@@ -2206,82 +2115,54 @@ function ScoreExplanation({
   ).length;
 
   return (
-    <div className="rounded-lg border bg-card px-4 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium">{copy.riskEvaluation}</p>
-          <p className="text-xs text-muted-foreground">
-            {topFactors.length
-              ? copy.scoreByActiveFactors
-              : copy.scoreNoActiveFactors}
-          </p>
+    <Card size="sm">
+      <CardContent>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium">{copy.riskEvaluation}</p>
+            <p className="text-xs text-muted-foreground">
+              {topFactors.length
+                ? copy.scoreByActiveFactors
+                : copy.scoreNoActiveFactors}
+            </p>
+          </div>
+          <RiskBadge tone={riskInfo.tone}>
+            {contract.score} · {riskInfo.label}
+          </RiskBadge>
         </div>
-        <span
-          className={`rounded px-2 py-1 text-sm font-semibold ${riskInfo.class}`}
-        >
-          {contract.score} · {riskInfo.label}
-        </span>
-      </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-primary"
-          style={{ width: `${Math.min(100, Math.max(0, contract.score))}%` }}
-        />
-      </div>
+        <RiskProgress value={contract.score} />
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        <ScoreMetric label={copy.activeFactors} value={activeFactors.length} />
-        <ScoreMetric label={copy.confirmed} value={confirmedFactors} />
-        <ScoreMetric
-          label={copy.participants}
-          value={contract.participants.length}
-        />
-      </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <MetricCard title={copy.activeFactors} value={activeFactors.length} />
+          <MetricCard title={copy.confirmed} value={confirmedFactors} />
+          <MetricCard
+            title={copy.participants}
+            value={contract.participants.length}
+          />
+        </div>
 
-      {topFactors.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {topFactors.map((factor) => (
-            <div key={factor.factor} className="space-y-1.5">
-              <div className="flex items-center justify-between gap-3 text-xs">
-                <span className="font-medium">
-                  {getFactorLabel(factor.factor, copy)}
-                </span>
-                <span className="text-muted-foreground">
-                  {formatContribution(factor.contribution)} ·{" "}
-                  {copy.precisionInline(formatPrecision(factor.precision))}
-                </span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{
-                    width: `${Math.min(100, Math.max(4, factor.contribution))}%`,
-                  }}
+        {topFactors.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {topFactors.map((factor) => (
+              <div key={factor.factor} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <span className="font-medium">
+                    {getFactorLabel(factor.factor, copy)}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {formatContribution(factor.contribution)} ·{" "}
+                    {copy.precisionInline(formatPrecision(factor.precision))}
+                  </span>
+                </div>
+                <Progress
+                  value={Math.min(100, Math.max(4, factor.contribution))}
                 />
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ScoreMetric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-md bg-muted/50 px-3 py-2">
-      <p className="text-sm font-semibold">{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
-  );
-}
-
-function InfoItem({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="text-sm font-medium">{value ?? "—"}</div>
-    </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

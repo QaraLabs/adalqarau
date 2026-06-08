@@ -235,7 +235,7 @@ function JointBiddersPage() {
       meta: {
         headerClassName: "w-20 whitespace-nowrap",
         cellClassName:
-          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+          "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
     {
@@ -296,7 +296,7 @@ function JointBiddersPage() {
       ),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right",
+        cellClassName: "table-cell-nowrap text-right",
       },
       cell: ({ row }) => (
         <JointBidderContractsDialog
@@ -324,7 +324,7 @@ function JointBiddersPage() {
       ),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right",
+        cellClassName: "table-cell-nowrap text-right",
       },
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
@@ -348,7 +348,7 @@ function JointBiddersPage() {
       ),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right",
+        cellClassName: "table-cell-nowrap text-right",
       },
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
@@ -363,7 +363,7 @@ function JointBiddersPage() {
       header: copy.status,
       meta: {
         headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "whitespace-nowrap",
+        cellClassName: "table-cell-nowrap whitespace-nowrap",
       },
       cell: ({ row }) => (
         <StatusBadge
@@ -380,7 +380,7 @@ function JointBiddersPage() {
             header: copy.action,
             meta: {
               headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "whitespace-nowrap",
+              cellClassName: "table-cell-nowrap whitespace-nowrap",
             },
             cell: ({ row }) => (
               <StatusActions

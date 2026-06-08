@@ -282,7 +282,7 @@ function ContractFragmentationPage() {
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1">
         <Input
-          className="h-10 w-32 font-mono text-sm"
+          className="w-32 font-mono"
           placeholder={copy.truCodePlaceholder}
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
@@ -295,7 +295,7 @@ function ContractFragmentationPage() {
         />
         {truCode && (
           <button
-            className="h-10 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
+            className="h-8 rounded-2xl border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
               setTruCodeInput("");
               update({ truCode: undefined });

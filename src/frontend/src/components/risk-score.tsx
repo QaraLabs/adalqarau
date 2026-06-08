@@ -1,6 +1,5 @@
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { RiskBadge } from "@/components/risk-badge";
 import { getLocale } from "@/paraglide/runtime.js";
 import { RiskLevel } from "@/shared/api/company-indicators";
 
@@ -28,29 +27,24 @@ const LABELS = {
 const LEVEL_STYLES: Record<
   number,
   {
-    badgeClass: string;
-    iconClass: string;
+    tone: "default" | "low" | "medium" | "high";
     Icon: typeof ShieldCheck;
   }
 > = {
   [RiskLevel.UNSPECIFIED]: {
-    badgeClass: "border-border/70 bg-muted text-muted-foreground",
-    iconClass: "text-muted-foreground",
+    tone: "default",
     Icon: ShieldCheck,
   },
   [RiskLevel.LOW]: {
-    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    iconClass: "text-emerald-600",
+    tone: "low",
     Icon: ShieldCheck,
   },
   [RiskLevel.MEDIUM]: {
-    badgeClass: "border-amber-200 bg-amber-50 text-amber-700",
-    iconClass: "text-amber-600",
+    tone: "medium",
     Icon: AlertTriangle,
   },
   [RiskLevel.HIGH]: {
-    badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
-    iconClass: "text-rose-600",
+    tone: "high",
     Icon: ShieldAlert,
   },
 };
@@ -74,19 +68,12 @@ export function RiskScore({
   const label = LABELS[locale][level] ?? LABELS[locale][RiskLevel.UNSPECIFIED];
 
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold",
-        resolved.badgeClass,
-        className,
-      )}
-    >
-      <Icon className={cn("h-3.5 w-3.5", resolved.iconClass)} />
+    <RiskBadge tone={resolved.tone} className={className}>
+      <Icon data-icon="inline-start" className="shrink-0" />
       <span>{score ?? 0}</span>
       {display === "full" ? (
         <span className="hidden sm:inline">{label}</span>
       ) : null}
-    </Badge>
+    </RiskBadge>
   );
 }

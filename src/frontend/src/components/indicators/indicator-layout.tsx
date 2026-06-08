@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { LoadingRows } from "@/components/data-state";
+import { FilterField } from "@/components/filter-layout";
+import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +73,7 @@ interface IndicatorYearFilterProps {
   year?: number;
   onYearChange?: (v: number | undefined) => void;
   allowAllYears?: boolean;
+  isLoading?: boolean;
   onPageReset?: () => void;
 }
 
@@ -107,38 +111,29 @@ function IndicatorLayoutRoot({
   className,
   children,
 }: IndicatorLayoutRootProps) {
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col gap-4 overflow-x-hidden pb-6",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <Page className={className}>{children}</Page>;
 }
 
 function IndicatorHeader({ title, totalCount, action }: IndicatorHeaderProps) {
   return (
-    <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+    <Page.Header className="xl:flex-row">
       <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {title ? (
-            <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
-          ) : null}
-          {totalCount != null ? (
-            <Badge variant="secondary" className="rounded-full px-3 py-1">
-              {totalCount.toString()} {m.indicator_layout_records()}
-            </Badge>
-          ) : null}
-        </div>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          {m.indicator_layout_description()}
-        </p>
+        {title ? <Page.Heading>{title}</Page.Heading> : null}
+        <Page.Description>
+          <span className="flex flex-wrap items-center gap-2">
+            {totalCount != null ? (
+              <Badge variant="secondary">
+                {totalCount.toString()} {m.indicator_layout_records()}
+              </Badge>
+            ) : (
+              <Skeleton className="h-5 w-28 shrink-0" />
+            )}
+            <span>{m.indicator_layout_description()}</span>
+          </span>
+        </Page.Description>
       </div>
       {action}
-    </div>
+    </Page.Header>
   );
 }
 
@@ -151,10 +146,10 @@ function IndicatorSearchControls({
 }: IndicatorSearchControlsProps) {
   return (
     <>
-      <div className="min-w-36 flex-1 md:max-w-44">
-        <p className="mb-1 text-xs text-muted-foreground">
-          {m.indicator_layout_search_by()}
-        </p>
+      <FilterField
+        label={m.indicator_layout_search_by()}
+        className="min-w-36 flex-1 md:max-w-40"
+      >
         <Select
           value={searchVariant}
           onValueChange={(value: SearchVariant) => {
@@ -175,15 +170,13 @@ function IndicatorSearchControls({
             <SelectItem value="id">{m.indicator_layout_id_field()}</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </FilterField>
 
-      <div className="relative min-w-48 flex-[1.8]">
-        <p className="mb-1 text-xs text-muted-foreground">
-          {m.indicator_layout_search_value()}
-        </p>
-        <Search className="absolute bottom-2 left-2.5 size-4 text-muted-foreground" />
+      <FilterField
+        label={m.indicator_layout_search_value()}
+        className="relative min-w-48 flex-[1.4] lg:max-w-[34rem]"
+      >
         <Input
-          className="pl-8"
           placeholder={searchPlaceholderByVariant[searchVariant]()}
           value={searchText}
           onChange={(event) => {
@@ -191,7 +184,7 @@ function IndicatorSearchControls({
             onPageReset?.();
           }}
         />
-      </div>
+      </FilterField>
     </>
   );
 }
@@ -201,19 +194,24 @@ function IndicatorYearFilter({
   year,
   onYearChange,
   allowAllYears = true,
+  isLoading = false,
   onPageReset,
 }: IndicatorYearFilterProps) {
-  if (!years || years.length === 0 || !onYearChange) {
+  if (!onYearChange || (!isLoading && (!years || years.length === 0))) {
     return null;
   }
 
   return (
-    <div className="min-w-32 flex-1 md:max-w-40">
+    <FilterField
+      label={m.indicator_layout_year()}
+      className="min-w-32 flex-1 md:max-w-36"
+    >
       <Select
         value={
           year?.toString() ??
-          (allowAllYears ? "all" : (years[0]?.toString() ?? ""))
+          (allowAllYears ? "all" : (years?.[0]?.toString() ?? ""))
         }
+        disabled={isLoading}
         onValueChange={(value) => {
           onYearChange(value === "all" ? undefined : parseInt(value));
           onPageReset?.();
@@ -228,14 +226,14 @@ function IndicatorYearFilter({
               {m.indicator_layout_all_years()}
             </SelectItem>
           ) : null}
-          {years.map((currentYear) => (
+          {(years ?? []).map((currentYear) => (
             <SelectItem key={currentYear} value={currentYear.toString()}>
               {currentYear}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </FilterField>
   );
 }
 
@@ -251,7 +249,10 @@ function IndicatorStatusFilter({
   }
 
   return (
-    <div className="min-w-36 flex-1 md:max-w-44">
+    <FilterField
+      label={m.indicator_layout_status()}
+      className="min-w-36 flex-1 md:max-w-40"
+    >
       <Select
         value={status?.toString() ?? "all"}
         onValueChange={(value) => {
@@ -273,7 +274,7 @@ function IndicatorStatusFilter({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </FilterField>
   );
 }
 
@@ -299,11 +300,7 @@ function IndicatorContent({
         </div>
       ) : null}
       {isLoading ? (
-        <div className="flex flex-col gap-2">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Skeleton key={index} className="h-12 w-full" />
-          ))}
-        </div>
+        <LoadingRows />
       ) : (
         <div
           className={cn(
@@ -343,7 +340,7 @@ function IndicatorPagination({
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
         >
-          <ChevronLeft />
+          <ChevronLeft data-icon="inline-start" />
         </Button>
         <Button
           variant="outline"
@@ -351,7 +348,7 @@ function IndicatorPagination({
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
         >
-          <ChevronRight />
+          <ChevronRight data-icon="inline-start" />
         </Button>
       </div>
     </div>
@@ -422,6 +419,7 @@ export function IndicatorLayout({
             year={year}
             onYearChange={onYearChange}
             allowAllYears={allowAllYears}
+            isLoading={isLoading}
             onPageReset={resetPage}
           />
           <IndicatorStatusFilter

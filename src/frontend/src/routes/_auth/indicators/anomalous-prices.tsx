@@ -349,7 +349,7 @@ function AnomalousPricesPage() {
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1">
         <Input
-          className="h-10 w-52 font-mono text-sm"
+          className="w-52 font-mono"
           placeholder={copy.truCodePlaceholder}
           value={truCodeInput}
           onChange={(e) => setTruCodeInput(e.target.value)}
@@ -362,7 +362,7 @@ function AnomalousPricesPage() {
         />
         {truCode && (
           <button
-            className="h-10 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
+            className="h-8 rounded-2xl border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
               setTruCodeInput("");
               update({ truCode: undefined });
@@ -402,7 +402,7 @@ function AnomalousPricesPage() {
               })
             }
           >
-            <SelectTrigger className="w-52 text-sm">
+            <SelectTrigger className="w-52">
               <SelectValue placeholder={copy.deviationType} />
             </SelectTrigger>
             <SelectContent>

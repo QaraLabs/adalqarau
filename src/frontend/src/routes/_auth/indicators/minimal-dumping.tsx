@@ -109,12 +109,16 @@ function MinimalDumpingPage() {
       meta: {
         headerClassName: "w-20 whitespace-nowrap",
         cellClassName:
-          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+          "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
     {
       id: "customer",
       header: copy.customer,
+      meta: {
+        headerClassName: "w-[300px]",
+        cellClassName: "w-[300px] max-w-[300px]",
+      },
       cell: ({ row }) => {
         const name = localizedName(row.original.customer, locale);
         return (
@@ -130,6 +134,10 @@ function MinimalDumpingPage() {
     {
       id: "supplier",
       header: copy.supplier,
+      meta: {
+        headerClassName: "w-[240px]",
+        cellClassName: "w-[240px] max-w-[240px]",
+      },
       cell: ({ row }) => {
         const name = localizedName(row.original.supplier, locale);
         return (
@@ -160,7 +168,8 @@ function MinimalDumpingPage() {
           : "—",
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right text-sm font-medium whitespace-nowrap",
+        cellClassName:
+          "table-cell-nowrap text-right text-sm font-medium whitespace-nowrap",
       },
     },
     {
@@ -181,7 +190,8 @@ function MinimalDumpingPage() {
           : "—",
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right text-sm font-medium whitespace-nowrap",
+        cellClassName:
+          "table-cell-nowrap text-right text-sm font-medium whitespace-nowrap",
       },
     },
     {
@@ -203,7 +213,7 @@ function MinimalDumpingPage() {
       ),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right",
+        cellClassName: "table-cell-nowrap text-right",
       },
     },
     {
@@ -211,7 +221,9 @@ function MinimalDumpingPage() {
       header: copy.procurementMethod,
       cell: ({ row }) => localizedTradeMethod(row.original, locale) || "—",
       meta: {
-        cellClassName: "text-xs leading-5 break-words text-muted-foreground",
+        headerClassName: "w-[220px]",
+        cellClassName:
+          "w-[220px] max-w-[220px] text-xs leading-5 break-words text-muted-foreground",
       },
     },
     {
@@ -226,7 +238,7 @@ function MinimalDumpingPage() {
       ),
       meta: {
         headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "whitespace-nowrap",
+        cellClassName: "table-cell-nowrap whitespace-nowrap",
       },
     },
     ...(!isViewer
@@ -249,7 +261,7 @@ function MinimalDumpingPage() {
             ),
             meta: {
               headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "whitespace-nowrap",
+              cellClassName: "table-cell-nowrap whitespace-nowrap",
             },
           } satisfies ColumnDef<(typeof items)[number]>,
         ]

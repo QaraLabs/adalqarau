@@ -249,6 +249,8 @@ function HomePage() {
       : hour < 18
         ? copy.greeting.afternoon
         : copy.greeting.evening;
+  const greetingName =
+    user?.name?.trim().split(/\s+/)[0] || user?.username?.trim();
 
   const summaryCards = [
     {
@@ -282,7 +284,7 @@ function HomePage() {
   ] as const;
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
+    <div className="flex flex-col gap-8 pb-8">
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map((item) => (
           <Card key={item.label} size="sm">
@@ -311,15 +313,15 @@ function HomePage() {
         ))}
       </section>
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-3">
         <h1 className="text-3xl font-medium tracking-tight">
-          {greeting}, {user?.name?.split(" ")[0] ?? user?.username}
+          {greeting}, {greetingName}
         </h1>
         <p className="text-sm text-muted-foreground">{copy.todayQueue}</p>
       </section>
 
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
-        <div className="grid min-w-0 gap-8">
+      <div className="grid gap-12 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
+        <div className="grid min-w-0 gap-12">
           <section className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-base font-medium tracking-tight">
@@ -341,7 +343,7 @@ function HomePage() {
                   {copy.noTasks}
                 </p>
               ) : (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4">
                   {taskViews.map((task) => (
                     <TaskRow key={task.key} task={task} copy={copy} />
                   ))}
@@ -404,7 +406,7 @@ function HomePage() {
           </section>
         </div>
 
-        <div className="grid min-w-0 gap-8">
+        <div className="grid min-w-0 gap-12">
           <section className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col items-end gap-1 text-right">
               <div className="flex items-center justify-end gap-4">
@@ -431,7 +433,7 @@ function HomePage() {
                   {copy.noDecisions}
                 </p>
               ) : (
-                <ItemGroup className="gap-2">
+                <ItemGroup className="gap-3">
                   {decisionsData.items.slice(0, 6).map((item, index) => (
                     <Item
                       key={index}

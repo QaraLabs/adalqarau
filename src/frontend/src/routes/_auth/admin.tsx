@@ -15,7 +15,7 @@ import {
   UserPen,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { STATUS_COLORS } from "@/components/indicators/status-actions";
+import { StatusBadge } from "@/components/indicators/status-actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -896,8 +896,8 @@ function AdminPageContent() {
         const u = row.original;
         return (
           <div className="flex items-center gap-2">
-            <Avatar className="size-7">
-              <AvatarFallback className="text-[10px]">
+            <Avatar size="sm">
+              <AvatarFallback>
                 {u.name
                   ?.split(" ")
                   .map((n) => n[0])
@@ -1116,14 +1116,7 @@ function AdminPageContent() {
     {
       accessorKey: "status",
       header: copy.activity.status,
-      cell: ({ row }) => (
-        <span
-          className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}
-        >
-          {indicatorStatusLabels[row.original.status] ??
-            String(row.original.status)}
-        </span>
-      ),
+      cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     {
       accessorKey: "reason",

@@ -57,7 +57,7 @@ export function MethodPicker({
         value={value ?? "all"}
         onValueChange={(v) => onChange(v === "all" ? undefined : v)}
       >
-        <SelectTrigger className="w-48 text-sm">
+        <SelectTrigger className="w-48">
           <SelectValue placeholder={copy.placeholder} />
         </SelectTrigger>
         <SelectContent>

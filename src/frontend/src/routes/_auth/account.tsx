@@ -98,16 +98,14 @@ function AccountPage() {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
-            <User className="h-4 w-4" />
+            <User data-icon="inline-start" />
             {m.common_profile()}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarFallback className="text-lg">
-                {initials || "U"}
-              </AvatarFallback>
+            <Avatar>
+              <AvatarFallback>{initials || "U"}</AvatarFallback>
             </Avatar>
             <div>
               <p className="text-lg font-semibold">{displayName}</p>
@@ -147,7 +145,7 @@ function AccountPage() {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
-            <KeyRound className="h-4 w-4" />
+            <KeyRound data-icon="inline-start" />
             {m.account_password_title()}
           </CardTitle>
           <CardDescription>{m.account_password_description()}</CardDescription>
@@ -220,7 +218,7 @@ function AccountPage() {
                       onClick={generatePassword}
                       title={m.account_generate_password()}
                     >
-                      <RefreshCw className="h-4 w-4" />
+                      <RefreshCw data-icon="inline-start" />
                     </Button>
                   </div>
                   <FieldError errors={fieldErrors(field.state.meta.errors)} />
@@ -277,7 +275,7 @@ function AccountPage() {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Shield className="h-4 w-4" />
+            <Shield data-icon="inline-start" />
             Telegram
           </CardTitle>
           <CardDescription>
@@ -357,7 +355,7 @@ function AccountPage() {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Languages className="h-4 w-4" />
+            <Languages data-icon="inline-start" />
             {m.language_label()}
           </CardTitle>
         </CardHeader>
@@ -369,7 +367,7 @@ function AccountPage() {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
-            <LogOut className="h-4 w-4" />
+            <LogOut data-icon="inline-start" />
             {m.account_session_title()}
           </CardTitle>
           <CardDescription>{m.account_session_description()}</CardDescription>

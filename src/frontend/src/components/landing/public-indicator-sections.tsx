@@ -123,12 +123,15 @@ export function PublicIndicatorSections({
       </div>
 
       <Tabs defaultValue={indicators[0]?.value} className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-0 rounded-none border-b border-border bg-transparent p-0 text-muted-foreground sm:grid-cols-4 lg:grid-cols-8">
+        <TabsList
+          variant="line"
+          className="mb-6 grid h-auto! w-full grid-cols-2 gap-0 rounded-none border-b border-border bg-transparent p-0 text-muted-foreground sm:grid-cols-4 lg:grid-cols-8"
+        >
           {indicators.map((indicator) => (
             <TabsTrigger
               key={indicator.value}
               value={indicator.value}
-              className="h-16 rounded-none border-b-2 border-transparent px-3 py-2 text-center text-xs font-medium whitespace-normal shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none sm:text-sm"
+              className="h-16 rounded-none border-b-2 border-transparent px-3 py-2 text-center text-xs font-medium whitespace-normal shadow-none data-active:border-foreground data-active:bg-transparent data-active:text-foreground data-active:shadow-none sm:text-sm"
             >
               {indicator.title}
             </TabsTrigger>
@@ -842,7 +845,7 @@ function PublicAnomalousPricesSection({
               setPage(1);
             }}
           >
-            <SelectTrigger className="h-9 w-52 rounded-full text-sm">
+            <SelectTrigger className="w-52">
               <SelectValue placeholder={m.public_indicators_deviation_type()} />
             </SelectTrigger>
             <SelectContent>

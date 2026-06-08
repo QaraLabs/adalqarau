@@ -879,7 +879,7 @@ function CompanySearchTab({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Input
-            className="h-10 w-full sm:w-[26rem]"
+            className="w-full sm:w-[26rem]"
             placeholder={copy.companySearchPlaceholder}
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
@@ -892,7 +892,7 @@ function CompanySearchTab({
               setPage(1);
             }}
           >
-            <SelectTrigger className="h-10 w-full sm:w-[16rem]">
+            <SelectTrigger className="w-full sm:w-[16rem]">
               <SelectValue placeholder={copy.sortPlaceholder} />
             </SelectTrigger>
             <SelectContent>
@@ -1614,7 +1614,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-32">
+          <SelectTrigger className="w-32">
             <SelectValue placeholder={copy.yearPlaceholder} />
           </SelectTrigger>
           <SelectContent>

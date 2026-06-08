@@ -59,9 +59,9 @@ function AuthLayout() {
       }
     >
       <AppSidebar />
-      <SidebarInset className="pb-4">
+      <SidebarInset className="min-w-0 overflow-x-hidden pb-4">
         <AppHeader />
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden px-4 py-4 lg:px-6 lg:py-6">
+        <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-hidden px-4 py-4 lg:px-6 lg:py-6">
           <Outlet />
         </div>
         <AppFooter />

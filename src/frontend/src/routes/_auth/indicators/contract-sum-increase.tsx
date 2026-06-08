@@ -111,7 +111,7 @@ function ContractSumIncreasePage() {
       meta: {
         headerClassName: "w-20 whitespace-nowrap",
         cellClassName:
-          "font-mono text-xs whitespace-nowrap text-muted-foreground",
+          "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
     {
@@ -127,7 +127,10 @@ function ContractSumIncreasePage() {
       ),
       cell: ({ row }) =>
         row.original.firstId ? <ContractLink id={row.original.firstId} /> : "—",
-      meta: { headerClassName: "whitespace-nowrap" },
+      meta: {
+        headerClassName: "whitespace-nowrap",
+        cellClassName: "table-cell-nowrap",
+      },
     },
     {
       id: "lastId",
@@ -142,7 +145,10 @@ function ContractSumIncreasePage() {
       ),
       cell: ({ row }) =>
         row.original.lastId ? <ContractLink id={row.original.lastId} /> : "—",
-      meta: { headerClassName: "whitespace-nowrap" },
+      meta: {
+        headerClassName: "whitespace-nowrap",
+        cellClassName: "table-cell-nowrap",
+      },
     },
     {
       id: "customer",
@@ -192,7 +198,7 @@ function ContractSumIncreasePage() {
           : "—",
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right text-sm font-medium",
+        cellClassName: "table-cell-nowrap text-right text-sm font-medium",
       },
     },
     {
@@ -215,7 +221,7 @@ function ContractSumIncreasePage() {
       ),
       meta: {
         headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "whitespace-nowrap",
+        cellClassName: "table-cell-nowrap whitespace-nowrap",
       },
     },
     ...(!isViewer

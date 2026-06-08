@@ -44,8 +44,8 @@ export function DataTable<TData, TValue>({
   });
 
   return (
-    <div className={cn("overflow-hidden rounded-md border", className)}>
-      <Table>
+    <div className={cn("min-w-0 overflow-hidden rounded-md border", className)}>
+      <Table className="min-w-full [width:max-content]">
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>

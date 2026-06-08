@@ -1,5 +1,6 @@
 import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -85,13 +86,6 @@ const copyByLocale = {
   },
 } as const;
 
-export const STATUS_COLORS: Record<number, string> = {
-  1: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
-  2: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  3: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  4: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-};
-
 interface StatusBadgeProps {
   status: number;
   reason?: string;
@@ -107,11 +101,13 @@ export function StatusBadge({
   const statusLabels = useIndicatorStatusLabels();
   const copy = copyByLocale[locale];
   const badge = (
-    <span
-      className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_COLORS[status] ?? "bg-muted text-muted-foreground"}`}
+    <Badge
+      variant={
+        status === IndicatorStatus.CANCELLED ? "destructive" : "secondary"
+      }
     >
       {statusLabels[status] ?? String(status)}
-    </span>
+    </Badge>
   );
   const assignedLabels: Partial<Record<number, string>> = copy.assignedLabels;
   const assignedLabel = assignedLabels[status];
@@ -176,7 +172,7 @@ export function StatusActions({
             disabled={disabled}
             aria-label={copy.actions}
           >
-            <MoreHorizontal className="h-4 w-4" />
+            <MoreHorizontal data-icon="inline-start" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
@@ -237,10 +233,10 @@ export function StatusActions({
             </Button>
             <Button
               onClick={handleConfirm}
-              className={
-                pendingStatus === IndicatorStatus.DONE
-                  ? "bg-green-600 text-white hover:bg-green-700"
-                  : "bg-red-600 text-white hover:bg-red-700"
+              variant={
+                pendingStatus === IndicatorStatus.CANCELLED
+                  ? "destructive"
+                  : "default"
               }
             >
               {copy.save}

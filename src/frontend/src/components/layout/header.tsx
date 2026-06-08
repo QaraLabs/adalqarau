@@ -107,11 +107,9 @@ export function AppHeader({ title }: { title?: string }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon-sm" className="rounded-lg">
-                <Avatar className="size-full rounded-lg after:hidden">
-                  <AvatarFallback className="rounded-lg bg-transparent text-[10px] font-semibold">
-                    {initials || "U"}
-                  </AvatarFallback>
+              <Button variant="outline" size="icon-sm">
+                <Avatar size="sm">
+                  <AvatarFallback>{initials || "U"}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>

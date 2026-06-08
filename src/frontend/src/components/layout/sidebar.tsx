@@ -26,10 +26,10 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
+import { appVersion } from "@/lib/build-info";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { m } from "@/paraglide/messages.js";
 
@@ -64,7 +64,7 @@ export function AppSidebar() {
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold">AdalQarau</p>
                   <p className="truncate text-xs text-sidebar-foreground/60">
-                    {m.app_short_description()}
+                    {appVersion}
                   </p>
                 </div>
               </Link>
@@ -112,10 +112,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator />
-
         <SidebarGroup className="py-1">
-          <SidebarGroupLabel>{m.common_indicators()}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -150,8 +147,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator />
-
         <SidebarGroup className="py-1">
           <SidebarGroupLabel>{m.common_system()}</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -185,10 +180,8 @@ export function AppSidebar() {
               className="h-auto px-2"
             >
               <Link to="/account">
-                <Avatar className="size-8 rounded-lg border border-sidebar-border after:rounded-lg">
-                  <AvatarFallback className="rounded-lg bg-sidebar text-[11px] font-semibold text-sidebar-foreground">
-                    {initials || "U"}
-                  </AvatarFallback>
+                <Avatar>
+                  <AvatarFallback>{initials || "U"}</AvatarFallback>
                 </Avatar>
                 <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate text-sm font-medium">
