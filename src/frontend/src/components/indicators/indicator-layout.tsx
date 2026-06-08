@@ -128,7 +128,6 @@ function IndicatorHeader({ title, totalCount, action }: IndicatorHeaderProps) {
             ) : (
               <Skeleton className="h-5 w-28 shrink-0" />
             )}
-            <span>{m.indicator_layout_description()}</span>
           </span>
         </Page.Description>
       </div>
