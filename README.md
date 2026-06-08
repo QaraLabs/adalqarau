@@ -1,29 +1,33 @@
 # AdalQarau
 
-> AdalQarau — **Адал Қарау** (каз. "честный взгляд") — система анализа государственных закупок Республики Казахстан с функциями выявления коррупционных рисков.
+AdalQarau, or **Адал Қарау** ("honest view" in Kazakh), is a Kazakhstan
+public procurement analysis system for corruption-risk detection, analyst
+workflows, exports, and administration.
 
-## Репозиторий (монорепо)
+## Monorepo Layout
 
-```
+```text
 adalqarau/
-├── src/backend/         # Go backend, jobs, migrations, Docker Compose
-├── src/protobuf/        # Shared protobuf contracts
-└── src/frontend/        # React 19 + TanStack Start frontend
+├── AGENTS.md            # Repository instructions for AI agents
+├── justfile             # Canonical build, test, lint, and generation commands
+├── src/
+│   ├── backend/         # Go backend, workers, migrations, queries, local stack
+│   ├── frontend/        # React 19 + TanStack Start frontend
+│   └── protobuf/        # Shared protobuf API contracts
+└── README.md
 ```
 
-## Быстрый старт
-
-### Требования
+## Requirements
 
 - Go 1.24+
 - Node.js 25+
 - pnpm 11+
-- Docker & Docker Compose
-- just (опционально, для общего запуска команд)
+- Docker and Docker Compose
+- `just` for repository-level commands
 
-### Локальный запуск
+## Quick Start
 
-Backend (Docker Compose):
+Start the backend local stack:
 
 ```bash
 cd src/backend
@@ -31,7 +35,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Frontend:
+Start the frontend:
 
 ```bash
 cd src/frontend
@@ -39,150 +43,209 @@ pnpm install
 pnpm dev
 ```
 
-### Общие команды (из корня репозитория)
+The backend API listens on `http://localhost:7000` by default. The frontend dev
+server URL is printed by `pnpm dev`.
+
+## Repository Commands
+
+Run these from the repository root:
 
 ```bash
 just --list
 just generate
-just lint
 just format
-just build
+just lint
 just test
+just build
 just release
 ```
 
-Backend/Frontend отдельно:
+Common scoped commands:
 
-```bash
-just backend-build
-just backend-test
-just frontend-dev
-just frontend-build
-```
+| Command                    | Description                                      |
+| -------------------------- | ------------------------------------------------ |
+| `just backend-generate`    | Regenerate backend protobuf, sqlc, config, stubs |
+| `just backend-build`       | Build API, Hatchet worker, and Telegram bot      |
+| `just backend-test`        | Run backend tests with coverage                  |
+| `just backend-test-race`   | Run backend tests with the race detector         |
+| `just backend-lint`        | Run Go, SQL, protobuf, and protolint checks      |
+| `just backend-format`      | Run Go formatters and `go mod tidy`              |
+| `just frontend-dev`        | Start the frontend dev server                    |
+| `just frontend-generate`   | Generate Connect client types and Paraglide data |
+| `just frontend-type-check` | Generate route/i18n data and run TypeScript      |
+| `just frontend-build`      | Build the frontend                               |
+| `just frontend-lint`       | Run frontend linting                             |
+| `just frontend-format`     | Run frontend formatting                          |
 
 ## Backend
 
-Contract analysis and fraud detection system for Kazakhstan government procurement data.
+The backend is a Go service using Connect RPC/gRPC with REST transcoding. It
+analyzes Kazakhstan public procurement data, calculates risk indicators,
+handles analyst workflows, and runs scheduled/background processing.
 
-### Технологии
+### Backend Stack
 
-| Component     | Technology                              |
-| ------------- | --------------------------------------- |
-| Language      | Go 1.24.4                               |
-| API           | Connect RPC / gRPC                      |
-| Database      | PostgreSQL (pgx)                        |
-| Cache         | Valkey (Redis-compatible)               |
-| Storage       | MinIO (S3-compatible)                   |
-| Secrets       | HashiCorp Vault                         |
-| Notifications | Telegram Bot API                        |
-| Scheduler     | gocron/v2                               |
+| Component     | Technology                        |
+| ------------- | --------------------------------- |
+| Language      | Go 1.24+                          |
+| API           | Connect RPC / gRPC                |
+| Database      | PostgreSQL with `pgx` and `sqlc`  |
+| Cache         | Valkey / Redis-compatible storage |
+| Storage       | MinIO / S3-compatible storage     |
+| Secrets       | HashiCorp Vault                   |
+| Notifications | Telegram Bot API                  |
+| Jobs          | Hatchet workers and cron jobs     |
+| Migrations    | goose                             |
 
-### Local Docker Compose
+### Backend Layout
+
+```text
+src/backend/
+├── cmd/
+│   ├── api/                 # Connect API server
+│   ├── cronjobs/            # Standalone scheduled job entrypoints
+│   ├── hatchet_worker/      # Hatchet background worker
+│   └── telegram_bot/        # Telegram bot entrypoint
+├── config/                  # Configuration schema and templates
+├── internal/
+│   ├── adapter/             # External systems: goszakup, S3, Telegram, etc.
+│   ├── app/                 # Connect handlers and protobuf conversion
+│   ├── db/                  # Generated sqlc code
+│   ├── middleware/          # HTTP and Connect middleware
+│   ├── model/               # Domain models
+│   ├── pb/                  # Generated protobuf and Connect code
+│   ├── repository/          # Data access layer
+│   ├── service/             # Business logic layer
+│   └── tools/               # Shared backend utilities
+├── migrations/              # goose SQL migrations
+├── queries/                 # sqlc query sources
+├── scripts/                 # Generation helpers
+├── tests/                   # Backend integration/contract utilities
+├── docker-compose.yaml      # Local backend stack
+├── Dockerfile
+├── go.mod
+└── sqlc.yaml
+```
+
+Generated directories such as `internal/db` and `internal/pb` are produced by
+`just backend-generate` and should not be edited by hand.
+
+### Backend Environment
+
+For local Docker Compose, copy the example environment file first:
 
 ```bash
 cd src/backend
-docker compose up -d --build
+cp .env.example .env
 ```
 
-API is exposed on `http://localhost:7000`, configurable in `.env`.
-
-### Backend commands (monorepo)
-
-| Command                 | Description                               |
-| ----------------------- | ----------------------------------------- |
-| `just backend-generate` | Regenerate protobufs and config           |
-| `just backend-build`    | Build local binaries into `bin/`          |
-| `just backend-test`     | Run tests with coverage output            |
-| `just backend-test-race`| Run tests with race detector              |
-| `just backend-lint`     | Run Go, SQL, and protobuf linters         |
-| `just backend-format`   | Format code and tidy modules              |
-
-### Environment Variables (core)
+Core variables:
 
 | Variable         | Required | Description                                              |
 | ---------------- | -------- | -------------------------------------------------------- |
-| `ENVIRONMENT`    | yes      | Runtime mode (`production` or `test`)                    |
-| `CONFIG_PATH`    | no       | Override config file path (default `config/config.yaml`) |
-| `MIGRATION_PATH` | no       | Override migrations path (default `./migrations`)        |
+| `ENVIRONMENT`    | yes      | Runtime mode, for example `production` or `test`         |
+| `CONFIG_PATH`    | no       | Override config file path, default `config/config.yaml`  |
+| `MIGRATION_PATH` | no       | Override migrations path, default `./migrations`         |
 | `BUILD_HASH`     | no       | Build metadata injected into the binary                  |
 
-Database:
+Database variables:
 
 | Variable      | Required | Description                                        |
 | ------------- | -------- | -------------------------------------------------- |
 | `DB_USER`     | yes      | PostgreSQL username                                |
 | `DB_PASSWORD` | yes      | PostgreSQL password                                |
-| `DB_NAME`     | yes      | Database name                                      |
-| `DB_HOST`     | yes      | Database host (use `localhost` for local binaries) |
-| `DB_PORT`     | yes      | Database port (default 5432)                       |
+| `DB_NAME`     | yes      | PostgreSQL database name                           |
+| `DB_HOST`     | yes      | PostgreSQL host, use `localhost` for local binaries |
+| `DB_PORT`     | yes      | PostgreSQL port, default `5432`                    |
 
-MinIO:
+MinIO variables:
 
 | Variable              | Required            | Description                                  |
 | --------------------- | ------------------- | -------------------------------------------- |
 | `MINIO_BUCKET`        | yes                 | Bucket name for exports                      |
-| `MINIO_ENDPOINT`      | yes                 | MinIO endpoint (default `http://minio:9000`) |
+| `MINIO_ENDPOINT`      | yes                 | MinIO endpoint, default `http://minio:9000`  |
 | `MINIO_ACCESS`        | yes                 | Access key                                   |
 | `MINIO_SECRET`        | yes                 | Secret key                                   |
 | `MINIO_PUBLIC_URL`    | yes                 | Public URL for download links                |
-| `MINIO_ROOT_USER`     | required for Docker | Root user for MinIO container                |
-| `MINIO_ROOT_PASSWORD` | required for Docker | Root password for MinIO container            |
-
-### Project Structure (backend)
-
-```
-src/backend/
-├── cmd/
-│   ├── api/                # Connect API server
-│   └── hatchet_worker/     # Hatchet worker for scheduled jobs
-├── config/                 # Config schema and config.yaml template
-├── internal/
-│   ├── app/                # RPC implementations
-│   ├── service/            # Business logic layer
-│   ├── repository/         # Data access layer
-│   ├── model/              # Domain models
-│   ├── adapter/            # External service adapters
-│   ├── middleware/         # HTTP/Connect middleware
-│   ├── pb/                 # Generated protobuf/Connect code
-│   └── tools/              # Utilities
-├── migrations/             # SQL migrations (goose)
-├── scripts/                # Code generation helpers
-└── docker-compose.yaml     # Local stack (API, jobs, storage)
-```
+| `MINIO_ROOT_USER`     | required for Docker | Root user for the MinIO container            |
+| `MINIO_ROOT_PASSWORD` | required for Docker | Root password for the MinIO container        |
 
 ## Frontend
 
-The frontend lives in `src/frontend`, built on React 19 + TanStack Start with
+The frontend is a React 19 application built with TanStack Start, TanStack
+Router, TanStack Query, Tailwind CSS v4, shadcn/ui, Radix primitives, and
 ConnectRPC-generated clients.
 
-### Quick start
+### Frontend Layout
 
-```bash
-cd src/frontend
-pnpm install
-pnpm dev
+```text
+src/frontend/
+├── e2e/                     # Playwright end-to-end tests
+├── messages/                # Paraglide/inlang source messages
+├── project.inlang/          # Localization project configuration
+├── src/
+│   ├── components/          # UI primitives and domain components
+│   ├── gen/                 # Generated protobuf/Connect TypeScript
+│   ├── integrations/        # Framework integrations
+│   ├── lib/                 # Shared frontend utilities and hooks
+│   ├── paraglide/           # Generated localization runtime
+│   ├── routes/              # TanStack file routes
+│   ├── shared/api/          # Connect transports, API wrappers, query keys
+│   └── types/               # Shared TypeScript types
+├── components.json          # shadcn/ui configuration
+├── package.json
+├── pnpm-workspace.yaml
+├── vite.config.ts
+└── wrangler.jsonc
 ```
 
-### Frontend commands (monorepo)
+Generated directories such as `src/gen` and `src/paraglide` are produced by the
+frontend generation commands and should not be edited by hand.
 
-| Command               | Description                     |
-| --------------------- | ------------------------------- |
-| `just frontend-dev`   | Start Vite dev server           |
-| `just frontend-build` | Build active React frontend     |
-| `just frontend-lint`  | Run frontend linting            |
-| `just frontend-format`| Run frontend formatting         |
-| `just frontend-generate` | Generate Connect client types |
+### Frontend Commands
 
-### Project structure (frontend)
+Run from `src/frontend` when working directly in the frontend:
 
-- `src/routes` - Route tree and page-level screens.
-- `src/components` - Reusable UI and feature components.
-- `src/shared/api` - Connect transports and API wrappers.
-- `src/gen` - Generated protobuf/Connect client types.
-- `src/lib` - Shared utilities.
-- `src/hooks` - Shared React hooks.
+```bash
+pnpm install
+pnpm dev
+pnpm test
+pnpm test:e2e
+pnpm build
+```
 
+## Protobuf
 
----
+Shared API contracts live under `src/protobuf/api`. Backend generation writes
+Go code to `src/backend/internal/pb`; frontend generation writes TypeScript code
+to `src/frontend/src/gen`.
 
-_Last Updated: February 7, 2026_
+```text
+src/protobuf/
+├── api/
+│   ├── <domain>/v1/*.proto  # Domain service contracts
+│   └── shared/v1/*.proto    # Shared API messages
+├── buf.lock
+├── buf.yaml
+└── .protolint.yaml
+```
+
+After editing protobuf files, run:
+
+```bash
+just generate
+just backend-lint
+just frontend-type-check
+```
+
+## Verification
+
+Use the narrowest useful check first, then broaden when a change affects shared
+contracts, authentication, migrations, packaging, or release-sensitive paths.
+
+```bash
+just test      # backend tests + frontend type check
+just lint      # backend, SQL, protobuf, and frontend linting
+just build     # backend and frontend builds
+just release   # generate, format, lint, and test
+```
