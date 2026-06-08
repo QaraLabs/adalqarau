@@ -17,7 +17,6 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels } from "@/lib/bindings";
 import {
   formatRelativeTime,
@@ -90,7 +89,6 @@ const copyByLocale = {
     noUrgentTasks: "Нет срочных задач",
     noUrgentDescription:
       "Закреплённые задачи сейчас укладываются в рабочий SLA.",
-    latestDecisions: "Последние решения",
     teamDecisions: "Командные решения по индикаторам",
     teamFeed: "Лента команды",
     noDecisions: "Нет решений",
@@ -142,7 +140,6 @@ const copyByLocale = {
     todayQueue: "Today's queue is built from new, aging, and stuck tasks.",
     noUrgentTasks: "No urgent tasks",
     noUrgentDescription: "Assigned tasks are currently within the working SLA.",
-    latestDecisions: "Latest decisions",
     teamDecisions: "Team decisions by indicator",
     teamFeed: "Team feed",
     noDecisions: "No decisions",
@@ -195,7 +192,6 @@ const copyByLocale = {
       "Бүгінгі кезек жаңа, ескіріп жатқан және тұрып қалған тапсырмалардан құралды.",
     noUrgentTasks: "Шұғыл тапсырмалар жоқ",
     noUrgentDescription: "Бекітілген тапсырмалар қазір жұмыс SLA шегінде.",
-    latestDecisions: "Соңғы шешімдер",
     teamDecisions: "Индикаторлар бойынша команда шешімдері",
     teamFeed: "Команда лентасы",
     noDecisions: "Шешімдер жоқ",
@@ -225,7 +221,6 @@ function HomePage() {
   const locale = getLocale();
   const copy = copyByLocale[locale];
   const indicatorLabels = useIndicatorLabels();
-  const user = useAuth().user;
 
   const { data: tasksData, isLoading: tasksLoading } = useMyTasks(10);
   const { data: activityData, isLoading: activityLoading } = useMyActivity(20);
@@ -241,16 +236,6 @@ function HomePage() {
   );
   const stuckTasks = taskViews.filter((task) => task.slaStatus === "stuck");
   const agingTasks = taskViews.filter((task) => task.slaStatus === "aging");
-
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12
-      ? copy.greeting.morning
-      : hour < 18
-        ? copy.greeting.afternoon
-        : copy.greeting.evening;
-  const greetingName =
-    user?.name?.trim().split(/\s+/)[0] || user?.username?.trim();
 
   const summaryCards = [
     {
@@ -313,15 +298,8 @@ function HomePage() {
         ))}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h1 className="text-3xl font-medium tracking-tight">
-          {greeting}, {greetingName}
-        </h1>
-        <p className="text-sm text-muted-foreground">{copy.todayQueue}</p>
-      </section>
-
       <div className="grid gap-12 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
-        <div className="grid min-w-0 gap-12">
+        <div className="grid min-w-0 gap-8">
           <section className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-base font-medium tracking-tight">
@@ -408,15 +386,10 @@ function HomePage() {
 
         <div className="grid min-w-0 gap-12">
           <section className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-col items-end gap-1 text-right">
-              <div className="flex items-center justify-end gap-4">
-                <Badge variant="outline" className="rounded-full px-3 py-1">
-                  {copy.teamFeed}
-                </Badge>
-                <h2 className="text-base font-medium tracking-tight">
-                  {copy.latestDecisions}
-                </h2>
-              </div>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-base font-medium tracking-tight">
+                {copy.teamFeed}
+              </h2>
               <p className="text-sm text-muted-foreground">
                 {copy.teamDecisions}
               </p>

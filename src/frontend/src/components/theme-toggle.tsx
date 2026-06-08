@@ -81,7 +81,7 @@ export default function ThemeToggle() {
   return (
     <Button
       variant="outline"
-      size="icon-sm"
+      size="icon"
       onClick={toggleMode}
       aria-label="Switch theme"
       title="Switch theme"

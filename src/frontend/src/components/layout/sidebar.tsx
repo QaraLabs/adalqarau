@@ -7,7 +7,6 @@ import {
   HelpCircle,
   LayoutDashboard,
   Search,
-  ShieldAlert,
   Users,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -31,6 +30,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
 import { appVersion } from "@/lib/build-info";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
+import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {
@@ -58,11 +58,11 @@ export function AppSidebar() {
               className="data-[slot=sidebar-menu-button]:h-auto data-[slot=sidebar-menu-button]:p-1.5"
             >
               <Link to="/">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground">
-                  <ShieldAlert className="size-4" />
+                <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sidebar">
+                  <img src={logoUrl} alt="" className="size-full" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-base font-semibold">AdalQarau</p>
+                  <p className="truncate text-sm font-semibold">AdalQarau</p>
                   <p className="truncate text-xs text-sidebar-foreground/60">
                     {appVersion}
                   </p>
