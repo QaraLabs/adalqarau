@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.18.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.17.0...frontend-v5.18.0) (2026-06-08)
+
+
+### Features
+
+* generate frontend grpc stubs ([f878df1](https://github.com/QaraLabs/adalqarau/commit/f878df1fa7a820f3091fbedcf398397040f94559))
+
 ## [5.17.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.16.1...frontend-v5.17.0) (2026-06-08)
 
 
