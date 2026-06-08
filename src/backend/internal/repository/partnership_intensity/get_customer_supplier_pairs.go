@@ -193,6 +193,9 @@ func (r *Repository) GetTotalCustomerSupplierPairsCount(
 	}
 
 	var count int64
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	return count, fmt.Errorf("%s: %w", op, err)
+	if err = r.pool.QueryRow(ctx, query, args...).Scan(&count); err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
 }
