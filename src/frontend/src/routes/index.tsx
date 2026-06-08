@@ -5,13 +5,13 @@ import {
   BadgeAlert,
   Building2,
   FileSearch,
-  ShieldAlert,
 } from "lucide-react";
 import { PublicAnalyticsSection } from "@/components/landing/public-analytics";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
+import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/")({
@@ -53,8 +53,8 @@ function LandingPage() {
         <div className="container mx-auto flex flex-col px-4 sm:px-6 lg:px-8">
           <header className="flex items-center justify-between gap-4 py-4">
             <Link to="/" className="flex min-w-0 items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
-                <ShieldAlert className="size-5" />
+              <div className="flex size-10 shrink-0 items-center justify-center">
+                <img src={logoUrl} alt="" className="size-9" />
               </div>
               <div className="min-w-0">
                 <span className="block truncate text-base font-semibold tracking-tight">

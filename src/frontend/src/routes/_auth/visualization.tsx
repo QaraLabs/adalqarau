@@ -943,7 +943,7 @@ function VisualizationPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {marketLoading
             ? Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton key={index} className="h-24" />
+                <MetricCardSkeleton key={index} />
               ))
             : summaryStats.map((stat) => (
                 <Card key={stat.label} size="sm">
@@ -959,7 +959,24 @@ function VisualizationPage() {
               ))}
         </div>
 
-        {marketStats?.years.length ? (
+        {marketLoading ? (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ChartCard
+              title={copy.marketByYearTitle}
+              description={copy.marketByYearDescription}
+              option={{}}
+              height="380px"
+              loading
+            />
+            <ChartCard
+              title={copy.cumulativeMarketTitle}
+              description={copy.cumulativeMarketDescription}
+              option={{}}
+              height="380px"
+              loading
+            />
+          </div>
+        ) : marketStats?.years.length ? (
           <div className="grid gap-6 lg:grid-cols-2">
             <ChartCard
               title={copy.marketByYearTitle}
@@ -1748,7 +1765,7 @@ function ChartCard({
       </CardHeader>
       <CardContent>
         {loading ? (
-          <Skeleton className="w-full rounded-lg" style={{ height }} />
+          <ChartSkeleton height={height} />
         ) : (
           <LegendAwareChart
             option={option}
@@ -1759,6 +1776,62 @@ function ChartCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function MetricCardSkeleton() {
+  return (
+    <Card size="sm">
+      <CardContent className="space-y-3 py-0">
+        <Skeleton className="h-4 w-28 rounded-md" />
+        <Skeleton className="h-9 w-44 max-w-full rounded-md" />
+      </CardContent>
+    </Card>
+  );
+}
+
+function ChartSkeleton({ height }: { height: string }) {
+  return (
+    <div
+      className="flex w-full flex-col rounded-lg px-1 py-3"
+      style={{ height }}
+    >
+      <div className="flex flex-wrap gap-2 px-1">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div
+            key={index}
+            className="flex h-8 items-center gap-2 rounded-full border bg-background/40 px-3"
+          >
+            <Skeleton className="size-2.5 rounded-full" />
+            <Skeleton className="h-3 w-20 rounded-md" />
+          </div>
+        ))}
+      </div>
+      <div className="relative mt-8 min-h-0 flex-1 overflow-hidden">
+        <div className="absolute inset-x-10 inset-y-4 flex flex-col justify-between">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton
+              key={index}
+              className="h-px w-full rounded-none bg-border/70"
+            />
+          ))}
+        </div>
+        <div className="absolute inset-x-12 bottom-7 top-10 flex items-end justify-between gap-3">
+          {[62, 78, 72, 58, 82, 70, 54, 46, 88].map((heightPercent, index) => (
+            <Skeleton
+              key={index}
+              className="w-full max-w-5 rounded-t-sm rounded-b-none"
+              style={{ height: `${heightPercent}%` }}
+            />
+          ))}
+        </div>
+        <div className="absolute inset-x-12 bottom-0 flex justify-between gap-3">
+          {Array.from({ length: 9 }).map((_, index) => (
+            <Skeleton key={index} className="h-3 w-8 rounded-md" />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

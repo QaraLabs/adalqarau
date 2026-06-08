@@ -58,8 +58,8 @@ export function AppSidebar() {
               className="data-[slot=sidebar-menu-button]:h-auto data-[slot=sidebar-menu-button]:p-1.5"
             >
               <Link to="/">
-                <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sidebar">
-                  <img src={logoUrl} alt="" className="size-full" />
+                <div className="flex size-9 shrink-0 items-center justify-center">
+                  <img src={logoUrl} alt="" className="size-8" />
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">AdalQarau</p>

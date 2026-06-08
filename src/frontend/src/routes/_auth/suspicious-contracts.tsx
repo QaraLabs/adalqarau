@@ -2,8 +2,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import {
-  AlertCircle,
-  AlertTriangle,
   ArrowDownUp,
   Check,
   ChevronLeft,
@@ -34,10 +32,8 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
-import { MetricCard } from "@/components/metric-card";
 import { Page } from "@/components/page-shell";
 import { RiskBadge, RiskProgress } from "@/components/risk-badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,6 +88,7 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { useContractSumIncreaseFaktTradeMethods } from "@/shared/api/indicators/contract-sum-increase";
 import { IndicatorStatus } from "@/shared/api/proto";
@@ -146,7 +143,7 @@ const copyByLocale = {
       `Закупки с признаками коррупционного риска · ${total} записей`,
     preventiveControl: "Раздел превентивного контроля",
     preventiveControlDescription:
-      "Показывает закупки с выявленными признаками риска. Данные обновляются каждые 12 часов.",
+      "Данные обновляются каждые 12 часов. Показывает закупки с выявленными признаками риска.",
     inQueue: "В очереди",
     inProgress: "В работе",
     confirmedFactorsShort: "Подтв. факторов",
@@ -288,7 +285,7 @@ const copyByLocale = {
       `Procurements with corruption-risk indicators · ${total} records`,
     preventiveControl: "Preventive control section",
     preventiveControlDescription:
-      "Shows procurements with detected risk signals. Data is updated every 12 hours.",
+      "Data is updated every 12 hours. Shows procurements with detected risk signals.",
     inQueue: "In queue",
     inProgress: "In progress",
     confirmedFactorsShort: "Confirmed factors",
@@ -431,7 +428,7 @@ const copyByLocale = {
       `Сыбайлас жемқорлық тәуекелі белгілері бар сатып алулар · ${total} жазба`,
     preventiveControl: "Алдын ала бақылау бөлімі",
     preventiveControlDescription:
-      "Анықталған тәуекел белгілері бар сатып алуларды көрсетеді. Деректер әр 12 сағат сайын жаңартылады.",
+      "Деректер әр 12 сағат сайын жаңартылады. Анықталған тәуекел белгілері бар сатып алуларды көрсетеді.",
     inQueue: "Кезекте",
     inProgress: "Жұмыста",
     confirmedFactorsShort: "Расталған факторлар",
@@ -811,10 +808,6 @@ function SuspiciousContractsPage() {
     activeQueueMode === "review" ? items.filter(isPendingReview) : items;
 
   // Summary stats (from current page)
-  const highRiskCount = displayedItems.filter((c) => c.score >= 80).length;
-  const mediumRiskCount = displayedItems.filter(
-    (c) => c.score >= 60 && c.score < 80,
-  ).length;
   const avgScore = displayedItems.length
     ? Math.round(
         displayedItems.reduce((s, c) => s + c.score, 0) / displayedItems.length,
@@ -1235,55 +1228,62 @@ function SuspiciousContractsPage() {
     <Page>
       <Page.Header>
         <div>
-          <Page.Heading>{copy.title}</Page.Heading>
-          <Page.Description>{copy.subtitle(formattedTotal)}</Page.Description>
+          <Page.Heading>{m.suspicious_contracts_title()}</Page.Heading>
+          <Page.Description>
+            {m.suspicious_contracts_subtitle({ total: formattedTotal })}.{" "}
+            {m.suspicious_contracts_preventive_description()}{" "}
+            {m.suspicious_contracts_high_risk_count()}.{" "}
+            {m.suspicious_contracts_medium_risk_count()}.
+          </Page.Description>
         </div>
         <Page.Updating show={isFetching && !isLoading} />
       </Page.Header>
 
-      <Alert>
-        <AlertTriangle />
-        <AlertTitle>{copy.preventiveControl}</AlertTitle>
-        <AlertDescription>{copy.preventiveControlDescription}</AlertDescription>
-      </Alert>
-
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-6">
-        <QueueStat
-          icon={ShieldAlert}
-          label={copy.inQueue}
-          value={pendingReviewCount}
-        />
-        <QueueStat
-          icon={Clock}
-          label={copy.inProgress}
-          value={inProgressCount}
-        />
-        <QueueStat
-          icon={Check}
-          label={copy.confirmedFactorsShort}
-          value={confirmedFeedbackCount}
-        />
-        <div className="min-w-0">
-          <MetricCard
-            icon={AlertCircle}
-            value={highRiskCount}
-            title={copy.highRiskCount}
-          />
-        </div>
-        <div className="min-w-0">
-          <MetricCard
-            icon={AlertTriangle}
-            value={mediumRiskCount}
-            title={copy.mediumRiskCount}
-          />
-        </div>
-        <div className="min-w-0">
-          <MetricCard
-            icon={TrendingUp}
-            value={avgScore ?? "-"}
-            title={copy.averageScoreOnPage}
-          />
-        </div>
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="min-w-0" size="sm">
+          <CardContent>
+            <div className="flex items-center justify-center gap-1.5">
+              <ShieldAlert data-icon="inline-start" />
+              <CardTitle>{pendingReviewCount}</CardTitle>
+            </div>
+            <CardDescription className="mt-1 text-center text-xs">
+              {m.suspicious_contracts_in_queue()}
+            </CardDescription>
+          </CardContent>
+        </Card>
+        <Card className="min-w-0" size="sm">
+          <CardContent>
+            <div className="flex items-center justify-center gap-1.5">
+              <Clock data-icon="inline-start" />
+              <CardTitle>{inProgressCount}</CardTitle>
+            </div>
+            <CardDescription className="mt-1 text-center text-xs">
+              {m.suspicious_contracts_in_progress()}
+            </CardDescription>
+          </CardContent>
+        </Card>
+        <Card className="min-w-0" size="sm">
+          <CardContent>
+            <div className="flex items-center justify-center gap-1.5">
+              <Check data-icon="inline-start" />
+              <CardTitle>{confirmedFeedbackCount}</CardTitle>
+            </div>
+            <CardDescription className="mt-1 text-center text-xs">
+              {m.suspicious_contracts_confirmed_factors_short()}
+            </CardDescription>
+          </CardContent>
+        </Card>
+        <Card className="min-w-0" size="sm">
+          <CardContent>
+            <div className="flex items-center justify-center gap-1.5">
+              <TrendingUp data-icon="inline-start" />
+              <CardTitle>{avgScore ?? "-"}</CardTitle>
+            </div>
+            <CardDescription className="mt-1 text-center text-xs">
+              {m.suspicious_contracts_average_score_on_page()}
+            </CardDescription>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Filters */}
@@ -2085,22 +2085,6 @@ function groupScoreHistory(
   return groups;
 }
 
-function QueueStat({
-  icon,
-  label,
-  value,
-}: {
-  icon: typeof ShieldAlert;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="min-w-0">
-      <MetricCard icon={icon} value={value} title={label} />
-    </div>
-  );
-}
-
 function ScoreExplanation({
   contract,
   copy,
@@ -2135,12 +2119,36 @@ function ScoreExplanation({
         <RiskProgress value={contract.score} />
 
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <MetricCard title={copy.activeFactors} value={activeFactors.length} />
-          <MetricCard title={copy.confirmed} value={confirmedFactors} />
-          <MetricCard
-            title={copy.participants}
-            value={contract.participants.length}
-          />
+          <Card size="sm">
+            <CardContent>
+              <CardTitle className="text-center">
+                {activeFactors.length}
+              </CardTitle>
+              <CardDescription className="mt-1 text-center text-xs">
+                {copy.activeFactors}
+              </CardDescription>
+            </CardContent>
+          </Card>
+          <Card size="sm">
+            <CardContent>
+              <CardTitle className="text-center">
+                {confirmedFactors}
+              </CardTitle>
+              <CardDescription className="mt-1 text-center text-xs">
+                {copy.confirmed}
+              </CardDescription>
+            </CardContent>
+          </Card>
+          <Card size="sm">
+            <CardContent>
+              <CardTitle className="text-center">
+                {contract.participants.length}
+              </CardTitle>
+              <CardDescription className="mt-1 text-center text-xs">
+                {copy.participants}
+              </CardDescription>
+            </CardContent>
+          </Card>
         </div>
 
         {topFactors.length > 0 && (
