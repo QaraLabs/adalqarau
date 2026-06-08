@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.19.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.19.0...frontend-v5.19.1) (2026-06-08)
+
+
+### Bug Fixes
+
+* update unloads page ([5b4c727](https://github.com/QaraLabs/adalqarau/commit/5b4c7272a7e738fee2f0091a1e709381730005dc))
+
 ## [5.19.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.18.0...frontend-v5.19.0) (2026-06-08)
 
 
