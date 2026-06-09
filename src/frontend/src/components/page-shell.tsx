@@ -63,7 +63,7 @@ function PageHeading({ children }: PageHeadingProps) {
 }
 
 function PageDescription({ children }: PageDescriptionProps) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return <div className="text-sm text-muted-foreground">{children}</div>;
 }
 
 function PageActions({ children }: PageActionsProps) {

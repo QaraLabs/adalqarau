@@ -1,4 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft, FileQuestion } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/$")({
@@ -28,18 +38,25 @@ function NotFoundPage() {
   const copy = copyByLocale[locale];
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="space-y-3 text-center">
-        <p className="text-6xl font-bold text-muted-foreground/30">404</p>
-        <h1 className="text-xl font-semibold">{copy.title}</h1>
-        <p className="text-sm text-muted-foreground">{copy.description}</p>
-        <Link
-          to="/home"
-          className="mt-2 inline-block text-sm text-primary hover:underline"
-        >
-          {copy.backHome}
-        </Link>
-      </div>
-    </div>
+    <main className="flex min-h-dvh items-center justify-center bg-background p-6">
+      <Empty className="max-w-md border border-border bg-card">
+        <EmptyMedia variant="icon">
+          <FileQuestion />
+        </EmptyMedia>
+        <EmptyHeader>
+          <p className="text-5xl font-semibold text-muted-foreground/30">404</p>
+          <EmptyTitle>{copy.title}</EmptyTitle>
+          <EmptyDescription>{copy.description}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button asChild>
+            <Link to="/home">
+              <ArrowLeft data-icon="inline-start" />
+              {copy.backHome}
+            </Link>
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </main>
   );
 }
