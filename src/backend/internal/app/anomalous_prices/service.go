@@ -1,8 +1,8 @@
-package anomalous_prices
+package anomalousprices
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1/anomalous_pricesv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	anomalous_prices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 )
 
 type Implementation struct {

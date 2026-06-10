@@ -10,7 +10,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	anomalous_prices "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 )
 
@@ -57,13 +57,13 @@ func createSheetAnomalousPrices(
 		start := sheetIndex * maxRowsPerSheet
 		end := min(start+maxRowsPerSheet, total)
 
-		sheetName, err := createOrRenameAnomalousPricesSheet(f, baseSheet, sheetIndex)
+		sheetName, err := createOrRenameIndexedSheet(f, baseSheet, sheetIndex)
 		if err != nil {
 			return err
 		}
 
-		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
+		if err = createSheetHeaders(ctx, f, sheetName, headers); err != nil {
+			return err
 		}
 
 		styles, err := createAnomalousPricesStyles(f)
@@ -71,43 +71,19 @@ func createSheetAnomalousPrices(
 			return err
 		}
 
-		for i, price := range prices[start:end] {
-			rowIndex := i + headerRowOffset
-			row := buildAnomalousPriceRow(price)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = applyAnomalousPriceCellStyles(f, sheetName, rowIndex, styles); err != nil {
-				return err
-			}
+		if err = writeSheetRows(
+			f,
+			sheetName,
+			prices[start:end],
+			buildAnomalousPriceRow,
+			func(f *excelize.File, sheet string, rowIndex int) error {
+				return applyAnomalousPriceCellStyles(f, sheet, rowIndex, styles)
+			},
+		); err != nil {
+			return err
 		}
-
-		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
-}
-
-func createOrRenameAnomalousPricesSheet(
-	f *excelize.File,
-	baseSheet string,
-	sheetIndex int,
-) (string, error) {
-	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
-
-	if sheetIndex == 0 {
-		err := f.SetSheetName("Sheet1", sheetName)
-		if err != nil {
-			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
-		}
-	} else {
-		if _, err := f.NewSheet(sheetName); err != nil {
-			return "", fmt.Errorf("failed to create sheet: %w", err)
-		}
-	}
-
-	return sheetName, nil
 }
 
 type anomalousPricesStyles struct {
@@ -118,28 +94,24 @@ type anomalousPricesStyles struct {
 }
 
 func createAnomalousPricesStyles(f *excelize.File) (*anomalousPricesStyles, error) {
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	styles, err := createSheetStylesByGroups(
+		f,
+		styleGroups{
+			text:     true,
+			number:   true,
+			currency: true,
+			float:    true,
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create text style: %w", err)
-	}
-	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create number style: %w", err)
-	}
-	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create currency style: %w", err)
-	}
-	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create float style: %w", err)
+		return nil, err
 	}
 
 	return &anomalousPricesStyles{
-		textStyle:     textStyle,
-		numberStyle:   numberStyle,
-		currencyStyle: currencyStyle,
-		floatStyle:    floatStyle,
+		textStyle:     styles.textStyle,
+		numberStyle:   styles.numberStyle,
+		currencyStyle: styles.currencyStyle,
+		floatStyle:    styles.floatStyle,
 	}, nil
 }
 

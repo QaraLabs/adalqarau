@@ -7,7 +7,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) SearchUsers(

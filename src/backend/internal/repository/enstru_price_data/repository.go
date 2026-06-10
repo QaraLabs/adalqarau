@@ -1,4 +1,4 @@
-package enstru_price_data
+package enstrupricedata
 
 import (
 	"context"
@@ -6,9 +6,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
+	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -27,7 +26,7 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 func (r *Repository) GetDistinctEnstruCodes(
 	ctx context.Context,
 	limit, offset int,
-) ([]enstru_price_data.EnstruWithUnit, error) {
+) ([]model.EnstruWithUnit, error) {
 	const op = "enstru_price_data.Repository.GetDistinctEnstruCodes"
 
 	rows, err := r.queries.ListDistinctEnstruCodes(ctx, db.ListDistinctEnstruCodesParams{
@@ -40,8 +39,8 @@ func (r *Repository) GetDistinctEnstruCodes(
 
 	return lo.Map(
 		rows,
-		func(row db.ListDistinctEnstruCodesRow, _ int) enstru_price_data.EnstruWithUnit {
-			return enstru_price_data.EnstruWithUnit{
+		func(row db.ListDistinctEnstruCodesRow, _ int) model.EnstruWithUnit {
+			return model.EnstruWithUnit{
 				RefEnstruCode: lo.FromPtr(row.RefEnstruCode),
 				RefUnitsCode:  lo.FromPtr(row.RefUnitsCode),
 			}
@@ -132,7 +131,7 @@ func (r *Repository) GetContractPlansBatch(ctx context.Context, lastID int64, li
 
 func (r *Repository) UpsertPriceData(
 	ctx context.Context,
-	data *enstru_price_data.EnstruPriceData,
+	data *model.EnstruPriceData,
 ) error {
 	const op = "enstru_price_data.Repository.UpsertPriceData"
 
@@ -169,7 +168,7 @@ func (r *Repository) UpsertPriceData(
 }
 
 // SavePriceReport saves a price report to the database.
-func (r *Repository) SavePriceReport(ctx context.Context, report *goszakup.PriceReport) error {
+func (r *Repository) SavePriceReport(ctx context.Context, report *model.PriceReport) error {
 	const op = "enstru_price_data.Repository.SavePriceReport"
 
 	prices := make([]*float64, len(report.Records))
@@ -177,14 +176,14 @@ func (r *Repository) SavePriceReport(ctx context.Context, report *goszakup.Price
 		prices[i] = record.AvgPriceContract
 	}
 
-	median := enstru_price_data.CalculateMedian(prices)
+	median := model.CalculateMedian(prices)
 
 	recordsJSON, err := json.Marshal(report.Records)
 	if err != nil {
 		return fmt.Errorf("%s: marshal records: %w", op, err)
 	}
 
-	data := &enstru_price_data.EnstruPriceData{
+	data := &model.EnstruPriceData{
 		RefEnstruCode: report.Enstru,
 		RefUnitsCode:  report.Unit,
 		Year:          report.Year,

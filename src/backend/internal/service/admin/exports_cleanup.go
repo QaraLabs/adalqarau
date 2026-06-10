@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/jackc/pgx/v5"
 )
 

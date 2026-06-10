@@ -1,4 +1,4 @@
-package contract_fragmentation
+package contractfragmentation
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_fragmentation/v1/contract_fragmentationv1connect"

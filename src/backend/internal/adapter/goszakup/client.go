@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"golang.org/x/net/html"
 )
@@ -36,32 +37,6 @@ type Client struct {
 	rateLimit       time.Duration
 }
 
-// PriceRecord represents a single row from the price report.
-type PriceRecord struct {
-	KtruCode         string   `json:"ktru_code"`
-	Name             string   `json:"name"`
-	Description      string   `json:"description"`
-	Unit             string   `json:"unit"`
-	PlanItemsCount   int      `json:"plan_items_count"`
-	PlanItemsSum     float64  `json:"plan_items_sum"`
-	PurchaseMethod   string   `json:"purchase_method"`
-	CustomerRegion   string   `json:"customer_region"`
-	MinPrice         *float64 `json:"min_price"`
-	MaxPrice         *float64 `json:"max_price"`
-	AvgPricePlan     *float64 `json:"avg_price_plan"`
-	AvgPriceSupplier *float64 `json:"avg_price_supplier"`
-	AvgPriceContract *float64 `json:"avg_price_contract"`
-	ForecastPrice    *float64 `json:"forecast_price"`
-}
-
-// PriceReport represents the full report response.
-type PriceReport struct {
-	Year    int           `json:"year"`
-	Enstru  string        `json:"enstru"`
-	Unit    string        `json:"unit"`
-	Records []PriceRecord `json:"records"`
-}
-
 // NewClient creates a new goszakup HTTP client.
 func NewClient() *Client {
 	return &Client{
@@ -80,7 +55,7 @@ func (c *Client) FetchPriceReport(
 	ctx context.Context,
 	enstru, unitCode, unitName string,
 	year int,
-) (*PriceReport, error) {
+) (*enstru_price_data.PriceReport, error) {
 	const op = "goszakup.Client.FetchPriceReport"
 
 	var lastErr error
@@ -134,7 +109,7 @@ func (c *Client) fetchPriceReportOnce(
 	ctx context.Context,
 	enstru, unitCode, unitName string,
 	year int,
-) (*PriceReport, error) {
+) (*enstru_price_data.PriceReport, error) {
 	formData := c.buildFormData(enstru, unitCode, unitName, year)
 
 	reqURL := c.baseURL + reportEndpoint
@@ -178,7 +153,7 @@ func (c *Client) fetchPriceReportOnce(
 		return nil, fmt.Errorf("parsing HTML: %w", err)
 	}
 
-	return &PriceReport{
+	return &enstru_price_data.PriceReport{
 		Year:    year,
 		Enstru:  enstru,
 		Unit:    unitName,
@@ -215,13 +190,13 @@ func (c *Client) buildFormData(enstru, unitCode, unitName string, year int) url.
 	return data
 }
 
-func parseHTMLReport(htmlContent string) ([]PriceRecord, error) {
+func parseHTMLReport(htmlContent string) ([]enstru_price_data.PriceRecord, error) {
 	doc, err := html.Parse(strings.NewReader(htmlContent))
 	if err != nil {
 		return nil, err
 	}
 
-	var records []PriceRecord
+	var records []enstru_price_data.PriceRecord
 	var table *html.Node
 
 	// Find the table with id="RepData"
@@ -278,7 +253,7 @@ func parseHTMLReport(htmlContent string) ([]PriceRecord, error) {
 			continue
 		}
 
-		record := PriceRecord{
+		record := enstru_price_data.PriceRecord{
 			KtruCode:         strings.TrimSpace(cells[0]),
 			Name:             strings.TrimSpace(cells[1]),
 			Description:      strings.TrimSpace(cells[2]),

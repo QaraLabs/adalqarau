@@ -1,4 +1,4 @@
-package unload_excel
+package unloadexcel
 
 import (
 	"bytes"
@@ -17,8 +17,8 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	anomalous_prices "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 

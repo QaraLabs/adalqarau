@@ -1,4 +1,4 @@
-package error_notification
+package errornotification
 
 import (
 	"crypto/md5"

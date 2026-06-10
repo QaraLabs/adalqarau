@@ -8,9 +8,9 @@ import (
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 

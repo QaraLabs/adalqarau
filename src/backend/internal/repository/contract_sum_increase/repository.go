@@ -1,4 +1,4 @@
-package contract_sum_increase
+package contractsumincrease
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"

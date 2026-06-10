@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/password"
 )
 

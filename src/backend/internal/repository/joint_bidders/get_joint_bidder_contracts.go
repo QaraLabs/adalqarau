@@ -1,4 +1,4 @@
-package joint_bidders
+package jointbidders
 
 import (
 	"context"

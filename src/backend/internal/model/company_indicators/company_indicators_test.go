@@ -1,9 +1,9 @@
-package company_indicators_test
+package companyindicators_test
 
 import (
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"

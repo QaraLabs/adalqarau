@@ -1,4 +1,4 @@
-package partnership_intensity
+package partnershipintensity
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1/partnership_intensityv1connect"

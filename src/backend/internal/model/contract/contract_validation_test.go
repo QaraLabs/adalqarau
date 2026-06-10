@@ -7,7 +7,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

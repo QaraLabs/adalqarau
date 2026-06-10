@@ -7,16 +7,16 @@ import (
 	"log/slog"
 	"time"
 
-	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/collect_enstru_prices"
-	processproblematiccontracts "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_accelerated_payments"
-	processanalytics "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_analytics"
-	processcontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_contract_fragmentation"
-	processcontractdiff "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_contract_sum_increase"
-	processfrequentcobidders "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_joint_bidders"
-	processminimaldumping "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_minimal_dumping"
-	processpairs "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_partnership_intensity"
-	processdumpingcontracts "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_super_dumping"
-	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/collect_enstru_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_accelerated_payments"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_contract_fragmentation"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_contract_sum_increase"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_joint_bidders"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_minimal_dumping"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_partnership_intensity"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_super_dumping"
+	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	appsynccontracts "github.com/QaraLabs/adalqarau/src/backend/internal/app/sync_contracts"
 	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
@@ -177,7 +177,9 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpe
 				cfg.Cron.Jobs.ProcessContractDiff.Singleton,
 				cfg.Cron.Jobs.ProcessContractDiff.Timeout,
 			),
-			Run: func(runCtx context.Context) error { return processcontractdiff.RunContractDiffCron(runCtx, cfg, pool) },
+			Run: func(runCtx context.Context) error {
+				return process_contract_sum_increase.RunContractDiffCron(runCtx, cfg, pool)
+			},
 		},
 		{
 			Name:        "process_contract_fragmentation",
@@ -191,7 +193,7 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpe
 				cfg.Cron.Jobs.ProcessContractFragmentation.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processcontractfragmentation.RunContractFragmentationCron(runCtx, cfg, pool)
+				return process_contract_fragmentation.RunContractFragmentationCron(runCtx, cfg, pool)
 			},
 		},
 		{
@@ -205,7 +207,9 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpe
 				cfg.Cron.Jobs.ProcessPairs.Singleton,
 				cfg.Cron.Jobs.ProcessPairs.Timeout,
 			),
-			Run: func(runCtx context.Context) error { return processpairs.RunProcessPairsCron(runCtx, cfg, pool) },
+			Run: func(runCtx context.Context) error {
+				return process_partnership_intensity.RunProcessPairsCron(runCtx, cfg, pool)
+			},
 		},
 		{
 			Name:        "process_problematic_contracts",
@@ -219,7 +223,7 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpe
 				cfg.Cron.Jobs.ProcessProblematicContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processproblematiccontracts.RunProblematicContractsCron(runCtx, cfg, pool)
+				return process_accelerated_payments.RunProblematicContractsCron(runCtx, cfg, pool)
 			},
 		},
 	}
@@ -239,7 +243,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 				cfg.Cron.Jobs.ProcessDumpingContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processdumpingcontracts.RunProcessDumpingContractsCron(runCtx, cfg, pool)
+				return process_super_dumping.RunProcessDumpingContractsCron(runCtx, cfg, pool)
 			},
 		},
 		{
@@ -254,7 +258,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 				cfg.Cron.Jobs.ProcessMinimalDumpingContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processminimaldumping.RunProcessMinimalDumpingContractsCron(
+				return process_minimal_dumping.RunProcessMinimalDumpingContractsCron(
 					runCtx,
 					cfg,
 					pool,
@@ -273,7 +277,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 				cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processfrequentcobidders.RunProcessFrequentCobiddersPairsCron(
+				return process_joint_bidders.RunProcessFrequentCobiddersPairsCron(
 					runCtx,
 					cfg,
 					pool,
@@ -292,7 +296,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 				cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processfrequentcobidders.RunProcessFrequentCobiddersTriplesCron(
+				return process_joint_bidders.RunProcessFrequentCobiddersTriplesCron(
 					runCtx,
 					cfg,
 					pool,
@@ -311,7 +315,7 @@ func buildSecondaryIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []j
 				cfg.Cron.Jobs.CollectEnstruPrices.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return collectenstruprices.RunCollectEnstruPricesCron(runCtx, cfg, pool)
+				return collect_enstru_prices.RunCollectEnstruPricesCron(runCtx, cfg, pool)
 			},
 		},
 	}
@@ -590,7 +594,7 @@ func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec 
 				cfg.Cron.Jobs.ProcessAnalytics.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processanalytics.RunProcessAnalyticsCron(runCtx, cfg, pool)
+				return process_analytics.RunProcessAnalyticsCron(runCtx, cfg, pool)
 			},
 		},
 		{
@@ -605,7 +609,7 @@ func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec 
 				cfg.Cron.Jobs.ProcessSuspiciousContracts.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(
+				return process_suspicious_contracts.RunProcessSuspiciousContractsCron(
 					runCtx,
 					cfg,
 					pool,

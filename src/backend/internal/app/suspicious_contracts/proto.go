@@ -1,4 +1,4 @@
-package suspicious_contracts
+package suspiciouscontracts
 
 import (
 	"strings"

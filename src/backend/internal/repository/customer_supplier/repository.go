@@ -1,4 +1,4 @@
-package customer_supplier
+package customersupplier
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"

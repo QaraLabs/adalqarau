@@ -1,11 +1,11 @@
-package company_indicators
+package companyindicators
 
 import (
 	"context"
 	"errors"
 	"fmt"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/jackc/pgx/v5"
 )

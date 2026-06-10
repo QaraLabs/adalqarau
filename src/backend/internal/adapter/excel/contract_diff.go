@@ -84,77 +84,24 @@ func processSheet(
 	start := sheetIndex * maxRowsPerSheet
 	end := min(start+maxRowsPerSheet, total)
 
-	sheetName, err := createOrRenameSheet(f, baseSheet, sheetIndex)
+	sheetName, err := createOrRenameIndexedSheet(f, baseSheet, sheetIndex)
 	if err != nil {
 		return err
 	}
 
-	if err = setSheetHeaders(f, sheetName, headers); err != nil {
+	if err = createSheetHeaders(ctx, f, sheetName, headers); err != nil {
 		return err
 	}
 
-	if err = populateSheetData(f, sheetName, contractDiffs[start:end], styles); err != nil {
-		return err
-	}
-
-	SetColumnWidths(ctx, f, sheetName, headers)
-	return nil
-}
-
-func createOrRenameSheet(f *excelize.File, baseSheet string, sheetIndex int) (string, error) {
-	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
-
-	if sheetIndex == 0 {
-		// Переименовываем стандартный Sheet1
-		err := f.SetSheetName("Sheet1", sheetName)
-		if err != nil {
-			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
-		}
-	} else {
-		if _, err := f.NewSheet(sheetName); err != nil {
-			return "", fmt.Errorf("failed to create sheet: %w", err)
-		}
-	}
-
-	return sheetName, nil
-}
-
-func setSheetHeaders(f *excelize.File, sheetName string, headers []string) error {
-	if err := f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-		return fmt.Errorf("failed to set headers: %w", err)
-	}
-	return nil
-}
-
-func populateSheetData(
-	f *excelize.File,
-	sheetName string,
-	contractDiffs []analysis.ContractDiff,
-	styles *contractDiffStyles,
-) error {
-	for i, diff := range contractDiffs {
-		rowIndex := i + headerRowOffset
-
-		if err := setRowData(f, sheetName, rowIndex, diff); err != nil {
-			return err
-		}
-
-		if err := applyContractDiffCellStyles(f, sheetName, rowIndex, styles); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func setRowData(
-	f *excelize.File,
-	sheetName string,
-	rowIndex int,
-	diff analysis.ContractDiff,
-) error {
-	row := buildContractDiffRow(diff)
-	cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-	if err := f.SetSheetRow(sheetName, cell, &row); err != nil {
+	if err = writeSheetRows(
+		f,
+		sheetName,
+		contractDiffs[start:end],
+		buildContractDiffRow,
+		func(f *excelize.File, sheet string, rowIndex int) error {
+			return applyContractDiffCellStyles(f, sheet, rowIndex, styles)
+		},
+	); err != nil {
 		return err
 	}
 	return nil
@@ -168,28 +115,24 @@ type contractDiffStyles struct {
 }
 
 func createContractDiffStyles(f *excelize.File) (*contractDiffStyles, error) {
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	styles, err := createSheetStylesByGroups(
+		f,
+		styleGroups{
+			text:     true,
+			number:   true,
+			currency: true,
+			float:    true,
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create text style: %w", err)
-	}
-	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create number style: %w", err)
-	}
-	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create currency style: %w", err)
-	}
-	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create float style: %w", err)
+		return nil, err
 	}
 
 	return &contractDiffStyles{
-		textStyle:     textStyle,
-		numberStyle:   numberStyle,
-		currencyStyle: currencyStyle,
-		floatStyle:    floatStyle,
+		textStyle:     styles.textStyle,
+		numberStyle:   styles.numberStyle,
+		currencyStyle: styles.currencyStyle,
+		floatStyle:    styles.floatStyle,
 	}, nil
 }
 

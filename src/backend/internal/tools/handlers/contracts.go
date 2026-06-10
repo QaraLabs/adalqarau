@@ -6,13 +6,13 @@ import (
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 type ContractUpdateRequest struct {

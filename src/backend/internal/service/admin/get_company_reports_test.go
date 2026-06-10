@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"

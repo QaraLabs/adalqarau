@@ -8,8 +8,8 @@ import (
 	"github.com/go-playground/validator/v10"
 
 	telegramPb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 

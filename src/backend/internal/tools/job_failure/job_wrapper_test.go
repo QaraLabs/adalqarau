@@ -1,10 +1,10 @@
-package job_failure_test
+package jobfailure_test
 
 import (
 	"testing"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
+	job_failure "github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
 	"github.com/stretchr/testify/assert"
 )
 

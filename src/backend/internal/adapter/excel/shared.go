@@ -75,6 +75,125 @@ func ApplyCellStyles(f *excelize.File, sheet string, styleRanges []StyleRange) e
 	return nil
 }
 
+type excelStyles struct {
+	textStyle     int
+	numberStyle   int
+	currencyStyle int
+	floatStyle    int
+
+	text     int
+	number   int
+	currency int
+	float    int
+}
+
+type styleGroups struct {
+	text     bool
+	number   bool
+	currency bool
+	float    bool
+}
+
+func createSheetStylesByGroups(f *excelize.File, groups styleGroups) (*excelStyles, error) {
+	styles := &excelStyles{}
+
+	if groups.text {
+		style, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+		if err != nil {
+			return nil, fmt.Errorf("failed to create text style: %w", err)
+		}
+		styles.textStyle = style
+		styles.text = style
+	}
+
+	if groups.number {
+		style, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
+		if err != nil {
+			return nil, fmt.Errorf("failed to create number style: %w", err)
+		}
+		styles.numberStyle = style
+		styles.number = style
+	}
+
+	if groups.currency {
+		style, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
+		if err != nil {
+			return nil, fmt.Errorf("failed to create currency style: %w", err)
+		}
+		styles.currencyStyle = style
+		styles.currency = style
+	}
+
+	if groups.float {
+		style, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
+		if err != nil {
+			return nil, fmt.Errorf("failed to create float style: %w", err)
+		}
+		styles.floatStyle = style
+		styles.float = style
+	}
+
+	return styles, nil
+}
+
+func createOrRenameNamedSheet(f *excelize.File, sheetName string, isFirst bool) (string, error) {
+	if isFirst {
+		_, sheetIndexErr := f.GetSheetIndex("Sheet1")
+		if sheetIndexErr == nil {
+			if setNameErr := f.SetSheetName("Sheet1", sheetName); setNameErr != nil {
+				return "", fmt.Errorf("failed to rename Sheet1: %w", setNameErr)
+			}
+			return sheetName, nil
+		}
+	}
+
+	if _, err := f.NewSheet(sheetName); err != nil {
+		return "", fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
+	}
+
+	return sheetName, nil
+}
+
+func createOrRenameIndexedSheet(f *excelize.File, baseSheet string, sheetIndex int) (string, error) {
+	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
+	return createOrRenameNamedSheet(f, sheetName, sheetIndex == 0)
+}
+
+func createSheetHeaders(ctx context.Context, f *excelize.File, sheet string, headers []string) error {
+	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
+		return fmt.Errorf("failed to set headers: %w", err)
+	}
+
+	SetColumnWidths(ctx, f, sheet, headers)
+	return nil
+}
+
+func writeSheetRows[T any](
+	f *excelize.File,
+	sheet string,
+	items []T,
+	buildRow func(T) []any,
+	applyStyles func(*excelize.File, string, int) error,
+) error {
+	for i, item := range items {
+		rowIndex := i + headerRowOffset
+		row := buildRow(item)
+
+		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
+			return err
+		}
+
+		if applyStyles != nil {
+			if err := applyStyles(f, sheet, rowIndex); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
 // DumpingContractLike interface for contracts that share the same structure.
 type DumpingContractLike interface {
 	GetID() int64
@@ -93,37 +212,23 @@ type DumpingContractLike interface {
 	GetLastContractDate() *string
 }
 
-type genericDumpingContractStyles struct {
-	textStyle     int
-	numberStyle   int
-	currencyStyle int
-	floatStyle    int
-}
+type genericDumpingContractStyles = excelStyles
 
 func createDumpingContractStylesGeneric(f *excelize.File) (*genericDumpingContractStyles, error) {
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	styles, err := createSheetStylesByGroups(
+		f,
+		styleGroups{
+			text:     true,
+			number:   true,
+			currency: true,
+			float:    true,
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create text style: %w", err)
-	}
-	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create number style: %w", err)
-	}
-	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create currency style: %w", err)
-	}
-	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create float style: %w", err)
+		return nil, err
 	}
 
-	return &genericDumpingContractStyles{
-		textStyle:     textStyle,
-		numberStyle:   numberStyle,
-		currencyStyle: currencyStyle,
-		floatStyle:    floatStyle,
-	}, nil
+	return (*genericDumpingContractStyles)(styles), nil
 }
 
 func GenerateDumpingContractsExcelStreamGeneric[T DumpingContractLike](
@@ -177,13 +282,13 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 		start := sheetIndex * maxRowsPerSheet
 		end := min(start+maxRowsPerSheet, total)
 
-		sheetName, err := createOrRenameSheetGeneric(f, baseSheet, sheetIndex, sheetPrefix)
+		sheetName, err := createOrRenameIndexedSheet(f, sheetPrefix, sheetIndex)
 		if err != nil {
 			return err
 		}
 
-		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
+		if err = createSheetHeaders(ctx, f, sheetName, headers); err != nil {
+			return err
 		}
 
 		styles, err := createDumpingContractStylesGeneric(f)
@@ -191,49 +296,19 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 			return err
 		}
 
-		for i, contract := range contracts[start:end] {
-			rowIndex := i + headerRowOffset
-			row := buildDumpingContractRowGeneric(contract)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = applyDumpingContractCellStylesGeneric(
-				f,
-				sheetName,
-				rowIndex,
-				styles,
-			); err != nil {
-				return err
-			}
+		if err = writeSheetRows(
+			f,
+			sheetName,
+			contracts[start:end],
+			buildDumpingContractRowGeneric,
+			func(f *excelize.File, sheet string, rowIndex int) error {
+				return applyDumpingContractCellStylesGeneric(f, sheet, rowIndex, styles)
+			},
+		); err != nil {
+			return err
 		}
-
-		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
-}
-
-func createOrRenameSheetGeneric(
-	f *excelize.File,
-	_ string,
-	sheetIndex int,
-	sheetPrefix string,
-) (string, error) {
-	sheetName := fmt.Sprintf("%s_%d", sheetPrefix, sheetIndex+1)
-
-	if sheetIndex == 0 {
-		err := f.SetSheetName("Sheet1", sheetName)
-		if err != nil {
-			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
-		}
-	} else {
-		if _, err := f.NewSheet(sheetName); err != nil {
-			return "", fmt.Errorf("failed to create sheet: %w", err)
-		}
-	}
-
-	return sheetName, nil
 }
 
 func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {

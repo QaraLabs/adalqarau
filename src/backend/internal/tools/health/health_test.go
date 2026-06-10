@@ -1,15 +1,21 @@
 package health_test
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"time"
 
-	s3Adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type mockS3HealthChecker struct{}
+
+func (m mockS3HealthChecker) HealthCheck(_ context.Context) error {
+	return nil
+}
 
 func TestCheckDatabase_NilPool(t *testing.T) {
 	t.Parallel()
@@ -65,11 +71,9 @@ func TestChecker_Liveness_Readiness_Health_Compose(t *testing.T) {
 func TestCheckHealth_WithS3Branch(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	hc, err := health.NewChecker(nil, &s3Adapter.Adapter{})
+	hc, err := health.NewChecker(nil, mockS3HealthChecker{})
 	require.NoError(t, err)
 	out := hc.CheckHealth(ctx)
-	// When S3 adapter is provided but nil, check might be registered but fail
-	// However, the actual behavior might be different
 	outStatus := fmt.Sprintf("%v", out["status"])
 	assert.Contains(t, []string{"OK", "DOWN", "Unavailable"}, outStatus)
 	// Check that the result has expected fields

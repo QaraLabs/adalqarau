@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func ViewerAccessMiddleware(next http.Handler) http.Handler {

@@ -7,7 +7,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/golang-jwt/jwt/v5"
 )
 

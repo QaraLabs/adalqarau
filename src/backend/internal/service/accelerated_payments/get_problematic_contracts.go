@@ -1,4 +1,4 @@
-package accelerated_payments
+package acceleratedpayments
 
 import (
 	"context"

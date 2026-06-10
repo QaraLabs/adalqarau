@@ -6,9 +6,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/ref_enstru_registry"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
+	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
+	ref_enstru_registry "github.com/QaraLabs/adalqarau/src/backend/internal/repository/ref_enstru_registry"
+	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -38,7 +38,7 @@ func RunCollectEnstruPricesCron(
 	// Initialize components
 	enstruPriceRepo := enstru_price_data.NewRepository(pool)
 	registryRepo := ref_enstru_registry.NewRepository(pool)
-	client := goszakup.NewClient()
+	client := enstru_price_collector.PriceReportClient(goszakup.NewClient())
 	svc := enstru_price_collector.NewService(enstruPriceRepo, client)
 
 	// Get last processed plan ID from cron_info

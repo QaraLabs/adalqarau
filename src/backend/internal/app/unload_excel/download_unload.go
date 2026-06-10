@@ -1,4 +1,4 @@
-package unload_excel
+package unloadexcel
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 

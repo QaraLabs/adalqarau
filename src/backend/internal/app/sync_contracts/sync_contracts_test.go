@@ -1,4 +1,4 @@
-package sync_contracts
+package synccontracts
 
 import (
 	"testing"

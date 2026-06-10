@@ -1,4 +1,4 @@
-package ref_enstru_registry
+package refenstruregistry
 
 import "time"
 

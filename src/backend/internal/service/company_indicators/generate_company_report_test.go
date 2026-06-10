@@ -1,4 +1,4 @@
-package company_indicators
+package companyindicators
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	repocompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

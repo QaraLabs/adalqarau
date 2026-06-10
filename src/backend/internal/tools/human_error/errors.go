@@ -1,5 +1,5 @@
-// Package human_error предоставляет API ошибки с человекочитаемыми описаниями.
-package human_error
+// Package humanerror provides errors with human-readable descriptions.
+package humanerror
 
 import (
 	"fmt"

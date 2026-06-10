@@ -1,8 +1,8 @@
-package joint_bidders
+package jointbidders
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1/joint_biddersv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
+	joint_bidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 )
 
 type Implementation struct {

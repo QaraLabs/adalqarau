@@ -1,8 +1,8 @@
-package contract_sum_increase
+package contractsumincrease
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_sum_increase/v1/contract_sum_increasev1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
+	contract_sum_increase "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
 
 type Implementation struct {

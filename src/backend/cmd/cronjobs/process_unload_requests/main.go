@@ -35,7 +35,7 @@ import (
 	dumpingservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

@@ -1,4 +1,4 @@
-package minimal_dumping_test
+package minimaldumping_test
 
 import (
 	"context"

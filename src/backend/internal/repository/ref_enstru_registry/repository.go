@@ -1,11 +1,11 @@
-package ref_enstru_registry
+package refenstruregistry
 
 import (
 	"context"
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/ref_enstru_registry"
+	ref_enstru_registry "github.com/QaraLabs/adalqarau/src/backend/internal/model/ref_enstru_registry"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

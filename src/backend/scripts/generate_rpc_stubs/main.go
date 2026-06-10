@@ -399,7 +399,7 @@ import (
 	"context"
 
 	pb "{{.GoPackage}}"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) {{.MethodName}}(

@@ -1,4 +1,4 @@
-package token_blacklist
+package tokenblacklist
 
 import (
 	"context"

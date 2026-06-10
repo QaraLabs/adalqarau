@@ -1,4 +1,4 @@
-package company_indicators
+package companyindicators
 
 import (
 	pbcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"

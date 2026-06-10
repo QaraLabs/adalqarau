@@ -16,7 +16,7 @@ import (
 	telegramRepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	telegramService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	telegramBotService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
+	job_failure "github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"

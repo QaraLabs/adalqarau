@@ -1,4 +1,4 @@
-package company_indicators
+package companyindicators
 
 import (
 	"context"

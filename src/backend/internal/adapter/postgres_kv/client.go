@@ -1,4 +1,4 @@
-package postgres_kv
+package postgreskv
 
 import (
 	"context"

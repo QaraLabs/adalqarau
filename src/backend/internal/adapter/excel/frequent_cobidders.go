@@ -127,74 +127,61 @@ func createNamedSheetFrequentCobidders(
 
 	headers := buildFrequentCobiddersHeaders(participantCount)
 
-	// Create the sheet
-	if isFirst {
-		// Rename Sheet1 if it's the first sheet
-		if renameErr := f.SetSheetName("Sheet1", sheetName); renameErr != nil {
-			// If Sheet1 doesn't exist, create new sheet
-			if _, createErr := f.NewSheet(sheetName); createErr != nil {
-				return fmt.Errorf("failed to create sheet %s: %w", sheetName, createErr)
-			}
-		}
-	} else {
-		if _, createErr := f.NewSheet(sheetName); createErr != nil {
-			return fmt.Errorf("failed to create sheet %s: %w", sheetName, createErr)
-		}
+	sheetName, err := createOrRenameNamedSheet(f, sheetName, isFirst)
+	if err != nil {
+		return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
 	}
 
 	total := len(cobidders)
 	if total == 0 {
 		// Write headers even for empty sheet
-		if err := f.SetSheetRow(sheetName, "A1", &headers); err != nil {
+		if err = createSheetHeaders(ctx, f, sheetName, headers); err != nil {
 			return fmt.Errorf("failed to set headers: %w", err)
 		}
-		SetColumnWidths(ctx, f, sheetName, headers)
 		return nil
 	}
 
 	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
+	currentSheet := sheetName
+	var styles *frequentCobiddersStyles
 
 	for sheetIndex := range numSheets {
 		start := sheetIndex * maxRowsPerSheet
 		end := min(start+maxRowsPerSheet, total)
 
-		currentSheetName := sheetName
 		if sheetIndex > 0 {
-			currentSheetName = fmt.Sprintf("%s_%d", sheetName, sheetIndex+1)
-			if _, err := f.NewSheet(currentSheetName); err != nil {
-				return fmt.Errorf("failed to create sheet: %w", err)
+			currentSheet, err = createOrRenameNamedSheet(
+				f,
+				fmt.Sprintf("%s_%d", sheetName, sheetIndex+1),
+				false,
+			)
+			if err != nil {
+				return err
 			}
 		}
 
-		if err := f.SetSheetRow(currentSheetName, "A1", &headers); err != nil {
+		if err = createSheetHeaders(ctx, f, currentSheet, headers); err != nil {
 			return fmt.Errorf("failed to set headers: %w", err)
 		}
 
-		styles, err := createFrequentCobiddersStyles(f)
+		styles, err = createFrequentCobiddersStyles(f)
 		if err != nil {
 			return err
 		}
 
-		for i, cobidder := range cobidders[start:end] {
-			rowIndex := i + headerRowOffset
-			row := buildFrequentCobidderRow(cobidder, participantCount)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(currentSheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = applyFrequentCobidderCellStyles(
-				f,
-				currentSheetName,
-				rowIndex,
-				styles,
-				participantCount,
-			); err != nil {
-				return err
-			}
+		if err = writeSheetRows(
+			f,
+			currentSheet,
+			cobidders[start:end],
+			func(cobidder analysis.FrequentCobidder) []any {
+				return buildFrequentCobidderRow(cobidder, participantCount)
+			},
+			func(f *excelize.File, sheet string, rowIndex int) error {
+				return applyFrequentCobidderCellStyles(f, sheet, rowIndex, styles, participantCount)
+			},
+		); err != nil {
+			return err
 		}
-
-		SetColumnWidths(ctx, f, currentSheetName, headers)
 	}
 	return nil
 }
@@ -216,45 +203,39 @@ func createSheetFrequentCobidders(
 	}
 
 	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
+	var styles *frequentCobiddersStyles
 
 	for sheetIndex := range numSheets {
 		start := sheetIndex * maxRowsPerSheet
 		end := min(start+maxRowsPerSheet, total)
 
-		sheetName, err := createOrRenameFrequentCobiddersSheet(f, baseSheet, sheetIndex)
+		sheetName, err := createOrRenameIndexedSheet(f, baseSheet, sheetIndex)
 		if err != nil {
 			return err
 		}
 
-		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
+		if err = createSheetHeaders(ctx, f, sheetName, headers); err != nil {
+			return err
 		}
 
-		styles, err := createFrequentCobiddersStyles(f)
+		styles, err = createFrequentCobiddersStyles(f)
 		if err != nil {
 			return err
 		}
 
-		for i, cobidder := range cobidders[start:end] {
-			rowIndex := i + headerRowOffset
-			row := buildFrequentCobidderRow(cobidder, participantCount)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = applyFrequentCobidderCellStyles(
-				f,
-				sheetName,
-				rowIndex,
-				styles,
-				participantCount,
-			); err != nil {
-				return err
-			}
+		if err = writeSheetRows(
+			f,
+			sheetName,
+			cobidders[start:end],
+			func(cobidder analysis.FrequentCobidder) []any {
+				return buildFrequentCobidderRow(cobidder, participantCount)
+			},
+			func(f *excelize.File, sheet string, rowIndex int) error {
+				return applyFrequentCobidderCellStyles(f, sheet, rowIndex, styles, participantCount)
+			},
+		); err != nil {
+			return err
 		}
-
-		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
 }
@@ -289,27 +270,6 @@ func buildFrequentCobiddersHeaders(participantCount int32) []string {
 	return headers
 }
 
-func createOrRenameFrequentCobiddersSheet(
-	f *excelize.File,
-	baseSheet string,
-	sheetIndex int,
-) (string, error) {
-	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
-
-	if sheetIndex == 0 {
-		err := f.SetSheetName("Sheet1", sheetName)
-		if err != nil {
-			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
-		}
-	} else {
-		if _, err := f.NewSheet(sheetName); err != nil {
-			return "", fmt.Errorf("failed to create sheet: %w", err)
-		}
-	}
-
-	return sheetName, nil
-}
-
 type frequentCobiddersStyles struct {
 	textStyle   int
 	numberStyle int
@@ -317,23 +277,22 @@ type frequentCobiddersStyles struct {
 }
 
 func createFrequentCobiddersStyles(f *excelize.File) (*frequentCobiddersStyles, error) {
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	styles, err := createSheetStylesByGroups(
+		f,
+		styleGroups{
+			text:   true,
+			number: true,
+			float:  true,
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create text style: %w", err)
-	}
-	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create number style: %w", err)
-	}
-	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create float style: %w", err)
+		return nil, err
 	}
 
 	return &frequentCobiddersStyles{
-		textStyle:   textStyle,
-		numberStyle: numberStyle,
-		floatStyle:  floatStyle,
+		textStyle:   styles.textStyle,
+		numberStyle: styles.numberStyle,
+		floatStyle:  styles.floatStyle,
 	}, nil
 }
 

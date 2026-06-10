@@ -1,4 +1,4 @@
-package contract_sum_increase
+package contractsumincrease
 
 import (
 	"context"

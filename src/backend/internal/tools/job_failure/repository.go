@@ -1,4 +1,4 @@
-package job_failure
+package jobfailure
 
 import (
 	"context"
@@ -17,8 +17,8 @@ import (
 // ErrNotFound is returned when a job failure record is not found.
 var ErrNotFound = errors.New("job failure record not found")
 
-// JobFailureRecord represents a persisted job failure record.
-type JobFailureRecord struct {
+// Record represents a persisted job failure record.
+type Record struct {
 	ID             int64      `db:"id"`
 	JobName        string     `db:"job_name"`
 	JobID          string     `db:"job_id"`
@@ -47,7 +47,7 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 func (r *Repository) RecordFailure(
 	ctx context.Context,
 	jobName, jobID, errorMsg string,
-) (*JobFailureRecord, error) {
+) (*Record, error) {
 	const op = "job_failure.Repository.RecordFailure"
 
 	now := time.Now()
@@ -62,7 +62,7 @@ func (r *Repository) RecordFailure(
 		return nil, fmt.Errorf("%s: failed to record job failure: %w", op, err)
 	}
 
-	record := &JobFailureRecord{
+	record := &Record{
 		ID:             row.ID,
 		JobName:        row.JobName,
 		JobID:          row.JobID,
@@ -104,7 +104,7 @@ func (r *Repository) MarkDeadLettered(ctx context.Context, jobName string) error
 func (r *Repository) GetFailureRecord(
 	ctx context.Context,
 	jobName string,
-) (*JobFailureRecord, error) {
+) (*Record, error) {
 	const op = "job_failure.Repository.GetFailureRecord"
 
 	row, err := r.queries.GetJobFailureRecord(ctx, jobName)
@@ -115,7 +115,7 @@ func (r *Repository) GetFailureRecord(
 		return nil, fmt.Errorf("%s: failed to get failure record: %w", op, err)
 	}
 
-	record := &JobFailureRecord{
+	record := &Record{
 		ID:             row.ID,
 		JobName:        row.JobName,
 		JobID:          row.JobID,
@@ -169,7 +169,7 @@ func (r *Repository) ResetJob(ctx context.Context, jobName string) error {
 }
 
 // GetAllDeadLettered returns all dead-lettered jobs.
-func (r *Repository) GetAllDeadLettered(ctx context.Context) ([]*JobFailureRecord, error) {
+func (r *Repository) GetAllDeadLettered(ctx context.Context) ([]*Record, error) {
 	const op = "job_failure.Repository.GetAllDeadLettered"
 
 	rows, err := r.queries.ListDeadLetteredJobs(ctx)
@@ -177,8 +177,8 @@ func (r *Repository) GetAllDeadLettered(ctx context.Context) ([]*JobFailureRecor
 		return nil, fmt.Errorf("%s: failed to get dead-lettered jobs: %w", op, err)
 	}
 
-	return lo.Map(rows, func(row db.JobFailure, _ int) *JobFailureRecord {
-		record := &JobFailureRecord{
+	return lo.Map(rows, func(row db.JobFailure, _ int) *Record {
+		record := &Record{
 			ID:             row.ID,
 			JobName:        row.JobName,
 			JobID:          row.JobID,
@@ -201,7 +201,7 @@ func (r *Repository) GetAllDeadLettered(ctx context.Context) ([]*JobFailureRecor
 }
 
 // GetAllFailures returns all job failure records.
-func (r *Repository) GetAllFailures(ctx context.Context) ([]*JobFailureRecord, error) {
+func (r *Repository) GetAllFailures(ctx context.Context) ([]*Record, error) {
 	const op = "job_failure.Repository.GetAllFailures"
 
 	rows, err := r.queries.ListJobFailures(ctx)
@@ -209,8 +209,8 @@ func (r *Repository) GetAllFailures(ctx context.Context) ([]*JobFailureRecord, e
 		return nil, fmt.Errorf("%s: failed to get failure records: %w", op, err)
 	}
 
-	return lo.Map(rows, func(row db.JobFailure, _ int) *JobFailureRecord {
-		record := &JobFailureRecord{
+	return lo.Map(rows, func(row db.JobFailure, _ int) *Record {
+		record := &Record{
 			ID:             row.ID,
 			JobName:        row.JobName,
 			JobID:          row.JobID,
@@ -233,7 +233,7 @@ func (r *Repository) GetAllFailures(ctx context.Context) ([]*JobFailureRecord, e
 }
 
 // LoadState loads all failure state from database.
-func (r *Repository) LoadState(ctx context.Context) (map[string]*JobFailureRecord, error) {
+func (r *Repository) LoadState(ctx context.Context) (map[string]*Record, error) {
 	const op = "job_failure.Repository.LoadState"
 
 	records, err := r.GetAllFailures(ctx)
@@ -241,7 +241,7 @@ func (r *Repository) LoadState(ctx context.Context) (map[string]*JobFailureRecor
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	state := make(map[string]*JobFailureRecord)
+	state := make(map[string]*Record)
 	for _, record := range records {
 		state[record.JobName] = record
 	}

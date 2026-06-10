@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
+	job_failure "github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"

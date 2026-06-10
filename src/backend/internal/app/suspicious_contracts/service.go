@@ -1,8 +1,8 @@
-package suspicious_contracts
+package suspiciouscontracts
 
 import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
+	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 )
 
 type Implementation struct {

@@ -1,4 +1,4 @@
-package job_failure
+package jobfailure
 
 import (
 	"context"

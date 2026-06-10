@@ -1,15 +1,15 @@
-package company_indicators
+package companyindicators
 
 import (
 	"context"
 	"fmt"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 const (

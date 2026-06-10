@@ -10,8 +10,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

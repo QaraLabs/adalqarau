@@ -1,4 +1,4 @@
-package contract_fragmentation_test
+package contractfragmentation_test
 
 import (
 	"context"

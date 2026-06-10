@@ -1,4 +1,4 @@
-package accelerated_payments
+package acceleratedpayments
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/accelerated_payments/v1/accelerated_paymentsv1connect"

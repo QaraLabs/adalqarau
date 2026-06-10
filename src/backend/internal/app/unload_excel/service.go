@@ -1,8 +1,8 @@
-package unload_excel
+package unloadexcel
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 )
 
 type Implementation struct {

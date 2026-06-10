@@ -62,13 +62,13 @@ func createSheetProblematicContracts(
 		start := sheetIndex * maxRowsPerSheet
 		end := min(start+maxRowsPerSheet, total)
 
-		sheetName, err := createOrRenameProblematicSheet(f, baseSheet, sheetIndex)
+		sheetName, err := createOrRenameIndexedSheet(f, baseSheet, sheetIndex)
 		if err != nil {
 			return err
 		}
 
-		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
+		if err = createSheetHeaders(ctx, f, sheetName, headers); err != nil {
+			return err
 		}
 
 		styles, err := createProblematicContractStyles(f)
@@ -76,48 +76,19 @@ func createSheetProblematicContracts(
 			return err
 		}
 
-		for i, contract := range contracts[start:end] {
-			rowIndex := i + headerRowOffset
-			row := buildProblematicContractRow(contract)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = applyProblematicContractCellStyles(
-				f,
-				sheetName,
-				rowIndex,
-				styles,
-			); err != nil {
-				return err
-			}
+		if err = writeSheetRows(
+			f,
+			sheetName,
+			contracts[start:end],
+			buildProblematicContractRow,
+			func(f *excelize.File, sheet string, rowIndex int) error {
+				return applyProblematicContractCellStyles(f, sheet, rowIndex, styles)
+			},
+		); err != nil {
+			return err
 		}
-
-		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
-}
-
-func createOrRenameProblematicSheet(
-	f *excelize.File,
-	baseSheet string,
-	sheetIndex int,
-) (string, error) {
-	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
-
-	if sheetIndex == 0 {
-		err := f.SetSheetName("Sheet1", sheetName)
-		if err != nil {
-			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
-		}
-	} else {
-		if _, err := f.NewSheet(sheetName); err != nil {
-			return "", fmt.Errorf("failed to create sheet: %w", err)
-		}
-	}
-
-	return sheetName, nil
 }
 
 type problematicContractStyles struct {
@@ -126,18 +97,20 @@ type problematicContractStyles struct {
 }
 
 func createProblematicContractStyles(f *excelize.File) (*problematicContractStyles, error) {
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	styles, err := createSheetStylesByGroups(
+		f,
+		styleGroups{
+			text:  true,
+			float: true,
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create text style: %w", err)
-	}
-	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create float style: %w", err)
+		return nil, err
 	}
 
 	return &problematicContractStyles{
-		textStyle:  textStyle,
-		floatStyle: floatStyle,
+		textStyle:  styles.textStyle,
+		floatStyle: styles.floatStyle,
 	}, nil
 }
 

@@ -1,4 +1,4 @@
-package suspicious_contracts
+package suspiciouscontracts
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
 const defaultStaleAfter = 2 * time.Hour

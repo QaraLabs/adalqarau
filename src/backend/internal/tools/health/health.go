@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"time"
 
-	s3Adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
 	"github.com/hellofresh/health-go/v5"
@@ -23,13 +22,17 @@ const (
 type Checker struct {
 	health    *health.Health
 	dbPool    *pgxpool.Pool
-	s3Adapter *s3Adapter.Adapter
+	s3Checker S3HealthChecker
+}
+
+type S3HealthChecker interface {
+	HealthCheck(ctx context.Context) error
 }
 
 // NewChecker creates a new health checker with all components.
 func NewChecker(
 	dbPool *pgxpool.Pool,
-	s3Adapter *s3Adapter.Adapter,
+	s3Checker S3HealthChecker,
 ) (*Checker, error) {
 	const op = "health.NewChecker"
 
@@ -44,7 +47,7 @@ func NewChecker(
 	checker := &Checker{
 		health:    h,
 		dbPool:    dbPool,
-		s3Adapter: s3Adapter,
+		s3Checker: s3Checker,
 	}
 
 	// Register health checks
@@ -72,13 +75,13 @@ func (hc *Checker) registerChecks() error {
 	}
 
 	// S3 health check
-	if hc.s3Adapter != nil {
+	if hc.s3Checker != nil {
 		if err := hc.health.Register(health.Config{
 			Name:      "s3",
 			Timeout:   S3Timeout,
 			SkipOnErr: false,
 			Check: func(ctx context.Context) error {
-				return hc.s3Adapter.HealthCheck(ctx)
+				return hc.s3Checker.HealthCheck(ctx)
 			},
 		}); err != nil {
 			return fmt.Errorf("failed to register s3 check: %w", err)

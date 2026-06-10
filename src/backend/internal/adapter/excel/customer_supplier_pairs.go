@@ -86,73 +86,54 @@ func createNamedSheetCustomerSupplierPairs(
 		"Скрытые записи (менее 70% или менее 5 сделок)", "Год",
 	}
 
-	// Create the sheet
-	if isFirst {
-		// Rename Sheet1 if it's the first sheet
-		if renameErr := f.SetSheetName("Sheet1", sheetName); renameErr != nil {
-			// If Sheet1 doesn't exist, create new sheet
-			if _, createErr := f.NewSheet(sheetName); createErr != nil {
-				return fmt.Errorf("failed to create sheet %s: %w", sheetName, createErr)
-			}
-		}
-	} else {
-		if _, createErr := f.NewSheet(sheetName); createErr != nil {
-			return fmt.Errorf("failed to create sheet %s: %w", sheetName, createErr)
-		}
+	currentSheetName, err := createOrRenameNamedSheet(f, sheetName, isFirst)
+	if err != nil {
+		return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
 	}
 
 	total := len(pairs)
 	if total == 0 {
 		// Write headers even for empty sheet
-		if err := f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
+		if err = createSheetHeaders(ctx, f, currentSheetName, headers); err != nil {
+			return err
 		}
-		SetColumnWidths(ctx, f, sheetName, headers)
 		return nil
 	}
 
 	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
+	var styles *customerSupplierPairStyles
 
 	for sheetIndex := range numSheets {
 		start := sheetIndex * maxRowsPerSheet
 		end := min(start+maxRowsPerSheet, total)
 
-		currentSheetName := sheetName
 		if sheetIndex > 0 {
-			currentSheetName = fmt.Sprintf("%s_%d", sheetName, sheetIndex+1)
-			if _, err := f.NewSheet(currentSheetName); err != nil {
-				return fmt.Errorf("failed to create sheet: %w", err)
+			currentSheetName, err = createOrRenameNamedSheet(f, fmt.Sprintf("%s_%d", sheetName, sheetIndex+1), false)
+			if err != nil {
+				return err
 			}
 		}
 
-		if err := f.SetSheetRow(currentSheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
+		if err = createSheetHeaders(ctx, f, currentSheetName, headers); err != nil {
+			return err
 		}
 
-		styles, err := createCustomerSupplierPairStyles(f)
+		styles, err = createCustomerSupplierPairStyles(f)
 		if err != nil {
 			return err
 		}
 
-		for i, pair := range pairs[start:end] {
-			rowIndex := i + headerRowOffset
-			row := buildCustomerSupplierPairRowWithYear(pair)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(currentSheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = applyCustomerSupplierPairCellStylesWithYear(
-				f,
-				currentSheetName,
-				rowIndex,
-				styles,
-			); err != nil {
-				return err
-			}
+		if err = writeSheetRows(
+			f,
+			currentSheetName,
+			pairs[start:end],
+			buildCustomerSupplierPairRowWithYear,
+			func(f *excelize.File, sheet string, rowIndex int) error {
+				return applyCustomerSupplierPairCellStylesWithYear(f, sheet, rowIndex, styles)
+			},
+		); err != nil {
+			return err
 		}
-
-		SetColumnWidths(ctx, f, currentSheetName, headers)
 	}
 	return nil
 }
@@ -182,13 +163,13 @@ func createSheetCustomerSupplierPairs(
 		start := sheetIndex * maxRowsPerSheet
 		end := min(start+maxRowsPerSheet, total)
 
-		sheetName, err := createOrRenameCustomerSupplierSheet(f, baseSheet, sheetIndex)
+		sheetName, err := createOrRenameIndexedSheet(f, baseSheet, sheetIndex)
 		if err != nil {
 			return err
 		}
 
-		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
+		if err = createSheetHeaders(ctx, f, sheetName, headers); err != nil {
+			return err
 		}
 
 		styles, err := createCustomerSupplierPairStyles(f)
@@ -196,48 +177,19 @@ func createSheetCustomerSupplierPairs(
 			return err
 		}
 
-		for i, pair := range pairs[start:end] {
-			rowIndex := i + headerRowOffset
-			row := buildCustomerSupplierPairRow(pair)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = applyCustomerSupplierPairCellStyles(
-				f,
-				sheetName,
-				rowIndex,
-				styles,
-			); err != nil {
-				return err
-			}
+		if err = writeSheetRows(
+			f,
+			sheetName,
+			pairs[start:end],
+			buildCustomerSupplierPairRow,
+			func(f *excelize.File, sheet string, rowIndex int) error {
+				return applyCustomerSupplierPairCellStyles(f, sheet, rowIndex, styles)
+			},
+		); err != nil {
+			return err
 		}
-
-		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
-}
-
-func createOrRenameCustomerSupplierSheet(
-	f *excelize.File,
-	baseSheet string,
-	sheetIndex int,
-) (string, error) {
-	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
-
-	if sheetIndex == 0 {
-		err := f.SetSheetName("Sheet1", sheetName)
-		if err != nil {
-			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
-		}
-	} else {
-		if _, err := f.NewSheet(sheetName); err != nil {
-			return "", fmt.Errorf("failed to create sheet: %w", err)
-		}
-	}
-
-	return sheetName, nil
 }
 
 type customerSupplierPairStyles struct {
@@ -247,23 +199,22 @@ type customerSupplierPairStyles struct {
 }
 
 func createCustomerSupplierPairStyles(f *excelize.File) (*customerSupplierPairStyles, error) {
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	styles, err := createSheetStylesByGroups(
+		f,
+		styleGroups{
+			text:   true,
+			number: true,
+			float:  true,
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create text style: %w", err)
-	}
-	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create number style: %w", err)
-	}
-	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create float style: %w", err)
+		return nil, err
 	}
 
 	return &customerSupplierPairStyles{
-		textStyle:   textStyle,
-		numberStyle: numberStyle,
-		floatStyle:  floatStyle,
+		textStyle:   styles.textStyle,
+		numberStyle: styles.numberStyle,
+		floatStyle:  styles.floatStyle,
 	}, nil
 }
 

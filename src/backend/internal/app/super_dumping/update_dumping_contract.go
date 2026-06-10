@@ -1,4 +1,4 @@
-package super_dumping
+package superdumping
 
 import (
 	"context"

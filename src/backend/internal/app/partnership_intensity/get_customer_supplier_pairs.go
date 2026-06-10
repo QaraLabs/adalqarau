@@ -1,4 +1,4 @@
-package partnership_intensity
+package partnershipintensity
 
 import (
 	"context"

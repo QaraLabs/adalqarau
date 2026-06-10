@@ -1,4 +1,4 @@
-package super_dumping
+package superdumping
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1/super_dumpingv1connect"

@@ -1,10 +1,10 @@
-package human_error_test
+package humanerror_test
 
 import (
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

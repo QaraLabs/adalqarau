@@ -1,4 +1,4 @@
-package anomalous_prices
+package anomalousprices
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	anomalous_prices "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"

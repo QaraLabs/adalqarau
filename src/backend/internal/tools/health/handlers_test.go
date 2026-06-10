@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	s3Adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -41,7 +40,7 @@ func TestHandlers_Readiness_And_Liveness(t *testing.T) {
 	ctx := t.Context()
 
 	// For readiness, simulate unhealthy (nil DB)
-	checker, err := health.NewChecker(nil, (*s3Adapter.Adapter)(nil))
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	h := health.NewHandler(checker)
 

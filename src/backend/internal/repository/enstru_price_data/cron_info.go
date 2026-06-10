@@ -1,4 +1,4 @@
-package enstru_price_data
+package enstrupricedata
 
 import (
 	"context"

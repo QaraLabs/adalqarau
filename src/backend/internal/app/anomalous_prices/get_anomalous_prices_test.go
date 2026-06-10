@@ -1,4 +1,4 @@
-package anomalous_prices
+package anomalousprices
 
 import (
 	"testing"

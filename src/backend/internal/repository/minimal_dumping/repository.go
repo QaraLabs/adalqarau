@@ -1,4 +1,4 @@
-package minimal_dumping
+package minimaldumping
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"

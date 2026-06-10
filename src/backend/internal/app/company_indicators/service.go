@@ -1,8 +1,8 @@
-package company_indicators
+package companyindicators
 
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1/company_indicatorsv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
+	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
 )
 
 type Implementation struct {

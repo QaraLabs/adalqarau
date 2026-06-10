@@ -1,4 +1,4 @@
-package s3_adapter
+package s3
 
 import (
 	"bytes"
@@ -57,7 +57,7 @@ func NewAdapter(client *s3.Client, publicURL, bucket string) *Adapter {
 }
 
 func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) {
-	const op = "s3_adapter.NewMinioClient"
+	const op = "s3.NewMinioClient"
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(
 		ctx,
@@ -188,7 +188,7 @@ func (a *Adapter) UploadFile(
 	data []byte,
 	contentType string,
 ) (string, error) {
-	const op = "s3_adapter.Adapter.UploadFile"
+	const op = "s3.Adapter.UploadFile"
 
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		r := bytes.NewReader(data)
@@ -207,7 +207,7 @@ func (a *Adapter) UploadFile(
 }
 
 func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, error) {
-	const op = "s3_adapter.Adapter.GetFile"
+	const op = "s3.Adapter.GetFile"
 
 	var result []byte
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
@@ -234,7 +234,7 @@ func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, erro
 }
 
 func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
-	const op = "s3_adapter.Adapter.DeleteFile"
+	const op = "s3.Adapter.DeleteFile"
 
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		_, err := a.client.DeleteObject(ctx, &s3.DeleteObjectInput{
@@ -250,7 +250,7 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 }
 
 func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
-	const op = "s3_adapter.Adapter.GetPermanentFileURL"
+	const op = "s3.Adapter.GetPermanentFileURL"
 
 	// For MinIO with path-style access and a known public URL structure.
 	// This might need adjustment if your MinIO public access is configured differently.
@@ -266,7 +266,7 @@ func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 }
 
 func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, error) {
-	const op = "s3_adapter.Adapter.FileExists"
+	const op = "s3.Adapter.FileExists"
 
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		_, headErr := a.client.HeadObject(ctx, &s3.HeadObjectInput{
@@ -298,7 +298,7 @@ func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, err
 
 // HealthCheck performs a health check on the S3/MinIO connection.
 func (a *Adapter) HealthCheck(ctx context.Context) error {
-	const op = "s3_adapter.Adapter.HealthCheck"
+	const op = "s3.Adapter.HealthCheck"
 
 	if a.client == nil {
 		return fmt.Errorf("%s: s3 client not initialized", op)

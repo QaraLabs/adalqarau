@@ -1,4 +1,4 @@
-package enstru_price_collector
+package enstrupricecollector
 
 import (
 	"context"
@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
+	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
+	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -20,11 +20,19 @@ const (
 
 type Service struct {
 	repo      *enstru_price_data.Repository
-	client    *goszakup.Client
+	client    PriceReportClient
 	batchSize int
 }
 
-func NewService(repo *enstru_price_data.Repository, client *goszakup.Client) *Service {
+type PriceReportClient interface {
+	FetchPriceReport(
+		ctx context.Context,
+		enstru, unitCode, unitName string,
+		year int,
+	) (*model.PriceReport, error)
+}
+
+func NewService(repo *enstru_price_data.Repository, client PriceReportClient) *Service {
 	return &Service{
 		repo:      repo,
 		client:    client,

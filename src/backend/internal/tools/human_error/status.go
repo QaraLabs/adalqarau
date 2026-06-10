@@ -1,4 +1,4 @@
-package human_error
+package humanerror
 
 import (
 	"google.golang.org/grpc/codes"
