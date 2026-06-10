@@ -102,8 +102,11 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	_, err = r.pool.Exec(ctx, query, args...)
-	return fmt.Errorf("%s: %w", op, err)
+	if _, err = r.pool.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 // InsertContractsTx inserts contracts within an existing transaction.
@@ -203,8 +206,11 @@ func (r *Repository) InsertContractsTx(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	_, err = tx.Exec(ctx, query, args...)
-	return fmt.Errorf("%s: %w", op, err)
+	if _, err = tx.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func resolveFaktTradeNameKk(c contract.Contract) string {

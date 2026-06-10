@@ -1085,6 +1085,12 @@ func (r *Repository) RefreshCompanyRiskView(ctx context.Context) error {
 	); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	_, err := r.pool.Exec(ctx, "REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk_trend")
-	return fmt.Errorf("%s: %w", op, err)
+	if _, err := r.pool.Exec(
+		ctx,
+		"REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk_trend",
+	); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
