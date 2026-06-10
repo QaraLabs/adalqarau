@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.5...backend-v1.32.6) (2026-06-10)
+
+
+### Code Refactoring
+
+* **backend:** add package docs and lint-related fixes ([b163659](https://github.com/QaraLabs/adalqarau/commit/b163659bef3e596ceef1365d1a61c58fd37e50b3))
+
 ## [1.32.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.4...backend-v1.32.5) (2026-06-08)
 
 
