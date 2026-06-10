@@ -1,0 +1,209 @@
+import type { ReactNode } from "react";
+import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
+import type { IndicatorDetails } from "@/shared/api/company-indicators";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
+import type { Locale } from "@/lib/locale";
+import { localizedTradeMethod } from "@/lib/localized-domain";
+
+interface IndicatorDetailsCopy {
+  acceleration: string;
+  amountIncrease: string;
+  company: string;
+  contractCount: string;
+  contractNumber: string;
+  days: (count: number) => string;
+  enstruDeviation: string;
+  goszakupDeviation: string;
+  months: string;
+  partner: string;
+  period: string;
+  price: string;
+}
+
+function DetailPanel({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md bg-muted/40 p-2.5 text-sm">
+      {children}
+    </div>
+  );
+}
+
+function DetailRow({
+  label,
+  children,
+  emphasis,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+  emphasis?: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-muted-foreground">{label}</span>
+      <span className={emphasis ? "font-semibold" : "font-medium"}>
+        {children}
+      </span>
+    </div>
+  );
+}
+
+function IndicatorDetailsCell({
+  details,
+  copy,
+  locale,
+}: {
+  details?: IndicatorDetails;
+  copy: IndicatorDetailsCopy;
+  locale: Locale;
+}) {
+  const indicatorCopy = useIndicatorCopy();
+
+  if (!details) return <span className="text-muted-foreground">-</span>;
+
+  if (details.dumpingContract) {
+    const d = details.dumpingContract;
+    return (
+      <DetailPanel>
+        <DetailRow label={`${indicatorCopy.dumping}:`} emphasis>
+          {formatPercent(d.dumpingPercentage)}
+        </DetailRow>
+        <DetailRow label={`${indicatorCopy.plannedSum}:`}>
+          {formatCurrency(d.totalPlannedSum)}
+        </DetailRow>
+        <DetailRow label={`${indicatorCopy.contract}:`}>
+          {formatCurrency(d.totalContractSum)}
+        </DetailRow>
+      </DetailPanel>
+    );
+  }
+
+  if (details.contractDiff) {
+    const d = details.contractDiff;
+    return (
+      <DetailPanel>
+        <DetailRow label={copy.amountIncrease} emphasis>
+          {formatPercent(d.contractSumDiffPercent)}
+        </DetailRow>
+        <DetailRow label={copy.contractCount}>{d.contractCount}</DetailRow>
+      </DetailPanel>
+    );
+  }
+
+  if (details.customerSupplierPair) {
+    const d = details.customerSupplierPair;
+    return (
+      <DetailPanel>
+        <DetailRow label={`${indicatorCopy.contracts}:`} emphasis>
+          {d.count}
+        </DetailRow>
+        <DetailRow label={`${indicatorCopy.customerPercent}:`}>
+          {formatPercent(d.customerPercentage)}
+        </DetailRow>
+        <DetailRow label={`${indicatorCopy.supplierPercent}:`}>
+          {formatPercent(d.supplierPercentage)}
+        </DetailRow>
+      </DetailPanel>
+    );
+  }
+
+  if (details.problematicContract) {
+    const d = details.problematicContract;
+    const days =
+      d.crdate && d.payDate
+        ? Math.abs(
+            Math.round(
+              (new Date(d.payDate).getTime() - new Date(d.crdate).getTime()) /
+                (1000 * 60 * 60 * 24),
+            ),
+          )
+        : null;
+    return (
+      <DetailPanel>
+        {d.contractNumberSys && (
+          <DetailRow label={copy.contractNumber}>
+            <span className="text-xs">{d.contractNumberSys}</span>
+          </DetailRow>
+        )}
+        {days != null && (
+          <DetailRow label={copy.acceleration} emphasis>
+            {copy.days(days)}
+          </DetailRow>
+        )}
+        <DetailRow label={`${indicatorCopy.paymentAmount}:`}>
+          {formatCurrency(d.paySum)}
+        </DetailRow>
+      </DetailPanel>
+    );
+  }
+
+  if (details.frequentCobidders) {
+    const d = details.frequentCobidders;
+    return (
+      <DetailPanel>
+        <DetailRow label={`${indicatorCopy.jointTenders}:`} emphasis>
+          {d.jointTenderCount}
+        </DetailRow>
+        <DetailRow label={`${copy.company}:`}>
+          {formatPercent(d.participantPercentage)}
+        </DetailRow>
+        <DetailRow label={`${copy.partner}:`}>
+          {formatPercent(d.counterpartyPercentage)}
+        </DetailRow>
+      </DetailPanel>
+    );
+  }
+
+  if (details.anomalousPrices) {
+    const d = details.anomalousPrices;
+    return (
+      <DetailPanel>
+        <DetailRow label={copy.price} emphasis>
+          {formatCurrency(d.actualPrice)}
+        </DetailRow>
+        {d.enstruDeviationPercentage != null && (
+          <DetailRow label={copy.enstruDeviation}>
+            {formatPercent(d.enstruDeviationPercentage)}
+          </DetailRow>
+        )}
+        {d.goszakupDeviationPercentage != null && (
+          <DetailRow label={copy.goszakupDeviation}>
+            {formatPercent(d.goszakupDeviationPercentage)}
+          </DetailRow>
+        )}
+        {d.refEnstruCode && (
+          <DetailRow label={`${indicatorCopy.truCode}:`}>
+            <span className="font-mono text-xs">{d.refEnstruCode}</span>
+          </DetailRow>
+        )}
+      </DetailPanel>
+    );
+  }
+
+  if (details.contractFragmentation) {
+    const d = details.contractFragmentation;
+    return (
+      <DetailPanel>
+        <DetailRow label={copy.period} emphasis>
+          {d.monthStart} - {d.monthEnd} {copy.months}
+        </DetailRow>
+        {d.faktTradeMethod && (
+          <DetailRow label={`${indicatorCopy.procurementMethod}:`}>
+            <span className="text-xs">
+              {localizedTradeMethod(d, locale) || d.faktTradeMethod}
+            </span>
+          </DetailRow>
+        )}
+        {d.refEnstruCode && (
+          <DetailRow label={`${indicatorCopy.truCode}:`}>
+            <span className="font-mono text-xs">{d.refEnstruCode}</span>
+          </DetailRow>
+        )}
+      </DetailPanel>
+    );
+  }
+
+  return <span className="text-muted-foreground">-</span>;
+}
+
+export { IndicatorDetailsCell };
+export type { IndicatorDetailsCopy };

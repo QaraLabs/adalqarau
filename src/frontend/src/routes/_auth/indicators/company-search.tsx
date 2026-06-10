@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
+import { IndicatorDetailsCell } from "@/components/company-search/indicator-details-cell";
 import { RiskScore } from "@/components/risk-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,6 @@ import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
 import {
   formatCurrency,
   formatDate,
-  formatPercent,
   timestampToDate,
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
@@ -65,7 +64,6 @@ import type { Locale } from "@/lib/locale";
 import {
   localizedFullName,
   localizedName,
-  localizedTradeMethod,
 } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
@@ -81,7 +79,6 @@ import {
 } from "@/shared/api/company-indicators";
 import type {
   CompanyRiskSummary,
-  IndicatorDetails,
   IndicatorSummaryStat,
 } from "@/shared/api/company-indicators";
 import { SortIndicator } from "@/shared/api/proto";
@@ -105,72 +102,48 @@ const INDICATOR_CONFIG = [
     sortIndicator: SortIndicator.CONTRACT_SUM_INCREASE,
     labelKey: "contract_sum_increase" as const,
     icon: ArrowDownUp,
-    color: "text-blue-500",
-    bgColor: "bg-blue-500/10",
-    ringColor: "ring-blue-500",
   },
   {
     key: "partnershipIntensity" as const,
     sortIndicator: SortIndicator.PARTNERSHIP_INTENSITY,
     labelKey: "partnership_intensity" as const,
     icon: Users,
-    color: "text-purple-500",
-    bgColor: "bg-purple-500/10",
-    ringColor: "ring-purple-500",
   },
   {
     key: "acceleratedPayments" as const,
     sortIndicator: SortIndicator.ACCELERATED_PAYMENTS,
     labelKey: "accelerated_payments" as const,
     icon: AlertTriangle,
-    color: "text-amber-500",
-    bgColor: "bg-amber-500/10",
-    ringColor: "ring-amber-500",
   },
   {
     key: "superDumping" as const,
     sortIndicator: SortIndicator.SUPER_DUMPING,
     labelKey: "super_dumping" as const,
     icon: TrendingDown,
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
-    ringColor: "ring-red-500",
   },
   {
     key: "minimalDumping" as const,
     sortIndicator: SortIndicator.MINIMAL_DUMPING,
     labelKey: "minimal_dumping" as const,
     icon: FileWarning,
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
-    ringColor: "ring-orange-500",
   },
   {
     key: "jointBidders" as const,
     sortIndicator: SortIndicator.JOINT_BIDDERS,
     labelKey: "joint_bidders" as const,
     icon: UserCheck,
-    color: "text-green-500",
-    bgColor: "bg-green-500/10",
-    ringColor: "ring-green-500",
   },
   {
     key: "anomalousPrices" as const,
     sortIndicator: SortIndicator.ANOMALOUS_PRICES,
     labelKey: "anomalous_prices" as const,
     icon: CircleDollarSign,
-    color: "text-pink-500",
-    bgColor: "bg-pink-500/10",
-    ringColor: "ring-pink-500",
   },
   {
     key: "contractFragmentation" as const,
     sortIndicator: SortIndicator.CONTRACT_FRAGMENTATION,
     labelKey: "contract_fragmentation" as const,
     icon: Scissors,
-    color: "text-cyan-500",
-    bgColor: "bg-cyan-500/10",
-    ringColor: "ring-cyan-500",
   },
 ] as const;
 
@@ -840,7 +813,7 @@ function CompanySearchTab({
                       className={cn(
                         "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition",
                         isEnabled
-                          ? `${config.bgColor} border-transparent`
+                          ? "border-primary/30 bg-muted"
                           : "border-border bg-background opacity-60 hover:opacity-100",
                       )}
                       onClick={() => toggleIndicator(config.key)}
@@ -855,7 +828,7 @@ function CompanySearchTab({
                       >
                         {isEnabled ? <Check className="h-3 w-3" /> : null}
                       </div>
-                      <config.icon className={cn("h-4 w-4", config.color)} />
+                      <config.icon />
                       <span className="truncate">{label}</span>
                     </button>
                   </TooltipTrigger>
@@ -955,13 +928,8 @@ function CompanySearchTab({
                           key={config.key}
                           className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
                         >
-                          <div
-                            className={cn(
-                              "flex size-8 shrink-0 items-center justify-center rounded-md bg-muted",
-                              config.color,
-                            )}
-                          >
-                            <config.icon className="h-4 w-4" />
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                            <config.icon />
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">
@@ -1035,9 +1003,6 @@ type SummaryCard = {
   yearlyCounts: IndicatorSummaryStat["yearlyCounts"];
   breakdown: IndicatorSummaryStat["breakdown"];
   icon: (typeof INDICATOR_CONFIG)[number]["icon"];
-  color: string;
-  bgColor: string;
-  ringColor: string;
 };
 
 function formatYearlyCounts(
@@ -1074,9 +1039,6 @@ function buildSummaryCard(params: {
   stat?: IndicatorSummaryStat;
   year?: number;
   icon: SummaryCard["icon"];
-  color: string;
-  bgColor: string;
-  ringColor: string;
 }): SummaryCard {
   const totalCount = params.stat?.totalCount ?? params.fallbackCount;
   const selectedYearCount = params.year
@@ -1092,9 +1054,6 @@ function buildSummaryCard(params: {
     yearlyCounts: params.stat?.yearlyCounts ?? [],
     breakdown: params.stat?.breakdown ?? [],
     icon: params.icon,
-    color: params.color,
-    bgColor: params.bgColor,
-    ringColor: params.ringColor,
   };
 }
 
@@ -1277,9 +1236,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.contract_diff,
         ),
         icon: ArrowDownUp,
-        color: "text-blue-500",
-        bgColor: "bg-blue-500/10",
-        ringColor: "ring-blue-500",
         year,
       }),
       buildSummaryCard({
@@ -1291,9 +1247,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.problematic,
         ),
         icon: AlertTriangle,
-        color: "text-amber-500",
-        bgColor: "bg-amber-500/10",
-        ringColor: "ring-amber-500",
         year,
       }),
       buildSummaryCard({
@@ -1305,9 +1258,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.customer_supplier,
         ),
         icon: Users,
-        color: "text-purple-500",
-        bgColor: "bg-purple-500/10",
-        ringColor: "ring-purple-500",
         year,
       }),
       buildSummaryCard({
@@ -1316,9 +1266,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         fallbackCount: summary.dumpingContractsCount,
         stat: findSummaryStat(stats, SUMMARY_CARD_TO_SORT_INDICATOR.dumping),
         icon: TrendingDown,
-        color: "text-red-500",
-        bgColor: "bg-red-500/10",
-        ringColor: "ring-red-500",
         year,
       }),
       buildSummaryCard({
@@ -1330,9 +1277,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.minimal_dumping,
         ),
         icon: FileWarning,
-        color: "text-orange-500",
-        bgColor: "bg-orange-500/10",
-        ringColor: "ring-orange-500",
         year,
       }),
       buildSummaryCard({
@@ -1344,9 +1288,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.frequent_cobidders,
         ),
         icon: UserCheck,
-        color: "text-green-500",
-        bgColor: "bg-green-500/10",
-        ringColor: "ring-green-500",
         year,
       }),
       buildSummaryCard({
@@ -1358,9 +1299,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.anomalous_prices,
         ),
         icon: CircleDollarSign,
-        color: "text-pink-500",
-        bgColor: "bg-pink-500/10",
-        ringColor: "ring-pink-500",
         year,
       }),
       buildSummaryCard({
@@ -1372,9 +1310,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.contract_fragmentation,
         ),
         icon: Scissors,
-        color: "text-cyan-500",
-        bgColor: "bg-cyan-500/10",
-        ringColor: "ring-cyan-500",
         year,
       }),
     ].filter((c) => c.count > 0);
@@ -1434,13 +1369,13 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                             <div>{copy.suspiciousContractsCount}</div>
                           </div>
                           <div className="rounded-xl border bg-background/70 px-3 py-2">
-                            <div className="text-lg font-semibold text-rose-600">
+                            <div className="text-lg font-semibold text-foreground">
                               {summaryData.risk.highRiskContractsCount}
                             </div>
                             <div>{copy.highRisk}</div>
                           </div>
                           <div className="rounded-xl border bg-background/70 px-3 py-2">
-                            <div className="text-lg font-semibold text-amber-600">
+                            <div className="text-lg font-semibold text-foreground">
                               {summaryData.risk.mediumRiskContractsCount}
                             </div>
                             <div>{copy.mediumRisk}</div>
@@ -1522,7 +1457,10 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                 return (
                   <Card
                     key={card.key}
-                    className={`min-w-32 flex-1 cursor-pointer transition-all hover:bg-secondary/50 ${isSelected ? `ring-2 ${card.ringColor}` : ""}`}
+                    className={cn(
+                      "min-w-32 flex-1 cursor-pointer transition-all hover:bg-secondary/50",
+                      isSelected && "ring-2 ring-primary",
+                    )}
                     onClick={() => {
                       setSelectedCardKey(isSelected ? null : card.key);
                       setPage(1);
@@ -1530,10 +1468,8 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   >
                     <CardContent className="p-4">
                       <div className="mb-3 flex items-start justify-between gap-3">
-                        <div
-                          className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.bgColor}`}
-                        >
-                          <card.icon className={`h-4 w-4 ${card.color}`} />
+                        <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          <card.icon />
                         </div>
                         {year && (
                           <Badge variant="outline" className="text-[11px]">
@@ -1739,7 +1675,11 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       {a.year || "-"}
                     </TableCell>
                     <TableCell className="min-w-[280px]">
-                      <IndicatorDetailsCell details={a.details} />
+                      <IndicatorDetailsCell
+                        details={a.details}
+                        copy={copy}
+                        locale={locale}
+                      />
                     </TableCell>
                   </TableRow>
                 );
@@ -1789,7 +1729,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  <ShieldAlert className="h-4 w-4 text-amber-600" />
+                  <ShieldAlert className="text-muted-foreground" />
                   {copy.suspiciousContracts}
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -1920,19 +1860,19 @@ function CompanyRiskTrend({ trend }: { trend: CompanyRiskSummary }) {
       <div className="grid gap-2 rounded-2xl border bg-background/70 p-4 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground">{copy.highRisk}</span>
-          <span className="font-semibold text-rose-600">
+          <span className="font-semibold text-foreground">
             {trend.highRiskContractsCount}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground">{copy.mediumRisk}</span>
-          <span className="font-semibold text-amber-600">
+          <span className="font-semibold text-foreground">
             {trend.mediumRiskContractsCount}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground">{copy.lowRisk}</span>
-          <span className="font-semibold text-emerald-600">
+          <span className="font-semibold text-foreground">
             {trend.lowRiskContractsCount}
           </span>
         </div>
@@ -1958,242 +1898,13 @@ function formatRiskPeriod(period: string, locale: Locale) {
 }
 
 function riskBarClass(level: RiskLevel) {
-  if (level === RiskLevel.HIGH) return "bg-rose-500";
-  if (level === RiskLevel.MEDIUM) return "bg-amber-500";
-  return "bg-emerald-500";
+  if (level === RiskLevel.HIGH) return "bg-primary";
+  if (level === RiskLevel.MEDIUM) return "bg-primary/70";
+  return "bg-primary/40";
 }
 
 function toRiskLevel(score: number) {
   if (score >= 66) return RiskLevel.HIGH;
   if (score >= 31) return RiskLevel.MEDIUM;
   return RiskLevel.LOW;
-}
-
-function IndicatorDetailsCell({ details }: { details?: IndicatorDetails }) {
-  const locale = getLocale();
-  const copy = COMPANY_SEARCH_COPY[locale];
-  const indicatorCopy = useIndicatorCopy();
-
-  if (!details) return <span className="text-muted-foreground">-</span>;
-
-  if (details.dumpingContract) {
-    const d = details.dumpingContract;
-    return (
-      <div className="space-y-1.5 rounded-md bg-red-500/5 p-2.5 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.dumping}:
-          </span>
-          <span className="font-semibold text-red-600">
-            {formatPercent(d.dumpingPercentage)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.plannedSum}:
-          </span>
-          <span className="font-medium">
-            {formatCurrency(d.totalPlannedSum)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.contract}:
-          </span>
-          <span className="font-medium">
-            {formatCurrency(d.totalContractSum)}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  if (details.contractDiff) {
-    const d = details.contractDiff;
-    return (
-      <div className="space-y-1.5 rounded-md bg-blue-500/5 p-2.5 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{copy.amountIncrease}</span>
-          <span className="font-semibold text-blue-600">
-            {formatPercent(d.contractSumDiffPercent)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{copy.contractCount}</span>
-          <span className="font-medium">{d.contractCount}</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (details.customerSupplierPair) {
-    const d = details.customerSupplierPair;
-    return (
-      <div className="space-y-1.5 rounded-md bg-purple-500/5 p-2.5 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.contracts}:
-          </span>
-          <span className="font-semibold text-purple-600">{d.count}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.customerPercent}:
-          </span>
-          <span className="font-medium">
-            {formatPercent(d.customerPercentage)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.supplierPercent}:
-          </span>
-          <span className="font-medium">
-            {formatPercent(d.supplierPercentage)}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  if (details.problematicContract) {
-    const d = details.problematicContract;
-    const days =
-      d.crdate && d.payDate
-        ? Math.abs(
-            Math.round(
-              (new Date(d.payDate).getTime() - new Date(d.crdate).getTime()) /
-                (1000 * 60 * 60 * 24),
-            ),
-          )
-        : null;
-    return (
-      <div className="space-y-1.5 rounded-md bg-amber-500/5 p-2.5 text-sm">
-        {d.contractNumberSys && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">{copy.contractNumber}</span>
-            <span className="text-xs font-medium">{d.contractNumberSys}</span>
-          </div>
-        )}
-        {days != null && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">{copy.acceleration}</span>
-            <span className="font-semibold text-amber-600">
-              {copy.days(days)}
-            </span>
-          </div>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.paymentAmount}:
-          </span>
-          <span className="font-medium">{formatCurrency(d.paySum)}</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (details.frequentCobidders) {
-    const d = details.frequentCobidders;
-    return (
-      <div className="space-y-1.5 rounded-md bg-green-500/5 p-2.5 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">
-            {indicatorCopy.jointTenders}:
-          </span>
-          <span className="font-semibold text-green-600">
-            {d.jointTenderCount}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{copy.company}:</span>
-          <span className="font-medium">
-            {formatPercent(d.participantPercentage)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{copy.partner}:</span>
-          <span className="font-medium">
-            {formatPercent(d.counterpartyPercentage)}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  if (details.anomalousPrices) {
-    const d = details.anomalousPrices;
-    return (
-      <div className="space-y-1.5 rounded-md bg-pink-500/5 p-2.5 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{copy.price}</span>
-          <span className="font-semibold text-pink-600">
-            {formatCurrency(d.actualPrice)}
-          </span>
-        </div>
-        {d.enstruDeviationPercentage != null && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {copy.enstruDeviation}
-            </span>
-            <span className="font-medium">
-              {formatPercent(d.enstruDeviationPercentage)}
-            </span>
-          </div>
-        )}
-        {d.goszakupDeviationPercentage != null && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {copy.goszakupDeviation}
-            </span>
-            <span className="font-medium">
-              {formatPercent(d.goszakupDeviationPercentage)}
-            </span>
-          </div>
-        )}
-        {d.refEnstruCode && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {indicatorCopy.truCode}:
-            </span>
-            <span className="font-mono text-xs">{d.refEnstruCode}</span>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (details.contractFragmentation) {
-    const d = details.contractFragmentation;
-    return (
-      <div className="space-y-1.5 rounded-md bg-cyan-500/5 p-2.5 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{copy.period}</span>
-          <span className="font-semibold text-cyan-600">
-            {d.monthStart} - {d.monthEnd} {copy.months}
-          </span>
-        </div>
-        {d.faktTradeMethod && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {indicatorCopy.procurementMethod}:
-            </span>
-            <span className="text-xs font-medium">
-              {localizedTradeMethod(d, locale) || d.faktTradeMethod}
-            </span>
-          </div>
-        )}
-        {d.refEnstruCode && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {indicatorCopy.truCode}:
-            </span>
-            <span className="font-mono text-xs">{d.refEnstruCode}</span>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return <span className="text-muted-foreground">-</span>;
 }

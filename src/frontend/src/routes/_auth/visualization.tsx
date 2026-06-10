@@ -91,6 +91,9 @@ const VISUALIZATION_PAGE_TABS = [
   "networks",
 ] as const;
 type VisualizationPageTab = (typeof VISUALIZATION_PAGE_TABS)[number];
+type VisualizationSearch = {
+  tab?: VisualizationPageTab;
+};
 
 export const Route = createFileRoute("/_auth/visualization")({
   validateSearch: z.object({
@@ -985,7 +988,7 @@ function VisualizationPage() {
         value={activePageTab}
         onValueChange={(value) =>
           navigate({
-            search: (prev) => ({
+            search: (prev: VisualizationSearch) => ({
               ...prev,
               tab: value as VisualizationPageTab,
             }),

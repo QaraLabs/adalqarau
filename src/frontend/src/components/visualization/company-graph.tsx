@@ -20,6 +20,7 @@ import {
   useState,
 } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -47,7 +48,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GraphType } from "@/gen/visualization/v1/visualization_pb";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 import { useCompanyGraph } from "@/shared/api/visualization";
 
 interface NodeDatum extends SimulationNodeDatum {
@@ -81,134 +82,44 @@ interface GraphCanvasHandle {
   resetView: () => void;
 }
 
-const copyByLocale = {
-  ru: {
-    graphTitle: "Граф связей компаний",
-    graphDescription: "Упрощённая карта устойчивых связей между компаниями",
-    nodesEdges: (nodes: number, edges: number) =>
-      `${nodes} узлов, ${edges} связей`,
-    graphType: "Тип графа",
-    partnership: "Партнёрство",
-    jointBidders: "Совм. участие",
-    year: "Год",
-    allYears: "Все годы",
-    companyFocus: "Фокус на компании",
-    companyBin: "БИН компании",
-    show: "Показать",
-    reset: "Сбросить",
-    stableThreshold: "Автопорог устойчивых связей",
-    thresholdDescription:
-      "Показываем только самые выраженные связи, чтобы граф оставался читаемым.",
-    allYearsWarning:
-      "Выбраны все годы. Для полной визуализации лучше выбрать конкретный год.",
-    truncatedWarning:
-      "Граф автоматически сокращён для читаемости. Выберите конкретный год или сфокусируйтесь на одной компании.",
-    clear: "Очистить",
-    noCompanyFilter: "Без фильтра по компании",
-    searchPlaceholder: "Поиск по БИН или названию...",
-    fit: "Вписать в экран",
-    resetView: "Сбросить вид",
-    empty: "Нет данных. Попробуйте выбрать конкретный год или одну компанию.",
-    customer: "Заказчик",
-    supplier: "Поставщик",
-    both: "Заказчик/Поставщик",
-    customerContracts: "Контракты (заказчик)",
-    supplierContracts: "Контракты (поставщик)",
-    uniquePartners: "Уникальных партнёров",
-    totalContracts: "Всего контрактов",
-    showNetwork: "Показать сеть компании",
-    companyProfile: "Профиль компании",
-    bin: "БИН",
-    links: "Связей",
-    contracts: "Контрактов",
-  },
-  en: {
-    graphTitle: "Company relationship graph",
-    graphDescription:
-      "Simplified map of stable relationships between companies",
-    nodesEdges: (nodes: number, edges: number) =>
-      `${nodes} nodes, ${edges} links`,
-    graphType: "Graph type",
-    partnership: "Partnership",
-    jointBidders: "Joint participation",
-    year: "Year",
-    allYears: "All years",
-    companyFocus: "Company focus",
-    companyBin: "Company BIN",
-    show: "Show",
-    reset: "Reset",
-    stableThreshold: "Automatic stable-link threshold",
-    thresholdDescription:
-      "Only the strongest relationships are shown so the graph remains readable.",
-    allYearsWarning:
-      "All years are selected. Choose a specific year for the full visualization.",
-    truncatedWarning:
-      "The graph was automatically reduced for readability. Choose a specific year or focus on one company.",
-    clear: "Clear",
-    noCompanyFilter: "No company filter",
-    searchPlaceholder: "Search by BIN or name...",
-    fit: "Fit to screen",
-    resetView: "Reset view",
-    empty: "No data. Try choosing a specific year or one company.",
-    customer: "Customer",
-    supplier: "Supplier",
-    both: "Customer/Supplier",
-    customerContracts: "Contracts (customer)",
-    supplierContracts: "Contracts (supplier)",
-    uniquePartners: "Unique partners",
-    totalContracts: "Total contracts",
-    showNetwork: "Show company network",
-    companyProfile: "Company profile",
-    bin: "BIN",
-    links: "Links",
-    contracts: "Contracts",
-  },
-  kk: {
-    graphTitle: "Компаниялар байланысы графы",
-    graphDescription:
-      "Компаниялар арасындағы тұрақты байланыстардың ықшам картасы",
-    nodesEdges: (nodes: number, edges: number) =>
-      `${nodes} түйін, ${edges} байланыс`,
-    graphType: "Граф түрі",
-    partnership: "Серіктестік",
-    jointBidders: "Бірлескен қатысу",
-    year: "Жыл",
-    allYears: "Барлық жылдар",
-    companyFocus: "Компанияға фокус",
-    companyBin: "Компания БСН",
-    show: "Көрсету",
-    reset: "Тастау",
-    stableThreshold: "Тұрақты байланыстардың автотабалдырығы",
-    thresholdDescription:
-      "Граф оқылатын болуы үшін ең айқын байланыстар ғана көрсетіледі.",
-    allYearsWarning:
-      "Барлық жылдар таңдалды. Толық визуализация үшін нақты жылды таңдаған дұрыс.",
-    truncatedWarning:
-      "Оқылымдылық үшін граф автоматты түрде қысқартылды. Нақты жылды таңдаңыз немесе бір компанияға фокус жасаңыз.",
-    clear: "Тазарту",
-    noCompanyFilter: "Компания бойынша сүзгі жоқ",
-    searchPlaceholder: "БСН немесе атауы бойынша іздеу...",
-    fit: "Экранға сыйдыру",
-    resetView: "Көріністі тастау",
-    empty: "Деректер жоқ. Нақты жылды немесе бір компанияны таңдаңыз.",
-    customer: "Тапсырыс беруші",
-    supplier: "Жеткізуші",
-    both: "Тапсырыс беруші/Жеткізуші",
-    customerContracts: "Шарттар (тапсырыс беруші)",
-    supplierContracts: "Шарттар (жеткізуші)",
-    uniquePartners: "Бірегей серіктестер",
-    totalContracts: "Барлық шарттар",
-    showNetwork: "Компания желісін көрсету",
-    companyProfile: "Компания профилі",
-    bin: "БСН",
-    links: "Байланыстар",
-    contracts: "Шарттар",
-  },
-} as const;
-
 function useCompanyGraphCopy() {
-  const locale = getLocale();
-  return copyByLocale[locale];
+  return {
+    graphTitle: m.company_graph_title(),
+    graphDescription: m.company_graph_description(),
+    nodesEdges: (nodes: number, edges: number) =>
+      m.company_graph_nodes_edges({ nodes, edges }),
+    graphType: m.company_graph_type(),
+    partnership: m.company_graph_partnership(),
+    jointBidders: m.company_graph_joint_bidders(),
+    year: m.company_graph_year(),
+    allYears: m.company_graph_all_years(),
+    companyFocus: m.company_graph_company_focus(),
+    companyBin: m.company_graph_company_bin(),
+    show: m.company_graph_show(),
+    reset: m.company_graph_reset(),
+    stableThreshold: m.company_graph_stable_threshold(),
+    thresholdDescription: m.company_graph_threshold_description(),
+    allYearsWarning: m.company_graph_all_years_warning(),
+    truncatedWarning: m.company_graph_truncated_warning(),
+    clear: m.company_graph_clear(),
+    noCompanyFilter: m.company_graph_no_company_filter(),
+    searchPlaceholder: m.company_graph_search_placeholder(),
+    fit: m.company_graph_fit(),
+    resetView: m.company_graph_reset_view(),
+    empty: m.company_graph_empty(),
+    customer: m.company_graph_customer(),
+    supplier: m.company_graph_supplier(),
+    both: m.company_graph_both(),
+    customerContracts: m.company_graph_customer_contracts(),
+    supplierContracts: m.company_graph_supplier_contracts(),
+    uniquePartners: m.company_graph_unique_partners(),
+    totalContracts: m.company_graph_total_contracts(),
+    showNetwork: m.company_graph_show_network(),
+    companyProfile: m.company_graph_company_profile(),
+    bin: m.company_graph_bin(),
+    links: m.company_graph_links(),
+    contracts: m.company_graph_contracts(),
+  };
 }
 
 const NODE_COLORS: Record<string, string> = {
@@ -401,9 +312,10 @@ export function CompanyGraphSection() {
           ) : null}
 
           {isTruncated ? (
-            <div className="rounded-lg border border-orange-500/50 bg-orange-500/10 px-4 py-3 text-sm text-orange-700 dark:text-orange-400">
-              {copy.truncatedWarning}
-            </div>
+            <Alert>
+              <AlertTitle>{copy.stableThreshold}</AlertTitle>
+              <AlertDescription>{copy.truncatedWarning}</AlertDescription>
+            </Alert>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -897,16 +809,19 @@ const GraphCanvas = forwardRef<
         ))}
       </div>
 
-      <button
+      <Button
         type="button"
-        className="absolute top-4 right-4 z-10 rounded border bg-background/80 p-1 text-muted-foreground hover:bg-background hover:text-foreground"
+        variant="outline"
+        size="icon-xs"
+        className="absolute top-4 right-4 z-10 bg-background/80"
+        aria-label={copy.resetView}
         onClick={() => {
           simRef.current?.alpha(1).restart();
           resetView();
         }}
       >
-        <RotateCcw className="h-3 w-3" />
-      </button>
+        <RotateCcw />
+      </Button>
 
       <canvas
         ref={canvasRef}
