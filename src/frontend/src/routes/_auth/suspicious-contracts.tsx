@@ -32,6 +32,13 @@ import {
   StatusBadge,
 } from "@/components/indicators/status-actions";
 import { Page } from "@/components/page-shell";
+import {
+  NumberField,
+  NumberFieldDecrement,
+  NumberFieldGroup,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from "@/components/reui/number-field";
 import { RiskBadge, RiskProgress } from "@/components/risk-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1115,18 +1122,24 @@ function SuspiciousContractsPage() {
               </Select>
             </FilterField>
 
-            {/* Min score */}
             <FilterField label={copy.minScore}>
-              <Input
-                type="number"
-                min="0"
-                max="100"
-                placeholder="0–100"
-                value={minScore}
-                onChange={(e) =>
-                  update({ minScore: e.target.value || undefined })
+              <NumberField
+                min={0}
+                max={100}
+                step={1}
+                value={minScore ? Number(minScore) : null}
+                onValueChange={(value) =>
+                  update({
+                    minScore: value === null ? undefined : String(value),
+                  })
                 }
-              />
+              >
+                <NumberFieldGroup>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput placeholder="0-100" />
+                  <NumberFieldIncrement />
+                </NumberFieldGroup>
+              </NumberField>
             </FilterField>
 
             {/* Date from */}

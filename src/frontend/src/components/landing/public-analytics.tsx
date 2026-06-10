@@ -8,6 +8,7 @@ import {
   WrappedChartLegend,
 } from "@/components/charts/wrapped-chart-legend";
 import { PublicIndicatorSections } from "@/components/landing/public-indicator-sections";
+import { Scrollspy } from "@/components/reui/scrollspy";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -309,6 +310,15 @@ export function PublicAnalyticsSection() {
     : isLogarithmic
       ? "log"
       : "raw";
+  const analyticsNavItems = [
+    { id: "public-market", label: copy.marketTitle },
+    { id: "public-competition", label: copy.competitionTitle },
+    { id: "public-risks", label: copy.riskByYearTitle },
+    { id: "public-regions", label: copy.regionTrends },
+    { id: "public-region-indicators", label: copy.regionIndicatorsTitle },
+    { id: "public-trade-methods", label: copy.tradeMethodTitle },
+    { id: "public-indicators", label: m.common_indicators() },
+  ] as const;
   const regionalTrendOption = buildRegionalTrendOption(
     regionalTrends,
     chartScaleMode,
@@ -391,8 +401,30 @@ export function PublicAnalyticsSection() {
         </div>
       </div>
 
+      <Scrollspy
+        className="sticky top-0 z-10 -mx-4 overflow-x-auto bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+        history={false}
+        offset={96}
+      >
+        <nav
+          className="flex min-w-max items-center gap-1"
+          aria-label="Open data charts"
+        >
+          {analyticsNavItems.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              data-scrollspy-anchor={item.id}
+              className="rounded-2xl px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </Scrollspy>
+
       <div className="space-y-12">
-        <AnalyticsBlock>
+        <AnalyticsBlock id="public-market">
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
               {copy.marketTitle}
@@ -428,7 +460,7 @@ export function PublicAnalyticsSection() {
             />
           </AnalyticsChart>
         </AnalyticsBlock>
-        <AnalyticsBlock reverse>
+        <AnalyticsBlock id="public-competition" reverse>
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
               {copy.competitionTitle}
@@ -467,7 +499,7 @@ export function PublicAnalyticsSection() {
       </div>
 
       <div className="space-y-12">
-        <AnalyticsBlock>
+        <AnalyticsBlock id="public-risks">
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
               {copy.riskByYearTitle}
@@ -505,7 +537,10 @@ export function PublicAnalyticsSection() {
           </AnalyticsChart>
         </AnalyticsBlock>
 
-        <section className="grid gap-8 border-t border-border pt-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(280px,0.88fr)] lg:items-start">
+        <section
+          id="public-regions"
+          className="grid scroll-mt-24 gap-8 border-t border-border pt-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(280px,0.88fr)] lg:items-start"
+        >
           <div className="lg:order-2">
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -588,7 +623,7 @@ export function PublicAnalyticsSection() {
       </div>
 
       <div className="space-y-12">
-        <AnalyticsBlock>
+        <AnalyticsBlock id="public-region-indicators">
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
               {copy.regionIndicatorsTitle}
@@ -624,7 +659,7 @@ export function PublicAnalyticsSection() {
             />
           </AnalyticsChart>
         </AnalyticsBlock>
-        <AnalyticsBlock reverse>
+        <AnalyticsBlock id="public-trade-methods" reverse>
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
               {copy.tradeMethodTitle}
@@ -662,22 +697,29 @@ export function PublicAnalyticsSection() {
         </AnalyticsBlock>
       </div>
 
-      <PublicIndicatorSections initialYear={selectedYear} />
+      <div id="public-indicators" className="scroll-mt-24">
+        <PublicIndicatorSections initialYear={selectedYear} />
+      </div>
     </section>
   );
 }
 
 function AnalyticsBlock({
+  id,
   reverse = false,
   children,
 }: {
+  id: string;
   reverse?: boolean;
   children: ReactNode;
 }) {
   const [copy, chart] = Children.toArray(children);
 
   return (
-    <section className="grid gap-8 border-t border-border pt-8 lg:grid-cols-[minmax(320px,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+    <section
+      id={id}
+      className="grid scroll-mt-24 gap-8 border-t border-border pt-8 lg:grid-cols-[minmax(320px,0.95fr)_minmax(0,1.05fr)] lg:items-start"
+    >
       <div className={reverse ? "lg:order-2" : undefined}>{copy}</div>
       <div className={reverse ? "lg:order-1" : undefined}>{chart}</div>
     </section>

@@ -1,5 +1,12 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
+import {
+  NumberField,
+  NumberFieldDecrement,
+  NumberFieldGroup,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from "@/components/reui/number-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -171,19 +177,25 @@ export function CreateUnloadButton({
                 <Label htmlFor="pages-count" className="shrink-0 text-sm">
                   {copy.pageCount(MAX_PAGES)}
                 </Label>
-                <Input
+                <NumberField
                   id="pages-count"
-                  type="number"
                   min={1}
                   max={MAX_PAGES}
+                  step={1}
                   value={selectedPages}
-                  onChange={(e) =>
-                    setSelectedPages(
-                      Math.min(Math.max(1, Number(e.target.value)), MAX_PAGES),
-                    )
-                  }
+                  onValueChange={(value) => {
+                    if (value !== null) {
+                      setSelectedPages(Math.min(Math.max(1, value), MAX_PAGES));
+                    }
+                  }}
                   className="w-20"
-                />
+                >
+                  <NumberFieldGroup>
+                    <NumberFieldDecrement />
+                    <NumberFieldInput />
+                    <NumberFieldIncrement />
+                  </NumberFieldGroup>
+                </NumberField>
                 <span className="text-xs text-muted-foreground">
                   ({copy.records(selectedPages * PAGE_SIZE)})
                 </span>

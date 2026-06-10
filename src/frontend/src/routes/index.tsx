@@ -94,7 +94,7 @@ function LandingPage() {
   ] as const;
 
   return (
-    <main className="min-h-dvh overflow-x-hidden bg-background text-foreground">
+    <main className="min-h-dvh overflow-x-clip bg-background text-foreground">
       <div className="bg-background">
         <div className="container mx-auto flex flex-col px-4 sm:px-6 lg:px-8">
           <header className="flex items-center justify-between gap-4 py-4">
