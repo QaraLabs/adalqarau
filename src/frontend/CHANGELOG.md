@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.21.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.20.0...frontend-v5.21.0) (2026-06-10)
+
+
+### Features
+
+* update landing ([43c78c1](https://github.com/QaraLabs/adalqarau/commit/43c78c157f07d9477189d4cd6308f6f6641f2167))
+
 ## [5.20.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.19.1...frontend-v5.20.0) (2026-06-09)
 
 
