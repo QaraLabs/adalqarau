@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.22.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.21.0...frontend-v5.22.0) (2026-06-10)
+
+
+### Features
+
+* add scrollspy on landing page ([51760c0](https://github.com/QaraLabs/adalqarau/commit/51760c014f78b91105cba096d7a6d0aff8ffbdfe))
+
 ## [5.21.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.20.0...frontend-v5.21.0) (2026-06-10)
 
 
