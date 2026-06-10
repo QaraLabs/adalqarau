@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.6...backend-v1.32.7) (2026-06-10)
+
+
+### Bug Fixes
+
+* **backend:** stop treating successful hatchet jobs as failed ([51c02e8](https://github.com/QaraLabs/adalqarau/commit/51c02e8e2311168ecf34dbcfdd2539b7d3c697a3))
+
 ## [1.32.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.5...backend-v1.32.6) (2026-06-10)
 
 
