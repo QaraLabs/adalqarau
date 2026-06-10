@@ -69,8 +69,11 @@ func (r *Repository) InsertTenderParticipants(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	_, err = r.pool.Exec(ctx, query, args...)
-	return fmt.Errorf("%s: %w", op, err)
+	if _, err = r.pool.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 // InsertTenderParticipantsTx inserts tender participants within an existing transaction.
@@ -132,8 +135,11 @@ func (r *Repository) InsertTenderParticipantsTx(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	_, err = tx.Exec(ctx, query, args...)
-	return fmt.Errorf("%s: %w", op, err)
+	if _, err = tx.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 // resolveSupplierBIN resolves the supplier BIN from various sources.

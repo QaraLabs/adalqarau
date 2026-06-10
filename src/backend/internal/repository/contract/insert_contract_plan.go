@@ -24,8 +24,11 @@ func (r *Repository) InsertContractPlan(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	_, err = r.pool.Exec(ctx, query, args...)
-	return fmt.Errorf("%s: %w", op, err)
+	if _, err = r.pool.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 // InsertContractPlanTx inserts contract plan within an existing transaction.
@@ -44,8 +47,11 @@ func (r *Repository) InsertContractPlanTx(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	_, err = tx.Exec(ctx, query, args...)
-	return fmt.Errorf("%s: %w", op, err)
+	if _, err = tx.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (r *Repository) buildContractPlanInsert(
