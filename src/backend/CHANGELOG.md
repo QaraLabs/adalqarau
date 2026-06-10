@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.7...backend-v1.32.8) (2026-06-10)
+
+
+### Bug Fixes
+
+* **backend:** return nil after contract detail inserts ([a83464f](https://github.com/QaraLabs/adalqarau/commit/a83464f167babbcb85484ec0a46013153c97f630))
+
 ## [1.32.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.6...backend-v1.32.7) (2026-06-10)
 
 
