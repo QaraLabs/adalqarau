@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.23.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.22.0...frontend-v5.23.0) (2026-06-11)
+
+
+### Features
+
+* update landings ([743be17](https://github.com/QaraLabs/adalqarau/commit/743be171c4a912c4a974da9f6597692271061d3c))
+
+
+### Code Refactoring
+
+* **frontend:** improve i18n and shadcn composition ([185848d](https://github.com/QaraLabs/adalqarau/commit/185848d39324e2e7217d5b063a5ea2921c3a6e99))
+
 ## [5.22.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.21.0...frontend-v5.22.0) (2026-06-10)
 
 
