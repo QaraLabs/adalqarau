@@ -1,16 +1,19 @@
 import type { CSSProperties, ReactNode } from "react";
 import * as echarts from "echarts";
-import { Globe2, MapPin } from "lucide-react";
-import { Children, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Children,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   applyLegendSelection,
   getLegendItems,
   WrappedChartLegend,
 } from "@/components/charts/wrapped-chart-legend";
 import { PublicIndicatorSections } from "@/components/landing/public-indicator-sections";
-import { Scrollspy } from "@/components/reui/scrollspy";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -19,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -141,8 +143,7 @@ export function PublicAnalyticsSection() {
   const [selectedYear, setSelectedYear] = useState<number>(
     PUBLIC_VISUALIZATION_RANGE.toYear,
   );
-  const [isNormalized, setIsNormalized] = useState(false);
-  const [isLogarithmic, setIsLogarithmic] = useState(false);
+  const chartScaleMode: ChartScaleMode = "raw";
 
   const { data: marketStats, isLoading: marketLoading } =
     usePublicMarketStats();
@@ -184,246 +185,17 @@ export function PublicAnalyticsSection() {
   const { data: regionalTrends, isLoading: regionalTrendsLoading } =
     usePublicRegionalTrends(numericRegionId);
 
-  const summaryCards = useMemo(() => {
-    if (!marketStats) return [];
-    return [
-      { label: copy.contracts, value: Number(marketStats.totalContracts) },
-      { label: copy.customers, value: Number(marketStats.totalCustomers) },
-      { label: copy.suppliers, value: Number(marketStats.totalSuppliers) },
-    ];
-  }, [copy.contracts, copy.customers, copy.suppliers, marketStats]);
-  const chartInsights = {
-    market: [
-      m.landing_analytics_market_insight_1(),
-      m.landing_analytics_market_insight_2(),
-    ],
-    competition: [
-      m.landing_analytics_competition_insight_1(),
-      m.landing_analytics_competition_insight_2(),
-    ],
-    risk: [
-      m.landing_analytics_risk_insight_1(),
-      m.landing_analytics_risk_insight_2(),
-    ],
-    region: [
-      m.landing_analytics_region_insight_1(),
-      m.landing_analytics_region_insight_2(),
-    ],
-    regionIndicators: [
-      m.landing_analytics_region_indicators_insight_1(),
-      m.landing_analytics_region_indicators_insight_2(),
-    ],
-    tradeMethods: [
-      m.landing_analytics_trade_methods_insight_1(),
-      m.landing_analytics_trade_methods_insight_2(),
-    ],
-  };
-  const chartFacts = {
-    market: [
-      {
-        label: m.landing_analytics_fact_slice(),
-        value: m.landing_analytics_market_fact_slice(),
-      },
-      {
-        label: m.landing_analytics_fact_shows(),
-        value: m.landing_analytics_market_fact_shows(),
-      },
-      {
-        label: m.landing_analytics_fact_access(),
-        value: m.landing_analytics_market_fact_access(),
-      },
-    ],
-    competition: [
-      {
-        label: m.landing_analytics_fact_metric(),
-        value: m.landing_analytics_competition_fact_metric(),
-      },
-      {
-        label: m.landing_analytics_fact_excluded(),
-        value: m.landing_analytics_competition_fact_excluded(),
-      },
-      {
-        label: m.landing_analytics_fact_use(),
-        value: m.landing_analytics_competition_fact_use(),
-      },
-    ],
-    risk: [
-      {
-        label: m.landing_analytics_fact_coverage(),
-        value: m.landing_analytics_risk_fact_coverage(),
-      },
-      {
-        label: m.landing_analytics_fact_period(),
-        value: m.landing_analytics_risk_fact_period(),
-      },
-      {
-        label: m.landing_analytics_fact_action(),
-        value: m.landing_analytics_risk_fact_action(),
-      },
-    ],
-    region: [
-      {
-        label: m.landing_analytics_fact_control(),
-        value: m.landing_analytics_region_fact_control(),
-      },
-      {
-        label: m.landing_analytics_fact_compare(),
-        value: m.landing_analytics_region_fact_compare(),
-      },
-      {
-        label: m.landing_analytics_fact_next_step(),
-        value: m.landing_analytics_region_fact_next_step(),
-      },
-    ],
-    regionIndicators: [
-      {
-        label: m.landing_analytics_fact_focus(),
-        value: m.landing_analytics_region_indicators_fact_focus(),
-      },
-      {
-        label: m.landing_analytics_fact_breakdown(),
-        value: m.landing_analytics_region_indicators_fact_breakdown(),
-      },
-      {
-        label: m.landing_analytics_fact_purpose(),
-        value: m.landing_analytics_region_indicators_fact_purpose(),
-      },
-    ],
-    tradeMethods: [
-      {
-        label: m.landing_analytics_fact_focus(),
-        value: m.landing_analytics_trade_methods_fact_focus(),
-      },
-      {
-        label: m.landing_analytics_fact_signal(),
-        value: m.landing_analytics_trade_methods_fact_signal(),
-      },
-      {
-        label: m.landing_analytics_fact_why(),
-        value: m.landing_analytics_trade_methods_fact_why(),
-      },
-    ],
-  };
-
-  const chartScaleMode: ChartScaleMode = isNormalized
-    ? "normalized"
-    : isLogarithmic
-      ? "log"
-      : "raw";
-  const analyticsNavItems = [
-    { id: "public-market", label: copy.marketTitle },
-    { id: "public-competition", label: copy.competitionTitle },
-    { id: "public-risks", label: copy.riskByYearTitle },
-    { id: "public-regions", label: copy.regionTrends },
-    { id: "public-region-indicators", label: copy.regionIndicatorsTitle },
-    { id: "public-trade-methods", label: copy.tradeMethodTitle },
-    { id: "public-indicators", label: m.common_indicators() },
-  ] as const;
   const regionalTrendOption = buildRegionalTrendOption(
     regionalTrends,
     chartScaleMode,
     locale,
     copy,
   );
-
-  return (
-    <section id="open-data" className="space-y-8">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-3xl space-y-3">
-          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Globe2 className="h-3.5 w-3.5" />
-            {copy.openDataBadge}
-          </p>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              {copy.publicTitle}
-            </h2>
-            <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-              {copy.publicDescription}
-            </p>
-            <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-              {copy.publicResearchNote}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-3">
-        {marketLoading
-          ? Array.from({ length: 3 }).map((_, index) => (
-              <Card key={index} size="sm">
-                <CardContent className="py-0">
-                  <Skeleton className="h-3 w-24" />
-                  <Skeleton className="mt-3 h-6 w-20" />
-                  <Skeleton className="mt-2 h-3 w-32" />
-                </CardContent>
-              </Card>
-            ))
-          : summaryCards.map((card) => (
-              <Card key={card.label} size="sm">
-                <CardContent className="py-0">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {card.label}
-                  </p>
-                  <p className="mt-1.5 text-lg font-semibold">
-                    {formatCompact(card.value, locale)}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {copy.period}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium">{copy.chartMode}</p>
-          <p className="text-xs text-muted-foreground">
-            {copy.chartModeDescription}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant={isNormalized ? "default" : "outline"}
-            onClick={() => setIsNormalized((value) => !value)}
-          >
-            {copy.normalized}
-          </Button>
-          <Button
-            size="sm"
-            variant={isLogarithmic ? "default" : "outline"}
-            onClick={() => setIsLogarithmic((value) => !value)}
-          >
-            {copy.logarithmic}
-          </Button>
-        </div>
-      </div>
-
-      <Scrollspy
-        className="sticky top-0 z-10 -mx-4 overflow-x-auto bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
-        history={false}
-        offset={96}
-      >
-        <nav
-          className="flex min-w-max items-center gap-1"
-          aria-label="Open data charts"
-        >
-          {analyticsNavItems.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              data-scrollspy-anchor={item.id}
-              className="rounded-2xl px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </Scrollspy>
-
-      <div className="space-y-12">
+  const analyticsPanels = [
+    {
+      id: "public-market",
+      label: copy.marketTitle,
+      content: (
         <AnalyticsBlock id="public-market">
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
@@ -432,19 +204,6 @@ export function PublicAnalyticsSection() {
             <p className="text-sm leading-6 text-muted-foreground">
               {copy.marketDescription}
             </p>
-            <FactGrid>
-              {chartFacts.market.map((item) => (
-                <FactBlock key={`${item.label}-${item.value}`}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </FactBlock>
-              ))}
-            </FactGrid>
-            <InsightList>
-              {chartInsights.market.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </InsightList>
           </AnalyticsCopy>
           <AnalyticsChart loading={marketLoading} height="420px">
             <LegendAwareChart
@@ -460,6 +219,12 @@ export function PublicAnalyticsSection() {
             />
           </AnalyticsChart>
         </AnalyticsBlock>
+      ),
+    },
+    {
+      id: "public-competition",
+      label: copy.competitionTitle,
+      content: (
         <AnalyticsBlock id="public-competition" reverse>
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
@@ -468,19 +233,6 @@ export function PublicAnalyticsSection() {
             <p className="text-sm leading-6 text-muted-foreground">
               {copy.competitionDescription}
             </p>
-            <FactGrid>
-              {chartFacts.competition.map((item) => (
-                <FactBlock key={`${item.label}-${item.value}`}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </FactBlock>
-              ))}
-            </FactGrid>
-            <InsightList>
-              {chartInsights.competition.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </InsightList>
           </AnalyticsCopy>
           <AnalyticsChart loading={competitionLoading} height="420px">
             <LegendAwareChart
@@ -496,9 +248,12 @@ export function PublicAnalyticsSection() {
             />
           </AnalyticsChart>
         </AnalyticsBlock>
-      </div>
-
-      <div className="space-y-12">
+      ),
+    },
+    {
+      id: "public-risks",
+      label: copy.riskByYearTitle,
+      content: (
         <AnalyticsBlock id="public-risks">
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
@@ -507,19 +262,6 @@ export function PublicAnalyticsSection() {
             <p className="text-sm leading-6 text-muted-foreground">
               {copy.riskByYearDescription}
             </p>
-            <FactGrid>
-              {chartFacts.risk.map((item) => (
-                <FactBlock key={`${item.label}-${item.value}`}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </FactBlock>
-              ))}
-            </FactGrid>
-            <InsightList>
-              {chartInsights.risk.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </InsightList>
           </AnalyticsCopy>
           <AnalyticsChart loading={byYearLoading} height="520px">
             <LegendAwareChart
@@ -536,17 +278,18 @@ export function PublicAnalyticsSection() {
             />
           </AnalyticsChart>
         </AnalyticsBlock>
-
+      ),
+    },
+    {
+      id: "public-regions",
+      label: copy.regionTrends,
+      content: (
         <section
           id="public-regions"
-          className="grid scroll-mt-24 gap-8 border-t border-border pt-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(280px,0.88fr)] lg:items-start"
+          className="flex min-h-full scroll-mt-24 flex-col justify-center gap-6 py-8"
         >
-          <div className="lg:order-2">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <MapPin className="h-4 w-4" />
-                {copy.regionDetail}
-              </div>
+          <div>
+            <div className="max-w-5xl space-y-3">
               <div className="space-y-2">
                 <h3 className="text-lg font-semibold tracking-tight">
                   {copy.regionTrends}
@@ -555,60 +298,54 @@ export function PublicAnalyticsSection() {
                   {copy.regionTrendsDescription}
                 </p>
               </div>
-              <FactGrid>
-                {chartFacts.region.map((item) => (
-                  <FactBlock key={`${item.label}-${item.value}`}>
-                    <dt>{item.label}</dt>
-                    <dd>{item.value}</dd>
-                  </FactBlock>
-                ))}
-              </FactGrid>
-              <InsightList>
-                {chartInsights.region.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </InsightList>
-              <div className="space-y-2">
-                <Label htmlFor="public-year">{copy.yearSelector}</Label>
-                <Select
-                  value={String(selectedYear)}
-                  onValueChange={(value) => setSelectedYear(Number(value))}
-                >
-                  <SelectTrigger id="public-year" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {YEARS.map((year) => (
-                      <SelectItem key={year} value={String(year)}>
-                        {year}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="grid max-w-4xl gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="public-year">{copy.yearSelector}</Label>
+                  <Select
+                    value={String(selectedYear)}
+                    onValueChange={(value) => setSelectedYear(Number(value))}
+                  >
+                    <SelectTrigger id="public-year" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {YEARS.map((year) => (
+                        <SelectItem key={year} value={String(year)}>
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>{copy.selectRegion}</Label>
+                  <Select
+                    value={selectedRegionId}
+                    onValueChange={setSelectedRegionId}
+                    disabled={regionOptions.length === 0}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={copy.selectRegion} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {regionOptions.map((region) => (
+                        <SelectItem
+                          key={region.regionId}
+                          value={String(region.regionId)}
+                        >
+                          {localizeRegionName(
+                            region.regionName,
+                            region.regionId,
+                          ) || copy.regionFallback(region.regionId)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <Select
-                value={selectedRegionId}
-                onValueChange={setSelectedRegionId}
-                disabled={regionOptions.length === 0}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={copy.selectRegion} />
-                </SelectTrigger>
-                <SelectContent>
-                  {regionOptions.map((region) => (
-                    <SelectItem
-                      key={region.regionId}
-                      value={String(region.regionId)}
-                    >
-                      {localizeRegionName(region.regionName, region.regionId) ||
-                        copy.regionFallback(region.regionId)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
           </div>
-          <div className="lg:order-1">
+          <div>
             <ChartFrame loading={regionalTrendsLoading} height="420px">
               <LegendAwareChart
                 option={regionalTrendOption}
@@ -620,9 +357,12 @@ export function PublicAnalyticsSection() {
             </ChartFrame>
           </div>
         </section>
-      </div>
-
-      <div className="space-y-12">
+      ),
+    },
+    {
+      id: "public-region-indicators",
+      label: copy.regionIndicatorsTitle,
+      content: (
         <AnalyticsBlock id="public-region-indicators">
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
@@ -631,19 +371,6 @@ export function PublicAnalyticsSection() {
             <p className="text-sm leading-6 text-muted-foreground">
               {copy.regionIndicatorsDescription}
             </p>
-            <FactGrid>
-              {chartFacts.regionIndicators.map((item) => (
-                <FactBlock key={`${item.label}-${item.value}`}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </FactBlock>
-              ))}
-            </FactGrid>
-            <InsightList>
-              {chartInsights.regionIndicators.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </InsightList>
           </AnalyticsCopy>
           <AnalyticsChart loading={byRegionLoading} height="520px">
             <LegendAwareChart
@@ -659,6 +386,12 @@ export function PublicAnalyticsSection() {
             />
           </AnalyticsChart>
         </AnalyticsBlock>
+      ),
+    },
+    {
+      id: "public-trade-methods",
+      label: copy.tradeMethodTitle,
+      content: (
         <AnalyticsBlock id="public-trade-methods" reverse>
           <AnalyticsCopy>
             <h3 className="text-xl font-semibold tracking-tight">
@@ -667,19 +400,6 @@ export function PublicAnalyticsSection() {
             <p className="text-sm leading-6 text-muted-foreground">
               {copy.tradeMethodDescription}
             </p>
-            <FactGrid>
-              {chartFacts.tradeMethods.map((item) => (
-                <FactBlock key={`${item.label}-${item.value}`}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </FactBlock>
-              ))}
-            </FactGrid>
-            <InsightList>
-              {chartInsights.tradeMethods.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </InsightList>
           </AnalyticsCopy>
           <AnalyticsChart loading={tradeLoading} height="520px">
             <LegendAwareChart
@@ -695,18 +415,157 @@ export function PublicAnalyticsSection() {
             />
           </AnalyticsChart>
         </AnalyticsBlock>
-      </div>
+      ),
+    },
+  ] as const;
 
-      <div id="public-indicators" className="scroll-mt-24">
+  return (
+    <section id="open-data" className="space-y-8">
+      <HorizontalAnalyticsPanels panels={analyticsPanels} />
+
+      <div
+        id="public-indicators"
+        className="container mx-auto scroll-mt-24 px-4 sm:px-6 lg:px-8"
+      >
         <PublicIndicatorSections initialYear={selectedYear} />
       </div>
     </section>
   );
 }
 
+type AnalyticsPanel = {
+  id: string;
+  label: string;
+  content: ReactNode;
+};
+
+function HorizontalAnalyticsPanels({
+  panels,
+}: {
+  panels: readonly AnalyticsPanel[];
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const updateProgress = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const rect = track.getBoundingClientRect();
+    const scrollable = Math.max(track.offsetHeight - window.innerHeight, 1);
+    const nextProgress = Math.min(Math.max((0 - rect.top) / scrollable, 0), 1);
+    const nextIndex = Math.min(
+      Math.round(nextProgress * (panels.length - 1)),
+      panels.length - 1,
+    );
+
+    setActiveIndex(nextIndex);
+  }, [panels.length]);
+
+  useEffect(() => {
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress);
+
+    return () => {
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+    };
+  }, [updateProgress]);
+
+  const scrollToPanel = useCallback(
+    (index: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+
+      const rect = track.getBoundingClientRect();
+      const trackTop = window.scrollY + rect.top;
+      const scrollable = Math.max(track.offsetHeight - window.innerHeight, 1);
+      const target =
+        trackTop + scrollable * (index / Math.max(panels.length - 1, 1));
+
+      window.scrollTo({ top: target, behavior: "smooth" });
+    },
+    [panels.length],
+  );
+
+  return (
+    <div
+      ref={trackRef}
+      className="relative"
+      style={{ height: `${Math.max(panels.length, 1) * 100}vh` }}
+    >
+      <div className="sticky top-0 overflow-hidden bg-background">
+        <div className="mx-auto flex h-dvh max-w-7xl flex-col px-4 pt-4 pb-6 sm:px-6 lg:px-8 lg:pt-6 lg:pb-10">
+          <nav
+            className="-mx-4 no-scrollbar flex min-w-0 overflow-x-auto px-4 pb-3 lg:hidden"
+            aria-label="Open data charts"
+          >
+            <div className="flex min-w-max items-center gap-1 rounded-full border border-border bg-muted/30 p-1">
+              {panels.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={activeIndex === index ? "true" : undefined}
+                  onClick={() => scrollToPanel(index)}
+                  className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-background hover:text-foreground aria-current:bg-primary aria-current:text-primary-foreground"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          <div className="mt-6 grid min-h-0 flex-1 gap-8 lg:mt-0 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start xl:grid-cols-[300px_minmax(0,1fr)]">
+            <div className="hidden min-h-0 min-w-0 lg:flex lg:items-start">
+              <div className="w-full space-y-4">
+                <nav
+                  className="flex flex-col gap-3"
+                  aria-label="Open data charts"
+                >
+                  {panels.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={activeIndex === index ? "true" : undefined}
+                      onClick={() => scrollToPanel(index)}
+                      className="min-h-14 rounded-3xl border border-border bg-muted/20 px-5 py-3 text-left text-base leading-6 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-current:border-primary aria-current:bg-primary aria-current:text-primary-foreground xl:min-h-16"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </div>
+
+            <div className="min-h-0 overflow-hidden">
+              <div
+                className="flex h-full transition-transform duration-500 ease-out"
+                style={{
+                  width: `${panels.length * 100}%`,
+                  transform: `translate3d(-${activeIndex * (100 / panels.length)}%, 0, 0)`,
+                }}
+              >
+                {panels.map((panel) => (
+                  <div
+                    key={panel.id}
+                    className="min-h-0 min-w-0 shrink-0 overflow-hidden"
+                    style={{ width: `${100 / panels.length}%` }}
+                  >
+                    {panel.content}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AnalyticsBlock({
   id,
-  reverse = false,
   children,
 }: {
   id: string;
@@ -718,16 +577,16 @@ function AnalyticsBlock({
   return (
     <section
       id={id}
-      className="grid scroll-mt-24 gap-8 border-t border-border pt-8 lg:grid-cols-[minmax(320px,0.95fr)_minmax(0,1.05fr)] lg:items-start"
+      className="flex min-h-full scroll-mt-24 flex-col justify-start gap-5"
     >
-      <div className={reverse ? "lg:order-2" : undefined}>{copy}</div>
-      <div className={reverse ? "lg:order-1" : undefined}>{chart}</div>
+      <div>{copy}</div>
+      <div>{chart}</div>
     </section>
   );
 }
 
 function AnalyticsCopy({ children }: { children: ReactNode }) {
-  return <div className="max-w-xl space-y-4">{children}</div>;
+  return <div className="max-w-5xl space-y-4">{children}</div>;
 }
 
 function AnalyticsChart({
@@ -743,33 +602,6 @@ function AnalyticsChart({
     <ChartFrame loading={loading} height={height}>
       {children}
     </ChartFrame>
-  );
-}
-
-function FactGrid({ children }: { children: ReactNode }) {
-  return (
-    <dl className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-      {children}
-    </dl>
-  );
-}
-
-function FactBlock({ children }: { children: ReactNode }) {
-  return (
-    <Card
-      size="sm"
-      className="[&_dd]:mt-1.5 [&_dd]:text-sm [&_dd]:leading-5 [&_dd]:font-medium [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground"
-    >
-      <CardContent className="py-0">{children}</CardContent>
-    </Card>
-  );
-}
-
-function InsightList({ children }: { children: ReactNode }) {
-  return (
-    <ul className="space-y-3 pt-2 text-sm leading-6 text-muted-foreground [&_li]:relative [&_li]:pl-5 [&_li]:before:absolute [&_li]:before:top-2.5 [&_li]:before:left-0 [&_li]:before:size-1.5 [&_li]:before:bg-foreground">
-      {children}
-    </ul>
   );
 }
 

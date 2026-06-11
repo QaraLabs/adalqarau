@@ -54,17 +54,10 @@ import {
 import type { CompanyWithIndicators } from "@/gen/company_indicators/v1/company_indicators_pb";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
-import {
-  formatCurrency,
-  formatDate,
-  timestampToDate,
-} from "@/lib/formatters";
+import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
-import {
-  localizedFullName,
-  localizedName,
-} from "@/lib/localized-domain";
+import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";

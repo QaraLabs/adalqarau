@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
-import type { IndicatorDetails } from "@/shared/api/company-indicators";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethod } from "@/lib/localized-domain";
+import type { IndicatorDetails } from "@/shared/api/company-indicators";
 
 interface IndicatorDetailsCopy {
   acceleration: string;

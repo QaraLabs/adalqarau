@@ -135,7 +135,7 @@ function LandingPage() {
             </div>
           </header>
 
-          <section className="py-14 sm:py-20 lg:py-24">
+          <section className="py-10 sm:py-14 lg:py-16">
             <div className="grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,0.55fr)] lg:items-end">
               <div className="max-w-3xl min-w-0">
                 <Badge variant="secondary" className="mb-5">
@@ -208,46 +208,8 @@ function LandingPage() {
         </div>
       </div>
 
-      <div className="bg-muted/20 dark:bg-background">
-        <section className="container mx-auto px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
-            <div className="max-w-xl">
-              <Badge variant="outline" className="mb-4">
-                <Globe2 data-icon="inline-start" />
-                {m.landing_analytics_open_data_badge()}
-              </Badge>
-              <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-                {m.landing_analytics_public_title()}
-              </h2>
-              <p className="mt-4 text-base leading-7 text-muted-foreground">
-                {m.landing_analytics_public_description()}
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              {publicStats.map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-lg border border-border bg-card px-5 py-4"
-                >
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {item.label}
-                  </p>
-                  <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
-                    {item.value}
-                  </p>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {item.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div className="bg-background">
-        <section className="container mx-auto px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+      <div className="bg-muted/20">
+        <section className="container mx-auto px-4 py-14 sm:px-6 sm:py-18 lg:px-8 lg:py-20">
           <div className="mx-auto flex max-w-3xl flex-col items-center gap-3 text-center">
             <p className="text-sm font-semibold text-muted-foreground">
               {m.landing_sections_title()}
@@ -291,10 +253,44 @@ function LandingPage() {
       </div>
 
       <div className="bg-background">
-        <section
-          id="public-dashboard"
-          className="container mx-auto px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
-        >
+        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+          <div className="grid w-full gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+            <div className="max-w-xl">
+              <Badge variant="outline" className="mb-4">
+                <Globe2 data-icon="inline-start" />
+                {m.landing_analytics_open_data_badge()}
+              </Badge>
+              <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+                {m.landing_analytics_public_title()}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-muted-foreground">
+                {m.landing_analytics_public_description()}
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {publicStats.map((item) => (
+                <Card key={item.label}>
+                  <CardContent>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      {item.label}
+                    </p>
+                    <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
+                      {item.value}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {item.description}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="bg-background">
+        <section id="public-dashboard" className="w-full">
           <PublicAnalyticsSection />
         </section>
       </div>
