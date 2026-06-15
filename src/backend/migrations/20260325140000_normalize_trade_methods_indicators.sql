@@ -22,6 +22,7 @@ ALTER TABLE indicators.contract_fragmentation
 
 -- Generic sync function for all indicator tables.
 -- Each trigger passes its own table name via TG_TABLE_SCHEMA.TG_TABLE_NAME.
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION public.sync_indicator_trade_method_id()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -35,6 +36,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- +goose StatementEnd
 
 CREATE TRIGGER trg_super_dumping_sync_trade_method_id
     BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.super_dumping

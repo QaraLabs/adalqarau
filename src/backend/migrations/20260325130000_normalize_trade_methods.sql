@@ -36,6 +36,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contracts_trade_method_id
 -- Trigger: keep trade_method_id in sync on every insert/update.
 -- The ref_trade_methods row is upserted automatically so new method names
 -- from the GZP API are added without requiring code changes.
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION public.sync_contracts_trade_method_id()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -53,6 +54,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- +goose StatementEnd
 
 CREATE TRIGGER trg_contracts_sync_trade_method_id
     BEFORE INSERT OR UPDATE OF fakt_trade_name ON public.contracts

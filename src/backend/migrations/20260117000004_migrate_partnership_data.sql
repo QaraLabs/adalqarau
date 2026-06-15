@@ -74,7 +74,7 @@ SELECT
 FROM public.frequent_cobidders
 WHERE year > 0
 GROUP BY participant_bin_1, participant_bin_2, year
-ON CONFLICT (participant_bin_1, participant_bin_2, year) DO NOTHING;
+ON CONFLICT (participant_bin_1, participant_bin_2, year, month) DO NOTHING;
 
 -- =============================================
 -- MIGRATE JOINT BIDDERS (TRIPLES) DATA
@@ -121,7 +121,7 @@ SELECT
 FROM public.frequent_cobidders_3
 WHERE year > 0
 GROUP BY participant_bin_1, participant_bin_2, participant_bin_3, year
-ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year) DO NOTHING;
+ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year, month) DO NOTHING;
 
 -- =============================================
 -- MIGRATE JOINT BIDDERS (QUADRUPLES) DATA
@@ -170,7 +170,7 @@ SELECT
 FROM public.frequent_cobidders_4
 WHERE year > 0
 GROUP BY participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year
-ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year) DO NOTHING;
+ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year, month) DO NOTHING;
 
 -- +goose StatementEnd
 
