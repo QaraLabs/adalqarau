@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -347,18 +348,24 @@ func parseNullableFloat(s string) *float64 {
 }
 
 func isRetryableError(err error) bool {
-	// Check for timeout errors
-	if strings.Contains(err.Error(), "timeout") {
+	var netErr net.Error
+	if errors.As(err, &netErr) && (netErr.Timeout() || netErr.Temporary()) {
 		return true
 	}
 
-	// Check for 5xx status codes
-	if strings.Contains(err.Error(), "status code: 5") {
+	errText := strings.ToLower(err.Error())
+
+	if strings.Contains(errText, "timeout") || strings.Contains(errText, "deadline exceeded") {
 		return true
 	}
 
-	// Check for connection errors
-	if strings.Contains(err.Error(), "connection") {
+	if strings.Contains(errText, "status code: 5") {
+		return true
+	}
+
+	if strings.Contains(errText, "connection") ||
+		strings.Contains(errText, "server misbehaving") ||
+		strings.Contains(errText, "temporary failure") {
 		return true
 	}
 
