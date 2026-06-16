@@ -466,7 +466,6 @@ func buildManualWorkflows(
 		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
 		hatchet.WithScheduleTimeout(manualTaskTimeout),
 		hatchet.WithExecutionTimeout(manualTaskTimeout),
-		hatchet.WithConcurrency(singletonConcurrency("sync_contracts")),
 	)
 
 	contractFullTask := client.NewStandaloneTask(

@@ -144,12 +144,12 @@ cron:
 
   scheduler:
     timezone: "UTC"
-    max_concurrent_jobs: 3
+    max_concurrent_jobs: 10
     graceful_shutdown_timeout: "30s"
     event_listeners: true
 
-  fetch_contracts_batch_size: 30
-  save_contracts_batch_size: 30
+  fetch_contracts_batch_size: 100
+  save_contracts_batch_size: 100
   contract_diff_percentage_threshold: 15.0
   dumping_percentage_threshold: 30.0
   minimal_dumping_percentage_threshold: 5.0
