@@ -48,7 +48,15 @@ LIMIT $2;
 -- name: UpsertPriceData :one
 INSERT INTO enstru_price_data (
     ref_enstru_code, ref_units_code, year, data, median_price, created_at, updated_at
-) VALUES ($1, $2, $3, sqlc.arg('data')::jsonb, sqlc.narg('median_price')::numeric, NOW(), NOW())
+) VALUES (
+    $1,
+    $2,
+    $3,
+    convert_from(sqlc.arg('data')::bytea, 'UTF8')::jsonb,
+    sqlc.narg('median_price')::numeric,
+    NOW(),
+    NOW()
+)
 ON CONFLICT (ref_enstru_code, ref_units_code, year)
 DO UPDATE SET
     data = EXCLUDED.data,
