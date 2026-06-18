@@ -35,6 +35,7 @@ const (
 	hatchetRetryFactor          = 2
 	defaultRetryDelay           = 30 * time.Second
 	manualTaskTimeout           = 2 * time.Hour
+	manualResyncScheduleTimeout = 72 * time.Hour
 	manualRegionBackfillRetries = 1
 	manualContractResyncRetries = 1
 	contractResyncDefaultFrom   = "2016-01-01"
@@ -193,7 +194,11 @@ func buildCoreIndicatorJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpe
 				cfg.Cron.Jobs.ProcessContractFragmentation.Timeout,
 			),
 			Run: func(runCtx context.Context) error {
-				return process_contract_fragmentation.RunContractFragmentationCron(runCtx, cfg, pool)
+				return process_contract_fragmentation.RunContractFragmentationCron(
+					runCtx,
+					cfg,
+					pool,
+				)
 			},
 		},
 		{
@@ -464,7 +469,7 @@ func buildManualWorkflows(
 		hatchet.WithWorkflowDescription("Resync contracts for one date range"),
 		hatchet.WithRetries(manualContractResyncRetries),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
-		hatchet.WithScheduleTimeout(manualTaskTimeout),
+		hatchet.WithScheduleTimeout(manualResyncScheduleTimeout),
 		hatchet.WithExecutionTimeout(manualTaskTimeout),
 	)
 
@@ -474,7 +479,7 @@ func buildManualWorkflows(
 		hatchet.WithWorkflowDescription("Dispatch full contract resync into date range runs"),
 		hatchet.WithRetries(manualContractResyncRetries),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
-		hatchet.WithScheduleTimeout(manualTaskTimeout),
+		hatchet.WithScheduleTimeout(manualResyncScheduleTimeout),
 		hatchet.WithExecutionTimeout(manualTaskTimeout),
 		hatchet.WithConcurrency(singletonConcurrency("resync_contracts_all")),
 	)
