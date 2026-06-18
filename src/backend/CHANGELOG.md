@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.32.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.8...backend-v1.32.9) (2026-06-18)
+
+
+### Bug Fixes
+
+* **backend:** cast enstru price payload to jsonb ([bb80b6a](https://github.com/QaraLabs/adalqarau/commit/bb80b6ac4d2116cc4a0240342bcc98840c2aae87))
+* **backend:** decode enstru price json bytes ([8b6da55](https://github.com/QaraLabs/adalqarau/commit/8b6da55743121deb35b408915d380c66696860f3))
+* **backend:** increase contract backfill throughput ([34fd79b](https://github.com/QaraLabs/adalqarau/commit/34fd79bf298a4103fff7f1f69960affbc2f07b09))
+* **backend:** repair pre-rebuild migrations ([1c7cdca](https://github.com/QaraLabs/adalqarau/commit/1c7cdcabde14604e61d0727118c3cbf1d14558ce))
+* **backend:** retry transient goszakup price errors ([3456c82](https://github.com/QaraLabs/adalqarau/commit/3456c82552cf23648842c8a8af9881400037c97e))
+* **backend:** stabilize contract backfill scheduling ([4dcca22](https://github.com/QaraLabs/adalqarau/commit/4dcca225fe883969698da042c6b90be1daa5c6be))
+
 ## [1.32.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.7...backend-v1.32.8) (2026-06-10)
 
 
