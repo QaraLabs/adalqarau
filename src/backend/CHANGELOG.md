@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.9...backend-v1.32.10) (2026-06-19)
+
+
+### Bug Fixes
+
+* **backend:** retry goszakup contract batch fetch ([ff113ad](https://github.com/QaraLabs/adalqarau/commit/ff113adabac502ea41b8ff1338b2a572323052dc))
+
 ## [1.32.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.8...backend-v1.32.9) (2026-06-18)
 
 
