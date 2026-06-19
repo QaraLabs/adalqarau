@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.33.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.10...backend-v1.33.0) (2026-06-19)
+
+
+### Features
+
+* **backend:** add durable contract sync pipeline ([d88356f](https://github.com/QaraLabs/adalqarau/commit/d88356f73860ec28bf376b79a333b70e807ed81d))
+
+
+### Code Refactoring
+
+* **backend:** use sqlc in services ([1a0b5d1](https://github.com/QaraLabs/adalqarau/commit/1a0b5d12132473853839da8007c9c1b70b47bc48))
+
 ## [1.32.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.9...backend-v1.32.10) (2026-06-19)
 
 
