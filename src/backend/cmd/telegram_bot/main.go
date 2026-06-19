@@ -13,7 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
-	telegramRepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	telegramService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	telegramBotService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
 	job_failure "github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
@@ -94,8 +94,7 @@ func main() {
 	}
 	pool := pgxPool
 
-	// Initialize repositories and services
-	telegramRepository := telegramRepo.New(pool)
+	// Initialize services
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
 		logger.Error(ctx, "Error parsing telegram chat ID", logger.WithError(err))
@@ -106,7 +105,7 @@ func main() {
 	kvStore := postgreskv.NewClient(pool)
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, kvStore, topicIDs)
+	telegramSvc := telegramService.New(telegramAdapter, db.New(pool), kvStore, topicIDs)
 	failureRepository := job_failure.NewRepository(pool)
 
 	// Initialize bot service

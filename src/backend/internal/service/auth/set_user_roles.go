@@ -24,22 +24,22 @@ func (s *Service) SetUserRoles(
 	if err != nil {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 
 	if !contextInfo.Roles.IsAdmin() {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 	if username == "" {
-		return nil, human_error.BadRequest(err, "Имя пользователя обязательно")
+		return nil, human_error.BadRequest(err, human_error.MsgUsernameRequired)
 	}
 
 	// Get user by username to find their ID
-	user, err := s.repo.GetUserByUsername(ctx, username)
+	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -58,7 +58,7 @@ func (s *Service) SetUserRoles(
 	}
 
 	// Set the user's roles
-	err = s.repo.SetUserRoles(ctx, user.ID, roles)
+	err = s.setUserRoles(ctx, user.ID, roles)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_contract_sum_increase
 
 import (
@@ -5,9 +6,9 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -19,10 +20,9 @@ func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool *pgxpool.
 		return fmt.Errorf("%s: cron job disabled: processing contracts diff", op)
 	}
 
-	contractDiffRepo := contractdiffrepo.NewContractDiffRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
+	configRepo := serviceconfigsvc.NewService(pool)
 	contractDiffService := contract_diff.NewContractDiffService(
-		contractDiffRepo,
+		db.New(pool),
 		nil,
 		configRepo,
 		nil,

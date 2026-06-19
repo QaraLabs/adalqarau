@@ -16,7 +16,7 @@ func (s *Service) Login(
 	const op = "auth.Service.Login"
 
 	// Получаем пользователя по username (без фильтрации по паролю)
-	user, err := s.repo.GetUserByUsername(ctx, loginReq.Username)
+	user, err := s.getUserByUsername(ctx, loginReq.Username)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: user not found: %w", op, err)
 	}

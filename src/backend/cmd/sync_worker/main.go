@@ -12,9 +12,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -79,7 +79,11 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 
 			tenderCount, tenderErr := svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
 			if tenderErr != nil {
-				logger.Error(ctx, "Tender participant sync worker loop failed", logger.WithError(tenderErr))
+				logger.Error(
+					ctx,
+					"Tender participant sync worker loop failed",
+					logger.WithError(tenderErr),
+				)
 			}
 
 			if contractCount > 0 || tenderCount > 0 {
@@ -93,7 +97,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 
 func newSyncPipelineService(pool *pgxpool.Pool) *syncpipelineservice.Service {
 	contractRepository := contractrepo.NewContractRepository(pool)
-	configRepository := serviceconfigrepo.NewRepository(pool)
+	configRepository := serviceconfigsvc.NewService(pool)
 	syncRepository := syncpipelinerepo.NewRepository(pool)
 	contractService := contractservice.NewContractService(contractRepository, configRepository)
 

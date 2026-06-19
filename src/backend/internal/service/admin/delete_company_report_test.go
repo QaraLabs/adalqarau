@@ -4,11 +4,10 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
@@ -16,32 +15,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
-
-type DeleteReportRepositoryMock struct {
-	MockRepository
-	getCompanyReportByID    func(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
-	deleteCompanyReportByID func(ctx context.Context, reportID int64) error
-}
-
-func (m *DeleteReportRepositoryMock) GetCompanyReportByID(
-	ctx context.Context,
-	reportID int64,
-) (*adminrepo.CompanyReport, error) {
-	if m.getCompanyReportByID != nil {
-		return m.getCompanyReportByID(ctx, reportID)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *DeleteReportRepositoryMock) DeleteCompanyReportByID(
-	ctx context.Context,
-	reportID int64,
-) error {
-	if m.deleteCompanyReportByID != nil {
-		return m.deleteCompanyReportByID(ctx, reportID)
-	}
-	return errors.New("not implemented")
-}
 
 type ReportStorageMock struct {
 	bucket     string
@@ -90,24 +63,17 @@ func TestDeleteCompanyReport_Success(t *testing.T) {
 	var (
 		deletedBucket string
 		deletedKey    string
-		markCalled    bool
 	)
 
-	repo := &DeleteReportRepositoryMock{
-		getCompanyReportByID: func(_ context.Context, reportID int64) (*adminrepo.CompanyReport, error) {
-			assert.Equal(t, int64(11), reportID)
-			return &adminrepo.CompanyReport{
-				ID:        reportID,
-				Bucket:    "reports-bucket",
-				ObjectKey: "reports/company/1/report.docx",
-				IsDeleted: false,
-			}, nil
-		},
-		deleteCompanyReportByID: func(_ context.Context, reportID int64) error {
-			assert.Equal(t, int64(11), reportID)
-			markCalled = true
-			return nil
-		},
+	dbStub := &adminDBStub{
+		reportByID: companyReportValues(
+			11,
+			"971240017311",
+			time.Now(),
+			"reports-bucket",
+			"reports/company/1/report.docx",
+			false,
+		),
 	}
 
 	storage := &ReportStorageMock{
@@ -119,13 +85,13 @@ func TestDeleteCompanyReport_Success(t *testing.T) {
 		},
 	}
 
-	service := admin.NewService(repo, storage)
+	service := newAdminService(dbStub, storage)
 
 	err := service.DeleteCompanyReport(ctx, 11)
 	require.NoError(t, err)
 	assert.Equal(t, "reports-bucket", deletedBucket)
 	assert.Equal(t, "reports/company/1/report.docx", deletedKey)
-	assert.True(t, markCalled)
+	assert.Equal(t, int64(11), dbStub.deletedReportID)
 }
 
 func TestDeleteCompanyReport_UsesDefaultBucket(t *testing.T) {
@@ -135,17 +101,15 @@ func TestDeleteCompanyReport_UsesDefaultBucket(t *testing.T) {
 
 	var deletedBucket string
 
-	repo := &DeleteReportRepositoryMock{
-		getCompanyReportByID: func(_ context.Context, reportID int64) (*adminrepo.CompanyReport, error) {
-			return &adminrepo.CompanyReport{
-				ID:        reportID,
-				Bucket:    "",
-				ObjectKey: "reports/company/2/report.docx",
-			}, nil
-		},
-		deleteCompanyReportByID: func(_ context.Context, _ int64) error {
-			return nil
-		},
+	dbStub := &adminDBStub{
+		reportByID: companyReportValues(
+			7,
+			"971240017311",
+			time.Now(),
+			"",
+			"reports/company/2/report.docx",
+			false,
+		),
 	}
 
 	storage := &ReportStorageMock{
@@ -156,7 +120,7 @@ func TestDeleteCompanyReport_UsesDefaultBucket(t *testing.T) {
 		},
 	}
 
-	service := admin.NewService(repo, storage)
+	service := newAdminService(dbStub, storage)
 
 	err := service.DeleteCompanyReport(ctx, 7)
 	require.NoError(t, err)
@@ -168,20 +132,10 @@ func TestDeleteCompanyReport_AlreadyDeleted(t *testing.T) {
 
 	ctx := adminContext(t.Context())
 
-	var markCalled bool
 	var deleteCalled bool
 
-	repo := &DeleteReportRepositoryMock{
-		getCompanyReportByID: func(_ context.Context, reportID int64) (*adminrepo.CompanyReport, error) {
-			return &adminrepo.CompanyReport{
-				ID:        reportID,
-				IsDeleted: true,
-			}, nil
-		},
-		deleteCompanyReportByID: func(_ context.Context, _ int64) error {
-			markCalled = true
-			return nil
-		},
+	dbStub := &adminDBStub{
+		reportByID: companyReportValues(42, "971240017311", time.Now(), "", "", true),
 	}
 
 	storage := &ReportStorageMock{
@@ -191,11 +145,11 @@ func TestDeleteCompanyReport_AlreadyDeleted(t *testing.T) {
 		},
 	}
 
-	service := admin.NewService(repo, storage)
+	service := newAdminService(dbStub, storage)
 
 	err := service.DeleteCompanyReport(ctx, 42)
 	require.NoError(t, err)
-	assert.False(t, markCalled)
+	assert.Equal(t, int64(0), dbStub.deletedReportID)
 	assert.False(t, deleteCalled)
 }
 
@@ -204,14 +158,8 @@ func TestDeleteCompanyReport_NotFound(t *testing.T) {
 
 	ctx := adminContext(t.Context())
 
-	repo := &DeleteReportRepositoryMock{
-		getCompanyReportByID: func(_ context.Context, _ int64) (*adminrepo.CompanyReport, error) {
-			return nil, pgx.ErrNoRows
-		},
-	}
-
 	storage := &ReportStorageMock{}
-	service := admin.NewService(repo, storage)
+	service := newAdminService(&adminDBStub{reportByIDErr: pgx.ErrNoRows}, storage)
 
 	err := service.DeleteCompanyReport(ctx, 5)
 	require.Error(t, err)
@@ -223,7 +171,7 @@ func TestDeleteCompanyReport_NotFound(t *testing.T) {
 func TestDeleteCompanyReport_InvalidID(t *testing.T) {
 	t.Parallel()
 
-	service := admin.NewService(&DeleteReportRepositoryMock{}, &ReportStorageMock{})
+	service := newAdminService(&adminDBStub{}, &ReportStorageMock{})
 
 	err := service.DeleteCompanyReport(t.Context(), 0)
 	require.Error(t, err)
@@ -237,7 +185,7 @@ func TestDeleteCompanyReport_NoAdminRole(t *testing.T) {
 
 	ctx := userContext(t.Context())
 
-	service := admin.NewService(&DeleteReportRepositoryMock{}, &ReportStorageMock{})
+	service := newAdminService(&adminDBStub{}, &ReportStorageMock{})
 
 	err := service.DeleteCompanyReport(ctx, 1)
 	require.Error(t, err)
@@ -251,14 +199,15 @@ func TestDeleteCompanyReport_StorageDeleteError(t *testing.T) {
 
 	ctx := adminContext(t.Context())
 
-	repo := &DeleteReportRepositoryMock{
-		getCompanyReportByID: func(_ context.Context, reportID int64) (*adminrepo.CompanyReport, error) {
-			return &adminrepo.CompanyReport{
-				ID:        reportID,
-				Bucket:    "reports-bucket",
-				ObjectKey: "reports/company/5/report.docx",
-			}, nil
-		},
+	dbStub := &adminDBStub{
+		reportByID: companyReportValues(
+			5,
+			"971240017311",
+			time.Now(),
+			"reports-bucket",
+			"reports/company/5/report.docx",
+			false,
+		),
 	}
 
 	storage := &ReportStorageMock{
@@ -267,7 +216,7 @@ func TestDeleteCompanyReport_StorageDeleteError(t *testing.T) {
 		},
 	}
 
-	service := admin.NewService(repo, storage)
+	service := newAdminService(dbStub, storage)
 
 	err := service.DeleteCompanyReport(ctx, 5)
 	require.Error(t, err)
@@ -278,7 +227,7 @@ func TestDeleteCompanyReport_StorageNotConfigured(t *testing.T) {
 	t.Parallel()
 
 	ctx := adminContext(t.Context())
-	service := admin.NewService(&DeleteReportRepositoryMock{})
+	service := newAdminService(&adminDBStub{})
 
 	err := service.DeleteCompanyReport(ctx, 5)
 	require.Error(t, err)

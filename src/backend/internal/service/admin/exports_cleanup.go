@@ -29,7 +29,7 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		return human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
 
-	unload, err := s.repo.GetUnloadByID(ctx, unloadID)
+	unload, err := s.queries.GetAdminUnloadByID(ctx, unloadID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return human_error.NotFound(err, "Выгрузка не найдена")
@@ -38,7 +38,7 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 	}
 
 	bucket, key := parseStorageObjectFromURL(
-		strings.TrimSpace(unload.URL),
+		strings.TrimSpace(unload.Url),
 		s.reportStorage.GetBucket(),
 	)
 	if key != "" {
@@ -47,7 +47,7 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		}
 	}
 
-	if err = s.repo.DeleteUnloadByID(ctx, unloadID); err != nil {
+	if _, err = s.queries.DeleteAdminUnloadByID(ctx, unloadID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return human_error.NotFound(err, "Выгрузка не найдена")
 		}
@@ -68,12 +68,12 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 		return 0, human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
 
-	unloadURLs, err := s.repo.ListUnloadURLs(ctx)
+	unloadURLs, err := s.queries.ListAdminUnloadURLs(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("%s: list unload urls: %w", op, err)
 	}
 
-	reportObjects, err := s.repo.ListCompanyReportStorageObjects(ctx)
+	reportObjects, err := s.queries.ListCompanyReportStorageObjects(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("%s: list report objects: %w", op, err)
 	}
@@ -111,7 +111,7 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 		deletedFiles++
 	}
 
-	if err = s.repo.TruncateExportsTables(ctx); err != nil {
+	if err = s.queries.TruncateExportTables(ctx); err != nil {
 		return deletedFiles, fmt.Errorf("%s: truncate exports tables: %w", op, err)
 	}
 
@@ -121,11 +121,11 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 func (s *Service) ensureAdmin(ctx context.Context) error {
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return human_error.AccessDenied(err, "Доступ запрещен: требуется аутентификация")
+		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
 	}
 
 	if !ctxInfo.Roles.IsAdmin() {
-		return human_error.AccessDenied(nil, "Доступ запрещен: требуются права администратора")
+		return human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
 	}
 
 	return nil

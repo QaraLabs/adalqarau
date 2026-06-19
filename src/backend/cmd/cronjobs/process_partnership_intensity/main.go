@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_partnership_intensity
 
 import (
@@ -5,9 +6,9 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	pairrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -22,9 +23,14 @@ func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.
 		)
 	}
 
-	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
-	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, nil, configRepo, nil, nil)
+	configRepo := serviceconfigsvc.NewService(pool)
+	pairService := pairservice.NewCustomerSupplierPairService(
+		db.New(pool),
+		nil,
+		configRepo,
+		nil,
+		nil,
+	)
 
 	logger.Info(
 		ctx,

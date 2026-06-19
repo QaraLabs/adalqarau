@@ -108,7 +108,11 @@ func createNamedSheetCustomerSupplierPairs(
 		end := min(start+maxRowsPerSheet, total)
 
 		if sheetIndex > 0 {
-			currentSheetName, err = createOrRenameNamedSheet(f, fmt.Sprintf("%s_%d", sheetName, sheetIndex+1), false)
+			currentSheetName, err = createOrRenameNamedSheet(
+				f,
+				fmt.Sprintf("%s_%d", sheetName, sheetIndex+1),
+				false,
+			)
 			if err != nil {
 				return err
 			}

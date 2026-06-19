@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 type CompanyReport struct {
@@ -56,50 +57,51 @@ func (s *Service) GetCompanyReports(
 	if err != nil {
 		return CompanyReportsResult{}, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется аутентификация",
+			human_error.MsgAccessDeniedAuthenticationRequired,
 		)
 	}
 
 	if !ctxInfo.Roles.IsAdmin() {
 		return CompanyReportsResult{}, human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: требуются права администратора",
+			human_error.MsgAccessDeniedAdminRequired,
 		)
 	}
 
 	offset := (filter.Page - 1) * filter.Limit
 
-	repoFilter := adminrepo.CompanyReportsFilter{
-		Bin:       filter.Bin,
+	rows, err := s.queries.GetAdminCompanyReports(ctx, db.GetAdminCompanyReportsParams{
+		Bin:         lo.EmptyableToPtr(filter.Bin),
+		IsDeleted:   filter.IsDeleted,
+		LimitCount:  filter.Limit,
+		OffsetCount: offset,
+	})
+	if err != nil {
+		return CompanyReportsResult{}, fmt.Errorf("%s: query reports: %w", op, err)
+	}
+
+	total, err := s.queries.CountAdminCompanyReports(ctx, db.CountAdminCompanyReportsParams{
+		Bin:       lo.EmptyableToPtr(filter.Bin),
 		IsDeleted: filter.IsDeleted,
-		Limit:     filter.Limit,
-		Offset:    offset,
-	}
-
-	repoReports, err := s.repo.GetCompanyReports(ctx, repoFilter)
+	})
 	if err != nil {
-		return CompanyReportsResult{}, fmt.Errorf("%s: %w", op, err)
+		return CompanyReportsResult{}, fmt.Errorf("%s: count reports: %w", op, err)
 	}
 
-	total, err := s.repo.CountCompanyReports(ctx, repoFilter)
-	if err != nil {
-		return CompanyReportsResult{}, fmt.Errorf("%s: %w", op, err)
-	}
-
-	reports := make([]CompanyReport, len(repoReports))
-	for i, rr := range repoReports {
+	reports := make([]CompanyReport, len(rows))
+	for i, row := range rows {
 		reports[i] = CompanyReport{
-			ID:              rr.ID,
-			Bin:             rr.Bin,
-			ReportDate:      rr.ReportDate,
-			RegionsScope:    rr.RegionsScope,
-			IndicatorsScope: rr.IndicatorsScope,
-			Bucket:          rr.Bucket,
-			ObjectKey:       rr.ObjectKey,
-			CreatedBy:       rr.CreatedBy,
-			CreatedAt:       rr.CreatedAt,
-			UpdatedAt:       rr.UpdatedAt,
-			IsDeleted:       rr.IsDeleted,
+			ID:              row.ID,
+			Bin:             row.Bin,
+			ReportDate:      row.ReportDate.Time,
+			RegionsScope:    row.RegionsScope,
+			IndicatorsScope: row.IndicatorsScope,
+			Bucket:          row.Bucket,
+			ObjectKey:       row.ObjectKey,
+			CreatedBy:       row.CreatedBy,
+			CreatedAt:       row.CreatedAt.Time,
+			UpdatedAt:       row.UpdatedAt.Time,
+			IsDeleted:       row.IsDeleted,
 		}
 	}
 

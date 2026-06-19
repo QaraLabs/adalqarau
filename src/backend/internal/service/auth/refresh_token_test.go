@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
@@ -163,7 +165,7 @@ func TestService_RefreshToken(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, secretKey, nil)
+			service := auth.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
 
 			gotToken, gotUser, err := service.RefreshToken(tt.args.ctx, tt.args.oldRefreshToken)
 

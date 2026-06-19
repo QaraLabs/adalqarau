@@ -19,13 +19,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	appsynccontracts "github.com/QaraLabs/adalqarau/src/backend/internal/app/sync_contracts"
-	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	processanomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/hatchet-dev/hatchet/pkg/client/types"
@@ -361,11 +360,10 @@ func buildAnomalousPricesWorkflows(
 			taskCtx, cancel := context.WithTimeout(ctx, timeout)
 			defer cancel()
 
-			configRepo := serviceconfigrepo.NewRepository(pool)
-			customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
-			repo := anomalouspricesrepo.NewRepository(pool)
+			configRepo := serviceconfigsvc.NewService(pool)
+			customerSupplierRepo := customersuppliersvc.NewService(pool)
 			svc := processanomalouspricesservice.NewService(
-				repo,
+				pool,
 				configRepo,
 				customerSupplierRepo,
 				nil,
@@ -395,8 +393,15 @@ func buildAnomalousPricesWorkflows(
 			taskCtx, cancel := context.WithTimeout(ctx, timeout)
 			defer cancel()
 
-			repo := anomalouspricesrepo.NewRepository(pool)
-			years, yearsErr := repo.ListAnomalousPricesYears(taskCtx)
+			configRepo := serviceconfigsvc.NewService(pool)
+			svc := processanomalouspricesservice.NewService(
+				pool,
+				configRepo,
+				nil,
+				nil,
+				nil,
+			)
+			years, yearsErr := svc.ListAnomalousPricesYears(taskCtx)
 			if yearsErr != nil {
 				return nil, yearsErr
 			}
@@ -772,7 +777,7 @@ func executeJob(
 
 func runSyncContractsOnce(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	contractRepository := contractrepo.NewContractRepository(pool)
-	configRepository := serviceconfigrepo.NewRepository(pool)
+	configRepository := serviceconfigsvc.NewService(pool)
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
 	syncSvc, enabled, pipelineErr := newSyncPipelineService(ctx, pool)
@@ -799,7 +804,7 @@ func runSyncContractsDateRange(
 	syncTo time.Time,
 ) error {
 	contractRepository := contractrepo.NewContractRepository(pool)
-	configRepository := serviceconfigrepo.NewRepository(pool)
+	configRepository := serviceconfigsvc.NewService(pool)
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
 	syncSvc, enabled, pipelineErr := newSyncPipelineService(ctx, pool)
@@ -826,7 +831,7 @@ func newSyncPipelineService(
 	pool *pgxpool.Pool,
 ) (*syncpipelineservice.Service, bool, error) {
 	contractRepository := contractrepo.NewContractRepository(pool)
-	configRepository := serviceconfigrepo.NewRepository(pool)
+	configRepository := serviceconfigsvc.NewService(pool)
 	syncRepository := syncpipelinerepo.NewRepository(pool)
 	contractService := contractservice.NewContractService(contractRepository, configRepository)
 	svc := syncpipelineservice.NewService(
@@ -877,7 +882,7 @@ func runBackfillContractRegionIDs(
 	batchSize int,
 ) (contractservice.RegionBackfillResult, error) {
 	contractRepository := contractrepo.NewContractRepository(pool)
-	configRepository := serviceconfigrepo.NewRepository(pool)
+	configRepository := serviceconfigsvc.NewService(pool)
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
 	return service.BackfillContractRegionIDs(ctx, batchSize)

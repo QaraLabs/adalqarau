@@ -20,13 +20,13 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return human_error.AccessDenied(err, "Доступ запрещен: требуется аутентификация")
+		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
 	}
 
 	if !ctxInfo.Roles.IsAdmin() {
 		return human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: требуются права администратора",
+			human_error.MsgAccessDeniedAdminRequired,
 		)
 	}
 
@@ -34,7 +34,7 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		return human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
 
-	report, err := s.repo.GetCompanyReportByID(ctx, reportID)
+	report, err := s.queries.GetCompanyReportByID(ctx, reportID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return human_error.NotFound(err, "Отчет не найден")
@@ -58,7 +58,7 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		}
 	}
 
-	if err = s.repo.DeleteCompanyReportByID(ctx, reportID); err != nil {
+	if _, err = s.queries.DeleteCompanyReportByID(ctx, reportID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return human_error.NotFound(err, "Отчет не найден")
 		}

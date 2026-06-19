@@ -18,7 +18,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
-	anomalous_prices "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -611,7 +611,7 @@ func (s *Service) handleAnomalousPrices(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	// Build params from unload request
-	params := anomalous_prices.GetParams{
+	params := serviceanomalousprices.GetParams{
 		Page:  1,
 		Limit: exportRecordLimit,
 	}

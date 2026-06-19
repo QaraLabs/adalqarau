@@ -1,42 +1,56 @@
 -- name: CreateUser :exec
 INSERT INTO users (username, password, region_id, name, role_ids)
-VALUES ($1, $2, $3, $4, $5);
+VALUES (sqlc.arg('username'), sqlc.arg('password'), sqlc.arg('region_id'), sqlc.arg('name'), sqlc.arg('role_ids'));
 
 -- name: DeleteUser :execrows
-DELETE FROM users WHERE id = $1;
+DELETE FROM users WHERE id = sqlc.arg('id');
 
 -- name: ListUsers :many
 SELECT id, username, region_id, name, role_ids, telegram_id
 FROM users
 ORDER BY id;
 
+-- name: SearchUsers :many
+SELECT id, username, region_id, name, role_ids, telegram_id
+FROM users
+WHERE (
+    sqlc.arg('search')::text = ''
+    OR username ILIKE '%' || sqlc.arg('search')::text || '%'
+    OR name ILIKE '%' || sqlc.arg('search')::text || '%'
+)
+AND (
+    sqlc.arg('role_id')::int = 0
+    OR sqlc.arg('role_id')::int = ANY(role_ids)
+)
+ORDER BY id;
+
 -- name: GetUserByCredentials :one
 SELECT id, username, password, region_id, name, role_ids, telegram_id
 FROM users
-WHERE username = $1 AND password = $2;
+WHERE username = sqlc.arg('username') AND password = sqlc.arg('password');
 
 -- name: GetAuthUserByUsername :one
 SELECT id, username, password, region_id, name, role_ids, telegram_id
 FROM users
-WHERE username = $1;
+WHERE username = sqlc.arg('username');
 
 -- name: UserExists :one
 SELECT EXISTS (
-    SELECT 1 FROM users WHERE username = $1
+    SELECT 1 FROM users WHERE username = sqlc.arg('username')
 );
 
 -- name: UpdateUserRegions :exec
 UPDATE users
-SET region_id = $2
-WHERE id = $1;
+SET region_id = sqlc.arg('region_id')
+WHERE id = sqlc.arg('id');
 
 -- name: UpdateUserPassword :exec
-UPDATE users SET password = $1 WHERE id = $2;
+UPDATE users SET password = sqlc.arg('password') WHERE id = sqlc.arg('id');
 
 -- name: UpdateUserName :exec
 UPDATE users
-SET name = $2
-WHERE id = $1;
+SET name = sqlc.arg('name')
+WHERE id = sqlc.arg('id');
 
 -- name: AddUserRole :exec
 UPDATE users
@@ -51,9 +65,9 @@ WHERE id = sqlc.arg('id');
 -- name: GetUserRoles :one
 SELECT role_ids
 FROM users
-WHERE id = $1;
+WHERE id = sqlc.arg('id');
 
 -- name: SetUserRoles :exec
 UPDATE users
-SET role_ids = $2
-WHERE id = $1;
+SET role_ids = sqlc.arg('role_ids')
+WHERE id = sqlc.arg('id');

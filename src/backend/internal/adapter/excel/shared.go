@@ -154,12 +154,21 @@ func createOrRenameNamedSheet(f *excelize.File, sheetName string, isFirst bool) 
 	return sheetName, nil
 }
 
-func createOrRenameIndexedSheet(f *excelize.File, baseSheet string, sheetIndex int) (string, error) {
+func createOrRenameIndexedSheet(
+	f *excelize.File,
+	baseSheet string,
+	sheetIndex int,
+) (string, error) {
 	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
 	return createOrRenameNamedSheet(f, sheetName, sheetIndex == 0)
 }
 
-func createSheetHeaders(ctx context.Context, f *excelize.File, sheet string, headers []string) error {
+func createSheetHeaders(
+	ctx context.Context,
+	f *excelize.File,
+	sheet string,
+	headers []string,
+) error {
 	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
 		return fmt.Errorf("failed to set headers: %w", err)
 	}

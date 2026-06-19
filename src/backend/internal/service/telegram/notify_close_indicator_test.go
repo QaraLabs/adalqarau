@@ -115,9 +115,8 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			repo := mocks.NewRepositoryMock(mc)
 			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{UserActions: 8})
+			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{UserActions: 8})
 
 			err := service.NotifyCloseIndicator(tt.args.ctx, tt.args.updateReq)
 

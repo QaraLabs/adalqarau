@@ -27,23 +27,10 @@ import (
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
-	problematicrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
-	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
-	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
-	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
-	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
-	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
-	frequentcobiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
-	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
-	pairrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	dumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
-	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	adminsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
@@ -51,13 +38,16 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
+	companyindicatorsstore "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators/store"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
+	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	pair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
@@ -249,85 +239,41 @@ func SetupDependencies(
 }
 
 func setupRepositories(pool *pgxpool.Pool) struct {
-	Admin                 *adminrepo.Repository
-	AnomalousPrices       *anomalouspricesrepo.Repository
-	Pair                  *pairrepo.Repository
-	ProblematicContract   *problematicrepo.Repository
-	ContractFragmentation *contractfragmentationrepo.Repository
-	ContractDiff          *contractdiffrepo.Repository
-	CustomerSupplier      *customersupplierrepo.Repository
-	Auth                  *authrepo.Repository
-	Contract              *contractrepo.Repository
-	UnloadExcel           *unloadexcelrepo.Repository
-	Dumping               *dumpingrepo.Repository
-	MinimalDumping        *minimaldumpingrepo.Repository
-	FrequentCobidders     *frequentcobiddersrepo.Repository
-	Home                  *homerepo.Repository
-	Telegram              telegramrepo.Repository
-	CompanyIndicators     *companyindicatorsrepo.Repository
-	ServiceConfig         *serviceconfigrepo.Repository
-	SuspiciousContracts   *suspiciouscontractsrepo.Repository
+	CustomerSupplier    *customersuppliersvc.Service
+	Contract            *contractrepo.Repository
+	UnloadExcel         *unloadexcelrepo.Repository
+	Home                *homerepo.Repository
+	CompanyIndicators   *companyindicatorsstore.Repository
+	ServiceConfig       *serviceconfigsvc.Service
+	SuspiciousContracts *suspiciouscontractsrepo.Repository
 } {
 	return struct {
-		Admin                 *adminrepo.Repository
-		AnomalousPrices       *anomalouspricesrepo.Repository
-		Pair                  *pairrepo.Repository
-		ProblematicContract   *problematicrepo.Repository
-		ContractFragmentation *contractfragmentationrepo.Repository
-		ContractDiff          *contractdiffrepo.Repository
-		CustomerSupplier      *customersupplierrepo.Repository
-		Auth                  *authrepo.Repository
-		Contract              *contractrepo.Repository
-		UnloadExcel           *unloadexcelrepo.Repository
-		Dumping               *dumpingrepo.Repository
-		MinimalDumping        *minimaldumpingrepo.Repository
-		FrequentCobidders     *frequentcobiddersrepo.Repository
-		Home                  *homerepo.Repository
-		Telegram              telegramrepo.Repository
-		CompanyIndicators     *companyindicatorsrepo.Repository
-		ServiceConfig         *serviceconfigrepo.Repository
-		SuspiciousContracts   *suspiciouscontractsrepo.Repository
+		CustomerSupplier    *customersuppliersvc.Service
+		Contract            *contractrepo.Repository
+		UnloadExcel         *unloadexcelrepo.Repository
+		Home                *homerepo.Repository
+		CompanyIndicators   *companyindicatorsstore.Repository
+		ServiceConfig       *serviceconfigsvc.Service
+		SuspiciousContracts *suspiciouscontractsrepo.Repository
 	}{
-		Admin:                 adminrepo.NewRepository(pool),
-		AnomalousPrices:       anomalouspricesrepo.NewRepository(pool),
-		Pair:                  pairrepo.NewCustomerSupplierPairRepository(pool),
-		ProblematicContract:   problematicrepo.NewProblematicContractRepository(pool),
-		ContractFragmentation: contractfragmentationrepo.NewRepository(pool),
-		ContractDiff:          contractdiffrepo.NewContractDiffRepository(pool),
-		CustomerSupplier:      customersupplierrepo.NewCustomerSupplierRepository(pool),
-		Auth:                  authrepo.NewAuthRepository(pool),
-		Contract:              contractrepo.NewContractRepository(pool),
-		UnloadExcel:           unloadexcelrepo.NewUnloadExcelRepository(pool),
-		Dumping:               dumpingrepo.NewDumpingContractsRepository(pool),
-		MinimalDumping:        minimaldumpingrepo.NewRepository(pool),
-		FrequentCobidders:     frequentcobiddersrepo.NewRepository(pool),
-		Home:                  homerepo.NewRepository(pool),
-		Telegram:              telegramrepo.New(pool),
-		CompanyIndicators:     companyindicatorsrepo.NewCompanyIndicatorsRepository(pool),
-		ServiceConfig:         serviceconfigrepo.NewRepository(pool),
-		SuspiciousContracts:   suspiciouscontractsrepo.NewRepository(pool),
+		CustomerSupplier:    customersuppliersvc.NewService(pool),
+		Contract:            contractrepo.NewContractRepository(pool),
+		UnloadExcel:         unloadexcelrepo.NewUnloadExcelRepository(pool),
+		Home:                homerepo.NewRepository(pool),
+		CompanyIndicators:   companyindicatorsstore.NewCompanyIndicatorsRepository(pool),
+		ServiceConfig:       serviceconfigsvc.NewService(pool),
+		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(pool),
 	}
 }
 
 func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, repos struct {
-	Admin                 *adminrepo.Repository
-	AnomalousPrices       *anomalouspricesrepo.Repository
-	Pair                  *pairrepo.Repository
-	ProblematicContract   *problematicrepo.Repository
-	ContractFragmentation *contractfragmentationrepo.Repository
-	ContractDiff          *contractdiffrepo.Repository
-	CustomerSupplier      *customersupplierrepo.Repository
-	Auth                  *authrepo.Repository
-	Contract              *contractrepo.Repository
-	UnloadExcel           *unloadexcelrepo.Repository
-	Dumping               *dumpingrepo.Repository
-	MinimalDumping        *minimaldumpingrepo.Repository
-	FrequentCobidders     *frequentcobiddersrepo.Repository
-	Home                  *homerepo.Repository
-	Telegram              telegramrepo.Repository
-	CompanyIndicators     *companyindicatorsrepo.Repository
-	ServiceConfig         *serviceconfigrepo.Repository
-	SuspiciousContracts   *suspiciouscontractsrepo.Repository
+	CustomerSupplier    *customersuppliersvc.Service
+	Contract            *contractrepo.Repository
+	UnloadExcel         *unloadexcelrepo.Repository
+	Home                *homerepo.Repository
+	CompanyIndicators   *companyindicatorsstore.Repository
+	ServiceConfig       *serviceconfigsvc.Service
+	SuspiciousContracts *suspiciouscontractsrepo.Repository
 }, s3 *adapter.Adapter, kvStore *postgreskv.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
@@ -338,7 +284,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, kvStore, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, db.New(pool), kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	// Create token blacklist service
@@ -346,46 +292,47 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 
 	// Create cache service
 	cacheSvc := cache.New(kvStore)
+	queries := db.New(pool)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
-		repos.ContractDiff,
+		queries,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		repos.ContractFragmentation,
+		pool,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	pairSvc := pair.NewCustomerSupplierPairService(
-		repos.Pair,
+		queries,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	problematicSvc := problematic.NewProblematicContractService(
-		repos.ProblematicContract,
+		queries,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
-	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey, tokenBlacklistSvc)
+	authSvc := auth.NewAuthService(queries, cfg.AuthSecretKey, tokenBlacklistSvc)
 	contractSvc := contract.NewContractService(repos.Contract, repos.ServiceConfig)
 	dumpingSvc := dumping.NewDumpingContractsService(
-		repos.Dumping,
+		queries,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		repos.MinimalDumping,
+		queries,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
@@ -399,7 +346,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 	).WithCompanyReportNotifier(telegramAppSvc)
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
-		repos.FrequentCobidders,
+		queries,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
@@ -407,7 +354,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 	)
 
 	anomalousPricesSvc := anomalousprices.NewService(
-		repos.AnomalousPrices,
+		pool,
 		repos.ServiceConfig,
 		repos.CustomerSupplier,
 		telegramSvc,
@@ -419,7 +366,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 		cfg.SuspiciousContracts,
 	)
 
-	adminSvc := adminsvc.NewService(repos.Admin, s3)
+	adminSvc := adminsvc.NewService(db.New(pool), s3)
 
 	homeService := homesvc.NewService(repos.Home, cacheSvc)
 

@@ -105,7 +105,13 @@ func (s *Service) EnqueueIncremental(ctx context.Context) (int, error) {
 	}
 	syncFrom := lastSync.UTC().AddDate(0, 0, -syncBufferDays)
 
-	return s.enqueueRange(ctx, syncrepo.ModeIncremental, syncFrom, syncTo, cfg.ContractSyncChunkDays)
+	return s.enqueueRange(
+		ctx,
+		syncrepo.ModeIncremental,
+		syncFrom,
+		syncTo,
+		cfg.ContractSyncChunkDays,
+	)
 }
 
 func (s *Service) EnqueueRange(
@@ -302,7 +308,11 @@ func (s *Service) advanceCompletedIncrementalRuns(ctx context.Context) error {
 		if run.Mode != syncrepo.ModeIncremental {
 			continue
 		}
-		if err = s.contractRepo.UpdateLastSyncTime(ctx, contractEntityType, run.SyncTo); err != nil {
+		if err = s.contractRepo.UpdateLastSyncTime(
+			ctx,
+			contractEntityType,
+			run.SyncTo,
+		); err != nil {
 			return fmt.Errorf("%s: update last sync time for run %d: %w", op, run.ID, err)
 		}
 	}

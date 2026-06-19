@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/samber/lo"
 )
 
 type Unload struct {
@@ -48,45 +49,43 @@ func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (Unloads
 	if err != nil {
 		return UnloadsResult{}, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется аутентификация",
+			human_error.MsgAccessDeniedAuthenticationRequired,
 		)
 	}
 
 	if !ctxInfo.Roles.IsAdmin() {
 		return UnloadsResult{}, human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: требуются права администратора",
+			human_error.MsgAccessDeniedAdminRequired,
 		)
 	}
 
 	offset := (filter.Page - 1) * filter.Limit
 
-	repoFilter := adminrepo.UnloadsFilter{
-		Author: filter.Author,
-		Limit:  filter.Limit,
-		Offset: offset,
-	}
-
-	repoUnloads, err := s.repo.GetUnloads(ctx, repoFilter)
+	rows, err := s.queries.GetAdminUnloads(ctx, db.GetAdminUnloadsParams{
+		Author:      lo.EmptyableToPtr(filter.Author),
+		LimitCount:  filter.Limit,
+		OffsetCount: offset,
+	})
 	if err != nil {
-		return UnloadsResult{}, fmt.Errorf("%s: %w", op, err)
+		return UnloadsResult{}, fmt.Errorf("%s: query unloads: %w", op, err)
 	}
 
-	total, err := s.repo.CountUnloads(ctx, repoFilter)
+	total, err := s.queries.CountAdminUnloads(ctx, lo.EmptyableToPtr(filter.Author))
 	if err != nil {
-		return UnloadsResult{}, fmt.Errorf("%s: %w", op, err)
+		return UnloadsResult{}, fmt.Errorf("%s: count unloads: %w", op, err)
 	}
 
-	unloads := make([]Unload, len(repoUnloads))
-	for i, ru := range repoUnloads {
+	unloads := make([]Unload, len(rows))
+	for i, row := range rows {
 		unloads[i] = Unload{
-			ID:        ru.ID,
-			Author:    ru.Author,
-			Status:    ru.Status,
-			Indicator: ru.Indicator,
-			URL:       ru.URL,
-			CreatedAt: ru.CreatedAt,
-			UpdatedAt: ru.UpdatedAt,
+			ID:        int64(row.ID),
+			Author:    row.Author,
+			Status:    row.Status,
+			Indicator: row.Indicator,
+			URL:       row.Url,
+			CreatedAt: row.CreatedAt.Time,
+			UpdatedAt: row.UpdatedAt.Time,
 		}
 	}
 

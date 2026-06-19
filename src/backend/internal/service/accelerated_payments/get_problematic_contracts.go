@@ -26,7 +26,7 @@ func (s *Service) GetProblematicContracts(
 		return cached.Contracts, cached.Count, nil
 	}
 
-	contracts, err := s.repo.GetProblematicContracts(ctx, filter)
+	contracts, err := s.getProblematicContracts(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -36,7 +36,7 @@ func (s *Service) GetProblematicContracts(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	totalCount, err := s.repo.GetTotalProblematicContractsCount(ctx, filter)
+	totalCount, err := s.getTotalProblematicContractsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -61,7 +61,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return cached, nil
 	}
 
-	years, err := s.repo.GetAvailableYears(ctx)
+	years, err := s.queries.GetAvailableYearsAcceleratedPayments(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -79,7 +79,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return cached, nil
 	}
 
-	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
+	methods, err := s.queries.GetAvailableTradeMethodsAcceleratedPayments(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -91,7 +91,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "accelerated_payments.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	lastUpdatedAt, err := getLastUpdatedAt(ctx, acceleratedPaymentsJobName)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

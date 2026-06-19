@@ -4,7 +4,7 @@ VALUES (sqlc.arg('request')::jsonb, sqlc.arg('status'), sqlc.arg('url'), sqlc.ar
 RETURNING id::bigint;
 
 -- name: NotifyUnloadCreated :exec
-SELECT pg_notify($1, $2);
+SELECT pg_notify(sqlc.arg('channel'), sqlc.arg('payload'));
 
 -- name: ListUnloadRequests :many
 SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
@@ -14,20 +14,20 @@ ORDER BY updated_at DESC;
 -- name: ListUnloadRequestsByAuthor :many
 SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
 FROM unload_requests
-WHERE author = $1
+WHERE author = sqlc.arg('author')
 ORDER BY id DESC;
 
 -- name: ClaimNextUnloadRequest :one
 WITH next_request AS (
     SELECT id
     FROM unload_requests
-    WHERE unload_requests.status = $1
+    WHERE unload_requests.status = sqlc.arg('status_created')
     ORDER BY created_at
     FOR UPDATE SKIP LOCKED
     LIMIT 1
 )
 UPDATE unload_requests ur
-SET status = $2, updated_at = NOW()
+SET status = sqlc.arg('status_in_progress'), updated_at = NOW()
 FROM next_request
 WHERE ur.id = next_request.id
 RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.created_at, ur.updated_at, ur.indicator;
@@ -35,7 +35,7 @@ RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.crea
 -- name: GetNextUnloadRequest :one
 SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
 FROM unload_requests
-WHERE status = $1
+WHERE status = sqlc.arg('status')
 ORDER BY created_at
 FOR UPDATE SKIP LOCKED
 LIMIT 1;
@@ -43,20 +43,20 @@ LIMIT 1;
 -- name: GetUnloadRequestByID :one
 SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
 FROM unload_requests
-WHERE id = $1
+WHERE id = sqlc.arg('id')
 LIMIT 1;
 
 -- name: GetUnloadDownloadURL :one
 SELECT url
 FROM unload_requests
-WHERE id = $1;
+WHERE id = sqlc.arg('id');
 
 -- name: UpdateUnloadStatus :exec
 UPDATE unload_requests
-SET status = $2, updated_at = NOW()
-WHERE id = $1;
+SET status = sqlc.arg('status'), updated_at = NOW()
+WHERE id = sqlc.arg('id');
 
 -- name: CompleteUnload :exec
 UPDATE unload_requests
-SET status = $2, url = $3, updated_at = NOW()
-WHERE id = $1;
+SET status = sqlc.arg('status'), url = sqlc.arg('url'), updated_at = NOW()
+WHERE id = sqlc.arg('id');

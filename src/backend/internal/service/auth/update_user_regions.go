@@ -23,19 +23,19 @@ func (s *Service) UpdateUserRegions(
 	if err != nil {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 
 	if !contextInfo.Roles.IsAdmin() {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 
 	if username == "" {
-		return nil, human_error.BadRequest(err, "Имя пользователя обязательно")
+		return nil, human_error.BadRequest(err, human_error.MsgUsernameRequired)
 	}
 
 	// Validate regions array
@@ -47,13 +47,13 @@ func (s *Service) UpdateUserRegions(
 	}
 
 	// Get user by username to find their ID
-	user, err := s.repo.GetUserByUsername(ctx, username)
+	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Update the user's regions
-	err = s.repo.UpdateUserRegions(ctx, user.ID, regions)
+	err = s.updateUserRegions(ctx, user.ID, regions)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

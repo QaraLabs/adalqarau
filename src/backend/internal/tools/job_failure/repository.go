@@ -53,10 +53,10 @@ func (r *Repository) RecordFailure(
 	now := time.Now()
 
 	row, err := r.queries.RecordJobFailure(ctx, db.RecordJobFailureParams{
-		JobName:        jobName,
-		JobID:          jobID,
-		ErrorMessage:   errorMsg,
-		FirstFailureAt: pgtype.Timestamptz{Time: now, Valid: true},
+		JobName:      jobName,
+		JobID:        jobID,
+		ErrorMessage: errorMsg,
+		OccurredAt:   pgtype.Timestamptz{Time: now, Valid: true},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: failed to record job failure: %w", op, err)

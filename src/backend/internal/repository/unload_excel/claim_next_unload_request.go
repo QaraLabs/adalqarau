@@ -12,8 +12,8 @@ func (r *Repository) ClaimNextUnloadRequest(ctx context.Context) (export.Unload,
 	const op = "repository.Repository.ClaimNextUnloadRequest"
 
 	row, err := r.queries.ClaimNextUnloadRequest(ctx, db.ClaimNextUnloadRequestParams{
-		Status:   int32(export.UnloadStatusCreated),
-		Status_2: int32(export.UnloadStatusInProgress),
+		StatusCreated:    int32(export.UnloadStatusCreated),
+		StatusInProgress: int32(export.UnloadStatusInProgress),
 	})
 	if err != nil {
 		return export.Unload{}, fmt.Errorf("%s: claim next unload request: %w", op, err)

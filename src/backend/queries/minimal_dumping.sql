@@ -117,3 +117,122 @@ WHERE mdc.hidden = false
         OR mdc.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(mdc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+
+-- name: ProcessMinimalDumpingContracts :one
+WITH valid_contracts AS (
+    SELECT
+        c.id,
+        ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned AS dumping_percentage,
+        p.total_planned,
+        c.contract_sum,
+        c.crdate::date AS last_contract_date,
+        c.fakt_trade_name,
+        c.customer_bin,
+        c.supplier_bin,
+        c.region_id,
+        c.fin_year
+    FROM contracts c
+    INNER JOIN LATERAL (
+        SELECT SUM(amount) AS total_planned
+        FROM contract_plans cp
+        WHERE cp.contract_id = c.id AND cp.amount > 0
+    ) p ON p.total_planned IS NOT NULL
+    WHERE c.id = c.root_id
+        AND (c.contract_sum >= sqlc.arg('sum_threshold') OR c.fakt_sum >= sqlc.arg('sum_threshold'))
+        AND c.contract_sum > 0
+        AND p.total_planned > c.contract_sum
+        AND c.contract_sum >= (p.total_planned * (100.0 - sqlc.arg('percentage_threshold')) / 100.0)
+        AND ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned < sqlc.arg('percentage_threshold')
+),
+hidden AS (
+    UPDATE indicators.minimal_dumping mdc
+    SET hidden = true
+    WHERE hidden = false
+        AND NOT EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
+    RETURNING mdc.id
+),
+unhidden AS (
+    UPDATE indicators.minimal_dumping mdc
+    SET hidden = false
+    WHERE hidden = true
+        AND EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
+    RETURNING mdc.id
+),
+inserted AS (
+    INSERT INTO indicators.minimal_dumping (
+        id, dumping_percentage, total_planned_sum, total_contract_sum,
+        last_contract_date, fakt_trade_name, customer_bin, supplier_bin, region_id, year, hidden
+    )
+    SELECT
+        id, dumping_percentage, total_planned, contract_sum,
+        last_contract_date, fakt_trade_name, customer_bin, supplier_bin, region_id, fin_year, false
+    FROM valid_contracts
+    ON CONFLICT (id) DO UPDATE SET
+        dumping_percentage = EXCLUDED.dumping_percentage,
+        total_planned_sum = EXCLUDED.total_planned_sum,
+        total_contract_sum = EXCLUDED.total_contract_sum,
+        last_contract_date = EXCLUDED.last_contract_date,
+        fakt_trade_name = EXCLUDED.fakt_trade_name,
+        customer_bin = EXCLUDED.customer_bin,
+        supplier_bin = EXCLUDED.supplier_bin,
+        region_id = EXCLUDED.region_id,
+        year = EXCLUDED.year,
+        hidden = false
+    RETURNING id
+)
+SELECT
+    (SELECT COUNT(*) FROM hidden)::bigint AS hidden_count,
+    (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
+
+-- name: UpdateMinimalDumpingContract :exec
+WITH input AS (
+    SELECT
+        sqlc.arg('status')::integer AS status,
+        sqlc.narg('reason')::text AS reason,
+        sqlc.arg('indicator_id')::bigint AS indicator_id,
+        sqlc.arg('indicator')::integer AS indicator,
+        sqlc.arg('login')::text AS login,
+        sqlc.arg('created_at')::timestamptz AS created_at,
+        sqlc.arg('in_progress_status')::integer AS in_progress_status,
+        sqlc.arg('in_review_status')::integer AS in_review_status,
+        sqlc.narg('assigned_to')::text AS assigned_to
+),
+updated AS (
+    UPDATE indicators.minimal_dumping AS md
+    SET (status, reason, assigned_to) = (
+        input.status,
+        CASE
+            WHEN input.status = input.in_review_status THEN NULL
+            ELSE COALESCE(input.reason, md.reason)
+        END,
+        CASE
+            WHEN input.status = input.in_progress_status THEN COALESCE(input.assigned_to, input.login)
+            WHEN input.status = input.in_review_status THEN NULL
+            ELSE md.assigned_to
+        END
+    )
+    FROM input
+    WHERE md.id = input.indicator_id
+    RETURNING md.id
+),
+last_event AS (
+    SELECT ie.status, ie.reason FROM indicator_events ie
+    CROSS JOIN input
+    WHERE ie.indicator = input.indicator AND ie.indicator_id = input.indicator_id
+    ORDER BY ie.id DESC LIMIT 1
+)
+INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+SELECT
+    input.indicator,
+    updated.id,
+    input.status,
+    input.login,
+    input.created_at,
+    input.reason
+FROM updated
+CROSS JOIN input
+WHERE NOT EXISTS (
+    SELECT 1 FROM last_event
+    WHERE last_event.status = input.status
+    AND COALESCE(last_event.reason, '') = COALESCE(input.reason, '')
+);

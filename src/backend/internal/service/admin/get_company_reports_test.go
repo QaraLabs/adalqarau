@@ -1,13 +1,12 @@
+//nolint:errcheck
 package admin_test
 
 import (
-	"context"
 	"testing"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
@@ -22,35 +21,21 @@ func TestGetCompanyReports_Success(t *testing.T) {
 	now := time.Now()
 	isDeleted := false
 
-	repo := &MockRepository{
-		getCompanyReports: func(_ context.Context, filter adminrepo.CompanyReportsFilter) ([]adminrepo.CompanyReport, error) {
-			assert.Equal(t, "9712", filter.Bin)
-			require.NotNil(t, filter.IsDeleted)
-			assert.Equal(t, isDeleted, *filter.IsDeleted)
-			assert.Equal(t, int32(10), filter.Limit)
-			assert.Equal(t, int32(10), filter.Offset)
-			return []adminrepo.CompanyReport{
-				{
-					ID:              10,
-					Bin:             "971240017311",
-					ReportDate:      now,
-					RegionsScope:    "1,2",
-					IndicatorsScope: "all",
-					Bucket:          "reports-bucket",
-					ObjectKey:       "reports/company/971240017311/x.docx",
-					CreatedBy:       "admin",
-					CreatedAt:       now,
-					UpdatedAt:       now,
-					IsDeleted:       false,
-				},
-			}, nil
+	dbStub := &adminDBStub{
+		companyReports: [][]any{
+			companyReportValues(
+				10,
+				"971240017311",
+				now,
+				"reports-bucket",
+				"reports/company/971240017311/x.docx",
+				false,
+			),
 		},
-		countCompanyReports: func(_ context.Context, _ adminrepo.CompanyReportsFilter) (int64, error) {
-			return 11, nil
-		},
+		companyReportsTotal: 11,
 	}
 
-	svc := admin.NewService(repo)
+	svc := newAdminService(dbStub)
 
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
@@ -69,6 +54,11 @@ func TestGetCompanyReports_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, result.Reports, 1)
+	assert.Equal(t, "9712", optionalStringValue(dbStub.companyReportsArgs[0]))
+	require.NotNil(t, dbStub.companyReportsArgs[1])
+	assert.Equal(t, isDeleted, *dbStub.companyReportsArgs[1].(*bool))
+	assert.Equal(t, int32(10), dbStub.companyReportsArgs[2])
+	assert.Equal(t, int32(10), dbStub.companyReportsArgs[3])
 	assert.Equal(t, int64(11), result.TotalCount)
 	assert.Equal(t, int32(2), result.CurrentPage)
 	assert.Equal(t, int32(2), result.TotalPages)
@@ -79,8 +69,7 @@ func TestGetCompanyReports_Success(t *testing.T) {
 func TestGetCompanyReports_AccessDenied(t *testing.T) {
 	t.Parallel()
 
-	repo := &MockRepository{}
-	svc := admin.NewService(repo)
+	svc := newAdminService(&adminDBStub{})
 
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   2,

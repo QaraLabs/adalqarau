@@ -5,11 +5,11 @@ FROM service_config;
 -- name: GetServiceConfigByKey :one
 SELECT key, value, value_type, description, updated_at
 FROM service_config
-WHERE key = $1;
+WHERE key = sqlc.arg('key');
 
 -- name: UpsertServiceConfig :exec
 INSERT INTO service_config (key, value, value_type, description, updated_at)
-VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+VALUES (sqlc.arg('key'), sqlc.arg('value'), sqlc.arg('value_type'), sqlc.arg('description'), CURRENT_TIMESTAMP)
 ON CONFLICT (key) DO UPDATE SET
     value = EXCLUDED.value,
     value_type = EXCLUDED.value_type,

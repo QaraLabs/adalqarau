@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
@@ -333,7 +335,7 @@ func TestService_Register(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, "test-secret", nil)
+			service := auth.NewAuthService(db.New(newRepositoryDB(repo)), "test-secret", nil)
 
 			gotToken, err := service.Register(tt.args.ctx, tt.args.user)
 

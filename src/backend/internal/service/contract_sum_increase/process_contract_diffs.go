@@ -33,7 +33,7 @@ func (s *Service) ProcessContractDiffs(ctx context.Context) error {
 	})
 
 	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessContractDiffs(
+		return s.processContractDiffs(
 			ctx,
 			cfg.ContractDiffPercentageThreshold,
 			cfg.IndicatorSumThreshold,

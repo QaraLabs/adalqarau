@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
@@ -33,7 +35,7 @@ func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
 	})
 
 	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessDumpingContracts(
+		return s.processDumpingContracts(
 			ctx,
 			cfg.DumpingPercentageThreshold,
 			cfg.IndicatorSumThreshold,
@@ -41,6 +43,35 @@ func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
 	}); processErr != nil {
 		return fmt.Errorf("process dumping contracts: %w", processErr)
 	}
+
+	return nil
+}
+
+func (s *Service) processDumpingContracts(
+	ctx context.Context,
+	percentageThreshold float64,
+	sumThreshold float64,
+) error {
+	const op = "super_dumping.Service.processDumpingContracts"
+
+	start := time.Now()
+
+	result, err := s.queries.ProcessDumpingContracts(ctx, db.ProcessDumpingContractsParams{
+		PercentageThreshold: numeric(percentageThreshold),
+		SumThreshold:        sumThreshold,
+	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	logger.Info(ctx, "Processed dumping contracts",
+		"op", op,
+		"hidden", result.HiddenCount,
+		"upserted", result.UpsertedCount,
+		"percentage_threshold", percentageThreshold,
+		"sum_threshold", sumThreshold,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
 
 	return nil
 }

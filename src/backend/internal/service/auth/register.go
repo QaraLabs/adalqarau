@@ -29,7 +29,7 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 	}
 
 	// Check if user already exists
-	exists, err := s.repo.UserExists(ctx, user.Username)
+	exists, err := s.userExists(ctx, user.Username)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
@@ -56,16 +56,16 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 	if user.Roles.HasRole(auth.UserRoleAdmin) && !contextInfo.Roles.IsAdmin() {
 		return auth.Token{}, human_error.AccessDenied(
 			fmt.Errorf("%s: user trying to assign admin role without permissions", op),
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 
 	// Create user
-	if err = s.repo.CreateUser(ctx, user); err != nil {
+	if err = s.createUser(ctx, user); err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	createdUser, err := s.repo.GetUserByUsername(ctx, user.Username)
+	createdUser, err := s.getUserByUsername(ctx, user.Username)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: fetch created user: %w", op, err)
 	}
@@ -79,14 +79,14 @@ func (s *Service) verifyAdminPrivileges(ctx context.Context) (*context_info.Cont
 	if err != nil {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 
 	if !contextInfo.Roles.IsAdmin() {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 

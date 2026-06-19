@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_analytics
 
 import (
@@ -9,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -144,7 +145,7 @@ func RunProcessAnalyticsCron(
 
 	logger.Info(ctx, "Cron job started: process analytics", "op", op)
 
-	businessCfg, cfgErr := serviceconfigrepo.NewRepository(pool).GetBusinessConfig(ctx)
+	businessCfg, cfgErr := serviceconfigsvc.NewService(pool).GetBusinessConfig(ctx)
 	if cfgErr != nil {
 		logger.Error(
 			ctx,

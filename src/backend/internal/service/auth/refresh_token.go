@@ -22,7 +22,7 @@ func (s *Service) RefreshToken(
 		return auth.Token{}, auth.User{}, human_error.GetHumanErrorOrWrap(
 			op,
 			err,
-			"Неверный токен обновления",
+			human_error.MsgInvalidRefreshToken,
 			human_error.Unauthorized,
 		)
 	}
@@ -49,7 +49,7 @@ func (s *Service) RefreshToken(
 		if rotateErr != nil {
 			return auth.Token{}, auth.User{}, human_error.Unauthorized(
 				fmt.Errorf("%s: invalid refresh session: %w", op, rotateErr),
-				"Неверный токен обновления",
+				human_error.MsgInvalidRefreshToken,
 			)
 		}
 	}
@@ -74,14 +74,14 @@ func (s *Service) validateRefreshToken(
 	if err != nil {
 		return auth.User{}, nil, human_error.Unauthorized(
 			fmt.Errorf("%s: %w", op, err),
-			"Неверный токен обновления",
+			human_error.MsgInvalidRefreshToken,
 		)
 	}
 
 	if !token.Valid {
 		return auth.User{}, nil, human_error.Unauthorized(
 			fmt.Errorf("%s: invalid token", op),
-			"Неверный токен обновления",
+			human_error.MsgInvalidRefreshToken,
 		)
 	}
 
@@ -89,7 +89,7 @@ func (s *Service) validateRefreshToken(
 	if !ok {
 		return auth.User{}, nil, human_error.Unauthorized(
 			fmt.Errorf("%s: invalid token claims", op),
-			"Неверный токен обновления",
+			human_error.MsgInvalidRefreshToken,
 		)
 	}
 
@@ -97,7 +97,7 @@ func (s *Service) validateRefreshToken(
 	if ok && tokenType != "refresh" {
 		return auth.User{}, nil, human_error.Unauthorized(
 			fmt.Errorf("%s: token is not refresh token", op),
-			"Неверный токен обновления",
+			human_error.MsgInvalidRefreshToken,
 		)
 	}
 
@@ -105,15 +105,15 @@ func (s *Service) validateRefreshToken(
 	if !ok || username == "" {
 		return auth.User{}, nil, human_error.Unauthorized(
 			fmt.Errorf("%s: missing username in claims", op),
-			"Неверный токен обновления",
+			human_error.MsgInvalidRefreshToken,
 		)
 	}
 
-	user, err := s.repo.GetUserByUsername(ctx, username)
+	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return auth.User{}, nil, human_error.Unauthorized(
 			fmt.Errorf("%s: user not found: %w", op, err),
-			"Неверный токен обновления",
+			human_error.MsgInvalidRefreshToken,
 		)
 	}
 

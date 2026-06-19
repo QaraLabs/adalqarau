@@ -13,14 +13,18 @@ func (s *Service) UpdateContractFragmentation(
 ) error {
 	const op = "contract_fragmentation.Service.UpdateContractFragmentation"
 
-	if err := s.repo.UpdateContractFragmentation(ctx, updateRequest); err != nil {
+	if err := s.updateContractFragmentation(ctx, updateRequest); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	s.cache.InvalidateIndicator(ctx, "contract_fragmentation")
+	if s.cache != nil {
+		s.cache.InvalidateIndicator(ctx, "contract_fragmentation")
+	}
 
-	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+	if s.telegramService != nil {
+		if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
+			return fmt.Errorf("%s: %w", op, err)
+		}
 	}
 
 	return nil

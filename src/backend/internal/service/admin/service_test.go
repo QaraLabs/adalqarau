@@ -1,202 +1,54 @@
 package admin_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 	"time"
 
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-type MockRepository struct {
-	getRecentUserActions func(ctx context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error)
-	getCompanyReports    func(ctx context.Context, filter adminrepo.CompanyReportsFilter) ([]adminrepo.CompanyReport, error)
-	countCompanyReports  func(ctx context.Context, filter adminrepo.CompanyReportsFilter) (int64, error)
-	getCompanyReportByID func(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
-	deleteCompanyReport  func(ctx context.Context, reportID int64) error
-	getUnloadByID        func(ctx context.Context, unloadID int64) (*adminrepo.Unload, error)
-	getUnloads           func(ctx context.Context, filter adminrepo.UnloadsFilter) ([]adminrepo.Unload, error)
-	countUnloads         func(ctx context.Context, filter adminrepo.UnloadsFilter) (int64, error)
-	deleteUnloadByID     func(ctx context.Context, unloadID int64) error
-	listUnloadURLs       func(ctx context.Context) ([]string, error)
-	listReportObjects    func(ctx context.Context) ([]adminrepo.StorageObject, error)
-	truncateExports      func(ctx context.Context) error
-}
-
-func (m *MockRepository) GetRecentUserActions(
-	ctx context.Context,
-	filter adminrepo.UserActionsFilter,
-) ([]adminrepo.UserAction, int64, error) {
-	if m.getRecentUserActions != nil {
-		return m.getRecentUserActions(ctx, filter)
-	}
-	return nil, 0, errors.New("not implemented")
-}
-
-func (m *MockRepository) GetCompanyReports(
-	ctx context.Context,
-	filter adminrepo.CompanyReportsFilter,
-) ([]adminrepo.CompanyReport, error) {
-	if m.getCompanyReports != nil {
-		return m.getCompanyReports(ctx, filter)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockRepository) CountCompanyReports(
-	ctx context.Context,
-	filter adminrepo.CompanyReportsFilter,
-) (int64, error) {
-	if m.countCompanyReports != nil {
-		return m.countCompanyReports(ctx, filter)
-	}
-	return 0, errors.New("not implemented")
-}
-
-func (m *MockRepository) GetCompanyReportByID(
-	ctx context.Context,
-	reportID int64,
-) (*adminrepo.CompanyReport, error) {
-	if m.getCompanyReportByID != nil {
-		return m.getCompanyReportByID(ctx, reportID)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockRepository) DeleteCompanyReportByID(
-	ctx context.Context,
-	reportID int64,
-) error {
-	if m.deleteCompanyReport != nil {
-		return m.deleteCompanyReport(ctx, reportID)
-	}
-	return errors.New("not implemented")
-}
-
-func (m *MockRepository) GetUnloadByID(
-	ctx context.Context,
-	unloadID int64,
-) (*adminrepo.Unload, error) {
-	if m.getUnloadByID != nil {
-		return m.getUnloadByID(ctx, unloadID)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockRepository) GetUnloads(
-	ctx context.Context,
-	filter adminrepo.UnloadsFilter,
-) ([]adminrepo.Unload, error) {
-	if m.getUnloads != nil {
-		return m.getUnloads(ctx, filter)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockRepository) CountUnloads(
-	ctx context.Context,
-	filter adminrepo.UnloadsFilter,
-) (int64, error) {
-	if m.countUnloads != nil {
-		return m.countUnloads(ctx, filter)
-	}
-	return 0, errors.New("not implemented")
-}
-
-func (m *MockRepository) DeleteUnloadByID(ctx context.Context, unloadID int64) error {
-	if m.deleteUnloadByID != nil {
-		return m.deleteUnloadByID(ctx, unloadID)
-	}
-	return errors.New("not implemented")
-}
-
-func (m *MockRepository) ListUnloadURLs(ctx context.Context) ([]string, error) {
-	if m.listUnloadURLs != nil {
-		return m.listUnloadURLs(ctx)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockRepository) ListCompanyReportStorageObjects(
-	ctx context.Context,
-) ([]adminrepo.StorageObject, error) {
-	if m.listReportObjects != nil {
-		return m.listReportObjects(ctx)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockRepository) TruncateExportsTables(ctx context.Context) error {
-	if m.truncateExports != nil {
-		return m.truncateExports(ctx)
-	}
-	return errors.New("not implemented")
-}
-
 func TestNewService(t *testing.T) {
 	t.Parallel()
 
-	repo := &MockRepository{}
-	service := admin.NewService(repo)
+	service := newAdminService(&adminDBStub{})
 
 	assert.NotNil(t, service)
 }
 
 func TestService_GetRecentUserActions_Success(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
 
 	reason := "Test reason"
 	now := time.Now()
-
-	repoActions := []adminrepo.UserAction{
-		{
-			ID:          1,
-			Login:       "user1",
-			FullName:    "User One",
-			Indicator:   1,
-			IndicatorID: 100,
-			Status:      1,
-			Reason:      &reason,
-			CreatedAt:   now,
-			IsLatest:    true,
+	dbStub := &adminDBStub{
+		recentActions: [][]any{
+			{int64(1), "user1", "User One", int32(1), int64(100), int32(1), &reason, now, true},
+			{
+				int64(2),
+				"user2",
+				"User Two",
+				int32(2),
+				int64(200),
+				int32(2),
+				nil,
+				now.Add(-time.Hour),
+				false,
+			},
 		},
-		{
-			ID:          2,
-			Login:       "user2",
-			FullName:    "User Two",
-			Indicator:   2,
-			IndicatorID: 200,
-			Status:      2,
-			Reason:      nil,
-			CreatedAt:   now.Add(-time.Hour),
-			IsLatest:    false,
-		},
+		recentActionsTotal: 50,
 	}
 
-	repo := &MockRepository{
-		getRecentUserActions: func(_ context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error) {
-			assert.Equal(t, "", filter.Login)
-			assert.Equal(t, int32(20), filter.Limit)
-			assert.Equal(t, int32(0), filter.Offset)
-			return repoActions, 50, nil
-		},
-	}
-
-	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{
+	service := newAdminService(dbStub)
+	result, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{
 		Page:  1,
 		Limit: 20,
-	}
-
-	result, err := service.GetRecentUserActions(ctx, filter)
+	})
 
 	require.NoError(t, err)
-	assert.Len(t, result.Actions, 2)
+	require.Len(t, result.Actions, 2)
 	assert.Equal(t, int64(50), result.TotalCount)
 	assert.Equal(t, int32(1), result.CurrentPage)
 	assert.Equal(t, int32(3), result.TotalPages)
@@ -209,90 +61,71 @@ func TestService_GetRecentUserActions_Success(t *testing.T) {
 	assert.Equal(t, int64(2), result.Actions[1].ID)
 	assert.Equal(t, "", result.Actions[1].Reason)
 	assert.False(t, result.Actions[1].IsLatest)
+	assert.Nil(t, dbStub.recentActionsArgs[0])
+	assert.Equal(t, int32(0), dbStub.recentActionsArgs[1])
+	assert.Equal(t, int32(20), dbStub.recentActionsArgs[2])
 }
 
 func TestService_GetRecentUserActions_DefaultPagination(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
 
-	var capturedFilter adminrepo.UserActionsFilter
+	dbStub := &adminDBStub{}
+	service := newAdminService(dbStub)
 
-	repo := &MockRepository{
-		getRecentUserActions: func(_ context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error) {
-			capturedFilter = filter
-			return []adminrepo.UserAction{}, 0, nil
-		},
-	}
-
-	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{Page: 0, Limit: 0}
-
-	_, err := service.GetRecentUserActions(ctx, filter)
+	_, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{})
 
 	require.NoError(t, err)
-	assert.Equal(t, int32(20), capturedFilter.Limit)
-	assert.Equal(t, int32(0), capturedFilter.Offset)
+	assert.Equal(t, int32(0), dbStub.recentActionsArgs[1])
+	assert.Equal(t, int32(20), dbStub.recentActionsArgs[2])
 }
 
 func TestService_GetRecentUserActions_WithLoginFilter(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
 
-	var capturedFilter adminrepo.UserActionsFilter
+	dbStub := &adminDBStub{}
+	service := newAdminService(dbStub)
 
-	repo := &MockRepository{
-		getRecentUserActions: func(_ context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error) {
-			capturedFilter = filter
-			return []adminrepo.UserAction{}, 0, nil
-		},
-	}
-
-	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{Login: "testuser", Page: 1, Limit: 10}
-
-	_, err := service.GetRecentUserActions(ctx, filter)
+	_, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{
+		Login: "testuser",
+		Page:  1,
+		Limit: 10,
+	})
 
 	require.NoError(t, err)
-	assert.Equal(t, "testuser", capturedFilter.Login)
+	assert.Equal(t, "testuser", optionalStringValue(dbStub.recentActionsArgs[0]))
+	assert.Equal(t, "testuser", optionalStringValue(dbStub.recentCountArgs[0]))
 }
 
 func TestService_GetRecentUserActions_Pagination(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name           string
-		page           int32
-		limit          int32
-		expectedOffset int32
+		name       string
+		page       int32
+		limit      int32
+		wantOffset int32
 	}{
-		{name: "first page", page: 1, limit: 20, expectedOffset: 0},
-		{name: "second page", page: 2, limit: 20, expectedOffset: 20},
-		{name: "third page with custom limit", page: 3, limit: 10, expectedOffset: 20},
-		{name: "large page number", page: 100, limit: 25, expectedOffset: 2475},
+		{name: "first page", page: 1, limit: 20, wantOffset: 0},
+		{name: "second page", page: 2, limit: 20, wantOffset: 20},
+		{name: "third page with custom limit", page: 3, limit: 10, wantOffset: 20},
+		{name: "large page number", page: 100, limit: 25, wantOffset: 2475},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			ctx := t.Context()
 
-			var capturedFilter adminrepo.UserActionsFilter
+			dbStub := &adminDBStub{recentActionsTotal: 100}
+			service := newAdminService(dbStub)
 
-			repo := &MockRepository{
-				getRecentUserActions: func(_ context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error) {
-					capturedFilter = filter
-					return []adminrepo.UserAction{}, 100, nil
-				},
-			}
-
-			service := admin.NewService(repo)
-			filter := admin.UserActionsFilter{Page: tt.page, Limit: tt.limit}
-
-			_, err := service.GetRecentUserActions(ctx, filter)
+			_, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{
+				Page:  tt.page,
+				Limit: tt.limit,
+			})
 
 			require.NoError(t, err)
-			assert.Equal(t, tt.expectedOffset, capturedFilter.Offset)
-			assert.Equal(t, tt.limit, capturedFilter.Limit)
+			assert.Equal(t, tt.wantOffset, dbStub.recentActionsArgs[1])
+			assert.Equal(t, tt.limit, dbStub.recentActionsArgs[2])
 		})
 	}
 }
@@ -301,74 +134,78 @@ func TestService_GetRecentUserActions_TotalPagesCalculation(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name          string
-		total         int64
-		limit         int32
-		expectedPages int32
+		name      string
+		total     int64
+		limit     int32
+		wantPages int32
 	}{
-		{name: "exact division", total: 100, limit: 20, expectedPages: 5},
-		{name: "with remainder", total: 101, limit: 20, expectedPages: 6},
-		{name: "less than one page", total: 5, limit: 20, expectedPages: 1},
-		{name: "zero items", total: 0, limit: 20, expectedPages: 0},
-		{name: "single item", total: 1, limit: 20, expectedPages: 1},
+		{name: "exact division", total: 100, limit: 20, wantPages: 5},
+		{name: "with remainder", total: 101, limit: 20, wantPages: 6},
+		{name: "less than one page", total: 5, limit: 20, wantPages: 1},
+		{name: "zero items", total: 0, limit: 20, wantPages: 0},
+		{name: "single item", total: 1, limit: 20, wantPages: 1},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			ctx := t.Context()
 
-			repo := &MockRepository{
-				getRecentUserActions: func(_ context.Context, _ adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error) {
-					return []adminrepo.UserAction{}, tt.total, nil
-				},
-			}
+			dbStub := &adminDBStub{recentActionsTotal: tt.total}
+			service := newAdminService(dbStub)
 
-			service := admin.NewService(repo)
-			filter := admin.UserActionsFilter{Page: 1, Limit: tt.limit}
-
-			result, err := service.GetRecentUserActions(ctx, filter)
+			result, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{
+				Page:  1,
+				Limit: tt.limit,
+			})
 
 			require.NoError(t, err)
-			assert.Equal(t, tt.expectedPages, result.TotalPages)
+			assert.Equal(t, tt.wantPages, result.TotalPages)
 		})
 	}
 }
 
 func TestService_GetRecentUserActions_Error(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
 
-	repo := &MockRepository{
-		getRecentUserActions: func(_ context.Context, _ adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error) {
-			return nil, 0, errors.New("database error")
-		},
-	}
+	dbStub := &adminDBStub{recentActionsErr: errors.New("database error")}
+	service := newAdminService(dbStub)
 
-	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{Page: 1, Limit: 20}
-
-	result, err := service.GetRecentUserActions(ctx, filter)
+	result, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{
+		Page:  1,
+		Limit: 20,
+	})
 
 	require.Error(t, err)
 	assert.Equal(t, admin.UserActionsResult{}, result)
 	assert.Contains(t, err.Error(), "database error")
 }
 
+func TestService_GetRecentUserActions_CountError(t *testing.T) {
+	t.Parallel()
+
+	dbStub := &adminDBStub{recentCountErr: errors.New("count error")}
+	service := newAdminService(dbStub)
+
+	result, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{
+		Page:  1,
+		Limit: 20,
+	})
+
+	require.Error(t, err)
+	assert.Equal(t, admin.UserActionsResult{}, result)
+	assert.Contains(t, err.Error(), "count error")
+}
+
 func TestService_GetRecentUserActions_EmptyResult(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
 
-	repo := &MockRepository{
-		getRecentUserActions: func(_ context.Context, _ adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error) {
-			return []adminrepo.UserAction{}, 0, nil
-		},
-	}
+	dbStub := &adminDBStub{}
+	service := newAdminService(dbStub)
 
-	service := admin.NewService(repo)
-	filter := admin.UserActionsFilter{Page: 1, Limit: 20}
-
-	result, err := service.GetRecentUserActions(ctx, filter)
+	result, err := service.GetRecentUserActions(t.Context(), admin.UserActionsFilter{
+		Page:  1,
+		Limit: 20,
+	})
 
 	require.NoError(t, err)
 	assert.Empty(t, result.Actions)

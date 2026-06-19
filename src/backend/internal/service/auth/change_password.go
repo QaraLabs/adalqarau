@@ -37,7 +37,7 @@ func (s *Service) ChangePassword(
 	if err != nil {
 		return human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется аутентификация",
+			human_error.MsgAccessDeniedAuthenticationRequired,
 		)
 	}
 
@@ -55,12 +55,12 @@ func (s *Service) ChangePassword(
 	if !isOwnPassword && !isAdmin {
 		return human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: можно изменить только собственный пароль или требуется администраторские права",
+			human_error.MsgAccessDeniedOwnPasswordOnly,
 		)
 	}
 
 	// Get target user information
-	targetUser, err := s.repo.GetUserByUsername(ctx, targetUsername)
+	targetUser, err := s.getUserByUsername(ctx, targetUsername)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -88,7 +88,7 @@ func (s *Service) ChangePassword(
 	}
 
 	// Update password in database
-	err = s.repo.UpdateUserPassword(ctx, targetUser.ID, newPasswordHash)
+	err = s.updateUserPassword(ctx, targetUser.ID, newPasswordHash)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

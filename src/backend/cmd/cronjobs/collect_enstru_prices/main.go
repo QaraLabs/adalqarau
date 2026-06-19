@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package collect_enstru_prices
 
 import (
@@ -6,9 +7,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
-	ref_enstru_registry "github.com/QaraLabs/adalqarau/src/backend/internal/repository/ref_enstru_registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
+	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -17,8 +18,8 @@ const defaultBatchSize = 20
 
 type syncProcessor struct {
 	ctx             context.Context
-	registryRepo    *ref_enstru_registry.Repository
-	enstruPriceRepo *enstru_price_data.Repository
+	queries         *db.Queries
+	enstruPriceRepo *enstru_price_data.Service
 	svc             *enstru_price_collector.Service
 }
 
@@ -36,8 +37,8 @@ func RunCollectEnstruPricesCron(
 	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from contract_plans", "op", op)
 
 	// Initialize components
-	enstruPriceRepo := enstru_price_data.NewRepository(pool)
-	registryRepo := ref_enstru_registry.NewRepository(pool)
+	queries := db.New(pool)
+	enstruPriceRepo := enstru_price_data.NewService(pool)
 	client := enstru_price_collector.PriceReportClient(goszakup.NewClient())
 	svc := enstru_price_collector.NewService(enstruPriceRepo, client)
 
@@ -76,7 +77,7 @@ func RunCollectEnstruPricesCron(
 	// Process batch
 	proc := &syncProcessor{
 		ctx:             ctx,
-		registryRepo:    registryRepo,
+		queries:         queries,
 		enstruPriceRepo: enstruPriceRepo,
 		svc:             svc,
 	}
@@ -137,7 +138,7 @@ func (p *syncProcessor) processPlan(ctx context.Context, plan struct {
 },
 ) bool {
 	// Check if ENSTRU code already exists in registry
-	exists, err := p.registryRepo.Exists(p.ctx, plan.RefEnstruCode)
+	exists, err := p.queries.RefEnstruRegistryExists(p.ctx, plan.RefEnstruCode)
 	if err != nil {
 		logger.Error(ctx, "Error checking ENSTRU existence",
 			"enstru", plan.RefEnstruCode,
@@ -152,7 +153,7 @@ func (p *syncProcessor) processPlan(ctx context.Context, plan struct {
 	}
 
 	// Insert new ENSTRU code into registry
-	_, insertErr := p.registryRepo.Insert(p.ctx, plan.RefEnstruCode)
+	_, insertErr := p.queries.CreateRefEnstruRegistry(p.ctx, plan.RefEnstruCode)
 	if insertErr != nil {
 		logger.Error(ctx, "Error inserting ENSTRU into registry",
 			"enstru", plan.RefEnstruCode,
@@ -187,7 +188,7 @@ func (p *syncProcessor) collectPricesForEnstru(ctx context.Context, enstruCode, 
 
 func updateSyncProgress(
 	ctx context.Context,
-	repo *enstru_price_data.Repository,
+	repo *enstru_price_data.Service,
 	maxID, lastID int64,
 ) error {
 	if maxID > lastID {

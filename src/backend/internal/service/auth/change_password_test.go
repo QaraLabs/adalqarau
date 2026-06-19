@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -147,7 +149,7 @@ func TestService_ChangePassword(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(repo, secretKey, nil)
+			svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
 
 			// Create context with user info
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{

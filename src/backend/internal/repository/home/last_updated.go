@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/hatchet"
+	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 )
 
 const analyticsJobName = "process_analytics"

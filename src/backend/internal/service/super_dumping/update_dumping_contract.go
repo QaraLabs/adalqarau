@@ -13,7 +13,7 @@ func (s *Service) UpdateDumpingContract(
 ) error {
 	const op = "super_dumping.Service.UpdateDumpingContract"
 
-	if err := s.repo.UpdateDumpingContract(ctx, updateRequest); err != nil {
+	if err := s.updateDumpingContract(ctx, updateRequest); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 

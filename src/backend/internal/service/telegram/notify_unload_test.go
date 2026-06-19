@@ -88,9 +88,8 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			repo := mocks.NewRepositoryMock(mc)
 			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: 5})
+			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{Unloads: 5})
 
 			err := service.NotifyUnloadCreated(tt.args.ctx, tt.args.unload)
 
@@ -159,9 +158,8 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			repo := mocks.NewRepositoryMock(mc)
 			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: 5})
+			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{Unloads: 5})
 
 			err := service.NotifyUnloadCompleted(tt.args.ctx, tt.args.unload)
 

@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_accelerated_payments
 
 import (
@@ -5,9 +6,9 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	problematicrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -23,10 +24,9 @@ func RunProblematicContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing problematic contracts", op)
 	}
 
-	contractRepo := problematicrepo.NewProblematicContractRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
+	configRepo := serviceconfigsvc.NewService(pool)
 	contractService := problematicservice.NewProblematicContractService(
-		contractRepo,
+		db.New(pool),
 		nil,
 		configRepo,
 		nil,

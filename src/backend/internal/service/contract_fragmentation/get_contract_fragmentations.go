@@ -24,16 +24,18 @@ func (s *Service) GetContractFragmentations(
 		Items []analysis.ContractFragmentation
 		Count int
 	}
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached.Items, cached.Count, nil
+	if s.cache != nil {
+		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+			return cached.Items, cached.Count, nil
+		}
 	}
 
-	items, err := s.repo.GetContractFragmentations(ctx, filter)
+	items, err := s.getContractFragmentations(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	totalCount, err := s.repo.GetTotalContractFragmentationsCount(ctx, filter)
+	totalCount, err := s.getTotalContractFragmentationsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -43,9 +45,12 @@ func (s *Service) GetContractFragmentations(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	cfg, err := s.configRepo.GetBusinessConfig(ctx)
-	if err != nil {
-		cfg = serviceconfig.DefaultBusinessConfig()
+	cfg := serviceconfig.DefaultBusinessConfig()
+	if s.configRepo != nil {
+		resolvedCfg, cfgErr := s.configRepo.GetBusinessConfig(ctx)
+		if cfgErr == nil {
+			cfg = resolvedCfg
+		}
 	}
 
 	if cfg.ContractFragmentationMinSum == 0 {
@@ -61,7 +66,7 @@ func (s *Service) GetContractFragmentations(
 			ids = append(ids, item.ID)
 		}
 
-		contractsByID, contractsErr := s.repo.GetContractFragmentationContracts(
+		contractsByID, contractsErr := s.getContractFragmentationContracts(
 			ctx,
 			ids,
 			cfg.ContractFragmentationMinSum,
@@ -76,7 +81,10 @@ func (s *Service) GetContractFragmentations(
 		}
 	}
 
-	// Cache result
+	if s.cache == nil {
+		return items, int(totalCount), nil
+	}
+
 	_ = s.cache.Set(ctx, cacheKey, struct {
 		Items []analysis.ContractFragmentation
 		Count int
@@ -93,16 +101,20 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	cacheKey := cache.GenerateKey("contract_fragmentation:available_years", nil)
 	var cached []int32
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached, nil
+	if s.cache != nil {
+		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+			return cached, nil
+		}
 	}
 
-	years, err := s.repo.GetAvailableYears(ctx)
+	years, err := s.getAvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, years)
+	if s.cache != nil {
+		_ = s.cache.Set(ctx, cacheKey, years)
+	}
 	return years, nil
 }
 
@@ -111,23 +123,27 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 	cacheKey := cache.GenerateKey("contract_fragmentation:available_trade_methods", nil)
 	var cached []string
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached, nil
+	if s.cache != nil {
+		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+			return cached, nil
+		}
 	}
 
-	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
+	methods, err := s.getAvailableFaktTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, methods)
+	if s.cache != nil {
+		_ = s.cache.Set(ctx, cacheKey, methods)
+	}
 	return methods, nil
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_fragmentation.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -142,6 +158,9 @@ func (s *Service) EnrichContractFragmentations(
 	const op = "contract_fragmentation.Service.EnrichContractFragmentations"
 
 	if len(items) == 0 {
+		return items, nil
+	}
+	if s.customerSupplierRepository == nil {
 		return items, nil
 	}
 

@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_anomalous_prices
 
 import (
@@ -5,9 +6,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	anomalousrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	anomalousPrices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -25,9 +25,8 @@ func RunProcessAnomalousPricesCron(
 
 	logger.Info(ctx, "Cron job started: processing anomalous prices", "op", op)
 
-	anomalousRepo := anomalousrepo.NewRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
-	svc := anomalousPrices.NewService(anomalousRepo, configRepo, nil, nil, nil)
+	configRepo := serviceconfigsvc.NewService(pool)
+	svc := anomalousPrices.NewService(pool, configRepo, nil, nil, nil)
 
 	if err := svc.ProcessAnomalousPrices(ctx); err != nil {
 		return fmt.Errorf("%s: %w", op, err)

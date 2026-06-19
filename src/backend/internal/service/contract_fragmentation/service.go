@@ -2,45 +2,15 @@ package contractfragmentation
 
 import (
 	"context"
-	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
-
-//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
-type Repository interface {
-	GetContractFragmentations(
-		ctx context.Context,
-		filter export.GetIndicatorFilter,
-	) ([]analysis.ContractFragmentation, error)
-	GetTotalContractFragmentationsCount(
-		ctx context.Context,
-		filter export.GetIndicatorFilter,
-	) (int64, error)
-	GetContractFragmentationContracts(
-		ctx context.Context,
-		ids []int64,
-		minSum, maxSum float64,
-	) (map[int64][]analysis.ContractFragmentationContract, error)
-	ProcessContractFragmentations(
-		ctx context.Context,
-		monthRange int,
-		minSum float64,
-		maxSum float64,
-	) error
-	GetAvailableYears(ctx context.Context) ([]int32, error)
-	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
-	UpdateContractFragmentation(ctx context.Context, updateRequest common.UpdateRequest) error
-	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
-	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
-	GetMaxContractID(ctx context.Context) (int64, error)
-	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
-}
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
@@ -59,7 +29,7 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	repo                       Repository
+	queries                    *db.Queries
 	customerSupplierRepository CustomerSupplierRepository
 	configRepo                 ConfigRepository
 	telegramService            TelegramService
@@ -67,14 +37,19 @@ type Service struct {
 }
 
 func NewContractFragmentationService(
-	repo Repository,
+	pool *pgxpool.Pool,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
+	var queries *db.Queries
+	if pool != nil {
+		queries = db.New(pool)
+	}
+
 	return &Service{
-		repo:                       repo,
+		queries:                    queries,
 		customerSupplierRepository: customerSupplierRepo,
 		configRepo:                 configRepo,
 		telegramService:            telegramService,

@@ -31,7 +31,7 @@ func (s *Service) AdminChangePassword(
 
 	// Validate username
 	if strings.TrimSpace(username) == "" {
-		return human_error.BadRequest(nil, "Имя пользователя обязательно")
+		return human_error.BadRequest(nil, human_error.MsgUsernameRequired)
 	}
 
 	// Get context information to check admin privileges
@@ -39,7 +39,7 @@ func (s *Service) AdminChangePassword(
 	if err != nil {
 		return human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется аутентификация",
+			human_error.MsgAccessDeniedAuthenticationRequired,
 		)
 	}
 
@@ -47,12 +47,12 @@ func (s *Service) AdminChangePassword(
 	if !contextInfo.Roles.IsAdmin() {
 		return human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: требуются права администратора",
+			human_error.MsgAccessDeniedAdminRequired,
 		)
 	}
 
 	// Get target user information
-	targetUser, err := s.repo.GetUserByUsername(ctx, username)
+	targetUser, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -64,7 +64,7 @@ func (s *Service) AdminChangePassword(
 	}
 
 	// Update password in database
-	err = s.repo.UpdateUserPassword(ctx, targetUser.ID, newPasswordHash)
+	err = s.updateUserPassword(ctx, targetUser.ID, newPasswordHash)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

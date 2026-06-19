@@ -2,35 +2,13 @@ package minimaldumping
 
 import (
 	"context"
-	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
-
-//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
-type Repository interface {
-	ProcessMinimalDumpingContracts(
-		ctx context.Context,
-		percentageThreshold, sumThreshold float64,
-	) error
-	GetMinimalDumpingContracts(
-		ctx context.Context,
-		filter export.GetIndicatorFilter,
-	) ([]analysis.MinimalDumpingContract, error)
-	GetTotalMinimalDumpingContractsCount(
-		ctx context.Context,
-		filter export.GetIndicatorFilter,
-	) (int64, error)
-	GetAvailableYears(ctx context.Context) ([]int32, error)
-	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
-	UpdateMinimalDumpingContract(ctx context.Context, updateRequest common.UpdateRequest) error
-	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
-}
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
@@ -49,7 +27,7 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	repo                 Repository
+	queries              *db.Queries
 	customerSupplierRepo CustomerSupplierRepository
 	configRepo           ConfigRepository
 	telegramService      TelegramService
@@ -57,14 +35,14 @@ type Service struct {
 }
 
 func NewMinimalDumpingContractsService(
-	repo Repository,
+	queries *db.Queries,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
-		repo:                 repo,
+		queries:              queries,
 		customerSupplierRepo: customerSupplierRepo,
 		configRepo:           configRepo,
 		telegramService:      telegramService,

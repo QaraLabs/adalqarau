@@ -81,18 +81,18 @@ FROM contract_payments;
 -- name: GetLastProcessedID :one
 SELECT last_processed_id
 FROM cron_info
-WHERE entity_type = $1;
+WHERE entity_type = sqlc.arg('entity_type');
 
 -- name: GetLastSyncTime :one
 SELECT last_sync_time
 FROM cron_info
-WHERE entity_type = $1;
+WHERE entity_type = sqlc.arg('entity_type');
 
 -- name: UpsertLastSyncTime :exec
 INSERT INTO cron_info (entity_type, last_sync_time)
-VALUES ($1, $2)
+VALUES (sqlc.arg('entity_type'), sqlc.arg('last_sync_time'))
 ON CONFLICT (entity_type) DO UPDATE
-SET last_sync_time = $2;
+SET last_sync_time = sqlc.arg('last_sync_time');
 
 -- name: ListContractIDs :many
 SELECT id
@@ -100,17 +100,17 @@ FROM contracts;
 
 -- name: UpsertLastProcessedID :exec
 INSERT INTO cron_info (entity_type, last_processed_id)
-VALUES ($1, $2)
+VALUES (sqlc.arg('entity_type'), sqlc.arg('last_processed_id'))
 ON CONFLICT (entity_type) DO UPDATE
-SET last_processed_id = $2;
+SET last_processed_id = sqlc.arg('last_processed_id');
 
 -- name: InsertAct :exec
 INSERT INTO acts (contract_id, type_act)
-VALUES ($1, $2)
+VALUES (sqlc.arg('contract_id'), sqlc.arg('type_act'))
 ON CONFLICT (contract_id, type_act) DO NOTHING;
 
 -- name: UpsertContractPayment :exec
 INSERT INTO contract_payments (contract_id, pay_date, pay_sum)
-VALUES ($1, sqlc.arg('pay_date')::text::timestamp, $2)
+VALUES (sqlc.arg('contract_id'), sqlc.arg('pay_date')::text::timestamp, sqlc.arg('pay_sum'))
 ON CONFLICT (contract_id, pay_date)
 DO UPDATE SET pay_sum = EXCLUDED.pay_sum;

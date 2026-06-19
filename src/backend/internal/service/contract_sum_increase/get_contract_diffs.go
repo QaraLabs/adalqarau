@@ -29,12 +29,12 @@ func (s *Service) GetContractDiffs(
 		return cached.Diffs, cached.Count, nil
 	}
 
-	contractDiffs, err := s.repo.GetContractDiffs(ctx, filter)
+	contractDiffs, err := s.getContractDiffs(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	totalCount, err := s.repo.GetTotalContractDiffsCount(ctx, filter)
+	totalCount, err := s.getTotalContractDiffsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -66,7 +66,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return cached, nil
 	}
 
-	years, err := s.repo.GetAvailableYears(ctx)
+	years, err := s.getAvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -85,7 +85,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return cached, nil
 	}
 
-	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
+	methods, err := s.getAvailableFaktTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -97,7 +97,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_sum_increase.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	lastUpdatedAt, err := getLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -183,7 +183,7 @@ func (s *Service) GetContractDiffsByRootContractID(
 		rootContractID,
 	)
 
-	contractDiff, err := s.repo.GetContractDiffByRootID(ctx, rootContractID)
+	contractDiff, err := s.getContractDiffByRootID(ctx, rootContractID)
 	if err != nil {
 		logger.Errorf(
 			ctx,
@@ -218,7 +218,7 @@ func (s *Service) GetContractDiffsByRootContractID(
 		contractDiff.ContractSumDiffPercent,
 	)
 
-	contracts, err := s.repo.GetContractsByRootID(ctx, rootContractID)
+	contracts, err := s.getContractsByRootID(ctx, rootContractID)
 	if err != nil {
 		logger.Errorf(
 			ctx,

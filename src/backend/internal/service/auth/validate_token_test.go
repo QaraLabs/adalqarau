@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
@@ -83,6 +85,8 @@ func TestService_ValidateToken(t *testing.T) {
 			wantValid: true,
 			wantUser: authmodel.User{
 				Username: "testuser",
+				Regions:  region.Regions{},
+				Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 			},
 			wantErr: assert.NoError,
 		},
@@ -230,7 +234,7 @@ func TestService_ValidateToken(t *testing.T) {
 				tokenString = tt.args.tokenString
 			}
 
-			service := auth.NewAuthService(repo, "test-secret", nil)
+			service := auth.NewAuthService(db.New(newRepositoryDB(repo)), "test-secret", nil)
 			gotValid, gotUser, gotExp, err := service.ValidateToken(tt.args.ctx, tokenString)
 
 			tt.wantErr(t, err)

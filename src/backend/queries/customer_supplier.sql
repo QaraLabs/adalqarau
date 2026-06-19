@@ -18,7 +18,7 @@ SELECT
     COALESCE(supplier, 0)::int AS supplier,
     COALESCE(type_supplier::int, 0)::int AS type_supplier
 FROM company
-WHERE bin = $1
+WHERE bin = sqlc.arg('bin')
 LIMIT 1;
 
 -- name: CountCompanies :one
@@ -44,7 +44,7 @@ SELECT
     COALESCE(supplier, 0)::int AS supplier,
     COALESCE(type_supplier::int, 0)::int AS type_supplier
 FROM company
-WHERE bin = ANY($1::text[])
+WHERE bin = ANY(sqlc.arg('bins')::text[])
 ORDER BY bin;
 
 -- name: ListCompaniesByType :many

@@ -26,25 +26,20 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 	}()
 
 	queries := r.queries.WithTx(tx)
-	var id int64
-	err = tx.QueryRow(
-		ctx,
-		`INSERT INTO unload_requests (request, status, url, author, created_at, updated_at, indicator)
-VALUES ($1::jsonb, $2, $3, $4, NOW(), NOW(), $5)
-RETURNING id::bigint`,
-		string(requestJSON),
-		int32(unload.Status),
-		unload.URL,
-		unload.Author,
-		int32(unload.Indicator),
-	).Scan(&id)
+	id, err := queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
+		Request:   requestJSON,
+		Status:    int32(unload.Status),
+		Url:       unload.URL,
+		Author:    unload.Author,
+		Indicator: int32(unload.Indicator),
+	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: insert unload request: %w", op, err)
 	}
 
 	if err = queries.NotifyUnloadCreated(ctx, db.NotifyUnloadCreatedParams{
-		PgNotify:   UnloadCreatedNotifyChannel,
-		PgNotify_2: strconv.FormatInt(id, 10),
+		Channel: UnloadCreatedNotifyChannel,
+		Payload: strconv.FormatInt(id, 10),
 	}); err != nil {
 		return 0, fmt.Errorf("%s: notify unload request: %w", op, err)
 	}

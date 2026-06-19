@@ -13,14 +13,16 @@ func (s *Service) UpdateContractDiff(
 ) error {
 	const op = "contract_sum_increase.Service.UpdateContractDiff"
 
-	if err := s.repo.UpdateContractDiff(ctx, updateRequest); err != nil {
+	if err := s.updateContractDiff(ctx, updateRequest); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	s.cache.InvalidateIndicator(ctx, "contract_sum_increase")
 
-	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+	if s.telegramService != nil {
+		if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
+			return fmt.Errorf("%s: %w", op, err)
+		}
 	}
 
 	return nil

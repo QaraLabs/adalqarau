@@ -25,7 +25,7 @@ func (s *Service) GetMinimalDumpingContracts(
 		return cached.Contracts, cached.Count, nil
 	}
 
-	contracts, err := s.repo.GetMinimalDumpingContracts(ctx, filter)
+	contracts, err := s.getMinimalDumpingContracts(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: get minimal dumping contracts: %w", op, err)
 	}
@@ -35,7 +35,7 @@ func (s *Service) GetMinimalDumpingContracts(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	totalCount, err := s.repo.GetTotalMinimalDumpingContractsCount(ctx, filter)
+	totalCount, err := s.getTotalMinimalDumpingContractsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: get total count: %w", op, err)
 	}
@@ -60,7 +60,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return cached, nil
 	}
 
-	years, err := s.repo.GetAvailableYears(ctx)
+	years, err := s.queries.GetAvailableYearsMinimalDumping(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: get available years: %w", op, err)
 	}
@@ -78,7 +78,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return cached, nil
 	}
 
-	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
+	methods, err := s.queries.GetAvailableTradeMethodsMinimalDumping(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: get available fakt trade methods: %w", op, err)
 	}
@@ -90,7 +90,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "minimal_dumping.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
+	lastUpdatedAt, err := getLastUpdatedAt(ctx, minimalDumpingJobName)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

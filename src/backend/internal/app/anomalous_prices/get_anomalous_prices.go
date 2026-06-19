@@ -8,7 +8,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	repoap "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -74,9 +74,9 @@ func (impl *Implementation) GetAnomalousPrices(
 	}), nil
 }
 
-func buildParams(req *pb.GetAnomalousPricesRequest) repoap.GetParams {
+func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 	defaultStatus := int(pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW)
-	params := repoap.GetParams{
+	params := anomalousprices.GetParams{
 		Page:   1,
 		Limit:  defaultLimit,
 		Status: &defaultStatus,
@@ -138,7 +138,7 @@ func (impl *Implementation) GetAnomalousPricesYears(
 	return connect.NewResponse(resp), nil
 }
 
-func applySearchParams(params *repoap.GetParams, searchText *pbshared.SortOptions) {
+func applySearchParams(params *anomalousprices.GetParams, searchText *pbshared.SortOptions) {
 	if searchText == nil {
 		return
 	}
@@ -153,12 +153,12 @@ func applySearchParams(params *repoap.GetParams, searchText *pbshared.SortOption
 	}
 }
 
-func setSearchParams(params *repoap.GetParams, search, variant string) {
+func setSearchParams(params *anomalousprices.GetParams, search, variant string) {
 	params.Search = &search
 	params.SearchVariant = &variant
 }
 
-func applySortParams(params *repoap.GetParams, sortCriteria []*pbshared.SortCriteria) {
+func applySortParams(params *anomalousprices.GetParams, sortCriteria []*pbshared.SortCriteria) {
 	for _, sc := range sortCriteria {
 		if sc.GetIndicator() != pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES {
 			continue
@@ -176,7 +176,7 @@ func applySortParams(params *repoap.GetParams, sortCriteria []*pbshared.SortCrit
 	}
 }
 
-func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
+func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
 	result := &pb.AnomalousPrice{
 		Id:             ap.ID,
 		ContractId:     ap.ContractID,

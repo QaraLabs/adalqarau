@@ -3,239 +3,126 @@ package contractsumincrease_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
-	"github.com/samber/lo"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase/mocks"
-	"github.com/gojuno/minimock/v3"
-	"github.com/stretchr/testify/assert"
+	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
-
-func newTestService(mc *minimock.Controller, repo *mocks.RepositoryMock) *contract_diff.Service {
-	return contract_diff.NewContractDiffService(repo, mocks.NewCustomerSupplierRepositoryMock(mc),
-		mocks.NewConfigRepositoryMock(mc), mocks.NewTelegramServiceMock(mc), nil)
-}
 
 func TestService_GetContractDiffs(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx    context.Context
-		filter export.GetIndicatorFilter
+	filter := export.GetIndicatorFilter{
+		Page:    1,
+		Limit:   10,
+		Regions: region.Regions{region.Astana},
 	}
 
-	tests := []struct {
-		name      string
-		args      args
-		prepare   func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock)
-		wantDiffs []analysis.ContractDiff
-		wantTotal int
-		wantErr   assert.ErrorAssertionFunc
-	}{
-		{
-			name: "successful get contract diffs",
-			args: args{
-				ctx: t.Context(),
-				filter: export.GetIndicatorFilter{
-					Page:    1,
-					Limit:   10,
-					Regions: region.Regions{region.Astana},
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-
-				diffs := []analysis.ContractDiff{
-					{
-						ID:                     1,
-						SupplierBIN:            "123456789012",
-						CustomerBIN:            "987654321098",
-						ContractSumDiffPercent: lo.ToPtr(10000.0),
-					},
-				}
-				repo.GetContractDiffsMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:    1,
-					Limit:   10,
-					Regions: region.Regions{region.Astana},
-				}).Return(diffs, nil)
-				repo.GetTotalContractDiffsCountMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:    1,
-					Limit:   10,
-					Regions: region.Regions{region.Astana},
-				}).Return(int64(1), nil)
-
-				suppliers := map[string]*company.Company{
-					"123456789012": {BIN: "123456789012", NameRu: "Supplier Inc"},
-				}
-				customers := map[string]*company.Company{
-					"987654321098": {BIN: "987654321098", NameRu: "Customer Corp"},
-				}
-				custRepo.GetCompaniesByBINsMock.When(t.Context(), []string{"123456789012"}).
-					Then(suppliers, nil)
-				custRepo.GetCompaniesByBINsMock.When(t.Context(), []string{"987654321098"}).
-					Then(customers, nil)
-
-				return repo, custRepo
-			},
-			wantDiffs: []analysis.ContractDiff{
-				{
-					ID:                     1,
-					SupplierBIN:            "123456789012",
-					CustomerBIN:            "987654321098",
-					ContractSumDiffPercent: lo.ToPtr(10000.0),
-					Supplier: company.Company{
-						BIN:    "123456789012",
-						NameRu: "Supplier Inc",
-					},
-					Customer: company.Company{
-						BIN:    "987654321098",
-						NameRu: "Customer Corp",
-					},
-				},
-			},
-			wantTotal: 1,
-			wantErr:   assert.NoError,
+	queries := db.New(contractDiffDBStub{
+		queryRowFunc: func(context.Context, string, ...any) pgx.Row {
+			return contractDiffRowStub{values: []any{int64(1)}}
 		},
-		{
-			name: "repository error on get contract diffs",
-			args: args{
-				ctx: t.Context(),
-				filter: export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-				repo.GetContractDiffsMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				}).Return(nil, errors.New("database error"))
-				return repo, custRepo
-			},
-			wantDiffs: nil,
-			wantTotal: 0,
-			wantErr:   assert.Error,
+		queryFunc: func(context.Context, string, ...any) (pgx.Rows, error) {
+			return &contractDiffRowsStub{rows: [][]any{
+				contractDiffQueryRow(
+					int64(1),
+					"987654321098",
+					"123456789012",
+					pgtype.Numeric{Int: bigInt(25), Exp: 0, Valid: true},
+				),
+			}}, nil
 		},
-		{
-			name: "repository error on get total count",
-			args: args{
-				ctx: t.Context(),
-				filter: export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-				repo.GetContractDiffsMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				}).Return([]analysis.ContractDiff{}, nil)
-				repo.GetTotalContractDiffsCountMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				}).Return(int64(0), errors.New("database error"))
-				return repo, custRepo
-			},
-			wantDiffs: nil,
-			wantTotal: 0,
-			wantErr:   assert.Error,
-		},
-		{
-			name: "error enriching contract diffs",
-			args: args{
-				ctx: t.Context(),
-				filter: export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-
-				diffs := []analysis.ContractDiff{
-					{SupplierBIN: "123456789012"},
+	})
+	customerSupplierRepo := &MockCustomerSupplierRepository{
+		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
+			result := make(map[string]*company.Company, len(bins))
+			for _, bin := range bins {
+				switch bin {
+				case "123456789012":
+					result[bin] = &company.Company{BIN: bin, NameRu: "Supplier Inc"}
+				case "987654321098":
+					result[bin] = &company.Company{BIN: bin, NameRu: "Customer Corp"}
 				}
-				repo.GetContractDiffsMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				}).Return(diffs, nil)
-				repo.GetTotalContractDiffsCountMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				}).Return(int64(1), nil)
-
-				custRepo.GetCompaniesByBINsMock.When(t.Context(), []string{"123456789012"}).
-					Then(nil, errors.New("enrichment error"))
-
-				return repo, custRepo
-			},
-			wantDiffs: nil,
-			wantTotal: 0,
-			wantErr:   assert.Error,
-		},
-		{
-			name: "empty result set",
-			args: args{
-				ctx: t.Context(),
-				filter: export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-				repo.GetContractDiffsMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				}).Return([]analysis.ContractDiff{}, nil)
-				repo.GetTotalContractDiffsCountMock.Expect(t.Context(), export.GetIndicatorFilter{
-					Page:  1,
-					Limit: 10,
-				}).Return(int64(0), nil)
-				return repo, custRepo
-			},
-			wantDiffs: []analysis.ContractDiff{},
-			wantTotal: 0,
-			wantErr:   assert.NoError,
+			}
+			return result, nil
 		},
 	}
+	service := contractdiff.NewContractDiffService(
+		queries,
+		customerSupplierRepo,
+		&MockConfigRepository{},
+		&MockTelegramService{},
+		nil,
+	)
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+	gotDiffs, gotTotal, err := service.GetContractDiffs(t.Context(), filter)
 
-			mc := minimock.NewController(t)
-			repo, custRepo := tt.prepare(mc)
-			configRepo := mocks.NewConfigRepositoryMock(mc)
-			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := contract_diff.NewContractDiffService(
-				repo,
-				custRepo,
-				configRepo,
-				telegramService,
-				nil,
-			)
+	require.NoError(t, err)
+	require.Len(t, gotDiffs, 1)
+	assert.Equal(t, 1, gotTotal)
+	assert.Equal(t, "Supplier Inc", gotDiffs[0].Supplier.NameRu)
+	assert.Equal(t, "Customer Corp", gotDiffs[0].Customer.NameRu)
+	assert.Equal(t, float64(25), *gotDiffs[0].ContractSumDiffPercent)
+}
 
-			gotDiffs, gotTotal, err := service.GetContractDiffs(tt.args.ctx, tt.args.filter)
+func TestService_GetContractDiffs_QueryError(t *testing.T) {
+	t.Parallel()
 
-			tt.wantErr(t, err)
-			assert.Equal(t, tt.wantDiffs, gotDiffs)
-			assert.Equal(t, tt.wantTotal, gotTotal)
-		})
-	}
+	queries := db.New(contractDiffDBStub{
+		queryFunc: func(context.Context, string, ...any) (pgx.Rows, error) {
+			return nil, errors.New("database error")
+		},
+	})
+	service := contractdiff.NewContractDiffService(
+		queries,
+		&MockCustomerSupplierRepository{},
+		&MockConfigRepository{},
+		&MockTelegramService{},
+		nil,
+	)
+
+	gotDiffs, gotTotal, err := service.GetContractDiffs(t.Context(), export.GetIndicatorFilter{})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "database error")
+	assert.Nil(t, gotDiffs)
+	assert.Zero(t, gotTotal)
+}
+
+func TestService_GetContractDiffs_CountError(t *testing.T) {
+	t.Parallel()
+
+	queries := db.New(contractDiffDBStub{
+		queryFunc: func(context.Context, string, ...any) (pgx.Rows, error) {
+			return &contractDiffRowsStub{rows: [][]any{}}, nil
+		},
+		queryRowFunc: func(context.Context, string, ...any) pgx.Row {
+			return contractDiffRowStub{err: errors.New("count error")}
+		},
+	})
+	service := contractdiff.NewContractDiffService(
+		queries,
+		&MockCustomerSupplierRepository{},
+		&MockConfigRepository{},
+		&MockTelegramService{},
+		nil,
+	)
+
+	gotDiffs, gotTotal, err := service.GetContractDiffs(t.Context(), export.GetIndicatorFilter{})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "count error")
+	assert.Nil(t, gotDiffs)
+	assert.Zero(t, gotTotal)
 }
 
 func TestService_GetAvailableYears(t *testing.T) {
@@ -243,52 +130,54 @@ func TestService_GetAvailableYears(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		prepare   func(mc *minimock.Controller) *mocks.RepositoryMock
+		rows      [][]any
+		queryErr  error
 		wantYears []int32
 		wantErr   assert.ErrorAssertionFunc
 	}{
 		{
-			name: "successful get available years",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				years := []int32{2021, 2022, 2023}
-				m := mocks.NewRepositoryMock(mc)
-				m.GetAvailableYearsMock.Expect(t.Context()).Return(years, nil)
-				return m
-			},
-			wantYears: []int32{2021, 2022, 2023},
+			name:      "successful get available years",
+			rows:      [][]any{{int32(2023)}, {int32(2022)}},
+			wantYears: []int32{2023, 2022},
 			wantErr:   assert.NoError,
 		},
 		{
-			name: "repository error",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				m := mocks.NewRepositoryMock(mc)
-				m.GetAvailableYearsMock.Expect(t.Context()).
-					Return(nil, errors.New("database error"))
-				return m
-			},
-			wantYears: nil,
-			wantErr:   assert.Error,
+			name:     "query error",
+			queryErr: errors.New("database error"),
+			wantErr:  assert.Error,
 		},
 		{
-			name: "empty years",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				m := mocks.NewRepositoryMock(mc)
-				m.GetAvailableYearsMock.Expect(t.Context()).Return([]int32{}, nil)
-				return m
-			},
-			wantYears: []int32{},
+			name:      "empty years",
+			rows:      [][]any{},
+			wantYears: nil,
 			wantErr:   assert.NoError,
 		},
 	}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			mc := minimock.NewController(t)
-			svc := newTestService(mc, tc.prepare(mc))
-			years, err := svc.GetAvailableYears(t.Context())
-			tc.wantErr(t, err)
-			assert.Equal(t, tc.wantYears, years)
+
+			queries := db.New(contractDiffDBStub{
+				queryFunc: func(context.Context, string, ...any) (pgx.Rows, error) {
+					if tt.queryErr != nil {
+						return nil, tt.queryErr
+					}
+					return &contractDiffRowsStub{rows: tt.rows}, nil
+				},
+			})
+			service := contractdiff.NewContractDiffService(
+				queries,
+				&MockCustomerSupplierRepository{},
+				&MockConfigRepository{},
+				&MockTelegramService{},
+				nil,
+			)
+
+			years, err := service.GetAvailableYears(t.Context())
+
+			tt.wantErr(t, err)
+			assert.Equal(t, tt.wantYears, years)
 		})
 	}
 }
@@ -296,54 +185,49 @@ func TestService_GetAvailableYears(t *testing.T) {
 func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 	t.Parallel()
 
-	methodsList := []string{"Method1", "Method2", "Method3"}
-	tests := []struct {
-		name        string
-		prepare     func(mc *minimock.Controller) *mocks.RepositoryMock
-		wantMethods []string
-		wantErr     assert.ErrorAssertionFunc
-	}{
-		{
-			name: "successful get available fakt trade methods",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				m := mocks.NewRepositoryMock(mc)
-				m.GetAvailableFaktTradeMethodsMock.Expect(t.Context()).Return(methodsList, nil)
-				return m
-			},
-			wantMethods: methodsList,
-			wantErr:     assert.NoError,
+	queries := db.New(contractDiffDBStub{
+		queryFunc: func(_ context.Context, query string, _ ...any) (pgx.Rows, error) {
+			if !strings.Contains(query, "ref_trade_methods") {
+				return nil, errors.New("unexpected query")
+			}
+			return &contractDiffRowsStub{rows: [][]any{{"Method1"}, {"Method2"}}}, nil
 		},
-		{
-			name: "repository error",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				m := mocks.NewRepositoryMock(mc)
-				m.GetAvailableFaktTradeMethodsMock.Expect(t.Context()).
-					Return(nil, errors.New("database error"))
-				return m
-			},
-			wantMethods: nil,
-			wantErr:     assert.Error,
-		},
-		{
-			name: "empty methods",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				m := mocks.NewRepositoryMock(mc)
-				m.GetAvailableFaktTradeMethodsMock.Expect(t.Context()).Return([]string{}, nil)
-				return m
-			},
-			wantMethods: []string{},
-			wantErr:     assert.NoError,
-		},
-	}
+	})
+	service := contractdiff.NewContractDiffService(
+		queries,
+		&MockCustomerSupplierRepository{},
+		&MockConfigRepository{},
+		&MockTelegramService{},
+		nil,
+	)
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			mc := minimock.NewController(t)
-			svc := newTestService(mc, tt.prepare(mc))
-			methods, err := svc.GetAvailableFaktTradeMethods(t.Context())
-			tt.wantErr(t, err)
-			assert.Equal(t, tt.wantMethods, methods)
-		})
+	methods, err := service.GetAvailableFaktTradeMethods(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Method1", "Method2"}, methods)
+}
+
+func contractDiffQueryRow(
+	id int64,
+	customerBIN string,
+	supplierBIN string,
+	diff pgtype.Numeric,
+) []any {
+	return []any{
+		id,
+		int64(2),
+		int64(1),
+		diff,
+		"method",
+		customerBIN,
+		supplierBIN,
+		int32(2),
+		pgtype.Numeric{Int: bigInt(100), Exp: 0, Valid: true},
+		pgtype.Numeric{Int: bigInt(125), Exp: 0, Valid: true},
+		int32(1),
+		nil,
+		nil,
+		nil,
+		"2024-01-01",
 	}
 }

@@ -1,4 +1,5 @@
 CREATE SCHEMA IF NOT EXISTS indicators;
+CREATE SCHEMA IF NOT EXISTS partnerships;
 
 CREATE TABLE IF NOT EXISTS ref_trade_methods (
     id BIGINT PRIMARY KEY,
@@ -91,6 +92,11 @@ CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
     completed_at TIMESTAMPTZ
 );
 
+CREATE TABLE IF NOT EXISTS tender_participants (
+    trd_buy_id BIGINT NOT NULL,
+    supplier_bin TEXT NOT NULL DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS app_kv_store (
     kv_key TEXT PRIMARY KEY,
     kv_value TEXT NOT NULL,
@@ -140,6 +146,50 @@ CREATE TABLE IF NOT EXISTS company_reports (
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+CREATE TABLE IF NOT EXISTS analytics_company_indicator_counts (
+    bin VARCHAR(12) PRIMARY KEY,
+    contract_sum_increase INT NOT NULL DEFAULT 0,
+    partnership_intensity INT NOT NULL DEFAULT 0,
+    accelerated_payments INT NOT NULL DEFAULT 0,
+    super_dumping INT NOT NULL DEFAULT 0,
+    minimal_dumping INT NOT NULL DEFAULT 0,
+    joint_bidders INT NOT NULL DEFAULT 0,
+    joint_bidders_pairs INT NOT NULL DEFAULT 0,
+    joint_bidders_triples INT NOT NULL DEFAULT 0,
+    anomalous_prices INT NOT NULL DEFAULT 0,
+    contract_fragmentation INT NOT NULL DEFAULT 0,
+    total_count INT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS analytics_company_indicator_yearly_counts (
+    bin VARCHAR(12) NOT NULL,
+    year INT NOT NULL,
+    contract_sum_increase INT NOT NULL DEFAULT 0,
+    partnership_intensity INT NOT NULL DEFAULT 0,
+    accelerated_payments INT NOT NULL DEFAULT 0,
+    super_dumping INT NOT NULL DEFAULT 0,
+    minimal_dumping INT NOT NULL DEFAULT 0,
+    joint_bidders INT NOT NULL DEFAULT 0,
+    joint_bidders_pairs INT NOT NULL DEFAULT 0,
+    joint_bidders_triples INT NOT NULL DEFAULT 0,
+    anomalous_prices INT NOT NULL DEFAULT 0,
+    contract_fragmentation INT NOT NULL DEFAULT 0,
+    total_count INT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (bin, year)
+);
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS mv_company_risk AS
+SELECT
+    ''::TEXT AS company_bin,
+    0::INT AS risk_score,
+    0::INT AS suspicious_contracts_count,
+    0::INT AS high_risk_contracts_count,
+    0::INT AS medium_risk_contracts_count,
+    0::INT AS low_risk_contracts_count
+WITH NO DATA;
+
 CREATE TABLE IF NOT EXISTS company (
     pid BIGINT PRIMARY KEY,
     bin TEXT NOT NULL,
@@ -182,6 +232,7 @@ CREATE TABLE IF NOT EXISTS contracts (
     fakt_sum NUMERIC NOT NULL DEFAULT 0,
     root_id BIGINT NOT NULL DEFAULT 0,
     parent_id BIGINT NOT NULL DEFAULT 0,
+    trd_buy_id BIGINT,
     fin_year INTEGER NOT NULL DEFAULT 0,
     customer_bin TEXT NOT NULL DEFAULT '',
     supplier_bin TEXT NOT NULL DEFAULT '',
@@ -215,6 +266,7 @@ CREATE TABLE IF NOT EXISTS contract_plans (
     extra_desc_ru TEXT,
     desc_kk TEXT,
     extra_desc_kk TEXT,
+    amount NUMERIC,
     price NUMERIC NOT NULL DEFAULT 0
 );
 
@@ -327,6 +379,68 @@ CREATE TABLE IF NOT EXISTS indicators.contract_sum_increase_contracts (
     fin_year INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS partnerships.partnership_intensity_years (
+    id BIGSERIAL PRIMARY KEY,
+    customer_bin TEXT NOT NULL,
+    supplier_bin TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    count INTEGER DEFAULT 0,
+    supplier_percentage NUMERIC DEFAULT 0,
+    customer_percentage NUMERIC DEFAULT 0,
+    region_id INTEGER NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    reason TEXT,
+    assigned_to TEXT,
+    hidden BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS partnerships.joint_bidders_2_years (
+    id BIGSERIAL PRIMARY KEY,
+    participant_bin_1 TEXT NOT NULL,
+    participant_bin_2 TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    month INTEGER NOT NULL DEFAULT 0,
+    joint_tender_count INTEGER NOT NULL DEFAULT 0,
+    participant_1_total INTEGER NOT NULL DEFAULT 0,
+    participant_2_total INTEGER NOT NULL DEFAULT 0,
+    participant_1_percentage NUMERIC NOT NULL DEFAULT 0,
+    participant_2_percentage NUMERIC NOT NULL DEFAULT 0,
+    max_percentage NUMERIC NOT NULL DEFAULT 0,
+    region_id INTEGER NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    reason TEXT,
+    assigned_to TEXT,
+    hidden BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS partnerships.joint_bidders_3_years (
+    id BIGSERIAL PRIMARY KEY,
+    participant_bin_1 TEXT NOT NULL,
+    participant_bin_2 TEXT NOT NULL,
+    participant_bin_3 TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    month INTEGER NOT NULL DEFAULT 0,
+    joint_tender_count INTEGER NOT NULL DEFAULT 0,
+    participant_1_total INTEGER NOT NULL DEFAULT 0,
+    participant_2_total INTEGER NOT NULL DEFAULT 0,
+    participant_3_total INTEGER NOT NULL DEFAULT 0,
+    participant_1_percentage NUMERIC NOT NULL DEFAULT 0,
+    participant_2_percentage NUMERIC NOT NULL DEFAULT 0,
+    participant_3_percentage NUMERIC NOT NULL DEFAULT 0,
+    max_percentage NUMERIC NOT NULL DEFAULT 0,
+    region_id INTEGER NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    reason TEXT,
+    assigned_to TEXT,
+    hidden BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS indicators.contract_fragmentation (
     id BIGINT PRIMARY KEY,
     customer_bin TEXT NOT NULL DEFAULT '',
@@ -345,6 +459,7 @@ CREATE TABLE IF NOT EXISTS indicators.contract_fragmentation (
     months_count INTEGER NOT NULL DEFAULT 0,
     contract_count INTEGER NOT NULL DEFAULT 0,
     month_sums JSONB,
+    has_invalid_bins BOOLEAN NOT NULL DEFAULT false,
     status INTEGER NOT NULL DEFAULT 0,
     reason TEXT,
     assigned_to TEXT,

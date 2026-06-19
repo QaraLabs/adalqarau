@@ -23,18 +23,18 @@ func (s *Service) SearchUsers(
 	if err != nil {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 
 	if !contextInfo.Roles.IsAdmin() {
 		return nil, human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: требуется администраторские права",
+			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
 	}
 
-	users, err := s.repo.SearchUsers(ctx, search, role)
+	users, err := s.searchUsers(ctx, search, role)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

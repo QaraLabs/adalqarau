@@ -118,14 +118,14 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 				}
 				return nil, human_error.Unauthorized(
 					fmt.Errorf("%s: missing authorization header", op),
-					"Отсутствует токен авторизации",
+					human_error.MsgMissingAuthToken,
 				)
 			}
 
 			if !strings.HasPrefix(authHeader, "Bearer ") {
 				return nil, human_error.Unauthorized(
 					fmt.Errorf("%s: invalid authorization format", op),
-					"Неверный формат авторизации",
+					human_error.MsgInvalidAuthFormat,
 				)
 			}
 
@@ -135,7 +135,7 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 			if err != nil || !valid || user.Username == "" {
 				return nil, human_error.Unauthorized(
 					fmt.Errorf("%s: %w", op, err),
-					"Неверный или истекший токен",
+					human_error.MsgInvalidOrExpiredToken,
 				)
 			}
 
@@ -218,7 +218,7 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 
 			// Client disconnected — not a server error.
 			if errors.Is(err, context.Canceled) {
-				return resp, human_error.Cancelled(err, "Запрос отменён")
+				return resp, human_error.Cancelled(err, human_error.MsgRequestCanceled)
 			}
 
 			logger.Error(ctx, "Non-human error caught by interceptor",
@@ -226,7 +226,7 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 				slog.String("operation", op),
 				slog.String("procedure", req.Spec().Procedure))
 
-			wrappedErr := human_error.Internal(err, "Произошла непредвиденная ошибка")
+			wrappedErr := human_error.Internal(err, human_error.MsgUnexpectedError)
 			return resp, wrappedErr
 		}
 	}
@@ -331,7 +331,7 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 
 			return nil, human_error.Forbidden(
 				fmt.Errorf("%s: viewer access denied for procedure %s", op, procedure),
-				"У вас нет прав на выполнение этой операции",
+				human_error.MsgViewerWriteDenied,
 			)
 		}
 	}

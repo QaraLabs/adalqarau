@@ -1,0 +1,385 @@
+package companyindicators
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"unicode"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+)
+
+// SearchCompaniesResult contains the search results and total count.
+type SearchCompaniesResult struct {
+	Companies  []company_indicators.CompanyWithIndicatorCounts
+	TotalCount int32
+}
+
+// SearchCompanies searches for companies by BIN prefix or name (fuzzy search)
+// and returns them sorted by indicator count. If query is empty, returns top companies.
+// Uses pre-computed cache table analytics_company_indicator_counts for fast lookups.
+func (r *Repository) SearchCompanies(
+	ctx context.Context,
+	query string,
+	excludedIndicators []pbshared.SortIndicator,
+	sortBy int32,
+	limit, offset uint64,
+) (*SearchCompaniesResult, error) {
+	const op = "company_indicators.Repository.SearchCompanies"
+
+	exclusions := buildCompanyIndicatorExclusions(excludedIndicators)
+	limitCount := int64(limit)
+	offsetCount := int64(offset)
+
+	switch {
+	case query == "":
+		result, err := r.searchTopCompanies(ctx, exclusions, sortBy, limitCount, offsetCount)
+		if err != nil {
+			return nil, fmt.Errorf("%s: top companies: %w", op, err)
+		}
+		return result, nil
+	case isNumericQuery(query) && len(query) == 12:
+		rows, err := r.queries.SearchCompaniesByExactBin(
+			ctx,
+			db.SearchCompaniesByExactBinParams{
+				OffsetCount:                  offsetCount,
+				LimitCount:                   limitCount,
+				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
+				ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
+				ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,
+				ExcludeSuperDumping:          exclusions.excludeSuperDumping,
+				ExcludeMinimalDumping:        exclusions.excludeMinimalDumping,
+				ExcludeJointBidders:          exclusions.excludeJointBidders,
+				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
+				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				Bin:                          query,
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: exact bin: %w", op, err)
+		}
+		return searchExactBinRowsToResult(rows), nil
+	case isNumericQuery(query):
+		rows, err := r.queries.SearchCompaniesByBinPrefix(
+			ctx,
+			db.SearchCompaniesByBinPrefixParams{
+				SortBy:                       sortBy,
+				OffsetCount:                  offsetCount,
+				LimitCount:                   limitCount,
+				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
+				ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
+				ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,
+				ExcludeSuperDumping:          exclusions.excludeSuperDumping,
+				ExcludeMinimalDumping:        exclusions.excludeMinimalDumping,
+				ExcludeJointBidders:          exclusions.excludeJointBidders,
+				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
+				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				BinPrefix:                    escapeLikePrefix(query),
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: bin prefix: %w", op, err)
+		}
+		return searchBinPrefixRowsToResult(rows), nil
+	default:
+		rows, err := r.queries.SearchCompaniesByName(
+			ctx,
+			db.SearchCompaniesByNameParams{
+				SortBy:                       sortBy,
+				OffsetCount:                  offsetCount,
+				LimitCount:                   limitCount,
+				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
+				ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
+				ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,
+				ExcludeSuperDumping:          exclusions.excludeSuperDumping,
+				ExcludeMinimalDumping:        exclusions.excludeMinimalDumping,
+				ExcludeJointBidders:          exclusions.excludeJointBidders,
+				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
+				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				Query:                        query,
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: name: %w", op, err)
+		}
+		return searchNameRowsToResult(rows), nil
+	}
+}
+
+// isNumericQuery checks if the query consists only of digits (BIN search).
+func isNumericQuery(query string) bool {
+	for _, r := range query {
+		if !unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return len(query) > 0
+}
+
+func (r *Repository) searchTopCompanies(
+	ctx context.Context,
+	exclusions companyIndicatorExclusions,
+	sortBy int32,
+	limitCount, offsetCount int64,
+) (*SearchCompaniesResult, error) {
+	if sortBy == 2 {
+		rows, err := r.queries.ListTopCompaniesByRisk(
+			ctx,
+			db.ListTopCompaniesByRiskParams{
+				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
+				ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
+				ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,
+				ExcludeSuperDumping:          exclusions.excludeSuperDumping,
+				ExcludeMinimalDumping:        exclusions.excludeMinimalDumping,
+				ExcludeJointBidders:          exclusions.excludeJointBidders,
+				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
+				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				OffsetCount:                  offsetCount,
+				LimitCount:                   limitCount,
+			},
+		)
+		if err != nil {
+			return nil, err
+		}
+		return topRiskRowsToResult(rows), nil
+	}
+
+	rows, err := r.queries.ListTopCompaniesByCount(
+		ctx,
+		db.ListTopCompaniesByCountParams{
+			ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
+			ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
+			ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,
+			ExcludeSuperDumping:          exclusions.excludeSuperDumping,
+			ExcludeMinimalDumping:        exclusions.excludeMinimalDumping,
+			ExcludeJointBidders:          exclusions.excludeJointBidders,
+			ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
+			ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+			OffsetCount:                  offsetCount,
+			LimitCount:                   limitCount,
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	return topCountRowsToResult(rows), nil
+}
+
+type companyIndicatorExclusions struct {
+	excludeContractSumIncrease   bool
+	excludePartnershipIntensity  bool
+	excludeAcceleratedPayments   bool
+	excludeSuperDumping          bool
+	excludeMinimalDumping        bool
+	excludeJointBidders          bool
+	excludeAnomalousPrices       bool
+	excludeContractFragmentation bool
+}
+
+func buildCompanyIndicatorExclusions(
+	excludedIndicators []pbshared.SortIndicator,
+) companyIndicatorExclusions {
+	exclusions := companyIndicatorExclusions{}
+	for _, indicator := range excludedIndicators {
+		switch indicator {
+		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+			exclusions.excludeContractSumIncrease = true
+		case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+			exclusions.excludePartnershipIntensity = true
+		case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+			exclusions.excludeAcceleratedPayments = true
+		case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+			exclusions.excludeSuperDumping = true
+		case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+			exclusions.excludeMinimalDumping = true
+		case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+			exclusions.excludeJointBidders = true
+		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+			exclusions.excludeAnomalousPrices = true
+		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+			exclusions.excludeContractFragmentation = true
+		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+			pbshared.SortIndicator_SORT_INDICATOR_ALL:
+		}
+	}
+	return exclusions
+}
+
+func escapeLikePrefix(query string) string {
+	escaped := strings.ReplaceAll(query, `\`, `\\`)
+	escaped = strings.ReplaceAll(escaped, "%", `\%`)
+	escaped = strings.ReplaceAll(escaped, "_", `\_`)
+	return escaped + "%"
+}
+
+func searchExactBinRowsToResult(rows []db.SearchCompaniesByExactBinRow) *SearchCompaniesResult {
+	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
+	var totalCount int32
+	for _, row := range rows {
+		companies = append(companies, companyFromSearchExactBinRow(row))
+		totalCount = row.ResultCount
+	}
+	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
+}
+
+func searchBinPrefixRowsToResult(rows []db.SearchCompaniesByBinPrefixRow) *SearchCompaniesResult {
+	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
+	var totalCount int32
+	for _, row := range rows {
+		companies = append(companies, companyFromSearchBinPrefixRow(row))
+		totalCount = row.ResultCount
+	}
+	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
+}
+
+func searchNameRowsToResult(rows []db.SearchCompaniesByNameRow) *SearchCompaniesResult {
+	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
+	var totalCount int32
+	for _, row := range rows {
+		companies = append(companies, companyFromSearchNameRow(row))
+		totalCount = row.ResultCount
+	}
+	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
+}
+
+func topCountRowsToResult(rows []db.ListTopCompaniesByCountRow) *SearchCompaniesResult {
+	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
+	var totalCount int32
+	for _, row := range rows {
+		companies = append(companies, companyFromTopCountRow(row))
+		totalCount = row.ResultCount
+	}
+	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
+}
+
+func topRiskRowsToResult(rows []db.ListTopCompaniesByRiskRow) *SearchCompaniesResult {
+	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
+	var totalCount int32
+	for _, row := range rows {
+		companies = append(companies, companyFromTopRiskRow(row))
+		totalCount = row.ResultCount
+	}
+	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
+}
+
+func companyFromSearchExactBinRow(
+	row db.SearchCompaniesByExactBinRow,
+) company_indicators.CompanyWithIndicatorCounts {
+	return company_indicators.CompanyWithIndicatorCounts{
+		BIN:                   row.Bin,
+		NameRu:                row.NameRu,
+		FullNameRu:            row.FullNameRu,
+		NameKk:                row.NameKk,
+		FullNameKk:            row.FullNameKk,
+		PID:                   row.Pid,
+		RiskScore:             row.RiskScore,
+		RiskLevel:             row.RiskLevel,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}
+
+func companyFromSearchBinPrefixRow(
+	row db.SearchCompaniesByBinPrefixRow,
+) company_indicators.CompanyWithIndicatorCounts {
+	return company_indicators.CompanyWithIndicatorCounts{
+		BIN:                   row.Bin,
+		NameRu:                row.NameRu,
+		FullNameRu:            row.FullNameRu,
+		NameKk:                row.NameKk,
+		FullNameKk:            row.FullNameKk,
+		PID:                   row.Pid,
+		RiskScore:             row.RiskScore,
+		RiskLevel:             row.RiskLevel,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}
+
+func companyFromSearchNameRow(
+	row db.SearchCompaniesByNameRow,
+) company_indicators.CompanyWithIndicatorCounts {
+	return company_indicators.CompanyWithIndicatorCounts{
+		BIN:                   row.Bin,
+		NameRu:                row.NameRu,
+		FullNameRu:            row.FullNameRu,
+		NameKk:                row.NameKk,
+		FullNameKk:            row.FullNameKk,
+		PID:                   row.Pid,
+		RiskScore:             row.RiskScore,
+		RiskLevel:             row.RiskLevel,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}
+
+func companyFromTopCountRow(
+	row db.ListTopCompaniesByCountRow,
+) company_indicators.CompanyWithIndicatorCounts {
+	return company_indicators.CompanyWithIndicatorCounts{
+		BIN:                   row.Bin,
+		NameRu:                row.NameRu,
+		FullNameRu:            row.FullNameRu,
+		NameKk:                row.NameKk,
+		FullNameKk:            row.FullNameKk,
+		PID:                   row.Pid,
+		RiskScore:             row.RiskScore,
+		RiskLevel:             row.RiskLevel,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}
+
+func companyFromTopRiskRow(
+	row db.ListTopCompaniesByRiskRow,
+) company_indicators.CompanyWithIndicatorCounts {
+	return company_indicators.CompanyWithIndicatorCounts{
+		BIN:                   row.Bin,
+		NameRu:                row.NameRu,
+		FullNameRu:            row.FullNameRu,
+		NameKk:                row.NameKk,
+		FullNameKk:            row.FullNameKk,
+		PID:                   row.Pid,
+		RiskScore:             row.RiskScore,
+		RiskLevel:             row.RiskLevel,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}

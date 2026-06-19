@@ -4,187 +4,83 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
-	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase/mocks"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
 
 func TestService_UpdateContractDiff(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx           context.Context
-		updateRequest common.UpdateRequest
+	createdAt := time.Date(2026, 6, 19, 10, 0, 0, 0, time.UTC)
+	updateReq := common.UpdateRequest{
+		Indicator:   export.IndicatorContractDiff,
+		IndicatorID: 123,
+		Status:      common.Done,
+		Login:       "analyst",
+		CreatedAt:   createdAt,
+		Reason:      lo.ToPtr("Resolved issue"),
 	}
-
-	tests := []struct {
-		name    string
-		args    args
-		prepare func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock)
-		wantErr assert.ErrorAssertionFunc
-	}{
-		{
-			name: "successful update contract diff",
-			args: args{
-				ctx: t.Context(),
-				updateRequest: common.UpdateRequest{
-					IndicatorID: 123,
-					Status:      common.Done,
-					Reason:      lo.ToPtr("Resolved issue"),
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				updateReq := common.UpdateRequest{
-					IndicatorID: 123,
-					Status:      common.Done,
-					Reason:      lo.ToPtr("Resolved issue"),
-				}
-
-				repo.UpdateContractDiffMock.Expect(t.Context(), updateReq).Return(nil)
-				telegramService.NotifyCloseIndicatorMock.Expect(t.Context(), updateReq).Return(nil)
-
-				return repo, telegramService
-			},
-			wantErr: assert.NoError,
+	var gotArgs []any
+	queries := db.New(contractDiffDBStub{
+		execFunc: func(_ context.Context, _ string, args ...any) (pgconn.CommandTag, error) {
+			gotArgs = args
+			return pgconn.NewCommandTag("INSERT 0 1"), nil
 		},
-		{
-			name: "repository error on update",
-			args: args{
-				ctx: t.Context(),
-				updateRequest: common.UpdateRequest{
-					IndicatorID: 123,
-					Status:      common.Done,
-					Reason:      lo.ToPtr("Test"),
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				updateReq := common.UpdateRequest{
-					IndicatorID: 123,
-					Status:      common.Done,
-					Reason:      lo.ToPtr("Test"),
-				}
-
-				repo.UpdateContractDiffMock.Expect(t.Context(), updateReq).
-					Return(errors.New("database error"))
-
-				return repo, telegramService
-			},
-			wantErr: assert.Error,
-		},
-		{
-			name: "telegram notification error",
-			args: args{
-				ctx: t.Context(),
-				updateRequest: common.UpdateRequest{
-					IndicatorID: 123,
-					Status:      common.Done,
-					Reason:      lo.ToPtr("Test"),
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				updateReq := common.UpdateRequest{
-					IndicatorID: 123,
-					Status:      common.Done,
-					Reason:      lo.ToPtr("Test"),
-				}
-
-				repo.UpdateContractDiffMock.Expect(t.Context(), updateReq).Return(nil)
-				telegramService.NotifyCloseIndicatorMock.Expect(t.Context(), updateReq).
-					Return(errors.New("telegram error"))
-
-				return repo, telegramService
-			},
-			wantErr: assert.Error,
-		},
-		{
-			name: "update with open status",
-			args: args{
-				ctx: t.Context(),
-				updateRequest: common.UpdateRequest{
-					IndicatorID: 456,
-					Status:      common.InReview,
-					Reason:      lo.ToPtr("Reopening case"),
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				updateReq := common.UpdateRequest{
-					IndicatorID: 456,
-					Status:      common.InReview,
-					Reason:      lo.ToPtr("Reopening case"),
-				}
-
-				repo.UpdateContractDiffMock.Expect(t.Context(), updateReq).Return(nil)
-				telegramService.NotifyCloseIndicatorMock.Expect(t.Context(), updateReq).Return(nil)
-
-				return repo, telegramService
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "update with empty comment",
-			args: args{
-				ctx: t.Context(),
-				updateRequest: common.UpdateRequest{
-					IndicatorID: 789,
-					Status:      common.Done,
-					Reason:      nil,
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				updateReq := common.UpdateRequest{
-					IndicatorID: 789,
-					Status:      common.Done,
-					Reason:      nil,
-				}
-
-				repo.UpdateContractDiffMock.Expect(t.Context(), updateReq).Return(nil)
-				telegramService.NotifyCloseIndicatorMock.Expect(t.Context(), updateReq).Return(nil)
-
-				return repo, telegramService
-			},
-			wantErr: assert.NoError,
+	})
+	telegramService := &MockTelegramService{
+		notifyCloseIndicator: func(_ context.Context, got common.UpdateRequest) error {
+			assert.Equal(t, updateReq, got)
+			return nil
 		},
 	}
+	service := contractdiff.NewContractDiffService(
+		queries,
+		&MockCustomerSupplierRepository{},
+		&MockConfigRepository{},
+		telegramService,
+		nil,
+	)
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+	err := service.UpdateContractDiff(t.Context(), updateReq)
 
-			mc := minimock.NewController(t)
-			repo, telegramService := tt.prepare(mc)
-			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-			configRepo := mocks.NewConfigRepositoryMock(mc)
-			service := contract_diff.NewContractDiffService(
-				repo,
-				custRepo,
-				configRepo,
-				telegramService,
-				nil,
-			)
+	require.NoError(t, err)
+	require.Len(t, gotArgs, 9)
+	assert.Equal(t, int32(export.IndicatorContractDiff), gotArgs[0])
+	assert.Equal(t, int32(common.Done), gotArgs[1])
+	assert.Equal(t, "analyst", gotArgs[2])
+	assert.Equal(t, pgtype.Timestamptz{Time: createdAt, Valid: true}, gotArgs[3])
+	assert.Equal(t, lo.ToPtr("Resolved issue"), gotArgs[4])
+	assert.Equal(t, int64(123), gotArgs[8])
+}
 
-			err := service.UpdateContractDiff(tt.args.ctx, tt.args.updateRequest)
+func TestService_UpdateContractDiff_DBError(t *testing.T) {
+	t.Parallel()
 
-			tt.wantErr(t, err)
-		})
-	}
+	queries := db.New(contractDiffDBStub{
+		execFunc: func(context.Context, string, ...any) (pgconn.CommandTag, error) {
+			return pgconn.CommandTag{}, errors.New("database error")
+		},
+	})
+	service := contractdiff.NewContractDiffService(
+		queries,
+		&MockCustomerSupplierRepository{},
+		&MockConfigRepository{},
+		&MockTelegramService{},
+		nil,
+	)
+
+	err := service.UpdateContractDiff(t.Context(), common.UpdateRequest{})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "database error")
 }

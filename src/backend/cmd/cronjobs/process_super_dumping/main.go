@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_super_dumping
 
 import (
@@ -5,8 +6,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	dumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,10 +24,9 @@ func RunProcessDumpingContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing dumping contracts", op)
 	}
 
-	dumpingRepo := dumpingrepo.NewDumpingContractsRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
+	configRepo := serviceconfigsvc.NewService(pool)
 	dumpingSvc := dumping.NewDumpingContractsService(
-		dumpingRepo,
+		db.New(pool),
 		nil,
 		configRepo,
 		nil,

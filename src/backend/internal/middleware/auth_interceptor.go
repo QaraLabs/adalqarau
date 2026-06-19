@@ -72,7 +72,7 @@ func AuthInterceptor(
 			}
 			return nil, human_error.Unauthorized(
 				fmt.Errorf("%s: missing metadata", op),
-				"Отсутствует авторизация",
+				human_error.MsgMissingAuthorization,
 			)
 		}
 
@@ -83,7 +83,7 @@ func AuthInterceptor(
 			}
 			return nil, human_error.Unauthorized(
 				fmt.Errorf("%s: missing authorization header", op),
-				"Отсутствует токен авторизации",
+				human_error.MsgMissingAuthToken,
 			)
 		}
 
@@ -91,7 +91,7 @@ func AuthInterceptor(
 		if token == authHeader[0] {
 			return nil, human_error.Unauthorized(
 				fmt.Errorf("%s: invalid authorization format", op),
-				"Неверный формат авторизации",
+				human_error.MsgInvalidAuthFormat,
 			)
 		}
 
@@ -99,7 +99,7 @@ func AuthInterceptor(
 		if err != nil || !valid || user.Username == "" {
 			return nil, human_error.Unauthorized(
 				fmt.Errorf("%s: %w", op, err),
-				"Неверный или истекший токен",
+				human_error.MsgInvalidOrExpiredToken,
 			)
 		}
 
@@ -172,7 +172,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.H
 				w,
 				human_error.Unauthorized(
 					fmt.Errorf("%s: missing authorization header", op),
-					"Отсутствует токен авторизации",
+					human_error.MsgMissingAuthToken,
 				),
 			)
 			return
@@ -183,7 +183,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.H
 				w,
 				human_error.Unauthorized(
 					fmt.Errorf("%s: invalid authorization format", op),
-					"Неверный формат авторизации",
+					human_error.MsgInvalidAuthFormat,
 				),
 			)
 			return
@@ -197,7 +197,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.H
 				w,
 				human_error.Unauthorized(
 					fmt.Errorf("%s: %w", op, err),
-					"Неверный или истекший токен",
+					human_error.MsgInvalidOrExpiredToken,
 				),
 			)
 			return

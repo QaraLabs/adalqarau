@@ -12,12 +12,11 @@ import (
 )
 
 type AdvisoryLockManager struct {
-	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
 func NewAdvisoryLockManager(pool *pgxpool.Pool) *AdvisoryLockManager {
-	return &AdvisoryLockManager{pool: pool, queries: db.New(pool)}
+	return &AdvisoryLockManager{queries: db.New(pool)}
 }
 
 func (alm *AdvisoryLockManager) TryAcquireLock(ctx context.Context, jobName string) (bool, error) {
@@ -107,17 +106,10 @@ func (alm *AdvisoryLockManager) IsLockHeld(ctx context.Context, jobName string) 
 
 	lockKey := alm.hashJobName(jobName)
 
-	var count int
-	err := alm.pool.QueryRow(ctx, `
-		SELECT COUNT(*)
-		FROM pg_locks
-		WHERE locktype = 'advisory'
-		AND classid = ($1 >> 32)::int
-		AND objid = ($1 & 4294967295)::int
-	`, lockKey).Scan(&count)
+	held, err := alm.queries.IsAdvisoryLockHeld(ctx, lockKey)
 	if err != nil {
 		return false, fmt.Errorf("%s: failed to check lock status for job %s: %w", op, jobName, err)
 	}
 
-	return count > 0, nil
+	return held, nil
 }

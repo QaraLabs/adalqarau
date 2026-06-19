@@ -12,6 +12,27 @@ import (
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
+const (
+	MsgAccessDeniedAuthenticationRequired = "Доступ запрещен: требуется аутентификация"
+	MsgAccessDeniedAdminRequired          = "Доступ запрещен: требуются права администратора"
+	MsgAccessDeniedAdminRightsRequired    = "Доступ запрещен: требуется администраторские права"
+	MsgAccessDeniedOwnPasswordOnly        = "Доступ запрещен: можно изменить только собственный пароль или требуется администраторские права"
+	MsgInvalidAuthFormat                  = "Неверный формат авторизации"
+	MsgInvalidAuthToken                   = "Неверный токен авторизации"
+	MsgInvalidAuthTokenClaims             = "Неверные данные в токене авторизации"
+	MsgInvalidAuthTokenExpiration         = "Неверный срок действия токена"
+	MsgInvalidAuthTokenFormat             = "Неверный формат токена авторизации"
+	MsgInvalidOrExpiredToken              = "Неверный или истекший токен"
+	MsgInvalidRefreshToken                = "Неверный токен обновления"
+	MsgMissingAuthorization               = "Отсутствует авторизация"
+	MsgMissingAuthToken                   = "Отсутствует токен авторизации"
+	MsgRequestCanceled                    = "Запрос отменён"
+	MsgUserNotFound                       = "Пользователь не найден"
+	MsgUsernameRequired                   = "Имя пользователя обязательно"
+	MsgUnexpectedError                    = "Произошла непредвиденная ошибка"
+	MsgViewerWriteDenied                  = "У вас нет прав на выполнение этой операции"
+)
+
 // HumanError представляет ошибку с человекочитаемым описанием и gRPC статусом.
 type HumanError struct {
 	err    error          // Оригинальная ошибка

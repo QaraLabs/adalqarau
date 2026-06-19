@@ -20,28 +20,31 @@ const (
 func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 	const op = "contract_fragmentation.Service.ProcessContractFragmentations"
 
-	cfg, err := s.configRepo.GetBusinessConfig(ctx)
-	if err != nil {
-		cfg = serviceconfig.DefaultBusinessConfig()
+	cfg := serviceconfig.DefaultBusinessConfig()
+	if s.configRepo != nil {
+		resolvedCfg, err := s.configRepo.GetBusinessConfig(ctx)
+		if err == nil {
+			cfg = resolvedCfg
+		}
 	}
 
 	if cfg.ContractFragmentationMonthRange <= 0 {
 		cfg.ContractFragmentationMonthRange = serviceconfig.DefaultContractFragmentationMonthRange
 	}
 
-	maxID, err := s.repo.GetMaxContractID(ctx)
+	maxID, err := s.getMaxContractID(ctx)
 	if err != nil {
 		return fmt.Errorf("get max contract id: %w", err)
 	}
 
-	lastID, err := s.repo.GetLastProcessedID(ctx, cronEntityTypeContractFragmentation)
+	lastID, err := s.getLastProcessedID(ctx, cronEntityTypeContractFragmentation)
 	if err != nil {
 		return fmt.Errorf("get last processed id: %w", err)
 	}
 
 	today := time.Now().UTC().Format("20060102")
 	todayInt, _ := strconv.ParseInt(today, 10, 64)
-	lastFull, err := s.repo.GetLastProcessedID(ctx, cronEntityTypeContractFragmentationFull)
+	lastFull, err := s.getLastProcessedID(ctx, cronEntityTypeContractFragmentationFull)
 	if err != nil {
 		return fmt.Errorf("get last full run date: %w", err)
 	}
@@ -72,7 +75,7 @@ func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 	})
 
 	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.repo.ProcessContractFragmentations(
+		return s.processContractFragmentations(
 			ctx,
 			cfg.ContractFragmentationMonthRange,
 			cfg.ContractFragmentationMinSum,
@@ -82,7 +85,7 @@ func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 		return fmt.Errorf("process contract fragmentation: %w", processErr)
 	}
 
-	updateErr := s.repo.UpdateLastProcessedID(
+	updateErr := s.updateLastProcessedID(
 		ctx,
 		cronEntityTypeContractFragmentation,
 		maxID,
@@ -91,7 +94,7 @@ func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 		return fmt.Errorf("update last processed id: %w", updateErr)
 	}
 	if fullRun {
-		fullUpdateErr := s.repo.UpdateLastProcessedID(
+		fullUpdateErr := s.updateLastProcessedID(
 			ctx,
 			cronEntityTypeContractFragmentationFull,
 			todayInt,

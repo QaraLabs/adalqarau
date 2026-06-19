@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_minimal_dumping
 
 import (
@@ -5,9 +6,9 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -23,10 +24,9 @@ func RunProcessMinimalDumpingContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing minimal dumping contracts", op)
 	}
 
-	minimalDumpingRepo := minimaldumpingrepo.NewRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
+	configRepo := serviceconfigsvc.NewService(pool)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		minimalDumpingRepo,
+		db.New(pool),
 		nil,
 		configRepo,
 		nil,

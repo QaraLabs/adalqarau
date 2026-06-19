@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	telegramRepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -21,7 +20,6 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 
 		mc := minimock.NewController(t)
 		adapter := mocks.NewAdapterMock(mc)
-		repo := mocks.NewRepositoryMock(mc)
 		kvStore := mocks.NewKeyValueStoreMock(mc)
 
 		unloadsTopic := 9
@@ -33,9 +31,13 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 			assert.Contains(t, text, "Ссылка на выгрузку: https://example.com/report.docx")
 			return nil
 		})
-		repo.GetUserByUsernameMock.Return(&telegramRepo.User{Username: "wsehl"}, nil)
 
-		service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: unloadsTopic})
+		service := telegram.New(
+			adapter,
+			telegramQueriesWithUser("wsehl", nil),
+			kvStore,
+			telegram.TopicIDs{Unloads: unloadsTopic},
+		)
 
 		err := service.NotifyCompanyReportGenerated(
 			t.Context(),
@@ -51,13 +53,11 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 
 		mc := minimock.NewController(t)
 		adapter := mocks.NewAdapterMock(mc)
-		repo := mocks.NewRepositoryMock(mc)
 		kvStore := mocks.NewKeyValueStoreMock(mc)
 
 		adapter.SendMessageMock.Return(errors.New("telegram failed"))
-		repo.GetUserByUsernameMock.Optional()
 
-		service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: 9})
+		service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{Unloads: 9})
 
 		err := service.NotifyCompanyReportGenerated(
 			t.Context(),

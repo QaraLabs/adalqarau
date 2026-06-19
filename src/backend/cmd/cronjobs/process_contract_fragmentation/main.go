@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_contract_fragmentation
 
 import (
@@ -5,9 +6,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	fragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -25,10 +25,9 @@ func RunContractFragmentationCron(
 
 	logger.Info(ctx, "Cron job started: processing contract fragmentation", "op", op)
 
-	repo := fragmentationrepo.NewRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
+	configRepo := serviceconfigsvc.NewService(pool)
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo,
+		pool,
 		nil,
 		configRepo,
 		nil,

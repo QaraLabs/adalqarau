@@ -1,0 +1,221 @@
+package minimaldumping
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/samber/lo"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
+)
+
+const minimalDumpingJobName = "process_minimal_dumping_contracts"
+
+func (s *Service) getMinimalDumpingContracts(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.MinimalDumpingContract, error) {
+	const op = "minimal_dumping.Service.getMinimalDumpingContracts"
+
+	params := buildMinimalDumpingContractsParams(filter)
+
+	var contracts []analysis.MinimalDumpingContract
+	if filter.IsFetchAll {
+		rows, err := s.queries.GetMinimalDumpingContractsAll(
+			ctx,
+			db.GetMinimalDumpingContractsAllParams{
+				Status:          params.Status,
+				Year:            params.Year,
+				RegionIds:       params.RegionIds,
+				TradeMethodName: params.TradeMethodName,
+				CustomerSearch:  params.CustomerSearch,
+				SupplierSearch:  params.SupplierSearch,
+				IDSearch:        params.IDSearch,
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+		contracts = mapMinimalDumpingContractsAll(rows)
+	} else {
+		rows, err := s.queries.GetMinimalDumpingContracts(ctx, params)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+		contracts = mapMinimalDumpingContracts(rows)
+	}
+
+	return contracts, nil
+}
+
+func buildMinimalDumpingContractsParams(
+	filter export.GetIndicatorFilter,
+) db.GetMinimalDumpingContractsParams {
+	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
+		"id":                 "id",
+		"customer_bin":       "customer_bin",
+		"supplier_bin":       "supplier_bin",
+		"status":             "status",
+		"dumping_percentage": "dumping_percentage",
+		"total_planned_sum":  "total_planned_sum",
+	})
+
+	return db.GetMinimalDumpingContractsParams{
+		Status:          lo.EmptyableToPtr(filter.Status),
+		Year:            lo.EmptyableToPtr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
+		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
+		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
+		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
+		OffsetCount:     filter.Offset,
+		LimitCount:      filter.Limit,
+	}
+}
+
+func mapMinimalDumpingContracts(
+	rows []db.GetMinimalDumpingContractsRow,
+) []analysis.MinimalDumpingContract {
+	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
+	for _, row := range rows {
+		contract := analysis.MinimalDumpingContract{}
+		fillMinimalDumpingContractBase(&contract, row)
+		contracts = append(contracts, contract)
+	}
+
+	return contracts
+}
+
+func mapMinimalDumpingContractsAll(
+	rows []db.GetMinimalDumpingContractsAllRow,
+) []analysis.MinimalDumpingContract {
+	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
+	for _, row := range rows {
+		contract := analysis.MinimalDumpingContract{}
+		contract.DumpingContractBase.ID = row.ID
+		contract.DumpingContractBase.DumpingPercentage = row.DumpingPercentage
+		contract.DumpingContractBase.TotalPlannedSum = row.TotalPlannedSum
+		contract.DumpingContractBase.TotalContractSum = row.TotalContractSum
+		contract.DumpingContractBase.FaktTradeName = row.FaktTradeName
+		contract.DumpingContractBase.CustomerBIN = row.CustomerBin
+		contract.DumpingContractBase.SupplierBIN = row.SupplierBin
+		contract.DumpingContractBase.RegionID = int(row.RegionID)
+		contract.DumpingContractBase.Year = int(row.Year)
+		contract.DumpingContractBase.Status = int(row.Status)
+		if row.Reason != nil {
+			contract.DumpingContractBase.Reason = *row.Reason
+		}
+		contract.DumpingContractBase.AssignedTo = row.AssignedTo
+		contract.DumpingContractBase.AssignedToName = row.AssignedToName
+		contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
+		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(
+			row.LastContractDate,
+		)
+		contract.DumpingContractBase.Customer = company.Company{
+			BIN:    row.CustomerBin,
+			NameRu: row.CustomerName,
+		}
+		contract.DumpingContractBase.Supplier = company.Company{
+			BIN:    row.SupplierBin,
+			NameRu: row.SupplierName,
+		}
+		contracts = append(contracts, contract)
+	}
+
+	return contracts
+}
+
+func fillMinimalDumpingContractBase(
+	contract *analysis.MinimalDumpingContract,
+	row db.GetMinimalDumpingContractsRow,
+) {
+	contract.DumpingContractBase.ID = row.ID
+	contract.DumpingContractBase.DumpingPercentage = row.DumpingPercentage
+	contract.DumpingContractBase.TotalPlannedSum = row.TotalPlannedSum
+	contract.DumpingContractBase.TotalContractSum = row.TotalContractSum
+	contract.DumpingContractBase.FaktTradeName = row.FaktTradeName
+	contract.DumpingContractBase.CustomerBIN = row.CustomerBin
+	contract.DumpingContractBase.SupplierBIN = row.SupplierBin
+	contract.DumpingContractBase.RegionID = int(row.RegionID)
+	contract.DumpingContractBase.Year = int(row.Year)
+	contract.DumpingContractBase.Status = int(row.Status)
+	if row.Reason != nil {
+		contract.DumpingContractBase.Reason = *row.Reason
+	}
+	contract.DumpingContractBase.AssignedTo = row.AssignedTo
+	contract.DumpingContractBase.AssignedToName = row.AssignedToName
+	contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
+	contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
+	contract.DumpingContractBase.Customer = company.Company{
+		BIN:    row.CustomerBin,
+		NameRu: row.CustomerName,
+	}
+	contract.DumpingContractBase.Supplier = company.Company{
+		BIN:    row.SupplierBin,
+		NameRu: row.SupplierName,
+	}
+}
+
+func (s *Service) getTotalMinimalDumpingContractsCount(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) (int64, error) {
+	const op = "minimal_dumping.Service.getTotalMinimalDumpingContractsCount"
+
+	count, err := s.queries.CountMinimalDumpingContracts(ctx, db.CountMinimalDumpingContractsParams{
+		Status:          lo.EmptyableToPtr(filter.Status),
+		Year:            lo.EmptyableToPtr(filter.Year),
+		RegionIds:       filter.Regions.ToInt32s(),
+		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
+		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
+		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
+		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
+	})
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
+}
+
+func (s *Service) updateMinimalDumpingContract(
+	ctx context.Context,
+	updateRequest common.UpdateRequest,
+) error {
+	const op = "minimal_dumping.Service.updateMinimalDumpingContract"
+
+	err := s.queries.UpdateMinimalDumpingContract(ctx, db.UpdateMinimalDumpingContractParams{
+		Status:           int32(updateRequest.Status),
+		Reason:           updateRequest.Reason,
+		IndicatorID:      updateRequest.IndicatorID,
+		Indicator:        int32(updateRequest.Indicator),
+		Login:            updateRequest.Login,
+		CreatedAt:        timestamptz(updateRequest.CreatedAt),
+		InProgressStatus: int32(common.InProgress),
+		InReviewStatus:   int32(common.InReview),
+		AssignedTo:       updateRequest.AssignedTo,
+	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
+}
+
+func getLastUpdatedAt(ctx context.Context, jobName string) (*time.Time, error) {
+	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, jobName)
+	if err != nil {
+		return nil, fmt.Errorf("get last succeeded run time: %w", err)
+	}
+
+	return updatedAt, nil
+}

@@ -36,19 +36,19 @@ func (s *Service) ValidateToken(
 			strings.Contains(err.Error(), "signature is invalid") {
 			return false, auth.User{}, 0, human_error.Unauthorized(
 				fmt.Errorf("%s: token has invalid format or signature", op),
-				"Неверный формат токена авторизации",
+				human_error.MsgInvalidAuthTokenFormat,
 			)
 		}
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: %w", op, err),
-			"Неверный токен авторизации",
+			human_error.MsgInvalidAuthToken,
 		)
 	}
 
 	if !token.Valid {
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: %w", op, errors.New("invalid token")),
-			"Неверный токен авторизации",
+			human_error.MsgInvalidAuthToken,
 		)
 	}
 
@@ -56,7 +56,7 @@ func (s *Service) ValidateToken(
 	if !ok {
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: invalid token claims format", op),
-			"Неверный формат токена авторизации",
+			human_error.MsgInvalidAuthTokenFormat,
 		)
 	}
 
@@ -64,7 +64,7 @@ func (s *Service) ValidateToken(
 	if !ok {
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: invalid token claims", op),
-			"Неверные данные в токене авторизации",
+			human_error.MsgInvalidAuthTokenClaims,
 		)
 	}
 
@@ -72,7 +72,7 @@ func (s *Service) ValidateToken(
 		tokenType == "refresh" {
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: refresh token cannot be used as access token", op),
-			"Неверный токен авторизации",
+			human_error.MsgInvalidAuthToken,
 		)
 	}
 
@@ -80,16 +80,16 @@ func (s *Service) ValidateToken(
 	if !ok {
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: invalid expiration in token", op),
-			"Неверный срок действия токена",
+			human_error.MsgInvalidAuthTokenExpiration,
 		)
 	}
 
-	user, err := s.repo.GetUserByUsername(ctx, username)
+	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		// User not found should be treated as unauthorized (token is for non-existent user)
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: %w", op, err),
-			"Пользователь не найден",
+			human_error.MsgUserNotFound,
 		)
 	}
 

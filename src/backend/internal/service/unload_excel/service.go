@@ -7,9 +7,9 @@ import (
 	modelcompany "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	repocompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
 	serviceproblematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	companyindicatorsstore "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators/store"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	servicecontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	servicecontractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
@@ -81,7 +81,7 @@ type CompanyReportRepository interface {
 	ListUserReports(
 		ctx context.Context,
 		createdBy string,
-	) ([]repocompanyindicators.UserReport, error)
+	) ([]companyindicatorsstore.UserReport, error)
 }
 
 type CompanyReportStorage interface {

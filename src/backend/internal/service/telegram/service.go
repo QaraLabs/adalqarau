@@ -7,9 +7,8 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-
-	telegramRepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 )
 
 //go:generate minimock -i Adapter -o ./mocks/ -s "_mock.go"
@@ -19,14 +18,6 @@ type Adapter interface {
 	SendMessage(ctx context.Context, text string, topicID *int) error
 	SendMessageWithFormat(ctx context.Context, text string, topicID *int, parseMode string) error
 	GetToken() string
-}
-
-//go:generate minimock -i Repository -o ./mocks/ -s "_mock.go"
-
-// Repository defines the interface for telegram-related database operations.
-type Repository interface {
-	UpdateUserTelegramID(ctx context.Context, username string, telegramID int64) error
-	GetUserByUsername(ctx context.Context, username string) (*telegramRepo.User, error)
 }
 
 //go:generate minimock -i KeyValueStore -o ./mocks/ -s "_mock.go"
@@ -46,23 +37,23 @@ type TopicIDs struct {
 }
 
 type Service struct {
-	telegram     Adapter
-	codeStore    *ConnectCodeStore
-	telegramRepo Repository
-	topics       TopicIDs
+	telegram  Adapter
+	codeStore *ConnectCodeStore
+	queries   *db.Queries
+	topics    TopicIDs
 }
 
 func New(
 	telegram Adapter,
-	telegramRepo Repository,
+	queries *db.Queries,
 	kvStore KeyValueStore,
 	topics TopicIDs,
 ) *Service {
 	return &Service{
-		telegram:     telegram,
-		codeStore:    NewConnectCodeStore(kvStore),
-		telegramRepo: telegramRepo,
-		topics:       topics,
+		telegram:  telegram,
+		codeStore: NewConnectCodeStore(kvStore),
+		queries:   queries,
+		topics:    topics,
 	}
 }
 
@@ -85,14 +76,12 @@ func (s *Service) ConnectUser(ctx context.Context, code string, username string)
 		return fmt.Errorf("%s: invalid or expired code", op)
 	}
 
-	// Check if user exists
-	user, err := s.telegramRepo.GetUserByUsername(ctx, username)
+	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("%s: user not found: %w", op, err)
 	}
 
-	// Update user's telegram ID
-	err = s.telegramRepo.UpdateUserTelegramID(ctx, user.Username, telegramID)
+	err = s.updateUserTelegramID(ctx, user.Username, telegramID)
 	if err != nil {
 		return fmt.Errorf("%s: update user telegram ID: %w", op, err)
 	}
@@ -107,7 +96,7 @@ func (s *Service) SendNotificationToUser(
 ) error {
 	const op = "telegram.Service.SendNotificationToUser"
 
-	user, err := s.telegramRepo.GetUserByUsername(ctx, username)
+	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("%s: user not found: %w", op, err)
 	}
@@ -143,6 +132,45 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 	}
 
 	logger.Info(ctx, "Admin notification sent successfully", slog.String("operation", op))
+
+	return nil
+}
+
+type user struct {
+	ID         int32
+	Username   string
+	TelegramID *int64
+}
+
+func (s *Service) getUserByUsername(ctx context.Context, username string) (*user, error) {
+	const op = "telegram.Service.getUserByUsername"
+
+	row, err := s.queries.GetTelegramUserByUsername(ctx, username)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return &user{
+		ID:         row.ID,
+		Username:   row.Username,
+		TelegramID: row.TelegramID,
+	}, nil
+}
+
+func (s *Service) updateUserTelegramID(
+	ctx context.Context,
+	username string,
+	telegramID int64,
+) error {
+	const op = "telegram.Service.updateUserTelegramID"
+
+	err := s.queries.UpdateUserTelegramID(ctx, db.UpdateUserTelegramIDParams{
+		TelegramID: &telegramID,
+		Username:   username,
+	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
 
 	return nil
 }

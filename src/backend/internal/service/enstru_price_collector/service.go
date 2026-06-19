@@ -7,7 +7,7 @@ import (
 	"time"
 
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
-	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
+	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -19,7 +19,7 @@ const (
 )
 
 type Service struct {
-	repo      *enstru_price_data.Repository
+	repo      *enstru_price_data.Service
 	client    PriceReportClient
 	batchSize int
 }
@@ -32,7 +32,7 @@ type PriceReportClient interface {
 	) (*model.PriceReport, error)
 }
 
-func NewService(repo *enstru_price_data.Repository, client PriceReportClient) *Service {
+func NewService(repo *enstru_price_data.Service, client PriceReportClient) *Service {
 	return &Service{
 		repo:      repo,
 		client:    client,

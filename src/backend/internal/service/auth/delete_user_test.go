@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	authService "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
@@ -115,7 +117,7 @@ func TestService_DeleteUser(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(repo, secretKey, nil)
+			svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
 
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID:   tt.contextUser.ID,
@@ -152,7 +154,7 @@ func TestService_DeleteUser_NoContext(t *testing.T) {
 	const secretKey = "test-secret-key"
 
 	repo := mocks.NewRepositoryMock(t)
-	svc := authService.NewAuthService(repo, secretKey, nil)
+	svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
 
 	// Use context without user info
 	err := svc.DeleteUser(t.Context(), "targetuser")

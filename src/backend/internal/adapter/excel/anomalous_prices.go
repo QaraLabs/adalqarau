@@ -10,13 +10,13 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	anomalous_prices "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 )
 
 func GenerateAnomalousPricesExcelStream(
 	ctx context.Context,
-	prices []anomalous_prices.AnomalousPrice,
+	prices []anomalousprices.AnomalousPrice,
 ) (*io.PipeReader, error) {
 	const op = "excel.GenerateAnomalousPricesExcelStream"
 
@@ -35,7 +35,7 @@ func createSheetAnomalousPrices(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
-	prices []anomalous_prices.AnomalousPrice,
+	prices []anomalousprices.AnomalousPrice,
 ) error {
 	const maxRowsPerSheet = 65000 // Excel hyperlink limit per sheet (~65,530)
 
@@ -115,7 +115,7 @@ func createAnomalousPricesStyles(f *excelize.File) (*anomalousPricesStyles, erro
 	}, nil
 }
 
-func buildAnomalousPriceRow(price anomalous_prices.AnomalousPrice) []any {
+func buildAnomalousPriceRow(price anomalousprices.AnomalousPrice) []any {
 	reason := ""
 	if price.Reason != nil {
 		reason = *price.Reason

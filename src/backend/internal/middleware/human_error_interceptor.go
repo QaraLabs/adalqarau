@@ -32,7 +32,7 @@ func HumanErrorInterceptor() grpc.UnaryServerInterceptor {
 			slog.String("operation", op),
 			slog.String("method", info.FullMethod))
 
-		wrappedErr := human_error.Internal(err, "Произошла непредвиденная ошибка")
+		wrappedErr := human_error.Internal(err, human_error.MsgUnexpectedError)
 		return resp, wrappedErr
 	}
 }
@@ -77,9 +77,9 @@ func (w *humanErrorResponseWriter) WriteHeader(statusCode int) {
 
 		var err error
 		if statusCode >= http.StatusInternalServerError {
-			err = human_error.Internal(nil, "Произошла непредвиденная ошибка")
+			err = human_error.Internal(nil, human_error.MsgUnexpectedError)
 		} else {
-			err = human_error.BadRequest(nil, "Произошла непредвиденная ошибка")
+			err = human_error.BadRequest(nil, human_error.MsgUnexpectedError)
 		}
 
 		human_error.SetHTTPError(w.ResponseWriter, err)

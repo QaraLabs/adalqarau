@@ -14,7 +14,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/hatchet"
+	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 )
 
 const (

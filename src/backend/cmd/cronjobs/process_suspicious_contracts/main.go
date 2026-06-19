@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_suspicious_contracts
 
 import (

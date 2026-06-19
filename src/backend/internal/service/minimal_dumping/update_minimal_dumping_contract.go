@@ -13,7 +13,7 @@ func (s *Service) UpdateMinimalDumpingContract(
 ) error {
 	const op = "minimal_dumping.Service.UpdateMinimalDumpingContract"
 
-	err := s.repo.UpdateMinimalDumpingContract(ctx, updateRequest)
+	err := s.updateMinimalDumpingContract(ctx, updateRequest)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

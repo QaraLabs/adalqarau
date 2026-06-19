@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_joint_bidders
 
 import (
@@ -6,9 +7,9 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	frequentcobiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -91,10 +92,9 @@ func RunProcessFrequentCobiddersTriplesCron(
 func newFrequentCobiddersService(
 	pool *pgxpool.Pool,
 ) *frequentcobidders.Service {
-	frequentCobiddersRepo := frequentcobiddersrepo.NewRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
+	configRepo := serviceconfigsvc.NewService(pool)
 	return frequentcobidders.NewService(
-		frequentCobiddersRepo,
+		db.New(pool),
 		nil,
 		configRepo,
 		nil,

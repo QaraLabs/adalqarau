@@ -19,7 +19,7 @@ func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
 	if err != nil {
 		return nil, human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется аутентификация",
+			human_error.MsgAccessDeniedAuthenticationRequired,
 		)
 	}
 
@@ -27,11 +27,11 @@ func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
 	if !contextInfo.Roles.IsAdmin() {
 		return nil, human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: требуются права администратора",
+			human_error.MsgAccessDeniedAdminRequired,
 		)
 	}
 
-	users, err := s.repo.GetAllUsers(ctx)
+	users, err := s.getAllUsers(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

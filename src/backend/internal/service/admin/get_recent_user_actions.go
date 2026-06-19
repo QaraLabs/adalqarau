@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/samber/lo"
 )
 
 // UserAction represents a user action with all details.
@@ -54,33 +55,36 @@ func (s *Service) GetRecentUserActions(
 
 	offset := (filter.Page - 1) * filter.Limit
 
-	repoFilter := admin.UserActionsFilter{
-		Login:  filter.Login,
-		Limit:  filter.Limit,
-		Offset: offset,
-	}
-
-	repoActions, total, err := s.repo.GetRecentUserActions(ctx, repoFilter)
+	rows, err := s.queries.GetAdminRecentUserActions(ctx, db.GetAdminRecentUserActionsParams{
+		Login:       lo.EmptyableToPtr(filter.Login),
+		LimitCount:  filter.Limit,
+		OffsetCount: offset,
+	})
 	if err != nil {
-		return UserActionsResult{}, fmt.Errorf("%s: %w", op, err)
+		return UserActionsResult{}, fmt.Errorf("%s: query actions: %w", op, err)
 	}
 
-	actions := make([]UserAction, len(repoActions))
-	for i, ra := range repoActions {
+	total, err := s.queries.CountAdminRecentUserActions(ctx, lo.EmptyableToPtr(filter.Login))
+	if err != nil {
+		return UserActionsResult{}, fmt.Errorf("%s: count actions: %w", op, err)
+	}
+
+	actions := make([]UserAction, len(rows))
+	for i, row := range rows {
 		reason := ""
-		if ra.Reason != nil {
-			reason = *ra.Reason
+		if row.Reason != nil {
+			reason = *row.Reason
 		}
 		actions[i] = UserAction{
-			ID:          ra.ID,
-			Login:       ra.Login,
-			FullName:    ra.FullName,
-			Indicator:   ra.Indicator,
-			IndicatorID: ra.IndicatorID,
-			Status:      ra.Status,
+			ID:          row.ID,
+			Login:       row.Login,
+			FullName:    row.FullName,
+			Indicator:   row.Indicator,
+			IndicatorID: row.IndicatorID,
+			Status:      row.Status,
 			Reason:      reason,
-			CreatedAt:   ra.CreatedAt,
-			IsLatest:    ra.IsLatest,
+			CreatedAt:   row.CreatedAt.Time,
+			IsLatest:    row.IsLatest,
 		}
 	}
 

@@ -13,7 +13,7 @@ func (s *Service) UpdateProblematicContract(
 ) error {
 	const op = "accelerated_payments.Service.UpdateProblematicContract"
 
-	if err := s.repo.UpdateProblematicContract(ctx, updateRequest); err != nil {
+	if err := s.updateProblematicContract(ctx, updateRequest); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 

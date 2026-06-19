@@ -1,3 +1,4 @@
+//nolint:stylecheck
 package process_unload_requests
 
 import (
@@ -10,28 +11,20 @@ import (
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
-	problematicrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
-	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
-	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
-	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
-	frequentcobiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
-	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
-	pairrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	dumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
-	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	anomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	contractfragmentationservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
+	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
 	frequentcobiddersservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	minimaldumpingservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumpingservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
@@ -102,30 +95,28 @@ func NewUnloadExcelService(
 ) (*unload_excel.Service, error) {
 	const op = "process_unload_requests.NewUnloadExcelService"
 
-	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
-	configRepo := serviceconfigrepo.NewRepository(pool)
+	customerSupplierRepo := customersuppliersvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(pool)
+	queries := db.New(pool)
 
-	problematicContractRepo := problematicrepo.NewProblematicContractRepository(pool)
 	problematicContractService := problematicservice.NewProblematicContractService(
-		problematicContractRepo,
+		queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 
-	contractDiffRepo := contractdiffrepo.NewContractDiffRepository(pool)
 	contractDiffService := contract_diff.NewContractDiffService(
-		contractDiffRepo,
+		queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 
-	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)
 	pairService := pairservice.NewCustomerSupplierPairService(
-		pairRepo,
+		queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -135,45 +126,40 @@ func NewUnloadExcelService(
 	contractRepo := contractrepo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo, configRepo)
 
-	dumpingRepo := dumpingrepo.NewDumpingContractsRepository(pool)
 	dumpingService := dumpingservice.NewDumpingContractsService(
-		dumpingRepo,
+		queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 
-	minimalDumpingRepo := minimaldumpingrepo.NewRepository(pool)
 	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
-		minimalDumpingRepo,
+		queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 
-	frequentCobiddersRepo := frequentcobiddersrepo.NewRepository(pool)
 	frequentCobiddersService := frequentcobiddersservice.NewService(
-		frequentCobiddersRepo,
+		queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 
-	anomalousPricesRepo := anomalouspricesrepo.NewRepository(pool)
 	anomalousPricesService := anomalouspricesservice.NewService(
-		anomalousPricesRepo,
+		pool,
 		configRepo,
 		customerSupplierRepo,
 		nil,
 		nil,
 	)
 
-	contractFragmentationRepo := contractfragmentationrepo.NewRepository(pool)
 	contractFragmentationService := contractfragmentationservice.NewContractFragmentationService(
-		contractFragmentationRepo,
+		pool,
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -192,7 +178,6 @@ func NewUnloadExcelService(
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
-	telegramRepo := telegramrepo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
 		return nil, fmt.Errorf("%s: parse telegram chat ID: %w", op, err)
@@ -202,7 +187,7 @@ func NewUnloadExcelService(
 	kvStore := postgreskv.NewClient(pool)
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, telegramRepo, kvStore, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, queries, kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(pool)

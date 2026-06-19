@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/sqlcutil"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 	"github.com/samber/lo"
 )
 

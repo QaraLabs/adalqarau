@@ -18,7 +18,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 
 	// Validate username
 	if strings.TrimSpace(username) == "" {
-		return human_error.BadRequest(nil, "Имя пользователя обязательно")
+		return human_error.BadRequest(nil, human_error.MsgUsernameRequired)
 	}
 
 	// Get context information to check admin privileges
@@ -26,7 +26,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	if err != nil {
 		return human_error.AccessDenied(
 			err,
-			"Доступ запрещен: требуется аутентификация",
+			human_error.MsgAccessDeniedAuthenticationRequired,
 		)
 	}
 
@@ -34,7 +34,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	if !contextInfo.Roles.IsAdmin() {
 		return human_error.AccessDenied(
 			nil,
-			"Доступ запрещен: требуются права администратора",
+			human_error.MsgAccessDeniedAdminRequired,
 		)
 	}
 
@@ -47,7 +47,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	}
 
 	// Get target user to verify it exists
-	targetUser, err := s.repo.GetUserByUsername(ctx, username)
+	targetUser, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -67,7 +67,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	}
 
 	// Delete user
-	err = s.repo.DeleteUser(ctx, targetUser.ID)
+	err = s.deleteUser(ctx, targetUser.ID)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
