@@ -10,7 +10,14 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 	"github.com/machinebox/graphql"
+)
+
+const (
+	goszakupFetchRetries  = 6
+	goszakupFetchDelay    = 2 * time.Second
+	goszakupFetchMaxDelay = 30 * time.Second
 )
 
 const graphqlQuery = `
@@ -316,9 +323,31 @@ func (s *Service) fetchBatchByDate(
 		LastUpdateDate: dateFilter,
 	}
 
-	contracts, err := s.queryContracts(ctx, cfg, filter)
+	retrier := retry.New(retry.Config{
+		MaxRetries: goszakupFetchRetries,
+		BaseDelay:  goszakupFetchDelay,
+		MaxDelay:   goszakupFetchMaxDelay,
+		OnRetry: func(n uint, retryErr error) {
+			logger.Warn(
+				ctx,
+				"Retrying Goszakup contract batch fetch",
+				slog.Uint64("attempt", uint64(n+1)),
+				slog.Int64("after", after),
+				logger.WithError(retryErr),
+			)
+		},
+	})
+
+	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (interface{}, error) {
+		return s.queryContracts(runCtx, cfg, filter)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("query contracts: %w", err)
+	}
+
+	contracts, ok := result.([]contract.Contract)
+	if !ok {
+		return nil, fmt.Errorf("query contracts: unexpected result type %T", result)
 	}
 
 	return contracts, nil
