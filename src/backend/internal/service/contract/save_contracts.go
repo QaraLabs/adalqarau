@@ -3,7 +3,6 @@ package contract
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -36,13 +35,6 @@ func (s *Service) SaveContracts(
 		businessCfg.SaveContractsBatchSize,
 	); saveErr != nil {
 		return fmt.Errorf("%s: %w", op, saveErr)
-	}
-
-	// Fetch and save tender participants for contracts with trdBuyId
-	if fetchErr := s.fetchAndSaveTenderParticipants(ctx, cfg, updatedContracts); fetchErr != nil {
-		// Log but don't fail - tender participants are supplementary data
-		logger.Warn(ctx, "Failed to fetch tender participants",
-			slog.String("operation", op), logger.WithError(fetchErr))
 	}
 
 	return nil
@@ -97,11 +89,12 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 
 		var companies []company.Company
 
-		for _, batch := range contractBatch {
-			if err := s.saveContractDetailsTx(ctx, tx, batch); err != nil {
-				return err
-			}
-			companies = append(companies, batch.Customer, batch.Supplier)
+		if err := s.saveContractDetailsBatchTx(ctx, tx, contractBatch); err != nil {
+			return err
+		}
+
+		for _, contractEl := range contractBatch {
+			companies = append(companies, contractEl.Customer, contractEl.Supplier)
 		}
 
 		if err := s.repo.InsertCompaniesTx(ctx, tx, companies); err != nil {
@@ -112,68 +105,59 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 	})
 }
 
-// saveContractDetailsTx saves contract details within an existing transaction.
-func (s *Service) saveContractDetailsTx(
+func (s *Service) saveContractDetailsBatchTx(
 	ctx context.Context,
 	tx pgx.Tx,
-	contract contract.Contract,
+	contracts []contract.Contract,
 ) error {
-	if err := s.saveContractActsTx(ctx, tx, contract); err != nil {
-		return err
-	}
-
-	if err := s.saveContractPaymentsTx(ctx, tx, contract); err != nil {
-		return err
-	}
-
-	return s.saveContractPlansTx(ctx, tx, contract)
-}
-
-func (s *Service) saveContractActsTx(
-	ctx context.Context,
-	tx pgx.Tx,
-	contract contract.Contract,
-) error {
-	for _, act := range contract.Acts {
-		if err := s.repo.InsertActTx(ctx, tx, contract.ID, act); err != nil {
-			return fmt.Errorf("insert act for contract %d: %w", contract.ID, err)
+	if hasContractActs(contracts) {
+		if err := s.repo.InsertActsTx(ctx, tx, contracts); err != nil {
+			return fmt.Errorf("insert acts: %w", err)
 		}
 	}
+
+	if hasContractPayments(contracts) {
+		if err := s.repo.InsertContractPaymentsTx(ctx, tx, contracts); err != nil {
+			return fmt.Errorf("insert payments: %w", err)
+		}
+	}
+
+	if hasContractPlans(contracts) {
+		if err := s.repo.InsertContractPlansTx(ctx, tx, contracts); err != nil {
+			return fmt.Errorf("insert plans: %w", err)
+		}
+	}
+
 	return nil
 }
 
-func (s *Service) saveContractPaymentsTx(
-	ctx context.Context,
-	tx pgx.Tx,
-	contract contract.Contract,
-) error {
-	for _, payment := range contract.ContractPayments {
-		if err := s.repo.InsertContractPaymentTx(ctx, tx, contract.ID, payment); err != nil {
-			return fmt.Errorf("insert payment for contract %d: %w", contract.ID, err)
+func hasContractActs(contracts []contract.Contract) bool {
+	for _, contractEl := range contracts {
+		if len(contractEl.Acts) > 0 {
+			return true
 		}
 	}
-	return nil
+	return false
 }
 
-func (s *Service) saveContractPlansTx(
-	ctx context.Context,
-	tx pgx.Tx,
-	contract contract.Contract,
-) error {
-	for _, unit := range contract.ContractUnits {
-		if unit.Plans != nil {
-			plan := *unit.Plans
-			plan.Sanitize()
-			if err := s.repo.InsertContractPlanTx(ctx, tx, contract.ID, plan); err != nil {
-				return fmt.Errorf(
-					"insert contract plan for contract %d: %w",
-					contract.ID,
-					err,
-				)
+func hasContractPayments(contracts []contract.Contract) bool {
+	for _, contractEl := range contracts {
+		if len(contractEl.ContractPayments) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func hasContractPlans(contracts []contract.Contract) bool {
+	for _, contractEl := range contracts {
+		for _, unit := range contractEl.ContractUnits {
+			if unit.Plans != nil {
+				return true
 			}
 		}
 	}
-	return nil
+	return false
 }
 
 func (s *Service) enrichRegionData(

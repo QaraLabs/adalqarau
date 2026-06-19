@@ -139,6 +139,28 @@ services:
           cpus: '1.3'
           memory: 768M
 
+  sync-worker:
+    build:
+      context: ../..
+      dockerfile: src/backend/Dockerfile
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-sync-worker
+    command: ./adalqarau-sync-worker
+    environment:
+      <<: *app-env
+    depends_on:
+      <<: *app-depends
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.3'
+          memory: 768M
+
   telegram-bot:
     build:
       context: ../..

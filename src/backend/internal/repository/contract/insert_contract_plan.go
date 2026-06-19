@@ -54,6 +54,43 @@ func (r *Repository) InsertContractPlanTx(
 	return nil
 }
 
+func (r *Repository) InsertContractPlansTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contracts []contract.Contract,
+) error {
+	const op = "contract.Repository.InsertContractPlansTx"
+
+	columns := r.getContractPlanColumns()
+	insertBuilder := sq.Insert("contract_plans").Columns(columns...)
+	hasValues := false
+
+	for _, contractEl := range contracts {
+		for _, unit := range contractEl.ContractUnits {
+			if unit.Plans == nil {
+				continue
+			}
+			plan := *unit.Plans
+			plan.Sanitize()
+			insertBuilder = insertBuilder.Values(r.getContractPlanValues(contractEl.ID, plan)...)
+			hasValues = true
+		}
+	}
+	if !hasValues {
+		return nil
+	}
+
+	insertBuilder = insertBuilder.Suffix(r.getContractPlanConflictSuffix())
+	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if _, err = tx.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
 func (r *Repository) buildContractPlanInsert(
 	contractID int64,
 	plan contract.Plan,

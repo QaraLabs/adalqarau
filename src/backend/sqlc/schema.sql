@@ -49,6 +49,48 @@ CREATE TABLE IF NOT EXISTS service_config (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS contract_sync_runs (
+    id BIGSERIAL PRIMARY KEY,
+    mode TEXT NOT NULL CHECK (mode IN ('incremental', 'backfill')),
+    sync_from TIMESTAMPTZ NOT NULL,
+    sync_to TIMESTAMPTZ NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
+    error_message TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS contract_sync_chunks (
+    id BIGSERIAL PRIMARY KEY,
+    run_id BIGINT NOT NULL REFERENCES contract_sync_runs(id) ON DELETE CASCADE,
+    sync_from TIMESTAMPTZ NOT NULL,
+    sync_to TIMESTAMPTZ NOT NULL,
+    cursor_after BIGINT NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
+    attempts INT NOT NULL DEFAULT 0,
+    lease_owner TEXT,
+    leased_until TIMESTAMPTZ,
+    contracts_synced INT NOT NULL DEFAULT 0,
+    last_error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    UNIQUE (run_id, sync_from, sync_to)
+);
+
+CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
+    trd_buy_id BIGINT PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
+    attempts INT NOT NULL DEFAULT 0,
+    lease_owner TEXT,
+    leased_until TIMESTAMPTZ,
+    last_error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ
+);
+
 CREATE TABLE IF NOT EXISTS app_kv_store (
     kv_key TEXT PRIMARY KEY,
     kv_value TEXT NOT NULL,

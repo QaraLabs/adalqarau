@@ -23,8 +23,10 @@ import (
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	processanomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/hatchet-dev/hatchet/pkg/client/types"
 	hatchet "github.com/hatchet-dev/hatchet/sdks/go"
@@ -475,7 +477,7 @@ func buildManualWorkflows(
 
 	contractFullTask := client.NewStandaloneTask(
 		"resync_contracts_all",
-		runContractResyncAll(contractRangeTask),
+		runContractResyncAll(pool, contractRangeTask),
 		hatchet.WithWorkflowDescription("Dispatch full contract resync into date range runs"),
 		hatchet.WithRetries(manualContractResyncRetries),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
@@ -515,6 +517,7 @@ func runContractResyncRange(
 }
 
 func runContractResyncAll(
+	pool *pgxpool.Pool,
 	contractRangeTask *hatchet.StandaloneTask,
 ) func(hatchet.Context, contractResyncInput) (*contractResyncResult, error) {
 	return func(ctx hatchet.Context, input contractResyncInput) (*contractResyncResult, error) {
@@ -530,6 +533,26 @@ func runContractResyncAll(
 
 		taskCtx, cancel := context.WithTimeout(ctx, manualTaskTimeout)
 		defer cancel()
+
+		syncSvc, enabled, pipelineErr := newSyncPipelineService(taskCtx, pool)
+		if pipelineErr != nil {
+			return nil, pipelineErr
+		}
+		if enabled {
+			dispatched, enqueueErr := syncSvc.EnqueueRange(taskCtx, syncFrom, syncTo, chunkDays)
+			if enqueueErr != nil {
+				return nil, enqueueErr
+			}
+
+			return &contractResyncResult{
+				Status:           "enqueued",
+				RetryCount:       ctx.RetryCount(),
+				FinishedAt:       time.Now().UTC().Format(time.RFC3339),
+				From:             syncFrom.Format(time.DateOnly),
+				To:               syncTo.Format(time.DateOnly),
+				ChunksDispatched: dispatched,
+			}, nil
+		}
 
 		dispatched, err := dispatchContractResyncRanges(
 			taskCtx,
@@ -752,6 +775,19 @@ func runSyncContractsOnce(ctx context.Context, cfg *config.Config, pool *pgxpool
 	configRepository := serviceconfigrepo.NewRepository(pool)
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
+	syncSvc, enabled, pipelineErr := newSyncPipelineService(ctx, pool)
+	if pipelineErr != nil {
+		return pipelineErr
+	}
+	if enabled {
+		chunks, enqueueErr := syncSvc.EnqueueIncremental(ctx)
+		if enqueueErr != nil {
+			return enqueueErr
+		}
+		logger.Info(ctx, "Incremental contract sync enqueued", slog.Int("chunks", chunks))
+		return nil
+	}
+
 	return appsynccontracts.RunSyncContractsOnce(ctx, cfg, service)
 }
 
@@ -766,7 +802,45 @@ func runSyncContractsDateRange(
 	configRepository := serviceconfigrepo.NewRepository(pool)
 	service := contractservice.NewContractService(contractRepository, configRepository)
 
+	syncSvc, enabled, pipelineErr := newSyncPipelineService(ctx, pool)
+	if pipelineErr != nil {
+		return pipelineErr
+	}
+	if enabled {
+		chunks, enqueueErr := syncSvc.EnqueueRange(ctx, syncFrom, syncTo, 0)
+		if enqueueErr != nil {
+			return enqueueErr
+		}
+		logger.Info(ctx, "Date range contract sync enqueued",
+			slog.Int("chunks", chunks),
+			slog.String("from", syncFrom.Format(time.DateOnly)),
+			slog.String("to", syncTo.Format(time.DateOnly)))
+		return nil
+	}
+
 	return service.FetchContractsForDateRange(ctx, *cfg, syncFrom, syncTo)
+}
+
+func newSyncPipelineService(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+) (*syncpipelineservice.Service, bool, error) {
+	contractRepository := contractrepo.NewContractRepository(pool)
+	configRepository := serviceconfigrepo.NewRepository(pool)
+	syncRepository := syncpipelinerepo.NewRepository(pool)
+	contractService := contractservice.NewContractService(contractRepository, configRepository)
+	svc := syncpipelineservice.NewService(
+		configRepository,
+		contractRepository,
+		syncRepository,
+		contractService,
+	)
+
+	cfg, err := svc.BusinessConfig(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	return svc, cfg.ContractSyncPipelineEnabled, nil
 }
 
 func parseContractResyncRange(input contractResyncInput) (time.Time, time.Time, error) {

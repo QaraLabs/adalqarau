@@ -43,6 +43,9 @@ type Repository interface {
 	WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error
 	InsertContractsTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
 	InsertCompaniesTx(ctx context.Context, tx pgx.Tx, companies []company.Company) error
+	InsertActsTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
+	InsertContractPaymentsTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
+	InsertContractPlansTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
 	InsertActTx(ctx context.Context, tx pgx.Tx, contractID int64, act contract.Act) error
 	InsertContractPaymentTx(
 		ctx context.Context,

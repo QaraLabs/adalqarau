@@ -8,6 +8,7 @@ Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics an
 |---|---|
 | `adalqarau-api` | Connect RPC / gRPC API server |
 | `adalqarau-hatchet-worker` | Hatchet worker for scheduled jobs |
+| `adalqarau-sync-worker` | Durable contract sync chunk and tender participant worker |
 | `adalqarau-telegram-bot` | Telegram bot |
 
 ## Development

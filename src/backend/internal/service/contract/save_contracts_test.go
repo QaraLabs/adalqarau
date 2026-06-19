@@ -394,9 +394,9 @@ func TestService_SaveContracts(t *testing.T) {
 					return fn(nil)
 				})
 				repo.InsertContractsTxMock.Return(nil)
-				repo.InsertActTxMock.Return(nil)
-				repo.InsertContractPaymentTxMock.Return(nil)
-				repo.InsertContractPlanTxMock.Return(nil)
+				repo.InsertActsTxMock.Return(nil)
+				repo.InsertContractPaymentsTxMock.Return(nil)
+				repo.InsertContractPlansTxMock.Return(nil)
 				repo.InsertCompaniesTxMock.Return(nil)
 				return repo
 			},
@@ -618,7 +618,7 @@ func TestService_SaveContracts(t *testing.T) {
 					return fn(nil)
 				})
 				repo.InsertContractsTxMock.Return(nil)
-				repo.InsertActTxMock.Return(errors.New("act insert error"))
+				repo.InsertActsTxMock.Return(errors.New("act insert error"))
 				return repo
 			},
 			wantErr: assert.Error,
@@ -654,7 +654,7 @@ func TestService_SaveContracts(t *testing.T) {
 					return fn(nil)
 				})
 				repo.InsertContractsTxMock.Return(nil)
-				repo.InsertContractPaymentTxMock.Return(errors.New("payment insert error"))
+				repo.InsertContractPaymentsTxMock.Return(errors.New("payment insert error"))
 				return repo
 			},
 			wantErr: assert.Error,
@@ -695,7 +695,7 @@ func TestService_SaveContracts(t *testing.T) {
 					return fn(nil)
 				})
 				repo.InsertContractsTxMock.Return(nil)
-				repo.InsertContractPlanTxMock.Return(errors.New("plan insert error"))
+				repo.InsertContractPlansTxMock.Return(errors.New("plan insert error"))
 				return repo
 			},
 			wantErr: assert.Error,
@@ -947,7 +947,7 @@ func TestService_SaveContracts(t *testing.T) {
 					return fn(nil)
 				})
 				repo.InsertContractsTxMock.Return(nil)
-				repo.InsertActTxMock.Return(nil)
+				repo.InsertActsTxMock.Return(nil)
 				repo.InsertCompaniesTxMock.Return(nil)
 				return repo
 			},
@@ -986,7 +986,7 @@ func TestService_SaveContracts(t *testing.T) {
 					return fn(nil)
 				})
 				repo.InsertContractsTxMock.Return(nil)
-				repo.InsertContractPaymentTxMock.Return(nil)
+				repo.InsertContractPaymentsTxMock.Return(nil)
 				repo.InsertCompaniesTxMock.Return(nil)
 				return repo
 			},

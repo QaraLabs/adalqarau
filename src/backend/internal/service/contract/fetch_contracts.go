@@ -165,6 +165,13 @@ type GraphQLResponse struct {
 	Contract []contract.Contract `json:"Contract"`
 }
 
+type SyncPageResult struct {
+	Done       bool
+	NextCursor int64
+	Synced     int
+	TrdBuyIDs  []int64
+}
+
 func (s *Service) queryContracts(
 	ctx context.Context,
 	cfg config.Config,
@@ -396,6 +403,48 @@ func (s *Service) FetchContractsForDateRange(
 		slog.Int("total_synced", progress.totalSynced))
 
 	return nil
+}
+
+func (s *Service) FetchAndSaveContractsPage(
+	ctx context.Context,
+	cfg config.Config,
+	syncFrom time.Time,
+	syncTo time.Time,
+	cursorAfter int64,
+) (SyncPageResult, error) {
+	const op = "contract.Service.FetchAndSaveContractsPage"
+
+	dateFilter := []string{
+		syncFrom.Format("2006-01-02"),
+		syncTo.Format("2006-01-02"),
+	}
+
+	contracts, err := s.fetchBatchByDate(ctx, cfg, dateFilter, cursorAfter)
+	if err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+	}
+	if len(contracts) == 0 {
+		return SyncPageResult{Done: true}, nil
+	}
+
+	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+	}
+
+	nextCursor := contracts[len(contracts)-1].ID
+	if nextCursor == cursorAfter {
+		return SyncPageResult{}, fmt.Errorf(
+			"%s: pagination cursor did not advance: cursor_after=%d",
+			op,
+			cursorAfter,
+		)
+	}
+
+	return SyncPageResult{
+		NextCursor: nextCursor,
+		Synced:     len(contracts),
+		TrdBuyIDs:  s.collectUniqueTrdBuyIDs(contracts),
+	}, nil
 }
 
 type progressTracker struct {

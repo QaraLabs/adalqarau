@@ -3,12 +3,10 @@ package contract
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/machinebox/graphql"
 	"github.com/samber/lo"
 )
@@ -50,48 +48,25 @@ func (s *Service) queryTenderParticipants(
 	return respData.TrdApp, nil
 }
 
-// fetchAndSaveTenderParticipants fetches and saves tender participants for contracts.
-func (s *Service) fetchAndSaveTenderParticipants(
+func (s *Service) FetchAndSaveTenderParticipantsByTrdBuyID(
 	ctx context.Context,
 	cfg config.Config,
-	contracts []contract.Contract,
+	trdBuyID int64,
 ) error {
-	// Collect unique trdBuyIds
-	trdBuyIDs := s.collectUniqueTrdBuyIDs(contracts)
-	if len(trdBuyIDs) == 0 {
+	const op = "contract.Service.FetchAndSaveTenderParticipantsByTrdBuyID"
+
+	participants, err := s.queryTenderParticipants(ctx, cfg, trdBuyID)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if len(participants) == 0 {
 		return nil
 	}
 
-	logger.Debug(ctx, "Fetching tender participants",
-		slog.Int("unique_trd_buy_ids", len(trdBuyIDs)))
-
-	// Fetch participants for each trdBuyId
-	var allParticipants []contract.TenderParticipant
-	for _, trdBuyID := range trdBuyIDs {
-		participants, err := s.queryTenderParticipants(ctx, cfg, trdBuyID)
-		if err != nil {
-			logger.Warn(ctx, "Failed to fetch tender participants",
-				slog.Int64("trd_buy_id", trdBuyID),
-				logger.WithError(err))
-			continue // Don't fail the whole batch, just log and continue
-		}
-		allParticipants = append(allParticipants, participants...)
+	enrichedParticipants := s.enrichTenderParticipants(participants)
+	if err = s.repo.InsertTenderParticipants(ctx, enrichedParticipants); err != nil {
+		return fmt.Errorf("%s: save tender participants: %w", op, err)
 	}
-
-	if len(allParticipants) == 0 {
-		return nil
-	}
-
-	// Enrich participants with resolved BINs
-	enrichedParticipants := s.enrichTenderParticipants(allParticipants)
-
-	// Save participants
-	if err := s.repo.InsertTenderParticipants(ctx, enrichedParticipants); err != nil {
-		return fmt.Errorf("save tender participants: %w", err)
-	}
-
-	logger.Debug(ctx, "Saved tender participants",
-		slog.Int("count", len(enrichedParticipants)))
 
 	return nil
 }
