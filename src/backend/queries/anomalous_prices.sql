@@ -231,7 +231,7 @@ price_comparison AS (
     INNER JOIN unit_mapping um ON um.code = cp.ref_units_code
     LEFT JOIN enstru_medians em
         ON cp.ref_enstru_code = em.ref_enstru_code
-        AND um.name = em.ref_units_code
+        AND cp.ref_units_code = em.ref_units_code
         AND c.fin_year = em.year
     LEFT JOIN goszakup_medians gm
         ON cp.ref_enstru_code = gm.ref_enstru_code

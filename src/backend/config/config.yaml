@@ -134,6 +134,14 @@ cron:
       singleton: true
       timeout: "2h"
 
+    cleanup_expired_cache:
+      enabled: true
+      schedule: "0 */15 * * * *"
+      retry_attempts: 2
+      retry_delay: "30s"
+      singleton: true
+      timeout: "5m"
+
     sync_contracts:
       enabled: true
       schedule: "0 0 * * * *"

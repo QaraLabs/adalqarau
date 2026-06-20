@@ -943,3 +943,321 @@ UPDATE partnerships.joint_bidders_3_years
 SET hidden = (joint_tender_count < 3 OR max_percentage < sqlc.arg('threshold')),
     updated_at = CURRENT_TIMESTAMP
 WHERE year = 0;
+
+-- name: ProcessJointBiddersTriplesForYear :one
+WITH input AS (
+    SELECT
+        sqlc.arg('threshold')::numeric AS threshold,
+        sqlc.arg('year')::int AS target_year,
+        50::int AS max_participants_per_tender
+),
+contract_tenders AS (
+    SELECT
+        c.trd_buy_id,
+        MODE() WITHIN GROUP (ORDER BY c.region_id) AS region_id,
+        c.fin_year,
+        COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month
+    FROM contracts c
+    CROSS JOIN input
+    WHERE c.fin_year = input.target_year
+        AND c.trd_buy_id > 0
+    GROUP BY c.trd_buy_id, c.fin_year, COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0)
+),
+tender_suppliers AS (
+    SELECT DISTINCT
+        tp.trd_buy_id,
+        tp.supplier_bin,
+        ct.region_id,
+        ct.fin_year,
+        ct.month
+    FROM tender_participants tp
+    INNER JOIN contract_tenders ct ON ct.trd_buy_id = tp.trd_buy_id
+    WHERE tp.supplier_bin <> ''
+),
+bounded_tenders AS (
+    SELECT ts.trd_buy_id, ts.fin_year, ts.month
+    FROM tender_suppliers ts
+    CROSS JOIN input
+    GROUP BY ts.trd_buy_id, ts.fin_year, ts.month, input.max_participants_per_tender
+    HAVING COUNT(*) BETWEEN 3 AND input.max_participants_per_tender
+),
+tender_triples AS (
+    SELECT
+        ts1.supplier_bin AS bin1,
+        ts2.supplier_bin AS bin2,
+        ts3.supplier_bin AS bin3,
+        ts1.trd_buy_id,
+        ts1.region_id,
+        ts1.fin_year,
+        ts1.month
+    FROM tender_suppliers ts1
+    INNER JOIN bounded_tenders bt
+        ON bt.trd_buy_id = ts1.trd_buy_id
+        AND bt.fin_year = ts1.fin_year
+        AND bt.month = ts1.month
+    INNER JOIN tender_suppliers ts2
+        ON ts2.trd_buy_id = ts1.trd_buy_id
+        AND ts2.fin_year = ts1.fin_year
+        AND ts2.month = ts1.month
+        AND ts1.supplier_bin < ts2.supplier_bin
+    INNER JOIN tender_suppliers ts3
+        ON ts3.trd_buy_id = ts1.trd_buy_id
+        AND ts3.fin_year = ts1.fin_year
+        AND ts3.month = ts1.month
+        AND ts2.supplier_bin < ts3.supplier_bin
+),
+supplier_totals AS (
+    SELECT
+        ts.supplier_bin,
+        ts.fin_year,
+        ts.month,
+        COUNT(DISTINCT ts.trd_buy_id) AS total_tenders
+    FROM tender_suppliers ts
+    GROUP BY ts.supplier_bin, ts.fin_year, ts.month
+),
+triple_stats AS (
+    SELECT
+        tt.bin1,
+        tt.bin2,
+        tt.bin3,
+        tt.fin_year,
+        tt.month,
+        MODE() WITHIN GROUP (ORDER BY tt.region_id) AS region_id,
+        COUNT(DISTINCT tt.trd_buy_id) AS joint_count,
+        st1.total_tenders AS bin1_total,
+        st2.total_tenders AS bin2_total,
+        st3.total_tenders AS bin3_total,
+        ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st1.total_tenders * 100), 1) AS bin1_pct,
+        ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st2.total_tenders * 100), 1) AS bin2_pct,
+        ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st3.total_tenders * 100), 1) AS bin3_pct
+    FROM tender_triples tt
+    CROSS JOIN input
+    INNER JOIN supplier_totals st1
+        ON st1.supplier_bin = tt.bin1
+        AND st1.fin_year = tt.fin_year
+        AND st1.month = tt.month
+    INNER JOIN supplier_totals st2
+        ON st2.supplier_bin = tt.bin2
+        AND st2.fin_year = tt.fin_year
+        AND st2.month = tt.month
+    INNER JOIN supplier_totals st3
+        ON st3.supplier_bin = tt.bin3
+        AND st3.fin_year = tt.fin_year
+        AND st3.month = tt.month
+    GROUP BY
+        tt.bin1, tt.bin2, tt.bin3, tt.fin_year, tt.month,
+        st1.total_tenders, st2.total_tenders, st3.total_tenders, input.threshold
+    HAVING COUNT(DISTINCT tt.trd_buy_id) >= 3
+        AND GREATEST(
+            ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st1.total_tenders * 100), 1),
+            ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st2.total_tenders * 100), 1),
+            ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st3.total_tenders * 100), 1)
+        ) >= input.threshold
+),
+filtered_triples AS (
+    SELECT
+        bin1,
+        bin2,
+        bin3,
+        fin_year,
+        month,
+        region_id,
+        joint_count,
+        bin1_total,
+        bin2_total,
+        bin3_total,
+        bin1_pct,
+        bin2_pct,
+        bin3_pct,
+        GREATEST(bin1_pct, bin2_pct, bin3_pct) AS max_pct
+    FROM triple_stats
+),
+hidden_updated AS (
+    UPDATE partnerships.joint_bidders_3_years jb
+    SET hidden = true, updated_at = CURRENT_TIMESTAMP
+    FROM input
+    WHERE jb.year = input.target_year
+        AND NOT EXISTS (
+            SELECT 1
+            FROM filtered_triples ft
+            WHERE ft.bin1 = jb.participant_bin_1
+                AND ft.bin2 = jb.participant_bin_2
+                AND ft.bin3 = jb.participant_bin_3
+                AND ft.fin_year = jb.year
+                AND ft.month = jb.month
+        )
+        AND jb.hidden = false
+    RETURNING jb.id
+),
+inserted AS (
+    INSERT INTO partnerships.joint_bidders_3_years (
+        participant_bin_1, participant_bin_2, participant_bin_3,
+        joint_tender_count, participant_1_total, participant_2_total, participant_3_total,
+        participant_1_percentage, participant_2_percentage, participant_3_percentage,
+        max_percentage, region_id, year, month, status, hidden
+    )
+    SELECT
+        bin1, bin2, bin3, joint_count, bin1_total, bin2_total, bin3_total,
+        bin1_pct, bin2_pct, bin3_pct, max_pct, region_id, fin_year, month, 1, false
+    FROM filtered_triples
+    ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year, month)
+    DO UPDATE SET
+        joint_tender_count = EXCLUDED.joint_tender_count,
+        participant_1_total = EXCLUDED.participant_1_total,
+        participant_2_total = EXCLUDED.participant_2_total,
+        participant_3_total = EXCLUDED.participant_3_total,
+        participant_1_percentage = EXCLUDED.participant_1_percentage,
+        participant_2_percentage = EXCLUDED.participant_2_percentage,
+        participant_3_percentage = EXCLUDED.participant_3_percentage,
+        max_percentage = EXCLUDED.max_percentage,
+        region_id = EXCLUDED.region_id,
+        hidden = false,
+        updated_at = CURRENT_TIMESTAMP
+    RETURNING id
+)
+SELECT
+    (SELECT COUNT(*) FROM hidden_updated)::int AS hidden_count,
+    (SELECT COUNT(*) FROM inserted)::int AS upserted_count;
+
+-- name: ProcessJointBiddersTriplesAllTime :one
+WITH input AS (
+    SELECT
+        sqlc.arg('threshold')::numeric AS threshold,
+        50::int AS max_participants_per_tender
+),
+contract_tenders AS (
+    SELECT
+        c.trd_buy_id,
+        MODE() WITHIN GROUP (ORDER BY c.region_id) AS region_id
+    FROM contracts c
+    WHERE c.fin_year >= 2016
+        AND c.trd_buy_id > 0
+    GROUP BY c.trd_buy_id
+),
+tender_suppliers AS (
+    SELECT DISTINCT
+        tp.trd_buy_id,
+        tp.supplier_bin,
+        ct.region_id
+    FROM tender_participants tp
+    INNER JOIN contract_tenders ct ON ct.trd_buy_id = tp.trd_buy_id
+    WHERE tp.supplier_bin <> ''
+),
+bounded_tenders AS (
+    SELECT ts.trd_buy_id
+    FROM tender_suppliers ts
+    CROSS JOIN input
+    GROUP BY ts.trd_buy_id, input.max_participants_per_tender
+    HAVING COUNT(*) BETWEEN 3 AND input.max_participants_per_tender
+),
+tender_triples AS (
+    SELECT
+        ts1.supplier_bin AS bin1,
+        ts2.supplier_bin AS bin2,
+        ts3.supplier_bin AS bin3,
+        ts1.trd_buy_id,
+        ts1.region_id
+    FROM tender_suppliers ts1
+    INNER JOIN bounded_tenders bt ON bt.trd_buy_id = ts1.trd_buy_id
+    INNER JOIN tender_suppliers ts2
+        ON ts2.trd_buy_id = ts1.trd_buy_id
+        AND ts1.supplier_bin < ts2.supplier_bin
+    INNER JOIN tender_suppliers ts3
+        ON ts3.trd_buy_id = ts1.trd_buy_id
+        AND ts2.supplier_bin < ts3.supplier_bin
+),
+supplier_totals AS (
+    SELECT
+        ts.supplier_bin,
+        COUNT(DISTINCT ts.trd_buy_id) AS total_tenders
+    FROM tender_suppliers ts
+    GROUP BY ts.supplier_bin
+),
+triple_stats AS (
+    SELECT
+        tt.bin1,
+        tt.bin2,
+        tt.bin3,
+        MODE() WITHIN GROUP (ORDER BY tt.region_id) AS region_id,
+        COUNT(DISTINCT tt.trd_buy_id) AS joint_count,
+        st1.total_tenders AS bin1_total,
+        st2.total_tenders AS bin2_total,
+        st3.total_tenders AS bin3_total,
+        ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st1.total_tenders * 100), 1) AS bin1_pct,
+        ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st2.total_tenders * 100), 1) AS bin2_pct,
+        ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st3.total_tenders * 100), 1) AS bin3_pct
+    FROM tender_triples tt
+    CROSS JOIN input
+    INNER JOIN supplier_totals st1 ON st1.supplier_bin = tt.bin1
+    INNER JOIN supplier_totals st2 ON st2.supplier_bin = tt.bin2
+    INNER JOIN supplier_totals st3 ON st3.supplier_bin = tt.bin3
+    GROUP BY
+        tt.bin1, tt.bin2, tt.bin3,
+        st1.total_tenders, st2.total_tenders, st3.total_tenders, input.threshold
+    HAVING COUNT(DISTINCT tt.trd_buy_id) >= 3
+        AND GREATEST(
+            ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st1.total_tenders * 100), 1),
+            ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st2.total_tenders * 100), 1),
+            ROUND((COUNT(DISTINCT tt.trd_buy_id)::numeric / st3.total_tenders * 100), 1)
+        ) >= input.threshold
+),
+filtered_triples AS (
+    SELECT
+        bin1,
+        bin2,
+        bin3,
+        region_id,
+        joint_count,
+        bin1_total,
+        bin2_total,
+        bin3_total,
+        bin1_pct,
+        bin2_pct,
+        bin3_pct,
+        GREATEST(bin1_pct, bin2_pct, bin3_pct) AS max_pct
+    FROM triple_stats
+),
+hidden_updated AS (
+    UPDATE partnerships.joint_bidders_3_years jb
+    SET hidden = true, updated_at = CURRENT_TIMESTAMP
+    WHERE jb.year = 0
+        AND jb.month = 0
+        AND NOT EXISTS (
+            SELECT 1
+            FROM filtered_triples ft
+            WHERE ft.bin1 = jb.participant_bin_1
+                AND ft.bin2 = jb.participant_bin_2
+                AND ft.bin3 = jb.participant_bin_3
+        )
+        AND jb.hidden = false
+    RETURNING jb.id
+),
+inserted AS (
+    INSERT INTO partnerships.joint_bidders_3_years (
+        participant_bin_1, participant_bin_2, participant_bin_3,
+        joint_tender_count, participant_1_total, participant_2_total, participant_3_total,
+        participant_1_percentage, participant_2_percentage, participant_3_percentage,
+        max_percentage, region_id, year, month, status, hidden
+    )
+    SELECT
+        bin1, bin2, bin3, joint_count, bin1_total, bin2_total, bin3_total,
+        bin1_pct, bin2_pct, bin3_pct, max_pct, region_id, 0, 0, 1, false
+    FROM filtered_triples
+    ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year, month)
+    DO UPDATE SET
+        joint_tender_count = EXCLUDED.joint_tender_count,
+        participant_1_total = EXCLUDED.participant_1_total,
+        participant_2_total = EXCLUDED.participant_2_total,
+        participant_3_total = EXCLUDED.participant_3_total,
+        participant_1_percentage = EXCLUDED.participant_1_percentage,
+        participant_2_percentage = EXCLUDED.participant_2_percentage,
+        participant_3_percentage = EXCLUDED.participant_3_percentage,
+        max_percentage = EXCLUDED.max_percentage,
+        region_id = EXCLUDED.region_id,
+        hidden = false,
+        updated_at = CURRENT_TIMESTAMP
+    RETURNING id
+)
+SELECT
+    (SELECT COUNT(*) FROM hidden_updated)::int AS hidden_count,
+    (SELECT COUNT(*) FROM inserted)::int AS upserted_count;

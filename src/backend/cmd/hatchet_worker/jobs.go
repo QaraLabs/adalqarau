@@ -615,6 +615,21 @@ func dispatchContractResyncRanges(
 func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec {
 	return []jobSpec{
 		{
+			Name:        "cleanup_expired_cache",
+			Description: "Delete expired API cache rows",
+			Config: newJobRuntimeConfig(
+				cfg.Cron.Jobs.CleanupExpiredCache.Enabled,
+				cfg.Cron.Jobs.CleanupExpiredCache.Schedule,
+				cfg.Cron.Jobs.CleanupExpiredCache.RetryAttempts,
+				cfg.Cron.Jobs.CleanupExpiredCache.RetryDelay,
+				cfg.Cron.Jobs.CleanupExpiredCache.Singleton,
+				cfg.Cron.Jobs.CleanupExpiredCache.Timeout,
+			),
+			Run: func(runCtx context.Context) error {
+				return cleanupExpiredCache(runCtx, pool)
+			},
+		},
+		{
 			Name:        "process_analytics",
 			Description: "Refresh analytics caches",
 			Config: newJobRuntimeConfig(
@@ -649,6 +664,15 @@ func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec 
 			},
 		},
 	}
+}
+
+func cleanupExpiredCache(ctx context.Context, pool *pgxpool.Pool) error {
+	const op = "cleanupExpiredCache"
+
+	if _, err := pool.Exec(ctx, "DELETE FROM cache WHERE expires_at < now()"); err != nil {
+		return fmt.Errorf("%s: delete expired cache rows: %w", op, err)
+	}
+	return nil
 }
 
 func buildSyncJobSpec(cfg *config.Config, pool *pgxpool.Pool) jobSpec {
