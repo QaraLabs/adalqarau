@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.35.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.34.9...backend-v1.35.0) (2026-06-20)
+
+
+### Features
+
+* **backend:** add durable contract sync pipeline ([d88356f](https://github.com/QaraLabs/adalqarau/commit/d88356f73860ec28bf376b79a333b70e807ed81d))
+
+
+### Bug Fixes
+
+* **backend:** cast enstru price payload to jsonb ([bb80b6a](https://github.com/QaraLabs/adalqarau/commit/bb80b6ac4d2116cc4a0240342bcc98840c2aae87))
+* **backend:** decode enstru price json bytes ([8b6da55](https://github.com/QaraLabs/adalqarau/commit/8b6da55743121deb35b408915d380c66696860f3))
+* **backend:** increase contract backfill throughput ([34fd79b](https://github.com/QaraLabs/adalqarau/commit/34fd79bf298a4103fff7f1f69960affbc2f07b09))
+* **backend:** move maintenance crons to hatchet ([f205ed7](https://github.com/QaraLabs/adalqarau/commit/f205ed7d97062a2f11074bacf48b387e91462c58))
+* **backend:** repair pre-rebuild migrations ([1c7cdca](https://github.com/QaraLabs/adalqarau/commit/1c7cdcabde14604e61d0727118c3cbf1d14558ce))
+* **backend:** retry goszakup contract batch fetch ([ff113ad](https://github.com/QaraLabs/adalqarau/commit/ff113adabac502ea41b8ff1338b2a572323052dc))
+* **backend:** retry transient goszakup price errors ([3456c82](https://github.com/QaraLabs/adalqarau/commit/3456c82552cf23648842c8a8af9881400037c97e))
+* **backend:** stabilize contract backfill scheduling ([4dcca22](https://github.com/QaraLabs/adalqarau/commit/4dcca225fe883969698da042c6b90be1daa5c6be))
+
+
+### Miscellaneous Chores
+
+* **release:** restore backend production image [skip ci] ([0a06f96](https://github.com/QaraLabs/adalqarau/commit/0a06f96b28d57797995c018fe938e66e78c4d99f))
+* **trunk:** release backend 1.32.10 ([#206](https://github.com/QaraLabs/adalqarau/issues/206)) ([8ecfba3](https://github.com/QaraLabs/adalqarau/commit/8ecfba3f2b0d5252025fff370c76abff614e50e0))
+* **trunk:** release backend 1.32.9 ([#203](https://github.com/QaraLabs/adalqarau/issues/203)) ([37f3c12](https://github.com/QaraLabs/adalqarau/commit/37f3c128ec3a06f7b30762b397fff306419826f9))
+* **trunk:** release backend 1.33.0 ([#207](https://github.com/QaraLabs/adalqarau/issues/207)) ([ec3f7a7](https://github.com/QaraLabs/adalqarau/commit/ec3f7a7dccdd72768727e44dc735cc53bde2e900))
+* **trunk:** release backend 1.34.0 ([#208](https://github.com/QaraLabs/adalqarau/issues/208)) ([888a02f](https://github.com/QaraLabs/adalqarau/commit/888a02fb97265745a4448065dbf0be7ced7fa932))
+* **trunk:** release backend 1.34.0 ([#209](https://github.com/QaraLabs/adalqarau/issues/209)) ([784da8b](https://github.com/QaraLabs/adalqarau/commit/784da8bbc3769016a619cfc068f294ab38a36ab1))
+
+
+### Code Refactoring
+
+* **backend:** use sqlc in services ([1a0b5d1](https://github.com/QaraLabs/adalqarau/commit/1a0b5d12132473853839da8007c9c1b70b47bc48))
+
 ## [1.34.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.33.0...backend-v1.34.0) (2026-06-20)
 
 
