@@ -136,6 +136,122 @@ const graphqlQuery = `
 	}
 `
 
+const archivalContractsQuery = `
+	query ObContract($limit: Int, $after: Int, $finYear: Int) {
+		ObContract(filter: { finYear: $finYear }, limit: $limit, after: $after) {
+			id
+			contractSum
+			faktSum
+			rootId
+			parentId
+			refContractYearTypeId
+			customerBin
+			supplierBiin
+			crdate
+			lastUpdateDate
+			finYear
+			refContractStatusId
+			refSubjectTypeId
+			refContractTypeId
+			customerLegalAddress
+			supplierLegalAddress
+			trdBuyId
+			trdBuyNumberAnno
+			Supplier {
+				pid
+				bin
+				iin
+				inn
+				unp
+				nameRu
+				fullNameRu
+				email
+				phone
+				website
+				countryCode
+				qvazi
+				customer
+				organizer
+				markNationalCompany
+				year
+				supplier
+				typeSupplier
+				nameKk: nameKz
+				fullNameKk: fullNameKz
+			}
+			Customer {
+				pid
+				bin
+				iin
+				inn
+				unp
+				nameRu
+				fullNameRu
+				email
+				phone
+				website
+				countryCode
+				qvazi
+				customer
+				organizer
+				markNationalCompany
+				year
+				supplier
+				typeSupplier
+				nameKk: nameKz
+				fullNameKk: fullNameKz
+			}
+			Acts {
+				typeAct
+			}
+			contractNumberSys
+			ContractPayment {
+				payDate
+				paySum
+			}
+			FaktTradeMethods {
+				nameRu
+				nameKk: nameKz
+			}
+			ContractUnits: ObContractUnits {
+				Plans: ObPlans {
+					id
+					rootrecordId
+					refTradeMethodsId
+					refUnitsCode
+					codeGu
+					count
+					price
+					amount
+					refMonthsId
+					refPlnPointStatusId
+					refSubjectTypeId
+					refEnstruCode
+					refEnstruId
+					dateCreate
+					timestamp
+					refPointTypeId
+					descRu
+					extraDescRu
+					descKk: descKz
+					extraDescKk: extraDescKz
+					sum1
+					supplyDateRu
+					prepayment
+					refJustificationId
+					refAmendmentAgreemTypeId
+					createdinActId
+					isActive
+					activeActId
+					isDeleted
+					plnPointYear
+					refAmendmAgreemJustifId
+				}
+			}
+		}
+	}
+`
+
 const trdAppQuery = `
 	query TrdApp($buyId: Int!, $limit: Int, $after: Int) {
 		TrdApp(filter: { buyId: $buyId }, limit: $limit, after: $after) {
@@ -164,6 +280,10 @@ type Filter struct {
 
 type GraphQLResponse struct {
 	Contract []contract.Contract `json:"Contract"`
+}
+
+type archivalContractsResponse struct {
+	Contracts []contract.Contract `json:"ObContract"`
 }
 
 type SyncPageResult struct {
@@ -207,6 +327,36 @@ func (s *Service) queryContracts(
 	}
 
 	return respData.Contract, nil
+}
+
+func (s *Service) queryArchivalContracts(
+	ctx context.Context,
+	cfg config.Config,
+	filter Filter,
+) ([]contract.Contract, error) {
+	client := graphql.NewClient(cfg.Api.BaseUrl + "/v3/graphql")
+
+	req := graphql.NewRequest(archivalContractsQuery)
+
+	if filter.Limit > 0 {
+		req.Var("limit", filter.Limit)
+	}
+	if filter.After > 0 {
+		req.Var("after", filter.After)
+	}
+	if filter.FinYear > 0 {
+		req.Var("finYear", filter.FinYear)
+	}
+
+	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
+	req.Header.Set("Content-Type", "application/json")
+
+	var respData archivalContractsResponse
+	if err := client.Run(ctx, req, &respData); err != nil {
+		return nil, fmt.Errorf("fetch archival contracts: %w", err)
+	}
+
+	return respData.Contracts, nil
 }
 
 const (
@@ -481,6 +631,134 @@ func (s *Service) FetchContractsForFinYear(
 		slog.Int("total_synced", progress.totalSynced))
 
 	return nil
+}
+
+func (s *Service) FetchArchivalContractsForFinYear(
+	ctx context.Context,
+	cfg config.Config,
+	finYear int,
+) error {
+	const op = "contract.Service.FetchArchivalContractsForFinYear"
+
+	logger.Info(ctx, "Fetching archival contracts for fin year",
+		slog.String("operation", op),
+		slog.Int("fin_year", finYear))
+
+	progress := s.initProgressTracker(ctx)
+	defer close(progress.done)
+
+	if err := s.fetchArchivalContractsByFinYearLoop(ctx, cfg, finYear, progress); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	logger.Info(ctx, "Archival fin year sync completed",
+		slog.String("operation", op),
+		slog.Int("fin_year", finYear),
+		slog.Int("total_synced", progress.totalSynced))
+
+	return nil
+}
+
+func (s *Service) fetchArchivalContractsByFinYearLoop(
+	ctx context.Context,
+	cfg config.Config,
+	finYear int,
+	progress *progressTracker,
+) error {
+	var after int64
+	seenCursors := map[int64]struct{}{after: {}}
+
+	for {
+		select {
+		case <-ctx.Done():
+			logger.Info(ctx, "Archival fin year sync canceled", slog.Int("fin_year", finYear))
+			return nil
+		default:
+		}
+
+		contracts, err := s.fetchArchivalBatchByFinYear(ctx, cfg, finYear, after)
+		if err != nil {
+			return err
+		}
+		if len(contracts) == 0 {
+			logger.Info(ctx, "No more archival contracts to fetch",
+				slog.Int("fin_year", finYear),
+				slog.Int64("after", after),
+				slog.Int("total_synced", progress.totalSynced))
+			return nil
+		}
+
+		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+			return fmt.Errorf("save archival contracts batch: %w", err)
+		}
+
+		count := len(contracts)
+		progress.totalSynced += count
+		progress.batchSynced += count
+
+		nextAfter := contracts[count-1].ID
+		if nextAfter == after {
+			return fmt.Errorf(
+				"archival pagination cursor did not advance: previous_after=%d, next_after=%d",
+				after,
+				nextAfter,
+			)
+		}
+		if _, exists := seenCursors[nextAfter]; exists {
+			return fmt.Errorf("archival pagination cursor loop detected: next_after=%d", nextAfter)
+		}
+
+		after = nextAfter
+		seenCursors[after] = struct{}{}
+	}
+}
+
+func (s *Service) fetchArchivalBatchByFinYear(
+	ctx context.Context,
+	cfg config.Config,
+	finYear int,
+	after int64,
+) ([]contract.Contract, error) {
+	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		businessCfg = serviceconfig.DefaultBusinessConfig()
+	}
+
+	filter := Filter{
+		Limit:   businessCfg.FetchContractsBatchSize,
+		After:   after,
+		FinYear: finYear,
+	}
+
+	retrier := retry.New(retry.Config{
+		MaxRetries: goszakupFetchRetries,
+		BaseDelay:  goszakupFetchDelay,
+		MaxDelay:   goszakupFetchMaxDelay,
+		OnRetry: func(n uint, retryErr error) {
+			logger.Warn(
+				ctx,
+				"Retrying Goszakup archival contract fin year fetch",
+				slog.Uint64("attempt", uint64(n+1)),
+				slog.Int("fin_year", finYear),
+				slog.Int64("after", after),
+				logger.WithError(retryErr),
+			)
+		},
+	})
+
+	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (interface{}, error) {
+		return s.queryArchivalContracts(runCtx, cfg, filter)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("query archival contracts: %w", err)
+	}
+
+	contracts, ok := result.([]contract.Contract)
+	if !ok {
+		return nil, fmt.Errorf("query archival contracts: unexpected result type %T", result)
+	}
+
+	return contracts, nil
 }
 
 func (s *Service) fetchContractsByFinYearLoop(
