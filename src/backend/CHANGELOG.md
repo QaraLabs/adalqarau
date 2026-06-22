@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.3...backend-v1.35.4) (2026-06-22)
+
+
+### Bug Fixes
+
+* **backend:** speed up archival contract sync ([550ddb3](https://github.com/QaraLabs/adalqarau/commit/550ddb38aa4160ffde076c405d70fb5a93e4518a))
+
 ## [1.35.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.2...backend-v1.35.3) (2026-06-22)
 
 
