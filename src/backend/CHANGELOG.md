@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.0...backend-v1.35.1) (2026-06-22)
+
+
+### Bug Fixes
+
+* **backend:** resync contracts by financial year ([5449551](https://github.com/QaraLabs/adalqarau/commit/54495517de4724fe7b6bd4787bb874364d4c6d4f))
+
 ## [1.35.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.34.9...backend-v1.35.0) (2026-06-20)
 
 
