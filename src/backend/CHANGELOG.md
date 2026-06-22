@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.2...backend-v1.35.3) (2026-06-22)
+
+
+### Bug Fixes
+
+* **backend:** serialize archival contract sync ([a90fa72](https://github.com/QaraLabs/adalqarau/commit/a90fa720ff11fce409c0e52924c824e677760269))
+
 ## [1.35.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.1...backend-v1.35.2) (2026-06-22)
 
 
