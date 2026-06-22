@@ -15,9 +15,10 @@ import (
 )
 
 const (
-	goszakupFetchRetries  = 6
-	goszakupFetchDelay    = 2 * time.Second
-	goszakupFetchMaxDelay = 30 * time.Second
+	goszakupFetchRetries   = 6
+	goszakupFetchDelay     = 2 * time.Second
+	goszakupFetchMaxDelay  = 30 * time.Second
+	archivalFetchBatchSize = 200
 )
 
 const graphqlQuery = `
@@ -526,7 +527,7 @@ func (s *Service) fetchBatchByFinYear(
 	}
 
 	filter := Filter{
-		Limit:   businessCfg.FetchContractsBatchSize,
+		Limit:   max(businessCfg.FetchContractsBatchSize, archivalFetchBatchSize),
 		After:   after,
 		FinYear: finYear,
 	}

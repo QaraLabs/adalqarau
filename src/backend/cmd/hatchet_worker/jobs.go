@@ -37,6 +37,7 @@ const (
 	hatchetRetryFactor          = 2
 	defaultRetryDelay           = 30 * time.Second
 	manualTaskTimeout           = 2 * time.Hour
+	manualArchivalTaskTimeout   = 24 * time.Hour
 	manualResyncScheduleTimeout = 72 * time.Hour
 	manualRegionBackfillRetries = 1
 	manualContractResyncRetries = 1
@@ -534,7 +535,7 @@ func buildManualWorkflows(
 		hatchet.WithRetries(manualContractResyncRetries),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
 		hatchet.WithScheduleTimeout(manualResyncScheduleTimeout),
-		hatchet.WithExecutionTimeout(manualTaskTimeout),
+		hatchet.WithExecutionTimeout(manualArchivalTaskTimeout),
 		hatchet.WithConcurrency(singletonConcurrency("resync_archival_contracts_fin_year")),
 	)
 
@@ -545,7 +546,7 @@ func buildManualWorkflows(
 		hatchet.WithRetries(manualContractResyncRetries),
 		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
 		hatchet.WithScheduleTimeout(manualResyncScheduleTimeout),
-		hatchet.WithExecutionTimeout(manualTaskTimeout),
+		hatchet.WithExecutionTimeout(manualArchivalTaskTimeout),
 		hatchet.WithConcurrency(singletonConcurrency("resync_archival_contracts_all")),
 	)
 
@@ -569,7 +570,7 @@ func runContractResyncRange(
 			return nil, err
 		}
 
-		taskCtx, cancel := context.WithTimeout(ctx, manualTaskTimeout)
+		taskCtx, cancel := context.WithTimeout(ctx, manualArchivalTaskTimeout)
 		defer cancel()
 
 		if err = runSyncContractsDateRange(taskCtx, cfg, pool, syncFrom, syncTo); err != nil {
