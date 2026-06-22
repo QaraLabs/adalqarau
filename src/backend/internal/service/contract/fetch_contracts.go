@@ -21,8 +21,8 @@ const (
 )
 
 const graphqlQuery = `
-	query Contract($ids: [Int!], $limit: Int, $after: Int, $lastUpdateDate: [String!]) {
-		Contract(filter: { id: $ids, lastUpdateDate: $lastUpdateDate }, limit: $limit, after: $after) {
+	query Contract($ids: [Int!], $limit: Int, $after: Int, $lastUpdateDate: [String!], $finYear: Int) {
+		Contract(filter: { id: $ids, lastUpdateDate: $lastUpdateDate, finYear: $finYear }, limit: $limit, after: $after) {
 			id
 			contractSum
 			faktSum
@@ -159,6 +159,7 @@ type Filter struct {
 	Limit          int      `json:"limit,omitempty"`
 	After          int64    `json:"after,omitempty"`
 	LastUpdateDate []string `json:"lastUpdateDate,omitempty"`
+	FinYear        int      `json:"finYear,omitempty"`
 }
 
 type GraphQLResponse struct {
@@ -192,6 +193,9 @@ func (s *Service) queryContracts(
 	}
 	if len(filter.LastUpdateDate) > 0 {
 		req.Var("lastUpdateDate", filter.LastUpdateDate)
+	}
+	if filter.FinYear > 0 {
+		req.Var("finYear", filter.FinYear)
 	}
 
 	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
@@ -360,6 +364,54 @@ func (s *Service) fetchBatchByDate(
 	return contracts, nil
 }
 
+func (s *Service) fetchBatchByFinYear(
+	ctx context.Context,
+	cfg config.Config,
+	finYear int,
+	after int64,
+) ([]contract.Contract, error) {
+	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		businessCfg = serviceconfig.DefaultBusinessConfig()
+	}
+
+	filter := Filter{
+		Limit:   businessCfg.FetchContractsBatchSize,
+		After:   after,
+		FinYear: finYear,
+	}
+
+	retrier := retry.New(retry.Config{
+		MaxRetries: goszakupFetchRetries,
+		BaseDelay:  goszakupFetchDelay,
+		MaxDelay:   goszakupFetchMaxDelay,
+		OnRetry: func(n uint, retryErr error) {
+			logger.Warn(
+				ctx,
+				"Retrying Goszakup contract fin year fetch",
+				slog.Uint64("attempt", uint64(n+1)),
+				slog.Int("fin_year", finYear),
+				slog.Int64("after", after),
+				logger.WithError(retryErr),
+			)
+		},
+	})
+
+	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (interface{}, error) {
+		return s.queryContracts(runCtx, cfg, filter)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("query contracts: %w", err)
+	}
+
+	contracts, ok := result.([]contract.Contract)
+	if !ok {
+		return nil, fmt.Errorf("query contracts: unexpected result type %T", result)
+	}
+
+	return contracts, nil
+}
+
 // FetchContractsParallel is deprecated, use FetchContracts instead.
 func (s *Service) FetchContractsParallel(ctx context.Context, cfg config.Config) error {
 	const op = "contract.Service.FetchContractsParallel"
@@ -403,6 +455,85 @@ func (s *Service) FetchContractsForDateRange(
 		slog.Int("total_synced", progress.totalSynced))
 
 	return nil
+}
+
+func (s *Service) FetchContractsForFinYear(
+	ctx context.Context,
+	cfg config.Config,
+	finYear int,
+) error {
+	const op = "contract.Service.FetchContractsForFinYear"
+
+	logger.Info(ctx, "Fetching contracts for fin year",
+		slog.String("operation", op),
+		slog.Int("fin_year", finYear))
+
+	progress := s.initProgressTracker(ctx)
+	defer close(progress.done)
+
+	if err := s.fetchContractsByFinYearLoop(ctx, cfg, finYear, progress); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	logger.Info(ctx, "Fin year sync completed",
+		slog.String("operation", op),
+		slog.Int("fin_year", finYear),
+		slog.Int("total_synced", progress.totalSynced))
+
+	return nil
+}
+
+func (s *Service) fetchContractsByFinYearLoop(
+	ctx context.Context,
+	cfg config.Config,
+	finYear int,
+	progress *progressTracker,
+) error {
+	var after int64
+	seenCursors := map[int64]struct{}{after: {}}
+
+	for {
+		select {
+		case <-ctx.Done():
+			logger.Info(ctx, "Fin year sync canceled", slog.Int("fin_year", finYear))
+			return nil
+		default:
+		}
+
+		contracts, err := s.fetchBatchByFinYear(ctx, cfg, finYear, after)
+		if err != nil {
+			return err
+		}
+		if len(contracts) == 0 {
+			logger.Info(ctx, "No more contracts to fetch",
+				slog.Int("fin_year", finYear),
+				slog.Int("total_synced", progress.totalSynced))
+			return nil
+		}
+
+		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+			return fmt.Errorf("save contracts: %w", err)
+		}
+
+		count := len(contracts)
+		progress.totalSynced += count
+		progress.batchSynced += count
+
+		nextAfter := contracts[count-1].ID
+		if nextAfter == after {
+			return fmt.Errorf(
+				"pagination cursor did not advance: previous_after=%d, next_after=%d",
+				after,
+				nextAfter,
+			)
+		}
+		if _, exists := seenCursors[nextAfter]; exists {
+			return fmt.Errorf("pagination cursor loop detected: next_after=%d", nextAfter)
+		}
+
+		after = nextAfter
+		seenCursors[after] = struct{}{}
+	}
 }
 
 func (s *Service) FetchAndSaveContractsPage(

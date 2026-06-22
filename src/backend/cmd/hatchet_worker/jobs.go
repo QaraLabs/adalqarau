@@ -19,6 +19,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	appsynccontracts "github.com/QaraLabs/adalqarau/src/backend/internal/app/sync_contracts"
+	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	processanomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
@@ -80,6 +81,17 @@ type contractResyncResult struct {
 	From             string `json:"from"`
 	To               string `json:"to"`
 	ChunksDispatched int    `json:"chunks_dispatched"`
+}
+
+type contractFinYearInput struct {
+	Year int `json:"year"`
+}
+
+type contractFinYearResult struct {
+	Status     string `json:"status"`
+	RetryCount int    `json:"retry_count"`
+	FinishedAt string `json:"finished_at"`
+	Year       int    `json:"year"`
 }
 
 type jobRuntimeConfig struct {
@@ -491,7 +503,22 @@ func buildManualWorkflows(
 		hatchet.WithConcurrency(singletonConcurrency("resync_contracts_all")),
 	)
 
-	return []hatchet.WorkflowBase{regionBackfillTask, contractRangeTask, contractFullTask}
+	contractFinYearTask := client.NewStandaloneTask(
+		"resync_contracts_fin_year",
+		runContractResyncFinYear(cfg, pool),
+		hatchet.WithWorkflowDescription("Resync contracts for one financial year"),
+		hatchet.WithRetries(manualContractResyncRetries),
+		hatchet.WithRetryBackoff(hatchetRetryFactor, int(defaultRetryDelay.Seconds())),
+		hatchet.WithScheduleTimeout(manualResyncScheduleTimeout),
+		hatchet.WithExecutionTimeout(manualTaskTimeout),
+	)
+
+	return []hatchet.WorkflowBase{
+		regionBackfillTask,
+		contractRangeTask,
+		contractFullTask,
+		contractFinYearTask,
+	}
 }
 
 func runContractResyncRange(
@@ -517,6 +544,34 @@ func runContractResyncRange(
 			FinishedAt: time.Now().UTC().Format(time.RFC3339),
 			From:       syncFrom.Format(time.DateOnly),
 			To:         syncTo.Format(time.DateOnly),
+		}, nil
+	}
+}
+
+func runContractResyncFinYear(
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) func(hatchet.Context, contractFinYearInput) (*contractFinYearResult, error) {
+	return func(ctx hatchet.Context, input contractFinYearInput) (*contractFinYearResult, error) {
+		if input.Year < contractmodel.MinFinYear {
+			return nil, fmt.Errorf("year must be >= %d", contractmodel.MinFinYear)
+		}
+		if input.Year > time.Now().UTC().Year()+1 {
+			return nil, fmt.Errorf("year must not be in the far future: %d", input.Year)
+		}
+
+		taskCtx, cancel := context.WithTimeout(ctx, manualTaskTimeout)
+		defer cancel()
+
+		if err := runSyncContractsFinYear(taskCtx, cfg, pool, input.Year); err != nil {
+			return nil, err
+		}
+
+		return &contractFinYearResult{
+			Status:     "ok",
+			RetryCount: ctx.RetryCount(),
+			FinishedAt: time.Now().UTC().Format(time.RFC3339),
+			Year:       input.Year,
 		}, nil
 	}
 }
@@ -848,6 +903,19 @@ func runSyncContractsDateRange(
 	}
 
 	return service.FetchContractsForDateRange(ctx, *cfg, syncFrom, syncTo)
+}
+
+func runSyncContractsFinYear(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+	finYear int,
+) error {
+	contractRepository := contractrepo.NewContractRepository(pool)
+	configRepository := serviceconfigsvc.NewService(pool)
+	service := contractservice.NewContractService(contractRepository, configRepository)
+
+	return service.FetchContractsForFinYear(ctx, *cfg, finYear)
 }
 
 func newSyncPipelineService(
