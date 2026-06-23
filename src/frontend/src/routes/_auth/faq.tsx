@@ -1,6 +1,14 @@
 import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, LifeBuoy, Send } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LifeBuoy,
+  Send,
+} from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -35,6 +43,9 @@ const copyByLocale = {
     videoSubtitle: "Короткие инструкции по основным разделам системы",
     videoDescription:
       "Уроки показывают, где открыть нужный раздел, какие фильтры использовать и как читать результаты анализа.",
+    previousVideo: "Предыдущее видео",
+    nextVideo: "Следующее видео",
+    lessonCounter: (current: number, total: number) => `${current} из ${total}`,
     support: "Поддержка",
     supportChat: "Чат поддержки",
     newsChannel: "Канал новостей",
@@ -148,6 +159,9 @@ const copyByLocale = {
     videoSubtitle: "Short walkthroughs for the main system sections",
     videoDescription:
       "The lessons show where to open each section, which filters to use, and how to read the analysis results.",
+    previousVideo: "Previous video",
+    nextVideo: "Next video",
+    lessonCounter: (current: number, total: number) => `${current} of ${total}`,
     support: "Support",
     supportChat: "Support chat",
     newsChannel: "News channel",
@@ -261,6 +275,9 @@ const copyByLocale = {
     videoSubtitle: "Жүйенің негізгі бөлімдері бойынша қысқа нұсқаулықтар",
     videoDescription:
       "Сабақтарда қажетті бөлімді қайдан ашу, қандай сүзгілерді қолдану және талдау нәтижелерін қалай оқу керектігі көрсетіледі.",
+    previousVideo: "Алдыңғы видео",
+    nextVideo: "Келесі видео",
+    lessonCounter: (current: number, total: number) => `${current} / ${total}`,
     support: "Қолдау",
     supportChat: "Қолдау чаты",
     newsChannel: "Жаңалықтар арнасы",
@@ -370,10 +387,20 @@ const copyByLocale = {
 function FaqPage() {
   const locale = getLocale();
   const copy = copyByLocale[locale];
+  const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const lessons = copy.videoLessons.map((lesson, index) => ({
     ...lesson,
     src: `${VIDEO_BASE_URL}/${String(index + 1).padStart(2, "0")}-${videoObjectNames[index]}.mp4`,
   }));
+  const activeLesson = lessons[activeLessonIndex] ?? lessons[0];
+  const showPreviousLesson = () => {
+    setActiveLessonIndex(
+      (index) => (index - 1 + lessons.length) % lessons.length,
+    );
+  };
+  const showNextLesson = () => {
+    setActiveLessonIndex((index) => (index + 1) % lessons.length);
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pb-6">
@@ -389,49 +416,115 @@ function FaqPage() {
         </p>
       </header>
 
-      <section className="space-y-4">
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-xl font-semibold">{copy.videoTitle}</h2>
-          <p className="text-sm font-medium text-muted-foreground">
-            {copy.videoSubtitle}
-          </p>
-          <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-            {copy.videoDescription}
-          </p>
-        </div>
+      <Card className="p-0">
+        <AccordionPrimitive.Root
+          type="single"
+          defaultValue="video-lessons"
+          collapsible
+        >
+          <AccordionPrimitive.Item value="video-lessons">
+            <AccordionPrimitive.Header>
+              <AccordionPrimitive.Trigger className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/40 [&[data-state=open]>svg]:rotate-180">
+                <div className="min-w-0 space-y-1">
+                  <h2 className="text-xl font-semibold">{copy.videoTitle}</h2>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    {copy.videoSubtitle}
+                  </p>
+                  <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+                    {copy.videoDescription}
+                  </p>
+                </div>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+              </AccordionPrimitive.Trigger>
+            </AccordionPrimitive.Header>
+            <AccordionPrimitive.Content className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
+              <div className="border-t p-4">
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+                  <div className="min-w-0 space-y-4">
+                    <div className="overflow-hidden rounded-lg border bg-black">
+                      <video
+                        key={activeLesson.src}
+                        className="aspect-video h-full w-full object-contain"
+                        controls
+                        preload="metadata"
+                        playsInline
+                      >
+                        <source src={activeLesson.src} type="video/mp4" />
+                      </video>
+                    </div>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {copy.lessonCounter(
+                            activeLessonIndex + 1,
+                            lessons.length,
+                          )}
+                        </p>
+                        <h3 className="text-base font-semibold">
+                          {activeLesson.title}
+                        </h3>
+                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                          {activeLesson.description}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label={copy.previousVideo}
+                          onClick={showPreviousLesson}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label={copy.nextVideo}
+                          onClick={showNextLesson}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          {lessons.map((lesson, index) => (
-            <Card key={lesson.src} className="p-0">
-              <div className="aspect-video bg-muted">
-                <video
-                  className="h-full w-full bg-black object-contain"
-                  controls
-                  preload="metadata"
-                  playsInline
-                >
-                  <source src={lesson.src} type="video/mp4" />
-                </video>
-              </div>
-              <CardContent className="space-y-2 py-4">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center border bg-background text-xs font-semibold text-muted-foreground">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <h4 className="text-sm leading-5 font-semibold">
-                      {lesson.title}
-                    </h4>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      {lesson.description}
-                    </p>
+                  <div className="min-w-0 rounded-lg border">
+                    <div className="max-h-[520px] overflow-y-auto p-2">
+                      {lessons.map((lesson, index) => (
+                        <button
+                          key={lesson.src}
+                          type="button"
+                          className={cn(
+                            "flex w-full items-start gap-3 rounded-md px-3 py-2 text-left transition-colors",
+                            index === activeLessonIndex
+                              ? "bg-muted text-foreground"
+                              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                          )}
+                          onClick={() => setActiveLessonIndex(index)}
+                        >
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center border bg-background text-xs font-semibold">
+                            {index + 1}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium">
+                              {lesson.title}
+                            </span>
+                            <span className="mt-1 line-clamp-2 block text-xs leading-5">
+                              {lesson.description}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
+              </div>
+            </AccordionPrimitive.Content>
+          </AccordionPrimitive.Item>
+        </AccordionPrimitive.Root>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_320px]">
         <Card>

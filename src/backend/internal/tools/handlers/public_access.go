@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -11,7 +12,6 @@ import (
 
 const (
 	_publicHistoricalFromYear int32 = 2016
-	_publicHistoricalToYear   int32 = 2019
 )
 
 type publicRequestContextKey struct{}
@@ -37,17 +37,22 @@ func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
 		return year, nil
 	}
 
+	currentYear := publicHistoricalToYear()
 	if year == 0 {
-		return _publicHistoricalToYear, nil
+		return currentYear, nil
 	}
-	if year < _publicHistoricalFromYear || year > _publicHistoricalToYear {
+	if year < _publicHistoricalFromYear || year > currentYear {
 		return 0, human_error.Forbidden(
 			fmt.Errorf("%s: public historical year %d is not allowed", op, year),
-			"Без авторизации доступны только данные за 2016-2019 годы",
+			"Без авторизации доступны только данные с 2016 года по текущий год",
 		)
 	}
 
 	return year, nil
+}
+
+func publicHistoricalToYear() int32 {
+	return int32(time.Now().Year())
 }
 
 func PublicContextInfo() *context_info.ContextInfo {

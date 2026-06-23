@@ -35,7 +35,12 @@ import {
   usePublicTenderCompetition,
 } from "@/shared/api/visualization";
 
-const YEARS = [2016, 2017, 2018, 2019] as const;
+const FIRST_PUBLIC_YEAR = PUBLIC_VISUALIZATION_RANGE.fromYear;
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = Array.from(
+  { length: CURRENT_YEAR - FIRST_PUBLIC_YEAR + 1 },
+  (_, index) => FIRST_PUBLIC_YEAR + index,
+);
 
 const COLORS = {
   blue: "#2563eb",
@@ -140,9 +145,7 @@ export function PublicAnalyticsSection() {
     tooltipLog: m.landing_analytics_tooltip_log(),
     tooltipValue: m.landing_analytics_tooltip_value(),
   };
-  const [selectedYear, setSelectedYear] = useState<number>(
-    PUBLIC_VISUALIZATION_RANGE.toYear,
-  );
+  const [selectedYear, setSelectedYear] = useState<number>(CURRENT_YEAR);
   const chartScaleMode: ChartScaleMode = "raw";
 
   const { data: marketStats, isLoading: marketLoading } =

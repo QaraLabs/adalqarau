@@ -24,7 +24,6 @@ const publicClient = createClient(VisualizationService, publicTransport);
 const STALE = 10 * 60 * 1000;
 export const PUBLIC_VISUALIZATION_RANGE = {
   fromYear: 2016,
-  toYear: 2019,
 } as const;
 
 export type {

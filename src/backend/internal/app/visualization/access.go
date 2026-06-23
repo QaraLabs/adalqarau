@@ -12,7 +12,6 @@ import (
 
 const (
 	publicVisualizationFromYear int32 = 2016
-	publicVisualizationToYear   int32 = 2019
 )
 
 func resolveVisualizationYearRange(
@@ -35,13 +34,14 @@ func resolveVisualizationYearRange(
 	if fromYear == 0 {
 		fromYear = publicVisualizationFromYear
 	}
+	currentYear := publicVisualizationToYear()
 	if toYear == 0 {
-		toYear = publicVisualizationToYear
+		toYear = currentYear
 	}
 	if fromYear > toYear {
 		return 0, 0, invalidVisualizationRangeError(fromYear, toYear)
 	}
-	if fromYear < publicVisualizationFromYear || toYear > publicVisualizationToYear {
+	if fromYear < publicVisualizationFromYear || toYear > currentYear {
 		return 0, 0, forbiddenVisualizationRangeError(fromYear, toYear)
 	}
 
@@ -60,15 +60,20 @@ func resolveVisualizationOptionalYear(
 		return &year, nil
 	}
 
-	resolvedYear := publicVisualizationToYear
+	currentYear := publicVisualizationToYear()
+	resolvedYear := currentYear
 	if hasYear {
 		resolvedYear = year
 	}
-	if resolvedYear < publicVisualizationFromYear || resolvedYear > publicVisualizationToYear {
+	if resolvedYear < publicVisualizationFromYear || resolvedYear > currentYear {
 		return nil, forbiddenVisualizationYearError(resolvedYear)
 	}
 
 	return &resolvedYear, nil
+}
+
+func publicVisualizationToYear() int32 {
+	return int32(time.Now().Year())
 }
 
 func isAuthenticatedVisualizationRequest(ctx context.Context) bool {
@@ -86,13 +91,13 @@ func invalidVisualizationRangeError(fromYear, toYear int32) error {
 func forbiddenVisualizationRangeError(fromYear, toYear int32) error {
 	return human_error.Forbidden(
 		fmt.Errorf("public visualization range %d-%d is not allowed", fromYear, toYear),
-		"Без авторизации доступны только данные за 2016-2019 годы",
+		"Без авторизации доступны только данные с 2016 года по текущий год",
 	)
 }
 
 func forbiddenVisualizationYearError(year int32) error {
 	return human_error.Forbidden(
 		fmt.Errorf("public visualization year %d is not allowed", year),
-		"Без авторизации доступны только данные за 2016-2019 годы",
+		"Без авторизации доступны только данные с 2016 года по текущий год",
 	)
 }

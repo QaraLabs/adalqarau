@@ -1359,7 +1359,7 @@ export const GraphTypeSchema: GenEnum<GraphType> = /*@__PURE__*/
 
 /**
  * VisualizationService provides analytics data for dashboard charts.
- * Historical aggregates for 2016-2019 may be served publicly.
+ * Historical aggregates from 2016 through the current year may be served publicly.
  *
  * @generated from service visualization.v1.VisualizationService
  */

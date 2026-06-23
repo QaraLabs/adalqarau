@@ -56,7 +56,12 @@ import {
 import { SortIndicator } from "@/shared/api/proto";
 
 const PAGE_SIZE = 20;
-const PUBLIC_YEARS = [2016, 2017, 2018, 2019];
+const FIRST_PUBLIC_YEAR = 2016;
+const CURRENT_YEAR = new Date().getFullYear();
+const PUBLIC_YEARS = Array.from(
+  { length: CURRENT_YEAR - FIRST_PUBLIC_YEAR + 1 },
+  (_, index) => FIRST_PUBLIC_YEAR + index,
+);
 const SEARCH_VARIANTS = ["customer", "supplier", "id"] as const;
 const MAX_BINS = 4;
 const METHOD_COLUMN_CLASS = "min-w-[180px] whitespace-normal";

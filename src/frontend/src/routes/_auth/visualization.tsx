@@ -768,7 +768,7 @@ function VisualizationPage() {
   const { tab } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const activePageTab = tab ?? "overview";
-  const [showCurrentYear, setShowCurrentYear] = useState(false);
+  const [showCurrentYear, setShowCurrentYear] = useState(true);
   const [selectedIndicatorType, setSelectedIndicatorType] =
     useState<IndicatorType>("main");
   const [showNormalizedIndicators, setShowNormalizedIndicators] =
