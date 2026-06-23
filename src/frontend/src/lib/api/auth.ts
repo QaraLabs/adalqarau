@@ -19,10 +19,16 @@ import { createGoClient } from "./transport";
 type BridgePayload = Required<AppSessionData>;
 
 export function getGoogleAuthUrl() {
-  const origin =
-    typeof window === "undefined"
-      ? "http://localhost:3000"
-      : window.location.origin;
+  if (typeof window === "undefined") {
+    const url = new URL(
+      "/api/auth/oauth2/authorize/google",
+      "http://same-origin",
+    );
+    url.searchParams.set("redirect_to", "/login?auth=callback");
+    return url.pathname + url.search;
+  }
+
+  const origin = window.location.origin;
   const redirectTo = new URL("/login", origin);
   redirectTo.searchParams.set("auth", "callback");
 
