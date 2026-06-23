@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.25.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.25.0...frontend-v5.25.1) (2026-06-23)
+
+
+### Bug Fixes
+
+* **frontend:** use live public landing metrics ([4e7149d](https://github.com/QaraLabs/adalqarau/commit/4e7149ddefde5ea99d3abaa32811827e90e973c0))
+
 ## [5.25.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.24.0...frontend-v5.25.0) (2026-06-23)
 
 
