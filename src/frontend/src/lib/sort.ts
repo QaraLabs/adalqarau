@@ -1,5 +1,5 @@
-import type { SortCriteriaInput } from "@/shared/api/proto";
-import { SortOrder } from "@/shared/api/proto";
+import type { SortCriteriaInput } from "@/lib/api/proto";
+import { SortOrder } from "@/lib/api/proto";
 
 export function buildSortCriteria(
   sort: string,

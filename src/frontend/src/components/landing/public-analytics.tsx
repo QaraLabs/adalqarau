@@ -33,7 +33,7 @@ import {
   usePublicProcurementByTradeMethod,
   usePublicRegionalTrends,
   usePublicTenderCompetition,
-} from "@/shared/api/visualization";
+} from "@/lib/api/visualization";
 
 const FIRST_PUBLIC_YEAR = PUBLIC_VISUALIZATION_RANGE.fromYear;
 const CURRENT_YEAR = new Date().getFullYear();

@@ -4,7 +4,7 @@ import { PublicIndicatorSections } from "@/components/landing/public-indicator-s
 import { m } from "@/paraglide/messages.js";
 import { setLocale } from "@/paraglide/runtime.js";
 
-vi.mock("@/shared/api/indicators/public-indicators", () => ({
+vi.mock("@/lib/api/indicators/public-indicators", () => ({
   DeviationType: {
     OVERPRICED: 1,
     UNDERPRICED: 2,

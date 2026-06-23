@@ -34,20 +34,20 @@ import {
 } from "@/lib/formatters";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { useListMyCompanyReports } from "@/shared/api/company-indicators";
+import { useListMyCompanyReports } from "@/lib/api/company-indicators";
 import type {
   IndicatorCounts,
   MyCompanyReport,
-} from "@/shared/api/company-indicators";
-import { SortOrder } from "@/shared/api/proto";
+} from "@/lib/api/company-indicators";
+import { SortOrder } from "@/lib/api/proto";
 import {
   useUnloadList,
   useCreateUnload,
   useCancelUnload,
   useDownloadUnload,
   Indicator,
-} from "@/shared/api/unloads";
-import type { UnloadRequest } from "@/shared/api/unloads";
+} from "@/lib/api/unloads";
+import type { UnloadRequest } from "@/lib/api/unloads";
 
 export const Route = createFileRoute("/_auth/unloads")({
   component: UnloadsPage,

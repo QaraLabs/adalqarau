@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { render } from "vitest-browser-react";
 import { RiskScore } from "@/components/risk-score";
 import { setLocale } from "@/paraglide/runtime.js";
-import { RiskLevel } from "@/shared/api/company-indicators";
+import { RiskLevel } from "@/lib/api/company-indicators";
 
 test("renders a risk score in the browser", async () => {
   setLocale("en", { reload: false });

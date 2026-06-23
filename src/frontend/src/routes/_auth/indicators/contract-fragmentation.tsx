@@ -29,10 +29,10 @@ import {
   useContractFragmentations,
   useContractFragmentationYears,
   useUpdateContractFragmentation,
-} from "@/shared/api/indicators/contract-fragmentation";
-import type { ContractFragmentationFilters } from "@/shared/api/indicators/contract-fragmentation";
-import { SortIndicator } from "@/shared/api/proto";
-import { Indicator } from "@/shared/api/unloads";
+} from "@/lib/api/indicators/contract-fragmentation";
+import type { ContractFragmentationFilters } from "@/lib/api/indicators/contract-fragmentation";
+import { SortIndicator } from "@/lib/api/proto";
+import { Indicator } from "@/lib/api/unloads";
 
 export const Route = createFileRoute(
   "/_auth/indicators/contract-fragmentation",

@@ -1,11 +1,18 @@
 package auth
 
 import (
+	"strings"
+
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pbauth "github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+)
+
+const (
+	ProviderGoogle   = "google"
+	ProviderPassword = "password"
 )
 
 // UserRole представляет роль пользователя в системе.
@@ -130,6 +137,9 @@ type User struct {
 	ID                int32
 	Username          string
 	Password          string
+	Provider          string
+	GoogleSub         string
+	GoogleEmail       string
 	Regions           region.Regions
 	Name              string
 	Roles             UserRoles
@@ -144,6 +154,8 @@ func (u *User) ToProto() *pbauth.User {
 		Roles:             u.Roles.ToProto(),
 		Regions:           u.Regions.ToProto(),
 		TelegramConnected: u.TelegramConnected,
+		Provider:          u.Provider,
+		GoogleEmail:       u.GoogleEmail,
 	}
 }
 
@@ -158,6 +170,24 @@ func UserFromProto(pbUser *pbauth.User) *User {
 		Roles:             UserRolesFromProto(pbUser.GetRoles()),
 		Regions:           region.FromProtoSlice(pbUser.GetRegions()),
 		TelegramConnected: pbUser.GetTelegramConnected(),
+		Provider:          pbUser.GetProvider(),
+		GoogleEmail:       pbUser.GetGoogleEmail(),
+	}
+}
+
+func (u *User) NormalizeGoogleIdentity() {
+	u.Provider = strings.TrimSpace(u.Provider)
+	if u.Provider == "" {
+		u.Provider = ProviderGoogle
+	}
+	u.GoogleSub = strings.TrimSpace(u.GoogleSub)
+	u.GoogleEmail = strings.ToLower(strings.TrimSpace(u.GoogleEmail))
+	u.Username = strings.ToLower(strings.TrimSpace(u.Username))
+	if u.Username == "" {
+		u.Username = u.GoogleEmail
+	}
+	if len(u.Roles) == 0 {
+		u.Roles = UserRoles{UserRoleViewer}
 	}
 }
 

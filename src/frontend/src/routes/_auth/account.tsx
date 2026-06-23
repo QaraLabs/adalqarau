@@ -28,8 +28,8 @@ import { useRegionLabels, useRoleLabels } from "@/lib/bindings";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
-import { useChangePassword } from "@/shared/api/auth";
-import { useConnectTelegram } from "@/shared/api/telegram";
+import { useChangePassword } from "@/lib/api/auth";
+import { useConnectTelegram } from "@/lib/api/telegram";
 
 export const Route = createFileRoute("/_auth/account")({
   component: AccountPage,

@@ -11,7 +11,7 @@ import { BookOpen, Newspaper, Send } from "lucide-react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { authSession } from "@/lib/auth-context";
+import { getCurrentSessionFn } from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
 
 const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
@@ -23,8 +23,9 @@ const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
 export const Route = createFileRoute("/_auth")({
   ssr: false,
   pendingMs: 0,
-  beforeLoad: ({ location }) => {
-    if (!authSession.accessToken || !authSession.user) {
+  beforeLoad: async ({ location }) => {
+    const session = await getCurrentSessionFn();
+    if (!session.accessToken || !session.user) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
   },

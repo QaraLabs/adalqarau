@@ -25,7 +25,7 @@ import { useAuth } from "@/lib/auth-context";
 import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { usePublicMarketStats } from "@/shared/api/visualization";
+import { usePublicMarketStats } from "@/lib/api/visualization";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,

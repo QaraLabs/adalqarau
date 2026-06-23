@@ -4,7 +4,7 @@ import {
   Region,
   SortIndicator,
   UserRole,
-} from "@/shared/api/proto";
+} from "@/lib/api/proto";
 
 type MessageFn = () => string;
 

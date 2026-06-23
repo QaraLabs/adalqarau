@@ -52,8 +52,8 @@ import {
   usePublicPartnershipIntensities,
   usePublicSuperDumpingContracts,
   usePublicSuperDumpingFaktTradeMethods,
-} from "@/shared/api/indicators/public-indicators";
-import { IndicatorStatus, SortIndicator } from "@/shared/api/proto";
+} from "@/lib/api/indicators/public-indicators";
+import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
 
 const PAGE_SIZE = 20;
 const FIRST_PUBLIC_YEAR = 2016;

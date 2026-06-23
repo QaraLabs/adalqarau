@@ -23,15 +23,10 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { decodeJwt, getJwtTtl } from "@/lib/auth";
-import {
-  authSession,
-  setAuthSession,
-  updateAuthSession,
-  useAuth,
-} from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { getLocale } from "@/paraglide/runtime.js";
-import { useMyTasksProbe } from "@/shared/api/home";
+import { useMyTasksProbe } from "@/lib/api/home";
 
 export const Route = createFileRoute("/_auth/dev")({
   beforeLoad: () => {
@@ -242,17 +237,14 @@ function DevDashboardPage() {
   const currentRefresh = summarizeToken(refreshToken);
 
   function syncDraftsFromSession() {
-    setDraftAccessToken(authSession.accessToken ?? "");
-    setDraftRefreshToken(authSession.refreshToken ?? "");
+    setDraftAccessToken(accessToken ?? "");
+    setDraftRefreshToken(refreshToken ?? "");
   }
 
   function applyDrafts() {
-    setAuthSession({
-      accessToken: draftAccessToken.trim() || null,
-      refreshToken: draftRefreshToken.trim() || null,
-      user,
-    });
-    toast.success(copy.tokensApplied);
+    setDraftAccessToken(draftAccessToken.trim());
+    setDraftRefreshToken(draftRefreshToken.trim());
+    toast.error(copy.privateError("Session tokens are server-managed"));
   }
 
   function resetDrafts() {
@@ -260,24 +252,22 @@ function DevDashboardPage() {
   }
 
   function restoreBaseline() {
-    setAuthSession(baselineRef.current);
-    syncDraftsFromSession();
+    setDraftAccessToken(baselineRef.current.accessToken ?? "");
+    setDraftRefreshToken(baselineRef.current.refreshToken ?? "");
     toast.success(copy.baselineRestored);
   }
 
   function mutateTokens(mode: "access" | "refresh" | "both") {
-    updateAuthSession((session) => ({
-      ...session,
-      accessToken:
-        mode === "access" || mode === "both"
-          ? corruptToken(session.accessToken)
-          : session.accessToken,
-      refreshToken:
-        mode === "refresh" || mode === "both"
-          ? corruptToken(session.refreshToken)
-          : session.refreshToken,
-    }));
-    syncDraftsFromSession();
+    setDraftAccessToken((token) =>
+      mode === "access" || mode === "both"
+        ? (corruptToken(token) ?? "")
+        : token,
+    );
+    setDraftRefreshToken((token) =>
+      mode === "refresh" || mode === "both"
+        ? (corruptToken(token) ?? "")
+        : token,
+    );
   }
 
   return (

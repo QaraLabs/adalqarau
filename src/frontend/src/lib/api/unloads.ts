@@ -1,6 +1,6 @@
-import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   Indicator,
@@ -11,9 +11,7 @@ import { m } from "@/paraglide/messages.js";
 import type { SortCriteriaInput, SortOptionsInput } from "./proto";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
-import { transport } from "./transport";
-
-const client = createClient(UnloadExcelService, transport);
+import { createGoClient } from "./transport";
 
 export { Indicator };
 export type { UnloadRequest };
@@ -32,14 +30,22 @@ export type CreateUnloadParams = {
   request?: UnloadRequestInput;
 };
 
+export const getUnloadListFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { login: string }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(UnloadExcelService);
+    return client.getUnloadList(data);
+  });
+
 export function useUnloadList(
   login: string,
   pollWhileActive = false,
   enabled = true,
 ) {
+  const getUnloadList = useServerFn(getUnloadListFn);
   return useQuery({
     queryKey: privateKey("unloads", login),
-    queryFn: ({ signal }) => client.getUnloadList({ login }, { signal }),
+    queryFn: () => getUnloadList({ data: { login } }),
     enabled: enabled && !!login,
     refetchInterval: (query) =>
       pollWhileActive &&
@@ -50,15 +56,22 @@ export function useUnloadList(
   });
 }
 
+export const createUnloadFn = createServerFn({ method: "POST" })
+  .inputValidator((data: CreateUnloadParams) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(UnloadExcelService);
+    return client.createUnload({
+      ...data,
+      request: data.request ?? { isFetchAll: true },
+    });
+  });
+
 export function useCreateUnload(opts?: { onSuccess?: () => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const createUnload = useServerFn(createUnloadFn);
   return useMutation({
-    mutationFn: (params: CreateUnloadParams) =>
-      client.createUnload({
-        ...params,
-        request: params.request ?? { isFetchAll: true },
-      }),
+    mutationFn: (params: CreateUnloadParams) => createUnload({ data: params }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
       qc.invalidateQueries({ queryKey: privateKey("admin", "unloads") });
@@ -74,10 +87,18 @@ export function useCreateUnload(opts?: { onSuccess?: () => void }) {
   });
 }
 
+export const cancelUnloadFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { unloadId: bigint }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(UnloadExcelService);
+    return client.cancelUnload(data);
+  });
+
 export function useCancelUnload() {
   const qc = useQueryClient();
+  const cancelUnload = useServerFn(cancelUnloadFn);
   return useMutation({
-    mutationFn: (unloadId: bigint) => client.cancelUnload({ unloadId }),
+    mutationFn: (unloadId: bigint) => cancelUnload({ data: { unloadId } }),
     onSuccess: () => {
       toast.success(m.toast_unload_cancelled());
       qc.invalidateQueries({ queryKey: privateKey("unloads") });
@@ -87,9 +108,17 @@ export function useCancelUnload() {
   });
 }
 
+export const downloadUnloadFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { unloadId: bigint }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(UnloadExcelService);
+    return client.downloadUnload(data);
+  });
+
 export function useDownloadUnload() {
+  const downloadUnload = useServerFn(downloadUnloadFn);
   return useMutation({
-    mutationFn: (unloadId: bigint) => client.downloadUnload({ unloadId }),
+    mutationFn: (unloadId: bigint) => downloadUnload({ data: { unloadId } }),
     onSuccess: (res) => window.open(res.url, "_blank"),
     onError: (error) => toast.error(getErrorMessage(error)),
   });

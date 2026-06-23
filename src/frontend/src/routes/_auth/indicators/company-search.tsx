@@ -69,14 +69,14 @@ import {
   useCompanyIndicatorsSummary,
   useGenerateCompanyReport,
   useSearchCompanies,
-} from "@/shared/api/company-indicators";
+} from "@/lib/api/company-indicators";
 import type {
   CompanyRiskSummary,
   IndicatorSummaryStat,
-} from "@/shared/api/company-indicators";
-import { SortIndicator } from "@/shared/api/proto";
-import { useSuspiciousContracts } from "@/shared/api/suspicious-contracts";
-import type { SuspiciousContract } from "@/shared/api/suspicious-contracts";
+} from "@/lib/api/company-indicators";
+import { SortIndicator } from "@/lib/api/proto";
+import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
+import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
   validateSearch: z.object({

@@ -52,7 +52,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { authSession } from "@/lib/auth-context";
 import {
   ALL_REGIONS,
   ALL_ROLES,
@@ -73,9 +72,10 @@ import {
   useDeleteCompanyReport,
   useClearAllExports,
   useAdminUpdateIndicatorStatus,
-} from "@/shared/api/admin";
-import type { UserAction } from "@/shared/api/admin";
+} from "@/lib/api/admin";
+import type { UserAction } from "@/lib/api/admin";
 import {
+  getCurrentSessionFn,
   useGetUsers,
   useDeleteUser,
   useRegisterUser,
@@ -83,19 +83,19 @@ import {
   useUpdateUserRegions,
   useAdminChangePassword,
   useUpdateUserName,
-} from "@/shared/api/auth";
+} from "@/lib/api/auth";
 import {
   IndicatorLearningPhase,
   IndicatorWeightTrend,
   useIndicatorWeights,
   useResetIndicatorWeight,
-} from "@/shared/api/suspicious-contracts";
-import type { IndicatorWeightInfo } from "@/shared/api/suspicious-contracts";
+} from "@/lib/api/suspicious-contracts";
+import type { IndicatorWeightInfo } from "@/lib/api/suspicious-contracts";
 
 export const Route = createFileRoute("/_auth/admin")({
-  beforeLoad: () => {
-    if (typeof window === "undefined") return;
-    if (!authSession.user?.roles?.includes(2)) {
+  beforeLoad: async () => {
+    const session = await getCurrentSessionFn();
+    if (!session.user?.roles?.includes(2)) {
       throw redirect({ to: "/home" });
     }
   },

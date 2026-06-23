@@ -1,20 +1,6 @@
-import { useForm } from "@tanstack/react-form";
-import {
-  createFileRoute,
-  Link,
-  redirect,
-  useRouter,
-} from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Eye,
-  EyeOff,
-  Network,
-  ShieldAlert,
-  Workflow,
-} from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { ArrowLeft, Network, ShieldAlert, Workflow } from "lucide-react";
+import { useEffect } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -26,68 +12,33 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Field,
-  FieldContent,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { authSession, useAuth } from "@/lib/auth-context";
+  getCurrentSessionFn,
+  getGoogleAuthUrl,
+  useCompleteGoogleLogin,
+} from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
-import { useLogin } from "@/shared/api/auth";
-import { getErrorMessage } from "@/shared/api/errors";
 
 export const Route = createFileRoute("/login")({
-  beforeLoad: () => {
-    if (typeof window === "undefined") return;
-    if (authSession.accessToken && authSession.user) {
+  beforeLoad: async () => {
+    const session = await getCurrentSessionFn();
+    if (session.accessToken && session.user) {
       throw redirect({ to: "/home" });
     }
   },
   component: LoginPage,
 });
 
-type FormValues = {
-  username: string;
-  password: string;
-};
-
 function LoginPage() {
-  const router = useRouter();
-  const { login } = useAuth();
-  const loginMutation = useLogin();
-  const [showPassword, setShowPassword] = useState(false);
-  const form = useForm({
-    defaultValues: {
-      username: "",
-      password: "",
-    } satisfies FormValues,
-    onSubmit: async ({ value }) => {
-      await onSubmit(value);
-    },
-  });
+  const completeGoogleLogin = useCompleteGoogleLogin();
 
-  async function onSubmit(data: FormValues) {
-    try {
-      const res = await loginMutation.mutateAsync({
-        username: data.username,
-        password: data.password,
-      });
-      if (res.user) {
-        login(res.accessToken, res.refreshToken, res.user);
-      }
-      await router.invalidate();
-      void router.navigate({ to: "/home" });
-    } catch (error) {
-      toast.error(getErrorMessage(error, m.login_error()));
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth") === "callback") {
+      completeGoogleLogin.mutate();
     }
-  }
+  }, [completeGoogleLogin]);
+
+  const isCompleting = completeGoogleLogin.isPending;
 
   return (
     <main className="min-h-dvh bg-background">
@@ -179,15 +130,13 @@ function LoginPage() {
         <div className="flex items-center justify-center">
           <Card className="w-full max-w-md">
             <CardHeader className="gap-4">
-              <div className="flex items-center justify-between gap-3">
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <ArrowLeft />
-                  {m.common_back_home()}
-                </Link>
-              </div>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <ArrowLeft />
+                {m.common_back_home()}
+              </Link>
               <div className="flex flex-col gap-2">
                 <CardTitle className="text-2xl">
                   {m.login_card_title()}
@@ -196,139 +145,14 @@ function LoginPage() {
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  void form.handleSubmit();
-                }}
-                className="flex flex-col gap-5"
-              >
-                <FieldGroup>
-                  <form.Field
-                    name="username"
-                    validators={{
-                      onSubmit: ({ value }) =>
-                        value.trim() ? undefined : m.login_username_required(),
-                    }}
-                  >
-                    {(field) => {
-                      const invalid =
-                        field.state.meta.isTouched &&
-                        field.state.meta.errors.length > 0;
-
-                      return (
-                        <Field data-invalid={invalid ? true : undefined}>
-                          <FieldLabel htmlFor={field.name}>
-                            {m.login_username()}
-                          </FieldLabel>
-                          <FieldContent>
-                            <InputGroup>
-                              <InputGroupInput
-                                id={field.name}
-                                name={field.name}
-                                value={field.state.value}
-                                autoComplete="username"
-                                placeholder={m.login_username_placeholder()}
-                                autoFocus
-                                aria-invalid={invalid ? true : undefined}
-                                onBlur={field.handleBlur}
-                                onChange={(event) =>
-                                  field.handleChange(event.target.value)
-                                }
-                              />
-                            </InputGroup>
-                          </FieldContent>
-                          <FieldError
-                            errors={field.state.meta.errors.map((error) => ({
-                              message: String(error),
-                            }))}
-                          />
-                        </Field>
-                      );
-                    }}
-                  </form.Field>
-
-                  <form.Field
-                    name="password"
-                    validators={{
-                      onSubmit: ({ value }) =>
-                        value ? undefined : m.login_password_required(),
-                    }}
-                  >
-                    {(field) => {
-                      const invalid =
-                        field.state.meta.isTouched &&
-                        field.state.meta.errors.length > 0;
-
-                      return (
-                        <Field data-invalid={invalid ? true : undefined}>
-                          <FieldLabel htmlFor={field.name}>
-                            {m.login_password()}
-                          </FieldLabel>
-                          <FieldContent>
-                            <InputGroup>
-                              <InputGroupInput
-                                id={field.name}
-                                name={field.name}
-                                value={field.state.value}
-                                type={showPassword ? "text" : "password"}
-                                autoComplete="current-password"
-                                placeholder="••••••••"
-                                aria-invalid={invalid ? true : undefined}
-                                onBlur={field.handleBlur}
-                                onChange={(event) =>
-                                  field.handleChange(event.target.value)
-                                }
-                              />
-                              <InputGroupAddon align="inline-end">
-                                <InputGroupButton
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-xs"
-                                  aria-label={
-                                    showPassword
-                                      ? m.login_hide_password()
-                                      : m.login_show_password()
-                                  }
-                                  onClick={() =>
-                                    setShowPassword((value) => !value)
-                                  }
-                                >
-                                  {showPassword ? <EyeOff /> : <Eye />}
-                                </InputGroupButton>
-                              </InputGroupAddon>
-                            </InputGroup>
-                          </FieldContent>
-                          <FieldError
-                            errors={field.state.meta.errors.map((error) => ({
-                              message: String(error),
-                            }))}
-                          />
-                        </Field>
-                      );
-                    }}
-                  </form.Field>
-                </FieldGroup>
-
-                <div className="flex flex-col gap-3">
-                  <form.Subscribe selector={(state) => state.isSubmitting}>
-                    {(isSubmitting) => (
-                      <Button
-                        type="submit"
-                        className="w-full"
-                        disabled={isSubmitting}
-                      >
-                        {isSubmitting ? m.login_submitting() : m.login_submit()}
-                      </Button>
-                    )}
-                  </form.Subscribe>
-                  <Button asChild variant="outline" className="w-full">
-                    <Link to="/">{m.login_back_home_button()}</Link>
-                  </Button>
-                </div>
-              </form>
-
+              <Button asChild className="w-full" disabled={isCompleting}>
+                <a href={getGoogleAuthUrl()}>
+                  {isCompleting ? m.login_submitting() : "Google"}
+                </a>
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/">{m.login_back_home_button()}</Link>
+              </Button>
               <p className="text-center text-xs leading-6 text-muted-foreground">
                 {m.login_access_help()}
               </p>

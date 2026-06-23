@@ -28,6 +28,12 @@ x-app-env: &app-env
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
   HATCHET_CLIENT_TOKEN: ${HATCHET_CLIENT_TOKEN}
   HATCHET_CLIENT_TLS_STRATEGY: ${HATCHET_CLIENT_TLS_STRATEGY:-}
+  AUTHULA_BASE_URL: ${AUTHULA_BASE_URL}
+  AUTHULA_SECRET: ${AUTHULA_SECRET}
+  FRONTEND_ORIGIN: ${FRONTEND_ORIGIN}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+  AUTHULA_DATABASE_URL: ${AUTHULA_DATABASE_URL:-}
 
 x-app-depends: &app-depends
   db:
@@ -49,6 +55,7 @@ services:
     volumes:
       - db_data:/data/postgres
       - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     command: postgres -c config_file=/etc/postgresql/postgresql.conf
     shm_size: '1gb'
     healthcheck:

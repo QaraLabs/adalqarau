@@ -1,5 +1,5 @@
-import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   SuspiciousContractsService,
@@ -16,9 +16,7 @@ import type {
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
-import { transport } from "./transport";
-
-const client = createClient(SuspiciousContractsService, transport);
+import { createGoClient } from "./transport";
 
 export type SuspiciousContractsParams = Pick<
   GetSuspiciousContractsRequest,
@@ -60,29 +58,55 @@ type SetContractVerdictPayload = {
   }>;
 };
 
+export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
+  .inputValidator((data: SuspiciousContractsParams) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(SuspiciousContractsService);
+    return client.getSuspiciousContracts(data);
+  });
+
 export function useSuspiciousContracts(params: SuspiciousContractsParams) {
+  const getSuspiciousContracts = useServerFn(getSuspiciousContractsFn);
   return useQuery({
     queryKey: privateKey("suspicious-contracts", params),
-    queryFn: () => client.getSuspiciousContracts(params),
+    queryFn: () => getSuspiciousContracts({ data: params }),
     placeholderData: (prev) => prev,
   });
 }
 
+export const getSuspiciousContractHistoryFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { contractId: bigint }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(SuspiciousContractsService);
+    return client.getSuspiciousContractScoreHistory(data);
+  });
+
 export function useSuspiciousContractHistory(contractId: bigint | null) {
+  const getSuspiciousContractHistory = useServerFn(
+    getSuspiciousContractHistoryFn,
+  );
   return useQuery({
     queryKey: privateKey("suspicious-contracts", "history", String(contractId)),
     queryFn: () =>
-      client.getSuspiciousContractScoreHistory({ contractId: contractId! }),
+      getSuspiciousContractHistory({ data: { contractId: contractId! } }),
     enabled: !!contractId,
   });
 }
 
+export const setContractVerdictFn = createServerFn({ method: "POST" })
+  .inputValidator((data: SetContractVerdictPayload) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(SuspiciousContractsService);
+    return client.setContractVerdict(data);
+  });
+
 export function useSetContractVerdict() {
   const qc = useQueryClient();
+  const setContractVerdict = useServerFn(setContractVerdictFn);
 
   return useMutation({
     mutationFn: (payload: SetContractVerdictPayload) =>
-      client.setContractVerdict(payload),
+      setContractVerdict({ data: payload }),
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: privateKey("suspicious-contracts") });
       qc.invalidateQueries({
@@ -101,19 +125,35 @@ export function useSetContractVerdict() {
   });
 }
 
+export const getIndicatorWeightsFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const client = createGoClient(SuspiciousContractsService);
+    return client.getIndicatorWeights({});
+  },
+);
+
 export function useIndicatorWeights() {
+  const getIndicatorWeights = useServerFn(getIndicatorWeightsFn);
   return useQuery({
     queryKey: privateKey("suspicious-contracts", "weights"),
-    queryFn: () => client.getIndicatorWeights({}),
+    queryFn: () => getIndicatorWeights(),
   });
 }
 
+export const resetIndicatorWeightFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { indicatorId: string }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(SuspiciousContractsService);
+    return client.resetIndicatorWeight(data);
+  });
+
 export function useResetIndicatorWeight() {
   const qc = useQueryClient();
+  const resetIndicatorWeight = useServerFn(resetIndicatorWeightFn);
 
   return useMutation({
     mutationFn: (indicatorId: string) =>
-      client.resetIndicatorWeight({ indicatorId }),
+      resetIndicatorWeight({ data: { indicatorId } }),
     onSuccess: () => {
       qc.invalidateQueries({
         queryKey: privateKey("suspicious-contracts", "weights"),

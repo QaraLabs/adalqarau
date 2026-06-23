@@ -63,6 +63,12 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		return nil, fmt.Errorf("%s: create vanguard transcoder: %w", op, err)
 	}
 
+	authulaHandler, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
+	if err != nil {
+		return nil, fmt.Errorf("%s: setup authula: %w", op, err)
+	}
+	mux.Handle(authulaBasePath+"/", authulaHandler)
+
 	// Register transcoder at root to handle all RPC and REST requests
 	mux.Handle("/", transcoder)
 

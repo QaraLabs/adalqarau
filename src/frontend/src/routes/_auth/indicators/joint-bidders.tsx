@@ -25,10 +25,10 @@ import {
   useJointBidders,
   useJointBiddersYears,
   useUpdateJointBidder,
-} from "@/shared/api/indicators/joint-bidders";
-import type { JointBiddersFilters } from "@/shared/api/indicators/joint-bidders";
-import { SortIndicator } from "@/shared/api/proto";
-import { Indicator } from "@/shared/api/unloads";
+} from "@/lib/api/indicators/joint-bidders";
+import type { JointBiddersFilters } from "@/lib/api/indicators/joint-bidders";
+import { SortIndicator } from "@/lib/api/proto";
+import { Indicator } from "@/lib/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
   validateSearch: z.object({

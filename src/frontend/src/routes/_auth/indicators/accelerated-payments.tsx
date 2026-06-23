@@ -20,10 +20,10 @@ import {
   useAcceleratedPayments,
   useAcceleratedPaymentsYears,
   useUpdateAcceleratedPayment,
-} from "@/shared/api/indicators/accelerated-payments";
-import type { AcceleratedPaymentsFilters } from "@/shared/api/indicators/accelerated-payments";
-import { SortIndicator } from "@/shared/api/proto";
-import { Indicator } from "@/shared/api/unloads";
+} from "@/lib/api/indicators/accelerated-payments";
+import type { AcceleratedPaymentsFilters } from "@/lib/api/indicators/accelerated-payments";
+import { SortIndicator } from "@/lib/api/proto";
+import { Indicator } from "@/lib/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/accelerated-payments")({
   validateSearch: z.object({

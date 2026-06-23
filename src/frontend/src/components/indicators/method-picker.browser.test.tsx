@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   methods: undefined as Array<string> | undefined,
 }));
 
-vi.mock("@/shared/api/indicators/contract-fragmentation", () => ({
+vi.mock("@/lib/api/indicators/contract-fragmentation", () => ({
   useContractFragmentationFaktTradeMethods: () => ({
     data: mocks.methods
       ? {

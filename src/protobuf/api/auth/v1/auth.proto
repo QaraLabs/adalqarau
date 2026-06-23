@@ -138,6 +138,10 @@ message User {
     (google.api.field_behavior) = OPTIONAL,
     (google.api.field_behavior) = IMMUTABLE
   ];
+  // Authentication provider for the account.
+  string provider = 6 [(google.api.field_behavior) = REQUIRED];
+  // Google account email attached to this user.
+  string google_email = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // LoginRequest contains credentials for user authentication.

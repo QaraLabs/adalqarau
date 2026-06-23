@@ -1,5 +1,5 @@
-import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   AnomalousPricesService,
@@ -13,9 +13,8 @@ import type {
 } from "../proto";
 import { getErrorMessage } from "../errors";
 import { privateKey } from "../query-keys";
-import { transport } from "../transport";
+import { createGoClient } from "../transport";
 
-const client = createClient(AnomalousPricesService, transport);
 const QK = "anomalous-prices";
 
 export { DeviationType };
@@ -29,31 +28,53 @@ export type AnomalousPricesFilters = {
   sortCriteria?: SortCriteriaInput[];
 };
 
+export const getAnomalousPricesFn = createServerFn({ method: "POST" })
+  .inputValidator((data: AnomalousPricesFilters) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(AnomalousPricesService);
+    return client.getAnomalousPrices(data);
+  });
+
 export function useAnomalousPrices(req: AnomalousPricesFilters) {
+  const getAnomalousPrices = useServerFn(getAnomalousPricesFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => client.getAnomalousPrices(req),
+    queryFn: () => getAnomalousPrices({ data: req }),
     placeholderData: (prev) => prev,
   });
 }
 
+export const getAnomalousPricesYearsFn = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  const client = createGoClient(AnomalousPricesService);
+  return client.getAnomalousPricesYears({});
+});
+
 export function useAnomalousPricesYears() {
+  const getAnomalousPricesYears = useServerFn(getAnomalousPricesYearsFn);
   return useQuery({
     queryKey: privateKey(QK, "years"),
-    queryFn: () => client.getAnomalousPricesYears({}),
+    queryFn: () => getAnomalousPricesYears(),
     staleTime: Infinity,
   });
 }
 
+export const updateAnomalousPriceFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    (data: { id: bigint; status: number; reason?: string }) => data,
+  )
+  .handler(async ({ data }) => {
+    const client = createGoClient(AnomalousPricesService);
+    return client.updateAnomalousPrice(data);
+  });
+
 export function useUpdateAnomalousPrice() {
   const qc = useQueryClient();
+  const updateAnomalousPrice = useServerFn(updateAnomalousPriceFn);
   return useMutation({
     mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
-      client.updateAnomalousPrice({
-        id: vars.id,
-        status: vars.status,
-        reason: vars.reason,
-      }),
+      updateAnomalousPrice({ data: vars }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey(QK) });
       toast.success(m.toast_status_updated());

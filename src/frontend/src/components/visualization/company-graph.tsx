@@ -49,7 +49,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { GraphType } from "@/gen/visualization/v1/visualization_pb";
 import { m } from "@/paraglide/messages.js";
-import { useCompanyGraph } from "@/shared/api/visualization";
+import { useCompanyGraph } from "@/lib/api/visualization";
 
 interface NodeDatum extends SimulationNodeDatum {
   id: string;

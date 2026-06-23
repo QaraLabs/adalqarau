@@ -16,8 +16,19 @@ CREATE TABLE IF NOT EXISTS users (
     region_id INT[] NOT NULL DEFAULT ARRAY[0]::INT[],
     name TEXT DEFAULT '',
     role_ids INTEGER[] NOT NULL DEFAULT '{1}',
-    telegram_id BIGINT
+    telegram_id BIGINT,
+    provider TEXT NOT NULL DEFAULT 'password',
+    google_sub TEXT,
+    google_email TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_provider_google_sub_idx
+    ON users (provider, google_sub)
+    WHERE google_sub IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_provider_google_email_idx
+    ON users (provider, google_email)
+    WHERE google_email IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS auth_token_blacklist (
     token_hash TEXT PRIMARY KEY,

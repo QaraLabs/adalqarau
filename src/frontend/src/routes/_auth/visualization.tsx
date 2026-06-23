@@ -58,7 +58,7 @@ import { useRegionLabels } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { getLocale } from "@/paraglide/runtime.js";
-import { IndicatorStatus } from "@/shared/api/proto";
+import { IndicatorStatus } from "@/lib/api/proto";
 import {
   useHighRiskCobidders,
   useIndicatorStatusDistribution,
@@ -69,7 +69,7 @@ import {
   useRegionalTrends,
   useTenderCompetition,
   useTenderDistribution,
-} from "@/shared/api/visualization";
+} from "@/lib/api/visualization";
 import type {
   HighRiskYearStats,
   IndicatorStatusCounts,
@@ -79,7 +79,7 @@ import type {
   RegionIndicatorData,
   TradeMethodData,
   YearCount,
-} from "@/shared/api/visualization";
+} from "@/lib/api/visualization";
 
 type IndicatorType = "main" | "partnership" | "all";
 const VISUALIZATION_PAGE_TABS = [

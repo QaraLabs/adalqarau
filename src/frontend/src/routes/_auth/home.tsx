@@ -29,7 +29,7 @@ import {
   useMyActivity,
   useMyTasks,
   useRecentDecisions,
-} from "@/shared/api/home";
+} from "@/lib/api/home";
 
 type IndicatorPath =
   | "/indicators/contract-sum-increase"

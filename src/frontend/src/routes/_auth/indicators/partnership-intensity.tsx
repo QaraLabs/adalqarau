@@ -20,10 +20,10 @@ import {
   usePartnershipContracts,
   usePartnershipIntensities,
   useUpdatePartnershipIntensity,
-} from "@/shared/api/indicators/partnership-intensity";
-import type { PartnershipIntensityFilters } from "@/shared/api/indicators/partnership-intensity";
-import { SortIndicator } from "@/shared/api/proto";
-import { Indicator } from "@/shared/api/unloads";
+} from "@/lib/api/indicators/partnership-intensity";
+import type { PartnershipIntensityFilters } from "@/lib/api/indicators/partnership-intensity";
+import { SortIndicator } from "@/lib/api/proto";
+import { Indicator } from "@/lib/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
   {

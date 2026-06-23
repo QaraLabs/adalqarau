@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -34,6 +35,52 @@ func (s *Service) createUser(ctx context.Context, user authmodel.User) error {
 	}
 
 	return nil
+}
+
+func (s *Service) UpsertGoogleUser(
+	ctx context.Context,
+	subject string,
+	email string,
+	name string,
+) (authmodel.Token, authmodel.User, error) {
+	const op = "auth.Service.UpsertGoogleUser"
+
+	user := authmodel.User{
+		Provider:    authmodel.ProviderGoogle,
+		GoogleSub:   subject,
+		GoogleEmail: email,
+		Name:        name,
+		Roles:       authmodel.UserRoles{authmodel.UserRoleViewer},
+	}
+	user.NormalizeGoogleIdentity()
+	if user.GoogleSub == "" || user.GoogleEmail == "" {
+		return authmodel.Token{}, authmodel.User{}, fmt.Errorf("%s: missing google identity", op)
+	}
+
+	roleIDs := lo.Map(user.Roles, func(role authmodel.UserRole, _ int) int32 {
+		return int32(role)
+	})
+	googleSub := user.GoogleSub
+	googleEmail := user.GoogleEmail
+	row, err := s.queries.UpsertGoogleUser(ctx, db.UpsertGoogleUserParams{
+		Username:    user.Username,
+		GoogleSub:   &googleSub,
+		GoogleEmail: &googleEmail,
+		RegionID:    user.Regions.ToInt32s(),
+		Name:        &user.Name,
+		RoleIds:     roleIDs,
+	})
+	if err != nil {
+		return authmodel.Token{}, authmodel.User{}, fmt.Errorf("%s: %w", op, err)
+	}
+
+	savedUser := userFromUpsertGoogleUserRow(row)
+	token, err := s.issueTokenPair(ctx, savedUser)
+	if err != nil {
+		return authmodel.Token{}, authmodel.User{}, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return token, savedUser, nil
 }
 
 func (s *Service) deleteUser(ctx context.Context, userID int32) error {
@@ -201,6 +248,9 @@ func userFromAuthUserRow(row db.GetAuthUserByUsernameRow) authmodel.User {
 		ID:                row.ID,
 		Username:          row.Username,
 		Password:          row.Password,
+		Provider:          providerOrDefault(row.Provider),
+		GoogleSub:         stringOrEmpty(row.GoogleSub),
+		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -212,6 +262,10 @@ func userFromListUsersRow(row db.ListUsersRow) authmodel.User {
 	return authmodel.User{
 		ID:                row.ID,
 		Username:          row.Username,
+		Password:          row.Password,
+		Provider:          providerOrDefault(row.Provider),
+		GoogleSub:         stringOrEmpty(row.GoogleSub),
+		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -223,6 +277,25 @@ func userFromSearchUsersRow(row db.SearchUsersRow) authmodel.User {
 	return authmodel.User{
 		ID:                row.ID,
 		Username:          row.Username,
+		Password:          row.Password,
+		Provider:          providerOrDefault(row.Provider),
+		GoogleSub:         stringOrEmpty(row.GoogleSub),
+		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
+		Regions:           region.FromInt32s(row.RegionID),
+		Name:              lo.FromPtr(row.Name),
+		Roles:             rolesFromInt32s(row.RoleIds),
+		TelegramConnected: row.TelegramID != nil,
+	}
+}
+
+func userFromUpsertGoogleUserRow(row db.UpsertGoogleUserRow) authmodel.User {
+	return authmodel.User{
+		ID:                row.ID,
+		Username:          row.Username,
+		Password:          row.Password,
+		Provider:          providerOrDefault(row.Provider),
+		GoogleSub:         stringOrEmpty(row.GoogleSub),
+		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -239,4 +312,16 @@ func rolesFromInt32s(roleIDs []int32) authmodel.UserRoles {
 	}
 
 	return roles
+}
+
+func providerOrDefault(provider string) string {
+	provider = strings.TrimSpace(provider)
+	if provider == "" {
+		return authmodel.ProviderPassword
+	}
+	return provider
+}
+
+func stringOrEmpty(value *string) string {
+	return lo.FromPtr(value)
 }

@@ -22,10 +22,10 @@ import {
   useContractSumIncreaseFaktTradeMethods,
   useContractSumIncreaseYears,
   useUpdateContractSumIncrease,
-} from "@/shared/api/indicators/contract-sum-increase";
-import type { ContractSumIncreaseFilters } from "@/shared/api/indicators/contract-sum-increase";
-import { SortIndicator } from "@/shared/api/proto";
-import { Indicator } from "@/shared/api/unloads";
+} from "@/lib/api/indicators/contract-sum-increase";
+import type { ContractSumIncreaseFilters } from "@/lib/api/indicators/contract-sum-increase";
+import { SortIndicator } from "@/lib/api/proto";
+import { Indicator } from "@/lib/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/contract-sum-increase")(
   {

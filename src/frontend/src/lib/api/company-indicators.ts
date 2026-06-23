@@ -1,6 +1,6 @@
-import { createClient } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   CompanySearchSort,
@@ -18,9 +18,7 @@ import type {
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
-import { transport } from "./transport";
-
-const client = createClient(CompanyIndicatorsService, transport);
+import { createGoClient } from "./transport";
 
 export { CompanyRole };
 export { CompanySearchSort, RiskLevel };
@@ -32,26 +30,59 @@ export type {
   MyCompanyReport,
 };
 
+type SearchCompaniesInput = {
+  query: string;
+  page?: number;
+  excludedIndicators?: number[];
+  sortBy?: CompanySearchSort;
+};
+
+export const searchCompaniesFn = createServerFn({ method: "POST" })
+  .inputValidator((data: SearchCompaniesInput) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(CompanyIndicatorsService);
+    return client.searchCompanies({
+      query: data.query,
+      pagination: { page: data.page ?? 1, limit: 20 },
+      excludedIndicators: data.excludedIndicators ?? [],
+      sortBy: data.sortBy,
+    });
+  });
+
 export function useSearchCompanies(req: {
   query: string;
   page?: number;
   excludedIndicators?: number[];
   sortBy?: CompanySearchSort;
 }) {
+  const searchCompanies = useServerFn(searchCompaniesFn);
   return useQuery({
     queryKey: privateKey("company-search", req),
-    queryFn: () =>
-      client.searchCompanies({
-        query: req.query,
-        pagination: { page: req.page ?? 1, limit: 20 },
-        excludedIndicators: req.excludedIndicators ?? [],
-        sortBy: req.sortBy,
-      }),
+    queryFn: () => searchCompanies({ data: req }),
     enabled: req.query.length === 0 || req.query.length >= 2,
     placeholderData: (prev) => prev,
     staleTime: 2 * 60 * 1000,
   });
 }
+
+type CompanyIndicatorsInput = {
+  bin: string;
+  page?: number;
+  year?: number;
+  indicatorType?: number;
+};
+
+export const getCompanyIndicatorsFn = createServerFn({ method: "POST" })
+  .inputValidator((data: CompanyIndicatorsInput) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(CompanyIndicatorsService);
+    return client.getCompanyIndicators({
+      bin: data.bin,
+      pagination: { page: data.page ?? 1, limit: 20 },
+      year: data.year,
+      indicatorType: data.indicatorType,
+    });
+  });
 
 export function useCompanyIndicators(
   req: {
@@ -61,43 +92,52 @@ export function useCompanyIndicators(
     indicatorType?: number;
   } | null,
 ) {
+  const getCompanyIndicators = useServerFn(getCompanyIndicatorsFn);
   return useQuery({
     queryKey: privateKey("company-indicators", req),
-    queryFn: () =>
-      client.getCompanyIndicators({
-        bin: req!.bin,
-        pagination: { page: req!.page ?? 1, limit: 20 },
-        year: req!.year,
-        indicatorType: req!.indicatorType,
-      }),
+    queryFn: () => getCompanyIndicators({ data: req! }),
     enabled: !!req && /^\d{12}$/.test(req.bin),
     placeholderData: (prev) => prev,
     staleTime: 2 * 60 * 1000,
   });
 }
 
+export const getCompanyIndicatorsSummaryFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { bin: string; year?: number }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(CompanyIndicatorsService);
+    return client.getCompanyIndicatorsSummary(data);
+  });
+
 export function useCompanyIndicatorsSummary(
   req: { bin: string; year?: number } | null,
 ) {
+  const getCompanyIndicatorsSummary = useServerFn(
+    getCompanyIndicatorsSummaryFn,
+  );
   return useQuery({
     queryKey: privateKey("company-indicators-summary", req),
-    queryFn: () =>
-      client.getCompanyIndicatorsSummary({
-        bin: req!.bin,
-        year: req!.year,
-      }),
+    queryFn: () => getCompanyIndicatorsSummary({ data: req! }),
     enabled: !!req && /^\d{12}$/.test(req.bin),
     staleTime: 2 * 60 * 1000,
   });
 }
 
+export const listMyCompanyReportsFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const client = createGoClient(CompanyIndicatorsService);
+    return client.listMyCompanyReports({});
+  },
+);
+
 export function useListMyCompanyReports(
   pollWhileGenerating = false,
   enabled = true,
 ) {
+  const listMyCompanyReports = useServerFn(listMyCompanyReportsFn);
   return useQuery({
     queryKey: privateKey("my-company-reports"),
-    queryFn: ({ signal }) => client.listMyCompanyReports({}, { signal }),
+    queryFn: () => listMyCompanyReports(),
     enabled,
     staleTime: 30 * 1000,
     refetchInterval: (query) =>
@@ -107,15 +147,23 @@ export function useListMyCompanyReports(
   });
 }
 
+export const generateCompanyReportFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { bin: string; indicators?: number[] }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(CompanyIndicatorsService);
+    return client.generateCompanyReport({
+      bin: data.bin,
+      body: { indicators: data.indicators ?? [] },
+    });
+  });
+
 export function useGenerateCompanyReport() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const generateCompanyReport = useServerFn(generateCompanyReportFn);
   return useMutation({
     mutationFn: (req: { bin: string; indicators?: number[] }) =>
-      client.generateCompanyReport({
-        bin: req.bin,
-        body: { indicators: req.indicators ?? [] },
-      }),
+      generateCompanyReport({ data: req }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });
       qc.invalidateQueries({

@@ -1,4 +1,4 @@
-import type { User } from "@/shared/api/proto";
+import type { User } from "@/lib/api/proto";
 
 export function getUserDisplayName(user: User | null | undefined) {
   return user?.name?.trim() || user?.username?.trim() || "";

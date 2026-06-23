@@ -22,10 +22,10 @@ import {
   useSuperDumpingFaktTradeMethods,
   useSuperDumpingYears,
   useUpdateSuperDumping,
-} from "@/shared/api/indicators/super-dumping";
-import type { SuperDumpingFilters } from "@/shared/api/indicators/super-dumping";
-import { SortIndicator } from "@/shared/api/proto";
-import { Indicator } from "@/shared/api/unloads";
+} from "@/lib/api/indicators/super-dumping";
+import type { SuperDumpingFilters } from "@/lib/api/indicators/super-dumping";
+import { SortIndicator } from "@/lib/api/proto";
+import { Indicator } from "@/lib/api/unloads";
 
 export const Route = createFileRoute("/_auth/indicators/super-dumping")({
   validateSearch: z.object({

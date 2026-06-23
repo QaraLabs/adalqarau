@@ -4,9 +4,9 @@ import { useAuth } from "@/lib/auth-context";
 import { notifyReady } from "@/lib/notifications";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import type { MyCompanyReport } from "@/shared/api/company-indicators";
-import { useListMyCompanyReports } from "@/shared/api/company-indicators";
-import { Indicator, useUnloadList } from "@/shared/api/unloads";
+import type { MyCompanyReport } from "@/lib/api/company-indicators";
+import { useListMyCompanyReports } from "@/lib/api/company-indicators";
+import { Indicator, useUnloadList } from "@/lib/api/unloads";
 
 const READY_STATUSES = new Set([3]);
 const PENDING_STATUSES = new Set([1, 2]);

@@ -27,14 +27,27 @@ func (s *Service) Login(
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: invalid credentials: %w", op, err)
 	}
 
-	accessToken, err := s.generateJWT(user, accessTokenTTL)
+	token, err := s.issueTokenPair(ctx, user)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
+	user.Password = ""
+
+	return token, user, nil
+}
+
+func (s *Service) issueTokenPair(ctx context.Context, user auth.User) (auth.Token, error) {
+	const op = "auth.Service.issueTokenPair"
+
+	accessToken, err := s.generateJWT(user, accessTokenTTL)
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
+	}
+
 	refreshToken, err := s.generateRefreshJWT(user, refreshTokenTTL)
 	if err != nil {
-		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	if s.tokenBlacklist != nil {
@@ -45,7 +58,7 @@ func (s *Service) Login(
 			false,
 			time.Now().Add(refreshTokenTTL),
 		); err != nil {
-			return auth.Token{}, auth.User{}, fmt.Errorf(
+			return auth.Token{}, fmt.Errorf(
 				"%s: persist refresh token: %w",
 				op,
 				err,
@@ -58,8 +71,5 @@ func (s *Service) Login(
 	token.RefreshToken = refreshToken
 	token.ExpiresIn = int64(accessTokenTTL.Seconds())
 
-	// Do not return password hash to callers
-	user.Password = ""
-
-	return token, user, nil
+	return token, nil
 }
