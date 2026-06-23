@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.0...frontend-v5.26.1) (2026-06-23)
+
+
+### Bug Fixes
+
+* update frontend url ([3a76d1d](https://github.com/QaraLabs/adalqarau/commit/3a76d1dd1e009996a8212e9d626f4c03cd25c8f2))
+
 ## [5.26.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.25.1...frontend-v5.26.0) (2026-06-23)
 
 
