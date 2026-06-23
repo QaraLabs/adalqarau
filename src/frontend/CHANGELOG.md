@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.25.1...frontend-v5.26.0) (2026-06-23)
+
+
+### Features
+
+* **auth:** add Authula Google OAuth and server-side API session bridge ([1b7f60b](https://github.com/QaraLabs/adalqarau/commit/1b7f60bf427ef291037fa3ee2b9bdf75446eb371))
+
 ## [5.25.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.25.0...frontend-v5.25.1) (2026-06-23)
 
 
