@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.36.0...backend-v1.37.0) (2026-06-23)
+
+
+### Features
+
+* **auth:** add Authula Google OAuth and server-side API session bridge ([1b7f60b](https://github.com/QaraLabs/adalqarau/commit/1b7f60bf427ef291037fa3ee2b9bdf75446eb371))
+
 ## [1.36.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.4...backend-v1.36.0) (2026-06-23)
 
 
