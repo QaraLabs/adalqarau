@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.24.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.23.0...frontend-v5.24.0) (2026-06-23)
+
+
+### Features
+
+* **frontend:** expand public analytics period ([b473e8a](https://github.com/QaraLabs/adalqarau/commit/b473e8a560f3c47e5a8309cc28726e496c916a83))
+
 ## [5.23.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.22.0...frontend-v5.23.0) (2026-06-11)
 
 
