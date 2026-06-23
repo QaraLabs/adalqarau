@@ -53,7 +53,7 @@ import {
   usePublicSuperDumpingContracts,
   usePublicSuperDumpingFaktTradeMethods,
 } from "@/shared/api/indicators/public-indicators";
-import { SortIndicator } from "@/shared/api/proto";
+import { IndicatorStatus, SortIndicator } from "@/shared/api/proto";
 
 const PAGE_SIZE = 20;
 const FIRST_PUBLIC_YEAR = 2016;
@@ -63,6 +63,7 @@ const PUBLIC_YEARS = Array.from(
   (_, index) => FIRST_PUBLIC_YEAR + index,
 );
 const SEARCH_VARIANTS = ["customer", "supplier", "id"] as const;
+const PUBLIC_INDICATOR_STATUS = IndicatorStatus.IN_REVIEW;
 const MAX_BINS = 4;
 const METHOD_COLUMN_CLASS = "min-w-[180px] whitespace-normal";
 const METHOD_CELL_CLASS =
@@ -167,14 +168,13 @@ function PublicContractSumIncreaseSection({
   const [searchVariant, setSearchVariant] =
     useState<(typeof SEARCH_VARIANTS)[number]>("customer");
   const [year, setYear] = useState<number | undefined>(initialYear);
-  const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const searchOptions = buildSearchOptions(searchText, searchVariant);
   const { data, isLoading, isFetching } = usePublicContractSumIncreases({
     pagination: { page, limit: PAGE_SIZE },
     searchText: searchOptions,
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     sortCriteria: buildSortCriteria(sort, SortIndicator.CONTRACT_SUM_INCREASE),
   });
 
@@ -196,11 +196,6 @@ function PublicContractSumIncreaseSection({
       year={year}
       onYearChange={(v) => {
         setYear(v);
-        setPage(1);
-      }}
-      status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
         setPage(1);
       }}
       page={page}
@@ -296,7 +291,6 @@ function PublicContractFragmentationSection({
   const [searchVariant, setSearchVariant] =
     useState<(typeof SEARCH_VARIANTS)[number]>("customer");
   const [year, setYear] = useState<number | undefined>(initialYear);
-  const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const [truCode, setTruCode] = useState("");
   const [truCodeInput, setTruCodeInput] = useState("");
@@ -305,7 +299,7 @@ function PublicContractFragmentationSection({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     truCode: truCode || undefined,
     sortCriteria: buildSortCriteria(sort, SortIndicator.CONTRACT_FRAGMENTATION),
   });
@@ -328,11 +322,6 @@ function PublicContractFragmentationSection({
       year={year}
       onYearChange={(v) => {
         setYear(v);
-        setPage(1);
-      }}
-      status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
         setPage(1);
       }}
       page={page}
@@ -481,7 +470,6 @@ function PublicDumpingSection({
   const [searchVariant, setSearchVariant] =
     useState<(typeof SEARCH_VARIANTS)[number]>("customer");
   const [year, setYear] = useState<number | undefined>(initialYear);
-  const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
   const superMethods = usePublicSuperDumpingFaktTradeMethods();
@@ -491,7 +479,7 @@ function PublicDumpingSection({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     sortCriteria: buildSortCriteria(sort, SortIndicator.SUPER_DUMPING),
     faktTradeMethod,
   });
@@ -499,7 +487,7 @@ function PublicDumpingSection({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     sortCriteria: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
     faktTradeMethod,
   });
@@ -524,11 +512,6 @@ function PublicDumpingSection({
       year={year}
       onYearChange={(v) => {
         setYear(v);
-        setPage(1);
-      }}
-      status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
         setPage(1);
       }}
       page={page}
@@ -653,13 +636,12 @@ function PublicAcceleratedPaymentsSection({
   const [searchVariant, setSearchVariant] =
     useState<(typeof SEARCH_VARIANTS)[number]>("customer");
   const [year, setYear] = useState<number | undefined>(initialYear);
-  const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const { data, isLoading, isFetching } = usePublicAcceleratedPayments({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     sortCriteria: buildSortCriteria(sort, SortIndicator.ACCELERATED_PAYMENTS),
   });
   return (
@@ -680,11 +662,6 @@ function PublicAcceleratedPaymentsSection({
       year={year}
       onYearChange={(v) => {
         setYear(v);
-        setPage(1);
-      }}
-      status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
         setPage(1);
       }}
       page={page}
@@ -794,7 +771,6 @@ function PublicAnomalousPricesSection({
   const [searchVariant, setSearchVariant] =
     useState<(typeof SEARCH_VARIANTS)[number]>("customer");
   const [year, setYear] = useState<number | undefined>(initialYear);
-  const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const [truCode, setTruCode] = useState("");
   const [truCodeInput, setTruCodeInput] = useState("");
@@ -803,7 +779,7 @@ function PublicAnomalousPricesSection({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     truCode: truCode || undefined,
     deviationType,
     sortCriteria: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
@@ -826,11 +802,6 @@ function PublicAnomalousPricesSection({
       year={year}
       onYearChange={(v) => {
         setYear(v);
-        setPage(1);
-      }}
-      status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
         setPage(1);
       }}
       page={page}
@@ -1012,13 +983,12 @@ function PublicPartnershipIntensitySection({
   const [searchVariant, setSearchVariant] =
     useState<(typeof SEARCH_VARIANTS)[number]>("customer");
   const [year, setYear] = useState<number | undefined>(initialYear);
-  const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const { data, isLoading, isFetching } = usePublicPartnershipIntensities({
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     sortCriteria: buildSortCriteria(sort, SortIndicator.PARTNERSHIP_INTENSITY),
   });
   return (
@@ -1039,11 +1009,6 @@ function PublicPartnershipIntensitySection({
       year={year}
       onYearChange={(v) => {
         setYear(v);
-        setPage(1);
-      }}
-      status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
         setPage(1);
       }}
       page={page}
@@ -1145,7 +1110,6 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
   const [searchVariant, setSearchVariant] =
     useState<(typeof SEARCH_VARIANTS)[number]>("customer");
   const [year, setYear] = useState<number | undefined>(initialYear);
-  const [status, setStatus] = useState<number | undefined>();
   const [sort, setSort] = useState("");
   const [participantCount, setParticipantCount] = useState(2);
   const [filterBins, setFilterBins] = useState<string[]>([]);
@@ -1156,7 +1120,7 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
     pagination: { page, limit: PAGE_SIZE },
     searchText: buildSearchOptions(searchText, searchVariant),
     year: year ?? initialYear,
-    status,
+    status: PUBLIC_INDICATOR_STATUS,
     filterBins: filterBins.length ? filterBins : undefined,
     participantCount: effectiveCount,
     sortCriteria: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
@@ -1191,11 +1155,6 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
       year={year}
       onYearChange={(v) => {
         setYear(v);
-        setPage(1);
-      }}
-      status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
         setPage(1);
       }}
       filterRows={

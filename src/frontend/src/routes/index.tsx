@@ -24,6 +24,8 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth-context";
 import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
+import { usePublicMarketStats } from "@/shared/api/visualization";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
@@ -31,7 +33,9 @@ export const Route = createFileRoute("/")({
 
 function LandingPage() {
   const { isAuthenticated } = useAuth();
+  const locale = getLocale();
   const currentYear = new Date().getFullYear();
+  const { data: marketStats } = usePublicMarketStats();
   const quickLinks = [
     {
       title: m.common_visualization(),
@@ -78,17 +82,17 @@ function LandingPage() {
   const publicStats = [
     {
       label: m.landing_analytics_contracts(),
-      value: "6.1M",
+      value: formatLandingStat(marketStats?.totalContracts, locale),
       description: m.landing_analytics_period(),
     },
     {
       label: m.landing_analytics_customers(),
-      value: "74.2K",
+      value: formatLandingStat(marketStats?.totalCustomers, locale),
       description: m.landing_analytics_period(),
     },
     {
       label: m.landing_analytics_suppliers(),
-      value: "323K",
+      value: formatLandingStat(marketStats?.totalSuppliers, locale),
       description: m.landing_analytics_period(),
     },
   ] as const;
@@ -321,4 +325,15 @@ function LandingPage() {
       </div>
     </main>
   );
+}
+
+function formatLandingStat(value: bigint | undefined, locale: string) {
+  if (value == null) {
+    return "—";
+  }
+
+  return new Intl.NumberFormat(locale, {
+    notation: Number(value) >= 10000 ? "compact" : "standard",
+    maximumFractionDigits: Number(value) >= 10000 ? 1 : 0,
+  }).format(value);
 }
