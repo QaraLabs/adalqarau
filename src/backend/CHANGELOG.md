@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.4...backend-v1.36.0) (2026-06-23)
+
+
+### Features
+
+* **frontend:** expand public analytics period ([b473e8a](https://github.com/QaraLabs/adalqarau/commit/b473e8a560f3c47e5a8309cc28726e496c916a83))
+
 ## [1.35.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.3...backend-v1.35.4) (2026-06-22)
 
 
