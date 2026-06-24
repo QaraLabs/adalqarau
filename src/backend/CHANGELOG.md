@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.5...backend-v1.37.6) (2026-06-24)
+
+
+### Miscellaneous Chores
+
+* **backend:** sync generated protobuf artifacts ([15c5424](https://github.com/QaraLabs/adalqarau/commit/15c542448809e9576bc79f931bc7d9ee7b104be8))
+
 ## [1.37.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.4...backend-v1.37.5) (2026-06-24)
 
 
