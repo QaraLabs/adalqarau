@@ -52,6 +52,7 @@ import (
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -175,9 +176,14 @@ func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error
 	// Configure connection pool timeouts
 	parseConfig.MaxConnLifetime = MaxConnectionLifetime
 	parseConfig.MaxConnIdleTime = MaxConnectionIdleTime
-	parseConfig.HealthCheckPeriod = 1 * time.Minute
 	parseConfig.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
 	parseConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+	if err = dbpool.ApplyEnv(parseConfig, dbpool.Options{
+		MaxConns:          8,
+		HealthCheckPeriod: time.Minute,
+	}); err != nil {
+		return nil, fmt.Errorf("%s: configure database pool: %w", op, err)
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {

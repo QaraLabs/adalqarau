@@ -93,7 +93,7 @@ cron:
     # Enstru prices (night window 01:00-04:00 UTC+5)
     collect_enstru_prices:
       enabled: true
-      schedule: "0 */5 20-23 * * *"
+      schedule: "0 0 20-23 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true

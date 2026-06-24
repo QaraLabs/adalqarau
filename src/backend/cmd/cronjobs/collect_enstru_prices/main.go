@@ -4,6 +4,7 @@ package collect_enstru_prices
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
@@ -14,7 +15,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const defaultBatchSize = 20
+const (
+	defaultBatchSize = 20
+	minRemainingTime = 2 * time.Minute
+)
 
 type syncProcessor struct {
 	ctx             context.Context
@@ -42,38 +46,6 @@ func RunCollectEnstruPricesCron(
 	client := enstru_price_collector.PriceReportClient(goszakup.NewClient())
 	svc := enstru_price_collector.NewService(enstruPriceRepo, client)
 
-	// Get last processed plan ID from cron_info
-	lastProcessedPlanID, err := enstruPriceRepo.GetLastProcessedPlanID(ctx)
-	if err != nil {
-		return fmt.Errorf("%s: get last processed plan ID: %w", op, err)
-	}
-
-	logger.Info(
-		ctx,
-		"Starting from plan ID",
-		"op",
-		op,
-		"last_processed_plan_id",
-		lastProcessedPlanID,
-	)
-
-	// Fetch batch of contract_plans
-	plans, err := enstruPriceRepo.GetContractPlansBatch(
-		ctx,
-		lastProcessedPlanID,
-		defaultBatchSize,
-	)
-	if err != nil {
-		return fmt.Errorf("%s: get contract plans batch: %w", op, err)
-	}
-
-	if len(plans) == 0 {
-		logger.Info(ctx, "No more contract plans to process", "op", op)
-		return nil
-	}
-
-	logger.Info(ctx, "Processing contract plans batch", "op", op, "batch_size", len(plans))
-
 	// Process batch
 	proc := &syncProcessor{
 		ctx:             ctx,
@@ -82,25 +54,85 @@ func RunCollectEnstruPricesCron(
 		svc:             svc,
 	}
 
-	processedCount, newEnstruCount, maxPlanID := proc.processBatch(ctx, plans, lastProcessedPlanID)
+	totalProcessed := 0
+	totalNewEnstru := 0
+	for {
+		if !hasEnoughTime(ctx) {
+			logger.Info(ctx, "Stopping ENSTRU collection before job timeout",
+				"op", op,
+				"processed", totalProcessed,
+				"new_enstru_codes", totalNewEnstru)
+			return nil
+		}
 
-	// Update progress
-	if updateErr := updateSyncProgress(
-		ctx,
-		enstruPriceRepo,
-		maxPlanID,
-		lastProcessedPlanID,
-	); updateErr != nil {
-		return fmt.Errorf("%s: update sync progress: %w", op, updateErr)
+		processedCount, newEnstruCount, done, err := proc.processNextBatch(ctx, enstruPriceRepo)
+		if err != nil {
+			return fmt.Errorf("%s: %w", op, err)
+		}
+		if done {
+			logger.Info(ctx, "No more contract plans to process", "op", op)
+			break
+		}
+
+		totalProcessed += processedCount
+		totalNewEnstru += newEnstruCount
 	}
 
 	logger.Info(ctx, "Cron job completed: syncing ENSTRU registry from contract_plans",
 		"op", op,
-		"processed", processedCount,
-		"new_enstru_codes", newEnstruCount,
+		"processed", totalProcessed,
+		"new_enstru_codes", totalNewEnstru,
 	)
 
 	return nil
+}
+
+func (p *syncProcessor) processNextBatch(
+	ctx context.Context,
+	repo *enstru_price_data.Service,
+) (int, int, bool, error) {
+	const op = "collect_enstru_prices.processNextBatch"
+
+	lastProcessedPlanID, err := repo.GetLastProcessedPlanID(ctx)
+	if err != nil {
+		return 0, 0, false, fmt.Errorf("%s: get last processed plan ID: %w", op, err)
+	}
+
+	logger.Info(
+		ctx,
+		"Starting ENSTRU batch",
+		"op",
+		op,
+		"last_processed_plan_id",
+		lastProcessedPlanID,
+	)
+
+	plans, err := repo.GetContractPlansBatch(
+		ctx,
+		lastProcessedPlanID,
+		defaultBatchSize,
+	)
+	if err != nil {
+		return 0, 0, false, fmt.Errorf("%s: get contract plans batch: %w", op, err)
+	}
+
+	if len(plans) == 0 {
+		return 0, 0, true, nil
+	}
+
+	logger.Info(ctx, "Processing contract plans batch", "op", op, "batch_size", len(plans))
+
+	processedCount, newEnstruCount, maxPlanID := p.processBatch(ctx, plans, lastProcessedPlanID)
+	if updateErr := updateSyncProgress(
+		ctx,
+		repo,
+		maxPlanID,
+		lastProcessedPlanID,
+	); updateErr != nil {
+		return 0, 0, false, fmt.Errorf("%s: update sync progress: %w", op, updateErr)
+	}
+
+	return processedCount, newEnstruCount, false, nil
 }
 
 func (p *syncProcessor) processBatch(
@@ -199,4 +231,13 @@ func updateSyncProgress(
 	}
 
 	return nil
+}
+
+func hasEnoughTime(ctx context.Context) bool {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return true
+	}
+
+	return time.Until(deadline) > minRemainingTime
 }

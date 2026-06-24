@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
@@ -18,10 +19,7 @@ func (r *Repository) InsertCompanies(ctx context.Context, companies []company.Co
 		return nil
 	}
 
-	uniqueCompanies := make(map[int64]company.Company)
-	for _, companyEl := range companies {
-		uniqueCompanies[companyEl.PID] = companyEl
-	}
+	uniqueCompanies := uniqueCompaniesByPID(companies)
 
 	insertBuilder := sq.Insert("company").Columns(
 		"pid",
@@ -110,10 +108,7 @@ func (r *Repository) InsertCompaniesTx(
 		return nil
 	}
 
-	uniqueCompanies := make(map[int64]company.Company)
-	for _, c := range companies {
-		uniqueCompanies[c.PID] = c
-	}
+	uniqueCompanies := uniqueCompaniesByPID(companies)
 
 	insertBuilder := sq.Insert("company").Columns(
 		"pid",
@@ -188,4 +183,30 @@ func (r *Repository) InsertCompaniesTx(
 	}
 
 	return nil
+}
+
+func uniqueCompaniesByPID(companies []company.Company) []company.Company {
+	if len(companies) == 0 {
+		return nil
+	}
+
+	unique := make(map[int64]company.Company, len(companies))
+	for _, c := range companies {
+		unique[c.PID] = c
+	}
+
+	pids := make([]int64, 0, len(unique))
+	for pid := range unique {
+		pids = append(pids, pid)
+	}
+	sort.Slice(pids, func(i, j int) bool {
+		return pids[i] < pids[j]
+	})
+
+	result := make([]company.Company, 0, len(unique))
+	for _, pid := range pids {
+		result = append(result, unique[pid])
+	}
+
+	return result
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/hatchet-dev/hatchet/pkg/cmdutils"
 	hatchet "github.com/hatchet-dev/hatchet/sdks/go"
@@ -88,11 +89,16 @@ func setupDatabase(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, erro
 
 	parseConfig.MaxConnLifetime = maxConnectionLifetime
 	parseConfig.MaxConnIdleTime = maxConnectionIdleTime
-	parseConfig.HealthCheckPeriod = time.Minute
 	parseConfig.ConnConfig.ConnectTimeout = databaseConnectTimeout
 	parseConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 	parseConfig.ConnConfig.RuntimeParams["statement_timeout"] = statementTimeout
 	parseConfig.ConnConfig.RuntimeParams["lock_timeout"] = lockTimeout
+	if err = dbpool.ApplyEnv(parseConfig, dbpool.Options{
+		MaxConns:          10,
+		HealthCheckPeriod: time.Minute,
+	}); err != nil {
+		return nil, fmt.Errorf("configure database pool: %w", err)
+	}
 
 	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {

@@ -16,6 +16,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	telegramService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	telegramBotService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	job_failure "github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -84,9 +85,14 @@ func main() {
 	// Configure connection pool timeouts
 	parseConfig.MaxConnLifetime = MaxConnectionLifetime
 	parseConfig.MaxConnIdleTime = MaxConnectionIdleTime
-	parseConfig.HealthCheckPeriod = 1 * time.Minute
 	parseConfig.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
 	parseConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+	if err = dbpool.ApplyEnv(parseConfig, dbpool.Options{
+		MaxConns:          2,
+		HealthCheckPeriod: time.Minute,
+	}); err != nil {
+		logger.Fatal(ctx, "Configure database pool error", logger.WithError(err))
+	}
 
 	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
@@ -111,7 +117,7 @@ func main() {
 	// Initialize bot service
 	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc, chatID, failureRepository)
 
-	logger.Info(ctx, "Starting Telegram bot", "token", cfg.Telegram.Token[:10]+"...")
+	logger.Info(ctx, "Starting Telegram bot")
 
 	// Create cancellable context for graceful shutdown
 	ctx, cancel := context.WithCancel(ctx)

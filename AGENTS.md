@@ -83,5 +83,5 @@ docker compose up -d --build
 - Manual backend deploy, when explicitly requested:
 
 ```bash
-ssh aq "cd ~/adalqarau/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api hatchet-worker telegram-bot && docker compose up -d --build api hatchet-worker telegram-bot"
+ssh aq "cd ~/adalqarau && docker compose pull adalqarau pgbouncer hatchet && docker compose up -d --no-build pgbouncer hatchet adalqarau"
 ```

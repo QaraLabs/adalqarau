@@ -6,6 +6,7 @@ Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics an
 
 | Binary | Description |
 |---|---|
+| `adalqarau-runtime` | Production supervisor for API, workers, and bot |
 | `adalqarau-api` | Connect RPC / gRPC API server |
 | `adalqarau-hatchet-worker` | Hatchet worker for scheduled jobs |
 | `adalqarau-sync-worker` | Durable contract sync chunk and tender participant worker |
@@ -14,8 +15,8 @@ Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics an
 ## Development
 
 ```bash
-# Start dependencies (postgres, minio)
-docker compose up -d db minio
+# Start the consolidated local stack
+docker compose up -d --build
 
 # Run API
 go run ./cmd/api

@@ -56,6 +56,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     BUILD_TIME=$(date -u '+%Y-%m-%dT%H:%M:%SZ') && \
     LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-api ./cmd/api && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/adalqarau_runtime && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-telegram-bot ./cmd/telegram_bot && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-hatchet-worker ./cmd/hatchet_worker && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-sync-worker ./cmd/sync_worker
@@ -70,6 +71,7 @@ WORKDIR /app
 
 # Copy only the built binaries from builder stage
 COPY --from=builder /app/src/backend/adalqarau-api .
+COPY --from=builder /app/src/backend/adalqarau-runtime .
 COPY --from=builder /app/src/backend/adalqarau-telegram-bot .
 COPY --from=builder /app/src/backend/adalqarau-hatchet-worker .
 COPY --from=builder /app/src/backend/adalqarau-sync-worker .
@@ -89,4 +91,4 @@ RUN chown -R appuser:appgroup /app
 USER appuser
 
 # Default command (can be overridden by docker-compose)
-CMD ["./adalqarau-api"]
+CMD ["./adalqarau-runtime"]

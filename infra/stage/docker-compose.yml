@@ -6,6 +6,7 @@ x-app-env: &app-env
   DB_NAME: ${DB_NAME}
   DB_HOST: pgbouncer
   DB_PORT: 5432
+  DB_MAX_CONNS: ${API_DB_MAX_CONNS:-8}
   MINIO_ACCESS: ${MINIO_ACCESS}
   MINIO_SECRET: ${MINIO_SECRET}
   MINIO_ENDPOINT: http://minio:9000
@@ -19,13 +20,26 @@ x-app-env: &app-env
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
   HATCHET_CLIENT_TOKEN: ${HATCHET_CLIENT_TOKEN}
   HATCHET_CLIENT_TLS_STRATEGY: ${HATCHET_CLIENT_TLS_STRATEGY:-}
+  HATCHET_CLIENT_HOST_PORT: ${HATCHET_CLIENT_HOST_PORT:-hatchet.int.adalqarau.kz:7077}
+  HATCHET_CLIENT_SERVER_URL: ${HATCHET_CLIENT_SERVER_URL:-http://hatchet.int.adalqarau.kz}
   AUTHULA_BASE_URL: ${AUTHULA_BASE_URL}
   AUTHULA_SECRET: ${AUTHULA_SECRET}
   AUTHULA_DATABASE_URL: ${AUTHULA_DATABASE_URL}
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+  API_DB_HOST: ${API_DB_HOST:-pgbouncer}
+  API_DB_MAX_CONNS: ${API_DB_MAX_CONNS:-8}
+  WORKER_DB_HOST: ${WORKER_DB_HOST:-db}
+  WORKER_DB_MAX_CONNS: ${WORKER_DB_MAX_CONNS:-10}
+  SYNC_DB_HOST: ${SYNC_DB_HOST:-db}
+  SYNC_DB_MAX_CONNS: ${SYNC_DB_MAX_CONNS:-4}
+  BOT_DB_HOST: ${BOT_DB_HOST:-pgbouncer}
+  BOT_DB_MAX_CONNS: ${BOT_DB_MAX_CONNS:-2}
+  TELEGRAM_BOT_REQUIRED: ${TELEGRAM_BOT_REQUIRED:-true}
 
 x-app-depends: &app-depends
+  db:
+    condition: service_healthy
   pgbouncer:
     condition: service_healthy
   minio:
@@ -48,8 +62,9 @@ services:
     volumes:
       - db_data:/data/postgres
       - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     command: postgres -c config_file=/etc/postgresql/postgresql.conf
-    shm_size: '1gb'
+    shm_size: "1gb"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 10s
@@ -61,8 +76,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '2.1'
-          memory: 3648M
+          cpus: "3.4"
+          memory: 5120M
 
   pgbouncer:
     image: edoburu/pgbouncer:latest
@@ -89,7 +104,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.1'
+          cpus: "0.1"
           memory: 64M
 
   minio:
@@ -115,80 +130,66 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.3'
+          cpus: "0.2"
           memory: 256M
 
-  api:
+  hatchet:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-hatchet
+    ports:
+      - "${HATCHET_GRPC_PORT:-7077}:7077"
+      - "127.0.0.1:${HATCHET_UI_PORT:-8080}:8888"
+    environment:
+      DATABASE_URL: ${HATCHET_DATABASE_URL:-postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${HATCHET_DB_NAME:-hatchet}?sslmode=disable}
+      LITE_FRONTEND_PORT: ${HATCHET_LITE_FRONTEND_PORT:-8888}
+      LITE_RUNTIME_PORT: ${HATCHET_LITE_RUNTIME_PORT:-7077}
+      SERVER_AUTH_COOKIE_DOMAIN: ${HATCHET_COOKIE_DOMAIN:-hatchet.int.adalqarau.kz}
+      SERVER_AUTH_COOKIE_INSECURE: ${HATCHET_COOKIE_INSECURE:-t}
+      SERVER_AUTH_SET_EMAIL_VERIFIED: "t"
+      SERVER_DEFAULT_ENGINE_VERSION: "V1"
+      SERVER_GRPC_BIND_ADDRESS: "0.0.0.0"
+      SERVER_GRPC_INSECURE: "t"
+      SERVER_GRPC_BROADCAST_ADDRESS: ${HATCHET_CLIENT_HOST_PORT:-hatchet.int.adalqarau.kz:7077}
+      SERVER_GRPC_PORT: "7077"
+      SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS: ${HATCHET_CLIENT_HOST_PORT:-hatchet.int.adalqarau.kz:7077}
+      SERVER_URL: ${HATCHET_CLIENT_SERVER_URL:-http://hatchet.int.adalqarau.kz}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  adalqarau:
     image: localhost:5000/adalqarau-backend:1.38.1 # x-release-please-version
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-api
-    command: ./adalqarau-api
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-adalqarau
+    command: ./adalqarau-runtime
     ports:
       - "${API_PORT:-7000}:7000"
     environment:
       <<: *app-env
     depends_on:
       <<: *app-depends
+      hatchet:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7000/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
     networks:
       - daca-network
     deploy:
       resources:
         limits:
-          cpus: '0.5'
-          memory: 256M
-
-  hatchet-worker:
-    image: localhost:5000/adalqarau-backend:1.38.1 # x-release-please-version
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-hatchet-worker
-    command: ./adalqarau-hatchet-worker
-    environment:
-      <<: *app-env
-      DB_HOST: db
-    depends_on:
-      <<: *app-depends
-    restart: unless-stopped
-    networks:
-      - daca-network
-    deploy:
-      resources:
-        limits:
-          cpus: '1.3'
-          memory: 768M
-
-  sync-worker:
-    image: localhost:5000/adalqarau-backend:1.38.1 # x-release-please-version
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-sync-worker
-    command: ./adalqarau-sync-worker
-    environment:
-      <<: *app-env
-      DB_HOST: db
-    depends_on:
-      <<: *app-depends
-    restart: unless-stopped
-    networks:
-      - daca-network
-    deploy:
-      resources:
-        limits:
-          cpus: '1.3'
-          memory: 768M
-
-  telegram-bot:
-    image: localhost:5000/adalqarau-backend:1.38.1 # x-release-please-version
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-telegram-bot
-    command: ./adalqarau-telegram-bot
-    environment:
-      <<: *app-env
-    depends_on:
-      <<: *app-depends
-    restart: unless-stopped
-    networks:
-      - daca-network
-    deploy:
-      resources:
-        limits:
-          cpus: '0.1'
-          memory: 64M
+          cpus: "1.8"
+          memory: 1280M
 
 volumes:
   db_data:

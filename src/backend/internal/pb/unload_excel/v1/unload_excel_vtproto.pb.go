@@ -7,8 +7,6 @@ package unload_excelv1
 import (
 	context "context"
 	fmt "fmt"
-	io "io"
-
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	v11 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
@@ -19,6 +17,7 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb1 "google.golang.org/protobuf/types/known/timestamppb"
+	io "io"
 )
 
 const (

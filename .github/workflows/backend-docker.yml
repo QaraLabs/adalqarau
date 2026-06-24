@@ -72,8 +72,8 @@ jobs:
       - name: Pull and deploy
         run: |
           cd "${{ env.INFRA_DIR }}"
-          docker compose pull api hatchet-worker telegram-bot pgbouncer
-          docker compose up -d --no-build pgbouncer api hatchet-worker telegram-bot
+          docker compose pull adalqarau pgbouncer hatchet
+          docker compose up -d --no-build pgbouncer hatchet adalqarau
           echo "Waiting for services to start..."
           sleep 10
 
@@ -97,5 +97,5 @@ jobs:
           done
 
           echo "::error::API health check failed after 60s"
-          docker compose logs api --tail 50
+          docker compose logs adalqarau --tail 100
           exit 1
