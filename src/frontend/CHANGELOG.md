@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.7](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.6...frontend-v5.26.7) (2026-06-24)
+
+
+### Bug Fixes
+
+* **auth:** restore google viewer onboarding ([bc55f16](https://github.com/QaraLabs/adalqarau/commit/bc55f161ea4e2c3c5bbada6b369f7d4f1c7aaa97))
+
 ## [5.26.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.5...frontend-v5.26.6) (2026-06-24)
 
 
