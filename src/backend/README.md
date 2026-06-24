@@ -37,3 +37,4 @@ just backend-format     # format code
 ## Deploy
 
 Handled via GitHub Actions (`docker-build` workflow). Builds a single image pushed to the local registry (`localhost:5000/adalqarau-backend:{version}`), then updates `~/adalqarau/docker-compose.yml` on the server.
+Production deploys start the consolidated `adalqarau` runtime against the existing external Hatchet endpoint. The in-compose Hatchet service is profile-gated for a separate cutover after its PostgreSQL data is backed up and restored.
