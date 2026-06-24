@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.8](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.7...frontend-v5.26.8) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** allow clearing account regions ([efffdbc](https://github.com/QaraLabs/adalqarau/commit/efffdbc4f38fb27072601697a25e86b3e887cc11))
+
 ## [5.26.7](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.6...frontend-v5.26.7) (2026-06-24)
 
 
