@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.27.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.10...frontend-v5.27.0) (2026-06-24)
+
+
+### Features
+
+* **auth:** make Authula sessions authoritative ([b19678e](https://github.com/QaraLabs/adalqarau/commit/b19678ecdbe047bdd5b963d670fc15c3f714c3cb))
+
 ## [5.26.10](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.9...frontend-v5.26.10) (2026-06-24)
 
 
