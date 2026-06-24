@@ -103,7 +103,7 @@ func setupAuthulaHandler(
 	auth.RegisterHook(authulamodels.Hook{
 		Stage:    authulamodels.HookAfter,
 		PluginID: "",
-		Order:    0,
+		Order:    20,
 		Handler:  appSessionHook(authSvc, auth),
 	})
 

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeft, Network, ShieldAlert, Workflow } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -33,10 +33,12 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const completeGoogleLogin = useCompleteGoogleLogin();
+  const didStartCallback = useRef(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("auth") === "callback") {
+    if (params.get("auth") === "callback" && !didStartCallback.current) {
+      didStartCallback.current = true;
       completeGoogleLogin.mutate();
     }
   }, [completeGoogleLogin]);
