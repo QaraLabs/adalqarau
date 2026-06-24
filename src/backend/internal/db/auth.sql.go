@@ -378,7 +378,10 @@ SET
         WHEN users.region_id IS NULL OR cardinality(users.region_id) = 0 THEN EXCLUDED.region_id
         ELSE users.region_id
     END,
-    role_ids = EXCLUDED.role_ids,
+    role_ids = CASE
+        WHEN users.role_ids IS NULL OR cardinality(users.role_ids) = 0 THEN EXCLUDED.role_ids
+        ELSE users.role_ids
+    END,
     updated_at = NOW()
 RETURNING id, username, password, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
 `
