@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.6...backend-v1.37.7) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** simplify auth session handling ([ac0b7df](https://github.com/QaraLabs/adalqarau/commit/ac0b7df50552359476de07ab31e75646b9c985db))
+
 ## [1.37.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.5...backend-v1.37.6) (2026-06-24)
 
 
