@@ -7,11 +7,20 @@ import { API_BASE_URL } from "@/shared/config";
 import { useAppSession } from "./session";
 
 const workerSafeFetch: typeof fetch = (input, init) => {
-  if (init?.redirect !== "error") {
-    return fetch(input, init);
+  const safeInit =
+    init?.redirect === "error"
+      ? { ...init, redirect: "manual" as const }
+      : init;
+
+  if (
+    typeof Request !== "undefined" &&
+    input instanceof Request &&
+    input.redirect === "error"
+  ) {
+    return fetch(new Request(input, { ...safeInit, redirect: "manual" }));
   }
 
-  return fetch(input, { ...init, redirect: "manual" });
+  return fetch(input, safeInit);
 };
 
 function appSessionInterceptor(isPrivate: boolean): Interceptor {

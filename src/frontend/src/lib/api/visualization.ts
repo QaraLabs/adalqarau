@@ -3,11 +3,21 @@ import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import {
   GetMarketStatsResponseSchema,
+  GetIndicatorsByRegionResponseSchema,
+  GetIndicatorsByYearResponseSchema,
+  GetProcurementByTradeMethodResponseSchema,
+  GetRegionalTrendsResponseSchema,
+  GetTenderCompetitionResponseSchema,
   GraphType,
   VisualizationService,
 } from "@/gen/visualization/v1/visualization_pb";
 import type {
   GetMarketStatsResponse,
+  GetIndicatorsByRegionResponse,
+  GetIndicatorsByYearResponse,
+  GetProcurementByTradeMethodResponse,
+  GetRegionalTrendsResponse,
+  GetTenderCompetitionResponse,
   HighRiskYearStats,
   IndicatorStatusCounts,
   IndicatorYearData,
@@ -51,6 +61,71 @@ type PublicMarketStats = {
   lastUpdated?: string;
 };
 
+type PublicYearCount = {
+  year: number;
+  count: bigint | number | string;
+};
+
+type PublicIndicatorYearData = {
+  indicator: string;
+  label: string;
+  years: PublicYearCount[];
+};
+
+type PublicTenderCompetitionStats = {
+  years: Array<{
+    year: number;
+    avgParticipants: number;
+    totalTenders: string;
+  }>;
+  lastUpdated?: string;
+};
+
+type PublicIndicatorsByRegion = {
+  regions: Array<{
+    regionId: number;
+    regionName: string;
+    indicators: Array<{
+      indicator: string;
+      label: string;
+      count: bigint | number | string;
+    }>;
+    totalContracts: bigint | number | string;
+    contracts10mCount: bigint | number | string;
+    directContractsCount: bigint | number | string;
+    items100kCount: bigint | number | string;
+    uniquePairsCount: bigint | number | string;
+  }>;
+  lastUpdated?: string;
+};
+
+type PublicIndicatorsByYear = {
+  indicators: PublicIndicatorYearData[];
+  lastUpdated?: string;
+};
+
+type PublicRegionalTrends = {
+  regionId: number;
+  regionName: string;
+  indicators: PublicIndicatorYearData[];
+  contractsByYears: PublicYearCount[];
+  contracts10mByYears: PublicYearCount[];
+  directContractsByYears: PublicYearCount[];
+  items100kByYears: PublicYearCount[];
+  uniquePairsByYears: PublicYearCount[];
+  lastUpdated?: string;
+};
+
+type PublicProcurementByTradeMethod = {
+  tradeMethods: Array<{
+    tradeMethod: string;
+    years: PublicYearCount[];
+    tradeMethodKk?: string;
+  }>;
+  availableTradeMethods: string[];
+  lastUpdated?: string;
+};
+
 export const getMarketStatsFn = createServerFn({ method: "GET" }).handler(
   async () => createGoClient(VisualizationService).getMarketStats({}),
 );
@@ -68,20 +143,31 @@ export const getTenderCompetitionFn = createServerFn({ method: "POST" })
   .inputValidator(
     (data: { excludeDirectProcurement: boolean; public?: boolean }) => data,
   )
-  .handler(async ({ data }) =>
-    createGoClient(VisualizationService, {
+  .handler(async ({ data }) => {
+    const competition = await createGoClient(VisualizationService, {
       private: !data.public,
     }).getTenderCompetition({
       excludeDirectProcurement: data.excludeDirectProcurement,
       ...(data.public ? PUBLIC_VISUALIZATION_RANGE : {}),
-    }),
-  );
+    });
+
+    if (data.public) {
+      return toJson(GetTenderCompetitionResponseSchema, competition, {
+        alwaysEmitImplicit: true,
+      });
+    }
+
+    return competition;
+  });
 
 export function useTenderCompetition(excludeDirectProcurement = false) {
   const getTenderCompetition = useServerFn(getTenderCompetitionFn);
   return useQuery({
     queryKey: privateKey("viz", "tender-competition", excludeDirectProcurement),
-    queryFn: () => getTenderCompetition({ data: { excludeDirectProcurement } }),
+    queryFn: () =>
+      getTenderCompetition({
+        data: { excludeDirectProcurement },
+      }) as Promise<GetTenderCompetitionResponse>,
     staleTime: STALE,
   });
 }
@@ -93,24 +179,35 @@ export function usePublicTenderCompetition(excludeDirectProcurement = false) {
     queryFn: () =>
       getTenderCompetition({
         data: { excludeDirectProcurement, public: true },
-      }),
+      }) as Promise<PublicTenderCompetitionStats>,
     staleTime: STALE,
   });
 }
 
 export const getIndicatorsByRegionFn = createServerFn({ method: "POST" })
   .inputValidator((data: { year?: number; public?: boolean }) => data)
-  .handler(async ({ data }) =>
-    createGoClient(VisualizationService, {
+  .handler(async ({ data }) => {
+    const regions = await createGoClient(VisualizationService, {
       private: !data.public,
-    }).getIndicatorsByRegion({ year: data.year }),
-  );
+    }).getIndicatorsByRegion({ year: data.year });
+
+    if (data.public) {
+      return toJson(GetIndicatorsByRegionResponseSchema, regions, {
+        alwaysEmitImplicit: true,
+      });
+    }
+
+    return regions;
+  });
 
 export function useIndicatorsByRegion() {
   const getIndicatorsByRegion = useServerFn(getIndicatorsByRegionFn);
   return useQuery({
     queryKey: privateKey("viz", "indicators-by-region"),
-    queryFn: () => getIndicatorsByRegion({ data: {} }),
+    queryFn: () =>
+      getIndicatorsByRegion({
+        data: {},
+      }) as Promise<GetIndicatorsByRegionResponse>,
     staleTime: STALE,
   });
 }
@@ -119,24 +216,36 @@ export function usePublicIndicatorsByRegion(year?: number) {
   const getIndicatorsByRegion = useServerFn(getIndicatorsByRegionFn);
   return useQuery({
     queryKey: publicKey("viz", "indicators-by-region", year),
-    queryFn: () => getIndicatorsByRegion({ data: { year, public: true } }),
+    queryFn: () =>
+      getIndicatorsByRegion({
+        data: { year, public: true },
+      }) as Promise<PublicIndicatorsByRegion>,
     staleTime: STALE,
   });
 }
 
 export const getIndicatorsByYearFn = createServerFn({ method: "POST" })
   .inputValidator((data: { public?: boolean }) => data)
-  .handler(async ({ data }) =>
-    createGoClient(VisualizationService, {
+  .handler(async ({ data }) => {
+    const indicators = await createGoClient(VisualizationService, {
       private: !data.public,
-    }).getIndicatorsByYear(data.public ? PUBLIC_VISUALIZATION_RANGE : {}),
-  );
+    }).getIndicatorsByYear(data.public ? PUBLIC_VISUALIZATION_RANGE : {});
+
+    if (data.public) {
+      return toJson(GetIndicatorsByYearResponseSchema, indicators, {
+        alwaysEmitImplicit: true,
+      });
+    }
+
+    return indicators;
+  });
 
 export function useIndicatorsByYear() {
   const getIndicatorsByYear = useServerFn(getIndicatorsByYearFn);
   return useQuery({
     queryKey: privateKey("viz", "indicators-by-year"),
-    queryFn: () => getIndicatorsByYear({ data: {} }),
+    queryFn: () =>
+      getIndicatorsByYear({ data: {} }) as Promise<GetIndicatorsByYearResponse>,
     staleTime: STALE,
   });
 }
@@ -145,20 +254,31 @@ export function usePublicIndicatorsByYear() {
   const getIndicatorsByYear = useServerFn(getIndicatorsByYearFn);
   return useQuery({
     queryKey: publicKey("viz", "indicators-by-year"),
-    queryFn: () => getIndicatorsByYear({ data: { public: true } }),
+    queryFn: () =>
+      getIndicatorsByYear({
+        data: { public: true },
+      }) as Promise<PublicIndicatorsByYear>,
     staleTime: STALE,
   });
 }
 
 export const getProcurementByTradeMethodFn = createServerFn({ method: "POST" })
   .inputValidator((data: { public?: boolean }) => data)
-  .handler(async ({ data }) =>
-    createGoClient(VisualizationService, {
+  .handler(async ({ data }) => {
+    const methods = await createGoClient(VisualizationService, {
       private: !data.public,
     }).getProcurementByTradeMethod(
       data.public ? PUBLIC_VISUALIZATION_RANGE : {},
-    ),
-  );
+    );
+
+    if (data.public) {
+      return toJson(GetProcurementByTradeMethodResponseSchema, methods, {
+        alwaysEmitImplicit: true,
+      });
+    }
+
+    return methods;
+  });
 
 export function useProcurementByTradeMethod() {
   const getProcurementByTradeMethod = useServerFn(
@@ -166,7 +286,10 @@ export function useProcurementByTradeMethod() {
   );
   return useQuery({
     queryKey: privateKey("viz", "procurement-by-trade-method"),
-    queryFn: () => getProcurementByTradeMethod({ data: {} }),
+    queryFn: () =>
+      getProcurementByTradeMethod({
+        data: {},
+      }) as Promise<GetProcurementByTradeMethodResponse>,
     staleTime: STALE,
   });
 }
@@ -177,7 +300,10 @@ export function usePublicProcurementByTradeMethod() {
   );
   return useQuery({
     queryKey: publicKey("viz", "procurement-by-trade-method"),
-    queryFn: () => getProcurementByTradeMethod({ data: { public: true } }),
+    queryFn: () =>
+      getProcurementByTradeMethod({
+        data: { public: true },
+      }) as Promise<PublicProcurementByTradeMethod>,
     staleTime: STALE,
   });
 }
@@ -204,20 +330,31 @@ export function useTenderDistribution(excludeDirectProcurement = false) {
 
 export const getRegionalTrendsFn = createServerFn({ method: "POST" })
   .inputValidator((data: { regionId: number; public?: boolean }) => data)
-  .handler(async ({ data }) =>
-    createGoClient(VisualizationService, {
+  .handler(async ({ data }) => {
+    const trends = await createGoClient(VisualizationService, {
       private: !data.public,
     }).getRegionalTrends({
       regionId: data.regionId,
       ...(data.public ? PUBLIC_VISUALIZATION_RANGE : {}),
-    }),
-  );
+    });
+
+    if (data.public) {
+      return toJson(GetRegionalTrendsResponseSchema, trends, {
+        alwaysEmitImplicit: true,
+      });
+    }
+
+    return trends;
+  });
 
 export function useRegionalTrends(regionId: number | undefined) {
   const getRegionalTrends = useServerFn(getRegionalTrendsFn);
   return useQuery({
     queryKey: privateKey("viz", "regional-trends", regionId),
-    queryFn: () => getRegionalTrends({ data: { regionId: regionId! } }),
+    queryFn: () =>
+      getRegionalTrends({
+        data: { regionId: regionId! },
+      }) as Promise<GetRegionalTrendsResponse>,
     enabled: !!regionId,
     staleTime: STALE,
   });
@@ -228,7 +365,9 @@ export function usePublicRegionalTrends(regionId: number | undefined) {
   return useQuery({
     queryKey: publicKey("viz", "regional-trends", regionId),
     queryFn: () =>
-      getRegionalTrends({ data: { regionId: regionId!, public: true } }),
+      getRegionalTrends({
+        data: { regionId: regionId!, public: true },
+      }) as Promise<PublicRegionalTrends>,
     enabled: !!regionId,
     staleTime: STALE,
   });

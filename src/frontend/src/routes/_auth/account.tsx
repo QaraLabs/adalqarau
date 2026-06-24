@@ -20,7 +20,12 @@ import { Separator } from "@/components/ui/separator";
 import { useUpdateUserRegions } from "@/lib/api/auth";
 import { useConnectTelegram } from "@/lib/api/telegram";
 import { useAuth } from "@/lib/auth-context";
-import { ALL_REGIONS, useRegionLabels, useRoleLabels } from "@/lib/bindings";
+import {
+  CONCRETE_REGIONS,
+  getEffectiveUserRegions,
+  useRegionLabels,
+  useRoleLabels,
+} from "@/lib/bindings";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
@@ -41,14 +46,17 @@ function AccountPage() {
 
   const displayName = getUserDisplayName(user);
   const initials = getUserInitials(user);
-  const concreteRegions = useMemo(() => ALL_REGIONS.filter((r) => r !== 0), []);
-  const [selectedRegions, setSelectedRegions] = useState<number[]>(
-    user?.regions?.filter((r) => r !== 0) ?? [],
+  const concreteRegions = CONCRETE_REGIONS;
+  const effectiveUserRegions = useMemo(
+    () => getEffectiveUserRegions(user?.regions),
+    [user?.regions],
   );
+  const [selectedRegions, setSelectedRegions] =
+    useState<number[]>(effectiveUserRegions);
 
   useEffect(() => {
-    setSelectedRegions(user?.regions?.filter((r) => r !== 0) ?? []);
-  }, [user?.regions]);
+    setSelectedRegions(effectiveUserRegions);
+  }, [effectiveUserRegions]);
 
   const telegramForm = useForm({
     defaultValues: {
@@ -65,17 +73,22 @@ function AccountPage() {
   const regionsMutation = useUpdateUserRegions();
 
   const savedRegions = useMemo(
-    () =>
-      [...(user?.regions?.filter((r) => r !== 0) ?? [])].sort((a, b) => a - b),
-    [user?.regions],
+    () => [...effectiveUserRegions].sort((a, b) => a - b),
+    [effectiveUserRegions],
   );
   const sortedSelectedRegions = useMemo(
     () => [...selectedRegions].sort((a, b) => a - b),
     [selectedRegions],
   );
+  const selectedRegionSet = useMemo(
+    () => new Set(selectedRegions),
+    [selectedRegions],
+  );
   const hasRegionChanges =
     JSON.stringify(savedRegions) !== JSON.stringify(sortedSelectedRegions);
-  const allRegionsSelected = selectedRegions.length === concreteRegions.length;
+  const allRegionsSelected = concreteRegions.every((region) =>
+    selectedRegionSet.has(region),
+  );
 
   function toggleRegion(region: number, checked: boolean) {
     setSelectedRegions((current) => {
@@ -123,11 +136,15 @@ function AccountPage() {
                 {m.account_roles()}
               </p>
               <div className="flex flex-wrap gap-1">
-                {user?.roles?.map((r) => (
-                  <Badge key={r} variant="secondary" className="text-xs">
-                    {roleLabels[r] ?? String(r)}
-                  </Badge>
-                )) ?? <span className="text-sm text-muted-foreground">—</span>}
+                {user?.roles?.length ? (
+                  user.roles.map((r) => (
+                    <Badge key={r} variant="secondary" className="text-xs">
+                      {roleLabels[r] ?? String(r)}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-sm text-muted-foreground">—</span>
+                )}
               </div>
             </div>
             <div className="space-y-1">
@@ -135,11 +152,15 @@ function AccountPage() {
                 {m.account_regions()}
               </p>
               <div className="flex flex-wrap gap-1">
-                {user?.regions?.map((r) => (
-                  <Badge key={r} variant="outline" className="text-xs">
-                    {regionLabels[r] ?? String(r)}
-                  </Badge>
-                )) ?? <span className="text-sm text-muted-foreground">—</span>}
+                {effectiveUserRegions.length ? (
+                  effectiveUserRegions.map((r) => (
+                    <Badge key={r} variant="outline" className="text-xs">
+                      {regionLabels[r] ?? String(r)}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-sm text-muted-foreground">—</span>
+                )}
               </div>
             </div>
           </div>
@@ -159,7 +180,7 @@ function AccountPage() {
             <Checkbox
               checked={allRegionsSelected}
               onCheckedChange={(checked) =>
-                setSelectedRegions(checked ? concreteRegions : [])
+                setSelectedRegions(checked ? [...concreteRegions] : [])
               }
             />
             <span>{m.account_regions_all()}</span>

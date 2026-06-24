@@ -15,13 +15,7 @@ func toProtoRoles(roles modelauth.UserRoles) []pbshared.UserRole {
 }
 
 func toProtoUser(user modelauth.User) *pb.User {
-	return &pb.User{
-		Username:          user.Username,
-		Name:              user.Name,
-		Roles:             toProtoRoles(user.Roles),
-		Regions:           user.Regions.ToProto(),
-		TelegramConnected: user.TelegramConnected,
-	}
+	return user.ToProto()
 }
 
 func toUserRoles(roles []pbshared.UserRole) modelauth.UserRoles {

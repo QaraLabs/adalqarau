@@ -49,13 +49,16 @@ func (s *Service) UpsertGoogleUser(
 		Provider:    authmodel.ProviderGoogle,
 		GoogleSub:   subject,
 		GoogleEmail: email,
-		Name:        name,
+		Name:        strings.TrimSpace(name),
 		Regions:     region.AllConcreteRegions(),
 		Roles:       authmodel.UserRoles{authmodel.UserRoleViewer},
 	}
 	user.NormalizeGoogleIdentity()
 	if user.GoogleSub == "" || user.GoogleEmail == "" {
 		return authmodel.Token{}, authmodel.User{}, fmt.Errorf("%s: missing google identity", op)
+	}
+	if user.Name == "" {
+		user.Name = user.GoogleEmail
 	}
 
 	roleIDs := lo.Map(user.Roles, func(role authmodel.UserRole, _ int) int32 {
@@ -109,7 +112,10 @@ func (s *Service) getAllUsers(ctx context.Context) ([]authmodel.User, error) {
 
 	users := make([]authmodel.User, 0, len(rows))
 	for _, row := range rows {
-		users = append(users, userFromListUsersRow(row))
+		user := userFromListUsersRow(row)
+		if isSupportedAuthProvider(user.Provider) {
+			users = append(users, user)
+		}
 	}
 
 	return users, nil
@@ -132,7 +138,15 @@ func (s *Service) getUserByUsername(
 		return authmodel.User{}, fmt.Errorf("%s: query failed: %w", op, err)
 	}
 
-	return userFromAuthUserRow(row), nil
+	user := userFromAuthUserRow(row)
+	if !isSupportedAuthProvider(user.Provider) {
+		return authmodel.User{}, human_error.Unauthorized(
+			fmt.Errorf("%s: legacy user provider %q is not supported", op, user.Provider),
+			human_error.MsgUserNotFound,
+		)
+	}
+
+	return user, nil
 }
 
 func (s *Service) searchUsers(
@@ -152,7 +166,10 @@ func (s *Service) searchUsers(
 
 	users := make([]authmodel.User, 0, len(rows))
 	for _, row := range rows {
-		users = append(users, userFromSearchUsersRow(row))
+		user := userFromSearchUsersRow(row)
+		if isSupportedAuthProvider(user.Provider) {
+			users = append(users, user)
+		}
 	}
 
 	return users, nil
@@ -321,4 +338,9 @@ func providerOrDefault(provider string) string {
 
 func stringOrEmpty(value *string) string {
 	return lo.FromPtr(value)
+}
+
+func isSupportedAuthProvider(provider string) bool {
+	provider = strings.TrimSpace(provider)
+	return provider == "" || provider == authmodel.ProviderGoogle
 }

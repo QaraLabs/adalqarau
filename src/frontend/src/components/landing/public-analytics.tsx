@@ -67,6 +67,7 @@ const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены", "ANOMAL
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
 type ChartScaleMode = "raw" | "normalized" | "log";
+type CountValue = bigint | number | string;
 
 type PublicAnalyticsCopy = {
   openDataBadge: string;
@@ -1011,7 +1012,7 @@ function buildIndicatorYearOption(
   indicators: Array<{
     indicator: string;
     label: string;
-    years: Array<{ year: number; count: bigint }>;
+    years: Array<{ year: number; count: CountValue }>;
   }>,
   mode: ChartScaleMode,
   locale: Locale,
@@ -1069,7 +1070,7 @@ function buildRegionOption(
   regions: Array<{
     regionName: string;
     regionId: number;
-    indicators: Array<{ label: string; count: bigint; indicator: string }>;
+    indicators: Array<{ label: string; count: CountValue; indicator: string }>;
   }>,
   mode: ChartScaleMode,
   locale: Locale,
@@ -1139,9 +1140,9 @@ function buildRegionalTrendOption(
         indicators: Array<{
           label: string;
           indicator: string;
-          years: Array<{ year: number; count: bigint }>;
+          years: Array<{ year: number; count: CountValue }>;
         }>;
-        contractsByYears: Array<{ year: number; count: bigint }>;
+        contractsByYears: Array<{ year: number; count: CountValue }>;
       }
     | undefined,
   mode: ChartScaleMode,
@@ -1222,7 +1223,7 @@ function buildTradeMethodOption(
   methods: Array<{
     tradeMethod: string;
     tradeMethodKk?: string;
-    years: Array<{ year: number; count: bigint }>;
+    years: Array<{ year: number; count: CountValue }>;
   }>,
   mode: ChartScaleMode,
   locale: Locale,
@@ -1293,7 +1294,9 @@ function localizeTradeMethod(method: {
   }
 }
 
-function totalIndicatorCount(region: { indicators: Array<{ count: bigint }> }) {
+function totalIndicatorCount(region: {
+  indicators: Array<{ count: CountValue }>;
+}) {
   return region.indicators.reduce(
     (sum, indicator) => sum + Number(indicator.count),
     0,
@@ -1322,7 +1325,7 @@ function indicatorColorByLabel(
   return INDICATOR_COLORS[match?.indicator ?? ""] ?? COLORS.slate;
 }
 
-function totalYearCount(years: Array<{ count: bigint }>) {
+function totalYearCount(years: Array<{ count: CountValue }>) {
   return years.reduce((sum, item) => sum + Number(item.count), 0);
 }
 

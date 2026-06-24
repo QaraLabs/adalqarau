@@ -4,7 +4,7 @@ import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { toast } from "sonner";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
-import type { UserRole, Region } from "@/gen/shared/v1/shared_pb";
+import { UserRole, type Region } from "@/gen/shared/v1/shared_pb";
 import { m } from "@/paraglide/messages.js";
 import type { User } from "./proto";
 import type { AppSessionData } from "./session";
@@ -17,6 +17,13 @@ import {
 import { createGoClient } from "./transport";
 
 type BridgePayload = Required<AppSessionData>;
+
+export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
+  return (
+    (user?.roles?.includes(UserRole.VIEWER) ?? false) &&
+    !(user?.roles?.includes(UserRole.ADMIN) ?? false)
+  );
+}
 
 export function getGoogleAuthUrl() {
   if (typeof window === "undefined") {
@@ -99,7 +106,7 @@ export function useCompleteGoogleLogin() {
       queryClient.setQueryData(currentSessionQueryKey, session);
       await router.invalidate();
       await router.navigate({
-        to: session.user?.roles?.includes(3) ? "/visualization" : "/home",
+        to: isViewerOnlyUser(session.user) ? "/visualization" : "/home",
       });
     },
   });

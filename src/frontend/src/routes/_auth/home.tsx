@@ -17,7 +17,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCurrentSessionFn } from "@/lib/api/auth";
+import { getCurrentSessionFn, isViewerOnlyUser } from "@/lib/api/auth";
 import { useMyActivity, useMyTasks, useRecentDecisions } from "@/lib/api/home";
 import { useIndicatorLabels } from "@/lib/bindings";
 import {
@@ -54,7 +54,7 @@ const INDICATOR_PATHS: Record<string, IndicatorPath> = {
 export const Route = createFileRoute("/_auth/home")({
   beforeLoad: async () => {
     const session = await getCurrentSessionFn();
-    if (session.user?.roles?.includes(3) && !session.user.roles.includes(2)) {
+    if (isViewerOnlyUser(session.user)) {
       throw redirect({ to: "/visualization" });
     }
   },

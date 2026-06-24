@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext } from "react";
-import { useCurrentSession, useLogout } from "@/lib/api/auth";
+import { isViewerOnlyUser, useCurrentSession, useLogout } from "@/lib/api/auth";
 import type { User } from "@/lib/api/proto";
 
 interface AuthState {
@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const accessToken = session?.accessToken ?? null;
   const refreshToken = session?.refreshToken ?? null;
   const isAdmin = user?.roles?.includes(2) ?? false;
-  const isViewer = (user?.roles?.includes(3) ?? false) && !isAdmin;
+  const isViewer = isViewerOnlyUser(user);
 
   const logout = useCallback(() => {
     logoutMutation.mutate();

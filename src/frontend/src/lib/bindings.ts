@@ -200,6 +200,19 @@ export const INDICATOR_NAV = getIndicatorNav();
 export const ALL_REGIONS = Object.values(Region).filter(
   (v) => typeof v === "number",
 );
+export const CONCRETE_REGIONS = ALL_REGIONS.filter(
+  (region) => region !== Region.UNSPECIFIED,
+);
+
+export function getEffectiveUserRegions(
+  regions: readonly number[] | null | undefined,
+) {
+  if (!regions?.length || regions.includes(Region.UNSPECIFIED)) {
+    return CONCRETE_REGIONS;
+  }
+
+  return CONCRETE_REGIONS.filter((region) => regions.includes(region));
+}
 
 export const ALL_ROLES = [
   UserRole.USER,

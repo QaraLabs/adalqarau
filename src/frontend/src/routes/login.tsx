@@ -14,6 +14,7 @@ import {
 import {
   getCurrentSessionFn,
   getGoogleAuthUrl,
+  isViewerOnlyUser,
   useCompleteGoogleLogin,
 } from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
@@ -22,7 +23,9 @@ export const Route = createFileRoute("/login")({
   beforeLoad: async () => {
     const session = await getCurrentSessionFn();
     if (session.accessToken && session.user) {
-      throw redirect({ to: "/home" });
+      throw redirect({
+        to: isViewerOnlyUser(session.user) ? "/visualization" : "/home",
+      });
     }
   },
   component: LoginPage,

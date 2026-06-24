@@ -28,9 +28,19 @@ const (
 )
 
 type appSessionPayload struct {
-	AccessToken  string        `json:"accessToken"`
-	RefreshToken string        `json:"refreshToken"`
-	User         *appauth.User `json:"user"`
+	AccessToken  string         `json:"accessToken"`
+	RefreshToken string         `json:"refreshToken"`
+	User         appSessionUser `json:"user"`
+}
+
+type appSessionUser struct {
+	Username          string  `json:"username"`
+	Name              string  `json:"name"`
+	Roles             []int32 `json:"roles"`
+	Regions           []int32 `json:"regions"`
+	TelegramConnected bool    `json:"telegramConnected"`
+	Provider          string  `json:"provider"`
+	GoogleEmail       string  `json:"googleEmail"`
 }
 
 func setupAuthulaHandler(cfg config.Config, authSvc *authsvc.Service) (http.Handler, error) {
@@ -138,7 +148,7 @@ func appSessionHook(authSvc *authsvc.Service, auth *authula.Auth) authulamodels.
 		payload, err := json.Marshal(appSessionPayload{
 			AccessToken:  token.AccessToken,
 			RefreshToken: token.RefreshToken,
-			User:         &user,
+			User:         appSessionUserFromAuthUser(user),
 		})
 		if err != nil {
 			return fmt.Errorf("marshal app session: %w", err)
@@ -156,6 +166,23 @@ func appSessionHook(authSvc *authsvc.Service, auth *authula.Auth) authulamodels.
 		})
 
 		return nil
+	}
+}
+
+func appSessionUserFromAuthUser(user appauth.User) appSessionUser {
+	roleIDs := make([]int32, len(user.Roles))
+	for i, role := range user.Roles {
+		roleIDs[i] = int32(role)
+	}
+
+	return appSessionUser{
+		Username:          user.Username,
+		Name:              user.Name,
+		Roles:             roleIDs,
+		Regions:           user.Regions.ToInt32s(),
+		TelegramConnected: user.TelegramConnected,
+		Provider:          user.Provider,
+		GoogleEmail:       user.GoogleEmail,
 	}
 }
 
