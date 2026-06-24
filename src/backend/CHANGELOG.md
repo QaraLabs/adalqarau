@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.38.0...backend-v1.38.1) (2026-06-24)
+
+
+### Bug Fixes
+
+* **auth:** issue Authula session cookie after OAuth ([b9cbd66](https://github.com/QaraLabs/adalqarau/commit/b9cbd66f25f86509b467897d27097c823c892e4b))
+
 ## [1.38.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.7...backend-v1.38.0) (2026-06-24)
 
 
