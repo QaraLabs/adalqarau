@@ -11,7 +11,7 @@ import { BookOpen, Newspaper, Send } from "lucide-react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { getCurrentSessionFn } from "@/lib/api/auth";
+import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
 
 const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
@@ -22,9 +22,12 @@ const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
 
 export const Route = createFileRoute("/_auth")({
   ssr: false,
-  pendingMs: 0,
-  beforeLoad: async ({ location }) => {
-    const session = await getCurrentSessionFn();
+  beforeLoad: async ({ context, location }) => {
+    const session = await context.queryClient.ensureQueryData({
+      ...currentSessionQueryOptions(),
+      revalidateIfStale: true,
+    });
+
     if (!session.accessToken || !session.user) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
@@ -32,17 +35,8 @@ export const Route = createFileRoute("/_auth")({
   loader: async () => {
     return await getSidebarStateFn();
   },
-  pendingComponent: AuthPending,
   component: AuthLayout,
 });
-
-function AuthPending() {
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-background">
-      <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-    </div>
-  );
-}
 
 function AuthLayout() {
   const { defaultOpen } = Route.useLoaderData();

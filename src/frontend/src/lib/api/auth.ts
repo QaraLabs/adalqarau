@@ -118,13 +118,22 @@ export const getCurrentSessionFn = createServerFn({ method: "GET" }).handler(
   },
 );
 
+export type CurrentSession = Awaited<ReturnType<typeof getCurrentSessionFn>>;
+
+export function currentSessionQueryOptions() {
+  return {
+    queryKey: currentSessionQueryKey,
+    queryFn: () => getCurrentSessionFn(),
+    staleTime: 5 * 60 * 1000,
+  };
+}
+
 export function useCurrentSession() {
   const serverFn = useServerFn(getCurrentSessionFn);
 
   return useQuery({
-    queryKey: currentSessionQueryKey,
+    ...currentSessionQueryOptions(),
     queryFn: () => serverFn(),
-    staleTime: 5 * 60 * 1000,
   });
 }
 
