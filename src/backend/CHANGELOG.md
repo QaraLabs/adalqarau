@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.3...backend-v1.37.4) (2026-06-24)
+
+
+### Miscellaneous Chores
+
+* remove duplicate ([fe20800](https://github.com/QaraLabs/adalqarau/commit/fe208002a6ad54f9783abb2f82a33a5f27640142))
+
 ## [1.37.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.2...backend-v1.37.3) (2026-06-24)
 
 
