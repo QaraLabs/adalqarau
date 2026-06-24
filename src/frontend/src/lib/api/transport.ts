@@ -6,6 +6,14 @@ import { AuthService } from "@/gen/auth/v1/auth_pb";
 import { API_BASE_URL } from "@/shared/config";
 import { useAppSession } from "./session";
 
+const workerSafeFetch: typeof fetch = (input, init) => {
+  if (init?.redirect !== "error") {
+    return fetch(input, init);
+  }
+
+  return fetch(input, { ...init, redirect: "manual" });
+};
+
 function appSessionInterceptor(isPrivate: boolean): Interceptor {
   return (next) => async (req) => {
     if (!isPrivate) {
@@ -31,6 +39,7 @@ function appSessionInterceptor(isPrivate: boolean): Interceptor {
 
       const refreshTransport = createConnectTransport({
         baseUrl: API_BASE_URL,
+        fetch: workerSafeFetch,
       });
       const auth = createClient(AuthService, refreshTransport);
       const refreshed = await auth.refreshToken({
@@ -60,6 +69,7 @@ export function createGoClient<T extends DescService>(
     service,
     createConnectTransport({
       baseUrl: API_BASE_URL,
+      fetch: workerSafeFetch,
       interceptors: [appSessionInterceptor(isPrivate)],
     }),
   );
