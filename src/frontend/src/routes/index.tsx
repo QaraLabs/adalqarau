@@ -330,13 +330,17 @@ function LandingPage() {
   );
 }
 
-function formatLandingStat(value: bigint | undefined, locale: string) {
+function formatLandingStat(
+  value: bigint | number | string | undefined,
+  locale: string,
+) {
   if (value == null) {
     return "—";
   }
 
+  const numericValue = Number(value);
   return new Intl.NumberFormat(locale, {
-    notation: Number(value) >= 10000 ? "compact" : "standard",
-    maximumFractionDigits: Number(value) >= 10000 ? 1 : 0,
-  }).format(value);
+    notation: numericValue >= 10000 ? "compact" : "standard",
+    maximumFractionDigits: numericValue >= 10000 ? 1 : 0,
+  }).format(numericValue);
 }

@@ -904,9 +904,9 @@ function buildNormalizedTooltip(
 function buildMarketOption(
   years: Array<{
     year: number;
-    contractCount: bigint;
-    uniqueCustomers: bigint;
-    uniqueSuppliers: bigint;
+    contractCount: bigint | number | string;
+    uniqueCustomers: bigint | number | string;
+    uniqueSuppliers: bigint | number | string;
   }>,
   mode: ChartScaleMode,
   copy: PublicAnalyticsCopy,

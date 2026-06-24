@@ -1,10 +1,13 @@
+import { toJson } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import {
+  GetMarketStatsResponseSchema,
   GraphType,
   VisualizationService,
 } from "@/gen/visualization/v1/visualization_pb";
 import type {
+  GetMarketStatsResponse,
   HighRiskYearStats,
   IndicatorStatusCounts,
   IndicatorYearData,
@@ -33,6 +36,19 @@ export type {
   TenderCompetitionYearStats,
   TradeMethodData,
   YearCount,
+};
+
+type PublicMarketStats = {
+  years: Array<{
+    year: number;
+    contractCount: string;
+    uniqueCustomers: string;
+    uniqueSuppliers: string;
+  }>;
+  totalContracts: string;
+  totalCustomers: string;
+  totalSuppliers: string;
+  lastUpdated?: string;
 };
 
 export const getMarketStatsFn = createServerFn({ method: "GET" }).handler(
@@ -265,19 +281,28 @@ export function usePublicIndicatorStatusDistribution(year?: number) {
 }
 
 export const getPublicMarketStatsFn = createServerFn({ method: "GET" }).handler(
-  async () =>
-    createGoClient(VisualizationService, { private: false }).getMarketStats(
-      PUBLIC_VISUALIZATION_RANGE,
-    ),
+  async () => {
+    const stats = await createGoClient(VisualizationService, {
+      private: false,
+    }).getMarketStats(PUBLIC_VISUALIZATION_RANGE);
+
+    return toPublicMarketStats(stats);
+  },
 );
 
 export function usePublicMarketStats() {
   const getPublicMarketStats = useServerFn(getPublicMarketStatsFn);
   return useQuery({
     queryKey: publicKey("viz", "market-stats"),
-    queryFn: () => getPublicMarketStats(),
+    queryFn: () => getPublicMarketStats() as Promise<PublicMarketStats>,
     staleTime: STALE,
   });
+}
+
+function toPublicMarketStats(stats: GetMarketStatsResponse): PublicMarketStats {
+  return toJson(GetMarketStatsResponseSchema, stats, {
+    alwaysEmitImplicit: true,
+  }) as PublicMarketStats;
 }
 
 type CompanyGraphInput = {
