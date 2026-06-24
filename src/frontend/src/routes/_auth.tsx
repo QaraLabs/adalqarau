@@ -21,7 +21,6 @@ const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
 });
 
 export const Route = createFileRoute("/_auth")({
-  ssr: false,
   beforeLoad: async ({ context, location }) => {
     const session = await context.queryClient.ensureQueryData({
       ...currentSessionQueryOptions(),

@@ -1,22 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { redirect, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { toast } from "sonner";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import { UserRole, type Region } from "@/gen/shared/v1/shared_pb";
 import { m } from "@/paraglide/messages.js";
+import { API_BASE_URL } from "@/shared/config";
 import type { User } from "./proto";
-import type { AppSessionData } from "./session";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import {
-  AUTHULA_BRIDGE_COOKIE,
-  useAppSession as getAppSession,
+  APP_SESSION_ENDPOINT,
+  AUTHULA_SESSION_COOKIE,
+  AUTHULA_SIGN_OUT_ENDPOINT,
+  emptyCurrentSession,
+  type CurrentSession,
 } from "./session";
 import { createGoClient } from "./transport";
-
-type BridgePayload = Required<AppSessionData>;
 
 export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
   return (
@@ -44,65 +45,18 @@ export function getGoogleAuthUrl() {
   return url.toString();
 }
 
-export const completeGoogleLoginFn = createServerFn({ method: "POST" }).handler(
-  async () => {
-    const session = await getOptionalAppSession();
-    const bridgeCookie = getCookie(AUTHULA_BRIDGE_COOKIE);
-
-    if (!bridgeCookie) {
-      if (session?.data.accessToken && session.data.user) {
-        return session.data;
-      }
-      throw redirect({ to: "/login" });
-    }
-
-    const payload = parseBridgePayload(bridgeCookie);
-    if (!payload) {
-      if (session?.data.accessToken && session.data.user) {
-        return session.data;
-      }
-      throw redirect({ to: "/login" });
-    }
-
-    if (!session) {
-      throw redirect({ to: "/login" });
-    }
-
-    await session.update(payload);
-    return payload;
-  },
-);
-
-async function getOptionalAppSession() {
-  try {
-    return await getAppSession();
-  } catch {
-    return null;
-  }
-}
-
-function parseBridgePayload(cookie: string): BridgePayload | null {
-  try {
-    const payload = JSON.parse(
-      decodeURIComponent(cookie.replace(/\+/g, "%20")),
-    ) as Partial<BridgePayload>;
-    if (!payload.accessToken || !payload.refreshToken || !payload.user) {
-      return null;
-    }
-    return payload as BridgePayload;
-  } catch {
-    return null;
-  }
-}
-
 export function useCompleteGoogleLogin() {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const serverFn = useServerFn(completeGoogleLoginFn);
+  const getCurrentSession = useServerFn(getCurrentSessionFn);
 
   return useMutation({
-    mutationFn: () => serverFn(),
+    mutationFn: () => getCurrentSession(),
     onSuccess: async (session) => {
+      if (!session.accessToken || !session.user) {
+        await router.navigate({ to: "/login" });
+        return;
+      }
       queryClient.setQueryData(currentSessionQueryKey, session);
       await router.invalidate();
       await router.navigate({
@@ -115,17 +69,10 @@ export function useCompleteGoogleLogin() {
 export const currentSessionQueryKey = ["private", "auth", "session"] as const;
 
 export const getCurrentSessionFn = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const session = await getOptionalAppSession();
-    return {
-      accessToken: session?.data.accessToken ?? null,
-      refreshToken: session?.data.refreshToken ?? null,
-      user: session?.data.user ?? null,
-    };
-  },
+  async () => getCurrentSessionFromAuthula(),
 );
 
-export type CurrentSession = Awaited<ReturnType<typeof getCurrentSessionFn>>;
+export type { CurrentSession };
 
 export function currentSessionQueryOptions() {
   return {
@@ -136,33 +83,65 @@ export function currentSessionQueryOptions() {
 }
 
 export function useCurrentSession() {
-  const serverFn = useServerFn(getCurrentSessionFn);
+  const getCurrentSession = useServerFn(getCurrentSessionFn);
 
   return useQuery({
     ...currentSessionQueryOptions(),
-    queryFn: () => serverFn(),
+    queryFn: () => getCurrentSession(),
   });
 }
 
-export const logoutFn = createServerFn({ method: "POST" }).handler(async () => {
-  const session = await getAppSession();
-  await session.clear();
-  throw redirect({ to: "/login" });
-});
+export async function logoutFn() {
+  await fetch(AUTHULA_SIGN_OUT_ENDPOINT, {
+    method: "POST",
+    credentials: "include",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  }).catch(() => undefined);
+}
 
 export function useLogout() {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const serverFn = useServerFn(logoutFn);
 
   return useMutation({
-    mutationFn: () => serverFn(),
+    mutationFn: () => logoutFn(),
     onSuccess: async () => {
       queryClient.clear();
       await router.invalidate();
       await router.navigate({ to: "/login" });
     },
   });
+}
+
+async function getCurrentSessionFromAuthula(): Promise<CurrentSession> {
+  const authulaSession = getCookie(AUTHULA_SESSION_COOKIE);
+  if (!authulaSession) {
+    return emptyCurrentSession();
+  }
+
+  try {
+    const response = await fetch(new URL(APP_SESSION_ENDPOINT, API_BASE_URL), {
+      headers: {
+        Accept: "application/json",
+        Cookie: `${AUTHULA_SESSION_COOKIE}=${authulaSession}`,
+      },
+      cache: "no-store",
+    });
+
+    if (response.status === 401 || !response.ok) {
+      return emptyCurrentSession();
+    }
+
+    const session = (await response.json()) as Partial<CurrentSession>;
+    return {
+      accessToken: session.accessToken ?? null,
+      refreshToken: session.refreshToken ?? null,
+      user: session.user ?? null,
+    };
+  } catch {
+    return emptyCurrentSession();
+  }
 }
 
 export const getUsersFn = createServerFn({ method: "GET" }).handler(
@@ -288,13 +267,6 @@ export const updateUserRegionsFn = createServerFn({ method: "POST" })
       username: data.username,
       regions: data.regions as unknown as Region[],
     });
-    const session = await getOptionalAppSession();
-    if (session?.data.user?.username === data.username) {
-      await session.update({
-        ...session.data,
-        user: { ...session.data.user, regions: response.regions },
-      });
-    }
     return response;
   });
 

@@ -1,11 +1,9 @@
 package internal
 
 import (
-	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -89,6 +87,13 @@ func setupAuthulaHandler(cfg config.Config, authSvc *authsvc.Service) (http.Hand
 			"oauth2":  map[string]any{"enabled": true},
 			"session": map[string]any{"enabled": true},
 		}),
+		authulaconfig.WithRouteMappings([]authulamodels.RouteMapping{
+			{
+				Path:    "/sign-out",
+				Method:  http.MethodPost,
+				Plugins: []string{sessionplugin.HookIDSessionAuth.String()},
+			},
+		}),
 	)
 
 	auth := authula.New(&authula.AuthConfig{
@@ -109,63 +114,68 @@ func setupAuthulaHandler(cfg config.Config, authSvc *authsvc.Service) (http.Hand
 		},
 	})
 
-	auth.RegisterHook(authulamodels.Hook{
-		Stage:    authulamodels.HookAfter,
-		PluginID: "",
-		Order:    0,
-		Handler:  appSessionHook(authSvc, auth),
+	auth.RegisterRoute(authulamodels.Route{
+		Method:  http.MethodGet,
+		Path:    "/app-session",
+		Handler: http.HandlerFunc(appSessionHandler(authSvc, auth)),
+		Metadata: map[string]any{
+			"plugins": []string{sessionplugin.HookIDSessionAuth.String()},
+		},
 	})
 
 	return authulaAliasHandler(auth.Handler()), nil
 }
 
-func appSessionHook(authSvc *authsvc.Service, auth *authula.Auth) authulamodels.HookHandler {
-	return func(reqCtx *authulamodels.RequestContext) error {
-		authSuccess, ok := reqCtx.Values[authulamodels.ContextAuthSuccess.String()].(bool)
-		if !ok || !authSuccess || reqCtx.UserID == nil {
-			return nil
+func appSessionHandler(authSvc *authsvc.Service, auth *authula.Auth) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		reqCtx, ok := authulamodels.GetRequestContext(r.Context())
+		if !ok {
+			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			return
 		}
 
-		me, err := auth.Api.GetMe(reqCtx.Request.Context(), *reqCtx.UserID)
-		if err != nil {
-			return fmt.Errorf("get authula user: %w", err)
+		userID, ok := auth.GetUserIDFromRequest(r)
+		if !ok {
+			reqCtx.SetJSONResponse(http.StatusUnauthorized, map[string]string{
+				"message": "unauthorized",
+			})
+			return
 		}
-		if me == nil || me.User == nil {
-			return fmt.Errorf("get authula user: empty result")
+
+		me, err := auth.Api.GetMe(r.Context(), userID)
+		if err != nil {
+			reqCtx.SetJSONResponse(http.StatusInternalServerError, map[string]string{
+				"message": "session user unavailable",
+			})
+			return
+		}
+		if me == nil || me.User == nil || me.User.Email == "" {
+			reqCtx.SetJSONResponse(http.StatusUnauthorized, map[string]string{
+				"message": "unauthorized",
+			})
+			return
 		}
 		authulaUser := me.User
 
 		token, user, err := authSvc.UpsertGoogleUser(
-			reqCtx.Request.Context(),
+			r.Context(),
 			authulaUser.ID,
 			authulaUser.Email,
 			authulaUser.Name,
 		)
 		if err != nil {
-			return fmt.Errorf("issue app session: %w", err)
+			reqCtx.SetJSONResponse(http.StatusInternalServerError, map[string]string{
+				"message": "app session unavailable",
+			})
+			return
 		}
 
-		payload, err := json.Marshal(appSessionPayload{
+		reqCtx.SetJSONResponse(http.StatusOK, appSessionPayload{
 			AccessToken:  token.AccessToken,
 			RefreshToken: token.RefreshToken,
 			User:         appSessionUserFromAuthUser(user),
 		})
-		if err != nil {
-			return fmt.Errorf("marshal app session: %w", err)
-		}
-
-		http.SetCookie(reqCtx.ResponseWriter, &http.Cookie{
-			Name:     "adalq_app_session",
-			Value:    url.QueryEscape(string(payload)),
-			Path:     "/",
-			HttpOnly: true,
-			Secure: reqCtx.Request.TLS != nil ||
-				reqCtx.Request.Header.Get("X-Forwarded-Proto") == "https",
-			SameSite: http.SameSiteLaxMode,
-			MaxAge:   int((30 * 24 * time.Hour).Seconds()),
-		})
-
-		return nil
+		reqCtx.ResponseHeaders.Set("Cache-Control", "no-store")
 	}
 }
 

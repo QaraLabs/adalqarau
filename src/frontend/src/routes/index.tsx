@@ -22,12 +22,19 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { usePublicMarketStats } from "@/lib/api/visualization";
+import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
 import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: async ({ context }) => {
+    await context.queryClient.ensureQueryData({
+      ...currentSessionQueryOptions(),
+      revalidateIfStale: true,
+    });
+  },
   component: LandingPage,
 });
 

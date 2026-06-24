@@ -2,9 +2,11 @@ import type { DescService } from "@bufbuild/protobuf";
 import type { Client, Interceptor } from "@connectrpc/connect";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
+import { getCookie } from "@tanstack/react-start/server";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import { API_BASE_URL } from "@/shared/config";
-import { useAppSession } from "./session";
+import type { AppSessionData } from "./session";
+import { APP_SESSION_ENDPOINT, AUTHULA_SESSION_COOKIE } from "./session";
 
 const workerSafeFetch: typeof fetch = (input, init) => {
   const safeInit =
@@ -29,10 +31,10 @@ function appSessionInterceptor(isPrivate: boolean): Interceptor {
       return next(req);
     }
 
-    const session = await useAppSession();
+    const session = await getAppSessionFromAuthula();
     const header = new Headers(req.header);
-    if (session.data.accessToken) {
-      header.set("Authorization", `Bearer ${session.data.accessToken}`);
+    if (session.accessToken) {
+      header.set("Authorization", `Bearer ${session.accessToken}`);
     }
 
     try {
@@ -41,7 +43,7 @@ function appSessionInterceptor(isPrivate: boolean): Interceptor {
       if (
         !(error instanceof ConnectError) ||
         error.code !== Code.Unauthenticated ||
-        !session.data.refreshToken
+        !session.refreshToken
       ) {
         throw error;
       }
@@ -52,14 +54,7 @@ function appSessionInterceptor(isPrivate: boolean): Interceptor {
       });
       const auth = createClient(AuthService, refreshTransport);
       const refreshed = await auth.refreshToken({
-        refreshToken: session.data.refreshToken,
-      });
-
-      await session.update({
-        ...session.data,
-        accessToken: refreshed.accessToken,
-        refreshToken: refreshed.refreshToken,
-        user: refreshed.user ?? session.data.user ?? null,
+        refreshToken: session.refreshToken,
       });
 
       const retryHeader = new Headers(req.header);
@@ -67,6 +62,39 @@ function appSessionInterceptor(isPrivate: boolean): Interceptor {
       return next({ ...req, header: retryHeader });
     }
   };
+}
+
+async function getAppSessionFromAuthula(): Promise<AppSessionData> {
+  const authulaSession = getCookie(AUTHULA_SESSION_COOKIE);
+  if (!authulaSession) {
+    return {};
+  }
+
+  try {
+    const response = await workerSafeFetch(
+      new URL(APP_SESSION_ENDPOINT, API_BASE_URL),
+      {
+        headers: {
+          Accept: "application/json",
+          Cookie: `${AUTHULA_SESSION_COOKIE}=${authulaSession}`,
+        },
+        cache: "no-store",
+      },
+    );
+
+    if (response.status === 401 || !response.ok) {
+      return {};
+    }
+
+    const session = (await response.json()) as Partial<AppSessionData>;
+    return {
+      accessToken: session.accessToken ?? null,
+      refreshToken: session.refreshToken ?? null,
+      user: session.user ?? null,
+    };
+  } catch {
+    return {};
+  }
 }
 
 export function createGoClient<T extends DescService>(
