@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.2...backend-v1.37.3) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** use worker-safe connect transport ([de28bd0](https://github.com/QaraLabs/adalqarau/commit/de28bd03d0fca31f46a104ed30cbcf1d206c6599))
+
 ## [1.37.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.1...backend-v1.37.2) (2026-06-24)
 
 
