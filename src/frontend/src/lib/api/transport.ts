@@ -1,7 +1,7 @@
 import type { DescService } from "@bufbuild/protobuf";
 import type { Client, Interceptor } from "@connectrpc/connect";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
+import { createConnectTransport } from "@connectrpc/connect-web";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import { API_BASE_URL } from "@/shared/config";
 import { useAppSession } from "./session";
@@ -31,7 +31,6 @@ function appSessionInterceptor(isPrivate: boolean): Interceptor {
 
       const refreshTransport = createConnectTransport({
         baseUrl: API_BASE_URL,
-        httpVersion: "1.1",
       });
       const auth = createClient(AuthService, refreshTransport);
       const refreshed = await auth.refreshToken({
@@ -61,7 +60,6 @@ export function createGoClient<T extends DescService>(
     service,
     createConnectTransport({
       baseUrl: API_BASE_URL,
-      httpVersion: "1.1",
       interceptors: [appSessionInterceptor(isPrivate)],
     }),
   );
