@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.27.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.0...frontend-v5.27.1) (2026-06-24)
+
+
+### Bug Fixes
+
+* **auth:** issue Authula session cookie after OAuth ([b9cbd66](https://github.com/QaraLabs/adalqarau/commit/b9cbd66f25f86509b467897d27097c823c892e4b))
+
 ## [5.27.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.10...frontend-v5.27.0) (2026-06-24)
 
 
