@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.1...backend-v1.37.2) (2026-06-24)
+
+
+### Bug Fixes
+
+* allow all regions by default ([e354188](https://github.com/QaraLabs/adalqarau/commit/e354188c913e486284101795cbcaaae32ba81258))
+
 ## [1.37.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.0...backend-v1.37.1) (2026-06-24)
 
 
