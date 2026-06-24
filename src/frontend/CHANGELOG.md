@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.5...frontend-v5.26.6) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** use worker-safe connect fetch ([65860c5](https://github.com/QaraLabs/adalqarau/commit/65860c5e64f5f6c17f11daf78e26e9360ae6d082))
+
 ## [5.26.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.4...frontend-v5.26.5) (2026-06-24)
 
 
