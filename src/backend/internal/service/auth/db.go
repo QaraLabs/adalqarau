@@ -52,6 +52,9 @@ func (s *Service) UpsertGoogleUser(
 		Name:        name,
 		Regions:     region.AllConcreteRegions(),
 		Roles:       authmodel.UserRoles{authmodel.UserRoleViewer},
+		Regions: lo.Map(region.GetAllRegionsIDs(), func(id int32, _ int) region.Region {
+			return region.FromInt32(id)
+		}),
 	}
 	user.NormalizeGoogleIdentity()
 	if user.GoogleSub == "" || user.GoogleEmail == "" {
