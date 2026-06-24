@@ -197,9 +197,29 @@ export const SORT_INDICATOR_LABELS = getSortIndicatorLabels();
 export const UNLOAD_INDICATOR_TOKEN_LABELS = getUnloadIndicatorTokenLabels();
 export const INDICATOR_NAV = getIndicatorNav();
 
-export const ALL_REGIONS = Object.values(Region).filter(
-  (v) => typeof v === "number",
-);
+export const ALL_REGIONS = [
+  Region.UNSPECIFIED,
+  Region.ASTANA,
+  Region.ALMATY,
+  Region.SHYMKENT,
+  Region.ABAI,
+  Region.AKMOLA,
+  Region.AKTOBE,
+  Region.ALMATY_REGION,
+  Region.ATYRAU,
+  Region.EAST_KAZAKHSTAN,
+  Region.ZHAMBYL,
+  Region.JETISU,
+  Region.WEST_KAZAKHSTAN,
+  Region.KARAGANDA,
+  Region.KOSTANAY,
+  Region.KYZYLORDA,
+  Region.MANGYSTAU,
+  Region.PAVLODAR,
+  Region.NORTH_KAZAKHSTAN,
+  Region.TURKESTAN,
+  Region.ULYTAU,
+] as number[];
 export const CONCRETE_REGIONS = ALL_REGIONS.filter(
   (region) => region !== Region.UNSPECIFIED,
 );
@@ -207,7 +227,7 @@ export const CONCRETE_REGIONS = ALL_REGIONS.filter(
 export function getEffectiveUserRegions(
   regions: readonly number[] | null | undefined,
 ) {
-  if (!regions?.length || regions.includes(Region.UNSPECIFIED)) {
+  if (!regions || regions.includes(Region.UNSPECIFIED)) {
     return CONCRETE_REGIONS;
   }
 

@@ -38,6 +38,12 @@ function fieldErrors(errors: unknown[]) {
   return errors.map((error) => ({ message: String(error) }));
 }
 
+function hasSameRegions(left: readonly number[], right: readonly number[]) {
+  if (left.length !== right.length) return false;
+  const rightRegions = new Set(right);
+  return left.every((region) => rightRegions.has(region));
+}
+
 function AccountPage() {
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -72,20 +78,14 @@ function AccountPage() {
   });
   const regionsMutation = useUpdateUserRegions();
 
-  const savedRegions = useMemo(
-    () => [...effectiveUserRegions].sort((a, b) => a - b),
-    [effectiveUserRegions],
-  );
-  const sortedSelectedRegions = useMemo(
-    () => [...selectedRegions].sort((a, b) => a - b),
-    [selectedRegions],
-  );
   const selectedRegionSet = useMemo(
     () => new Set(selectedRegions),
     [selectedRegions],
   );
-  const hasRegionChanges =
-    JSON.stringify(savedRegions) !== JSON.stringify(sortedSelectedRegions);
+  const hasRegionChanges = !hasSameRegions(
+    effectiveUserRegions,
+    selectedRegions,
+  );
   const allRegionsSelected = concreteRegions.every((region) =>
     selectedRegionSet.has(region),
   );
@@ -101,7 +101,7 @@ function AccountPage() {
     if (!user?.username) return;
     regionsMutation.mutate({
       username: user.username,
-      regions: sortedSelectedRegions,
+      regions: selectedRegions,
     });
   }
 
