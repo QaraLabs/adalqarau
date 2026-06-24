@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.38.1...backend-v1.39.0) (2026-06-24)
+
+
+### Features
+
+* **backend:** consolidate production runtime ([2de104c](https://github.com/QaraLabs/adalqarau/commit/2de104c3fb61005495c302dfdd48d5943b7c0ee5))
+
 ## [1.38.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.38.0...backend-v1.38.1) (2026-06-24)
 
 
