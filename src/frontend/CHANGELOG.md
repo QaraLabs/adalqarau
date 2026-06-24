@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.10](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.9...frontend-v5.26.10) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** simplify auth session handling ([ac0b7df](https://github.com/QaraLabs/adalqarau/commit/ac0b7df50552359476de07ab31e75646b9c985db))
+
 ## [5.26.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.8...frontend-v5.26.9) (2026-06-24)
 
 
