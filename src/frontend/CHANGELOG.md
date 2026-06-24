@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.4...frontend-v5.26.5) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** serialize public market stats for workers ([bf6f36d](https://github.com/QaraLabs/adalqarau/commit/bf6f36d3486c2ae76e013af385f471d1c18c9232))
+
 ## [5.26.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.3...frontend-v5.26.4) (2026-06-24)
 
 
