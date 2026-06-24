@@ -136,6 +136,8 @@ services:
   hatchet:
     image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:latest
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-hatchet
+    profiles:
+      - hatchet-cutover
     ports:
       - "${HATCHET_GRPC_PORT:-7077}:7077"
       - "127.0.0.1:${HATCHET_UI_PORT:-8080}:8888"
@@ -175,8 +177,6 @@ services:
       <<: *app-env
     depends_on:
       <<: *app-depends
-      hatchet:
-        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:7000/health >/dev/null"]
       interval: 10s
