@@ -29,8 +29,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({
     user: mocks.auth.user,
-    accessToken: "access-token",
-    refreshToken: "refresh-token",
     isAuthenticated: true,
     isAdmin: false,
     isViewer: mocks.auth.isViewer,

@@ -1,3 +1,5 @@
+import type { AuthSession } from "./auth";
+import { AUTHULA_SESSION_COOKIE } from "./auth";
 import { readE2EEnv } from "./env";
 
 export const STATUS = {
@@ -94,7 +96,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
 
 async function apiRequest<TResponse>(
   path: string,
-  accessToken: string,
+  session: AuthSession,
   init?: {
     body?: unknown;
     method?: string;
@@ -113,7 +115,7 @@ async function apiRequest<TResponse>(
   const response = await fetch(url, {
     method: init?.method ?? (init?.body ? "POST" : "GET"),
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Cookie: `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie}`,
       "Content-Type": "application/json",
     },
     body: init?.body == null ? undefined : JSON.stringify(init.body),
@@ -135,11 +137,11 @@ async function apiRequest<TResponse>(
 
 export async function findIndicatorCandidateId(
   spec: IndicatorSpec,
-  accessToken: string,
+  session: AuthSession,
 ) {
   const response = await apiRequest<Record<string, unknown>>(
     spec.listPath,
-    accessToken,
+    session,
     {
       body: {
         pagination: {
@@ -164,10 +166,10 @@ export async function updateIndicatorStatus(
   spec: IndicatorSpec,
   id: string,
   status: number,
-  accessToken: string,
+  session: AuthSession,
   reason?: string,
 ) {
-  await apiRequest(spec.updatePath, accessToken, {
+  await apiRequest(spec.updatePath, session, {
     body: {
       id,
       status,
@@ -177,13 +179,13 @@ export async function updateIndicatorStatus(
 }
 
 export async function listSuspiciousContracts(
-  accessToken: string,
+  session: AuthSession,
   page = 1,
   pageSize = 100,
 ) {
   return apiRequest<{ items: SuspiciousContractItem[] }>(
     "/private/suspicious-contracts",
-    accessToken,
+    session,
     {
       searchParams: {
         page,
@@ -198,7 +200,7 @@ export async function listSuspiciousContracts(
 export async function setSuspiciousVerdict(
   contractId: string,
   verdict: number,
-  accessToken: string,
+  session: AuthSession,
   comment = "",
   indicatorVerdicts: Array<{
     indicatorId: string;
@@ -208,7 +210,7 @@ export async function setSuspiciousVerdict(
 ) {
   await apiRequest(
     `/private/suspicious-contracts/${contractId}/verdict`,
-    accessToken,
+    session,
     {
       body: {
         contractId,

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file auth/v1/auth.proto.
  */
 export const file_auth_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChJhdXRoL3YxL2F1dGgucHJvdG8SB2F1dGgudjEi2AEKBFVzZXISFQoIdXNlcm5hbWUYASABKAlCA+BBAhIRCgRuYW1lGAIgASgJQgPgQQISJwoFcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhInCgdyZWdpb25zGAQgAygOMhEuc2hhcmVkLnYxLlJlZ2lvbkID4EECEiIKEnRlbGVncmFtX2Nvbm5lY3RlZBgFIAEoCEIG4EEB4EEFEhUKCHByb3ZpZGVyGAYgASgJQgPgQQISGQoMZ29vZ2xlX2VtYWlsGAcgASgJQgPgQQEiPAoMTG9naW5SZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISFQoIcGFzc3dvcmQYAiABKAlCA+BBAiKBAQoNTG9naW5SZXNwb25zZRIZCgxhY2Nlc3NfdG9rZW4YASABKAlCA+BBAhIaCg1yZWZyZXNoX3Rva2VuGAIgASgJQgPgQQISFwoKZXhwaXJlc19pbhgDIAEoA0ID4EECEiAKBHVzZXIYBCABKAsyDS5hdXRoLnYxLlVzZXJCA+BBAiIxChNSZWZyZXNoVG9rZW5SZXF1ZXN0EhoKDXJlZnJlc2hfdG9rZW4YASABKAlCA+BBAiKIAQoUUmVmcmVzaFRva2VuUmVzcG9uc2USGQoMYWNjZXNzX3Rva2VuGAEgASgJQgPgQQISGgoNcmVmcmVzaF90b2tlbhgCIAEoCUID4EECEhcKCmV4cGlyZXNfaW4YAyABKANCA+BBAhIgCgR1c2VyGAQgASgLMg0uYXV0aC52MS5Vc2VyQgPgQQIiMQoUVmFsaWRhdGVUb2tlblJlcXVlc3QSGQoMYWNjZXNzX3Rva2VuGAEgASgJQgPgQQIifQoVVmFsaWRhdGVUb2tlblJlc3BvbnNlEhIKBXZhbGlkGAEgASgIQgPgQQISFQoIdXNlcm5hbWUYAiABKAlCA+BBAhIXCgpleHBpcmVzX2F0GAMgASgDQgPgQQISIAoEdXNlchgEIAEoCzINLmF1dGgudjEuVXNlckID4EECIp8BCg9SZWdpc3RlclJlcXVlc3QSFQoIdXNlcm5hbWUYASABKAlCA+BBAhIVCghwYXNzd29yZBgCIAEoCUID4EECEicKB3JlZ2lvbnMYAyADKA4yES5zaGFyZWQudjEuUmVnaW9uQgPgQQISEQoEbmFtZRgEIAEoCUID4EECEiIKBXJvbGVzGAUgAygOMhMuc2hhcmVkLnYxLlVzZXJSb2xlIoQBChBSZWdpc3RlclJlc3BvbnNlEhkKDGFjY2Vzc190b2tlbhgBIAEoCUID4EECEhoKDXJlZnJlc2hfdG9rZW4YAiABKAlCA+BBAhIXCgpleHBpcmVzX2luGAMgASgDQgPgQQISIAoEdXNlchgEIAEoCzINLmF1dGgudjEuVXNlckID4EECIlUKE1NldFVzZXJSb2xlc1JlcXVlc3QSFQoIdXNlcm5hbWUYASABKAlCA+BBAhInCgVyb2xlcxgCIAMoDjITLnNoYXJlZC52MS5Vc2VyUm9sZUID4EECIj8KFFNldFVzZXJSb2xlc1Jlc3BvbnNlEicKBXJvbGVzGAEgAygOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQIiWgoYVXBkYXRlVXNlclJlZ2lvbnNSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISJwoHcmVnaW9ucxgCIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBAiJEChlVcGRhdGVVc2VyUmVnaW9uc1Jlc3BvbnNlEicKB3JlZ2lvbnMYASADKA4yES5zaGFyZWQudjEuUmVnaW9uQgPgQQIiaAoVQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQESHQoQY3VycmVudF9wYXNzd29yZBgCIAEoCUID4EEBEhkKDG5ld19wYXNzd29yZBgDIAEoCUID4EECIi4KFkNoYW5nZVBhc3N3b3JkUmVzcG9uc2USFAoHbWVzc2FnZRgBIAEoCUID4EECIhEKD0dldFVzZXJzUmVxdWVzdCI1ChBHZXRVc2Vyc1Jlc3BvbnNlEiEKBXVzZXJzGAEgAygLMg0uYXV0aC52MS5Vc2VyQgPgQQIiTgoaQWRtaW5DaGFuZ2VQYXNzd29yZFJlcXVlc3QSFQoIdXNlcm5hbWUYASABKAlCA+BBAhIZCgxuZXdfcGFzc3dvcmQYAiABKAlCA+BBAiIzChtBZG1pbkNoYW5nZVBhc3N3b3JkUmVzcG9uc2USFAoHbWVzc2FnZRgBIAEoCUID4EECIioKEURlbGV0ZVVzZXJSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQIiKgoSRGVsZXRlVXNlclJlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAiJBChVVcGRhdGVVc2VyTmFtZVJlcXVlc3QSFQoIdXNlcm5hbWUYASABKAlCA+BBAhIRCgRuYW1lGAIgASgJQgPgQQIiKwoWVXBkYXRlVXNlck5hbWVSZXNwb25zZRIRCgRuYW1lGAEgASgJQgPgQQIiUQoSU2VhcmNoVXNlcnNSZXF1ZXN0EhMKBnNlYXJjaBgBIAEoCUID4EEBEiYKBHJvbGUYAiABKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBASI4ChNTZWFyY2hVc2Vyc1Jlc3BvbnNlEiEKBXVzZXJzGAEgAygLMg0uYXV0aC52MS5Vc2VyQgPgQQIyzwoKC0F1dGhTZXJ2aWNlElEKBUxvZ2luEhUuYXV0aC52MS5Mb2dpblJlcXVlc3QaFi5hdXRoLnYxLkxvZ2luUmVzcG9uc2UiGYLT5JMCEzoBKiIOL3YxL2F1dGgvbG9naW4SaAoMUmVmcmVzaFRva2VuEhwuYXV0aC52MS5SZWZyZXNoVG9rZW5SZXF1ZXN0Gh0uYXV0aC52MS5SZWZyZXNoVG9rZW5SZXNwb25zZSIbgtPkkwIVOgEqIhAvdjEvYXV0aC9yZWZyZXNoEmwKDVZhbGlkYXRlVG9rZW4SHS5hdXRoLnYxLlZhbGlkYXRlVG9rZW5SZXF1ZXN0Gh4uYXV0aC52MS5WYWxpZGF0ZVRva2VuUmVzcG9uc2UiHILT5JMCFjoBKiIRL3YxL2F1dGgvdmFsaWRhdGUSXQoIUmVnaXN0ZXISGC5hdXRoLnYxLlJlZ2lzdGVyUmVxdWVzdBoZLmF1dGgudjEuUmVnaXN0ZXJSZXNwb25zZSIcgtPkkwIWOgEqIhEvdjEvYXV0aC9yZWdpc3RlchJ3CgxTZXRVc2VyUm9sZXMSHC5hdXRoLnYxLlNldFVzZXJSb2xlc1JlcXVlc3QaHS5hdXRoLnYxLlNldFVzZXJSb2xlc1Jlc3BvbnNlIiqC0+STAiQ6ASoaHy92MS9hdXRoL3VzZXJzL3t1c2VybmFtZX0vcm9sZXMSiAEKEVVwZGF0ZVVzZXJSZWdpb25zEiEuYXV0aC52MS5VcGRhdGVVc2VyUmVnaW9uc1JlcXVlc3QaIi5hdXRoLnYxLlVwZGF0ZVVzZXJSZWdpb25zUmVzcG9uc2UiLILT5JMCJjoBKhohL3YxL2F1dGgvdXNlcnMve3VzZXJuYW1lfS9yZWdpb25zEnYKDkNoYW5nZVBhc3N3b3JkEh4uYXV0aC52MS5DaGFuZ2VQYXNzd29yZFJlcXVlc3QaHy5hdXRoLnYxLkNoYW5nZVBhc3N3b3JkUmVzcG9uc2UiI4LT5JMCHToBKhoYL3YxL2F1dGgvY2hhbmdlLXBhc3N3b3JkElcKCEdldFVzZXJzEhguYXV0aC52MS5HZXRVc2Vyc1JlcXVlc3QaGS5hdXRoLnYxLkdldFVzZXJzUmVzcG9uc2UiFoLT5JMCEBIOL3YxL2F1dGgvdXNlcnMSjwEKE0FkbWluQ2hhbmdlUGFzc3dvcmQSIy5hdXRoLnYxLkFkbWluQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0GiQuYXV0aC52MS5BZG1pbkNoYW5nZVBhc3N3b3JkUmVzcG9uc2UiLYLT5JMCJzoBKhoiL3YxL2F1dGgvdXNlcnMve3VzZXJuYW1lfS9wYXNzd29yZBJoCgpEZWxldGVVc2VyEhouYXV0aC52MS5EZWxldGVVc2VyUmVxdWVzdBobLmF1dGgudjEuRGVsZXRlVXNlclJlc3BvbnNlIiGC0+STAhsqGS92MS9hdXRoL3VzZXJzL3t1c2VybmFtZX0SfAoOVXBkYXRlVXNlck5hbWUSHi5hdXRoLnYxLlVwZGF0ZVVzZXJOYW1lUmVxdWVzdBofLmF1dGgudjEuVXBkYXRlVXNlck5hbWVSZXNwb25zZSIpgtPkkwIjOgEqGh4vdjEvYXV0aC91c2Vycy97dXNlcm5hbWV9L25hbWUSZwoLU2VhcmNoVXNlcnMSGy5hdXRoLnYxLlNlYXJjaFVzZXJzUmVxdWVzdBocLmF1dGgudjEuU2VhcmNoVXNlcnNSZXNwb25zZSIdgtPkkwIXEhUvdjEvYXV0aC91c2Vycy9zZWFyY2hCP1o9Z2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvYXV0aC92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared]);
+  fileDesc("ChJhdXRoL3YxL2F1dGgucHJvdG8SB2F1dGgudjEi2AEKBFVzZXISFQoIdXNlcm5hbWUYASABKAlCA+BBAhIRCgRuYW1lGAIgASgJQgPgQQISJwoFcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhInCgdyZWdpb25zGAQgAygOMhEuc2hhcmVkLnYxLlJlZ2lvbkID4EECEiIKEnRlbGVncmFtX2Nvbm5lY3RlZBgFIAEoCEIG4EEB4EEFEhUKCHByb3ZpZGVyGAYgASgJQgPgQQISGQoMZ29vZ2xlX2VtYWlsGAcgASgJQgPgQQEiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IjoKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USIAoEdXNlchgBIAEoCzINLmF1dGgudjEuVXNlckID4EECIlUKE1NldFVzZXJSb2xlc1JlcXVlc3QSFQoIdXNlcm5hbWUYASABKAlCA+BBAhInCgVyb2xlcxgCIAMoDjITLnNoYXJlZC52MS5Vc2VyUm9sZUID4EECIj8KFFNldFVzZXJSb2xlc1Jlc3BvbnNlEicKBXJvbGVzGAEgAygOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQIiWgoYVXBkYXRlVXNlclJlZ2lvbnNSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISJwoHcmVnaW9ucxgCIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBAiJEChlVcGRhdGVVc2VyUmVnaW9uc1Jlc3BvbnNlEicKB3JlZ2lvbnMYASADKA4yES5zaGFyZWQudjEuUmVnaW9uQgPgQQIiEQoPR2V0VXNlcnNSZXF1ZXN0IjUKEEdldFVzZXJzUmVzcG9uc2USIQoFdXNlcnMYASADKAsyDS5hdXRoLnYxLlVzZXJCA+BBAiIqChFEZWxldGVVc2VyUmVxdWVzdBIVCgh1c2VybmFtZRgBIAEoCUID4EECIioKEkRlbGV0ZVVzZXJSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiQQoVVXBkYXRlVXNlck5hbWVSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISEQoEbmFtZRgCIAEoCUID4EECIisKFlVwZGF0ZVVzZXJOYW1lUmVzcG9uc2USEQoEbmFtZRgBIAEoCUID4EECIlEKElNlYXJjaFVzZXJzUmVxdWVzdBITCgZzZWFyY2gYASABKAlCA+BBARImCgRyb2xlGAIgASgOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQEiOAoTU2VhcmNoVXNlcnNSZXNwb25zZRIhCgV1c2VycxgBIAMoCzINLmF1dGgudjEuVXNlckID4EECMq0GCgtBdXRoU2VydmljZRJwCg5HZXRDdXJyZW50VXNlchIeLmF1dGgudjEuR2V0Q3VycmVudFVzZXJSZXF1ZXN0Gh8uYXV0aC52MS5HZXRDdXJyZW50VXNlclJlc3BvbnNlIh2C0+STAhcSFS92MS9hdXRoL2N1cnJlbnQtdXNlchJ3CgxTZXRVc2VyUm9sZXMSHC5hdXRoLnYxLlNldFVzZXJSb2xlc1JlcXVlc3QaHS5hdXRoLnYxLlNldFVzZXJSb2xlc1Jlc3BvbnNlIiqC0+STAiQ6ASoaHy92MS9hdXRoL3VzZXJzL3t1c2VybmFtZX0vcm9sZXMSiAEKEVVwZGF0ZVVzZXJSZWdpb25zEiEuYXV0aC52MS5VcGRhdGVVc2VyUmVnaW9uc1JlcXVlc3QaIi5hdXRoLnYxLlVwZGF0ZVVzZXJSZWdpb25zUmVzcG9uc2UiLILT5JMCJjoBKhohL3YxL2F1dGgvdXNlcnMve3VzZXJuYW1lfS9yZWdpb25zElcKCEdldFVzZXJzEhguYXV0aC52MS5HZXRVc2Vyc1JlcXVlc3QaGS5hdXRoLnYxLkdldFVzZXJzUmVzcG9uc2UiFoLT5JMCEBIOL3YxL2F1dGgvdXNlcnMSaAoKRGVsZXRlVXNlchIaLmF1dGgudjEuRGVsZXRlVXNlclJlcXVlc3QaGy5hdXRoLnYxLkRlbGV0ZVVzZXJSZXNwb25zZSIhgtPkkwIbKhkvdjEvYXV0aC91c2Vycy97dXNlcm5hbWV9EnwKDlVwZGF0ZVVzZXJOYW1lEh4uYXV0aC52MS5VcGRhdGVVc2VyTmFtZVJlcXVlc3QaHy5hdXRoLnYxLlVwZGF0ZVVzZXJOYW1lUmVzcG9uc2UiKYLT5JMCIzoBKhoeL3YxL2F1dGgvdXNlcnMve3VzZXJuYW1lfS9uYW1lEmcKC1NlYXJjaFVzZXJzEhsuYXV0aC52MS5TZWFyY2hVc2Vyc1JlcXVlc3QaHC5hdXRoLnYxLlNlYXJjaFVzZXJzUmVzcG9uc2UiHYLT5JMCFxIVL3YxL2F1dGgvdXNlcnMvc2VhcmNoQj9aPWdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2F1dGgvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared]);
 
 /**
  * User represents a system user with authentication and authorization details.
@@ -80,293 +80,40 @@ export const UserSchema: GenMessage<User> = /*@__PURE__*/
   messageDesc(file_auth_v1_auth, 0);
 
 /**
- * LoginRequest contains credentials for user authentication.
+ * GetCurrentUserRequest is the request message for the current profile.
  *
- * @generated from message auth.v1.LoginRequest
+ * @generated from message auth.v1.GetCurrentUserRequest
  */
-export type LoginRequest = Message<"auth.v1.LoginRequest"> & {
-  /**
-   * Username for authentication (case-sensitive).
-   *
-   * @generated from field: string username = 1;
-   */
-  username: string;
-
-  /**
-   * User password (minimum 8 characters, will be hashed).
-   *
-   * @generated from field: string password = 2;
-   */
-  password: string;
+export type GetCurrentUserRequest = Message<"auth.v1.GetCurrentUserRequest"> & {
 };
 
 /**
- * Describes the message auth.v1.LoginRequest.
- * Use `create(LoginRequestSchema)` to create a new message.
+ * Describes the message auth.v1.GetCurrentUserRequest.
+ * Use `create(GetCurrentUserRequestSchema)` to create a new message.
  */
-export const LoginRequestSchema: GenMessage<LoginRequest> = /*@__PURE__*/
+export const GetCurrentUserRequestSchema: GenMessage<GetCurrentUserRequest> = /*@__PURE__*/
   messageDesc(file_auth_v1_auth, 1);
 
 /**
- * LoginResponse contains authentication tokens and user information.
+ * GetCurrentUserResponse contains the current application profile.
  *
- * @generated from message auth.v1.LoginResponse
+ * @generated from message auth.v1.GetCurrentUserResponse
  */
-export type LoginResponse = Message<"auth.v1.LoginResponse"> & {
-  /**
-   * JWT access token for API authentication (expires in 1 hour).
-   *
-   * @generated from field: string access_token = 1;
-   */
-  accessToken: string;
-
-  /**
-   * Refresh token for obtaining new access tokens. Does not expire.
-   *
-   * @generated from field: string refresh_token = 2;
-   */
-  refreshToken: string;
-
-  /**
-   * Access token expiration time in seconds from now.
-   *
-   * @generated from field: int64 expires_in = 3;
-   */
-  expiresIn: bigint;
-
+export type GetCurrentUserResponse = Message<"auth.v1.GetCurrentUserResponse"> & {
   /**
    * Authenticated user details and permissions.
    *
-   * @generated from field: auth.v1.User user = 4;
+   * @generated from field: auth.v1.User user = 1;
    */
   user?: User | undefined;
 };
 
 /**
- * Describes the message auth.v1.LoginResponse.
- * Use `create(LoginResponseSchema)` to create a new message.
+ * Describes the message auth.v1.GetCurrentUserResponse.
+ * Use `create(GetCurrentUserResponseSchema)` to create a new message.
  */
-export const LoginResponseSchema: GenMessage<LoginResponse> = /*@__PURE__*/
+export const GetCurrentUserResponseSchema: GenMessage<GetCurrentUserResponse> = /*@__PURE__*/
   messageDesc(file_auth_v1_auth, 2);
-
-/**
- * RefreshTokenRequest contains the refresh token for obtaining new access
- * tokens.
- *
- * @generated from message auth.v1.RefreshTokenRequest
- */
-export type RefreshTokenRequest = Message<"auth.v1.RefreshTokenRequest"> & {
-  /**
-   * Valid refresh token obtained from login or previous refresh.
-   *
-   * @generated from field: string refresh_token = 1;
-   */
-  refreshToken: string;
-};
-
-/**
- * Describes the message auth.v1.RefreshTokenRequest.
- * Use `create(RefreshTokenRequestSchema)` to create a new message.
- */
-export const RefreshTokenRequestSchema: GenMessage<RefreshTokenRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 3);
-
-/**
- * RefreshTokenResponse contains new authentication tokens.
- *
- * @generated from message auth.v1.RefreshTokenResponse
- */
-export type RefreshTokenResponse = Message<"auth.v1.RefreshTokenResponse"> & {
-  /**
-   * New JWT access token (previous token is invalidated).
-   *
-   * @generated from field: string access_token = 1;
-   */
-  accessToken: string;
-
-  /**
-   * New refresh token (previous refresh token is invalidated).
-   *
-   * @generated from field: string refresh_token = 2;
-   */
-  refreshToken: string;
-
-  /**
-   * New access token expiration time in seconds from now.
-   *
-   * @generated from field: int64 expires_in = 3;
-   */
-  expiresIn: bigint;
-
-  /**
-   * Current user details and permissions.
-   *
-   * @generated from field: auth.v1.User user = 4;
-   */
-  user?: User | undefined;
-};
-
-/**
- * Describes the message auth.v1.RefreshTokenResponse.
- * Use `create(RefreshTokenResponseSchema)` to create a new message.
- */
-export const RefreshTokenResponseSchema: GenMessage<RefreshTokenResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 4);
-
-/**
- * ValidateTokenRequest contains the access token to be validated.
- *
- * @generated from message auth.v1.ValidateTokenRequest
- */
-export type ValidateTokenRequest = Message<"auth.v1.ValidateTokenRequest"> & {
-  /**
-   * JWT access token to validate (without 'Bearer ' prefix).
-   *
-   * @generated from field: string access_token = 1;
-   */
-  accessToken: string;
-};
-
-/**
- * Describes the message auth.v1.ValidateTokenRequest.
- * Use `create(ValidateTokenRequestSchema)` to create a new message.
- */
-export const ValidateTokenRequestSchema: GenMessage<ValidateTokenRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 5);
-
-/**
- * ValidateTokenResponse contains token validation results.
- *
- * @generated from message auth.v1.ValidateTokenResponse
- */
-export type ValidateTokenResponse = Message<"auth.v1.ValidateTokenResponse"> & {
-  /**
-   * Whether the token is valid and not expired.
-   *
-   * @generated from field: bool valid = 1;
-   */
-  valid: boolean;
-
-  /**
-   * Username extracted from the token (if valid).
-   *
-   * @generated from field: string username = 2;
-   */
-  username: string;
-
-  /**
-   * Token expiration timestamp (Unix epoch seconds).
-   *
-   * @generated from field: int64 expires_at = 3;
-   */
-  expiresAt: bigint;
-
-  /**
-   * User details and current permissions (if token is valid).
-   *
-   * @generated from field: auth.v1.User user = 4;
-   */
-  user?: User | undefined;
-};
-
-/**
- * Describes the message auth.v1.ValidateTokenResponse.
- * Use `create(ValidateTokenResponseSchema)` to create a new message.
- */
-export const ValidateTokenResponseSchema: GenMessage<ValidateTokenResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 6);
-
-/**
- * RegisterRequest contains information for creating a new user account.
- *
- * @generated from message auth.v1.RegisterRequest
- */
-export type RegisterRequest = Message<"auth.v1.RegisterRequest"> & {
-  /**
-   * Unique username (3-50 alphanumeric characters, case-sensitive).
-   *
-   * @generated from field: string username = 1;
-   */
-  username: string;
-
-  /**
-   * User password (minimum 8 characters, will be securely hashed).
-   *
-   * @generated from field: string password = 2;
-   */
-  password: string;
-
-  /**
-   * Authorized regions for data access (must be valid regions).
-   *
-   * @generated from field: repeated shared.v1.Region regions = 3;
-   */
-  regions: Region[];
-
-  /**
-   * Full display name of the user.
-   *
-   * @generated from field: string name = 4;
-   */
-  name: string;
-
-  /**
-   * User roles (defaults to USER role if not specified, admin required for
-   * other roles).
-   *
-   * @generated from field: repeated shared.v1.UserRole roles = 5;
-   */
-  roles: UserRole[];
-};
-
-/**
- * Describes the message auth.v1.RegisterRequest.
- * Use `create(RegisterRequestSchema)` to create a new message.
- */
-export const RegisterRequestSchema: GenMessage<RegisterRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 7);
-
-/**
- * RegisterResponse contains authentication tokens for the newly created user.
- *
- * @generated from message auth.v1.RegisterResponse
- */
-export type RegisterResponse = Message<"auth.v1.RegisterResponse"> & {
-  /**
-   * JWT access token for immediate API access.
-   *
-   * @generated from field: string access_token = 1;
-   */
-  accessToken: string;
-
-  /**
-   * Refresh token for obtaining new access tokens.
-   *
-   * @generated from field: string refresh_token = 2;
-   */
-  refreshToken: string;
-
-  /**
-   * Access token expiration time in seconds from now.
-   *
-   * @generated from field: int64 expires_in = 3;
-   */
-  expiresIn: bigint;
-
-  /**
-   * Created user details and assigned permissions.
-   *
-   * @generated from field: auth.v1.User user = 4;
-   */
-  user?: User | undefined;
-};
-
-/**
- * Describes the message auth.v1.RegisterResponse.
- * Use `create(RegisterResponseSchema)` to create a new message.
- */
-export const RegisterResponseSchema: GenMessage<RegisterResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 8);
 
 /**
  * SetUserRolesRequest contains information for updating user roles.
@@ -394,7 +141,7 @@ export type SetUserRolesRequest = Message<"auth.v1.SetUserRolesRequest"> & {
  * Use `create(SetUserRolesRequestSchema)` to create a new message.
  */
 export const SetUserRolesRequestSchema: GenMessage<SetUserRolesRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 9);
+  messageDesc(file_auth_v1_auth, 3);
 
 /**
  * SetUserRolesResponse contains the result of role assignment.
@@ -415,7 +162,7 @@ export type SetUserRolesResponse = Message<"auth.v1.SetUserRolesResponse"> & {
  * Use `create(SetUserRolesResponseSchema)` to create a new message.
  */
 export const SetUserRolesResponseSchema: GenMessage<SetUserRolesResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 10);
+  messageDesc(file_auth_v1_auth, 4);
 
 /**
  * UpdateUserRegionsRequest contains information for updating user regions.
@@ -444,7 +191,7 @@ export type UpdateUserRegionsRequest = Message<"auth.v1.UpdateUserRegionsRequest
  * Use `create(UpdateUserRegionsRequestSchema)` to create a new message.
  */
 export const UpdateUserRegionsRequestSchema: GenMessage<UpdateUserRegionsRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 11);
+  messageDesc(file_auth_v1_auth, 5);
 
 /**
  * UpdateUserRegionsResponse contains the result of region assignment.
@@ -465,64 +212,7 @@ export type UpdateUserRegionsResponse = Message<"auth.v1.UpdateUserRegionsRespon
  * Use `create(UpdateUserRegionsResponseSchema)` to create a new message.
  */
 export const UpdateUserRegionsResponseSchema: GenMessage<UpdateUserRegionsResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 12);
-
-/**
- * ChangePasswordRequest contains information for changing a user password.
- *
- * @generated from message auth.v1.ChangePasswordRequest
- */
-export type ChangePasswordRequest = Message<"auth.v1.ChangePasswordRequest"> & {
-  /**
-   * Username whose password is being changed.
-   * If empty, changes the authenticated user's own password.
-   *
-   * @generated from field: string username = 1;
-   */
-  username: string;
-
-  /**
-   * Current password (required for own password changes, optional for admin).
-   *
-   * @generated from field: string current_password = 2;
-   */
-  currentPassword: string;
-
-  /**
-   * New password (minimum 8 characters, will be securely hashed).
-   *
-   * @generated from field: string new_password = 3;
-   */
-  newPassword: string;
-};
-
-/**
- * Describes the message auth.v1.ChangePasswordRequest.
- * Use `create(ChangePasswordRequestSchema)` to create a new message.
- */
-export const ChangePasswordRequestSchema: GenMessage<ChangePasswordRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 13);
-
-/**
- * ChangePasswordResponse contains the result of password change.
- *
- * @generated from message auth.v1.ChangePasswordResponse
- */
-export type ChangePasswordResponse = Message<"auth.v1.ChangePasswordResponse"> & {
-  /**
-   * Confirmation message of successful password change.
-   *
-   * @generated from field: string message = 1;
-   */
-  message: string;
-};
-
-/**
- * Describes the message auth.v1.ChangePasswordResponse.
- * Use `create(ChangePasswordResponseSchema)` to create a new message.
- */
-export const ChangePasswordResponseSchema: GenMessage<ChangePasswordResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 14);
+  messageDesc(file_auth_v1_auth, 6);
 
 /**
  * GetUsersRequest is the request message for getting all users.
@@ -537,7 +227,7 @@ export type GetUsersRequest = Message<"auth.v1.GetUsersRequest"> & {
  * Use `create(GetUsersRequestSchema)` to create a new message.
  */
 export const GetUsersRequestSchema: GenMessage<GetUsersRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 15);
+  messageDesc(file_auth_v1_auth, 7);
 
 /**
  * GetUsersResponse contains the list of all users.
@@ -558,56 +248,7 @@ export type GetUsersResponse = Message<"auth.v1.GetUsersResponse"> & {
  * Use `create(GetUsersResponseSchema)` to create a new message.
  */
 export const GetUsersResponseSchema: GenMessage<GetUsersResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 16);
-
-/**
- * AdminChangePasswordRequest contains information for admin password change.
- *
- * @generated from message auth.v1.AdminChangePasswordRequest
- */
-export type AdminChangePasswordRequest = Message<"auth.v1.AdminChangePasswordRequest"> & {
-  /**
-   * Username of the user whose password is being changed.
-   *
-   * @generated from field: string username = 1;
-   */
-  username: string;
-
-  /**
-   * New password (minimum 8 characters, will be securely hashed).
-   *
-   * @generated from field: string new_password = 2;
-   */
-  newPassword: string;
-};
-
-/**
- * Describes the message auth.v1.AdminChangePasswordRequest.
- * Use `create(AdminChangePasswordRequestSchema)` to create a new message.
- */
-export const AdminChangePasswordRequestSchema: GenMessage<AdminChangePasswordRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 17);
-
-/**
- * AdminChangePasswordResponse contains the result of admin password change.
- *
- * @generated from message auth.v1.AdminChangePasswordResponse
- */
-export type AdminChangePasswordResponse = Message<"auth.v1.AdminChangePasswordResponse"> & {
-  /**
-   * Confirmation message of successful password change.
-   *
-   * @generated from field: string message = 1;
-   */
-  message: string;
-};
-
-/**
- * Describes the message auth.v1.AdminChangePasswordResponse.
- * Use `create(AdminChangePasswordResponseSchema)` to create a new message.
- */
-export const AdminChangePasswordResponseSchema: GenMessage<AdminChangePasswordResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 18);
+  messageDesc(file_auth_v1_auth, 8);
 
 /**
  * DeleteUserRequest contains information for deleting a user.
@@ -628,7 +269,7 @@ export type DeleteUserRequest = Message<"auth.v1.DeleteUserRequest"> & {
  * Use `create(DeleteUserRequestSchema)` to create a new message.
  */
 export const DeleteUserRequestSchema: GenMessage<DeleteUserRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 19);
+  messageDesc(file_auth_v1_auth, 9);
 
 /**
  * DeleteUserResponse contains the result of user deletion.
@@ -649,7 +290,7 @@ export type DeleteUserResponse = Message<"auth.v1.DeleteUserResponse"> & {
  * Use `create(DeleteUserResponseSchema)` to create a new message.
  */
 export const DeleteUserResponseSchema: GenMessage<DeleteUserResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 20);
+  messageDesc(file_auth_v1_auth, 10);
 
 /**
  * UpdateUserNameRequest contains information for updating user display name.
@@ -677,7 +318,7 @@ export type UpdateUserNameRequest = Message<"auth.v1.UpdateUserNameRequest"> & {
  * Use `create(UpdateUserNameRequestSchema)` to create a new message.
  */
 export const UpdateUserNameRequestSchema: GenMessage<UpdateUserNameRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 21);
+  messageDesc(file_auth_v1_auth, 11);
 
 /**
  * UpdateUserNameResponse contains the result of name update.
@@ -698,7 +339,7 @@ export type UpdateUserNameResponse = Message<"auth.v1.UpdateUserNameResponse"> &
  * Use `create(UpdateUserNameResponseSchema)` to create a new message.
  */
 export const UpdateUserNameResponseSchema: GenMessage<UpdateUserNameResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 22);
+  messageDesc(file_auth_v1_auth, 12);
 
 /**
  * SearchUsersRequest contains filters for searching users.
@@ -726,7 +367,7 @@ export type SearchUsersRequest = Message<"auth.v1.SearchUsersRequest"> & {
  * Use `create(SearchUsersRequestSchema)` to create a new message.
  */
 export const SearchUsersRequestSchema: GenMessage<SearchUsersRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 23);
+  messageDesc(file_auth_v1_auth, 13);
 
 /**
  * SearchUsersResponse contains the filtered list of users.
@@ -747,59 +388,21 @@ export type SearchUsersResponse = Message<"auth.v1.SearchUsersResponse"> & {
  * Use `create(SearchUsersResponseSchema)` to create a new message.
  */
 export const SearchUsersResponseSchema: GenMessage<SearchUsersResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 24);
+  messageDesc(file_auth_v1_auth, 14);
 
 /**
  * @generated from service auth.v1.AuthService
  */
 export const AuthService: GenService<{
   /**
-   * Login authenticates a user with username and password.
-   * Returns JWT access and refresh tokens for subsequent API calls.
-   * The access token expires in 1 hour. Refresh token does not expire.
+   * GetCurrentUser returns the authenticated application profile.
    *
-   * @generated from rpc auth.v1.AuthService.Login
+   * @generated from rpc auth.v1.AuthService.GetCurrentUser
    */
-  login: {
+  getCurrentUser: {
     methodKind: "unary";
-    input: typeof LoginRequestSchema;
-    output: typeof LoginResponseSchema;
-  },
-  /**
-   * RefreshToken generates new access and refresh tokens.
-   * Extends the user session without requiring re-authentication.
-   * The old refresh token is invalidated when new tokens are issued.
-   *
-   * @generated from rpc auth.v1.AuthService.RefreshToken
-   */
-  refreshToken: {
-    methodKind: "unary";
-    input: typeof RefreshTokenRequestSchema;
-    output: typeof RefreshTokenResponseSchema;
-  },
-  /**
-   * ValidateToken verifies if an access token is valid and not expired.
-   * Returns user information and token expiration details.
-   * Used internally by services to authorize requests.
-   *
-   * @generated from rpc auth.v1.AuthService.ValidateToken
-   */
-  validateToken: {
-    methodKind: "unary";
-    input: typeof ValidateTokenRequestSchema;
-    output: typeof ValidateTokenResponseSchema;
-  },
-  /**
-   * Register creates a new user account with role-based access.
-   * Requires admin privileges to assign roles other than USER.
-   * Regional access is enforced based on user assignment.
-   *
-   * @generated from rpc auth.v1.AuthService.Register
-   */
-  register: {
-    methodKind: "unary";
-    input: typeof RegisterRequestSchema;
-    output: typeof RegisterResponseSchema;
+    input: typeof GetCurrentUserRequestSchema;
+    output: typeof GetCurrentUserResponseSchema;
   },
   /**
    * SetUserRoles updates user permissions and access levels.
@@ -826,18 +429,6 @@ export const AuthService: GenService<{
     output: typeof UpdateUserRegionsResponseSchema;
   },
   /**
-   * ChangePassword updates user password.
-   * Users can change their own password, or administrators can change any
-   * user's password. Requires current password for own password changes.
-   *
-   * @generated from rpc auth.v1.AuthService.ChangePassword
-   */
-  changePassword: {
-    methodKind: "unary";
-    input: typeof ChangePasswordRequestSchema;
-    output: typeof ChangePasswordResponseSchema;
-  },
-  /**
    * GetUsers returns a list of all users in the system.
    * Requires administrator privileges to access.
    *
@@ -847,17 +438,6 @@ export const AuthService: GenService<{
     methodKind: "unary";
     input: typeof GetUsersRequestSchema;
     output: typeof GetUsersResponseSchema;
-  },
-  /**
-   * AdminChangePassword allows administrators to change any user's password.
-   * Does not require the user's current password.
-   *
-   * @generated from rpc auth.v1.AuthService.AdminChangePassword
-   */
-  adminChangePassword: {
-    methodKind: "unary";
-    input: typeof AdminChangePasswordRequestSchema;
-    output: typeof AdminChangePasswordResponseSchema;
   },
   /**
    * DeleteUser removes a user from the system.

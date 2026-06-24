@@ -124,31 +124,27 @@ func (x *User) GetGoogleEmail() string {
 	return ""
 }
 
-// LoginRequest contains credentials for user authentication.
-type LoginRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Username for authentication (case-sensitive).
-	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	// User password (minimum 8 characters, will be hashed).
-	Password      string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+// GetCurrentUserRequest is the request message for the current profile.
+type GetCurrentUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *LoginRequest) Reset() {
-	*x = LoginRequest{}
+func (x *GetCurrentUserRequest) Reset() {
+	*x = GetCurrentUserRequest{}
 	mi := &file_auth_v1_auth_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *LoginRequest) String() string {
+func (x *GetCurrentUserRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*LoginRequest) ProtoMessage() {}
+func (*GetCurrentUserRequest) ProtoMessage() {}
 
-func (x *LoginRequest) ProtoReflect() protoreflect.Message {
+func (x *GetCurrentUserRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_auth_v1_auth_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -160,54 +156,34 @@ func (x *LoginRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
-func (*LoginRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetCurrentUserRequest.ProtoReflect.Descriptor instead.
+func (*GetCurrentUserRequest) Descriptor() ([]byte, []int) {
 	return file_auth_v1_auth_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *LoginRequest) GetUsername() string {
-	if x != nil {
-		return x.Username
-	}
-	return ""
-}
-
-func (x *LoginRequest) GetPassword() string {
-	if x != nil {
-		return x.Password
-	}
-	return ""
-}
-
-// LoginResponse contains authentication tokens and user information.
-type LoginResponse struct {
+// GetCurrentUserResponse contains the current application profile.
+type GetCurrentUserResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// JWT access token for API authentication (expires in 1 hour).
-	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	// Refresh token for obtaining new access tokens. Does not expire.
-	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	// Access token expiration time in seconds from now.
-	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
 	// Authenticated user details and permissions.
-	User          *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
+	User          *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *LoginResponse) Reset() {
-	*x = LoginResponse{}
+func (x *GetCurrentUserResponse) Reset() {
+	*x = GetCurrentUserResponse{}
 	mi := &file_auth_v1_auth_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *LoginResponse) String() string {
+func (x *GetCurrentUserResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*LoginResponse) ProtoMessage() {}
+func (*GetCurrentUserResponse) ProtoMessage() {}
 
-func (x *LoginResponse) ProtoReflect() protoreflect.Message {
+func (x *GetCurrentUserResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_auth_v1_auth_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -219,428 +195,12 @@ func (x *LoginResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use LoginResponse.ProtoReflect.Descriptor instead.
-func (*LoginResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetCurrentUserResponse.ProtoReflect.Descriptor instead.
+func (*GetCurrentUserResponse) Descriptor() ([]byte, []int) {
 	return file_auth_v1_auth_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *LoginResponse) GetAccessToken() string {
-	if x != nil {
-		return x.AccessToken
-	}
-	return ""
-}
-
-func (x *LoginResponse) GetRefreshToken() string {
-	if x != nil {
-		return x.RefreshToken
-	}
-	return ""
-}
-
-func (x *LoginResponse) GetExpiresIn() int64 {
-	if x != nil {
-		return x.ExpiresIn
-	}
-	return 0
-}
-
-func (x *LoginResponse) GetUser() *User {
-	if x != nil {
-		return x.User
-	}
-	return nil
-}
-
-// RefreshTokenRequest contains the refresh token for obtaining new access
-// tokens.
-type RefreshTokenRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Valid refresh token obtained from login or previous refresh.
-	RefreshToken  string `protobuf:"bytes,1,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RefreshTokenRequest) Reset() {
-	*x = RefreshTokenRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RefreshTokenRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RefreshTokenRequest) ProtoMessage() {}
-
-func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RefreshTokenRequest.ProtoReflect.Descriptor instead.
-func (*RefreshTokenRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *RefreshTokenRequest) GetRefreshToken() string {
-	if x != nil {
-		return x.RefreshToken
-	}
-	return ""
-}
-
-// RefreshTokenResponse contains new authentication tokens.
-type RefreshTokenResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// New JWT access token (previous token is invalidated).
-	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	// New refresh token (previous refresh token is invalidated).
-	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	// New access token expiration time in seconds from now.
-	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
-	// Current user details and permissions.
-	User          *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RefreshTokenResponse) Reset() {
-	*x = RefreshTokenResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RefreshTokenResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RefreshTokenResponse) ProtoMessage() {}
-
-func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RefreshTokenResponse.ProtoReflect.Descriptor instead.
-func (*RefreshTokenResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *RefreshTokenResponse) GetAccessToken() string {
-	if x != nil {
-		return x.AccessToken
-	}
-	return ""
-}
-
-func (x *RefreshTokenResponse) GetRefreshToken() string {
-	if x != nil {
-		return x.RefreshToken
-	}
-	return ""
-}
-
-func (x *RefreshTokenResponse) GetExpiresIn() int64 {
-	if x != nil {
-		return x.ExpiresIn
-	}
-	return 0
-}
-
-func (x *RefreshTokenResponse) GetUser() *User {
-	if x != nil {
-		return x.User
-	}
-	return nil
-}
-
-// ValidateTokenRequest contains the access token to be validated.
-type ValidateTokenRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// JWT access token to validate (without 'Bearer ' prefix).
-	AccessToken   string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ValidateTokenRequest) Reset() {
-	*x = ValidateTokenRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ValidateTokenRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ValidateTokenRequest) ProtoMessage() {}
-
-func (x *ValidateTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ValidateTokenRequest.ProtoReflect.Descriptor instead.
-func (*ValidateTokenRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *ValidateTokenRequest) GetAccessToken() string {
-	if x != nil {
-		return x.AccessToken
-	}
-	return ""
-}
-
-// ValidateTokenResponse contains token validation results.
-type ValidateTokenResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Whether the token is valid and not expired.
-	Valid bool `protobuf:"varint,1,opt,name=valid,proto3" json:"valid,omitempty"`
-	// Username extracted from the token (if valid).
-	Username string `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
-	// Token expiration timestamp (Unix epoch seconds).
-	ExpiresAt int64 `protobuf:"varint,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	// User details and current permissions (if token is valid).
-	User          *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ValidateTokenResponse) Reset() {
-	*x = ValidateTokenResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ValidateTokenResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ValidateTokenResponse) ProtoMessage() {}
-
-func (x *ValidateTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ValidateTokenResponse.ProtoReflect.Descriptor instead.
-func (*ValidateTokenResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *ValidateTokenResponse) GetValid() bool {
-	if x != nil {
-		return x.Valid
-	}
-	return false
-}
-
-func (x *ValidateTokenResponse) GetUsername() string {
-	if x != nil {
-		return x.Username
-	}
-	return ""
-}
-
-func (x *ValidateTokenResponse) GetExpiresAt() int64 {
-	if x != nil {
-		return x.ExpiresAt
-	}
-	return 0
-}
-
-func (x *ValidateTokenResponse) GetUser() *User {
-	if x != nil {
-		return x.User
-	}
-	return nil
-}
-
-// RegisterRequest contains information for creating a new user account.
-type RegisterRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Unique username (3-50 alphanumeric characters, case-sensitive).
-	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	// User password (minimum 8 characters, will be securely hashed).
-	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
-	// Authorized regions for data access (must be valid regions).
-	Regions []v1.Region `protobuf:"varint,3,rep,packed,name=regions,proto3,enum=shared.v1.Region" json:"regions,omitempty"`
-	// Full display name of the user.
-	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	// User roles (defaults to USER role if not specified, admin required for
-	// other roles).
-	Roles         []v1.UserRole `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RegisterRequest) Reset() {
-	*x = RegisterRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RegisterRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RegisterRequest) ProtoMessage() {}
-
-func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
-func (*RegisterRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *RegisterRequest) GetUsername() string {
-	if x != nil {
-		return x.Username
-	}
-	return ""
-}
-
-func (x *RegisterRequest) GetPassword() string {
-	if x != nil {
-		return x.Password
-	}
-	return ""
-}
-
-func (x *RegisterRequest) GetRegions() []v1.Region {
-	if x != nil {
-		return x.Regions
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *RegisterRequest) GetRoles() []v1.UserRole {
-	if x != nil {
-		return x.Roles
-	}
-	return nil
-}
-
-// RegisterResponse contains authentication tokens for the newly created user.
-type RegisterResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// JWT access token for immediate API access.
-	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	// Refresh token for obtaining new access tokens.
-	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	// Access token expiration time in seconds from now.
-	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
-	// Created user details and assigned permissions.
-	User          *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RegisterResponse) Reset() {
-	*x = RegisterResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RegisterResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RegisterResponse) ProtoMessage() {}
-
-func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RegisterResponse.ProtoReflect.Descriptor instead.
-func (*RegisterResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *RegisterResponse) GetAccessToken() string {
-	if x != nil {
-		return x.AccessToken
-	}
-	return ""
-}
-
-func (x *RegisterResponse) GetRefreshToken() string {
-	if x != nil {
-		return x.RefreshToken
-	}
-	return ""
-}
-
-func (x *RegisterResponse) GetExpiresIn() int64 {
-	if x != nil {
-		return x.ExpiresIn
-	}
-	return 0
-}
-
-func (x *RegisterResponse) GetUser() *User {
+func (x *GetCurrentUserResponse) GetUser() *User {
 	if x != nil {
 		return x.User
 	}
@@ -660,7 +220,7 @@ type SetUserRolesRequest struct {
 
 func (x *SetUserRolesRequest) Reset() {
 	*x = SetUserRolesRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[9]
+	mi := &file_auth_v1_auth_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -672,7 +232,7 @@ func (x *SetUserRolesRequest) String() string {
 func (*SetUserRolesRequest) ProtoMessage() {}
 
 func (x *SetUserRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[9]
+	mi := &file_auth_v1_auth_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -685,7 +245,7 @@ func (x *SetUserRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserRolesRequest.ProtoReflect.Descriptor instead.
 func (*SetUserRolesRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{9}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SetUserRolesRequest) GetUsername() string {
@@ -713,7 +273,7 @@ type SetUserRolesResponse struct {
 
 func (x *SetUserRolesResponse) Reset() {
 	*x = SetUserRolesResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[10]
+	mi := &file_auth_v1_auth_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -725,7 +285,7 @@ func (x *SetUserRolesResponse) String() string {
 func (*SetUserRolesResponse) ProtoMessage() {}
 
 func (x *SetUserRolesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[10]
+	mi := &file_auth_v1_auth_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -738,7 +298,7 @@ func (x *SetUserRolesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserRolesResponse.ProtoReflect.Descriptor instead.
 func (*SetUserRolesResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{10}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SetUserRolesResponse) GetRoles() []v1.UserRole {
@@ -762,7 +322,7 @@ type UpdateUserRegionsRequest struct {
 
 func (x *UpdateUserRegionsRequest) Reset() {
 	*x = UpdateUserRegionsRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[11]
+	mi := &file_auth_v1_auth_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -774,7 +334,7 @@ func (x *UpdateUserRegionsRequest) String() string {
 func (*UpdateUserRegionsRequest) ProtoMessage() {}
 
 func (x *UpdateUserRegionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[11]
+	mi := &file_auth_v1_auth_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -787,7 +347,7 @@ func (x *UpdateUserRegionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserRegionsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserRegionsRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{11}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateUserRegionsRequest) GetUsername() string {
@@ -815,7 +375,7 @@ type UpdateUserRegionsResponse struct {
 
 func (x *UpdateUserRegionsResponse) Reset() {
 	*x = UpdateUserRegionsResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[12]
+	mi := &file_auth_v1_auth_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -827,7 +387,7 @@ func (x *UpdateUserRegionsResponse) String() string {
 func (*UpdateUserRegionsResponse) ProtoMessage() {}
 
 func (x *UpdateUserRegionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[12]
+	mi := &file_auth_v1_auth_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -840,7 +400,7 @@ func (x *UpdateUserRegionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserRegionsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateUserRegionsResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{12}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateUserRegionsResponse) GetRegions() []v1.Region {
@@ -848,117 +408,6 @@ func (x *UpdateUserRegionsResponse) GetRegions() []v1.Region {
 		return x.Regions
 	}
 	return nil
-}
-
-// ChangePasswordRequest contains information for changing a user password.
-type ChangePasswordRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Username whose password is being changed.
-	// If empty, changes the authenticated user's own password.
-	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	// Current password (required for own password changes, optional for admin).
-	CurrentPassword string `protobuf:"bytes,2,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
-	// New password (minimum 8 characters, will be securely hashed).
-	NewPassword   string `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChangePasswordRequest) Reset() {
-	*x = ChangePasswordRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChangePasswordRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChangePasswordRequest) ProtoMessage() {}
-
-func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChangePasswordRequest.ProtoReflect.Descriptor instead.
-func (*ChangePasswordRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *ChangePasswordRequest) GetUsername() string {
-	if x != nil {
-		return x.Username
-	}
-	return ""
-}
-
-func (x *ChangePasswordRequest) GetCurrentPassword() string {
-	if x != nil {
-		return x.CurrentPassword
-	}
-	return ""
-}
-
-func (x *ChangePasswordRequest) GetNewPassword() string {
-	if x != nil {
-		return x.NewPassword
-	}
-	return ""
-}
-
-// ChangePasswordResponse contains the result of password change.
-type ChangePasswordResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Confirmation message of successful password change.
-	Message       string `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChangePasswordResponse) Reset() {
-	*x = ChangePasswordResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChangePasswordResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChangePasswordResponse) ProtoMessage() {}
-
-func (x *ChangePasswordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChangePasswordResponse.ProtoReflect.Descriptor instead.
-func (*ChangePasswordResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *ChangePasswordResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
 }
 
 // GetUsersRequest is the request message for getting all users.
@@ -970,7 +419,7 @@ type GetUsersRequest struct {
 
 func (x *GetUsersRequest) Reset() {
 	*x = GetUsersRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[15]
+	mi := &file_auth_v1_auth_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -982,7 +431,7 @@ func (x *GetUsersRequest) String() string {
 func (*GetUsersRequest) ProtoMessage() {}
 
 func (x *GetUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[15]
+	mi := &file_auth_v1_auth_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -995,7 +444,7 @@ func (x *GetUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsersRequest.ProtoReflect.Descriptor instead.
 func (*GetUsersRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{15}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{7}
 }
 
 // GetUsersResponse contains the list of all users.
@@ -1009,7 +458,7 @@ type GetUsersResponse struct {
 
 func (x *GetUsersResponse) Reset() {
 	*x = GetUsersResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[16]
+	mi := &file_auth_v1_auth_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1021,7 +470,7 @@ func (x *GetUsersResponse) String() string {
 func (*GetUsersResponse) ProtoMessage() {}
 
 func (x *GetUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[16]
+	mi := &file_auth_v1_auth_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1034,7 +483,7 @@ func (x *GetUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsersResponse.ProtoReflect.Descriptor instead.
 func (*GetUsersResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{16}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetUsersResponse) GetUsers() []*User {
@@ -1042,107 +491,6 @@ func (x *GetUsersResponse) GetUsers() []*User {
 		return x.Users
 	}
 	return nil
-}
-
-// AdminChangePasswordRequest contains information for admin password change.
-type AdminChangePasswordRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Username of the user whose password is being changed.
-	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	// New password (minimum 8 characters, will be securely hashed).
-	NewPassword   string `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AdminChangePasswordRequest) Reset() {
-	*x = AdminChangePasswordRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AdminChangePasswordRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AdminChangePasswordRequest) ProtoMessage() {}
-
-func (x *AdminChangePasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AdminChangePasswordRequest.ProtoReflect.Descriptor instead.
-func (*AdminChangePasswordRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *AdminChangePasswordRequest) GetUsername() string {
-	if x != nil {
-		return x.Username
-	}
-	return ""
-}
-
-func (x *AdminChangePasswordRequest) GetNewPassword() string {
-	if x != nil {
-		return x.NewPassword
-	}
-	return ""
-}
-
-// AdminChangePasswordResponse contains the result of admin password change.
-type AdminChangePasswordResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Confirmation message of successful password change.
-	Message       string `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AdminChangePasswordResponse) Reset() {
-	*x = AdminChangePasswordResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[18]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AdminChangePasswordResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AdminChangePasswordResponse) ProtoMessage() {}
-
-func (x *AdminChangePasswordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[18]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AdminChangePasswordResponse.ProtoReflect.Descriptor instead.
-func (*AdminChangePasswordResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{18}
-}
-
-func (x *AdminChangePasswordResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
 }
 
 // DeleteUserRequest contains information for deleting a user.
@@ -1156,7 +504,7 @@ type DeleteUserRequest struct {
 
 func (x *DeleteUserRequest) Reset() {
 	*x = DeleteUserRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[19]
+	mi := &file_auth_v1_auth_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1168,7 +516,7 @@ func (x *DeleteUserRequest) String() string {
 func (*DeleteUserRequest) ProtoMessage() {}
 
 func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[19]
+	mi := &file_auth_v1_auth_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1181,7 +529,7 @@ func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUserRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{19}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DeleteUserRequest) GetUsername() string {
@@ -1202,7 +550,7 @@ type DeleteUserResponse struct {
 
 func (x *DeleteUserResponse) Reset() {
 	*x = DeleteUserResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[20]
+	mi := &file_auth_v1_auth_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1214,7 +562,7 @@ func (x *DeleteUserResponse) String() string {
 func (*DeleteUserResponse) ProtoMessage() {}
 
 func (x *DeleteUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[20]
+	mi := &file_auth_v1_auth_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1227,7 +575,7 @@ func (x *DeleteUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserResponse.ProtoReflect.Descriptor instead.
 func (*DeleteUserResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{20}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DeleteUserResponse) GetMessage() string {
@@ -1250,7 +598,7 @@ type UpdateUserNameRequest struct {
 
 func (x *UpdateUserNameRequest) Reset() {
 	*x = UpdateUserNameRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[21]
+	mi := &file_auth_v1_auth_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1262,7 +610,7 @@ func (x *UpdateUserNameRequest) String() string {
 func (*UpdateUserNameRequest) ProtoMessage() {}
 
 func (x *UpdateUserNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[21]
+	mi := &file_auth_v1_auth_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1275,7 +623,7 @@ func (x *UpdateUserNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserNameRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserNameRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{21}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateUserNameRequest) GetUsername() string {
@@ -1303,7 +651,7 @@ type UpdateUserNameResponse struct {
 
 func (x *UpdateUserNameResponse) Reset() {
 	*x = UpdateUserNameResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[22]
+	mi := &file_auth_v1_auth_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1315,7 +663,7 @@ func (x *UpdateUserNameResponse) String() string {
 func (*UpdateUserNameResponse) ProtoMessage() {}
 
 func (x *UpdateUserNameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[22]
+	mi := &file_auth_v1_auth_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1328,7 +676,7 @@ func (x *UpdateUserNameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserNameResponse.ProtoReflect.Descriptor instead.
 func (*UpdateUserNameResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{22}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateUserNameResponse) GetName() string {
@@ -1351,7 +699,7 @@ type SearchUsersRequest struct {
 
 func (x *SearchUsersRequest) Reset() {
 	*x = SearchUsersRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[23]
+	mi := &file_auth_v1_auth_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1363,7 +711,7 @@ func (x *SearchUsersRequest) String() string {
 func (*SearchUsersRequest) ProtoMessage() {}
 
 func (x *SearchUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[23]
+	mi := &file_auth_v1_auth_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1376,7 +724,7 @@ func (x *SearchUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchUsersRequest.ProtoReflect.Descriptor instead.
 func (*SearchUsersRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{23}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SearchUsersRequest) GetSearch() string {
@@ -1404,7 +752,7 @@ type SearchUsersResponse struct {
 
 func (x *SearchUsersResponse) Reset() {
 	*x = SearchUsersResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[24]
+	mi := &file_auth_v1_auth_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1416,7 +764,7 @@ func (x *SearchUsersResponse) String() string {
 func (*SearchUsersResponse) ProtoMessage() {}
 
 func (x *SearchUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[24]
+	mi := &file_auth_v1_auth_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1429,7 +777,7 @@ func (x *SearchUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchUsersResponse.ProtoReflect.Descriptor instead.
 func (*SearchUsersResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{24}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SearchUsersResponse) GetUsers() []*User {
@@ -1451,44 +799,10 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\aregions\x18\x04 \x03(\x0e2\x11.shared.v1.RegionB\x03\xe0A\x02R\aregions\x125\n" +
 	"\x12telegram_connected\x18\x05 \x01(\bB\x06\xe0A\x01\xe0A\x05R\x11telegramConnected\x12\x1f\n" +
 	"\bprovider\x18\x06 \x01(\tB\x03\xe0A\x02R\bprovider\x12&\n" +
-	"\fgoogle_email\x18\a \x01(\tB\x03\xe0A\x01R\vgoogleEmail\"P\n" +
-	"\fLoginRequest\x12\x1f\n" +
-	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\x12\x1f\n" +
-	"\bpassword\x18\x02 \x01(\tB\x03\xe0A\x02R\bpassword\"\xad\x01\n" +
-	"\rLoginResponse\x12&\n" +
-	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\x12(\n" +
-	"\rrefresh_token\x18\x02 \x01(\tB\x03\xe0A\x02R\frefreshToken\x12\"\n" +
-	"\n" +
-	"expires_in\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresIn\x12&\n" +
-	"\x04user\x18\x04 \x01(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x04user\"?\n" +
-	"\x13RefreshTokenRequest\x12(\n" +
-	"\rrefresh_token\x18\x01 \x01(\tB\x03\xe0A\x02R\frefreshToken\"\xb4\x01\n" +
-	"\x14RefreshTokenResponse\x12&\n" +
-	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\x12(\n" +
-	"\rrefresh_token\x18\x02 \x01(\tB\x03\xe0A\x02R\frefreshToken\x12\"\n" +
-	"\n" +
-	"expires_in\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresIn\x12&\n" +
-	"\x04user\x18\x04 \x01(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x04user\">\n" +
-	"\x14ValidateTokenRequest\x12&\n" +
-	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\"\x9f\x01\n" +
-	"\x15ValidateTokenResponse\x12\x19\n" +
-	"\x05valid\x18\x01 \x01(\bB\x03\xe0A\x02R\x05valid\x12\x1f\n" +
-	"\busername\x18\x02 \x01(\tB\x03\xe0A\x02R\busername\x12\"\n" +
-	"\n" +
-	"expires_at\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresAt\x12&\n" +
-	"\x04user\x18\x04 \x01(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x04user\"\xc9\x01\n" +
-	"\x0fRegisterRequest\x12\x1f\n" +
-	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\x12\x1f\n" +
-	"\bpassword\x18\x02 \x01(\tB\x03\xe0A\x02R\bpassword\x120\n" +
-	"\aregions\x18\x03 \x03(\x0e2\x11.shared.v1.RegionB\x03\xe0A\x02R\aregions\x12\x17\n" +
-	"\x04name\x18\x04 \x01(\tB\x03\xe0A\x02R\x04name\x12)\n" +
-	"\x05roles\x18\x05 \x03(\x0e2\x13.shared.v1.UserRoleR\x05roles\"\xb0\x01\n" +
-	"\x10RegisterResponse\x12&\n" +
-	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\x12(\n" +
-	"\rrefresh_token\x18\x02 \x01(\tB\x03\xe0A\x02R\frefreshToken\x12\"\n" +
-	"\n" +
-	"expires_in\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresIn\x12&\n" +
-	"\x04user\x18\x04 \x01(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x04user\"f\n" +
+	"\fgoogle_email\x18\a \x01(\tB\x03\xe0A\x01R\vgoogleEmail\"\x17\n" +
+	"\x15GetCurrentUserRequest\"@\n" +
+	"\x16GetCurrentUserResponse\x12&\n" +
+	"\x04user\x18\x01 \x01(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x04user\"f\n" +
 	"\x13SetUserRolesRequest\x12\x1f\n" +
 	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\x12.\n" +
 	"\x05roles\x18\x02 \x03(\x0e2\x13.shared.v1.UserRoleB\x03\xe0A\x02R\x05roles\"F\n" +
@@ -1498,21 +812,10 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\x120\n" +
 	"\aregions\x18\x02 \x03(\x0e2\x11.shared.v1.RegionB\x03\xe0A\x02R\aregions\"M\n" +
 	"\x19UpdateUserRegionsResponse\x120\n" +
-	"\aregions\x18\x01 \x03(\x0e2\x11.shared.v1.RegionB\x03\xe0A\x02R\aregions\"\x90\x01\n" +
-	"\x15ChangePasswordRequest\x12\x1f\n" +
-	"\busername\x18\x01 \x01(\tB\x03\xe0A\x01R\busername\x12.\n" +
-	"\x10current_password\x18\x02 \x01(\tB\x03\xe0A\x01R\x0fcurrentPassword\x12&\n" +
-	"\fnew_password\x18\x03 \x01(\tB\x03\xe0A\x02R\vnewPassword\"7\n" +
-	"\x16ChangePasswordResponse\x12\x1d\n" +
-	"\amessage\x18\x01 \x01(\tB\x03\xe0A\x02R\amessage\"\x11\n" +
+	"\aregions\x18\x01 \x03(\x0e2\x11.shared.v1.RegionB\x03\xe0A\x02R\aregions\"\x11\n" +
 	"\x0fGetUsersRequest\"<\n" +
 	"\x10GetUsersResponse\x12(\n" +
-	"\x05users\x18\x01 \x03(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x05users\"e\n" +
-	"\x1aAdminChangePasswordRequest\x12\x1f\n" +
-	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\x12&\n" +
-	"\fnew_password\x18\x02 \x01(\tB\x03\xe0A\x02R\vnewPassword\"<\n" +
-	"\x1bAdminChangePasswordResponse\x12\x1d\n" +
-	"\amessage\x18\x01 \x01(\tB\x03\xe0A\x02R\amessage\"4\n" +
+	"\x05users\x18\x01 \x03(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x05users\"4\n" +
 	"\x11DeleteUserRequest\x12\x1f\n" +
 	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\"3\n" +
 	"\x12DeleteUserResponse\x12\x1d\n" +
@@ -1526,18 +829,12 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x06search\x18\x01 \x01(\tB\x03\xe0A\x01R\x06search\x12,\n" +
 	"\x04role\x18\x02 \x01(\x0e2\x13.shared.v1.UserRoleB\x03\xe0A\x01R\x04role\"?\n" +
 	"\x13SearchUsersResponse\x12(\n" +
-	"\x05users\x18\x01 \x03(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x05users2\xcf\n" +
-	"\n" +
-	"\vAuthService\x12Q\n" +
-	"\x05Login\x12\x15.auth.v1.LoginRequest\x1a\x16.auth.v1.LoginResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth/login\x12h\n" +
-	"\fRefreshToken\x12\x1c.auth.v1.RefreshTokenRequest\x1a\x1d.auth.v1.RefreshTokenResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/auth/refresh\x12l\n" +
-	"\rValidateToken\x12\x1d.auth.v1.ValidateTokenRequest\x1a\x1e.auth.v1.ValidateTokenResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/auth/validate\x12]\n" +
-	"\bRegister\x12\x18.auth.v1.RegisterRequest\x1a\x19.auth.v1.RegisterResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/auth/register\x12w\n" +
+	"\x05users\x18\x01 \x03(\v2\r.auth.v1.UserB\x03\xe0A\x02R\x05users2\xad\x06\n" +
+	"\vAuthService\x12p\n" +
+	"\x0eGetCurrentUser\x12\x1e.auth.v1.GetCurrentUserRequest\x1a\x1f.auth.v1.GetCurrentUserResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/auth/current-user\x12w\n" +
 	"\fSetUserRoles\x12\x1c.auth.v1.SetUserRolesRequest\x1a\x1d.auth.v1.SetUserRolesResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\x1a\x1f/v1/auth/users/{username}/roles\x12\x88\x01\n" +
-	"\x11UpdateUserRegions\x12!.auth.v1.UpdateUserRegionsRequest\x1a\".auth.v1.UpdateUserRegionsResponse\",\x82\xd3\xe4\x93\x02&:\x01*\x1a!/v1/auth/users/{username}/regions\x12v\n" +
-	"\x0eChangePassword\x12\x1e.auth.v1.ChangePasswordRequest\x1a\x1f.auth.v1.ChangePasswordResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\x1a\x18/v1/auth/change-password\x12W\n" +
-	"\bGetUsers\x12\x18.auth.v1.GetUsersRequest\x1a\x19.auth.v1.GetUsersResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/auth/users\x12\x8f\x01\n" +
-	"\x13AdminChangePassword\x12#.auth.v1.AdminChangePasswordRequest\x1a$.auth.v1.AdminChangePasswordResponse\"-\x82\xd3\xe4\x93\x02':\x01*\x1a\"/v1/auth/users/{username}/password\x12h\n" +
+	"\x11UpdateUserRegions\x12!.auth.v1.UpdateUserRegionsRequest\x1a\".auth.v1.UpdateUserRegionsResponse\",\x82\xd3\xe4\x93\x02&:\x01*\x1a!/v1/auth/users/{username}/regions\x12W\n" +
+	"\bGetUsers\x12\x18.auth.v1.GetUsersRequest\x1a\x19.auth.v1.GetUsersResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/auth/users\x12h\n" +
 	"\n" +
 	"DeleteUser\x12\x1a.auth.v1.DeleteUserRequest\x1a\x1b.auth.v1.DeleteUserResponse\"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/auth/users/{username}\x12|\n" +
 	"\x0eUpdateUserName\x12\x1e.auth.v1.UpdateUserNameRequest\x1a\x1f.auth.v1.UpdateUserNameResponse\")\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/v1/auth/users/{username}/name\x12g\n" +
@@ -1556,81 +853,56 @@ func file_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_auth_v1_auth_proto_rawDescData
 }
 
-var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_auth_v1_auth_proto_goTypes = []any{
-	(*User)(nil),                        // 0: auth.v1.User
-	(*LoginRequest)(nil),                // 1: auth.v1.LoginRequest
-	(*LoginResponse)(nil),               // 2: auth.v1.LoginResponse
-	(*RefreshTokenRequest)(nil),         // 3: auth.v1.RefreshTokenRequest
-	(*RefreshTokenResponse)(nil),        // 4: auth.v1.RefreshTokenResponse
-	(*ValidateTokenRequest)(nil),        // 5: auth.v1.ValidateTokenRequest
-	(*ValidateTokenResponse)(nil),       // 6: auth.v1.ValidateTokenResponse
-	(*RegisterRequest)(nil),             // 7: auth.v1.RegisterRequest
-	(*RegisterResponse)(nil),            // 8: auth.v1.RegisterResponse
-	(*SetUserRolesRequest)(nil),         // 9: auth.v1.SetUserRolesRequest
-	(*SetUserRolesResponse)(nil),        // 10: auth.v1.SetUserRolesResponse
-	(*UpdateUserRegionsRequest)(nil),    // 11: auth.v1.UpdateUserRegionsRequest
-	(*UpdateUserRegionsResponse)(nil),   // 12: auth.v1.UpdateUserRegionsResponse
-	(*ChangePasswordRequest)(nil),       // 13: auth.v1.ChangePasswordRequest
-	(*ChangePasswordResponse)(nil),      // 14: auth.v1.ChangePasswordResponse
-	(*GetUsersRequest)(nil),             // 15: auth.v1.GetUsersRequest
-	(*GetUsersResponse)(nil),            // 16: auth.v1.GetUsersResponse
-	(*AdminChangePasswordRequest)(nil),  // 17: auth.v1.AdminChangePasswordRequest
-	(*AdminChangePasswordResponse)(nil), // 18: auth.v1.AdminChangePasswordResponse
-	(*DeleteUserRequest)(nil),           // 19: auth.v1.DeleteUserRequest
-	(*DeleteUserResponse)(nil),          // 20: auth.v1.DeleteUserResponse
-	(*UpdateUserNameRequest)(nil),       // 21: auth.v1.UpdateUserNameRequest
-	(*UpdateUserNameResponse)(nil),      // 22: auth.v1.UpdateUserNameResponse
-	(*SearchUsersRequest)(nil),          // 23: auth.v1.SearchUsersRequest
-	(*SearchUsersResponse)(nil),         // 24: auth.v1.SearchUsersResponse
-	(v1.UserRole)(0),                    // 25: shared.v1.UserRole
-	(v1.Region)(0),                      // 26: shared.v1.Region
+	(*User)(nil),                      // 0: auth.v1.User
+	(*GetCurrentUserRequest)(nil),     // 1: auth.v1.GetCurrentUserRequest
+	(*GetCurrentUserResponse)(nil),    // 2: auth.v1.GetCurrentUserResponse
+	(*SetUserRolesRequest)(nil),       // 3: auth.v1.SetUserRolesRequest
+	(*SetUserRolesResponse)(nil),      // 4: auth.v1.SetUserRolesResponse
+	(*UpdateUserRegionsRequest)(nil),  // 5: auth.v1.UpdateUserRegionsRequest
+	(*UpdateUserRegionsResponse)(nil), // 6: auth.v1.UpdateUserRegionsResponse
+	(*GetUsersRequest)(nil),           // 7: auth.v1.GetUsersRequest
+	(*GetUsersResponse)(nil),          // 8: auth.v1.GetUsersResponse
+	(*DeleteUserRequest)(nil),         // 9: auth.v1.DeleteUserRequest
+	(*DeleteUserResponse)(nil),        // 10: auth.v1.DeleteUserResponse
+	(*UpdateUserNameRequest)(nil),     // 11: auth.v1.UpdateUserNameRequest
+	(*UpdateUserNameResponse)(nil),    // 12: auth.v1.UpdateUserNameResponse
+	(*SearchUsersRequest)(nil),        // 13: auth.v1.SearchUsersRequest
+	(*SearchUsersResponse)(nil),       // 14: auth.v1.SearchUsersResponse
+	(v1.UserRole)(0),                  // 15: shared.v1.UserRole
+	(v1.Region)(0),                    // 16: shared.v1.Region
 }
 var file_auth_v1_auth_proto_depIdxs = []int32{
-	25, // 0: auth.v1.User.roles:type_name -> shared.v1.UserRole
-	26, // 1: auth.v1.User.regions:type_name -> shared.v1.Region
-	0,  // 2: auth.v1.LoginResponse.user:type_name -> auth.v1.User
-	0,  // 3: auth.v1.RefreshTokenResponse.user:type_name -> auth.v1.User
-	0,  // 4: auth.v1.ValidateTokenResponse.user:type_name -> auth.v1.User
-	26, // 5: auth.v1.RegisterRequest.regions:type_name -> shared.v1.Region
-	25, // 6: auth.v1.RegisterRequest.roles:type_name -> shared.v1.UserRole
-	0,  // 7: auth.v1.RegisterResponse.user:type_name -> auth.v1.User
-	25, // 8: auth.v1.SetUserRolesRequest.roles:type_name -> shared.v1.UserRole
-	25, // 9: auth.v1.SetUserRolesResponse.roles:type_name -> shared.v1.UserRole
-	26, // 10: auth.v1.UpdateUserRegionsRequest.regions:type_name -> shared.v1.Region
-	26, // 11: auth.v1.UpdateUserRegionsResponse.regions:type_name -> shared.v1.Region
-	0,  // 12: auth.v1.GetUsersResponse.users:type_name -> auth.v1.User
-	25, // 13: auth.v1.SearchUsersRequest.role:type_name -> shared.v1.UserRole
-	0,  // 14: auth.v1.SearchUsersResponse.users:type_name -> auth.v1.User
-	1,  // 15: auth.v1.AuthService.Login:input_type -> auth.v1.LoginRequest
-	3,  // 16: auth.v1.AuthService.RefreshToken:input_type -> auth.v1.RefreshTokenRequest
-	5,  // 17: auth.v1.AuthService.ValidateToken:input_type -> auth.v1.ValidateTokenRequest
-	7,  // 18: auth.v1.AuthService.Register:input_type -> auth.v1.RegisterRequest
-	9,  // 19: auth.v1.AuthService.SetUserRoles:input_type -> auth.v1.SetUserRolesRequest
-	11, // 20: auth.v1.AuthService.UpdateUserRegions:input_type -> auth.v1.UpdateUserRegionsRequest
-	13, // 21: auth.v1.AuthService.ChangePassword:input_type -> auth.v1.ChangePasswordRequest
-	15, // 22: auth.v1.AuthService.GetUsers:input_type -> auth.v1.GetUsersRequest
-	17, // 23: auth.v1.AuthService.AdminChangePassword:input_type -> auth.v1.AdminChangePasswordRequest
-	19, // 24: auth.v1.AuthService.DeleteUser:input_type -> auth.v1.DeleteUserRequest
-	21, // 25: auth.v1.AuthService.UpdateUserName:input_type -> auth.v1.UpdateUserNameRequest
-	23, // 26: auth.v1.AuthService.SearchUsers:input_type -> auth.v1.SearchUsersRequest
-	2,  // 27: auth.v1.AuthService.Login:output_type -> auth.v1.LoginResponse
-	4,  // 28: auth.v1.AuthService.RefreshToken:output_type -> auth.v1.RefreshTokenResponse
-	6,  // 29: auth.v1.AuthService.ValidateToken:output_type -> auth.v1.ValidateTokenResponse
-	8,  // 30: auth.v1.AuthService.Register:output_type -> auth.v1.RegisterResponse
-	10, // 31: auth.v1.AuthService.SetUserRoles:output_type -> auth.v1.SetUserRolesResponse
-	12, // 32: auth.v1.AuthService.UpdateUserRegions:output_type -> auth.v1.UpdateUserRegionsResponse
-	14, // 33: auth.v1.AuthService.ChangePassword:output_type -> auth.v1.ChangePasswordResponse
-	16, // 34: auth.v1.AuthService.GetUsers:output_type -> auth.v1.GetUsersResponse
-	18, // 35: auth.v1.AuthService.AdminChangePassword:output_type -> auth.v1.AdminChangePasswordResponse
-	20, // 36: auth.v1.AuthService.DeleteUser:output_type -> auth.v1.DeleteUserResponse
-	22, // 37: auth.v1.AuthService.UpdateUserName:output_type -> auth.v1.UpdateUserNameResponse
-	24, // 38: auth.v1.AuthService.SearchUsers:output_type -> auth.v1.SearchUsersResponse
-	27, // [27:39] is the sub-list for method output_type
-	15, // [15:27] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	15, // 0: auth.v1.User.roles:type_name -> shared.v1.UserRole
+	16, // 1: auth.v1.User.regions:type_name -> shared.v1.Region
+	0,  // 2: auth.v1.GetCurrentUserResponse.user:type_name -> auth.v1.User
+	15, // 3: auth.v1.SetUserRolesRequest.roles:type_name -> shared.v1.UserRole
+	15, // 4: auth.v1.SetUserRolesResponse.roles:type_name -> shared.v1.UserRole
+	16, // 5: auth.v1.UpdateUserRegionsRequest.regions:type_name -> shared.v1.Region
+	16, // 6: auth.v1.UpdateUserRegionsResponse.regions:type_name -> shared.v1.Region
+	0,  // 7: auth.v1.GetUsersResponse.users:type_name -> auth.v1.User
+	15, // 8: auth.v1.SearchUsersRequest.role:type_name -> shared.v1.UserRole
+	0,  // 9: auth.v1.SearchUsersResponse.users:type_name -> auth.v1.User
+	1,  // 10: auth.v1.AuthService.GetCurrentUser:input_type -> auth.v1.GetCurrentUserRequest
+	3,  // 11: auth.v1.AuthService.SetUserRoles:input_type -> auth.v1.SetUserRolesRequest
+	5,  // 12: auth.v1.AuthService.UpdateUserRegions:input_type -> auth.v1.UpdateUserRegionsRequest
+	7,  // 13: auth.v1.AuthService.GetUsers:input_type -> auth.v1.GetUsersRequest
+	9,  // 14: auth.v1.AuthService.DeleteUser:input_type -> auth.v1.DeleteUserRequest
+	11, // 15: auth.v1.AuthService.UpdateUserName:input_type -> auth.v1.UpdateUserNameRequest
+	13, // 16: auth.v1.AuthService.SearchUsers:input_type -> auth.v1.SearchUsersRequest
+	2,  // 17: auth.v1.AuthService.GetCurrentUser:output_type -> auth.v1.GetCurrentUserResponse
+	4,  // 18: auth.v1.AuthService.SetUserRoles:output_type -> auth.v1.SetUserRolesResponse
+	6,  // 19: auth.v1.AuthService.UpdateUserRegions:output_type -> auth.v1.UpdateUserRegionsResponse
+	8,  // 20: auth.v1.AuthService.GetUsers:output_type -> auth.v1.GetUsersResponse
+	10, // 21: auth.v1.AuthService.DeleteUser:output_type -> auth.v1.DeleteUserResponse
+	12, // 22: auth.v1.AuthService.UpdateUserName:output_type -> auth.v1.UpdateUserNameResponse
+	14, // 23: auth.v1.AuthService.SearchUsers:output_type -> auth.v1.SearchUsersResponse
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_auth_v1_auth_proto_init() }
@@ -1644,7 +916,7 @@ func file_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_proto_rawDesc), len(file_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

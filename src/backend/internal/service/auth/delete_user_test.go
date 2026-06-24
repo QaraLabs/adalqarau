@@ -13,15 +13,13 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestService_DeleteUser(t *testing.T) {
 	t.Parallel()
-
-	const secretKey = "test-secret-key"
-
 	targetUser := auth.User{
 		ID:       1,
 		Username: "targetuser",
@@ -59,7 +57,7 @@ func TestService_DeleteUser(t *testing.T) {
 			contextUser: adminUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
 				repo.GetUserByUsernameMock.When(ctx, "targetuser").Then(targetUser, nil)
-				repo.DeleteUserMock.When(ctx, int32(1)).Then(nil)
+				repo.DeleteUserMock.When(minimock.AnyContext, int32(1)).Then(nil)
 			},
 		},
 		{
@@ -117,7 +115,7 @@ func TestService_DeleteUser(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
+			svc := authService.NewAuthService(db.New(newRepositoryDB(repo)))
 
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID:   tt.contextUser.ID,
@@ -150,11 +148,8 @@ func TestService_DeleteUser(t *testing.T) {
 
 func TestService_DeleteUser_NoContext(t *testing.T) {
 	t.Parallel()
-
-	const secretKey = "test-secret-key"
-
 	repo := mocks.NewRepositoryMock(t)
-	svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
+	svc := authService.NewAuthService(db.New(newRepositoryDB(repo)))
 
 	// Use context without user info
 	err := svc.DeleteUser(t.Context(), "targetuser")

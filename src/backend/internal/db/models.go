@@ -53,29 +53,6 @@ type AppKvStore struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
-type AuthRefreshSession struct {
-	TokenHash  string
-	UserID     int64
-	RememberMe bool
-	ExpiresAt  pgtype.Timestamptz
-	CreatedAt  pgtype.Timestamptz
-	LastUsedAt pgtype.Timestamptz
-	RevokedAt  pgtype.Timestamptz
-}
-
-type AuthTokenBlacklist struct {
-	TokenHash string
-	ExpiresAt pgtype.Timestamptz
-	CreatedAt pgtype.Timestamptz
-}
-
-type AuthUserTokenInvalidation struct {
-	UserID        int64
-	InvalidatedAt pgtype.Timestamptz
-	ExpiresAt     pgtype.Timestamptz
-	UpdatedAt     pgtype.Timestamptz
-}
-
 type Cache struct {
 	Key       string
 	Value     []byte
@@ -524,7 +501,6 @@ type UnloadRequest struct {
 type User struct {
 	ID          int32
 	Username    string
-	Password    string
 	CreatedAt   pgtype.Timestamp
 	UpdatedAt   pgtype.Timestamp
 	RegionID    []int32
@@ -532,6 +508,6 @@ type User struct {
 	RoleIds     []int32
 	TelegramID  *int64
 	Provider    string
-	GoogleSub   *string
-	GoogleEmail *string
+	GoogleSub   string
+	GoogleEmail string
 }

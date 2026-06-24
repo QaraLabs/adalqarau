@@ -21,8 +21,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { usePublicMarketStats } from "@/lib/api/visualization";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
+import { usePublicMarketStats } from "@/lib/api/visualization";
 import { useAuth } from "@/lib/auth-context";
 import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";

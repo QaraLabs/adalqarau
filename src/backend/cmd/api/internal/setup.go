@@ -51,7 +51,6 @@ import (
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	token_blacklist "github.com/QaraLabs/adalqarau/src/backend/internal/service/token_blacklist"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -287,9 +286,6 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 	telegramSvc := telegram.New(telegramAdapter, db.New(pool), kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
-	// Create token blacklist service
-	tokenBlacklistSvc := token_blacklist.NewService(pool)
-
 	// Create cache service
 	cacheSvc := cache.New(kvStore)
 	queries := db.New(pool)
@@ -322,7 +318,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 		telegramSvc,
 		cacheSvc,
 	)
-	authSvc := auth.NewAuthService(queries, cfg.AuthSecretKey, tokenBlacklistSvc)
+	authSvc := auth.NewAuthService(queries)
 	contractSvc := contract.NewContractService(repos.Contract, repos.ServiceConfig)
 	dumpingSvc := dumping.NewDumpingContractsService(
 		queries,

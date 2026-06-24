@@ -34,30 +34,17 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AuthServiceLoginProcedure is the fully-qualified name of the AuthService's Login RPC.
-	AuthServiceLoginProcedure = "/auth.v1.AuthService/Login"
-	// AuthServiceRefreshTokenProcedure is the fully-qualified name of the AuthService's RefreshToken
-	// RPC.
-	AuthServiceRefreshTokenProcedure = "/auth.v1.AuthService/RefreshToken"
-	// AuthServiceValidateTokenProcedure is the fully-qualified name of the AuthService's ValidateToken
-	// RPC.
-	AuthServiceValidateTokenProcedure = "/auth.v1.AuthService/ValidateToken"
-	// AuthServiceRegisterProcedure is the fully-qualified name of the AuthService's Register RPC.
-	AuthServiceRegisterProcedure = "/auth.v1.AuthService/Register"
+	// AuthServiceGetCurrentUserProcedure is the fully-qualified name of the AuthService's
+	// GetCurrentUser RPC.
+	AuthServiceGetCurrentUserProcedure = "/auth.v1.AuthService/GetCurrentUser"
 	// AuthServiceSetUserRolesProcedure is the fully-qualified name of the AuthService's SetUserRoles
 	// RPC.
 	AuthServiceSetUserRolesProcedure = "/auth.v1.AuthService/SetUserRoles"
 	// AuthServiceUpdateUserRegionsProcedure is the fully-qualified name of the AuthService's
 	// UpdateUserRegions RPC.
 	AuthServiceUpdateUserRegionsProcedure = "/auth.v1.AuthService/UpdateUserRegions"
-	// AuthServiceChangePasswordProcedure is the fully-qualified name of the AuthService's
-	// ChangePassword RPC.
-	AuthServiceChangePasswordProcedure = "/auth.v1.AuthService/ChangePassword"
 	// AuthServiceGetUsersProcedure is the fully-qualified name of the AuthService's GetUsers RPC.
 	AuthServiceGetUsersProcedure = "/auth.v1.AuthService/GetUsers"
-	// AuthServiceAdminChangePasswordProcedure is the fully-qualified name of the AuthService's
-	// AdminChangePassword RPC.
-	AuthServiceAdminChangePasswordProcedure = "/auth.v1.AuthService/AdminChangePassword"
 	// AuthServiceDeleteUserProcedure is the fully-qualified name of the AuthService's DeleteUser RPC.
 	AuthServiceDeleteUserProcedure = "/auth.v1.AuthService/DeleteUser"
 	// AuthServiceUpdateUserNameProcedure is the fully-qualified name of the AuthService's
@@ -69,22 +56,8 @@ const (
 
 // AuthServiceClient is a client for the auth.v1.AuthService service.
 type AuthServiceClient interface {
-	// Login authenticates a user with username and password.
-	// Returns JWT access and refresh tokens for subsequent API calls.
-	// The access token expires in 1 hour. Refresh token does not expire.
-	Login(context.Context, *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error)
-	// RefreshToken generates new access and refresh tokens.
-	// Extends the user session without requiring re-authentication.
-	// The old refresh token is invalidated when new tokens are issued.
-	RefreshToken(context.Context, *connect.Request[v1.RefreshTokenRequest]) (*connect.Response[v1.RefreshTokenResponse], error)
-	// ValidateToken verifies if an access token is valid and not expired.
-	// Returns user information and token expiration details.
-	// Used internally by services to authorize requests.
-	ValidateToken(context.Context, *connect.Request[v1.ValidateTokenRequest]) (*connect.Response[v1.ValidateTokenResponse], error)
-	// Register creates a new user account with role-based access.
-	// Requires admin privileges to assign roles other than USER.
-	// Regional access is enforced based on user assignment.
-	Register(context.Context, *connect.Request[v1.RegisterRequest]) (*connect.Response[v1.RegisterResponse], error)
+	// GetCurrentUser returns the authenticated application profile.
+	GetCurrentUser(context.Context, *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error)
 	// SetUserRoles updates user permissions and access levels.
 	// Only administrators can modify user roles.
 	// Changes take effect immediately for new token requests.
@@ -93,16 +66,9 @@ type AuthServiceClient interface {
 	// Only administrators can modify user regions.
 	// Validates region array (0-20, unique values, no duplicates).
 	UpdateUserRegions(context.Context, *connect.Request[v1.UpdateUserRegionsRequest]) (*connect.Response[v1.UpdateUserRegionsResponse], error)
-	// ChangePassword updates user password.
-	// Users can change their own password, or administrators can change any
-	// user's password. Requires current password for own password changes.
-	ChangePassword(context.Context, *connect.Request[v1.ChangePasswordRequest]) (*connect.Response[v1.ChangePasswordResponse], error)
 	// GetUsers returns a list of all users in the system.
 	// Requires administrator privileges to access.
 	GetUsers(context.Context, *connect.Request[v1.GetUsersRequest]) (*connect.Response[v1.GetUsersResponse], error)
-	// AdminChangePassword allows administrators to change any user's password.
-	// Does not require the user's current password.
-	AdminChangePassword(context.Context, *connect.Request[v1.AdminChangePasswordRequest]) (*connect.Response[v1.AdminChangePasswordResponse], error)
 	// DeleteUser removes a user from the system.
 	// Requires administrator privileges. Cannot delete own account.
 	DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error)
@@ -126,28 +92,10 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	authServiceMethods := v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods()
 	return &authServiceClient{
-		login: connect.NewClient[v1.LoginRequest, v1.LoginResponse](
+		getCurrentUser: connect.NewClient[v1.GetCurrentUserRequest, v1.GetCurrentUserResponse](
 			httpClient,
-			baseURL+AuthServiceLoginProcedure,
-			connect.WithSchema(authServiceMethods.ByName("Login")),
-			connect.WithClientOptions(opts...),
-		),
-		refreshToken: connect.NewClient[v1.RefreshTokenRequest, v1.RefreshTokenResponse](
-			httpClient,
-			baseURL+AuthServiceRefreshTokenProcedure,
-			connect.WithSchema(authServiceMethods.ByName("RefreshToken")),
-			connect.WithClientOptions(opts...),
-		),
-		validateToken: connect.NewClient[v1.ValidateTokenRequest, v1.ValidateTokenResponse](
-			httpClient,
-			baseURL+AuthServiceValidateTokenProcedure,
-			connect.WithSchema(authServiceMethods.ByName("ValidateToken")),
-			connect.WithClientOptions(opts...),
-		),
-		register: connect.NewClient[v1.RegisterRequest, v1.RegisterResponse](
-			httpClient,
-			baseURL+AuthServiceRegisterProcedure,
-			connect.WithSchema(authServiceMethods.ByName("Register")),
+			baseURL+AuthServiceGetCurrentUserProcedure,
+			connect.WithSchema(authServiceMethods.ByName("GetCurrentUser")),
 			connect.WithClientOptions(opts...),
 		),
 		setUserRoles: connect.NewClient[v1.SetUserRolesRequest, v1.SetUserRolesResponse](
@@ -162,22 +110,10 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("UpdateUserRegions")),
 			connect.WithClientOptions(opts...),
 		),
-		changePassword: connect.NewClient[v1.ChangePasswordRequest, v1.ChangePasswordResponse](
-			httpClient,
-			baseURL+AuthServiceChangePasswordProcedure,
-			connect.WithSchema(authServiceMethods.ByName("ChangePassword")),
-			connect.WithClientOptions(opts...),
-		),
 		getUsers: connect.NewClient[v1.GetUsersRequest, v1.GetUsersResponse](
 			httpClient,
 			baseURL+AuthServiceGetUsersProcedure,
 			connect.WithSchema(authServiceMethods.ByName("GetUsers")),
-			connect.WithClientOptions(opts...),
-		),
-		adminChangePassword: connect.NewClient[v1.AdminChangePasswordRequest, v1.AdminChangePasswordResponse](
-			httpClient,
-			baseURL+AuthServiceAdminChangePasswordProcedure,
-			connect.WithSchema(authServiceMethods.ByName("AdminChangePassword")),
 			connect.WithClientOptions(opts...),
 		),
 		deleteUser: connect.NewClient[v1.DeleteUserRequest, v1.DeleteUserResponse](
@@ -203,38 +139,18 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // authServiceClient implements AuthServiceClient.
 type authServiceClient struct {
-	login               *connect.Client[v1.LoginRequest, v1.LoginResponse]
-	refreshToken        *connect.Client[v1.RefreshTokenRequest, v1.RefreshTokenResponse]
-	validateToken       *connect.Client[v1.ValidateTokenRequest, v1.ValidateTokenResponse]
-	register            *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
-	setUserRoles        *connect.Client[v1.SetUserRolesRequest, v1.SetUserRolesResponse]
-	updateUserRegions   *connect.Client[v1.UpdateUserRegionsRequest, v1.UpdateUserRegionsResponse]
-	changePassword      *connect.Client[v1.ChangePasswordRequest, v1.ChangePasswordResponse]
-	getUsers            *connect.Client[v1.GetUsersRequest, v1.GetUsersResponse]
-	adminChangePassword *connect.Client[v1.AdminChangePasswordRequest, v1.AdminChangePasswordResponse]
-	deleteUser          *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
-	updateUserName      *connect.Client[v1.UpdateUserNameRequest, v1.UpdateUserNameResponse]
-	searchUsers         *connect.Client[v1.SearchUsersRequest, v1.SearchUsersResponse]
+	getCurrentUser    *connect.Client[v1.GetCurrentUserRequest, v1.GetCurrentUserResponse]
+	setUserRoles      *connect.Client[v1.SetUserRolesRequest, v1.SetUserRolesResponse]
+	updateUserRegions *connect.Client[v1.UpdateUserRegionsRequest, v1.UpdateUserRegionsResponse]
+	getUsers          *connect.Client[v1.GetUsersRequest, v1.GetUsersResponse]
+	deleteUser        *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
+	updateUserName    *connect.Client[v1.UpdateUserNameRequest, v1.UpdateUserNameResponse]
+	searchUsers       *connect.Client[v1.SearchUsersRequest, v1.SearchUsersResponse]
 }
 
-// Login calls auth.v1.AuthService.Login.
-func (c *authServiceClient) Login(ctx context.Context, req *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error) {
-	return c.login.CallUnary(ctx, req)
-}
-
-// RefreshToken calls auth.v1.AuthService.RefreshToken.
-func (c *authServiceClient) RefreshToken(ctx context.Context, req *connect.Request[v1.RefreshTokenRequest]) (*connect.Response[v1.RefreshTokenResponse], error) {
-	return c.refreshToken.CallUnary(ctx, req)
-}
-
-// ValidateToken calls auth.v1.AuthService.ValidateToken.
-func (c *authServiceClient) ValidateToken(ctx context.Context, req *connect.Request[v1.ValidateTokenRequest]) (*connect.Response[v1.ValidateTokenResponse], error) {
-	return c.validateToken.CallUnary(ctx, req)
-}
-
-// Register calls auth.v1.AuthService.Register.
-func (c *authServiceClient) Register(ctx context.Context, req *connect.Request[v1.RegisterRequest]) (*connect.Response[v1.RegisterResponse], error) {
-	return c.register.CallUnary(ctx, req)
+// GetCurrentUser calls auth.v1.AuthService.GetCurrentUser.
+func (c *authServiceClient) GetCurrentUser(ctx context.Context, req *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error) {
+	return c.getCurrentUser.CallUnary(ctx, req)
 }
 
 // SetUserRoles calls auth.v1.AuthService.SetUserRoles.
@@ -247,19 +163,9 @@ func (c *authServiceClient) UpdateUserRegions(ctx context.Context, req *connect.
 	return c.updateUserRegions.CallUnary(ctx, req)
 }
 
-// ChangePassword calls auth.v1.AuthService.ChangePassword.
-func (c *authServiceClient) ChangePassword(ctx context.Context, req *connect.Request[v1.ChangePasswordRequest]) (*connect.Response[v1.ChangePasswordResponse], error) {
-	return c.changePassword.CallUnary(ctx, req)
-}
-
 // GetUsers calls auth.v1.AuthService.GetUsers.
 func (c *authServiceClient) GetUsers(ctx context.Context, req *connect.Request[v1.GetUsersRequest]) (*connect.Response[v1.GetUsersResponse], error) {
 	return c.getUsers.CallUnary(ctx, req)
-}
-
-// AdminChangePassword calls auth.v1.AuthService.AdminChangePassword.
-func (c *authServiceClient) AdminChangePassword(ctx context.Context, req *connect.Request[v1.AdminChangePasswordRequest]) (*connect.Response[v1.AdminChangePasswordResponse], error) {
-	return c.adminChangePassword.CallUnary(ctx, req)
 }
 
 // DeleteUser calls auth.v1.AuthService.DeleteUser.
@@ -279,22 +185,8 @@ func (c *authServiceClient) SearchUsers(ctx context.Context, req *connect.Reques
 
 // AuthServiceHandler is an implementation of the auth.v1.AuthService service.
 type AuthServiceHandler interface {
-	// Login authenticates a user with username and password.
-	// Returns JWT access and refresh tokens for subsequent API calls.
-	// The access token expires in 1 hour. Refresh token does not expire.
-	Login(context.Context, *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error)
-	// RefreshToken generates new access and refresh tokens.
-	// Extends the user session without requiring re-authentication.
-	// The old refresh token is invalidated when new tokens are issued.
-	RefreshToken(context.Context, *connect.Request[v1.RefreshTokenRequest]) (*connect.Response[v1.RefreshTokenResponse], error)
-	// ValidateToken verifies if an access token is valid and not expired.
-	// Returns user information and token expiration details.
-	// Used internally by services to authorize requests.
-	ValidateToken(context.Context, *connect.Request[v1.ValidateTokenRequest]) (*connect.Response[v1.ValidateTokenResponse], error)
-	// Register creates a new user account with role-based access.
-	// Requires admin privileges to assign roles other than USER.
-	// Regional access is enforced based on user assignment.
-	Register(context.Context, *connect.Request[v1.RegisterRequest]) (*connect.Response[v1.RegisterResponse], error)
+	// GetCurrentUser returns the authenticated application profile.
+	GetCurrentUser(context.Context, *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error)
 	// SetUserRoles updates user permissions and access levels.
 	// Only administrators can modify user roles.
 	// Changes take effect immediately for new token requests.
@@ -303,16 +195,9 @@ type AuthServiceHandler interface {
 	// Only administrators can modify user regions.
 	// Validates region array (0-20, unique values, no duplicates).
 	UpdateUserRegions(context.Context, *connect.Request[v1.UpdateUserRegionsRequest]) (*connect.Response[v1.UpdateUserRegionsResponse], error)
-	// ChangePassword updates user password.
-	// Users can change their own password, or administrators can change any
-	// user's password. Requires current password for own password changes.
-	ChangePassword(context.Context, *connect.Request[v1.ChangePasswordRequest]) (*connect.Response[v1.ChangePasswordResponse], error)
 	// GetUsers returns a list of all users in the system.
 	// Requires administrator privileges to access.
 	GetUsers(context.Context, *connect.Request[v1.GetUsersRequest]) (*connect.Response[v1.GetUsersResponse], error)
-	// AdminChangePassword allows administrators to change any user's password.
-	// Does not require the user's current password.
-	AdminChangePassword(context.Context, *connect.Request[v1.AdminChangePasswordRequest]) (*connect.Response[v1.AdminChangePasswordResponse], error)
 	// DeleteUser removes a user from the system.
 	// Requires administrator privileges. Cannot delete own account.
 	DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error)
@@ -332,28 +217,10 @@ type AuthServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	authServiceMethods := v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods()
-	authServiceLoginHandler := connect.NewUnaryHandler(
-		AuthServiceLoginProcedure,
-		svc.Login,
-		connect.WithSchema(authServiceMethods.ByName("Login")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceRefreshTokenHandler := connect.NewUnaryHandler(
-		AuthServiceRefreshTokenProcedure,
-		svc.RefreshToken,
-		connect.WithSchema(authServiceMethods.ByName("RefreshToken")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceValidateTokenHandler := connect.NewUnaryHandler(
-		AuthServiceValidateTokenProcedure,
-		svc.ValidateToken,
-		connect.WithSchema(authServiceMethods.ByName("ValidateToken")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceRegisterHandler := connect.NewUnaryHandler(
-		AuthServiceRegisterProcedure,
-		svc.Register,
-		connect.WithSchema(authServiceMethods.ByName("Register")),
+	authServiceGetCurrentUserHandler := connect.NewUnaryHandler(
+		AuthServiceGetCurrentUserProcedure,
+		svc.GetCurrentUser,
+		connect.WithSchema(authServiceMethods.ByName("GetCurrentUser")),
 		connect.WithHandlerOptions(opts...),
 	)
 	authServiceSetUserRolesHandler := connect.NewUnaryHandler(
@@ -368,22 +235,10 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("UpdateUserRegions")),
 		connect.WithHandlerOptions(opts...),
 	)
-	authServiceChangePasswordHandler := connect.NewUnaryHandler(
-		AuthServiceChangePasswordProcedure,
-		svc.ChangePassword,
-		connect.WithSchema(authServiceMethods.ByName("ChangePassword")),
-		connect.WithHandlerOptions(opts...),
-	)
 	authServiceGetUsersHandler := connect.NewUnaryHandler(
 		AuthServiceGetUsersProcedure,
 		svc.GetUsers,
 		connect.WithSchema(authServiceMethods.ByName("GetUsers")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceAdminChangePasswordHandler := connect.NewUnaryHandler(
-		AuthServiceAdminChangePasswordProcedure,
-		svc.AdminChangePassword,
-		connect.WithSchema(authServiceMethods.ByName("AdminChangePassword")),
 		connect.WithHandlerOptions(opts...),
 	)
 	authServiceDeleteUserHandler := connect.NewUnaryHandler(
@@ -406,24 +261,14 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/auth.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AuthServiceLoginProcedure:
-			authServiceLoginHandler.ServeHTTP(w, r)
-		case AuthServiceRefreshTokenProcedure:
-			authServiceRefreshTokenHandler.ServeHTTP(w, r)
-		case AuthServiceValidateTokenProcedure:
-			authServiceValidateTokenHandler.ServeHTTP(w, r)
-		case AuthServiceRegisterProcedure:
-			authServiceRegisterHandler.ServeHTTP(w, r)
+		case AuthServiceGetCurrentUserProcedure:
+			authServiceGetCurrentUserHandler.ServeHTTP(w, r)
 		case AuthServiceSetUserRolesProcedure:
 			authServiceSetUserRolesHandler.ServeHTTP(w, r)
 		case AuthServiceUpdateUserRegionsProcedure:
 			authServiceUpdateUserRegionsHandler.ServeHTTP(w, r)
-		case AuthServiceChangePasswordProcedure:
-			authServiceChangePasswordHandler.ServeHTTP(w, r)
 		case AuthServiceGetUsersProcedure:
 			authServiceGetUsersHandler.ServeHTTP(w, r)
-		case AuthServiceAdminChangePasswordProcedure:
-			authServiceAdminChangePasswordHandler.ServeHTTP(w, r)
 		case AuthServiceDeleteUserProcedure:
 			authServiceDeleteUserHandler.ServeHTTP(w, r)
 		case AuthServiceUpdateUserNameProcedure:
@@ -439,20 +284,8 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 // UnimplementedAuthServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAuthServiceHandler struct{}
 
-func (UnimplementedAuthServiceHandler) Login(context.Context, *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.Login is not implemented"))
-}
-
-func (UnimplementedAuthServiceHandler) RefreshToken(context.Context, *connect.Request[v1.RefreshTokenRequest]) (*connect.Response[v1.RefreshTokenResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.RefreshToken is not implemented"))
-}
-
-func (UnimplementedAuthServiceHandler) ValidateToken(context.Context, *connect.Request[v1.ValidateTokenRequest]) (*connect.Response[v1.ValidateTokenResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.ValidateToken is not implemented"))
-}
-
-func (UnimplementedAuthServiceHandler) Register(context.Context, *connect.Request[v1.RegisterRequest]) (*connect.Response[v1.RegisterResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.Register is not implemented"))
+func (UnimplementedAuthServiceHandler) GetCurrentUser(context.Context, *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.GetCurrentUser is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) SetUserRoles(context.Context, *connect.Request[v1.SetUserRolesRequest]) (*connect.Response[v1.SetUserRolesResponse], error) {
@@ -463,16 +296,8 @@ func (UnimplementedAuthServiceHandler) UpdateUserRegions(context.Context, *conne
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.UpdateUserRegions is not implemented"))
 }
 
-func (UnimplementedAuthServiceHandler) ChangePassword(context.Context, *connect.Request[v1.ChangePasswordRequest]) (*connect.Response[v1.ChangePasswordResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.ChangePassword is not implemented"))
-}
-
 func (UnimplementedAuthServiceHandler) GetUsers(context.Context, *connect.Request[v1.GetUsersRequest]) (*connect.Response[v1.GetUsersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.GetUsers is not implemented"))
-}
-
-func (UnimplementedAuthServiceHandler) AdminChangePassword(context.Context, *connect.Request[v1.AdminChangePasswordRequest]) (*connect.Response[v1.AdminChangePasswordResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.AdminChangePassword is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error) {

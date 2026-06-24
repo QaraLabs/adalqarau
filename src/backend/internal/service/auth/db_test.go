@@ -11,7 +11,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/samber/lo"
 )
 
 type repositoryDB struct {
@@ -28,24 +27,9 @@ func (db repositoryDB) Exec(
 	args ...interface{},
 ) (pgconn.CommandTag, error) {
 	switch {
-	case strings.Contains(query, "INSERT INTO users"):
-		user := auth.User{
-			Username: args[0].(string),
-			Password: args[1].(string),
-			Regions:  region.FromInt32s(args[2].([]int32)),
-			Roles:    rolesFromArg(args[4]),
-		}
-		if name, ok := args[3].(*string); ok && name != nil {
-			user.Name = *name
-		}
-		err := db.repo.CreateUser(ctx, user)
-		return pgconn.NewCommandTag("INSERT 0 1"), err
 	case strings.Contains(query, "DELETE FROM users"):
 		err := db.repo.DeleteUser(ctx, args[0].(int32))
 		return pgconn.NewCommandTag("DELETE 1"), err
-	case strings.Contains(query, "SET password"):
-		err := db.repo.UpdateUserPassword(ctx, args[1].(int32), args[0].(string))
-		return pgconn.NewCommandTag("UPDATE 1"), err
 	case strings.Contains(query, "SET region_id"):
 		err := db.repo.UpdateUserRegions(ctx, args[1].(int32), region.FromInt32s(args[0].([]int32)))
 		return pgconn.NewCommandTag("UPDATE 1"), err
@@ -89,9 +73,6 @@ func (db repositoryDB) Query(
 
 func (db repositoryDB) QueryRow(ctx context.Context, query string, args ...interface{}) pgx.Row {
 	switch {
-	case strings.Contains(query, "SELECT EXISTS"):
-		exists, err := db.repo.UserExists(ctx, args[0].(string))
-		return singleRow{values: []interface{}{exists}, err: err}
 	case strings.Contains(query, "WHERE username = $1"):
 		user, err := db.repo.GetUserByUsername(ctx, args[0].(string))
 		return userRow(user, err)
@@ -110,10 +91,9 @@ func userRow(user auth.User, err error) singleRow {
 		values: []interface{}{
 			user.ID,
 			user.Username,
-			user.Password,
 			user.Provider,
-			lo.EmptyableToPtr(user.GoogleSub),
-			lo.EmptyableToPtr(user.GoogleEmail),
+			user.GoogleSub,
+			user.GoogleEmail,
 			user.Regions.ToInt32s(),
 			&user.Name,
 			rolesToInt32s(user.Roles),
@@ -165,10 +145,9 @@ func (r *userRows) Scan(dest ...interface{}) error {
 	values := []interface{}{
 		user.ID,
 		user.Username,
-		user.Password,
 		user.Provider,
-		lo.EmptyableToPtr(user.GoogleSub),
-		lo.EmptyableToPtr(user.GoogleEmail),
+		user.GoogleSub,
+		user.GoogleEmail,
 		user.Regions.ToInt32s(),
 		&user.Name,
 		rolesToInt32s(user.Roles),

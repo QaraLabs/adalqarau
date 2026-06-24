@@ -3,12 +3,10 @@ package auth
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 // DeleteUser removes a user from the system.
@@ -50,20 +48,6 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	targetUser, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	// Invalidate all tokens for this user before deletion
-	if s.tokenBlacklist != nil {
-		if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(
-			ctx,
-			int64(targetUser.ID),
-			userTokenInvalidationTTL,
-		); invalidateErr != nil {
-			logger.Error(ctx, "Failed to invalidate user tokens before deletion",
-				logger.WithError(invalidateErr),
-				slog.Int64("user_id", int64(targetUser.ID)))
-			// Continue with deletion even if token invalidation fails
-		}
 	}
 
 	// Delete user

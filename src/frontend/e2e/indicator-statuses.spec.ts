@@ -29,7 +29,7 @@ for (const spec of indicatorSpecs) {
     let id: string | null = null;
 
     try {
-      id = await findIndicatorCandidateId(spec, session.accessToken);
+      id = await findIndicatorCandidateId(spec, session);
 
       await page.goto(buildIndicatorUrl(spec, id));
       let row = await getFirstIndicatorRow(page);
@@ -44,7 +44,7 @@ for (const spec of indicatorSpecs) {
         spec,
         id,
         STATUS.DONE,
-        session.accessToken,
+        session,
         `e2e done ${spec.name}`,
       );
       await page.goto(buildIndicatorUrl(spec, id, STATUS.DONE));
@@ -55,7 +55,7 @@ for (const spec of indicatorSpecs) {
         spec,
         id,
         STATUS.IN_REVIEW,
-        session.accessToken,
+        session,
         `e2e review ${spec.name}`,
       );
       await page.goto(buildIndicatorUrl(spec, id));
@@ -66,7 +66,7 @@ for (const spec of indicatorSpecs) {
         spec,
         id,
         STATUS.CANCELLED,
-        session.accessToken,
+        session,
         `e2e cancelled ${spec.name}`,
       );
       await page.goto(buildIndicatorUrl(spec, id, STATUS.CANCELLED));
@@ -78,7 +78,7 @@ for (const spec of indicatorSpecs) {
           spec,
           id,
           STATUS.IN_REVIEW,
-          session.accessToken,
+          session,
           `e2e rollback ${spec.name}`,
         );
 

@@ -10,16 +10,18 @@ CREATE TABLE IF NOT EXISTS ref_trade_methods (
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
-    password TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),
     region_id INT[] NOT NULL DEFAULT ARRAY[0]::INT[],
     name TEXT DEFAULT '',
     role_ids INTEGER[] NOT NULL DEFAULT '{1}',
     telegram_id BIGINT,
-    provider TEXT NOT NULL DEFAULT 'password',
-    google_sub TEXT,
-    google_email TEXT
+    provider TEXT NOT NULL DEFAULT 'google',
+    google_sub TEXT NOT NULL,
+    google_email TEXT NOT NULL,
+    CONSTRAINT users_google_backed_chk CHECK (
+        provider = 'google' AND google_sub <> '' AND google_email <> ''
+    )
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_provider_google_sub_idx
@@ -29,29 +31,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_provider_google_sub_idx
 CREATE UNIQUE INDEX IF NOT EXISTS users_provider_google_email_idx
     ON users (provider, google_email)
     WHERE google_email IS NOT NULL;
-
-CREATE TABLE IF NOT EXISTS auth_token_blacklist (
-    token_hash TEXT PRIMARY KEY,
-    expires_at TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS auth_user_token_invalidations (
-    user_id BIGINT PRIMARY KEY,
-    invalidated_at TIMESTAMPTZ NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS auth_refresh_sessions (
-    token_hash TEXT PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    remember_me BOOLEAN NOT NULL DEFAULT FALSE,
-    expires_at TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    revoked_at TIMESTAMPTZ
-);
 
 CREATE TABLE IF NOT EXISTS service_config (
     key TEXT PRIMARY KEY,

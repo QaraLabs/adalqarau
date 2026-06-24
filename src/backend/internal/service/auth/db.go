@@ -14,35 +14,12 @@ import (
 	"github.com/samber/lo"
 )
 
-func (s *Service) createUser(ctx context.Context, user authmodel.User) error {
-	const op = "auth.Service.createUser"
-
-	roleIDs := lo.Map(user.Roles, func(role authmodel.UserRole, _ int) int32 {
-		return int32(role)
-	})
-	if len(roleIDs) == 0 {
-		roleIDs = []int32{int32(authmodel.UserRoleUser)}
-	}
-
-	if err := s.queries.CreateUser(ctx, db.CreateUserParams{
-		Username: user.Username,
-		Password: user.Password,
-		RegionID: user.Regions.ToInt32s(),
-		Name:     &user.Name,
-		RoleIds:  roleIDs,
-	}); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	return nil
-}
-
 func (s *Service) UpsertGoogleUser(
 	ctx context.Context,
 	subject string,
 	email string,
 	name string,
-) (authmodel.Token, authmodel.User, error) {
+) (authmodel.User, error) {
 	const op = "auth.Service.UpsertGoogleUser"
 
 	user := authmodel.User{
@@ -55,7 +32,7 @@ func (s *Service) UpsertGoogleUser(
 	}
 	user.NormalizeGoogleIdentity()
 	if user.GoogleSub == "" || user.GoogleEmail == "" {
-		return authmodel.Token{}, authmodel.User{}, fmt.Errorf("%s: missing google identity", op)
+		return authmodel.User{}, fmt.Errorf("%s: missing google identity", op)
 	}
 	if user.Name == "" {
 		user.Name = user.GoogleEmail
@@ -68,23 +45,17 @@ func (s *Service) UpsertGoogleUser(
 	googleEmail := user.GoogleEmail
 	row, err := s.queries.UpsertGoogleUser(ctx, db.UpsertGoogleUserParams{
 		Username:    user.Username,
-		GoogleSub:   &googleSub,
-		GoogleEmail: &googleEmail,
+		GoogleSub:   googleSub,
+		GoogleEmail: googleEmail,
 		RegionID:    user.Regions.ToInt32s(),
 		Name:        &user.Name,
 		RoleIds:     roleIDs,
 	})
 	if err != nil {
-		return authmodel.Token{}, authmodel.User{}, fmt.Errorf("%s: %w", op, err)
+		return authmodel.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	savedUser := userFromUpsertGoogleUserRow(row)
-	token, err := s.issueTokenPair(ctx, savedUser)
-	if err != nil {
-		return authmodel.Token{}, authmodel.User{}, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return token, savedUser, nil
+	return userFromUpsertGoogleUserRow(row), nil
 }
 
 func (s *Service) deleteUser(ctx context.Context, userID int32) error {
@@ -192,23 +163,6 @@ func (s *Service) updateUserName(ctx context.Context, userID int32, name string)
 	return nil
 }
 
-func (s *Service) updateUserPassword(
-	ctx context.Context,
-	userID int32,
-	passwordHash string,
-) error {
-	const op = "auth.Service.updateUserPassword"
-
-	if err := s.queries.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{
-		Password: passwordHash,
-		ID:       userID,
-	}); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	return nil
-}
-
 func (s *Service) updateUserRegions(
 	ctx context.Context,
 	userID int32,
@@ -224,17 +178,6 @@ func (s *Service) updateUserRegions(
 	}
 
 	return nil
-}
-
-func (s *Service) userExists(ctx context.Context, username string) (bool, error) {
-	const op = "auth.Service.userExists"
-
-	exists, err := s.queries.UserExists(ctx, username)
-	if err != nil {
-		return false, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return exists, nil
 }
 
 func (s *Service) setUserRoles(
@@ -265,10 +208,9 @@ func userFromAuthUserRow(row db.GetAuthUserByUsernameRow) authmodel.User {
 	return authmodel.User{
 		ID:                row.ID,
 		Username:          row.Username,
-		Password:          row.Password,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         stringOrEmpty(row.GoogleSub),
-		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
+		GoogleSub:         row.GoogleSub,
+		GoogleEmail:       row.GoogleEmail,
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -280,10 +222,9 @@ func userFromListUsersRow(row db.ListUsersRow) authmodel.User {
 	return authmodel.User{
 		ID:                row.ID,
 		Username:          row.Username,
-		Password:          row.Password,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         stringOrEmpty(row.GoogleSub),
-		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
+		GoogleSub:         row.GoogleSub,
+		GoogleEmail:       row.GoogleEmail,
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -295,10 +236,9 @@ func userFromSearchUsersRow(row db.SearchUsersRow) authmodel.User {
 	return authmodel.User{
 		ID:                row.ID,
 		Username:          row.Username,
-		Password:          row.Password,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         stringOrEmpty(row.GoogleSub),
-		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
+		GoogleSub:         row.GoogleSub,
+		GoogleEmail:       row.GoogleEmail,
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -310,10 +250,9 @@ func userFromUpsertGoogleUserRow(row db.UpsertGoogleUserRow) authmodel.User {
 	return authmodel.User{
 		ID:                row.ID,
 		Username:          row.Username,
-		Password:          row.Password,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         stringOrEmpty(row.GoogleSub),
-		GoogleEmail:       stringOrEmpty(row.GoogleEmail),
+		GoogleSub:         row.GoogleSub,
+		GoogleEmail:       row.GoogleEmail,
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -334,10 +273,6 @@ func rolesFromInt32s(roleIDs []int32) authmodel.UserRoles {
 
 func providerOrDefault(provider string) string {
 	return strings.TrimSpace(provider)
-}
-
-func stringOrEmpty(value *string) string {
-	return lo.FromPtr(value)
 }
 
 func isSupportedAuthProvider(provider string) bool {

@@ -10,10 +10,8 @@ type OptionalE2EEnv = {
   dbUrl?: string;
   frontendCommand: string;
   mode: "local" | "production";
-  password?: string;
-  appSessionCookie?: string;
+  authulaSessionCookie?: string;
   skipWebServer: boolean;
-  username?: string;
   allowProductionMutations: boolean;
   allowSuspiciousFinalVerdicts: boolean;
 };
@@ -26,10 +24,8 @@ type E2EEnv = {
   dbUrl?: string;
   frontendCommand: string;
   mode: "local" | "production";
-  password?: string;
-  appSessionCookie?: string;
+  authulaSessionCookie?: string;
   skipWebServer: boolean;
-  username?: string;
   allowProductionMutations: boolean;
   allowSuspiciousFinalVerdicts: boolean;
 };
@@ -79,11 +75,9 @@ function readMode() {
   return readEnv("E2E_MODE") === "production" ? "production" : "local";
 }
 
-function readBridgeCookieFromEnv() {
+function readAuthulaCookieFromEnv() {
   return (
-    readEnv("E2E_BRIDGE_COOKIE") ??
-    readEnv("E2E_APP_SESSION_COOKIE") ??
-    readEnv("E2E_AUTH_SESSION_COOKIE")
+    readEnv("E2E_AUTHULA_SESSION_COOKIE") ?? readEnv("E2E_AUTH_SESSION_COOKIE")
   );
 }
 
@@ -144,10 +138,8 @@ export function readOptionalE2EEnv(): OptionalE2EEnv {
     frontendCommand:
       readEnv("E2E_FRONTEND_COMMAND") ?? "pnpm dev --host 127.0.0.1",
     mode,
-    password: readEnv("DACA_PASSWORD"),
-    appSessionCookie: readBridgeCookieFromEnv(),
+    authulaSessionCookie: readAuthulaCookieFromEnv(),
     skipWebServer: readEnv("E2E_SKIP_WEBSERVER") === "1",
-    username: readEnv("DACA_USERNAME"),
     allowProductionMutations:
       mode === "local" || allowProductionMutationsFlag === "1",
     allowSuspiciousFinalVerdicts:
@@ -166,10 +158,8 @@ export function readE2EEnv(): E2EEnv {
     dbUrl: optionalEnv.dbUrl,
     frontendCommand: optionalEnv.frontendCommand,
     mode: optionalEnv.mode,
-    password: optionalEnv.password,
-    appSessionCookie: optionalEnv.appSessionCookie,
+    authulaSessionCookie: optionalEnv.authulaSessionCookie,
     skipWebServer: optionalEnv.skipWebServer,
-    username: optionalEnv.username,
     allowProductionMutations: optionalEnv.allowProductionMutations,
     allowSuspiciousFinalVerdicts: optionalEnv.allowSuspiciousFinalVerdicts,
   };

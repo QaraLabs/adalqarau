@@ -147,45 +147,42 @@ var _ interface {
 	ErrorName() string
 } = UserValidationError{}
 
-// Validate checks the field values on LoginRequest with the rules defined in
-// the proto definition for this message. If any rules are violated, the first
-// error encountered is returned, or nil if there are no violations.
-func (m *LoginRequest) Validate() error {
+// Validate checks the field values on GetCurrentUserRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetCurrentUserRequest) Validate() error {
 	return m.validate(false)
 }
 
-// ValidateAll checks the field values on LoginRequest with the rules defined
-// in the proto definition for this message. If any rules are violated, the
-// result is a list of violation errors wrapped in LoginRequestMultiError, or
-// nil if none found.
-func (m *LoginRequest) ValidateAll() error {
+// ValidateAll checks the field values on GetCurrentUserRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetCurrentUserRequestMultiError, or nil if none found.
+func (m *GetCurrentUserRequest) ValidateAll() error {
 	return m.validate(true)
 }
 
-func (m *LoginRequest) validate(all bool) error {
+func (m *GetCurrentUserRequest) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
 
 	var errors []error
 
-	// no validation rules for Username
-
-	// no validation rules for Password
-
 	if len(errors) > 0 {
-		return LoginRequestMultiError(errors)
+		return GetCurrentUserRequestMultiError(errors)
 	}
 
 	return nil
 }
 
-// LoginRequestMultiError is an error wrapping multiple validation errors
-// returned by LoginRequest.ValidateAll() if the designated constraints aren't met.
-type LoginRequestMultiError []error
+// GetCurrentUserRequestMultiError is an error wrapping multiple validation
+// errors returned by GetCurrentUserRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetCurrentUserRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
-func (m LoginRequestMultiError) Error() string {
+func (m GetCurrentUserRequestMultiError) Error() string {
 	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
@@ -194,11 +191,11 @@ func (m LoginRequestMultiError) Error() string {
 }
 
 // AllErrors returns a list of validation violation errors.
-func (m LoginRequestMultiError) AllErrors() []error { return m }
+func (m GetCurrentUserRequestMultiError) AllErrors() []error { return m }
 
-// LoginRequestValidationError is the validation error returned by
-// LoginRequest.Validate if the designated constraints aren't met.
-type LoginRequestValidationError struct {
+// GetCurrentUserRequestValidationError is the validation error returned by
+// GetCurrentUserRequest.Validate if the designated constraints aren't met.
+type GetCurrentUserRequestValidationError struct {
 	field  string
 	reason string
 	cause  error
@@ -206,22 +203,24 @@ type LoginRequestValidationError struct {
 }
 
 // Field function returns field value.
-func (e LoginRequestValidationError) Field() string { return e.field }
+func (e GetCurrentUserRequestValidationError) Field() string { return e.field }
 
 // Reason function returns reason value.
-func (e LoginRequestValidationError) Reason() string { return e.reason }
+func (e GetCurrentUserRequestValidationError) Reason() string { return e.reason }
 
 // Cause function returns cause value.
-func (e LoginRequestValidationError) Cause() error { return e.cause }
+func (e GetCurrentUserRequestValidationError) Cause() error { return e.cause }
 
 // Key function returns key value.
-func (e LoginRequestValidationError) Key() bool { return e.key }
+func (e GetCurrentUserRequestValidationError) Key() bool { return e.key }
 
 // ErrorName returns error name.
-func (e LoginRequestValidationError) ErrorName() string { return "LoginRequestValidationError" }
+func (e GetCurrentUserRequestValidationError) ErrorName() string {
+	return "GetCurrentUserRequestValidationError"
+}
 
 // Error satisfies the builtin error interface
-func (e LoginRequestValidationError) Error() string {
+func (e GetCurrentUserRequestValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
@@ -233,14 +232,14 @@ func (e LoginRequestValidationError) Error() string {
 	}
 
 	return fmt.Sprintf(
-		"invalid %sLoginRequest.%s: %s%s",
+		"invalid %sGetCurrentUserRequest.%s: %s%s",
 		key,
 		e.field,
 		e.reason,
 		cause)
 }
 
-var _ error = LoginRequestValidationError{}
+var _ error = GetCurrentUserRequestValidationError{}
 
 var _ interface {
 	Field() string
@@ -248,41 +247,35 @@ var _ interface {
 	Key() bool
 	Cause() error
 	ErrorName() string
-} = LoginRequestValidationError{}
+} = GetCurrentUserRequestValidationError{}
 
-// Validate checks the field values on LoginResponse with the rules defined in
-// the proto definition for this message. If any rules are violated, the first
-// error encountered is returned, or nil if there are no violations.
-func (m *LoginResponse) Validate() error {
+// Validate checks the field values on GetCurrentUserResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetCurrentUserResponse) Validate() error {
 	return m.validate(false)
 }
 
-// ValidateAll checks the field values on LoginResponse with the rules defined
-// in the proto definition for this message. If any rules are violated, the
-// result is a list of violation errors wrapped in LoginResponseMultiError, or
-// nil if none found.
-func (m *LoginResponse) ValidateAll() error {
+// ValidateAll checks the field values on GetCurrentUserResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetCurrentUserResponseMultiError, or nil if none found.
+func (m *GetCurrentUserResponse) ValidateAll() error {
 	return m.validate(true)
 }
 
-func (m *LoginResponse) validate(all bool) error {
+func (m *GetCurrentUserResponse) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
 
 	var errors []error
 
-	// no validation rules for AccessToken
-
-	// no validation rules for RefreshToken
-
-	// no validation rules for ExpiresIn
-
 	if all {
 		switch v := interface{}(m.GetUser()).(type) {
 		case interface{ ValidateAll() error }:
 			if err := v.ValidateAll(); err != nil {
-				errors = append(errors, LoginResponseValidationError{
+				errors = append(errors, GetCurrentUserResponseValidationError{
 					field:  "User",
 					reason: "embedded message failed validation",
 					cause:  err,
@@ -290,7 +283,7 @@ func (m *LoginResponse) validate(all bool) error {
 			}
 		case interface{ Validate() error }:
 			if err := v.Validate(); err != nil {
-				errors = append(errors, LoginResponseValidationError{
+				errors = append(errors, GetCurrentUserResponseValidationError{
 					field:  "User",
 					reason: "embedded message failed validation",
 					cause:  err,
@@ -299,7 +292,7 @@ func (m *LoginResponse) validate(all bool) error {
 		}
 	} else if v, ok := interface{}(m.GetUser()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {
-			return LoginResponseValidationError{
+			return GetCurrentUserResponseValidationError{
 				field:  "User",
 				reason: "embedded message failed validation",
 				cause:  err,
@@ -308,121 +301,19 @@ func (m *LoginResponse) validate(all bool) error {
 	}
 
 	if len(errors) > 0 {
-		return LoginResponseMultiError(errors)
+		return GetCurrentUserResponseMultiError(errors)
 	}
 
 	return nil
 }
 
-// LoginResponseMultiError is an error wrapping multiple validation errors
-// returned by LoginResponse.ValidateAll() if the designated constraints
-// aren't met.
-type LoginResponseMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m LoginResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m LoginResponseMultiError) AllErrors() []error { return m }
-
-// LoginResponseValidationError is the validation error returned by
-// LoginResponse.Validate if the designated constraints aren't met.
-type LoginResponseValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e LoginResponseValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e LoginResponseValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e LoginResponseValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e LoginResponseValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e LoginResponseValidationError) ErrorName() string { return "LoginResponseValidationError" }
-
-// Error satisfies the builtin error interface
-func (e LoginResponseValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sLoginResponse.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = LoginResponseValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = LoginResponseValidationError{}
-
-// Validate checks the field values on RefreshTokenRequest with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *RefreshTokenRequest) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on RefreshTokenRequest with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// RefreshTokenRequestMultiError, or nil if none found.
-func (m *RefreshTokenRequest) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *RefreshTokenRequest) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for RefreshToken
-
-	if len(errors) > 0 {
-		return RefreshTokenRequestMultiError(errors)
-	}
-
-	return nil
-}
-
-// RefreshTokenRequestMultiError is an error wrapping multiple validation
-// errors returned by RefreshTokenRequest.ValidateAll() if the designated
+// GetCurrentUserResponseMultiError is an error wrapping multiple validation
+// errors returned by GetCurrentUserResponse.ValidateAll() if the designated
 // constraints aren't met.
-type RefreshTokenRequestMultiError []error
+type GetCurrentUserResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
-func (m RefreshTokenRequestMultiError) Error() string {
+func (m GetCurrentUserResponseMultiError) Error() string {
 	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
@@ -431,11 +322,11 @@ func (m RefreshTokenRequestMultiError) Error() string {
 }
 
 // AllErrors returns a list of validation violation errors.
-func (m RefreshTokenRequestMultiError) AllErrors() []error { return m }
+func (m GetCurrentUserResponseMultiError) AllErrors() []error { return m }
 
-// RefreshTokenRequestValidationError is the validation error returned by
-// RefreshTokenRequest.Validate if the designated constraints aren't met.
-type RefreshTokenRequestValidationError struct {
+// GetCurrentUserResponseValidationError is the validation error returned by
+// GetCurrentUserResponse.Validate if the designated constraints aren't met.
+type GetCurrentUserResponseValidationError struct {
 	field  string
 	reason string
 	cause  error
@@ -443,24 +334,24 @@ type RefreshTokenRequestValidationError struct {
 }
 
 // Field function returns field value.
-func (e RefreshTokenRequestValidationError) Field() string { return e.field }
+func (e GetCurrentUserResponseValidationError) Field() string { return e.field }
 
 // Reason function returns reason value.
-func (e RefreshTokenRequestValidationError) Reason() string { return e.reason }
+func (e GetCurrentUserResponseValidationError) Reason() string { return e.reason }
 
 // Cause function returns cause value.
-func (e RefreshTokenRequestValidationError) Cause() error { return e.cause }
+func (e GetCurrentUserResponseValidationError) Cause() error { return e.cause }
 
 // Key function returns key value.
-func (e RefreshTokenRequestValidationError) Key() bool { return e.key }
+func (e GetCurrentUserResponseValidationError) Key() bool { return e.key }
 
 // ErrorName returns error name.
-func (e RefreshTokenRequestValidationError) ErrorName() string {
-	return "RefreshTokenRequestValidationError"
+func (e GetCurrentUserResponseValidationError) ErrorName() string {
+	return "GetCurrentUserResponseValidationError"
 }
 
 // Error satisfies the builtin error interface
-func (e RefreshTokenRequestValidationError) Error() string {
+func (e GetCurrentUserResponseValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
@@ -472,14 +363,14 @@ func (e RefreshTokenRequestValidationError) Error() string {
 	}
 
 	return fmt.Sprintf(
-		"invalid %sRefreshTokenRequest.%s: %s%s",
+		"invalid %sGetCurrentUserResponse.%s: %s%s",
 		key,
 		e.field,
 		e.reason,
 		cause)
 }
 
-var _ error = RefreshTokenRequestValidationError{}
+var _ error = GetCurrentUserResponseValidationError{}
 
 var _ interface {
 	Field() string
@@ -487,626 +378,7 @@ var _ interface {
 	Key() bool
 	Cause() error
 	ErrorName() string
-} = RefreshTokenRequestValidationError{}
-
-// Validate checks the field values on RefreshTokenResponse with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *RefreshTokenResponse) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on RefreshTokenResponse with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// RefreshTokenResponseMultiError, or nil if none found.
-func (m *RefreshTokenResponse) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *RefreshTokenResponse) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for AccessToken
-
-	// no validation rules for RefreshToken
-
-	// no validation rules for ExpiresIn
-
-	if all {
-		switch v := interface{}(m.GetUser()).(type) {
-		case interface{ ValidateAll() error }:
-			if err := v.ValidateAll(); err != nil {
-				errors = append(errors, RefreshTokenResponseValidationError{
-					field:  "User",
-					reason: "embedded message failed validation",
-					cause:  err,
-				})
-			}
-		case interface{ Validate() error }:
-			if err := v.Validate(); err != nil {
-				errors = append(errors, RefreshTokenResponseValidationError{
-					field:  "User",
-					reason: "embedded message failed validation",
-					cause:  err,
-				})
-			}
-		}
-	} else if v, ok := interface{}(m.GetUser()).(interface{ Validate() error }); ok {
-		if err := v.Validate(); err != nil {
-			return RefreshTokenResponseValidationError{
-				field:  "User",
-				reason: "embedded message failed validation",
-				cause:  err,
-			}
-		}
-	}
-
-	if len(errors) > 0 {
-		return RefreshTokenResponseMultiError(errors)
-	}
-
-	return nil
-}
-
-// RefreshTokenResponseMultiError is an error wrapping multiple validation
-// errors returned by RefreshTokenResponse.ValidateAll() if the designated
-// constraints aren't met.
-type RefreshTokenResponseMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m RefreshTokenResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m RefreshTokenResponseMultiError) AllErrors() []error { return m }
-
-// RefreshTokenResponseValidationError is the validation error returned by
-// RefreshTokenResponse.Validate if the designated constraints aren't met.
-type RefreshTokenResponseValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e RefreshTokenResponseValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e RefreshTokenResponseValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e RefreshTokenResponseValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e RefreshTokenResponseValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e RefreshTokenResponseValidationError) ErrorName() string {
-	return "RefreshTokenResponseValidationError"
-}
-
-// Error satisfies the builtin error interface
-func (e RefreshTokenResponseValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sRefreshTokenResponse.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = RefreshTokenResponseValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = RefreshTokenResponseValidationError{}
-
-// Validate checks the field values on ValidateTokenRequest with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *ValidateTokenRequest) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on ValidateTokenRequest with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// ValidateTokenRequestMultiError, or nil if none found.
-func (m *ValidateTokenRequest) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *ValidateTokenRequest) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for AccessToken
-
-	if len(errors) > 0 {
-		return ValidateTokenRequestMultiError(errors)
-	}
-
-	return nil
-}
-
-// ValidateTokenRequestMultiError is an error wrapping multiple validation
-// errors returned by ValidateTokenRequest.ValidateAll() if the designated
-// constraints aren't met.
-type ValidateTokenRequestMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m ValidateTokenRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m ValidateTokenRequestMultiError) AllErrors() []error { return m }
-
-// ValidateTokenRequestValidationError is the validation error returned by
-// ValidateTokenRequest.Validate if the designated constraints aren't met.
-type ValidateTokenRequestValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e ValidateTokenRequestValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e ValidateTokenRequestValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e ValidateTokenRequestValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e ValidateTokenRequestValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e ValidateTokenRequestValidationError) ErrorName() string {
-	return "ValidateTokenRequestValidationError"
-}
-
-// Error satisfies the builtin error interface
-func (e ValidateTokenRequestValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sValidateTokenRequest.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = ValidateTokenRequestValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = ValidateTokenRequestValidationError{}
-
-// Validate checks the field values on ValidateTokenResponse with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *ValidateTokenResponse) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on ValidateTokenResponse with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// ValidateTokenResponseMultiError, or nil if none found.
-func (m *ValidateTokenResponse) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *ValidateTokenResponse) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for Valid
-
-	// no validation rules for Username
-
-	// no validation rules for ExpiresAt
-
-	if all {
-		switch v := interface{}(m.GetUser()).(type) {
-		case interface{ ValidateAll() error }:
-			if err := v.ValidateAll(); err != nil {
-				errors = append(errors, ValidateTokenResponseValidationError{
-					field:  "User",
-					reason: "embedded message failed validation",
-					cause:  err,
-				})
-			}
-		case interface{ Validate() error }:
-			if err := v.Validate(); err != nil {
-				errors = append(errors, ValidateTokenResponseValidationError{
-					field:  "User",
-					reason: "embedded message failed validation",
-					cause:  err,
-				})
-			}
-		}
-	} else if v, ok := interface{}(m.GetUser()).(interface{ Validate() error }); ok {
-		if err := v.Validate(); err != nil {
-			return ValidateTokenResponseValidationError{
-				field:  "User",
-				reason: "embedded message failed validation",
-				cause:  err,
-			}
-		}
-	}
-
-	if len(errors) > 0 {
-		return ValidateTokenResponseMultiError(errors)
-	}
-
-	return nil
-}
-
-// ValidateTokenResponseMultiError is an error wrapping multiple validation
-// errors returned by ValidateTokenResponse.ValidateAll() if the designated
-// constraints aren't met.
-type ValidateTokenResponseMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m ValidateTokenResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m ValidateTokenResponseMultiError) AllErrors() []error { return m }
-
-// ValidateTokenResponseValidationError is the validation error returned by
-// ValidateTokenResponse.Validate if the designated constraints aren't met.
-type ValidateTokenResponseValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e ValidateTokenResponseValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e ValidateTokenResponseValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e ValidateTokenResponseValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e ValidateTokenResponseValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e ValidateTokenResponseValidationError) ErrorName() string {
-	return "ValidateTokenResponseValidationError"
-}
-
-// Error satisfies the builtin error interface
-func (e ValidateTokenResponseValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sValidateTokenResponse.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = ValidateTokenResponseValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = ValidateTokenResponseValidationError{}
-
-// Validate checks the field values on RegisterRequest with the rules defined
-// in the proto definition for this message. If any rules are violated, the
-// first error encountered is returned, or nil if there are no violations.
-func (m *RegisterRequest) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on RegisterRequest with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// RegisterRequestMultiError, or nil if none found.
-func (m *RegisterRequest) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *RegisterRequest) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for Username
-
-	// no validation rules for Password
-
-	// no validation rules for Name
-
-	if len(errors) > 0 {
-		return RegisterRequestMultiError(errors)
-	}
-
-	return nil
-}
-
-// RegisterRequestMultiError is an error wrapping multiple validation errors
-// returned by RegisterRequest.ValidateAll() if the designated constraints
-// aren't met.
-type RegisterRequestMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m RegisterRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m RegisterRequestMultiError) AllErrors() []error { return m }
-
-// RegisterRequestValidationError is the validation error returned by
-// RegisterRequest.Validate if the designated constraints aren't met.
-type RegisterRequestValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e RegisterRequestValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e RegisterRequestValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e RegisterRequestValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e RegisterRequestValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e RegisterRequestValidationError) ErrorName() string { return "RegisterRequestValidationError" }
-
-// Error satisfies the builtin error interface
-func (e RegisterRequestValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sRegisterRequest.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = RegisterRequestValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = RegisterRequestValidationError{}
-
-// Validate checks the field values on RegisterResponse with the rules defined
-// in the proto definition for this message. If any rules are violated, the
-// first error encountered is returned, or nil if there are no violations.
-func (m *RegisterResponse) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on RegisterResponse with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// RegisterResponseMultiError, or nil if none found.
-func (m *RegisterResponse) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *RegisterResponse) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for AccessToken
-
-	// no validation rules for RefreshToken
-
-	// no validation rules for ExpiresIn
-
-	if all {
-		switch v := interface{}(m.GetUser()).(type) {
-		case interface{ ValidateAll() error }:
-			if err := v.ValidateAll(); err != nil {
-				errors = append(errors, RegisterResponseValidationError{
-					field:  "User",
-					reason: "embedded message failed validation",
-					cause:  err,
-				})
-			}
-		case interface{ Validate() error }:
-			if err := v.Validate(); err != nil {
-				errors = append(errors, RegisterResponseValidationError{
-					field:  "User",
-					reason: "embedded message failed validation",
-					cause:  err,
-				})
-			}
-		}
-	} else if v, ok := interface{}(m.GetUser()).(interface{ Validate() error }); ok {
-		if err := v.Validate(); err != nil {
-			return RegisterResponseValidationError{
-				field:  "User",
-				reason: "embedded message failed validation",
-				cause:  err,
-			}
-		}
-	}
-
-	if len(errors) > 0 {
-		return RegisterResponseMultiError(errors)
-	}
-
-	return nil
-}
-
-// RegisterResponseMultiError is an error wrapping multiple validation errors
-// returned by RegisterResponse.ValidateAll() if the designated constraints
-// aren't met.
-type RegisterResponseMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m RegisterResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m RegisterResponseMultiError) AllErrors() []error { return m }
-
-// RegisterResponseValidationError is the validation error returned by
-// RegisterResponse.Validate if the designated constraints aren't met.
-type RegisterResponseValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e RegisterResponseValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e RegisterResponseValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e RegisterResponseValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e RegisterResponseValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e RegisterResponseValidationError) ErrorName() string { return "RegisterResponseValidationError" }
-
-// Error satisfies the builtin error interface
-func (e RegisterResponseValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sRegisterResponse.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = RegisterResponseValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = RegisterResponseValidationError{}
+} = GetCurrentUserResponseValidationError{}
 
 // Validate checks the field values on SetUserRolesRequest with the rules
 // defined in the proto definition for this message. If any rules are
@@ -1520,218 +792,6 @@ var _ interface {
 	ErrorName() string
 } = UpdateUserRegionsResponseValidationError{}
 
-// Validate checks the field values on ChangePasswordRequest with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *ChangePasswordRequest) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on ChangePasswordRequest with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// ChangePasswordRequestMultiError, or nil if none found.
-func (m *ChangePasswordRequest) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *ChangePasswordRequest) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for Username
-
-	// no validation rules for CurrentPassword
-
-	// no validation rules for NewPassword
-
-	if len(errors) > 0 {
-		return ChangePasswordRequestMultiError(errors)
-	}
-
-	return nil
-}
-
-// ChangePasswordRequestMultiError is an error wrapping multiple validation
-// errors returned by ChangePasswordRequest.ValidateAll() if the designated
-// constraints aren't met.
-type ChangePasswordRequestMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m ChangePasswordRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m ChangePasswordRequestMultiError) AllErrors() []error { return m }
-
-// ChangePasswordRequestValidationError is the validation error returned by
-// ChangePasswordRequest.Validate if the designated constraints aren't met.
-type ChangePasswordRequestValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e ChangePasswordRequestValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e ChangePasswordRequestValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e ChangePasswordRequestValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e ChangePasswordRequestValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e ChangePasswordRequestValidationError) ErrorName() string {
-	return "ChangePasswordRequestValidationError"
-}
-
-// Error satisfies the builtin error interface
-func (e ChangePasswordRequestValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sChangePasswordRequest.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = ChangePasswordRequestValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = ChangePasswordRequestValidationError{}
-
-// Validate checks the field values on ChangePasswordResponse with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *ChangePasswordResponse) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on ChangePasswordResponse with the rules
-// defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// ChangePasswordResponseMultiError, or nil if none found.
-func (m *ChangePasswordResponse) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *ChangePasswordResponse) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for Message
-
-	if len(errors) > 0 {
-		return ChangePasswordResponseMultiError(errors)
-	}
-
-	return nil
-}
-
-// ChangePasswordResponseMultiError is an error wrapping multiple validation
-// errors returned by ChangePasswordResponse.ValidateAll() if the designated
-// constraints aren't met.
-type ChangePasswordResponseMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m ChangePasswordResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m ChangePasswordResponseMultiError) AllErrors() []error { return m }
-
-// ChangePasswordResponseValidationError is the validation error returned by
-// ChangePasswordResponse.Validate if the designated constraints aren't met.
-type ChangePasswordResponseValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e ChangePasswordResponseValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e ChangePasswordResponseValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e ChangePasswordResponseValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e ChangePasswordResponseValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e ChangePasswordResponseValidationError) ErrorName() string {
-	return "ChangePasswordResponseValidationError"
-}
-
-// Error satisfies the builtin error interface
-func (e ChangePasswordResponseValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sChangePasswordResponse.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = ChangePasswordResponseValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = ChangePasswordResponseValidationError{}
-
 // Validate checks the field values on GetUsersRequest with the rules defined
 // in the proto definition for this message. If any rules are violated, the
 // first error encountered is returned, or nil if there are no violations.
@@ -1965,217 +1025,6 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = GetUsersResponseValidationError{}
-
-// Validate checks the field values on AdminChangePasswordRequest with the
-// rules defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *AdminChangePasswordRequest) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on AdminChangePasswordRequest with the
-// rules defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// AdminChangePasswordRequestMultiError, or nil if none found.
-func (m *AdminChangePasswordRequest) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *AdminChangePasswordRequest) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for Username
-
-	// no validation rules for NewPassword
-
-	if len(errors) > 0 {
-		return AdminChangePasswordRequestMultiError(errors)
-	}
-
-	return nil
-}
-
-// AdminChangePasswordRequestMultiError is an error wrapping multiple
-// validation errors returned by AdminChangePasswordRequest.ValidateAll() if
-// the designated constraints aren't met.
-type AdminChangePasswordRequestMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m AdminChangePasswordRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m AdminChangePasswordRequestMultiError) AllErrors() []error { return m }
-
-// AdminChangePasswordRequestValidationError is the validation error returned
-// by AdminChangePasswordRequest.Validate if the designated constraints aren't met.
-type AdminChangePasswordRequestValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e AdminChangePasswordRequestValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e AdminChangePasswordRequestValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e AdminChangePasswordRequestValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e AdminChangePasswordRequestValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e AdminChangePasswordRequestValidationError) ErrorName() string {
-	return "AdminChangePasswordRequestValidationError"
-}
-
-// Error satisfies the builtin error interface
-func (e AdminChangePasswordRequestValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sAdminChangePasswordRequest.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = AdminChangePasswordRequestValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = AdminChangePasswordRequestValidationError{}
-
-// Validate checks the field values on AdminChangePasswordResponse with the
-// rules defined in the proto definition for this message. If any rules are
-// violated, the first error encountered is returned, or nil if there are no violations.
-func (m *AdminChangePasswordResponse) Validate() error {
-	return m.validate(false)
-}
-
-// ValidateAll checks the field values on AdminChangePasswordResponse with the
-// rules defined in the proto definition for this message. If any rules are
-// violated, the result is a list of violation errors wrapped in
-// AdminChangePasswordResponseMultiError, or nil if none found.
-func (m *AdminChangePasswordResponse) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *AdminChangePasswordResponse) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	// no validation rules for Message
-
-	if len(errors) > 0 {
-		return AdminChangePasswordResponseMultiError(errors)
-	}
-
-	return nil
-}
-
-// AdminChangePasswordResponseMultiError is an error wrapping multiple
-// validation errors returned by AdminChangePasswordResponse.ValidateAll() if
-// the designated constraints aren't met.
-type AdminChangePasswordResponseMultiError []error
-
-// Error returns a concatenation of all the error messages it wraps.
-func (m AdminChangePasswordResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-// AllErrors returns a list of validation violation errors.
-func (m AdminChangePasswordResponseMultiError) AllErrors() []error { return m }
-
-// AdminChangePasswordResponseValidationError is the validation error returned
-// by AdminChangePasswordResponse.Validate if the designated constraints
-// aren't met.
-type AdminChangePasswordResponseValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e AdminChangePasswordResponseValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e AdminChangePasswordResponseValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e AdminChangePasswordResponseValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e AdminChangePasswordResponseValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e AdminChangePasswordResponseValidationError) ErrorName() string {
-	return "AdminChangePasswordResponseValidationError"
-}
-
-// Error satisfies the builtin error interface
-func (e AdminChangePasswordResponseValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sAdminChangePasswordResponse.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = AdminChangePasswordResponseValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = AdminChangePasswordResponseValidationError{}
 
 // Validate checks the field values on DeleteUserRequest with the rules defined
 // in the proto definition for this message. If any rules are violated, the

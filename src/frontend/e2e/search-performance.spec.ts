@@ -2,9 +2,12 @@ import type { Interceptor } from "@connectrpc/connect";
 import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { expect, test } from "@playwright/test";
+import type { AuthSession } from "./support/auth";
 import { AcceleratedPaymentsService } from "../src/gen/accelerated_payments/v1/accelerated_payments_pb";
-import { DeviationType } from "../src/gen/anomalous_prices/v1/anomalous_prices_pb";
-import { AnomalousPricesService } from "../src/gen/anomalous_prices/v1/anomalous_prices_pb";
+import {
+  DeviationType,
+  AnomalousPricesService,
+} from "../src/gen/anomalous_prices/v1/anomalous_prices_pb";
 import { CompanyIndicatorsService } from "../src/gen/company_indicators/v1/company_indicators_pb";
 import { ContractFragmentationService } from "../src/gen/contract_fragmentation/v1/contract_fragmentation_pb";
 import { ContractSumIncreaseService } from "../src/gen/contract_sum_increase/v1/contract_sum_increase_pb";
@@ -16,7 +19,7 @@ import { IndicatorStatus } from "../src/gen/shared/v1/shared_pb";
 import { SuperDumpingService } from "../src/gen/super_dumping/v1/super_dumping_pb";
 import { SuspiciousContractsService } from "../src/gen/suspicious_contracts/v1/suspicious_contracts_pb";
 import { VisualizationService } from "../src/gen/visualization/v1/visualization_pb";
-import { loginViaApi } from "./support/auth";
+import { AUTHULA_SESSION_COOKIE, loginViaApi } from "./support/auth";
 import { readE2EEnv } from "./support/env";
 
 const maxSearchDurationMs = 3_500;
@@ -73,10 +76,13 @@ async function withApiSetupRetry<T>(operation: () => Promise<T>) {
   throw lastError;
 }
 
-function createAuthenticatedTransport(accessToken: string) {
+function createAuthenticatedTransport(session: AuthSession) {
   const env = readE2EEnv();
   const authInterceptor: Interceptor = (next) => async (req) => {
-    req.header.set("Authorization", `Bearer ${accessToken}`);
+    req.header.set(
+      "Cookie",
+      `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie}`,
+    );
     return next(req);
   };
 
@@ -229,7 +235,7 @@ function suspiciousListRequest() {
 
 test("backend service APIs return structured payloads", async ({ request }) => {
   const session = await loginViaApi(request);
-  const transport = createAuthenticatedTransport(session.accessToken);
+  const transport = createAuthenticatedTransport(session);
 
   const companies = createClient(CompanyIndicatorsService, transport);
   const home = createClient(HomeService, transport);

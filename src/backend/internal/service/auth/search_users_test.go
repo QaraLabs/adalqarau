@@ -19,9 +19,6 @@ import (
 
 func TestService_SearchUsers(t *testing.T) {
 	t.Parallel()
-
-	const secretKey = "test-secret-key"
-
 	adminUser := auth.User{
 		ID:       1,
 		Username: "admin",
@@ -132,7 +129,7 @@ func TestService_SearchUsers(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
+			svc := authService.NewAuthService(db.New(newRepositoryDB(repo)))
 
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID:   tt.contextUser.ID,
@@ -167,11 +164,8 @@ func TestService_SearchUsers(t *testing.T) {
 
 func TestService_SearchUsers_NoContext(t *testing.T) {
 	t.Parallel()
-
-	const secretKey = "test-secret-key"
-
 	repo := mocks.NewRepositoryMock(t)
-	svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), secretKey, nil)
+	svc := authService.NewAuthService(db.New(newRepositoryDB(repo)))
 
 	// Use context without user info
 	users, err := svc.SearchUsers(t.Context(), "test", auth.UserRoleUnspecified)

@@ -1,5 +1,4 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -8,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Minus,
-  Plus,
   RotateCcw,
   Settings,
   Trash2,
@@ -39,7 +37,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -67,10 +64,8 @@ import {
   getCurrentSessionFn,
   useGetUsers,
   useDeleteUser,
-  useRegisterUser,
   useSetUserRoles,
   useUpdateUserRegions,
-  useAdminChangePassword,
   useUpdateUserName,
 } from "@/lib/api/auth";
 import {
@@ -138,9 +133,6 @@ const copyByLocale = {
       namePlaceholder: "Иванов Иван",
       roles: "Роли",
       regions: "Регионы",
-      newPassword: "Новый пароль",
-      passwordHint: "(оставьте пустым чтобы не менять)",
-      passwordPlaceholder: "Минимум 8 символов",
     },
     weights: {
       title: "Обучаемые веса индикаторов",
@@ -214,17 +206,6 @@ const copyByLocale = {
       reason: "Причина",
       reasonPlaceholder: "Введите причину...",
     },
-    register: {
-      title: "Добавить пользователя",
-      username: "Логин",
-      name: "Имя",
-      password: "Пароль",
-      min3: "Минимум 3 символа",
-      enterName: "Введите имя",
-      min8: "Минимум 8 символов",
-      chooseRole: "Выберите роль",
-      chooseRegion: "Выберите регион",
-    },
   },
   en: {
     common: {
@@ -253,9 +234,6 @@ const copyByLocale = {
       namePlaceholder: "John Smith",
       roles: "Roles",
       regions: "Regions",
-      newPassword: "New password",
-      passwordHint: "(leave blank to keep unchanged)",
-      passwordPlaceholder: "At least 8 characters",
     },
     weights: {
       title: "Trainable indicator weights",
@@ -329,17 +307,6 @@ const copyByLocale = {
       reason: "Reason",
       reasonPlaceholder: "Enter reason...",
     },
-    register: {
-      title: "Add user",
-      username: "Username",
-      name: "Name",
-      password: "Password",
-      min3: "At least 3 characters",
-      enterName: "Enter a name",
-      min8: "At least 8 characters",
-      chooseRole: "Choose a role",
-      chooseRegion: "Choose a region",
-    },
   },
   kk: {
     common: {
@@ -368,9 +335,6 @@ const copyByLocale = {
       namePlaceholder: "Иванов Иван",
       roles: "Рөлдер",
       regions: "Өңірлер",
-      newPassword: "Жаңа құпиясөз",
-      passwordHint: "(өзгертпеу үшін бос қалдырыңыз)",
-      passwordPlaceholder: "Кемінде 8 таңба",
     },
     weights: {
       title: "Индикаторлардың оқытылатын салмақтары",
@@ -444,17 +408,6 @@ const copyByLocale = {
       reason: "Себеп",
       reasonPlaceholder: "Себебін енгізіңіз...",
     },
-    register: {
-      title: "Пайдаланушы қосу",
-      username: "Логин",
-      name: "Аты-жөні",
-      password: "Құпиясөз",
-      min3: "Кемінде 3 таңба",
-      enterName: "Аты-жөнін енгізіңіз",
-      min8: "Кемінде 8 таңба",
-      chooseRole: "Рөлді таңдаңыз",
-      chooseRegion: "Өңірді таңдаңыз",
-    },
   },
 };
 
@@ -464,10 +417,6 @@ type UserInfo = {
   roles: number[];
   regions: number[];
 };
-
-function fieldErrors(errors: unknown[]) {
-  return errors.map((error) => ({ message: String(error) }));
-}
 
 function EditUserDialog({
   user,
@@ -483,18 +432,15 @@ function EditUserDialog({
   const [name, setName] = useState(user.name);
   const [roles, setRoles] = useState<number[]>(user.roles);
   const [regions, setRegions] = useState<number[]>(user.regions);
-  const [newPassword, setNewPassword] = useState("");
 
   const nameMutation = useUpdateUserName({ onSuccess: onClose });
   const rolesMutation = useSetUserRoles();
   const regionsMutation = useUpdateUserRegions();
-  const passwordMutation = useAdminChangePassword();
 
   const isPending =
     nameMutation.isPending ||
     rolesMutation.isPending ||
-    regionsMutation.isPending ||
-    passwordMutation.isPending;
+    regionsMutation.isPending;
 
   const handleSave = async () => {
     const nextRoles = [...roles].sort((a, b) => a - b);
@@ -509,10 +455,6 @@ function EditUserDialog({
     if (JSON.stringify(nextRegions) !== JSON.stringify(prevRegions))
       ops.push(
         regionsMutation.mutateAsync({ username: user.username, regions }),
-      );
-    if (newPassword)
-      ops.push(
-        passwordMutation.mutateAsync({ username: user.username, newPassword }),
       );
     if (ops.length === 0) {
       onClose();
@@ -584,20 +526,6 @@ function EditUserDialog({
                 </label>
               ))}
             </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label>
-              {copy.editUser.newPassword}{" "}
-              <span className="font-normal text-muted-foreground">
-                {copy.editUser.passwordHint}
-              </span>
-            </Label>
-            <Input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder={copy.editUser.passwordPlaceholder}
-            />
           </div>
         </div>
         <DialogFooter>
@@ -788,7 +716,6 @@ function AdminPageContent() {
       label: indicatorStatusLabels[IndicatorStatus.CANCELLED],
     },
   ];
-  const [registerOpen, setRegisterOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserInfo | null>(null);
   const [userToDelete, setUserToDelete] = useState<UserInfo | null>(null);
   const [actionsPage, setActionsPage] = useState(1);
@@ -868,24 +795,6 @@ function AdminPageContent() {
   const deleteUnloadMutation = useDeleteUnload();
   const deleteReportMutation = useDeleteCompanyReport();
   const clearAllMutation = useClearAllExports();
-  const registerForm = useForm({
-    defaultValues: {
-      username: "",
-      name: "",
-      password: "",
-      roles: [1],
-      regions: [] as number[],
-    },
-    onSubmit: async ({ value }) => {
-      await registerMutation.mutateAsync(value);
-    },
-  });
-  const registerMutation = useRegisterUser({
-    onSuccess: () => {
-      setRegisterOpen(false);
-      registerForm.reset();
-    },
-  });
   const adminUnloadRows = adminUnloads?.unloads ?? [];
   const adminReportRows = adminReports?.reports ?? [];
   const userColumns: ColumnDef<(typeof filteredUsers)[number]>[] = [
@@ -1168,17 +1077,13 @@ function AdminPageContent() {
 
         {/* Users tab */}
         <TabsContent value="users" className="mt-4 space-y-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Input
               placeholder={copy.users.searchPlaceholder}
               value={usersSearch}
               onChange={(e) => setUsersSearch(e.target.value)}
               className={adminSearchInputClassName}
             />
-            <Button size="sm" onClick={() => setRegisterOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              {copy.users.add}
-            </Button>
           </div>
           {usersLoading ? (
             <div className="space-y-2">
@@ -1478,188 +1383,6 @@ function AdminPageContent() {
                 : copy.common.save}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Register user dialog */}
-      <Dialog open={registerOpen} onOpenChange={setRegisterOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{copy.register.title}</DialogTitle>
-          </DialogHeader>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              void registerForm.handleSubmit();
-            }}
-            className="space-y-4 py-2"
-          >
-            <div className="grid grid-cols-2 gap-3">
-              <registerForm.Field
-                name="username"
-                validators={{
-                  onSubmit: ({ value }) =>
-                    value.trim().length >= 3 ? undefined : copy.register.min3,
-                }}
-              >
-                {(field) => (
-                  <div className="space-y-1.5">
-                    <Label htmlFor={field.name}>{copy.register.username}</Label>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      placeholder="username"
-                      onBlur={field.handleBlur}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                    <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                  </div>
-                )}
-              </registerForm.Field>
-              <registerForm.Field
-                name="name"
-                validators={{
-                  onSubmit: ({ value }) =>
-                    value.trim() ? undefined : copy.register.enterName,
-                }}
-              >
-                {(field) => (
-                  <div className="space-y-1.5">
-                    <Label htmlFor={field.name}>{copy.register.name}</Label>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      placeholder={copy.editUser.namePlaceholder}
-                      onBlur={field.handleBlur}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                    <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                  </div>
-                )}
-              </registerForm.Field>
-            </div>
-            <registerForm.Field
-              name="password"
-              validators={{
-                onSubmit: ({ value }) =>
-                  value.length >= 8 ? undefined : copy.register.min8,
-              }}
-            >
-              {(field) => (
-                <div className="space-y-1.5">
-                  <Label htmlFor={field.name}>{copy.register.password}</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="password"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                  />
-                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                </div>
-              )}
-            </registerForm.Field>
-            <registerForm.Field
-              name="roles"
-              validators={{
-                onSubmit: ({ value }) =>
-                  value.length ? undefined : copy.register.chooseRole,
-              }}
-            >
-              {(field) => (
-                <div className="space-y-2">
-                  <Label>{copy.editUser.roles}</Label>
-                  <div className="flex gap-3">
-                    {ALL_ROLES.map((r) => (
-                      <label
-                        key={r}
-                        className="flex cursor-pointer items-center gap-1.5"
-                      >
-                        <Checkbox
-                          checked={field.state.value.includes(r)}
-                          onCheckedChange={(checked) => {
-                            field.handleChange(
-                              checked
-                                ? [...field.state.value, r]
-                                : field.state.value.filter((x) => x !== r),
-                            );
-                          }}
-                        />
-                        <span className="text-sm">{roleLabels[r]}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                </div>
-              )}
-            </registerForm.Field>
-            <registerForm.Field
-              name="regions"
-              validators={{
-                onSubmit: ({ value }) =>
-                  value.length ? undefined : copy.register.chooseRegion,
-              }}
-            >
-              {(field) => (
-                <div className="space-y-2">
-                  <Label>{copy.editUser.regions}</Label>
-                  <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto">
-                    {ALL_REGIONS.map((r) => (
-                      <label
-                        key={r}
-                        className="flex cursor-pointer items-center gap-1.5"
-                      >
-                        <Checkbox
-                          checked={field.state.value.includes(r)}
-                          onCheckedChange={(checked) => {
-                            field.handleChange(
-                              checked
-                                ? [...field.state.value, r]
-                                : field.state.value.filter((x) => x !== r),
-                            );
-                          }}
-                        />
-                        <span className="text-xs">{regionLabels[r]}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                </div>
-              )}
-            </registerForm.Field>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setRegisterOpen(false);
-                  registerForm.reset();
-                }}
-              >
-                {copy.common.cancel}
-              </Button>
-              <registerForm.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting || registerMutation.isPending}
-                  >
-                    {registerMutation.isPending
-                      ? copy.common.creating
-                      : copy.common.create}
-                  </Button>
-                )}
-              </registerForm.Subscribe>
-            </DialogFooter>
-          </form>
         </DialogContent>
       </Dialog>
     </div>

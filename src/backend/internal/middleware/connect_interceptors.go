@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -20,8 +19,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-// ValidateTokenFunc is the function signature for token validation.
-type ValidateTokenFunc func(ctx context.Context, token string) (bool, auth.User, int64, error)
+type ValidateAuthulaSessionFunc func(ctx context.Context, cookieHeader string) (auth.User, error)
 
 // RequestIDConnectInterceptor adds request ID and correlation ID to Connect requests.
 func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
@@ -62,16 +60,11 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 	}
 }
 
-// AuthConnectInterceptor validates JWT tokens for Connect requests.
-func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterceptorFunc {
+// AuthConnectInterceptor validates Authula session cookies for Connect requests.
+func AuthConnectInterceptor(
+	validateSession ValidateAuthulaSessionFunc,
+) connect.UnaryInterceptorFunc {
 	const op = "middleware.AuthConnectInterceptor"
-
-	publicProcedures := map[string]bool{
-		"/auth.v1.AuthService/Login":         true,
-		"/auth.v1.AuthService/RefreshToken":  true,
-		"/auth.v1.AuthService/ValidateToken": true,
-		"/auth.v1.AuthService/Register":      false,
-	}
 
 	optionalAuthProcedures := map[string]bool{
 		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       true,
@@ -107,32 +100,19 @@ func AuthConnectInterceptor(validateToken ValidateTokenFunc) connect.UnaryInterc
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			procedure := req.Spec().Procedure
 
-			if publicProcedures[procedure] {
-				return next(ctx, req)
-			}
-
-			authHeader := req.Header().Get("Authorization")
-			if authHeader == "" {
+			cookieHeader := req.Header().Get("Cookie")
+			if cookieHeader == "" {
 				if optionalAuthProcedures[procedure] {
 					return next(handlers.MarkPublicRequest(ctx), req)
 				}
 				return nil, human_error.Unauthorized(
-					fmt.Errorf("%s: missing authorization header", op),
+					fmt.Errorf("%s: missing authula session cookie", op),
 					human_error.MsgMissingAuthToken,
 				)
 			}
 
-			if !strings.HasPrefix(authHeader, "Bearer ") {
-				return nil, human_error.Unauthorized(
-					fmt.Errorf("%s: invalid authorization format", op),
-					human_error.MsgInvalidAuthFormat,
-				)
-			}
-
-			token := strings.TrimPrefix(authHeader, "Bearer ")
-
-			valid, user, _, err := validateToken(ctx, token)
-			if err != nil || !valid || user.Username == "" {
+			user, err := validateSession(ctx, cookieHeader)
+			if err != nil || user.Username == "" {
 				return nil, human_error.Unauthorized(
 					fmt.Errorf("%s: %w", op, err),
 					human_error.MsgInvalidOrExpiredToken,
@@ -279,7 +259,7 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 	const op = "middleware.ViewerAccessConnectInterceptor"
 
 	viewerAllowedProcedures := map[string]bool{
-		"/auth.v1.AuthService/ValidateToken":     true,
+		"/auth.v1.AuthService/GetCurrentUser":    true,
 		"/auth.v1.AuthService/GetUsers":          true,
 		"/auth.v1.AuthService/SearchUsers":       true,
 		"/auth.v1.AuthService/UpdateUserRegions": true,
@@ -472,34 +452,4 @@ func extractConnectUsername(ctx context.Context) string {
 	}
 
 	return unknownUserText
-}
-
-// ExtractBearerToken extracts the bearer token from Authorization header value.
-func ExtractBearerToken(authHeader string) string {
-	if !strings.HasPrefix(authHeader, "Bearer ") {
-		return ""
-	}
-	return strings.TrimPrefix(authHeader, "Bearer ")
-}
-
-// ExtractUsernameFromTokenUnsafe extracts username from JWT without validation.
-// Used for logging purposes when the token might be expired.
-func ExtractUsernameFromTokenUnsafe(tokenString string) string {
-	if tokenString == "" {
-		return ""
-	}
-
-	token, _ := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
-		return []byte("dummy"), nil
-	})
-
-	if token != nil {
-		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			if username, exists := claims["username"].(string); exists && username != "" {
-				return username
-			}
-		}
-	}
-
-	return ""
 }

@@ -25,30 +25,6 @@ func (q *Queries) AddUserRole(ctx context.Context, arg AddUserRoleParams) error 
 	return err
 }
 
-const createUser = `-- name: CreateUser :exec
-INSERT INTO users (username, password, region_id, name, role_ids)
-VALUES ($1, $2, $3, $4, $5)
-`
-
-type CreateUserParams struct {
-	Username string
-	Password string
-	RegionID []int32
-	Name     *string
-	RoleIds  []int32
-}
-
-func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
-	_, err := q.db.Exec(ctx, createUser,
-		arg.Username,
-		arg.Password,
-		arg.RegionID,
-		arg.Name,
-		arg.RoleIds,
-	)
-	return err
-}
-
 const deleteUser = `-- name: DeleteUser :execrows
 DELETE FROM users WHERE id = $1
 `
@@ -62,7 +38,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id int32) (int64, error) {
 }
 
 const getAuthUserByUsername = `-- name: GetAuthUserByUsername :one
-SELECT id, username, password, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
+SELECT id, username, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
 FROM users
 WHERE username = $1
 `
@@ -70,10 +46,9 @@ WHERE username = $1
 type GetAuthUserByUsernameRow struct {
 	ID          int32
 	Username    string
-	Password    string
 	Provider    string
-	GoogleSub   *string
-	GoogleEmail *string
+	GoogleSub   string
+	GoogleEmail string
 	RegionID    []int32
 	Name        *string
 	RoleIds     []int32
@@ -86,49 +61,6 @@ func (q *Queries) GetAuthUserByUsername(ctx context.Context, username string) (G
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
-		&i.Password,
-		&i.Provider,
-		&i.GoogleSub,
-		&i.GoogleEmail,
-		&i.RegionID,
-		&i.Name,
-		&i.RoleIds,
-		&i.TelegramID,
-	)
-	return i, err
-}
-
-const getUserByCredentials = `-- name: GetUserByCredentials :one
-SELECT id, username, password, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
-FROM users
-WHERE username = $1 AND password = $2
-`
-
-type GetUserByCredentialsParams struct {
-	Username string
-	Password string
-}
-
-type GetUserByCredentialsRow struct {
-	ID          int32
-	Username    string
-	Password    string
-	Provider    string
-	GoogleSub   *string
-	GoogleEmail *string
-	RegionID    []int32
-	Name        *string
-	RoleIds     []int32
-	TelegramID  *int64
-}
-
-func (q *Queries) GetUserByCredentials(ctx context.Context, arg GetUserByCredentialsParams) (GetUserByCredentialsRow, error) {
-	row := q.db.QueryRow(ctx, getUserByCredentials, arg.Username, arg.Password)
-	var i GetUserByCredentialsRow
-	err := row.Scan(
-		&i.ID,
-		&i.Username,
-		&i.Password,
 		&i.Provider,
 		&i.GoogleSub,
 		&i.GoogleEmail,
@@ -154,7 +86,7 @@ func (q *Queries) GetUserRoles(ctx context.Context, id int32) ([]int32, error) {
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, username, password, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
+SELECT id, username, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
 FROM users
 ORDER BY id
 `
@@ -162,10 +94,9 @@ ORDER BY id
 type ListUsersRow struct {
 	ID          int32
 	Username    string
-	Password    string
 	Provider    string
-	GoogleSub   *string
-	GoogleEmail *string
+	GoogleSub   string
+	GoogleEmail string
 	RegionID    []int32
 	Name        *string
 	RoleIds     []int32
@@ -184,7 +115,6 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 		if err := rows.Scan(
 			&i.ID,
 			&i.Username,
-			&i.Password,
 			&i.Provider,
 			&i.GoogleSub,
 			&i.GoogleEmail,
@@ -220,7 +150,7 @@ func (q *Queries) RemoveUserRole(ctx context.Context, arg RemoveUserRoleParams) 
 }
 
 const searchUsers = `-- name: SearchUsers :many
-SELECT id, username, password, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
+SELECT id, username, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
 FROM users
 WHERE (
     $1::text = ''
@@ -242,10 +172,9 @@ type SearchUsersParams struct {
 type SearchUsersRow struct {
 	ID          int32
 	Username    string
-	Password    string
 	Provider    string
-	GoogleSub   *string
-	GoogleEmail *string
+	GoogleSub   string
+	GoogleEmail string
 	RegionID    []int32
 	Name        *string
 	RoleIds     []int32
@@ -264,7 +193,6 @@ func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]Sea
 		if err := rows.Scan(
 			&i.ID,
 			&i.Username,
-			&i.Password,
 			&i.Provider,
 			&i.GoogleSub,
 			&i.GoogleEmail,
@@ -315,20 +243,6 @@ func (q *Queries) UpdateUserName(ctx context.Context, arg UpdateUserNameParams) 
 	return err
 }
 
-const updateUserPassword = `-- name: UpdateUserPassword :exec
-UPDATE users SET password = $1 WHERE id = $2
-`
-
-type UpdateUserPasswordParams struct {
-	Password string
-	ID       int32
-}
-
-func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
-	_, err := q.db.Exec(ctx, updateUserPassword, arg.Password, arg.ID)
-	return err
-}
-
 const updateUserRegions = `-- name: UpdateUserRegions :exec
 UPDATE users
 SET region_id = $1
@@ -348,7 +262,6 @@ func (q *Queries) UpdateUserRegions(ctx context.Context, arg UpdateUserRegionsPa
 const upsertGoogleUser = `-- name: UpsertGoogleUser :one
 INSERT INTO users (
     username,
-    password,
     provider,
     google_sub,
     google_email,
@@ -358,7 +271,6 @@ INSERT INTO users (
 )
 VALUES (
     $1,
-    '',
     'google',
     $2,
     $3,
@@ -383,13 +295,13 @@ SET
         ELSE users.role_ids
     END,
     updated_at = NOW()
-RETURNING id, username, password, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
+RETURNING id, username, provider, google_sub, google_email, region_id, name, role_ids, telegram_id
 `
 
 type UpsertGoogleUserParams struct {
 	Username    string
-	GoogleSub   *string
-	GoogleEmail *string
+	GoogleSub   string
+	GoogleEmail string
 	RegionID    []int32
 	Name        *string
 	RoleIds     []int32
@@ -398,10 +310,9 @@ type UpsertGoogleUserParams struct {
 type UpsertGoogleUserRow struct {
 	ID          int32
 	Username    string
-	Password    string
 	Provider    string
-	GoogleSub   *string
-	GoogleEmail *string
+	GoogleSub   string
+	GoogleEmail string
 	RegionID    []int32
 	Name        *string
 	RoleIds     []int32
@@ -421,7 +332,6 @@ func (q *Queries) UpsertGoogleUser(ctx context.Context, arg UpsertGoogleUserPara
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
-		&i.Password,
 		&i.Provider,
 		&i.GoogleSub,
 		&i.GoogleEmail,
@@ -431,17 +341,4 @@ func (q *Queries) UpsertGoogleUser(ctx context.Context, arg UpsertGoogleUserPara
 		&i.TelegramID,
 	)
 	return i, err
-}
-
-const userExists = `-- name: UserExists :one
-SELECT EXISTS (
-    SELECT 1 FROM users WHERE username = $1
-)
-`
-
-func (q *Queries) UserExists(ctx context.Context, username string) (bool, error) {
-	row := q.db.QueryRow(ctx, userExists, username)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
 }

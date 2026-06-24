@@ -16,7 +16,6 @@ import (
 	sessionplugin "github.com/Authula/authula/plugins/session"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	appauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 )
 
@@ -25,23 +24,10 @@ const (
 	authulaFrontendOrigin = "https://adalqarau.kz"
 )
 
-type appSessionPayload struct {
-	AccessToken  string         `json:"accessToken"`
-	RefreshToken string         `json:"refreshToken"`
-	User         appSessionUser `json:"user"`
-}
-
-type appSessionUser struct {
-	Username          string  `json:"username"`
-	Name              string  `json:"name"`
-	Roles             []int32 `json:"roles"`
-	Regions           []int32 `json:"regions"`
-	TelegramConnected bool    `json:"telegramConnected"`
-	Provider          string  `json:"provider"`
-	GoogleEmail       string  `json:"googleEmail"`
-}
-
-func setupAuthulaHandler(cfg config.Config, authSvc *authsvc.Service) (http.Handler, error) {
+func setupAuthulaHandler(
+	cfg config.Config,
+	authSvc *authsvc.Service,
+) (http.Handler, *authula.Auth, error) {
 	const op = "internal.setupAuthulaHandler"
 
 	baseURL := strings.TrimRight(envOrDefault("AUTHULA_BASE_URL", authulaFrontendOrigin), "/")
@@ -50,7 +36,7 @@ func setupAuthulaHandler(cfg config.Config, authSvc *authsvc.Service) (http.Hand
 	clientSecret := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET"))
 
 	if clientID == "" || clientSecret == "" {
-		return nil, fmt.Errorf("%s: google oauth client id/secret are not configured", op)
+		return nil, nil, fmt.Errorf("%s: google oauth client id/secret are not configured", op)
 	}
 
 	authConfig := authulaconfig.NewConfig(
@@ -80,7 +66,7 @@ func setupAuthulaHandler(cfg config.Config, authSvc *authsvc.Service) (http.Hand
 				AllowCredentials: true,
 				AllowedOrigins:   []string{frontendOrigin},
 				AllowedMethods:   []string{http.MethodGet, http.MethodPost, http.MethodOptions},
-				AllowedHeaders:   []string{"Authorization", "Content-Type", "Set-Cookie", "Cookie"},
+				AllowedHeaders:   []string{"Content-Type", "Set-Cookie", "Cookie"},
 			},
 		}),
 		authulaconfig.WithPlugins(authulamodels.PluginsConfig{
@@ -114,85 +100,43 @@ func setupAuthulaHandler(cfg config.Config, authSvc *authsvc.Service) (http.Hand
 		},
 	})
 
-	auth.RegisterRoute(authulamodels.Route{
-		Method:  http.MethodGet,
-		Path:    "/app-session",
-		Handler: http.HandlerFunc(appSessionHandler(authSvc, auth)),
-		Metadata: map[string]any{
-			"plugins": []string{sessionplugin.HookIDSessionAuth.String()},
-		},
+	auth.RegisterHook(authulamodels.Hook{
+		Stage:    authulamodels.HookAfter,
+		PluginID: "",
+		Order:    0,
+		Handler:  appSessionHook(authSvc, auth),
 	})
 
-	return authulaAliasHandler(auth.Handler()), nil
+	return authulaAliasHandler(auth.Handler()), auth, nil
 }
 
-func appSessionHandler(authSvc *authsvc.Service, auth *authula.Auth) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		reqCtx, ok := authulamodels.GetRequestContext(r.Context())
-		if !ok {
-			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-			return
+func appSessionHook(authSvc *authsvc.Service, auth *authula.Auth) authulamodels.HookHandler {
+	return func(reqCtx *authulamodels.RequestContext) error {
+		authSuccess, ok := reqCtx.Values[authulamodels.ContextAuthSuccess.String()].(bool)
+		if !ok || !authSuccess || reqCtx.UserID == nil {
+			return nil
 		}
 
-		userID, ok := auth.GetUserIDFromRequest(r)
-		if !ok {
-			reqCtx.SetJSONResponse(http.StatusUnauthorized, map[string]string{
-				"message": "unauthorized",
-			})
-			return
-		}
-
-		me, err := auth.Api.GetMe(r.Context(), userID)
+		me, err := auth.Api.GetMe(reqCtx.Request.Context(), *reqCtx.UserID)
 		if err != nil {
-			reqCtx.SetJSONResponse(http.StatusInternalServerError, map[string]string{
-				"message": "session user unavailable",
-			})
-			return
+			return fmt.Errorf("get authula user: %w", err)
 		}
-		if me == nil || me.User == nil || me.User.Email == "" {
-			reqCtx.SetJSONResponse(http.StatusUnauthorized, map[string]string{
-				"message": "unauthorized",
-			})
-			return
+		if me == nil || me.User == nil {
+			return fmt.Errorf("get authula user: empty result")
 		}
 		authulaUser := me.User
 
-		token, user, err := authSvc.UpsertGoogleUser(
-			r.Context(),
+		_, syncErr := authSvc.UpsertGoogleUser(
+			reqCtx.Request.Context(),
 			authulaUser.ID,
 			authulaUser.Email,
 			authulaUser.Name,
 		)
-		if err != nil {
-			reqCtx.SetJSONResponse(http.StatusInternalServerError, map[string]string{
-				"message": "app session unavailable",
-			})
-			return
+		if syncErr != nil {
+			return fmt.Errorf("sync app user: %w", syncErr)
 		}
 
-		reqCtx.SetJSONResponse(http.StatusOK, appSessionPayload{
-			AccessToken:  token.AccessToken,
-			RefreshToken: token.RefreshToken,
-			User:         appSessionUserFromAuthUser(user),
-		})
-		reqCtx.ResponseHeaders.Set("Cache-Control", "no-store")
-	}
-}
-
-func appSessionUserFromAuthUser(user appauth.User) appSessionUser {
-	roleIDs := make([]int32, len(user.Roles))
-	for i, role := range user.Roles {
-		roleIDs[i] = int32(role)
-	}
-
-	return appSessionUser{
-		Username:          user.Username,
-		Name:              user.Name,
-		Roles:             roleIDs,
-		Regions:           user.Regions.ToInt32s(),
-		TelegramConnected: user.TelegramConnected,
-		Provider:          user.Provider,
-		GoogleEmail:       user.GoogleEmail,
+		return nil
 	}
 }
 

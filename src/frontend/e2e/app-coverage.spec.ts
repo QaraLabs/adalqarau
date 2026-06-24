@@ -142,7 +142,7 @@ test("viewer users are redirected from home to visualization", async ({
   request,
 }) => {
   const session = await authenticatePage(page, request);
-  const roles = session.user.roles as unknown as UserRole[] | undefined;
+  const roles = session.user.roles as UserRole[] | undefined;
 
   const isViewerOnly = (roles ?? []).includes(UserRole.VIEWER);
   const isAdmin = (roles ?? []).includes(UserRole.ADMIN);
@@ -158,7 +158,7 @@ test("viewer users are redirected from home to visualization", async ({
 
 test("admin route renders when role available", async ({ page, request }) => {
   const session = await authenticatePage(page, request);
-  const roles = session.user.roles as unknown as UserRole[] | undefined;
+  const roles = session.user.roles as UserRole[] | undefined;
 
   test.skip(
     !Array.isArray(roles) || !roles.includes(UserRole.ADMIN),

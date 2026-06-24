@@ -433,7 +433,7 @@ export function usePublicMarketStats() {
   const getPublicMarketStats = useServerFn(getPublicMarketStatsFn);
   return useQuery({
     queryKey: publicKey("viz", "market-stats"),
-    queryFn: () => getPublicMarketStats() as Promise<PublicMarketStats>,
+    queryFn: () => getPublicMarketStats(),
     staleTime: STALE,
   });
 }

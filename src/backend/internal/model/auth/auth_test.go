@@ -349,7 +349,6 @@ func TestUser_Fields(t *testing.T) {
 	user := auth.User{
 		ID:       1,
 		Username: "testuser",
-		Password: "hashedpassword",
 		Regions:  region.Regions{region.Astana, region.Almaty, region.Shymkent},
 		Name:     "Test User",
 		Roles:    auth.UserRoles{auth.UserRoleUser, auth.UserRoleAdmin},
@@ -361,9 +360,6 @@ func TestUser_Fields(t *testing.T) {
 	if user.Username != "testuser" {
 		t.Errorf("User.Username = %v, want %v", user.Username, "testuser")
 	}
-	if user.Password != "hashedpassword" {
-		t.Errorf("User.Password = %v, want %v", user.Password, "hashedpassword")
-	}
 	if len(user.Regions) != 3 {
 		t.Errorf("User.Regions length = %v, want %v", len(user.Regions), 3)
 	}
@@ -372,24 +368,5 @@ func TestUser_Fields(t *testing.T) {
 	}
 	if len(user.Roles) != 2 {
 		t.Errorf("User.Roles length = %v, want %v", len(user.Roles), 2)
-	}
-}
-
-func TestToken_Fields(t *testing.T) {
-	t.Parallel()
-	token := auth.Token{
-		AccessToken:  "access_token_value",
-		RefreshToken: "refresh_token_value",
-		ExpiresIn:    3600,
-	}
-
-	if token.AccessToken != "access_token_value" {
-		t.Errorf("Token.AccessToken = %v, want %v", token.AccessToken, "access_token_value")
-	}
-	if token.RefreshToken != "refresh_token_value" {
-		t.Errorf("Token.RefreshToken = %v, want %v", token.RefreshToken, "refresh_token_value")
-	}
-	if token.ExpiresIn != 3600 {
-		t.Errorf("Token.ExpiresIn = %v, want %v", token.ExpiresIn, 3600)
 	}
 }

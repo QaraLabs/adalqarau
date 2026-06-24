@@ -1,22 +1,18 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { redirect, useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { toast } from "sonner";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
-import { UserRole, type Region } from "@/gen/shared/v1/shared_pb";
+import { UserRole } from "@/gen/shared/v1/shared_pb";
+import type { Region } from "@/gen/shared/v1/shared_pb";
 import { m } from "@/paraglide/messages.js";
 import { API_BASE_URL } from "@/shared/config";
 import type { User } from "./proto";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
-import {
-  APP_SESSION_ENDPOINT,
-  AUTHULA_SESSION_COOKIE,
-  AUTHULA_SIGN_OUT_ENDPOINT,
-  emptyCurrentSession,
-  type CurrentSession,
-} from "./session";
+import { AUTHULA_SESSION_COOKIE } from "./session";
 import { createGoClient } from "./transport";
 
 export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
@@ -45,18 +41,69 @@ export function getGoogleAuthUrl() {
   return url.toString();
 }
 
+export const currentSessionQueryKey = ["private", "auth", "session"] as const;
+
+export const getCurrentUserFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    if (!getCookie(AUTHULA_SESSION_COOKIE)) {
+      return { user: null as User | null };
+    }
+
+    try {
+      const client = createGoClient(AuthService);
+      const response = await client.getCurrentUser({});
+      return { user: response.user ?? null };
+    } catch (error) {
+      if (
+        error instanceof ConnectError &&
+        error.code === Code.Unauthenticated
+      ) {
+        return { user: null as User | null };
+      }
+      throw error;
+    }
+  },
+);
+
+export const getCurrentSessionFn = getCurrentUserFn;
+
+export type CurrentSession = Awaited<ReturnType<typeof getCurrentUserFn>>;
+
+export function currentSessionQueryOptions() {
+  return {
+    queryKey: currentSessionQueryKey,
+    queryFn: () => getCurrentUserFn(),
+    staleTime: 5 * 60 * 1000,
+  };
+}
+
+export function useCurrentSession() {
+  const serverFn = useServerFn(getCurrentUserFn);
+
+  return useQuery({
+    ...currentSessionQueryOptions(),
+    queryFn: () => serverFn(),
+  });
+}
+
+export const completeGoogleLoginFn = createServerFn({ method: "POST" }).handler(
+  async () => {
+    const session = await getCurrentUserFn();
+    if (!session.user) {
+      throw redirect({ to: "/login" });
+    }
+    return session;
+  },
+);
+
 export function useCompleteGoogleLogin() {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const getCurrentSession = useServerFn(getCurrentSessionFn);
+  const serverFn = useServerFn(completeGoogleLoginFn);
 
   return useMutation({
-    mutationFn: () => getCurrentSession(),
+    mutationFn: () => serverFn(),
     onSuccess: async (session) => {
-      if (!session.accessToken || !session.user) {
-        await router.navigate({ to: "/login" });
-        return;
-      }
       queryClient.setQueryData(currentSessionQueryKey, session);
       await router.invalidate();
       await router.navigate({
@@ -66,38 +113,11 @@ export function useCompleteGoogleLogin() {
   });
 }
 
-export const currentSessionQueryKey = ["private", "auth", "session"] as const;
-
-export const getCurrentSessionFn = createServerFn({ method: "GET" }).handler(
-  async () => getCurrentSessionFromAuthula(),
-);
-
-export type { CurrentSession };
-
-export function currentSessionQueryOptions() {
-  return {
-    queryKey: currentSessionQueryKey,
-    queryFn: () => getCurrentSessionFn(),
-    staleTime: 5 * 60 * 1000,
-  };
-}
-
-export function useCurrentSession() {
-  const getCurrentSession = useServerFn(getCurrentSessionFn);
-
-  return useQuery({
-    ...currentSessionQueryOptions(),
-    queryFn: () => getCurrentSession(),
-  });
-}
-
-export async function logoutFn() {
-  await fetch(AUTHULA_SIGN_OUT_ENDPOINT, {
+async function signOut() {
+  await fetch("/api/auth/sign-out", {
     method: "POST",
     credentials: "include",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  }).catch(() => undefined);
+  });
 }
 
 export function useLogout() {
@@ -105,43 +125,13 @@ export function useLogout() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: () => logoutFn(),
-    onSuccess: async () => {
+    mutationFn: signOut,
+    onSettled: async () => {
       queryClient.clear();
       await router.invalidate();
       await router.navigate({ to: "/login" });
     },
   });
-}
-
-async function getCurrentSessionFromAuthula(): Promise<CurrentSession> {
-  const authulaSession = getCookie(AUTHULA_SESSION_COOKIE);
-  if (!authulaSession) {
-    return emptyCurrentSession();
-  }
-
-  try {
-    const response = await fetch(new URL(APP_SESSION_ENDPOINT, API_BASE_URL), {
-      headers: {
-        Accept: "application/json",
-        Cookie: `${AUTHULA_SESSION_COOKIE}=${authulaSession}`,
-      },
-      cache: "no-store",
-    });
-
-    if (response.status === 401 || !response.ok) {
-      return emptyCurrentSession();
-    }
-
-    const session = (await response.json()) as Partial<CurrentSession>;
-    return {
-      accessToken: session.accessToken ?? null,
-      refreshToken: session.refreshToken ?? null,
-      user: session.user ?? null,
-    };
-  } catch {
-    return emptyCurrentSession();
-  }
 }
 
 export const getUsersFn = createServerFn({ method: "GET" }).handler(
@@ -179,61 +169,6 @@ export function useDeleteUser() {
   });
 }
 
-type RegisterData = {
-  username: string;
-  name: string;
-  password: string;
-  roles: number[];
-  regions: number[];
-};
-
-export const registerUserFn = createServerFn({ method: "POST" })
-  .inputValidator((data: RegisterData) => data)
-  .handler(async ({ data }) => {
-    const client = createGoClient(AuthService);
-    return client.register({
-      ...data,
-      roles: data.roles as unknown as UserRole[],
-      regions: data.regions as unknown as Region[],
-    });
-  });
-
-export function useRegisterUser(opts?: { onSuccess?: () => void }) {
-  const qc = useQueryClient();
-  const registerUser = useServerFn(registerUserFn);
-  return useMutation({
-    mutationFn: (data: RegisterData) => registerUser({ data }),
-    onSuccess: () => {
-      toast.success(m.toast_user_created());
-      qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
-      opts?.onSuccess?.();
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  });
-}
-
-export const changePasswordFn = createServerFn({ method: "POST" })
-  .inputValidator(
-    (data: { currentPassword: string; newPassword: string }) => data,
-  )
-  .handler(async ({ data }) => {
-    const client = createGoClient(AuthService);
-    return client.changePassword(data);
-  });
-
-export function useChangePassword(opts?: { onSuccess?: () => void }) {
-  const changePassword = useServerFn(changePasswordFn);
-  return useMutation({
-    mutationFn: (data: { currentPassword: string; newPassword: string }) =>
-      changePassword({ data }),
-    onSuccess: () => {
-      toast.success(m.toast_password_changed());
-      opts?.onSuccess?.();
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  });
-}
-
 export const setUserRolesFn = createServerFn({ method: "POST" })
   .inputValidator((data: { username: string; roles: number[] }) => data)
   .handler(async ({ data }) => {
@@ -253,6 +188,7 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
     onSuccess: () => {
       toast.success(m.toast_roles_updated());
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
+      qc.invalidateQueries({ queryKey: currentSessionQueryKey });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -263,11 +199,10 @@ export const updateUserRegionsFn = createServerFn({ method: "POST" })
   .inputValidator((data: { username: string; regions: number[] }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
-    const response = await client.updateUserRegions({
+    return client.updateUserRegions({
       username: data.username,
       regions: data.regions as unknown as Region[],
     });
-    return response;
   });
 
 export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
@@ -280,26 +215,6 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
       toast.success(m.toast_regions_updated());
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       qc.invalidateQueries({ queryKey: currentSessionQueryKey });
-      opts?.onSuccess?.();
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  });
-}
-
-export const adminChangePasswordFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { username: string; newPassword: string }) => data)
-  .handler(async ({ data }) => {
-    const client = createGoClient(AuthService);
-    return client.adminChangePassword(data);
-  });
-
-export function useAdminChangePassword(opts?: { onSuccess?: () => void }) {
-  const adminChangePassword = useServerFn(adminChangePasswordFn);
-  return useMutation({
-    mutationFn: (data: { username: string; newPassword: string }) =>
-      adminChangePassword({ data }),
-    onSuccess: () => {
-      toast.success(m.toast_password_reset());
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -322,10 +237,15 @@ export function useUpdateUserName(opts?: { onSuccess?: () => void }) {
     onSuccess: () => {
       toast.success(m.toast_name_updated());
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
+      qc.invalidateQueries({ queryKey: currentSessionQueryKey });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
+}
+
+export function authulaSignOutURL() {
+  return new URL("/api/auth/sign-out", API_BASE_URL).toString();
 }
 
 export type { User };

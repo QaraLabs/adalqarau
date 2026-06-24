@@ -10,49 +10,13 @@ option go_package =
   "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
   "auth/v1";
 
-// AuthService provides user authentication, authorization, and account
-// management. Supports JWT-based authentication with role-based access
-// control and regional restrictions.
+// AuthService provides application user profile management for Authula-backed
+// accounts. Authula owns identity, OAuth, and session cookies.
 
 service AuthService {
-  // Login authenticates a user with username and password.
-  // Returns JWT access and refresh tokens for subsequent API calls.
-  // The access token expires in 1 hour. Refresh token does not expire.
-  rpc Login(LoginRequest) returns (LoginResponse) {
-    option (google.api.http) = {
-      post: "/v1/auth/login"
-      body: "*"
-    };
-  }
-
-  // RefreshToken generates new access and refresh tokens.
-  // Extends the user session without requiring re-authentication.
-  // The old refresh token is invalidated when new tokens are issued.
-  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse) {
-    option (google.api.http) = {
-      post: "/v1/auth/refresh"
-      body: "*"
-    };
-  }
-
-  // ValidateToken verifies if an access token is valid and not expired.
-  // Returns user information and token expiration details.
-  // Used internally by services to authorize requests.
-  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse) {
-    option (google.api.http) = {
-      post: "/v1/auth/validate"
-      body: "*"
-    };
-  }
-
-  // Register creates a new user account with role-based access.
-  // Requires admin privileges to assign roles other than USER.
-  // Regional access is enforced based on user assignment.
-  rpc Register(RegisterRequest) returns (RegisterResponse) {
-    option (google.api.http) = {
-      post: "/v1/auth/register"
-      body: "*"
-    };
+  // GetCurrentUser returns the authenticated application profile.
+  rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse) {
+    option (google.api.http) = {get: "/v1/auth/current-user"};
   }
 
   // SetUserRoles updates user permissions and access levels.
@@ -75,29 +39,10 @@ service AuthService {
     };
   }
 
-  // ChangePassword updates user password.
-  // Users can change their own password, or administrators can change any
-  // user's password. Requires current password for own password changes.
-  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse) {
-    option (google.api.http) = {
-      put: "/v1/auth/change-password"
-      body: "*"
-    };
-  }
-
   // GetUsers returns a list of all users in the system.
   // Requires administrator privileges to access.
   rpc GetUsers(GetUsersRequest) returns (GetUsersResponse) {
     option (google.api.http) = {get: "/v1/auth/users"};
-  }
-
-  // AdminChangePassword allows administrators to change any user's password.
-  // Does not require the user's current password.
-  rpc AdminChangePassword(AdminChangePasswordRequest) returns (AdminChangePasswordResponse) {
-    option (google.api.http) = {
-      put: "/v1/auth/users/{username}/password"
-      body: "*"
-    };
   }
 
   // DeleteUser removes a user from the system.
@@ -144,88 +89,14 @@ message User {
   string google_email = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
-// LoginRequest contains credentials for user authentication.
-message LoginRequest {
-  // Username for authentication (case-sensitive).
-  string username = 1 [(google.api.field_behavior) = REQUIRED];
-  // User password (minimum 8 characters, will be hashed).
-  string password = 2 [(google.api.field_behavior) = REQUIRED];
+// GetCurrentUserRequest is the request message for the current profile.
+message GetCurrentUserRequest {
 }
 
-// LoginResponse contains authentication tokens and user information.
-message LoginResponse {
-  // JWT access token for API authentication (expires in 1 hour).
-  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
-  // Refresh token for obtaining new access tokens. Does not expire.
-  string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
-  // Access token expiration time in seconds from now.
-  int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
+// GetCurrentUserResponse contains the current application profile.
+message GetCurrentUserResponse {
   // Authenticated user details and permissions.
-  User user = 4 [(google.api.field_behavior) = REQUIRED];
-}
-
-// RefreshTokenRequest contains the refresh token for obtaining new access
-// tokens.
-message RefreshTokenRequest {
-  // Valid refresh token obtained from login or previous refresh.
-  string refresh_token = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-// RefreshTokenResponse contains new authentication tokens.
-message RefreshTokenResponse {
-  // New JWT access token (previous token is invalidated).
-  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
-  // New refresh token (previous refresh token is invalidated).
-  string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
-  // New access token expiration time in seconds from now.
-  int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
-  // Current user details and permissions.
-  User user = 4 [(google.api.field_behavior) = REQUIRED];
-}
-
-// ValidateTokenRequest contains the access token to be validated.
-message ValidateTokenRequest {
-  // JWT access token to validate (without 'Bearer ' prefix).
-  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-// ValidateTokenResponse contains token validation results.
-message ValidateTokenResponse {
-  // Whether the token is valid and not expired.
-  bool valid = 1 [(google.api.field_behavior) = REQUIRED];
-  // Username extracted from the token (if valid).
-  string username = 2 [(google.api.field_behavior) = REQUIRED];
-  // Token expiration timestamp (Unix epoch seconds).
-  int64 expires_at = 3 [(google.api.field_behavior) = REQUIRED];
-  // User details and current permissions (if token is valid).
-  User user = 4 [(google.api.field_behavior) = REQUIRED];
-}
-
-// RegisterRequest contains information for creating a new user account.
-message RegisterRequest {
-  // Unique username (3-50 alphanumeric characters, case-sensitive).
-  string username = 1 [(google.api.field_behavior) = REQUIRED];
-  // User password (minimum 8 characters, will be securely hashed).
-  string password = 2 [(google.api.field_behavior) = REQUIRED];
-  // Authorized regions for data access (must be valid regions).
-  repeated shared.v1.Region regions = 3 [(google.api.field_behavior) = REQUIRED];
-  // Full display name of the user.
-  string name = 4 [(google.api.field_behavior) = REQUIRED];
-  // User roles (defaults to USER role if not specified, admin required for
-  // other roles).
-  repeated shared.v1.UserRole roles = 5;
-}
-
-// RegisterResponse contains authentication tokens for the newly created user.
-message RegisterResponse {
-  // JWT access token for immediate API access.
-  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
-  // Refresh token for obtaining new access tokens.
-  string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
-  // Access token expiration time in seconds from now.
-  int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
-  // Created user details and assigned permissions.
-  User user = 4 [(google.api.field_behavior) = REQUIRED];
+  User user = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 // SetUserRolesRequest contains information for updating user roles.
@@ -257,23 +128,6 @@ message UpdateUserRegionsResponse {
   repeated shared.v1.Region regions = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
-// ChangePasswordRequest contains information for changing a user password.
-message ChangePasswordRequest {
-  // Username whose password is being changed.
-  // If empty, changes the authenticated user's own password.
-  string username = 1 [(google.api.field_behavior) = OPTIONAL];
-  // Current password (required for own password changes, optional for admin).
-  string current_password = 2 [(google.api.field_behavior) = OPTIONAL];
-  // New password (minimum 8 characters, will be securely hashed).
-  string new_password = 3 [(google.api.field_behavior) = REQUIRED];
-}
-
-// ChangePasswordResponse contains the result of password change.
-message ChangePasswordResponse {
-  // Confirmation message of successful password change.
-  string message = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
 // GetUsersRequest is the request message for getting all users.
 message GetUsersRequest {
 }
@@ -282,20 +136,6 @@ message GetUsersRequest {
 message GetUsersResponse {
   // List of all users in the system.
   repeated User users = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-// AdminChangePasswordRequest contains information for admin password change.
-message AdminChangePasswordRequest {
-  // Username of the user whose password is being changed.
-  string username = 1 [(google.api.field_behavior) = REQUIRED];
-  // New password (minimum 8 characters, will be securely hashed).
-  string new_password = 2 [(google.api.field_behavior) = REQUIRED];
-}
-
-// AdminChangePasswordResponse contains the result of admin password change.
-message AdminChangePasswordResponse {
-  // Confirmation message of successful password change.
-  string message = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 // DeleteUserRequest contains information for deleting a user.

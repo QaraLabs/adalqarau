@@ -10,10 +10,7 @@ import (
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
-const (
-	ProviderGoogle   = "google"
-	ProviderPassword = "password"
-)
+const ProviderGoogle = "google"
 
 // UserRole представляет роль пользователя в системе.
 type UserRole int32
@@ -136,7 +133,6 @@ func UserRolesFromProto(pbRoles []pbshared.UserRole) UserRoles {
 type User struct {
 	ID                int32
 	Username          string
-	Password          string
 	Provider          string
 	GoogleSub         string
 	GoogleEmail       string
@@ -189,38 +185,4 @@ func (u *User) NormalizeGoogleIdentity() {
 	if len(u.Roles) == 0 {
 		u.Roles = UserRoles{UserRoleViewer}
 	}
-}
-
-type Token struct {
-	AccessToken  string
-	RefreshToken string
-	ExpiresIn    int64
-}
-
-// ToProto converts Token to protobuf LoginResponse.
-func (t *Token) ToProto(user *User) *pbauth.LoginResponse {
-	var pbUser *pbauth.User
-	if user != nil {
-		pbUser = user.ToProto()
-	}
-	return &pbauth.LoginResponse{
-		AccessToken:  t.AccessToken,
-		RefreshToken: t.RefreshToken,
-		ExpiresIn:    t.ExpiresIn,
-		User:         pbUser,
-	}
-}
-
-// TokenFromProto creates Token from protobuf LoginResponse.
-func TokenFromProto(pbResponse *pbauth.LoginResponse) (*Token, *User) {
-	if pbResponse == nil {
-		return nil, nil
-	}
-	token := &Token{
-		AccessToken:  pbResponse.GetAccessToken(),
-		RefreshToken: pbResponse.GetRefreshToken(),
-		ExpiresIn:    pbResponse.GetExpiresIn(),
-	}
-	user := UserFromProto(pbResponse.GetUser())
-	return token, user
 }

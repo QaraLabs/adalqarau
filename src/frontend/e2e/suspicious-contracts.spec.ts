@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "@playwright/test";
 import type { SuspiciousContractItem } from "./support/api";
+import type { AuthSession } from "./support/auth";
 import {
   listSuspiciousContracts,
   setSuspiciousVerdict,
@@ -23,13 +24,13 @@ import {
 } from "./support/indicators";
 
 async function getSuspiciousCandidate(
-  accessToken: string,
+  session: AuthSession,
   requireFactors = false,
 ) {
   const candidates: SuspiciousContractItem[] = [];
 
   for (let page = 1; page <= 5; page += 1) {
-    const response = await listSuspiciousContracts(accessToken, page);
+    const response = await listSuspiciousContracts(session, page);
     candidates.push(...response.items);
     if (response.items.length === 0) break;
   }
@@ -105,7 +106,7 @@ test("suspicious contracts use shared in-progress and review workflow", async ({
   );
 
   const session = await authenticatePage(page, request);
-  const contract = await getSuspiciousCandidate(session.accessToken);
+  const contract = await getSuspiciousCandidate(session);
   const originalStatus = readSuspiciousStatus(contract);
 
   try {
@@ -113,7 +114,7 @@ test("suspicious contracts use shared in-progress and review workflow", async ({
       await setSuspiciousVerdict(
         contract.contractId,
         STATUS.IN_REVIEW,
-        session.accessToken,
+        session,
         "e2e prepare review",
       );
     }
@@ -135,14 +136,14 @@ test("suspicious contracts use shared in-progress and review workflow", async ({
     await setSuspiciousVerdict(
       contract.contractId,
       STATUS.IN_REVIEW,
-      session.accessToken,
+      session,
       "e2e rollback",
     );
     if (originalStatus !== STATUS.IN_REVIEW) {
       await setSuspiciousVerdict(
         contract.contractId,
         originalStatus,
-        session.accessToken,
+        session,
         "e2e restore original status",
       );
     }
@@ -164,14 +165,14 @@ test("suspicious final verdict flow restores learned state on isolated database"
   );
 
   const session = await authenticatePage(page, request);
-  const contract = await getSuspiciousCandidate(session.accessToken, true);
+  const contract = await getSuspiciousCandidate(session, true);
   const originalStatus = readSuspiciousStatus(contract);
 
   if (originalStatus !== STATUS.IN_REVIEW) {
     await setSuspiciousVerdict(
       contract.contractId,
       STATUS.IN_REVIEW,
-      session.accessToken,
+      session,
       "e2e prepare final review",
     );
   }
@@ -207,7 +208,7 @@ test("suspicious final verdict flow restores learned state on isolated database"
       await setSuspiciousVerdict(
         contract.contractId,
         originalStatus,
-        session.accessToken,
+        session,
         "e2e restore original status",
       );
     }

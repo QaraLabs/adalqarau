@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_auth")({
       revalidateIfStale: true,
     });
 
-    if (!session.accessToken || !session.user) {
+    if (!session.user) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
   },

@@ -17,10 +17,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
-	"github.com/golang-jwt/jwt/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -364,44 +362,10 @@ func extractUsername(ctx context.Context) string {
 		return contextInfo.Username
 	}
 
-	// Fall back to extracting from the JWT in metadata (covers failed-auth requests).
-	md, ok := metadata.FromIncomingContext(ctx)
-	if ok {
-		authHeaders := md.Get("authorization")
-		if len(authHeaders) > 0 {
-			token := strings.TrimPrefix(authHeaders[0], "Bearer ")
-			if username := extractUsernameFromToken(token); username != "" {
-				return username
-			}
-		}
-	}
-
 	return unknownUserText
 }
 
-// extractUsernameFromToken tries to extract username from JWT token even if expired.
-func extractUsernameFromToken(tokenString string) string {
-	if tokenString == "" {
-		return ""
-	}
-
-	// Skip validation intentionally — we only need claims for logging.
-	token, _ := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
-		return []byte("dummy"), nil
-	})
-
-	if token != nil {
-		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			if username, exists := claims["username"].(string); exists && username != "" {
-				return username
-			}
-		}
-	}
-
-	return ""
-}
-
-// extractHTTPUsername extracts username from HTTP request context or Authorization header.
+// extractHTTPUsername extracts username from HTTP request context.
 func extractHTTPUsername(r *http.Request) string {
 	if r == nil {
 		return unknownUserText
@@ -410,15 +374,6 @@ func extractHTTPUsername(r *http.Request) string {
 	contextInfo, err := context_info.GetContextInfo(r.Context())
 	if err == nil && contextInfo.Username != "" {
 		return contextInfo.Username
-	}
-
-	// Fall back to extracting from the JWT in the Authorization header.
-	authHeader := r.Header.Get("Authorization")
-	if authHeader != "" && strings.HasPrefix(authHeader, "Bearer ") {
-		token := strings.TrimPrefix(authHeader, "Bearer ")
-		if username := extractUsernameFromToken(token); username != "" {
-			return username
-		}
 	}
 
 	return unknownUserText

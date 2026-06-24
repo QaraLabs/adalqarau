@@ -5,8 +5,6 @@ import type { User } from "@/lib/api/proto";
 
 interface AuthState {
   user: User | null;
-  accessToken: string | null;
-  refreshToken: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isViewer: boolean;
@@ -21,8 +19,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useLogout();
   const session = sessionQuery.data;
   const user = session?.user ?? null;
-  const accessToken = session?.accessToken ?? null;
-  const refreshToken = session?.refreshToken ?? null;
   const isAdmin = user?.roles?.includes(2) ?? false;
   const isViewer = isViewerOnlyUser(user);
 
@@ -34,9 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        accessToken,
-        refreshToken,
-        isAuthenticated: !!accessToken && !!user,
+        isAuthenticated: !!user,
         isAdmin,
         isViewer,
         isLoading: sessionQuery.isPending,

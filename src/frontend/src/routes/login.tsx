@@ -22,7 +22,7 @@ import { m } from "@/paraglide/messages.js";
 export const Route = createFileRoute("/login")({
   beforeLoad: async () => {
     const session = await getCurrentSessionFn();
-    if (session.accessToken && session.user) {
+    if (session.user) {
       throw redirect({
         to: isViewerOnlyUser(session.user) ? "/visualization" : "/home",
       });
