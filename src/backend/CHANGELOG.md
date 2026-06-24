@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.0...backend-v1.37.1) (2026-06-24)
+
+
+### Bug Fixes
+
+* **auth:** support google-only viewer accounts ([eedeae0](https://github.com/QaraLabs/adalqarau/commit/eedeae0a6617baa8de8325d018ce49a0a5b4dea4))
+
 ## [1.37.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.36.0...backend-v1.37.0) (2026-06-23)
 
 
