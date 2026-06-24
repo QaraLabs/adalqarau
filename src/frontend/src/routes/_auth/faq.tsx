@@ -129,6 +129,12 @@ const copyByLocale = {
           "Счёт риска контракта рассчитывается на основе комбинации различных индикаторов. Чем выше счёт, тем больше вероятность коррупционного нарушения. Уровни риска: Низкий → Средний → Высокий → Критический.",
       },
       {
+        question:
+          "Почему я не могу изменять индикаторы или создавать выгрузки?",
+        answer:
+          "По умолчанию пользователь входит в режиме просмотра. В этом режиме нельзя изменять значения индикаторов, менять статусы, создавать выгрузки и выполнять другие рабочие действия. Если нужен расширенный доступ, обратитесь в Telegram-чат поддержки: @daca_news_chat.",
+      },
+      {
         question: "Как создать выгрузку в Excel?",
         answer:
           'Перейдите в раздел "Выгрузки", нажмите "Создать выгрузку", выберите индикатор и приоритет. Система обработает запрос асинхронно и уведомит вас через Telegram когда файл будет готов.',
@@ -245,6 +251,11 @@ const copyByLocale = {
           "The contract risk score is calculated from a combination of indicators. The higher the score, the higher the probability of a corruption violation. Risk levels: Low → Medium → High → Critical.",
       },
       {
+        question: "Why can't I edit indicators or create exports?",
+        answer:
+          "By default, users sign in with viewer access. In this mode you cannot change indicator values, update statuses, create exports, or perform other working actions. If you need extended access, contact the Telegram support chat: @daca_news_chat.",
+      },
+      {
         question: "How do I create an Excel export?",
         answer:
           'Open "Exports", click "Create export", choose an indicator and priority. The system will process the request asynchronously and notify you in Telegram when the file is ready.',
@@ -359,6 +370,12 @@ const copyByLocale = {
         question: "Күдіктілік ұпайы деген не?",
         answer:
           "Шарттың тәуекел ұпайы әртүрлі индикаторлардың комбинациясы негізінде есептеледі. Ұпай неғұрлым жоғары болса, жемқорлық бұзушылығының ықтималдығы соғұрлым жоғары. Тәуекел деңгейлері: Төмен → Орташа → Жоғары → Критикалық.",
+      },
+      {
+        question:
+          "Неліктен индикаторларды өзгерте немесе экспорт жасай алмаймын?",
+        answer:
+          "Әдепкі бойынша пайдаланушы көру режимімен кіреді. Бұл режимде индикатор мәндерін өзгертуге, мәртебелерді жаңартуға, экспорт жасауға және басқа жұмыс әрекеттерін орындауға болмайды. Кеңейтілген қолжетімділік қажет болса, Telegram қолдау чатына жазыңыз: @daca_news_chat.",
       },
       {
         question: "Excel экспортын қалай жасауға болады?",

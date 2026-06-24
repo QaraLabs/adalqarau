@@ -115,6 +115,7 @@ const copyByLocale = {
     createUnload: "Создать выгрузку",
     emptyAll: "Нет выгрузок и отчётов",
     companyReports: "Отчёты по компаниям",
+    companyReportFallback: "Отчёт по компании",
     noCompanyReports: "Нет отчётов по компаниям",
     name: "Название",
     bin: "БИН",
@@ -178,6 +179,7 @@ const copyByLocale = {
     createUnload: "Create export",
     emptyAll: "No exports or reports",
     companyReports: "Company reports",
+    companyReportFallback: "Company report",
     noCompanyReports: "No company reports",
     name: "Name",
     bin: "BIN",
@@ -241,6 +243,7 @@ const copyByLocale = {
     createUnload: "Экспорт жасау",
     emptyAll: "Экспорттар мен есептер жоқ",
     companyReports: "Компаниялар бойынша есептер",
+    companyReportFallback: "Компания есебі",
     noCompanyReports: "Компаниялар бойынша есеп жоқ",
     name: "Атауы",
     bin: "БСН",
@@ -299,6 +302,12 @@ function getUnloadIndicatorLabel(
   unloadIndicatorLabels: Record<number, string>,
 ): string {
   return unloadIndicatorLabels[indicator] ?? String(indicator);
+}
+
+function reportDisplayName(report: MyCompanyReport, copy: UnloadsCopy) {
+  return (
+    report.companyName?.trim() || `${copy.companyReportFallback} ${report.bin}`
+  );
 }
 
 function reportIndicators(
@@ -437,7 +446,7 @@ function UnloadsPage() {
         const isGenerating = !report.url;
         return (
           <div>
-            <div className="font-medium">{report.companyName || "—"}</div>
+            <div className="font-medium">{reportDisplayName(report, copy)}</div>
             {isGenerating && (
               <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -720,7 +729,7 @@ function UnloadsPage() {
                       <span className="text-muted-foreground">
                         {copy.name}:{" "}
                       </span>
-                      {selectedReport.companyName || "—"}
+                      {reportDisplayName(selectedReport, copy)}
                     </div>
                     <div>
                       <span className="text-muted-foreground">
@@ -790,6 +799,9 @@ function UnloadsPage() {
               }
               disabled={createMutation.isPending}
             >
+              {createMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               {createMutation.isPending ? copy.creating : copy.create}
             </Button>
           </DialogFooter>

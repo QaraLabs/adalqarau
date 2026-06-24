@@ -123,15 +123,14 @@ export function AsyncJobNotifier() {
           description: m.notification_report_description({
             label: getReportLabel(report),
           }),
-          actionLabel: m.notification_open(),
-          onAction: () =>
-            window.open(currentUrl, "_blank", "noopener,noreferrer"),
+          actionLabel: m.notification_go_to(),
+          onAction: () => void navigate({ to: "/unloads" }),
         });
       }
     }
 
     previousReportUrls.current = nextUrls;
-  }, [isAuthenticated, locale, polledReports]);
+  }, [isAuthenticated, locale, navigate, polledReports]);
 
   return null;
 }

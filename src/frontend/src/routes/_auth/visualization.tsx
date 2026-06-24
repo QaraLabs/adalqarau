@@ -54,10 +54,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
-import { IndicatorStatus } from "@/lib/api/proto";
 import {
   useHighRiskCobidders,
-  useIndicatorStatusDistribution,
   useIndicatorsByRegion,
   useIndicatorsByYear,
   useMarketStats,
@@ -68,7 +66,6 @@ import {
 } from "@/lib/api/visualization";
 import type {
   HighRiskYearStats,
-  IndicatorStatusCounts,
   IndicatorYearData,
   MarketYearStats,
   ParticipantCountBucket,
@@ -287,14 +284,6 @@ const copyByLocale = {
       "Перейти к списку пар и групп с частыми совместными участиями",
     jointBiddersMeta:
       "Используйте годовой фильтр в индикаторе для сверки с графиком",
-    indicatorStatusesSection: "Статусы индикаторов",
-    statusDistributionTitle: "Распределение по статусам",
-    statusDistributionDescription: "Текущее состояние обработки индикаторов",
-    processingQueueTitle: "Очередь обработки",
-    processingQueueDescription: (label: string, count: string) =>
-      `${label}: ${count} на рассмотрении или в работе`,
-    noActiveQueue: "Нет активных индикаторов в очереди",
-    statusFilterMeta: "Открыть соответствующий список с фильтром статуса",
     highRiskCobiddersSection: "Совместные участники высокого риска",
     groupsByYearTitle: "Группы по годам",
     groupsByYearDescription: "Число групп совместных участников",
@@ -314,12 +303,6 @@ const copyByLocale = {
       all: "Все",
       main: "Количественные",
       partnership: "Партнерские",
-    },
-    statuses: {
-      pending: "На рассмотрении",
-      inProgress: "В работе",
-      resolved: "Решено",
-      rejected: "Отклонено",
     },
     indicators: {
       CONTRACT_SUM_INCREASE: "Увеличение суммы договора",
@@ -433,14 +416,6 @@ const copyByLocale = {
     jointBiddersDescription:
       "Open pairs and groups with frequent joint participation",
     jointBiddersMeta: "Use the indicator year filter to compare with the chart",
-    indicatorStatusesSection: "Indicator statuses",
-    statusDistributionTitle: "Status distribution",
-    statusDistributionDescription: "Current indicator processing state",
-    processingQueueTitle: "Processing queue",
-    processingQueueDescription: (label: string, count: string) =>
-      `${label}: ${count} in review or in progress`,
-    noActiveQueue: "No active indicators in the queue",
-    statusFilterMeta: "Open the related list with status filter",
     highRiskCobiddersSection: "High-risk joint bidders",
     groupsByYearTitle: "Groups by year",
     groupsByYearDescription: "Number of joint bidder groups",
@@ -460,12 +435,6 @@ const copyByLocale = {
       all: "All",
       main: "Quantitative",
       partnership: "Partnership",
-    },
-    statuses: {
-      pending: "In review",
-      inProgress: "In progress",
-      resolved: "Resolved",
-      rejected: "Rejected",
     },
     indicators: {
       CONTRACT_SUM_INCREASE: "Contract sum increase",
@@ -586,14 +555,6 @@ const copyByLocale = {
       "Жиі бірге қатысатын жұптар мен топтар тізіміне өту",
     jointBiddersMeta:
       "Графикпен салыстыру үшін индикатордағы жыл сүзгісін қолданыңыз",
-    indicatorStatusesSection: "Индикатор мәртебелері",
-    statusDistributionTitle: "Мәртебелер бойынша үлестіру",
-    statusDistributionDescription: "Индикаторларды өңдеудің ағымдағы күйі",
-    processingQueueTitle: "Өңдеу кезегі",
-    processingQueueDescription: (label: string, count: string) =>
-      `${label}: ${count} қарауда немесе жұмыста`,
-    noActiveQueue: "Кезекте белсенді индикаторлар жоқ",
-    statusFilterMeta: "Тиісті тізімді мәртебе сүзгісімен ашу",
     highRiskCobiddersSection: "Тәуекелі жоғары бірлескен қатысушылар",
     groupsByYearTitle: "Жылдар бойынша топтар",
     groupsByYearDescription: "Бірлескен қатысушылар топтарының саны",
@@ -613,12 +574,6 @@ const copyByLocale = {
       all: "Барлығы",
       main: "Сандық",
       partnership: "Серіктестік",
-    },
-    statuses: {
-      pending: "Қарауда",
-      inProgress: "Жұмыста",
-      resolved: "Шешілді",
-      rejected: "Қабылданбады",
     },
     indicators: {
       CONTRACT_SUM_INCREASE: "Шарт сомасының өсуі",
@@ -721,13 +676,6 @@ type VisualizationCopy = {
   jointBiddersTitle: string;
   jointBiddersDescription: string;
   jointBiddersMeta: string;
-  indicatorStatusesSection: string;
-  statusDistributionTitle: string;
-  statusDistributionDescription: string;
-  processingQueueTitle: string;
-  processingQueueDescription: (label: string, count: string) => string;
-  noActiveQueue: string;
-  statusFilterMeta: string;
   highRiskCobiddersSection: string;
   groupsByYearTitle: string;
   groupsByYearDescription: string;
@@ -746,12 +694,6 @@ type VisualizationCopy = {
   indicatorCount: (count: string) => string;
   moreItems: (count: number) => string;
   tabs: Record<IndicatorType, string>;
-  statuses: {
-    pending: string;
-    inProgress: string;
-    resolved: string;
-    rejected: string;
-  };
   indicators: Record<IndicatorKey, string>;
 };
 
@@ -813,8 +755,6 @@ function VisualizationPage() {
     : undefined;
   const { data: regionalTrends, isLoading: regionalTrendsLoading } =
     useRegionalTrends(numericRegionId);
-  const { data: statusDist, isLoading: statusLoading } =
-    useIndicatorStatusDistribution();
   const { data: cobidders, isLoading: cobiddersLoading } =
     useHighRiskCobidders();
 
@@ -956,7 +896,6 @@ function VisualizationPage() {
     currentYear,
     locale,
   );
-  const statusAction = getStatusAction(statusDist?.byIndicators ?? [], copy);
   const cobiddersActionYear = getLatestCobiddersYear(
     cobidders?.years ?? [],
     showCurrentYear,
@@ -1582,48 +1521,6 @@ function VisualizationPage() {
 
         <TabsContent value="networks" className="mt-4 space-y-4">
           <SectionTitle icon={Users} title={copy.pageTabs.networks} />
-
-          <div className="space-y-4">
-            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {copy.indicatorStatusesSection}
-            </h3>
-            <ChartCard
-              title={copy.statusDistributionTitle}
-              description={copy.statusDistributionDescription}
-              option={buildStatusDistChart(
-                statusDist?.byIndicators ?? [],
-                copy,
-              )}
-              height="360px"
-              loading={statusLoading}
-            />
-            <ActionSummaryCard
-              icon={AlertTriangle}
-              title={copy.processingQueueTitle}
-              description={
-                statusAction
-                  ? copy.processingQueueDescription(
-                      statusAction.label,
-                      formatNumber(statusAction.pending),
-                    )
-                  : copy.noActiveQueue
-              }
-              meta={copy.statusFilterMeta}
-              action={
-                statusAction ? (
-                  <Button asChild size="sm" variant="outline">
-                    <Link
-                      to={statusAction.route}
-                      search={{ status: statusAction.status }}
-                    >
-                      {copy.openList}
-                      <ArrowRight data-icon="inline-end" />
-                    </Link>
-                  </Button>
-                ) : null
-              }
-            />
-          </div>
 
           <div className="space-y-4">
             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -2744,65 +2641,6 @@ function buildTradeMethodAreaChart(
   };
 }
 
-function buildStatusDistChart(
-  indicators: IndicatorStatusCounts[],
-  copy: VisualizationCopy,
-): echarts.EChartsOption {
-  const statusTotals = indicators.reduce(
-    (acc, indicator) => {
-      acc[0].value += Number(indicator.pending ?? 0);
-      acc[1].value += Number(indicator.inProgress ?? 0);
-      acc[2].value += Number(indicator.resolved ?? 0);
-      acc[3].value += Number(indicator.rejected ?? 0);
-      return acc;
-    },
-    [
-      {
-        name: copy.statuses.pending,
-        value: 0,
-        itemStyle: { color: CHART_COLORS.amber },
-      },
-      {
-        name: copy.statuses.inProgress,
-        value: 0,
-        itemStyle: { color: CHART_COLORS.blue },
-      },
-      {
-        name: copy.statuses.resolved,
-        value: 0,
-        itemStyle: { color: CHART_COLORS.green },
-      },
-      {
-        name: copy.statuses.rejected,
-        value: 0,
-        itemStyle: { color: CHART_COLORS.red },
-      },
-    ],
-  );
-
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "item",
-      formatter: "{b}: {c} ({d}%)",
-    },
-    legend: {
-      ...getChartBaseOption().legend,
-      bottom: 0,
-    },
-    series: [
-      {
-        type: "pie",
-        radius: ["35%", "65%"],
-        center: ["50%", "42%"],
-        label: { show: false },
-        data: statusTotals,
-      },
-    ],
-  };
-}
-
 function buildCobiddersChart(
   years: HighRiskYearStats[],
   showCurrentYear: boolean,
@@ -2936,28 +2774,6 @@ function getTopTradeMethod(
     )
     .filter((item) => item.tradeMethod && item.count > 0)
     .sort((left, right) => right.count - left.count)[0];
-}
-
-function getStatusAction(
-  indicators: IndicatorStatusCounts[],
-  copy: VisualizationCopy,
-) {
-  return indicators
-    .map((indicator) => {
-      const inProgress = Number(indicator.inProgress ?? 0);
-      const pending = Number(indicator.pending ?? 0);
-      return {
-        label: getIndicatorLabel(indicator.indicator, indicator.label, copy),
-        route: INDICATOR_ROUTES[indicator.indicator],
-        pending: pending + inProgress,
-        status:
-          inProgress >= pending
-            ? IndicatorStatus.IN_PROGRESS
-            : IndicatorStatus.IN_REVIEW,
-      };
-    })
-    .filter((indicator) => indicator.route && indicator.pending > 0)
-    .sort((left, right) => right.pending - left.pending)[0];
 }
 
 function getLatestCobiddersYear(

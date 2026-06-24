@@ -14,6 +14,7 @@ import {
   FileWarning,
   Scissors,
   ShieldAlert,
+  Loader2,
   TrendingDown,
   UserCheck,
   Users,
@@ -668,6 +669,8 @@ function CompanySearchTab({
         header: copy.actions,
         cell: ({ row }) => {
           const bin = row.original.company?.bin ?? "";
+          const isReportCreating =
+            reportMutation.isPending && reportMutation.variables?.bin === bin;
 
           return (
             <div className="flex items-center justify-center gap-1">
@@ -701,7 +704,11 @@ function CompanySearchTab({
                           if (bin) reportMutation.mutate({ bin });
                         }}
                       >
-                        <FileText className="h-4 w-4" />
+                        {isReportCreating ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <FileText className="h-4 w-4" />
+                        )}
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>{copy.createDocxReport}</TooltipContent>
@@ -1398,7 +1405,11 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       }
                       disabled={reportMutation.isPending}
                     >
-                      <FileText className="mr-2 h-4 w-4" />
+                      {reportMutation.isPending ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <FileText className="mr-2 h-4 w-4" />
+                      )}
                       {reportMutation.isPending
                         ? copy.creating
                         : copy.docxReport}
