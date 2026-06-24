@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.37.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.4...backend-v1.37.5) (2026-06-24)
+
+
+### Bug Fixes
+
+* **auth:** preserve google user roles on login ([0ee7978](https://github.com/QaraLabs/adalqarau/commit/0ee7978edf16b795f1d56908647ea19562bb9caa))
+* **auth:** restore google viewer onboarding ([bc55f16](https://github.com/QaraLabs/adalqarau/commit/bc55f161ea4e2c3c5bbada6b369f7d4f1c7aaa97))
+
 ## [1.37.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.3...backend-v1.37.4) (2026-06-24)
 
 
