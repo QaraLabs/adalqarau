@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.39.0...backend-v1.39.1) (2026-06-24)
+
+
+### Bug Fixes
+
+* **backend:** release guarded hatchet deploy ([6a91202](https://github.com/QaraLabs/adalqarau/commit/6a91202d0c9fa1a8bcc2dbe93686ac32b6ec3ba4))
+
 ## [1.39.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.38.1...backend-v1.39.0) (2026-06-24)
 
 
