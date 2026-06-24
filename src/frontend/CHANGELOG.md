@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.8...frontend-v5.26.9) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** update e2e coverage for oauth-only auth ([dbf56a2](https://github.com/QaraLabs/adalqarau/commit/dbf56a2ad495efbec6ca6d98c3bd14cdf82de2bf))
+
 ## [5.26.8](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.7...frontend-v5.26.8) (2026-06-24)
 
 
