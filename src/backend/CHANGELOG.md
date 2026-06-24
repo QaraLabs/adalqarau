@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.7...backend-v1.38.0) (2026-06-24)
+
+
+### Features
+
+* **auth:** make Authula sessions authoritative ([b19678e](https://github.com/QaraLabs/adalqarau/commit/b19678ecdbe047bdd5b963d670fc15c3f714c3cb))
+
 ## [1.37.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.6...backend-v1.37.7) (2026-06-24)
 
 
