@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.3...frontend-v5.26.4) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** use worker-safe connect transport ([de28bd0](https://github.com/QaraLabs/adalqarau/commit/de28bd03d0fca31f46a104ed30cbcf1d206c6599))
+
 ## [5.26.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.2...frontend-v5.26.3) (2026-06-24)
 
 
