@@ -1,7 +1,7 @@
-import { Code, ConnectError, createClient } from "@connectrpc/connect";
-import type { Client, Interceptor } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 import type { DescService } from "@bufbuild/protobuf";
+import type { Client, Interceptor } from "@connectrpc/connect";
+import { Code, ConnectError, createClient } from "@connectrpc/connect";
+import { createConnectTransport } from "@connectrpc/connect-node";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import { API_BASE_URL } from "@/shared/config";
 import { useAppSession } from "./session";

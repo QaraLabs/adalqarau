@@ -6,13 +6,13 @@ import { toast } from "sonner";
 import { AuthService } from "@/gen/auth/v1/auth_pb";
 import type { UserRole, Region } from "@/gen/shared/v1/shared_pb";
 import { m } from "@/paraglide/messages.js";
-import { getErrorMessage } from "./errors";
 import type { User } from "./proto";
+import type { AppSessionData } from "./session";
+import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import {
   AUTHULA_BRIDGE_COOKIE,
-  type AppSessionData,
-  useAppSession,
+  useAppSession as getAppSession,
 } from "./session";
 import { createGoClient } from "./transport";
 
@@ -39,23 +39,54 @@ export function getGoogleAuthUrl() {
 
 export const completeGoogleLoginFn = createServerFn({ method: "POST" }).handler(
   async () => {
-    const session = await useAppSession();
+    const session = await getOptionalAppSession();
     const bridgeCookie = getCookie(AUTHULA_BRIDGE_COOKIE);
 
     if (!bridgeCookie) {
-      if (session.data.accessToken && session.data.user) {
+      if (session?.data.accessToken && session.data.user) {
         return session.data;
       }
       throw redirect({ to: "/login" });
     }
 
-    const payload = JSON.parse(
-      decodeURIComponent(bridgeCookie),
-    ) as BridgePayload;
+    const payload = parseBridgePayload(bridgeCookie);
+    if (!payload) {
+      if (session?.data.accessToken && session.data.user) {
+        return session.data;
+      }
+      throw redirect({ to: "/login" });
+    }
+
+    if (!session) {
+      throw redirect({ to: "/login" });
+    }
+
     await session.update(payload);
     return payload;
   },
 );
+
+async function getOptionalAppSession() {
+  try {
+    return await getAppSession();
+  } catch {
+    return null;
+  }
+}
+
+function parseBridgePayload(cookie: string): BridgePayload | null {
+  try {
+    const payload = JSON.parse(
+      decodeURIComponent(cookie.replace(/\+/g, "%20")),
+    ) as Partial<BridgePayload>;
+    if (!payload.accessToken || !payload.refreshToken || !payload.user) {
+      return null;
+    }
+    return payload as BridgePayload;
+  } catch {
+    return null;
+  }
+}
 
 export function useCompleteGoogleLogin() {
   const queryClient = useQueryClient();
@@ -67,7 +98,9 @@ export function useCompleteGoogleLogin() {
     onSuccess: async (session) => {
       queryClient.setQueryData(currentSessionQueryKey, session);
       await router.invalidate();
-      await router.navigate({ to: "/home" });
+      await router.navigate({
+        to: session.user?.roles?.includes(3) ? "/visualization" : "/home",
+      });
     },
   });
 }
@@ -76,11 +109,11 @@ export const currentSessionQueryKey = ["private", "auth", "session"] as const;
 
 export const getCurrentSessionFn = createServerFn({ method: "GET" }).handler(
   async () => {
-    const session = await useAppSession();
+    const session = await getOptionalAppSession();
     return {
-      accessToken: session.data.accessToken ?? null,
-      refreshToken: session.data.refreshToken ?? null,
-      user: session.data.user ?? null,
+      accessToken: session?.data.accessToken ?? null,
+      refreshToken: session?.data.refreshToken ?? null,
+      user: session?.data.user ?? null,
     };
   },
 );
@@ -96,7 +129,7 @@ export function useCurrentSession() {
 }
 
 export const logoutFn = createServerFn({ method: "POST" }).handler(async () => {
-  const session = await useAppSession();
+  const session = await getAppSession();
   await session.clear();
   throw redirect({ to: "/login" });
 });
@@ -235,10 +268,18 @@ export const updateUserRegionsFn = createServerFn({ method: "POST" })
   .inputValidator((data: { username: string; regions: number[] }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
-    return client.updateUserRegions({
+    const response = await client.updateUserRegions({
       username: data.username,
       regions: data.regions as unknown as Region[],
     });
+    const session = await getOptionalAppSession();
+    if (session?.data.user?.username === data.username) {
+      await session.update({
+        ...session.data,
+        user: { ...session.data.user, regions: response.regions },
+      });
+    }
+    return response;
   });
 
 export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
@@ -250,6 +291,7 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
     onSuccess: () => {
       toast.success(m.toast_regions_updated());
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
+      qc.invalidateQueries({ queryKey: currentSessionQueryKey });
       opts?.onSuccess?.();
     },
     onError: (error) => toast.error(getErrorMessage(error)),

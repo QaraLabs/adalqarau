@@ -102,6 +102,8 @@
   "login_access_help": "Кіру істемесе, жүйе әкімшісіне хабарласыңыз.",
   "account_roles": "Рөлдер",
   "account_regions": "Өңірлер",
+  "account_regions_description": "Жұмыс бөлімдерінде көргіңіз келетін өңірлерді таңдаңыз.",
+  "account_regions_all": "Барлық өңірлер",
   "account_password_title": "Құпиясөзді өзгерту",
   "account_password_description": "Кемінде 8 таңба",
   "account_current_password": "Қазіргі құпиясөз",

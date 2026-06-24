@@ -34,7 +34,7 @@ import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {
-  const { isAdmin, user } = useAuth();
+  const { isAdmin, isViewer, user } = useAuth();
   const indicatorNav = useIndicatorNav();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -78,12 +78,14 @@ export function AppSidebar() {
           <SidebarGroupLabel>{m.common_overview()}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <NavLink
-                to="/home"
-                icon={<LayoutDashboard />}
-                label={m.common_home()}
-                active={isActive("/home", true)}
-              />
+              {!isViewer ? (
+                <NavLink
+                  to="/home"
+                  icon={<LayoutDashboard />}
+                  label={m.common_home()}
+                  active={isActive("/home", true)}
+                />
+              ) : null}
               <NavLink
                 to="/visualization"
                 icon={<BarChart3 />}

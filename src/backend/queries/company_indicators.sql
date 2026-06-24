@@ -188,6 +188,148 @@ WHERE ap.status = sqlc.arg(status)::int
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
+-- name: GetCompanyIndicatorAllTimeCounts :one
+SELECT
+	contract_sum_increase,
+	partnership_intensity,
+	accelerated_payments,
+	super_dumping,
+	minimal_dumping,
+	joint_bidders,
+	joint_bidders_pairs,
+	joint_bidders_triples,
+	anomalous_prices,
+	contract_fragmentation,
+	total_count
+FROM analytics_company_indicator_counts
+WHERE bin = sqlc.arg(bin)::text;
+
+-- name: ListCompanyIndicatorYearlyCounts :many
+SELECT
+	year,
+	contract_sum_increase,
+	partnership_intensity,
+	accelerated_payments,
+	super_dumping,
+	minimal_dumping,
+	joint_bidders,
+	joint_bidders_pairs,
+	joint_bidders_triples,
+	anomalous_prices,
+	contract_fragmentation,
+	total_count
+FROM analytics_company_indicator_yearly_counts
+WHERE bin = sqlc.arg(bin)::text
+ORDER BY year DESC;
+
+-- name: GetLastCompanyIndicatorsUpdatedAt :one
+SELECT updated_at
+FROM analytics_company_indicator_counts
+WHERE updated_at IS NOT NULL
+ORDER BY updated_at DESC
+LIMIT 1;
+
+-- name: GetDailyCompanyReport :one
+SELECT bucket, object_key, created_at
+FROM company_reports
+WHERE bin = sqlc.arg(bin)::text
+	AND report_date = sqlc.arg(report_date)::date
+	AND regions_scope = sqlc.arg(regions_scope)::text
+	AND indicators_scope = sqlc.arg(indicators_scope)::text
+	AND is_deleted = false
+LIMIT 1;
+
+-- name: ListUserCompanyReports :many
+SELECT id, bin, report_date, indicators_scope, bucket, object_key, created_at
+FROM company_reports
+WHERE created_by = sqlc.arg(created_by)::text
+	AND is_deleted = false
+ORDER BY created_at DESC;
+
+-- name: UpsertDailyCompanyReport :exec
+INSERT INTO company_reports (
+	bin,
+	report_date,
+	regions_scope,
+	indicators_scope,
+	bucket,
+	object_key,
+	is_deleted,
+	created_by,
+	created_at,
+	updated_at
+)
+VALUES (
+	sqlc.arg(bin)::text,
+	sqlc.arg(report_date)::date,
+	sqlc.arg(regions_scope)::text,
+	sqlc.arg(indicators_scope)::text,
+	sqlc.arg(bucket)::text,
+	sqlc.arg(object_key)::text,
+	false,
+	sqlc.arg(created_by)::text,
+	NOW(),
+	NOW()
+)
+ON CONFLICT (bin, report_date, regions_scope, indicators_scope)
+DO UPDATE SET
+	bucket = EXCLUDED.bucket,
+	object_key = EXCLUDED.object_key,
+	is_deleted = false,
+	created_by = EXCLUDED.created_by,
+	updated_at = NOW();
+
+-- name: GetCachedCompanyRiskSummary :one
+SELECT
+	risk_score,
+	suspicious_contracts_count,
+	high_risk_contracts_count,
+	medium_risk_contracts_count,
+	low_risk_contracts_count
+FROM mv_company_risk
+WHERE company_bin = sqlc.arg(bin)::text;
+
+-- name: ListCachedCompanyRiskTrend :many
+SELECT period, risk_score, contracts_count
+FROM mv_company_risk_trend
+WHERE company_bin = sqlc.arg(bin)::text
+ORDER BY period;
+
+-- name: GetLiveCompanyRiskSummary :one
+WITH relevant_contracts AS (
+	SELECT DISTINCT scs.contract_id, scs.score
+	FROM suspicious_contract_scores scs
+	INNER JOIN contracts c ON c.id = scs.contract_id
+	WHERE (c.customer_bin = sqlc.arg(bin)::text OR c.supplier_bin = sqlc.arg(bin)::text)
+		AND (sqlc.arg(year)::int = 0 OR c.fin_year = sqlc.arg(year)::int)
+)
+SELECT
+	COALESCE(
+		LEAST(100, GREATEST(0, ROUND(AVG(score) * 0.6 + MAX(score) * 0.4))),
+		0
+	)::int AS risk_score,
+	COUNT(*)::int AS suspicious_contracts_count,
+	COUNT(*) FILTER (WHERE score >= 66)::int AS high_risk_contracts_count,
+	COUNT(*) FILTER (WHERE score >= 31 AND score < 66)::int AS medium_risk_contracts_count,
+	COUNT(*) FILTER (WHERE score < 31)::int AS low_risk_contracts_count
+FROM relevant_contracts;
+
+-- name: ListLiveCompanyRiskTrend :many
+SELECT
+	TO_CHAR(DATE_TRUNC('month', sch.calculated_at), 'YYYY-MM') AS period,
+	COALESCE(
+		LEAST(100, GREATEST(0, ROUND(AVG(sch.score) * 0.6 + MAX(sch.score) * 0.4))),
+		0
+	)::int AS risk_score,
+	COUNT(DISTINCT sch.contract_id)::int AS contracts_count
+FROM suspicious_contract_score_history sch
+INNER JOIN contracts c ON c.id = sch.contract_id
+WHERE (c.customer_bin = sqlc.arg(bin)::text OR c.supplier_bin = sqlc.arg(bin)::text)
+	AND (sqlc.arg(year)::int = 0 OR c.fin_year = sqlc.arg(year)::int)
+	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - INTERVAL '5 months'
+GROUP BY DATE_TRUNC('month', sch.calculated_at)
+ORDER BY DATE_TRUNC('month', sch.calculated_at);
+
 -- name: SearchCompaniesByExactBin :many
 WITH matched_companies AS (
 	SELECT

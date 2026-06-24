@@ -12,10 +12,6 @@ import {
   StatusBadge,
 } from "@/components/indicators/status-actions";
 import { DataTable } from "@/components/ui/data-table";
-import { useAuth } from "@/lib/auth-context";
-import { localizedName } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   usePartnershipContracts,
   usePartnershipIntensities,
@@ -24,6 +20,10 @@ import {
 import type { PartnershipIntensityFilters } from "@/lib/api/indicators/partnership-intensity";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import { useAuth } from "@/lib/auth-context";
+import { localizedName } from "@/lib/localized-domain";
+import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
   {

@@ -20,11 +20,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useAuth } from "@/lib/auth-context";
-import { formatCurrency } from "@/lib/formatters";
-import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   useContractFragmentations,
   useContractFragmentationYears,
@@ -33,6 +28,11 @@ import {
 import type { ContractFragmentationFilters } from "@/lib/api/indicators/contract-fragmentation";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import { useAuth } from "@/lib/auth-context";
+import { formatCurrency } from "@/lib/formatters";
+import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
+import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute(
   "/_auth/indicators/contract-fragmentation",

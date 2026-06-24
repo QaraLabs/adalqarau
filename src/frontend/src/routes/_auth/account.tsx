@@ -1,13 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import {
-  KeyRound,
-  Languages,
-  LogOut,
-  RefreshCw,
-  Shield,
-  User,
-} from "lucide-react";
+import { Languages, LogOut, Shield, User } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -19,17 +13,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { useUpdateUserRegions } from "@/lib/api/auth";
+import { useConnectTelegram } from "@/lib/api/telegram";
 import { useAuth } from "@/lib/auth-context";
-import { useRegionLabels, useRoleLabels } from "@/lib/bindings";
+import { ALL_REGIONS, useRegionLabels, useRoleLabels } from "@/lib/bindings";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
-import { useChangePassword } from "@/lib/api/auth";
-import { useConnectTelegram } from "@/lib/api/telegram";
 
 export const Route = createFileRoute("/_auth/account")({
   component: AccountPage,
@@ -47,20 +41,14 @@ function AccountPage() {
 
   const displayName = getUserDisplayName(user);
   const initials = getUserInitials(user);
+  const concreteRegions = useMemo(() => ALL_REGIONS.filter((r) => r !== 0), []);
+  const [selectedRegions, setSelectedRegions] = useState<number[]>(
+    user?.regions?.filter((r) => r !== 0) ?? [],
+  );
 
-  const passwordForm = useForm({
-    defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-    onSubmit: async ({ value }) => {
-      await changePwdMutation.mutateAsync({
-        currentPassword: value.currentPassword,
-        newPassword: value.newPassword,
-      });
-    },
-  });
+  useEffect(() => {
+    setSelectedRegions(user?.regions?.filter((r) => r !== 0) ?? []);
+  }, [user?.regions]);
 
   const telegramForm = useForm({
     defaultValues: {
@@ -71,22 +59,38 @@ function AccountPage() {
     },
   });
 
-  const changePwdMutation = useChangePassword({
-    onSuccess: () => passwordForm.reset(),
-  });
-
-  const generatePassword = () => {
-    const chars =
-      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%";
-    const arr = new Uint8Array(12);
-    crypto.getRandomValues(arr);
-    const pwd = Array.from(arr, (b) => chars[b % chars.length]).join("");
-    passwordForm.setFieldValue("newPassword", pwd);
-    passwordForm.setFieldValue("confirmPassword", pwd);
-  };
   const connectTgMutation = useConnectTelegram({
     onSuccess: () => telegramForm.reset(),
   });
+  const regionsMutation = useUpdateUserRegions();
+
+  const savedRegions = useMemo(
+    () =>
+      [...(user?.regions?.filter((r) => r !== 0) ?? [])].sort((a, b) => a - b),
+    [user?.regions],
+  );
+  const sortedSelectedRegions = useMemo(
+    () => [...selectedRegions].sort((a, b) => a - b),
+    [selectedRegions],
+  );
+  const hasRegionChanges =
+    JSON.stringify(savedRegions) !== JSON.stringify(sortedSelectedRegions);
+  const allRegionsSelected = selectedRegions.length === concreteRegions.length;
+
+  function toggleRegion(region: number, checked: boolean) {
+    setSelectedRegions((current) => {
+      if (checked) return Array.from(new Set([...current, region]));
+      return current.filter((item) => item !== region);
+    });
+  }
+
+  function handleSaveRegions() {
+    if (!user?.username) return;
+    regionsMutation.mutate({
+      username: user.username,
+      regions: sortedSelectedRegions,
+    });
+  }
 
   function handleLogout() {
     logout();
@@ -145,130 +149,44 @@ function AccountPage() {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
-            <KeyRound data-icon="inline-start" />
-            {m.account_password_title()}
+            <Shield data-icon="inline-start" />
+            {m.account_regions()}
           </CardTitle>
-          <CardDescription>{m.account_password_description()}</CardDescription>
+          <CardDescription>{m.account_regions_description()}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              void passwordForm.handleSubmit();
-            }}
-            className="space-y-4"
+        <CardContent className="space-y-4">
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <Checkbox
+              checked={allRegionsSelected}
+              onCheckedChange={(checked) =>
+                setSelectedRegions(checked ? concreteRegions : [])
+              }
+            />
+            <span>{m.account_regions_all()}</span>
+          </label>
+          <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
+            {concreteRegions.map((region) => (
+              <label
+                key={region}
+                className="flex cursor-pointer items-center gap-2 text-sm"
+              >
+                <Checkbox
+                  checked={selectedRegions.includes(region)}
+                  onCheckedChange={(checked) =>
+                    toggleRegion(region, checked === true)
+                  }
+                />
+                <span>{regionLabels[region] ?? String(region)}</span>
+              </label>
+            ))}
+          </div>
+          <Button
+            type="button"
+            disabled={!hasRegionChanges || regionsMutation.isPending}
+            onClick={handleSaveRegions}
           >
-            <passwordForm.Field
-              name="currentPassword"
-              validators={{
-                onSubmit: ({ value }) =>
-                  value ? undefined : m.account_current_password_required(),
-              }}
-            >
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>
-                    {m.account_current_password()}
-                  </Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="password"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    className={cn(
-                      field.state.meta.errors.length && "border-destructive",
-                    )}
-                  />
-                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                </div>
-              )}
-            </passwordForm.Field>
-            <passwordForm.Field
-              name="newPassword"
-              validators={{
-                onSubmit: ({ value }) =>
-                  value.length >= 8 ? undefined : m.account_new_password_min(),
-              }}
-            >
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>{m.account_new_password()}</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      type="password"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      className={cn(
-                        "flex-1",
-                        field.state.meta.errors.length && "border-destructive",
-                      )}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={generatePassword}
-                      title={m.account_generate_password()}
-                    >
-                      <RefreshCw data-icon="inline-start" />
-                    </Button>
-                  </div>
-                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                </div>
-              )}
-            </passwordForm.Field>
-            <passwordForm.Field
-              name="confirmPassword"
-              validators={{
-                onSubmit: ({ value, fieldApi }) => {
-                  if (!value) return m.account_confirm_password_required();
-                  return value === fieldApi.form.getFieldValue("newPassword")
-                    ? undefined
-                    : m.account_passwords_mismatch();
-                },
-              }}
-            >
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>
-                    {m.account_confirm_password()}
-                  </Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="password"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    className={cn(
-                      field.state.meta.errors.length && "border-destructive",
-                    )}
-                  />
-                  <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                </div>
-              )}
-            </passwordForm.Field>
-            <passwordForm.Subscribe selector={(state) => state.isSubmitting}>
-              {(isSubmitting) => (
-                <Button
-                  type="submit"
-                  disabled={isSubmitting || changePwdMutation.isPending}
-                >
-                  {changePwdMutation.isPending
-                    ? m.common_saving()
-                    : m.account_change_password()}
-                </Button>
-              )}
-            </passwordForm.Subscribe>
-          </form>
+            {regionsMutation.isPending ? m.common_saving() : m.common_save()}
+          </Button>
         </CardContent>
       </Card>
 

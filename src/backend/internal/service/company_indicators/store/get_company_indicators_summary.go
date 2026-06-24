@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/jackc/pgx/v5"
@@ -86,36 +87,7 @@ func (r *Repository) getCompanyIndicatorAllTimeCounts(
 	ctx context.Context,
 	bin string,
 ) (companyIndicatorCountsRow, error) {
-	const query = `
-SELECT
-	contract_sum_increase,
-	partnership_intensity,
-	accelerated_payments,
-	super_dumping,
-	minimal_dumping,
-	joint_bidders,
-	joint_bidders_pairs,
-	joint_bidders_triples,
-	anomalous_prices,
-	contract_fragmentation,
-	total_count
-FROM analytics_company_indicator_counts
-WHERE bin = $1`
-
-	row := companyIndicatorCountsRow{}
-	err := r.pool.QueryRow(ctx, query, bin).Scan(
-		&row.ContractSumIncrease,
-		&row.PartnershipIntensity,
-		&row.AcceleratedPayments,
-		&row.SuperDumping,
-		&row.MinimalDumping,
-		&row.JointBidders,
-		&row.JointBiddersPairs,
-		&row.JointBiddersTriples,
-		&row.AnomalousPrices,
-		&row.ContractFragmentation,
-		&row.TotalCount,
-	)
+	row, err := r.queries.GetCompanyIndicatorAllTimeCounts(ctx, bin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return companyIndicatorCountsRow{}, nil
 	}
@@ -123,65 +95,61 @@ WHERE bin = $1`
 		return companyIndicatorCountsRow{}, err
 	}
 
-	return row, nil
+	return companyIndicatorCountsRowFromAllTime(row), nil
 }
 
 func (r *Repository) getCompanyIndicatorYearlyCounts(
 	ctx context.Context,
 	bin string,
 ) ([]companyIndicatorCountsRow, error) {
-	const query = `
-SELECT
-	year,
-	contract_sum_increase,
-	partnership_intensity,
-	accelerated_payments,
-	super_dumping,
-	minimal_dumping,
-	joint_bidders,
-	joint_bidders_pairs,
-	joint_bidders_triples,
-	anomalous_prices,
-	contract_fragmentation,
-	total_count
-FROM analytics_company_indicator_yearly_counts
-WHERE bin = $1
-ORDER BY year DESC`
-
-	rows, err := r.pool.Query(ctx, query, bin)
+	rows, err := r.queries.ListCompanyIndicatorYearlyCounts(ctx, bin)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
-	counts := []companyIndicatorCountsRow{}
-	for rows.Next() {
-		row := companyIndicatorCountsRow{}
-		err = rows.Scan(
-			&row.Year,
-			&row.ContractSumIncrease,
-			&row.PartnershipIntensity,
-			&row.AcceleratedPayments,
-			&row.SuperDumping,
-			&row.MinimalDumping,
-			&row.JointBidders,
-			&row.JointBiddersPairs,
-			&row.JointBiddersTriples,
-			&row.AnomalousPrices,
-			&row.ContractFragmentation,
-			&row.TotalCount,
-		)
-		if err != nil {
-			return nil, err
-		}
-		counts = append(counts, row)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, err
+	counts := make([]companyIndicatorCountsRow, 0, len(rows))
+	for _, row := range rows {
+		counts = append(counts, companyIndicatorCountsRowFromYearly(row))
 	}
 
 	return counts, nil
+}
+
+func companyIndicatorCountsRowFromAllTime(
+	row db.GetCompanyIndicatorAllTimeCountsRow,
+) companyIndicatorCountsRow {
+	return companyIndicatorCountsRow{
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		JointBiddersPairs:     row.JointBiddersPairs,
+		JointBiddersTriples:   row.JointBiddersTriples,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}
+
+func companyIndicatorCountsRowFromYearly(
+	row db.ListCompanyIndicatorYearlyCountsRow,
+) companyIndicatorCountsRow {
+	return companyIndicatorCountsRow{
+		Year:                  row.Year,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		JointBiddersPairs:     row.JointBiddersPairs,
+		JointBiddersTriples:   row.JointBiddersTriples,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
 }
 
 func sumCompanyIndicatorRows(rows []companyIndicatorCountsRow) companyIndicatorCountsRow {

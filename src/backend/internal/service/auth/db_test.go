@@ -11,6 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/samber/lo"
 )
 
 type repositoryDB struct {
@@ -110,6 +111,9 @@ func userRow(user auth.User, err error) singleRow {
 			user.ID,
 			user.Username,
 			user.Password,
+			user.Provider,
+			lo.EmptyableToPtr(user.GoogleSub),
+			lo.EmptyableToPtr(user.GoogleEmail),
 			user.Regions.ToInt32s(),
 			&user.Name,
 			rolesToInt32s(user.Roles),
@@ -161,6 +165,10 @@ func (r *userRows) Scan(dest ...interface{}) error {
 	values := []interface{}{
 		user.ID,
 		user.Username,
+		user.Password,
+		user.Provider,
+		lo.EmptyableToPtr(user.GoogleSub),
+		lo.EmptyableToPtr(user.GoogleEmail),
 		user.Regions.ToInt32s(),
 		&user.Name,
 		rolesToInt32s(user.Roles),
@@ -190,10 +198,10 @@ func assignScanValue(dest interface{}, value interface{}) {
 		*target = value.(int32)
 	case *string:
 		*target = value.(string)
-	case *[]int32:
-		*target = value.([]int32)
 	case **string:
 		*target = value.(*string)
+	case *[]int32:
+		*target = value.([]int32)
 	case **int64:
 		*target = value.(*int64)
 	case *bool:

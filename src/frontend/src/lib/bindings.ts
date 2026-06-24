@@ -1,10 +1,10 @@
-import { m } from "@/paraglide/messages.js";
 import {
   IndicatorStatus,
   Region,
   SortIndicator,
   UserRole,
 } from "@/lib/api/proto";
+import { m } from "@/paraglide/messages.js";
 
 type MessageFn = () => string;
 

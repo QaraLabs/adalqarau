@@ -13,3 +13,6 @@ FROM pg_catalog.pg_locks
 WHERE locktype = 'advisory'
   AND classid = (sqlc.arg('lock_id') >> 32)::int
   AND objid = (sqlc.arg('lock_id') & 4294967295)::int;
+
+-- name: CleanupExpiredCache :exec
+DELETE FROM cache WHERE expires_at < now();

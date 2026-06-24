@@ -16,10 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/lib/auth-context";
-import { localizedName } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   useJointBidderContracts,
   useJointBidders,
@@ -29,6 +25,10 @@ import {
 import type { JointBiddersFilters } from "@/lib/api/indicators/joint-bidders";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import { useAuth } from "@/lib/auth-context";
+import { localizedName } from "@/lib/localized-domain";
+import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
   validateSearch: z.object({

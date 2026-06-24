@@ -7,8 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getLocale } from "@/paraglide/runtime.js";
 import { useContractFragmentationFaktTradeMethods } from "@/lib/api/indicators/contract-fragmentation";
+import { getLocale } from "@/paraglide/runtime.js";
 
 interface MethodPickerProps {
   value: string | undefined;

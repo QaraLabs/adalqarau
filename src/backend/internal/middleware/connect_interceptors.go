@@ -279,9 +279,10 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 	const op = "middleware.ViewerAccessConnectInterceptor"
 
 	viewerAllowedProcedures := map[string]bool{
-		"/auth.v1.AuthService/ValidateToken": true,
-		"/auth.v1.AuthService/GetUsers":      true,
-		"/auth.v1.AuthService/SearchUsers":   true,
+		"/auth.v1.AuthService/ValidateToken":     true,
+		"/auth.v1.AuthService/GetUsers":          true,
+		"/auth.v1.AuthService/SearchUsers":       true,
+		"/auth.v1.AuthService/UpdateUserRegions": true,
 
 		"/home.v1.HomeService/GetDashboardStats":  true,
 		"/home.v1.HomeService/GetRegionStats":     true,

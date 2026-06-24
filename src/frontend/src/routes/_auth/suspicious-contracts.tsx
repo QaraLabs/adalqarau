@@ -84,6 +84,17 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useContractSumIncreaseFaktTradeMethods } from "@/lib/api/indicators/contract-sum-increase";
+import { IndicatorStatus } from "@/lib/api/proto";
+import {
+  ContractVerdict,
+  IndicatorVerdict,
+  useSetContractVerdict,
+  useSuspiciousContracts,
+  useSuspiciousContractHistory,
+} from "@/lib/api/suspicious-contracts";
+import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
+import { Indicator, useCreateUnload } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { ALL_REGIONS, useRegionLabels } from "@/lib/bindings";
 import {
@@ -96,17 +107,6 @@ import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { useContractSumIncreaseFaktTradeMethods } from "@/lib/api/indicators/contract-sum-increase";
-import { IndicatorStatus } from "@/lib/api/proto";
-import {
-  ContractVerdict,
-  IndicatorVerdict,
-  useSetContractVerdict,
-  useSuspiciousContracts,
-  useSuspiciousContractHistory,
-} from "@/lib/api/suspicious-contracts";
-import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
-import { Indicator, useCreateUnload } from "@/lib/api/unloads";
 
 const CONTRACT_STATUS_OPTIONS = [
   { value: "active", statusIds: [190, 290, 310] },

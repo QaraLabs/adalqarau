@@ -34,12 +34,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/formatters";
-import { createContractURL } from "@/lib/goszakup";
-import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
-import { m } from "@/paraglide/messages.js";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   DeviationType,
   usePublicAcceleratedPayments,
@@ -54,6 +48,12 @@ import {
   usePublicSuperDumpingFaktTradeMethods,
 } from "@/lib/api/indicators/public-indicators";
 import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
+import { formatCurrency, formatDate, formatPercent } from "@/lib/formatters";
+import { createContractURL } from "@/lib/goszakup";
+import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
+import { buildSortCriteria } from "@/lib/sort";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 
 const PAGE_SIZE = 20;
 const FIRST_PUBLIC_YEAR = 2016;

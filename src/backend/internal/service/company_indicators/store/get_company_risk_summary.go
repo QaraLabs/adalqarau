@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/jackc/pgx/v5"
 )
@@ -41,24 +42,11 @@ func (r *Repository) getCachedCompanyRiskSummary(
 
 	summary := &company_indicators.RiskSummary{}
 
-	err := r.pool.QueryRow(ctx, `
-		SELECT
-			risk_score,
-			suspicious_contracts_count,
-			high_risk_contracts_count,
-			medium_risk_contracts_count,
-			low_risk_contracts_count
-		FROM mv_company_risk
-		WHERE company_bin = $1
-	`, bin).Scan(
-		&summary.RiskScore,
-		&summary.SuspiciousContracts,
-		&summary.HighRiskContracts,
-		&summary.MediumRiskContracts,
-		&summary.LowRiskContracts,
-	)
+	row, err := r.queries.GetCachedCompanyRiskSummary(ctx, bin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil
+	} else if err == nil {
+		applyCachedRiskSummaryRow(summary, row)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("%s: summary: %w", op, err)
@@ -66,27 +54,18 @@ func (r *Repository) getCachedCompanyRiskSummary(
 
 	summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
 
-	rows, err := r.pool.Query(ctx, `
-		SELECT period, risk_score, contracts_count
-		FROM mv_company_risk_trend
-		WHERE company_bin = $1
-		ORDER BY period
-	`, bin)
+	trendRows, err := r.queries.ListCachedCompanyRiskTrend(ctx, bin)
 	if err != nil {
 		return nil, fmt.Errorf("%s: trend: %w", op, err)
 	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var point company_indicators.RiskTrendPoint
-		if err = rows.Scan(&point.Period, &point.RiskScore, &point.ContractsCount); err != nil {
-			return nil, fmt.Errorf("%s: trend scan: %w", op, err)
+	for _, row := range trendRows {
+		point := company_indicators.RiskTrendPoint{
+			Period:         row.Period,
+			RiskScore:      row.RiskScore,
+			ContractsCount: row.ContractsCount,
 		}
 		point.RiskLevel = riskLevelForCompanyScore(point.RiskScore)
 		summary.Trend = append(summary.Trend, point)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: trend rows: %w", op, err)
 	}
 
 	return summary, nil
@@ -101,71 +80,58 @@ func (r *Repository) getLiveCompanyRiskSummary(
 
 	summary := &company_indicators.RiskSummary{}
 
-	err := r.pool.QueryRow(ctx, `
-		WITH relevant_contracts AS (
-			SELECT DISTINCT scs.contract_id, scs.score
-			FROM suspicious_contract_scores scs
-			INNER JOIN contracts c ON c.id = scs.contract_id
-			WHERE (c.customer_bin = $1 OR c.supplier_bin = $1)
-				AND ($2 = 0 OR c.fin_year = $2)
-		)
-		SELECT
-			COALESCE(
-				LEAST(100, GREATEST(0, ROUND(AVG(score) * 0.6 + MAX(score) * 0.4))),
-				0
-			)::int AS risk_score,
-			COUNT(*)::int AS suspicious_contracts_count,
-			COUNT(*) FILTER (WHERE score >= 66)::int AS high_risk_contracts_count,
-			COUNT(*) FILTER (WHERE score >= 31 AND score < 66)::int AS medium_risk_contracts_count,
-			COUNT(*) FILTER (WHERE score < 31)::int AS low_risk_contracts_count
-		FROM relevant_contracts
-	`, bin, year).Scan(
-		&summary.RiskScore,
-		&summary.SuspiciousContracts,
-		&summary.HighRiskContracts,
-		&summary.MediumRiskContracts,
-		&summary.LowRiskContracts,
-	)
+	row, err := r.queries.GetLiveCompanyRiskSummary(ctx, db.GetLiveCompanyRiskSummaryParams{
+		Bin:  bin,
+		Year: year,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: summary: %w", op, err)
 	}
+	applyLiveRiskSummaryRow(summary, row)
 
 	summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
 
-	rows, err := r.pool.Query(ctx, `
-		SELECT
-			TO_CHAR(DATE_TRUNC('month', sch.calculated_at), 'YYYY-MM') AS period,
-			COALESCE(
-				LEAST(100, GREATEST(0, ROUND(AVG(sch.score) * 0.6 + MAX(sch.score) * 0.4))),
-				0
-			)::int AS risk_score,
-			COUNT(DISTINCT sch.contract_id)::int AS contracts_count
-		FROM suspicious_contract_score_history sch
-		INNER JOIN contracts c ON c.id = sch.contract_id
-		WHERE (c.customer_bin = $1 OR c.supplier_bin = $1)
-			AND ($2 = 0 OR c.fin_year = $2)
-			AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - INTERVAL '5 months'
-		GROUP BY DATE_TRUNC('month', sch.calculated_at)
-		ORDER BY DATE_TRUNC('month', sch.calculated_at)
-	`, bin, year)
+	rows, err := r.queries.ListLiveCompanyRiskTrend(ctx, db.ListLiveCompanyRiskTrendParams{
+		Bin:  bin,
+		Year: year,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: trend: %w", op, err)
 	}
-	defer rows.Close()
 
-	for rows.Next() {
-		var point company_indicators.RiskTrendPoint
-		if err = rows.Scan(&point.Period, &point.RiskScore, &point.ContractsCount); err != nil {
-			return nil, fmt.Errorf("%s: trend scan: %w", op, err)
+	for _, row := range rows {
+		point := company_indicators.RiskTrendPoint{
+			Period:         row.Period,
+			RiskScore:      row.RiskScore,
+			ContractsCount: row.ContractsCount,
 		}
 		point.RiskLevel = riskLevelForCompanyScore(point.RiskScore)
 		summary.Trend = append(summary.Trend, point)
 	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: trend rows: %w", op, err)
-	}
 
 	return summary, nil
+}
+
+func applyCachedRiskSummaryRow(
+	summary *company_indicators.RiskSummary,
+	row db.GetCachedCompanyRiskSummaryRow,
+) {
+	summary.RiskScore = row.RiskScore
+	summary.SuspiciousContracts = row.SuspiciousContractsCount
+	summary.HighRiskContracts = row.HighRiskContractsCount
+	summary.MediumRiskContracts = row.MediumRiskContractsCount
+	summary.LowRiskContracts = row.LowRiskContractsCount
+}
+
+func applyLiveRiskSummaryRow(
+	summary *company_indicators.RiskSummary,
+	row db.GetLiveCompanyRiskSummaryRow,
+) {
+	summary.RiskScore = row.RiskScore
+	summary.SuspiciousContracts = row.SuspiciousContractsCount
+	summary.HighRiskContracts = row.HighRiskContractsCount
+	summary.MediumRiskContracts = row.MediumRiskContractsCount
+	summary.LowRiskContracts = row.LowRiskContractsCount
 }
 
 func riskLevelForCompanyScore(score int32) string {

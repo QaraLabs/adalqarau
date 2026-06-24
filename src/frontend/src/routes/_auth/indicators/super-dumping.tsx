@@ -12,11 +12,6 @@ import {
   StatusBadge,
 } from "@/components/indicators/status-actions";
 import { DataTable } from "@/components/ui/data-table";
-import { useAuth } from "@/lib/auth-context";
-import { formatCurrency } from "@/lib/formatters";
-import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   useSuperDumpingContracts,
   useSuperDumpingFaktTradeMethods,
@@ -26,6 +21,11 @@ import {
 import type { SuperDumpingFilters } from "@/lib/api/indicators/super-dumping";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import { useAuth } from "@/lib/auth-context";
+import { formatCurrency } from "@/lib/formatters";
+import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
+import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/indicators/super-dumping")({
   validateSearch: z.object({

@@ -10,7 +10,8 @@ import (
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-// UpdateUserRegions updates the authorized regions for a specific user (admin only).
+// UpdateUserRegions updates authorized regions. Admins can update any user;
+// regular users can update only their own region preferences.
 func (s *Service) UpdateUserRegions(
 	ctx context.Context,
 	username string,
@@ -27,15 +28,15 @@ func (s *Service) UpdateUserRegions(
 		)
 	}
 
-	if !contextInfo.Roles.IsAdmin() {
+	if username == "" {
+		return nil, human_error.BadRequest(err, human_error.MsgUsernameRequired)
+	}
+
+	if !contextInfo.Roles.IsAdmin() && contextInfo.Username != username {
 		return nil, human_error.AccessDenied(
 			err,
 			human_error.MsgAccessDeniedAdminRightsRequired,
 		)
-	}
-
-	if username == "" {
-		return nil, human_error.BadRequest(err, human_error.MsgUsernameRequired)
 	}
 
 	// Validate regions array

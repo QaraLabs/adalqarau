@@ -149,7 +149,8 @@ func appSessionHook(authSvc *authsvc.Service, auth *authula.Auth) authulamodels.
 			Value:    url.QueryEscape(string(payload)),
 			Path:     "/",
 			HttpOnly: true,
-			Secure:   reqCtx.Request.TLS != nil || reqCtx.Request.Header.Get("X-Forwarded-Proto") == "https",
+			Secure: reqCtx.Request.TLS != nil ||
+				reqCtx.Request.Header.Get("X-Forwarded-Proto") == "https",
 			SameSite: http.SameSiteLaxMode,
 			MaxAge:   int((30 * 24 * time.Hour).Seconds()),
 		})

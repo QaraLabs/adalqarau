@@ -6,11 +6,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useSearchCompanies } from "@/lib/api/company-indicators";
 import { useAuth } from "@/lib/auth-context";
 import { localizedName } from "@/lib/localized-domain";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { useSearchCompanies } from "@/lib/api/company-indicators";
 
 interface BinLabelProps {
   bin: string;

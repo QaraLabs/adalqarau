@@ -24,9 +24,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { IndicatorStatus } from "@/lib/api/proto";
 import { useIndicatorStatusLabels } from "@/lib/bindings";
 import { getLocale } from "@/paraglide/runtime.js";
-import { IndicatorStatus } from "@/lib/api/proto";
 
 const copyByLocale = {
   ru: {

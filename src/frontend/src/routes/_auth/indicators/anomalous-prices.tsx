@@ -26,11 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuth } from "@/lib/auth-context";
-import { formatCurrency, formatPercent } from "@/lib/formatters";
-import { localizedName } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   DeviationType,
   useAnomalousPrices,
@@ -40,6 +35,11 @@ import {
 import type { AnomalousPricesFilters } from "@/lib/api/indicators/anomalous-prices";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import { useAuth } from "@/lib/auth-context";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
+import { localizedName } from "@/lib/localized-domain";
+import { buildSortCriteria } from "@/lib/sort";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
   validateSearch: z.object({

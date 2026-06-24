@@ -53,17 +53,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  ALL_REGIONS,
-  ALL_ROLES,
-  useIndicatorStatusLabels,
-  useRegionLabels,
-  useRoleLabels,
-  useSortIndicatorLabels,
-  useUnloadIndicatorTokenLabels,
-} from "@/lib/bindings";
-import { formatDateTime, formatTimestamp } from "@/lib/formatters";
-import { getLocale } from "@/paraglide/runtime.js";
-import {
   IndicatorStatus,
   useRecentUserActions,
   useAdminUnloads,
@@ -91,6 +80,17 @@ import {
   useResetIndicatorWeight,
 } from "@/lib/api/suspicious-contracts";
 import type { IndicatorWeightInfo } from "@/lib/api/suspicious-contracts";
+import {
+  ALL_REGIONS,
+  ALL_ROLES,
+  useIndicatorStatusLabels,
+  useRegionLabels,
+  useRoleLabels,
+  useSortIndicatorLabels,
+  useUnloadIndicatorTokenLabels,
+} from "@/lib/bindings";
+import { formatDateTime, formatTimestamp } from "@/lib/formatters";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/admin")({
   beforeLoad: async () => {

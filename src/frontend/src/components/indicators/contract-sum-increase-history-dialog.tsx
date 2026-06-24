@@ -9,10 +9,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useContractSumIncreaseHistory } from "@/lib/api/indicators/contract-sum-increase";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import { getLocale } from "@/paraglide/runtime.js";
-import { useContractSumIncreaseHistory } from "@/lib/api/indicators/contract-sum-increase";
 
 const copyByLocale = {
   ru: {

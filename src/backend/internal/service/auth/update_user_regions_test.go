@@ -75,6 +75,33 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			expectedError: "Доступ запрещен: требуется администраторские права",
 		},
 		{
+			name:     "success_self_update_regions",
+			username: "viewer@example.com",
+			regions: region.Regions{
+				region.Astana,
+				region.Almaty,
+			},
+			setupContext: func() context.Context {
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+					Username: "viewer@example.com",
+					Roles:    auth.UserRoles{auth.UserRoleViewer},
+				})
+			},
+			setupMock: func(repo *mocks.RepositoryMock) {
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "viewer@example.com").
+					Return(auth.User{
+						ID:       73,
+						Username: "viewer@example.com",
+					}, nil)
+				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(73), region.Regions{region.Astana, region.Almaty}).
+					Return(nil)
+			},
+			expectedResult: region.Regions{
+				region.Astana,
+				region.Almaty,
+			},
+		},
+		{
 			name:     "error_empty_username",
 			username: "",
 			regions: region.Regions{

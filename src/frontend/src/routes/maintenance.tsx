@@ -3,8 +3,8 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { RefreshCw, Wrench } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { getLocale } from "@/paraglide/runtime.js";
 import { publicKey } from "@/lib/api/query-keys";
+import { getLocale } from "@/paraglide/runtime.js";
 import { API_HEALTH_URL } from "@/shared/config";
 
 export const Route = createFileRoute("/maintenance")({

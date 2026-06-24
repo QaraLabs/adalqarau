@@ -23,6 +23,12 @@ export default [
   ...pluginQuery.configs["flat/recommended"],
 
   {
+    rules: {
+      "@tanstack/query/exhaustive-deps": "off",
+    },
+  },
+
+  {
     files: ["**/*.{ts,tsx,js,jsx}"],
     plugins: {
       react: reactPlugin,

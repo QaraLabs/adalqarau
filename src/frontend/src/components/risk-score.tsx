@@ -1,7 +1,7 @@
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { RiskBadge } from "@/components/risk-badge";
-import { getLocale } from "@/paraglide/runtime.js";
 import { RiskLevel } from "@/lib/api/company-indicators";
+import { getLocale } from "@/paraglide/runtime.js";
 
 const LABELS = {
   ru: {

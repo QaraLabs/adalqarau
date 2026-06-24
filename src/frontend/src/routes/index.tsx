@@ -21,21 +21,22 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { usePublicMarketStats } from "@/lib/api/visualization";
 import { useAuth } from "@/lib/auth-context";
 import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { usePublicMarketStats } from "@/lib/api/visualization";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
 function LandingPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isViewer } = useAuth();
   const locale = getLocale();
   const currentYear = new Date().getFullYear();
   const { data: marketStats } = usePublicMarketStats();
+  const authenticatedEntryPoint = isViewer ? "/visualization" : "/home";
   const quickLinks = [
     {
       title: m.common_visualization(),
@@ -129,7 +130,9 @@ function LandingPage() {
               </Button>
               {isAuthenticated ? (
                 <Button asChild size="sm">
-                  <Link to="/home">{m.common_continue_work()}</Link>
+                  <Link to={authenticatedEntryPoint}>
+                    {m.common_continue_work()}
+                  </Link>
                 </Button>
               ) : (
                 <Button asChild size="sm">
@@ -155,7 +158,7 @@ function LandingPage() {
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   {isAuthenticated ? (
                     <Button asChild size="lg">
-                      <Link to="/home">
+                      <Link to={authenticatedEntryPoint}>
                         {m.common_continue_work()}
                         <ArrowRight data-icon="inline-end" />
                       </Link>

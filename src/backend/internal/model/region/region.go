@@ -61,6 +61,32 @@ func GetAllRegionsIDs() []int32 {
 	}
 }
 
+// AllConcreteRegions returns all selectable Kazakhstan regions and cities.
+func AllConcreteRegions() Regions {
+	return Regions{
+		Astana,
+		Almaty,
+		Shymkent,
+		Abai,
+		Akmola,
+		Aktobe,
+		AlmatyRegion,
+		Atyrau,
+		EastKazakhstan,
+		Zhambyl,
+		Jetisu,
+		WestKazakhstan,
+		Karaganda,
+		Kostanay,
+		Kyzylorda,
+		Mangystau,
+		Pavlodar,
+		NorthKazakhstan,
+		Turkestan,
+		Ulytau,
+	}
+}
+
 // String returns the Russian name of the region.
 func (r Region) String() string {
 	switch r {

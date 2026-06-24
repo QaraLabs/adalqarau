@@ -19,6 +19,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	appsynccontracts "github.com/QaraLabs/adalqarau/src/backend/internal/app/sync_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
@@ -848,7 +849,7 @@ func buildMaintenanceJobSpecs(cfg *config.Config, pool *pgxpool.Pool) []jobSpec 
 func cleanupExpiredCache(ctx context.Context, pool *pgxpool.Pool) error {
 	const op = "cleanupExpiredCache"
 
-	if _, err := pool.Exec(ctx, "DELETE FROM cache WHERE expires_at < now()"); err != nil {
+	if err := db.New(pool).CleanupExpiredCache(ctx); err != nil {
 		return fmt.Errorf("%s: delete expired cache rows: %w", op, err)
 	}
 	return nil

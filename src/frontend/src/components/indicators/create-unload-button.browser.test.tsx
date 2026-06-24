@@ -1,9 +1,9 @@
 import { expect, test, vi, beforeEach } from "vitest";
 import { render } from "vitest-browser-react";
 import { CreateUnloadButton } from "@/components/indicators/create-unload-button";
-import { setLocale } from "@/paraglide/runtime.js";
 import { Indicator, UserRole } from "@/lib/api/proto";
 import type { User } from "@/lib/api/proto";
+import { setLocale } from "@/paraglide/runtime.js";
 
 function createTestUser(role: UserRole) {
   return {

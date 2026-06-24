@@ -102,6 +102,8 @@
   "login_access_help": "Если доступ не работает, обратитесь к администратору системы.",
   "account_roles": "Роли",
   "account_regions": "Регионы",
+  "account_regions_description": "Выберите регионы, которые хотите видеть в рабочих разделах.",
+  "account_regions_all": "Все регионы",
   "account_password_title": "Смена пароля",
   "account_password_description": "Минимум 8 символов",
   "account_current_password": "Текущий пароль",

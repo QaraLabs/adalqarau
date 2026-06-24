@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -42,11 +43,12 @@ type TenderJob struct {
 }
 
 type Repository struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	queries *db.Queries
 }
 
 func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+	return &Repository{pool: pool, queries: db.New(pool)}
 }
 
 func (r *Repository) CreateRun(
@@ -57,12 +59,12 @@ func (r *Repository) CreateRun(
 ) (int64, error) {
 	const op = "syncpipeline.Repository.CreateRun"
 
-	var id int64
-	err := r.pool.QueryRow(ctx, `
-		INSERT INTO contract_sync_runs (mode, sync_from, sync_to, status)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id
-	`, mode, syncFrom, syncTo, StatusPending).Scan(&id)
+	id, err := r.queries.CreateContractSyncRun(ctx, db.CreateContractSyncRunParams{
+		Mode:     mode,
+		SyncFrom: timestamptz(syncFrom),
+		SyncTo:   timestamptz(syncTo),
+		Status:   StatusPending,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -93,6 +95,7 @@ func (r *Repository) EnqueueChunks(
 		_ = tx.Rollback(ctx)
 	}()
 
+	queries := r.queries.WithTx(tx)
 	count := 0
 	for chunkFrom := syncFrom; !chunkFrom.After(syncTo); {
 		chunkTo := chunkFrom.AddDate(0, 0, chunkDays)
@@ -100,11 +103,12 @@ func (r *Repository) EnqueueChunks(
 			chunkTo = syncTo
 		}
 
-		_, err = tx.Exec(ctx, `
-			INSERT INTO contract_sync_chunks (run_id, sync_from, sync_to, status)
-			VALUES ($1, $2, $3, $4)
-			ON CONFLICT (run_id, sync_from, sync_to) DO NOTHING
-		`, runID, chunkFrom, chunkTo, StatusPending)
+		err = queries.EnqueueContractSyncChunk(ctx, db.EnqueueContractSyncChunkParams{
+			RunID:    runID,
+			SyncFrom: timestamptz(chunkFrom),
+			SyncTo:   timestamptz(chunkTo),
+			Status:   StatusPending,
+		})
 		if err != nil {
 			return 0, fmt.Errorf("%s: insert chunk: %w", op, err)
 		}
@@ -115,11 +119,10 @@ func (r *Repository) EnqueueChunks(
 		chunkFrom = chunkTo
 	}
 
-	if _, err = tx.Exec(ctx, `
-		UPDATE contract_sync_runs
-		SET status = $2, updated_at = NOW()
-		WHERE id = $1
-	`, runID, StatusRunning); err != nil {
+	if err = queries.MarkContractSyncRunRunning(ctx, db.MarkContractSyncRunRunningParams{
+		ID:     runID,
+		Status: StatusRunning,
+	}); err != nil {
 		return 0, fmt.Errorf("%s: mark run running: %w", op, err)
 	}
 
@@ -142,48 +145,28 @@ func (r *Repository) ClaimChunks(
 		return nil, nil
 	}
 
-	rows, err := r.pool.Query(ctx, `
-		WITH picked AS (
-			SELECT id
-			FROM contract_sync_chunks
-			WHERE status IN ($1, $2)
-				OR (status = $3 AND leased_until < NOW())
-			ORDER BY id
-			LIMIT $4
-			FOR UPDATE SKIP LOCKED
-		)
-		UPDATE contract_sync_chunks c
-		SET status = $3,
-			attempts = c.attempts + 1,
-			lease_owner = $5,
-			leased_until = NOW() + make_interval(secs => $6::int),
-			updated_at = NOW()
-		FROM picked
-		WHERE c.id = picked.id
-		RETURNING c.id, c.run_id, c.sync_from, c.sync_to, c.cursor_after, c.attempts
-	`, StatusPending, StatusError, StatusRunning, limit, workerID, int(lease.Seconds()))
+	rows, err := r.queries.ClaimContractSyncChunks(ctx, db.ClaimContractSyncChunksParams{
+		RunningStatus: StatusRunning,
+		LeaseOwner:    &workerID,
+		LeaseSeconds:  int32(lease.Seconds()),
+		PendingStatus: StatusPending,
+		ErrorStatus:   StatusError,
+		Limit:         int32(limit),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer rows.Close()
 
 	chunks := make([]Chunk, 0, limit)
-	for rows.Next() {
-		var chunk Chunk
-		if err = rows.Scan(
-			&chunk.ID,
-			&chunk.RunID,
-			&chunk.SyncFrom,
-			&chunk.SyncTo,
-			&chunk.CursorAfter,
-			&chunk.Attempts,
-		); err != nil {
-			return nil, fmt.Errorf("%s: scan: %w", op, err)
-		}
-		chunks = append(chunks, chunk)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: rows: %w", op, err)
+	for _, row := range rows {
+		chunks = append(chunks, Chunk{
+			ID:          row.ID,
+			RunID:       row.RunID,
+			SyncFrom:    row.SyncFrom.Time,
+			SyncTo:      row.SyncTo.Time,
+			CursorAfter: row.CursorAfter,
+			Attempts:    int(row.Attempts),
+		})
 	}
 	return chunks, nil
 }
@@ -196,14 +179,11 @@ func (r *Repository) CheckpointChunk(
 ) error {
 	const op = "syncpipeline.Repository.CheckpointChunk"
 
-	_, err := r.pool.Exec(ctx, `
-		UPDATE contract_sync_chunks
-		SET cursor_after = $2,
-			contracts_synced = contracts_synced + $3,
-			leased_until = NOW() + interval '15 minutes',
-			updated_at = NOW()
-		WHERE id = $1
-	`, chunkID, cursorAfter, syncedCount)
+	err := r.queries.CheckpointContractSyncChunk(ctx, db.CheckpointContractSyncChunkParams{
+		ID:              chunkID,
+		CursorAfter:     cursorAfter,
+		ContractsSynced: int32(syncedCount),
+	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -213,15 +193,10 @@ func (r *Repository) CheckpointChunk(
 func (r *Repository) CompleteChunk(ctx context.Context, chunkID int64) error {
 	const op = "syncpipeline.Repository.CompleteChunk"
 
-	_, err := r.pool.Exec(ctx, `
-		UPDATE contract_sync_chunks
-		SET status = $2,
-			lease_owner = NULL,
-			leased_until = NULL,
-			completed_at = NOW(),
-			updated_at = NOW()
-		WHERE id = $1
-	`, chunkID, StatusCompleted)
+	err := r.queries.CompleteContractSyncChunk(ctx, db.CompleteContractSyncChunkParams{
+		ID:     chunkID,
+		Status: StatusCompleted,
+	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -236,15 +211,11 @@ func (r *Repository) FailChunk(ctx context.Context, chunkID int64, runErr error)
 		errText = runErr.Error()
 	}
 
-	_, err := r.pool.Exec(ctx, `
-		UPDATE contract_sync_chunks
-		SET status = $2,
-			lease_owner = NULL,
-			leased_until = NULL,
-			last_error = $3,
-			updated_at = NOW()
-		WHERE id = $1
-	`, chunkID, StatusError, errText)
+	err := r.queries.FailContractSyncChunk(ctx, db.FailContractSyncChunkParams{
+		ID:        chunkID,
+		Status:    StatusError,
+		LastError: &errText,
+	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -254,43 +225,25 @@ func (r *Repository) FailChunk(ctx context.Context, chunkID int64, runErr error)
 func (r *Repository) CompleteReadyRuns(ctx context.Context) ([]Run, error) {
 	const op = "syncpipeline.Repository.CompleteReadyRuns"
 
-	rows, err := r.pool.Query(ctx, `
-		WITH ready AS (
-			SELECT r.id
-			FROM contract_sync_runs r
-			WHERE r.status = $1
-			  AND EXISTS (
-				  SELECT 1 FROM contract_sync_chunks c WHERE c.run_id = r.id
-			  )
-			  AND NOT EXISTS (
-				  SELECT 1 FROM contract_sync_chunks c
-				  WHERE c.run_id = r.id AND c.status <> $2
-			  )
-			FOR UPDATE SKIP LOCKED
-		)
-		UPDATE contract_sync_runs r
-		SET status = $2,
-			completed_at = NOW(),
-			updated_at = NOW()
-		FROM ready
-		WHERE r.id = ready.id
-		RETURNING r.id, r.mode, r.sync_from, r.sync_to
-	`, StatusRunning, StatusCompleted)
+	rows, err := r.queries.CompleteReadyContractSyncRuns(
+		ctx,
+		db.CompleteReadyContractSyncRunsParams{
+			CompletedStatus: StatusCompleted,
+			RunningStatus:   StatusRunning,
+		},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer rows.Close()
 
 	var runs []Run
-	for rows.Next() {
-		var run Run
-		if err = rows.Scan(&run.ID, &run.Mode, &run.SyncFrom, &run.SyncTo); err != nil {
-			return nil, fmt.Errorf("%s: scan: %w", op, err)
-		}
-		runs = append(runs, run)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: rows: %w", op, err)
+	for _, row := range rows {
+		runs = append(runs, Run{
+			ID:       row.ID,
+			Mode:     row.Mode,
+			SyncFrom: row.SyncFrom.Time,
+			SyncTo:   row.SyncTo.Time,
+		})
 	}
 	return runs, nil
 }
@@ -302,30 +255,27 @@ func (r *Repository) EnqueueTenderParticipants(ctx context.Context, trdBuyIDs []
 		return nil
 	}
 
-	batch := &pgx.Batch{}
+	validIDs := make([]int64, 0, len(trdBuyIDs))
 	for _, id := range trdBuyIDs {
 		if id <= 0 {
 			continue
 		}
-		batch.Queue(`
-			INSERT INTO tender_participant_sync_queue (trd_buy_id, status)
-			VALUES ($1, $2)
-			ON CONFLICT (trd_buy_id) DO UPDATE
-			SET status = CASE
-					WHEN tender_participant_sync_queue.status IN ($3, $4)
-						THEN tender_participant_sync_queue.status
-					ELSE $2
-				END,
-				updated_at = NOW()
-		`, id, StatusPending, StatusCompleted, StatusRunning)
+		validIDs = append(validIDs, id)
+	}
+	if len(validIDs) == 0 {
+		return nil
 	}
 
-	results := r.pool.SendBatch(ctx, batch)
-	defer results.Close()
-	for range batch.Len() {
-		if _, err := results.Exec(); err != nil {
-			return fmt.Errorf("%s: %w", op, err)
-		}
+	if err := r.queries.EnqueueTenderParticipantSyncJobs(
+		ctx,
+		db.EnqueueTenderParticipantSyncJobsParams{
+			TrdBuyIds:       validIDs,
+			PendingStatus:   StatusPending,
+			CompletedStatus: StatusCompleted,
+			RunningStatus:   StatusRunning,
+		},
+	); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
 }
@@ -342,42 +292,27 @@ func (r *Repository) ClaimTenderJobs(
 		return nil, nil
 	}
 
-	rows, err := r.pool.Query(ctx, `
-		WITH picked AS (
-			SELECT trd_buy_id
-			FROM tender_participant_sync_queue
-			WHERE status = $1
-				OR (status = $2 AND (leased_until IS NULL OR leased_until < NOW()))
-				OR (status = $3 AND leased_until < NOW())
-			ORDER BY trd_buy_id
-			LIMIT $4
-			FOR UPDATE SKIP LOCKED
-		)
-		UPDATE tender_participant_sync_queue q
-		SET status = $3,
-			attempts = q.attempts + 1,
-			lease_owner = $5,
-			leased_until = NOW() + make_interval(secs => $6::int),
-			updated_at = NOW()
-		FROM picked
-		WHERE q.trd_buy_id = picked.trd_buy_id
-		RETURNING q.trd_buy_id, q.attempts
-	`, StatusPending, StatusError, StatusRunning, limit, workerID, int(lease.Seconds()))
+	rows, err := r.queries.ClaimTenderParticipantSyncJobs(
+		ctx,
+		db.ClaimTenderParticipantSyncJobsParams{
+			RunningStatus: StatusRunning,
+			LeaseOwner:    &workerID,
+			LeaseSeconds:  int32(lease.Seconds()),
+			PendingStatus: StatusPending,
+			ErrorStatus:   StatusError,
+			Limit:         int32(limit),
+		},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer rows.Close()
 
 	jobs := make([]TenderJob, 0, limit)
-	for rows.Next() {
-		var job TenderJob
-		if err = rows.Scan(&job.TrdBuyID, &job.Attempts); err != nil {
-			return nil, fmt.Errorf("%s: scan: %w", op, err)
-		}
-		jobs = append(jobs, job)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: rows: %w", op, err)
+	for _, row := range rows {
+		jobs = append(jobs, TenderJob{
+			TrdBuyID: row.TrdBuyID,
+			Attempts: int(row.Attempts),
+		})
 	}
 	return jobs, nil
 }
@@ -385,15 +320,13 @@ func (r *Repository) ClaimTenderJobs(
 func (r *Repository) CompleteTenderJob(ctx context.Context, trdBuyID int64) error {
 	const op = "syncpipeline.Repository.CompleteTenderJob"
 
-	_, err := r.pool.Exec(ctx, `
-		UPDATE tender_participant_sync_queue
-		SET status = $2,
-			lease_owner = NULL,
-			leased_until = NULL,
-			completed_at = NOW(),
-			updated_at = NOW()
-		WHERE trd_buy_id = $1
-	`, trdBuyID, StatusCompleted)
+	err := r.queries.CompleteTenderParticipantSyncJob(
+		ctx,
+		db.CompleteTenderParticipantSyncJobParams{
+			TrdBuyID: trdBuyID,
+			Status:   StatusCompleted,
+		},
+	)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -407,17 +340,18 @@ func (r *Repository) FailTenderJob(ctx context.Context, trdBuyID int64, runErr e
 		runErr = errors.New("unknown tender participant sync error")
 	}
 
-	_, err := r.pool.Exec(ctx, `
-		UPDATE tender_participant_sync_queue
-		SET status = $2,
-			lease_owner = NULL,
-			leased_until = NOW() + interval '10 minutes',
-			last_error = $3,
-			updated_at = NOW()
-		WHERE trd_buy_id = $1
-	`, trdBuyID, StatusError, runErr.Error())
+	errText := runErr.Error()
+	err := r.queries.FailTenderParticipantSyncJob(ctx, db.FailTenderParticipantSyncJobParams{
+		TrdBuyID:  trdBuyID,
+		Status:    StatusError,
+		LastError: &errText,
+	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
+}
+
+func timestamptz(t time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: t, Valid: true}
 }

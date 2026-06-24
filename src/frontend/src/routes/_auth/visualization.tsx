@@ -54,10 +54,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
-import { useRegionLabels } from "@/lib/bindings";
-import { formatNumber } from "@/lib/formatters";
-import type { Locale } from "@/lib/locale";
-import { getLocale } from "@/paraglide/runtime.js";
 import { IndicatorStatus } from "@/lib/api/proto";
 import {
   useHighRiskCobidders,
@@ -80,6 +76,10 @@ import type {
   TradeMethodData,
   YearCount,
 } from "@/lib/api/visualization";
+import { useRegionLabels } from "@/lib/bindings";
+import { formatNumber } from "@/lib/formatters";
+import type { Locale } from "@/lib/locale";
+import { getLocale } from "@/paraglide/runtime.js";
 
 type IndicatorType = "main" | "partnership" | "all";
 const VISUALIZATION_PAGE_TABS = [

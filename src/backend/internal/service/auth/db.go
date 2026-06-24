@@ -50,6 +50,7 @@ func (s *Service) UpsertGoogleUser(
 		GoogleSub:   subject,
 		GoogleEmail: email,
 		Name:        name,
+		Regions:     region.AllConcreteRegions(),
 		Roles:       authmodel.UserRoles{authmodel.UserRoleViewer},
 	}
 	user.NormalizeGoogleIdentity()
@@ -315,11 +316,7 @@ func rolesFromInt32s(roleIDs []int32) authmodel.UserRoles {
 }
 
 func providerOrDefault(provider string) string {
-	provider = strings.TrimSpace(provider)
-	if provider == "" {
-		return authmodel.ProviderPassword
-	}
-	return provider
+	return strings.TrimSpace(provider)
 }
 
 func stringOrEmpty(value *string) string {

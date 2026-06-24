@@ -26,11 +26,11 @@ import { m } from "@/paraglide/messages.js";
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isViewer } = useAuth();
   const indicatorNav = useIndicatorNav();
 
   const navItems = [
-    { label: m.common_home(), to: "/home", icon: Home },
+    ...(!isViewer ? [{ label: m.common_home(), to: "/home", icon: Home }] : []),
     { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
     {
       label: m.common_suspicious_contracts(),

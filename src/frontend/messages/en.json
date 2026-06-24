@@ -102,6 +102,8 @@
   "login_access_help": "If access does not work, contact the system administrator.",
   "account_roles": "Roles",
   "account_regions": "Regions",
+  "account_regions_description": "Choose the regions you want to see in working sections.",
+  "account_regions_all": "All regions",
   "account_password_title": "Change password",
   "account_password_description": "At least 8 characters",
   "account_current_password": "Current password",

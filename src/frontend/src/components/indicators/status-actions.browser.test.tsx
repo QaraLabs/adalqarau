@@ -4,8 +4,8 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
-import { setLocale } from "@/paraglide/runtime.js";
 import { IndicatorStatus } from "@/lib/api/proto";
+import { setLocale } from "@/paraglide/runtime.js";
 
 test("renders localized status labels and falls back for unknown statuses", async () => {
   setLocale("en", { reload: false });

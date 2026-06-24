@@ -22,9 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Locale } from "@/lib/locale";
-import { m } from "@/paraglide/messages.js";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   PUBLIC_VISUALIZATION_RANGE,
   usePublicIndicatorsByRegion,
@@ -34,6 +31,9 @@ import {
   usePublicRegionalTrends,
   usePublicTenderCompetition,
 } from "@/lib/api/visualization";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 
 const FIRST_PUBLIC_YEAR = PUBLIC_VISUALIZATION_RANGE.fromYear;
 const CURRENT_YEAR = new Date().getFullYear();

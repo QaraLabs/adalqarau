@@ -52,15 +52,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { CompanyWithIndicators } from "@/gen/company_indicators/v1/company_indicators_pb";
-import { useAuth } from "@/lib/auth-context";
-import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
-import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
-import { createContractURL } from "@/lib/goszakup";
-import type { Locale } from "@/lib/locale";
-import { localizedFullName, localizedName } from "@/lib/localized-domain";
-import { cn } from "@/lib/utils";
-import { m } from "@/paraglide/messages.js";
-import { getLocale } from "@/paraglide/runtime.js";
 import {
   CompanySearchSort,
   CompanyRole,
@@ -77,6 +68,15 @@ import type {
 import { SortIndicator } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
 import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
+import { useAuth } from "@/lib/auth-context";
+import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
+import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
+import { createContractURL } from "@/lib/goszakup";
+import type { Locale } from "@/lib/locale";
+import { localizedFullName, localizedName } from "@/lib/localized-domain";
+import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
   validateSearch: z.object({
