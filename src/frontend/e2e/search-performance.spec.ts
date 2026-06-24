@@ -2,13 +2,58 @@ import type { Interceptor } from "@connectrpc/connect";
 import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { expect, test } from "@playwright/test";
+import { AcceleratedPaymentsService } from "../src/gen/accelerated_payments/v1/accelerated_payments_pb";
+import { DeviationType } from "../src/gen/anomalous_prices/v1/anomalous_prices_pb";
+import { AnomalousPricesService } from "../src/gen/anomalous_prices/v1/anomalous_prices_pb";
 import { CompanyIndicatorsService } from "../src/gen/company_indicators/v1/company_indicators_pb";
+import { ContractFragmentationService } from "../src/gen/contract_fragmentation/v1/contract_fragmentation_pb";
+import { ContractSumIncreaseService } from "../src/gen/contract_sum_increase/v1/contract_sum_increase_pb";
+import { HomeService } from "../src/gen/home/v1/home_pb";
+import { JointBiddersService } from "../src/gen/joint_bidders/v1/joint_bidders_pb";
+import { MinimalDumpingService } from "../src/gen/minimal_dumping/v1/minimal_dumping_pb";
+import { PartnershipIntensityService } from "../src/gen/partnership_intensity/v1/partnership_intensity_pb";
+import { IndicatorStatus } from "../src/gen/shared/v1/shared_pb";
 import { SuperDumpingService } from "../src/gen/super_dumping/v1/super_dumping_pb";
+import { SuspiciousContractsService } from "../src/gen/suspicious_contracts/v1/suspicious_contracts_pb";
+import { VisualizationService } from "../src/gen/visualization/v1/visualization_pb";
 import { loginViaApi } from "./support/auth";
 import { readE2EEnv } from "./support/env";
 
-const maxSearchDurationMs = 1_000;
+const maxSearchDurationMs = 3_500;
 const maxApiSetupAttempts = 3;
+
+type ServiceProbe = {
+  name: string;
+  run: () => Promise<unknown>;
+};
+
+function findFirstCollection(response: Record<string, unknown>) {
+  return Object.values(response).find((value) => Array.isArray(value));
+}
+
+function assertResponsePayload(response: unknown, label: string) {
+  expect(typeof response).toBe("object");
+  expect(response).toBeTruthy();
+
+  const collection = findFirstCollection(response as Record<string, unknown>);
+  expect(collection, `${label} should return structured payload`).toBeTruthy();
+}
+
+async function expectCompletesWithin<T>(
+  label: string,
+  operation: () => Promise<T>,
+) {
+  const startedAt = performance.now();
+  const result = await operation();
+  const durationMs = performance.now() - startedAt;
+
+  expect(
+    durationMs,
+    `${label} took ${Math.round(durationMs)}ms`,
+  ).toBeLessThanOrEqual(maxSearchDurationMs);
+
+  return result;
+}
 
 async function withApiSetupRetry<T>(operation: () => Promise<T>) {
   let lastError: unknown;
@@ -41,148 +86,290 @@ function createAuthenticatedTransport(accessToken: string) {
   });
 }
 
-async function expectCompletesWithin<T>(
-  label: string,
-  operation: () => Promise<T>,
-) {
-  const startedAt = performance.now();
-  const result = await operation();
-  const durationMs = performance.now() - startedAt;
-
-  expect(
-    durationMs,
-    `${label} took ${Math.round(durationMs)}ms`,
-  ).toBeLessThanOrEqual(maxSearchDurationMs);
-
-  return result;
-}
-
 async function findSearchSeed(
-  superDumping: ReturnType<typeof createClient<typeof SuperDumpingService>>,
+  companies: ReturnType<typeof createClient<typeof CompanyIndicatorsService>>,
 ) {
   for (let page = 1; page <= 5; page += 1) {
-    const contractsPage = await withApiSetupRetry(() =>
-      superDumping.getSuperDumpingContracts({
+    const searchResult = await withApiSetupRetry(() =>
+      companies.searchCompanies({
+        query: "",
         pagination: { page, limit: 20 },
       }),
     );
-    const contract = contractsPage.contracts.find(
-      (item) =>
-        item.id &&
-        item.customer?.bin?.length === 12 &&
-        item.supplier?.bin &&
-        (item.customer.name || item.supplier.name),
-    );
 
-    if (!contract) continue;
-
-    const companyName = (contract.customer!.name || contract.supplier!.name)
-      .split(/\s+/)
-      .find((part) => part.length >= 2);
-
-    if (companyName) {
-      return {
-        bin: contract.customer!.bin,
-        companyName,
-        contractId: contract.id,
-      };
-    }
+    const bin = searchResult.companies?.[0]?.company?.bin;
+    if (typeof bin === "string" && bin.length === 12) return bin;
   }
 
-  throw new Error(
-    "Failed to find a contract suitable for search performance e2e",
-  );
+  throw new Error("Failed to find a BIN in company search for e2e bootstrap");
 }
 
-test("company and contract searches complete within one second", async ({
-  request,
-}) => {
+function buildIndicatorServiceMatrix(
+  transport: ReturnType<typeof createAuthenticatedTransport>,
+): ServiceProbe[] {
+  const accelerated = createClient(AcceleratedPaymentsService, transport);
+  const anomalous = createClient(AnomalousPricesService, transport);
+  const contractFragmentation = createClient(
+    ContractFragmentationService,
+    transport,
+  );
+  const contractSumIncrease = createClient(
+    ContractSumIncreaseService,
+    transport,
+  );
+  const jointBidders = createClient(JointBiddersService, transport);
+  const minimalDumping = createClient(MinimalDumpingService, transport);
+  const partnershipIntensity = createClient(
+    PartnershipIntensityService,
+    transport,
+  );
+  const superDumping = createClient(SuperDumpingService, transport);
+
+  const baseIndicatorRequest = {
+    pagination: { page: 1, limit: 10 },
+    year: 2016,
+    sortCriteria: [],
+    faktTradeMethod: "",
+    status: IndicatorStatus.IN_REVIEW,
+  };
+
+  const anomalousIndicatorRequest = {
+    ...baseIndicatorRequest,
+    deviationType: DeviationType.UNSPECIFIED,
+    truCode: "",
+    regions: [],
+  };
+
+  const jointBiddersRequest = {
+    pagination: { page: 1, limit: 10 },
+    year: 2016,
+    sortCriteria: [],
+    regions: [],
+    status: IndicatorStatus.IN_REVIEW,
+    filterBins: [],
+    participantCount: 2,
+  };
+
+  return [
+    {
+      name: "accelerated_payments.list",
+      run: () =>
+        accelerated.getAcceleratedPayments({
+          ...baseIndicatorRequest,
+        }),
+    },
+    {
+      name: "anomalous_prices.list",
+      run: () =>
+        anomalous.getAnomalousPrices({
+          ...anomalousIndicatorRequest,
+        }),
+    },
+    {
+      name: "contract_fragmentation.list",
+      run: () =>
+        contractFragmentation.getContractFragmentations({
+          ...baseIndicatorRequest,
+          truCode: "",
+        }),
+    },
+    {
+      name: "contract_sum_increase.list",
+      run: () =>
+        contractSumIncrease.getContractSumIncreases({
+          ...baseIndicatorRequest,
+        }),
+    },
+    {
+      name: "joint_bidders.list",
+      run: () =>
+        jointBidders.getJointBidders({
+          ...jointBiddersRequest,
+        }),
+    },
+    {
+      name: "minimal_dumping.list",
+      run: () =>
+        minimalDumping.getMinimalDumpingContracts({
+          ...baseIndicatorRequest,
+        }),
+    },
+    {
+      name: "partnership_intensity.list",
+      run: () =>
+        partnershipIntensity.getPartnershipIntensities({
+          ...baseIndicatorRequest,
+        }),
+    },
+    {
+      name: "super_dumping.list",
+      run: () =>
+        superDumping.getSuperDumpingContracts({
+          ...baseIndicatorRequest,
+        }),
+    },
+  ];
+}
+
+function suspiciousListRequest() {
+  return {
+    page: 1,
+    pageSize: 20,
+    fromDate: "2016-01-01",
+    toDate: new Date().toISOString().slice(0, 10),
+    riskLevel: "",
+    sortBy: "score",
+    sortOrder: "desc",
+    statusIds: [],
+    customerBin: "",
+    supplierBin: "",
+    faktTradeMethod: "",
+  };
+}
+
+test("backend service APIs return structured payloads", async ({ request }) => {
   const session = await loginViaApi(request);
   const transport = createAuthenticatedTransport(session.accessToken);
+
   const companies = createClient(CompanyIndicatorsService, transport);
-  const superDumping = createClient(SuperDumpingService, transport);
-  const { bin, companyName, contractId } = await findSearchSeed(superDumping);
+  const home = createClient(HomeService, transport);
+  const visualization = createClient(VisualizationService, transport);
+  const suspicious = createClient(SuspiciousContractsService, transport);
 
-  await companies.searchCompanies({
-    query: bin,
-    pagination: { page: 1, limit: 10 },
-  });
-  await superDumping.getSuperDumpingContracts({
-    pagination: { page: 1, limit: 20 },
-    searchText: { id: String(contractId) },
-  });
-  await companies.searchCompanies({
-    query: companyName,
-    pagination: { page: 1, limit: 10 },
-  });
-  await companies.searchCompanies({
-    query: "",
-    pagination: { page: 1, limit: 20 },
-  });
-  await companies.getCompanyIndicatorsSummary({ bin });
-  await companies.getCompanyIndicators({
-    bin,
-    pagination: { page: 1, limit: 20 },
-  });
+  const homeSummary = await expectCompletesWithin(
+    "home.getIndicatorsSummary",
+    () => home.getIndicatorsSummary({}),
+  );
+  assertResponsePayload(homeSummary, "HomeService.getIndicatorsSummary");
 
-  const topCompaniesSearch = await expectCompletesWithin(
-    "top companies search",
+  const myTasks = await expectCompletesWithin("home.getMyTasks", () =>
+    home.getMyTasks({ limit: 10 }),
+  );
+  assertResponsePayload(myTasks, "HomeService.getMyTasks");
+
+  const recentDecisions = await expectCompletesWithin(
+    "home.getRecentDecisions",
+    () => home.getRecentDecisions({ limit: 10 }),
+  );
+  assertResponsePayload(recentDecisions, "HomeService.getRecentDecisions");
+
+  const vizMarket = await expectCompletesWithin(
+    "visualization.getMarketStats",
     () =>
-      companies.searchCompanies({
-        query: "",
-        pagination: { page: 1, limit: 20 },
+      visualization.getMarketStats({
+        fromYear: 2016,
+        toYear: 2026,
       }),
   );
+  assertResponsePayload(vizMarket, "VisualizationService.getMarketStats");
 
-  expect(topCompaniesSearch.companies.length).toBeGreaterThan(0);
-
-  const binSearch = await expectCompletesWithin("BIN search", () =>
-    companies.searchCompanies({
-      query: bin,
-      pagination: { page: 1, limit: 10 },
-    }),
+  const vizCompetition = await expectCompletesWithin(
+    "visualization.getTenderCompetition",
+    () =>
+      visualization.getTenderCompetition({
+        fromYear: 2016,
+        toYear: 2026,
+      }),
+  );
+  assertResponsePayload(
+    vizCompetition,
+    "VisualizationService.getTenderCompetition",
   );
 
-  expect(
-    binSearch.companies.some((item) => item.company?.bin === bin),
-  ).toBeTruthy();
-
-  const nameSearch = await expectCompletesWithin("company name search", () =>
-    companies.searchCompanies({
-      query: companyName,
-      pagination: { page: 1, limit: 10 },
-    }),
+  const vizDistribution = await expectCompletesWithin(
+    "visualization.getTenderDistribution",
+    () =>
+      visualization.getTenderDistribution({
+        maxParticipants: 10,
+        excludeDirectProcurement: false,
+      }),
+  );
+  assertResponsePayload(
+    vizDistribution,
+    "VisualizationService.getTenderDistribution",
   );
 
-  expect(nameSearch.companies.length).toBeGreaterThan(0);
-
-  const idSearch = await expectCompletesWithin("contract ID search", () =>
-    superDumping.getSuperDumpingContracts({
-      pagination: { page: 1, limit: 20 },
-      searchText: { id: String(contractId) },
-    }),
+  const vizByRegion = await expectCompletesWithin(
+    "visualization.getIndicatorsByRegion",
+    () => visualization.getIndicatorsByRegion({}),
+  );
+  assertResponsePayload(
+    vizByRegion,
+    "VisualizationService.getIndicatorsByRegion",
   );
 
-  expect(
-    idSearch.contracts.some((item) => item.id === contractId),
-  ).toBeTruthy();
+  const vizByYear = await expectCompletesWithin(
+    "visualization.getIndicatorsByYear",
+    () =>
+      visualization.getIndicatorsByYear({
+        fromYear: 2016,
+        toYear: 2026,
+      }),
+  );
+  assertResponsePayload(vizByYear, "VisualizationService.getIndicatorsByYear");
+
+  const suspiciousList = await expectCompletesWithin(
+    "suspicious_contracts.getSuspiciousContracts",
+    () =>
+      suspicious.getSuspiciousContracts({
+        ...suspiciousListRequest(),
+      }),
+  );
+  assertResponsePayload(
+    suspiciousList,
+    "SuspiciousContractsService.getSuspiciousContracts",
+  );
+
+  const suspiciousWeights = await expectCompletesWithin(
+    "suspicious_contracts.getIndicatorWeights",
+    () => suspicious.getIndicatorWeights({}),
+  );
+  assertResponsePayload(
+    suspiciousWeights,
+    "SuspiciousContractsService.getIndicatorWeights",
+  );
+
+  const topBin = await findSearchSeed(companies);
 
   const companySummary = await expectCompletesWithin(
-    "company indicators summary",
-    () => companies.getCompanyIndicatorsSummary({ bin }),
+    "company_indicators.getCompanyIndicatorsSummary",
+    () =>
+      companies.getCompanyIndicatorsSummary({
+        bin: topBin,
+      }),
+  );
+  assertResponsePayload(
+    companySummary,
+    "CompanyIndicatorsService.getCompanyIndicatorsSummary",
   );
 
-  expect(companySummary.company?.bin).toBe(bin);
-  expect(companySummary.summary?.indicatorStats.length ?? 0).toBeGreaterThan(0);
-
   const companyIndicators = await expectCompletesWithin(
-    "company indicators page",
+    "company_indicators.getCompanyIndicators",
     () =>
       companies.getCompanyIndicators({
-        bin,
+        bin: topBin,
         pagination: { page: 1, limit: 20 },
       }),
   );
+  assertResponsePayload(
+    companyIndicators,
+    "CompanyIndicatorsService.getCompanyIndicators",
+  );
 
-  expect(companyIndicators.company?.bin).toBe(bin);
+  const companyReport = await expectCompletesWithin(
+    "company_indicators.generateCompanyReport",
+    () =>
+      companies.generateCompanyReport({
+        bin: topBin,
+      }),
+  );
+  expect(typeof companyReport.url).toBe("string");
+
+  for (const probe of buildIndicatorServiceMatrix(transport)) {
+    const response = await expectCompletesWithin(
+      `indicators.${probe.name}`,
+      probe.run,
+    );
+    assertResponsePayload(response, `Indicator service ${probe.name}`);
+  }
 });

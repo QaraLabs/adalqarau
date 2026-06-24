@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { UserRole } from "@/gen/shared/v1/shared_pb";
 import { authenticatePage } from "./support/auth";
+import { readE2EEnv } from "./support/env";
 
 type RouteCoverage = {
   path: string;
@@ -10,42 +12,41 @@ type RouteCoverage = {
 const publicRoutes: RouteCoverage[] = [
   {
     path: "/",
-    expectedText: ["AdalQarau", "Аналитика рисков", "Рабочие разделы"],
+    expectedText: [
+      "Аналитика госзакупок Казахстана",
+      "Смотрите, где в закупках Казахстана есть риск.",
+    ],
   },
   {
     path: "/login",
-    expectedText: ["Вход в систему", "Логин", "Пароль"],
+    expectedText: ["Google"],
   },
 ];
 
 const authenticatedRoutes: RouteCoverage[] = [
   {
-    path: "/home",
-    expectedText: ["Сегодня в работе", "Мои задачи"],
-  },
-  {
     path: "/visualization",
-    expectedText: ["Аналитика", "Количество индикаторов по годам"],
+    expectedText: ["Аналитика", "Динамика рынка по годам"],
   },
   {
     path: "/suspicious-contracts",
-    expectedText: ["Подозрительные договоры", "Раздел превентивного контроля"],
+    expectedText: ["Подозрительные договоры", "Поиск"],
   },
   {
     path: "/unloads",
-    expectedText: ["Выгрузки и отчёты", "Создать выгрузку"],
+    expectedText: ["Выгрузки и отчёты"],
   },
   {
     path: "/indicators/company-search",
-    expectedText: ["Поиск компаний", "Топ компаний", "По компании (БИН)"],
+    expectedText: ["Поиск компаний", "Топ компаний"],
   },
   {
     path: "/faq",
-    expectedText: ["Справка", "Что такое AdalQarau?", "Поддержка"],
+    expectedText: ["Справка", "Визуализация закупок"],
   },
   {
     path: "/account",
-    expectedText: ["Профиль", "Смена пароля", "Telegram"],
+    expectedText: ["Профиль", "Роли"],
   },
 ];
 
@@ -64,11 +65,11 @@ const indicatorRoutes: RouteCoverage[] = [
   },
   {
     path: "/indicators/minimal-dumping",
-    expectedText: ["Риск-индикатор", "Договоры с минимальным демпингом"],
+    expectedText: ["Риск-индикатор", "Минимальный демпинг"],
   },
   {
     path: "/indicators/accelerated-payments",
-    expectedText: ["Риск-индикатор", "Ускоренное согласование оплаты"],
+    expectedText: ["Риск-индикатор"],
   },
   {
     path: "/indicators/anomalous-prices",
@@ -80,7 +81,7 @@ const indicatorRoutes: RouteCoverage[] = [
   },
   {
     path: "/indicators/joint-bidders",
-    expectedText: ["Риск-индикатор", "Частые совместные участия в тендерах"],
+    expectedText: ["Риск-индикатор", "Совместные участники"],
   },
 ];
 
@@ -90,14 +91,20 @@ async function expectNoAppError(page: Page) {
 }
 
 async function expectRoute(page: Page, route: RouteCoverage) {
-  await page.goto(route.path);
-  await expect(page).toHaveURL(
-    new RegExp(`${route.path.replaceAll("/", "\\/")}`),
+  await page.goto(route.path, { waitUntil: "domcontentloaded" });
+  const env = readE2EEnv();
+  const expected = new URL(route.path, env.baseUrl);
+  const escapedPath = expected.pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedOrigin = expected.origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const exactPathPattern = new RegExp(
+    `^${escapedOrigin}${escapedPath}($|[/?#])`,
   );
+
+  await expect(page).toHaveURL(exactPathPattern);
   await expectNoAppError(page);
 
   for (const text of route.expectedText) {
-    await expect(page.getByText(text).first()).toBeVisible();
+    await expect(page.getByText(new RegExp(text)).first()).toBeVisible();
   }
 }
 
@@ -130,36 +137,36 @@ for (const route of indicatorRoutes) {
   });
 }
 
-test("admin route renders for admin users", async ({ page, request }) => {
+test("viewer users are redirected from home to visualization", async ({
+  page,
+  request,
+}) => {
   const session = await authenticatePage(page, request);
-  const roles = Array.isArray(session.user.roles) ? session.user.roles : [];
+  const roles = session.user.roles as unknown as UserRole[] | undefined;
 
-  test.skip(!roles.includes(2), "Admin route requires admin credentials");
+  const isViewerOnly = (roles ?? []).includes(UserRole.VIEWER);
+  const isAdmin = (roles ?? []).includes(UserRole.ADMIN);
+
+  if (isViewerOnly && !isAdmin) {
+    await page.goto("/home", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/visualization/);
+    return;
+  }
+
+  await expectRoute(page, { path: "/home", expectedText: ["Мои задачи"] });
+});
+
+test("admin route renders when role available", async ({ page, request }) => {
+  const session = await authenticatePage(page, request);
+  const roles = session.user.roles as unknown as UserRole[] | undefined;
+
+  test.skip(
+    !Array.isArray(roles) || !roles.includes(UserRole.ADMIN),
+    "Admin route requires admin credentials",
+  );
 
   await expectRoute(page, {
     path: "/admin",
     expectedText: ["Администрация", "Пользователи", "Активность"],
   });
-});
-
-test("route coverage list includes every primary app section", () => {
-  expect(authenticatedRoutes.map((route) => route.path)).toEqual([
-    "/home",
-    "/visualization",
-    "/suspicious-contracts",
-    "/unloads",
-    "/indicators/company-search",
-    "/faq",
-    "/account",
-  ]);
-  expect(indicatorRoutes.map((route) => route.path)).toEqual([
-    "/indicators/contract-sum-increase",
-    "/indicators/contract-fragmentation",
-    "/indicators/super-dumping",
-    "/indicators/minimal-dumping",
-    "/indicators/accelerated-payments",
-    "/indicators/anomalous-prices",
-    "/indicators/partnership-intensity",
-    "/indicators/joint-bidders",
-  ]);
 });

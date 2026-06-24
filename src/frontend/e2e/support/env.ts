@@ -11,6 +11,7 @@ type OptionalE2EEnv = {
   frontendCommand: string;
   mode: "local" | "production";
   password?: string;
+  appSessionCookie?: string;
   skipWebServer: boolean;
   username?: string;
   allowProductionMutations: boolean;
@@ -25,9 +26,10 @@ type E2EEnv = {
   dbUrl?: string;
   frontendCommand: string;
   mode: "local" | "production";
-  password: string;
+  password?: string;
+  appSessionCookie?: string;
   skipWebServer: boolean;
-  username: string;
+  username?: string;
   allowProductionMutations: boolean;
   allowSuspiciousFinalVerdicts: boolean;
 };
@@ -73,16 +75,16 @@ function readEnv(name: string): string | undefined {
   );
 }
 
-function requireEnv(name: string): string {
-  const value = readEnv(name);
-  if (!value) {
-    throw new Error(`Missing required e2e environment variable: ${name}`);
-  }
-  return value;
-}
-
 function readMode() {
   return readEnv("E2E_MODE") === "production" ? "production" : "local";
+}
+
+function readBridgeCookieFromEnv() {
+  return (
+    readEnv("E2E_BRIDGE_COOKIE") ??
+    readEnv("E2E_APP_SESSION_COOKIE") ??
+    readEnv("E2E_AUTH_SESSION_COOKIE")
+  );
 }
 
 function buildDatabaseUrl() {
@@ -143,6 +145,7 @@ export function readOptionalE2EEnv(): OptionalE2EEnv {
       readEnv("E2E_FRONTEND_COMMAND") ?? "pnpm dev --host 127.0.0.1",
     mode,
     password: readEnv("DACA_PASSWORD"),
+    appSessionCookie: readBridgeCookieFromEnv(),
     skipWebServer: readEnv("E2E_SKIP_WEBSERVER") === "1",
     username: readEnv("DACA_USERNAME"),
     allowProductionMutations:
@@ -163,9 +166,10 @@ export function readE2EEnv(): E2EEnv {
     dbUrl: optionalEnv.dbUrl,
     frontendCommand: optionalEnv.frontendCommand,
     mode: optionalEnv.mode,
-    password: optionalEnv.password ?? requireEnv("DACA_PASSWORD"),
+    password: optionalEnv.password,
+    appSessionCookie: optionalEnv.appSessionCookie,
     skipWebServer: optionalEnv.skipWebServer,
-    username: optionalEnv.username ?? requireEnv("DACA_USERNAME"),
+    username: optionalEnv.username,
     allowProductionMutations: optionalEnv.allowProductionMutations,
     allowSuspiciousFinalVerdicts: optionalEnv.allowSuspiciousFinalVerdicts,
   };
