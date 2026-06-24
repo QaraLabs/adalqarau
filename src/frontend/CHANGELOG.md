@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.1...frontend-v5.26.2) (2026-06-24)
+
+
+### Bug Fixes
+
+* **auth:** support google-only viewer accounts ([eedeae0](https://github.com/QaraLabs/adalqarau/commit/eedeae0a6617baa8de8325d018ce49a0a5b4dea4))
+
 ## [5.26.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.0...frontend-v5.26.1) (2026-06-23)
 
 
