@@ -72,9 +72,9 @@ jobs:
       - name: Pull and deploy
         run: |
           cd "${{ env.INFRA_DIR }}"
-          docker compose pull adalqarau pgbouncer
+          docker compose --profile hatchet-cutover pull adalqarau pgbouncer hatchet
           docker stop daca-prod-api daca-prod-hatchet-worker daca-prod-telegram-bot 2>/dev/null || true
-          docker compose up -d --no-build pgbouncer adalqarau
+          docker compose --profile hatchet-cutover up -d --no-build pgbouncer hatchet adalqarau
           echo "Waiting for services to start..."
           sleep 10
 

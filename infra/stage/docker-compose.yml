@@ -143,8 +143,8 @@ services:
       - "127.0.0.1:${HATCHET_UI_PORT:-8080}:8888"
     environment:
       DATABASE_URL: ${HATCHET_DATABASE_URL:-postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${HATCHET_DB_NAME:-hatchet}?sslmode=disable}
-      LITE_FRONTEND_PORT: ${HATCHET_LITE_FRONTEND_PORT:-8888}
-      LITE_RUNTIME_PORT: ${HATCHET_LITE_RUNTIME_PORT:-7077}
+      LITE_FRONTEND_PORT: ${HATCHET_LITE_FRONTEND_PORT:-8081}
+      LITE_RUNTIME_PORT: ${HATCHET_LITE_RUNTIME_PORT:-8888}
       SERVER_AUTH_COOKIE_DOMAIN: ${HATCHET_COOKIE_DOMAIN:-hatchet.int.adalqarau.kz}
       SERVER_AUTH_COOKIE_INSECURE: ${HATCHET_COOKIE_INSECURE:-t}
       SERVER_AUTH_SET_EMAIL_VERIFIED: "t"
@@ -158,6 +158,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - hatchet_config:/config
     restart: unless-stopped
     networks:
       - daca-network
@@ -194,6 +196,9 @@ services:
 volumes:
   db_data:
   minio_data:
+  hatchet_config:
+    external: true
+    name: hatchet-lite_hatchet_lite_config
 
 networks:
   daca-network:
