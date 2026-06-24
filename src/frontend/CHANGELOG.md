@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.2...frontend-v5.26.3) (2026-06-24)
+
+
+### Bug Fixes
+
+* **frontend:** align auth session guard with query cache ([717e721](https://github.com/QaraLabs/adalqarau/commit/717e721f13f82cb7d9611c9a2e9fa4c5e4c06c73))
+
 ## [5.26.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.26.1...frontend-v5.26.2) (2026-06-24)
 
 
