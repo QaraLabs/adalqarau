@@ -438,17 +438,22 @@ base_regions AS (
 	FROM regions
 	WHERE region_id > 0 AND cardinality(values) > 0
 ),
-indicators AS (
-	SELECT * FROM (VALUES
-		('CONTRACT_SUM_INCREASE'::text, 'Увеличение суммы договора'::text),
-		('SUPER_DUMPING', 'Сверх демпинговые договора'),
-		('MINIMAL_DUMPING', 'Минимальные демпинговые договора'),
-		('ACCELERATED_PAYMENTS', 'Ускоренное согласование оплаты'),
-		('ANOMALOUS_PRICES', 'Аномальные цены'),
-		('CONTRACT_FRAGMENTATION', 'Фрагментация договора'),
-		('PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства'),
-		('JOINT_BIDDERS', 'Частые совместные участники')
-	) AS x(indicator, label)
+indicator_labels AS (
+	SELECT 'CONTRACT_SUM_INCREASE'::text AS indicator, 'Увеличение суммы договора'::text AS label
+	UNION ALL
+	SELECT 'SUPER_DUMPING', 'Сверх демпинговые договора'
+	UNION ALL
+	SELECT 'MINIMAL_DUMPING', 'Минимальные демпинговые договора'
+	UNION ALL
+	SELECT 'ACCELERATED_PAYMENTS', 'Ускоренное согласование оплаты'
+	UNION ALL
+	SELECT 'ANOMALOUS_PRICES', 'Аномальные цены'
+	UNION ALL
+	SELECT 'CONTRACT_FRAGMENTATION', 'Фрагментация договора'
+	UNION ALL
+	SELECT 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства'
+	UNION ALL
+	SELECT 'JOINT_BIDDERS', 'Частые совместные участники'
 )
 INSERT INTO analytics_indicators_by_region (
 	region_id,
@@ -466,8 +471,8 @@ INSERT INTO analytics_indicators_by_region (
 SELECT
 	r.region_id,
 	r.region_name,
-	i.indicator,
-	i.label,
+	il.indicator,
+	il.label,
 	COALESCE(ic.pending_count, 0),
 	COALESCE(rt.total_contracts, 0),
 	COALESCE(rt.contracts_10m_count, 0),
@@ -476,10 +481,10 @@ SELECT
 	COALESCE(rt.unique_pairs_count, 0),
 	NOW()
 FROM base_regions r
-CROSS JOIN indicators i
+CROSS JOIN indicator_labels il
 LEFT JOIN indicator_counts ic
 	ON ic.region_id = r.region_id
-	AND ic.indicator = i.indicator
+	AND ic.indicator = il.indicator
 LEFT JOIN region_totals rt
 	ON rt.region_id = r.region_id
 ;
