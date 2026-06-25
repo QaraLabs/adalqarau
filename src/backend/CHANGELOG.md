@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.40.0...backend-v1.41.0) (2026-06-25)
+
+
+### Features
+
+* **backend:** process archival contracts in single sync worker loop ([279075b](https://github.com/QaraLabs/adalqarau/commit/279075b3f6b4f429a5c45e426c78e461e36d9b29))
+
 ## [1.40.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.39.1...backend-v1.40.0) (2026-06-25)
 
 
