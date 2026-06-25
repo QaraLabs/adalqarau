@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.2...backend-v1.42.3) (2026-06-25)
+
+
+### Bug Fixes
+
+* **backend:** allow empty indicator facets ([ce86bae](https://github.com/QaraLabs/adalqarau/commit/ce86baed3b4247f99d2b0f60a56db8f131304135))
+
 ## [1.42.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.1...backend-v1.42.2) (2026-06-25)
 
 
