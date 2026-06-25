@@ -94,14 +94,15 @@ type DecisionItem struct {
 
 // indicatorTable defines an indicator table and its metadata.
 type indicatorTable struct {
-	TableName     string
-	Indicator     string
-	Label         string
-	Route         string
-	JobName       string
-	DescColumn    string // Column for description
-	MainValColumn string // Column for main value (percentage, etc.)
-	IsAggregated  bool   // True for aggregated tables that use year=0 filter
+	TableName      string
+	Indicator      string
+	Label          string
+	Route          string
+	JobName        string
+	DescColumn     string // Column for description
+	MainValColumn  string // Column for main value (percentage, etc.)
+	AssignedAtExpr string // SQL expression for task ordering (with timestamp fallback)
+	IsAggregated   bool   // True for aggregated tables that use year=0 filter
 }
 
 // getIndicatorTables returns indicator tables for dashboard summary.
@@ -110,58 +111,64 @@ type indicatorTable struct {
 func getIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
-			TableName:     "indicators.contract_sum_increase",
-			Indicator:     "CONTRACT_SUM_INCREASE",
-			Label:         "Увеличение суммы договора",
-			Route:         "/indicators/CONTRACT_SUM_INCREASE",
-			JobName:       "contract_sum_increase",
-			DescColumn:    "supplier_bin",
-			MainValColumn: "contract_sum_diff_percent",
+			TableName:      "indicators.contract_sum_increase",
+			Indicator:      "CONTRACT_SUM_INCREASE",
+			Label:          "Увеличение суммы договора",
+			Route:          "/indicators/CONTRACT_SUM_INCREASE",
+			JobName:        "contract_sum_increase",
+			DescColumn:     "supplier_bin",
+			MainValColumn:  "contract_sum_diff_percent",
+			AssignedAtExpr: "COALESCE(calculated_at, NOW())",
 		},
 		{
-			TableName:     "indicators.super_dumping",
-			Indicator:     "SUPER_DUMPING",
-			Label:         "Сверх демпинговые договора",
-			Route:         "/indicators/SUPER_DUMPING",
-			JobName:       "super_dumping",
-			DescColumn:    "supplier_bin",
-			MainValColumn: "dumping_percentage",
+			TableName:      "indicators.super_dumping",
+			Indicator:      "SUPER_DUMPING",
+			Label:          "Сверх демпинговые договора",
+			Route:          "/indicators/SUPER_DUMPING",
+			JobName:        "super_dumping",
+			DescColumn:     "supplier_bin",
+			MainValColumn:  "dumping_percentage",
+			AssignedAtExpr: "COALESCE(last_contract_date, NOW())",
 		},
 		{
-			TableName:     "indicators.minimal_dumping",
-			Indicator:     "MINIMAL_DUMPING",
-			Label:         "Минимальные демпинговые договора",
-			Route:         "/indicators/MINIMAL_DUMPING",
-			JobName:       "minimal_dumping",
-			DescColumn:    "supplier_bin",
-			MainValColumn: "dumping_percentage",
+			TableName:      "indicators.minimal_dumping",
+			Indicator:      "MINIMAL_DUMPING",
+			Label:          "Минимальные демпинговые договора",
+			Route:          "/indicators/MINIMAL_DUMPING",
+			JobName:        "minimal_dumping",
+			DescColumn:     "supplier_bin",
+			MainValColumn:  "dumping_percentage",
+			AssignedAtExpr: "COALESCE(last_contract_date, created_at, NOW())",
 		},
 		{
-			TableName:     "indicators.accelerated_payments",
-			Indicator:     "ACCELERATED_PAYMENTS",
-			Label:         "Ускоренное согласование оплаты",
-			Route:         "/indicators/ACCELERATED_PAYMENTS",
-			JobName:       "accelerated_payments",
-			DescColumn:    "supplier_bin",
-			MainValColumn: "pay_sum",
+			TableName:      "indicators.accelerated_payments",
+			Indicator:      "ACCELERATED_PAYMENTS",
+			Label:          "Ускоренное согласование оплаты",
+			Route:          "/indicators/ACCELERATED_PAYMENTS",
+			JobName:        "accelerated_payments",
+			DescColumn:     "supplier_bin",
+			MainValColumn:  "pay_sum",
+			AssignedAtExpr: "COALESCE(pay_date, crdate, NOW())",
 		},
 		{
-			TableName:     "indicators.anomalous_prices",
-			Indicator:     "ANOMALOUS_PRICES",
-			Label:         "Аномальные цены",
-			Route:         "/indicators/ANOMALOUS_PRICES",
-			JobName:       "anomalous_prices",
-			DescColumn:    "ref_enstru_code",
-			MainValColumn: "enstru_deviation_pct",
+			TableName:      "indicators.anomalous_prices",
+			Indicator:      "ANOMALOUS_PRICES",
+			Label:          "Аномальные цены",
+			Route:          "/indicators/ANOMALOUS_PRICES",
+			JobName:        "anomalous_prices",
+			DescColumn:     "ref_enstru_code",
+			MainValColumn:  "enstru_deviation_pct",
+			AssignedAtExpr: "NOW()",
 		},
 		{
-			TableName:     "indicators.contract_fragmentation",
-			Indicator:     "CONTRACT_FRAGMENTATION",
-			Label:         "Фрагментация договора",
-			Route:         "/indicators/CONTRACT_FRAGMENTATION",
-			JobName:       "contract_fragmentation",
-			DescColumn:    "ref_enstru_code",
-			MainValColumn: "total_sum",
+			TableName:      "indicators.contract_fragmentation",
+			Indicator:      "CONTRACT_FRAGMENTATION",
+			Label:          "Фрагментация договора",
+			Route:          "/indicators/CONTRACT_FRAGMENTATION",
+			JobName:        "contract_fragmentation",
+			DescColumn:     "ref_enstru_code",
+			MainValColumn:  "total_sum",
+			AssignedAtExpr: "COALESCE(assigned_at, NOW())",
 		},
 	}
 }
@@ -171,24 +178,26 @@ func getIndicatorTables() []indicatorTable {
 func getAggregatedIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
-			TableName:     "partnerships.partnership_intensity_years",
-			Indicator:     "PARTNERSHIP_INTENSITY",
-			Label:         "Анализ интенсивности партнерства",
-			Route:         "/indicators/PARTNERSHIP_INTENSITY",
-			JobName:       "partnership_intensity",
-			DescColumn:    "supplier_bin",
-			MainValColumn: "count",
-			IsAggregated:  true,
+			TableName:      "partnerships.partnership_intensity_years",
+			Indicator:      "PARTNERSHIP_INTENSITY",
+			Label:          "Анализ интенсивности партнерства",
+			Route:          "/indicators/PARTNERSHIP_INTENSITY",
+			JobName:        "partnership_intensity",
+			DescColumn:     "supplier_bin",
+			MainValColumn:  "count",
+			AssignedAtExpr: "COALESCE(updated_at, created_at, NOW())",
+			IsAggregated:   true,
 		},
 		{
-			TableName:     "partnerships.joint_bidders_2_years",
-			Indicator:     "JOINT_BIDDERS",
-			Label:         "Частые совместные участники",
-			Route:         "/indicators/JOINT_BIDDERS",
-			JobName:       "joint_bidders",
-			DescColumn:    "participant_bin_1",
-			MainValColumn: "max_percentage",
-			IsAggregated:  true,
+			TableName:      "partnerships.joint_bidders_2_years",
+			Indicator:      "JOINT_BIDDERS",
+			Label:          "Частые совместные участники",
+			Route:          "/indicators/JOINT_BIDDERS",
+			JobName:        "joint_bidders",
+			DescColumn:     "participant_bin_1",
+			MainValColumn:  "max_percentage",
+			AssignedAtExpr: "COALESCE(updated_at, created_at, NOW())",
+			IsAggregated:   true,
 		},
 	}
 }
@@ -398,7 +407,7 @@ func (r *Repository) getTasksFromTable(
 		"id",
 		table.DescColumn,
 		table.MainValColumn,
-		"COALESCE(assigned_at, NOW()) as assigned_at",
+		fmt.Sprintf("%s as assigned_at", table.AssignedAtExpr),
 		"region_id",
 	).
 		From(table.TableName).
@@ -655,7 +664,7 @@ func (r *Repository) getAllTasksFromTable(
 		"id",
 		table.DescColumn,
 		table.MainValColumn,
-		"COALESCE(assigned_at, NOW()) as assigned_at",
+		fmt.Sprintf("%s as assigned_at", table.AssignedAtExpr),
 		"region_id",
 		"COALESCE(assigned_to, '') as assigned_to",
 	).

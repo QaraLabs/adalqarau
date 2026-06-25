@@ -3,6 +3,7 @@ package companyindicators
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -17,6 +18,11 @@ type SearchCompaniesResult struct {
 	TotalCount int32
 }
 
+const (
+	matViewCompanyRisk      = "mv_company_risk"
+	matViewCompanyRiskTrend = "mv_company_risk_trend"
+)
+
 // SearchCompanies searches for companies by BIN prefix or name (fuzzy search)
 // and returns them sorted by indicator count. If query is empty, returns top companies.
 // Uses pre-computed cache table analytics_company_indicator_counts for fast lookups.
@@ -28,6 +34,10 @@ func (r *Repository) SearchCompanies(
 	limit, offset uint64,
 ) (*SearchCompaniesResult, error) {
 	const op = "company_indicators.Repository.SearchCompanies"
+
+	if err := r.ensureCompanyRiskViewsPopulated(ctx); err != nil {
+		return nil, fmt.Errorf("%s: risk views refresh: %w", op, err)
+	}
 
 	exclusions := buildCompanyIndicatorExclusions(excludedIndicators)
 	limitCount := int64(limit)
@@ -106,6 +116,60 @@ func (r *Repository) SearchCompanies(
 		}
 		return searchNameRowsToResult(rows), nil
 	}
+}
+
+func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error {
+	const op = "company_indicators.Repository.ensureCompanyRiskViewsPopulated"
+
+	viewsToCheck := []string{matViewCompanyRisk, matViewCompanyRiskTrend}
+
+	rows, err := r.pool.Query(ctx, `
+		SELECT matviewname, ispopulated
+		FROM pg_matviews
+		WHERE schemaname = 'public' AND matviewname = ANY($1::text[])
+	`, viewsToCheck)
+	if err != nil {
+		return fmt.Errorf("%s: select status: %w", op, err)
+	}
+	defer rows.Close()
+
+	populated := make(map[string]bool, len(viewsToCheck))
+	for _, viewName := range viewsToCheck {
+		populated[viewName] = false
+	}
+
+	for rows.Next() {
+		var name string
+		var isPopulated bool
+		if scanErr := rows.Scan(&name, &isPopulated); scanErr != nil {
+			return fmt.Errorf("%s: scan status: %w", op, scanErr)
+		}
+		populated[name] = isPopulated
+	}
+
+	if err = rows.Err(); err != nil {
+		return fmt.Errorf("%s: rows error: %w", op, err)
+	}
+
+	unpopulatedViews := make([]string, 0, len(viewsToCheck))
+	for _, view := range viewsToCheck {
+		if !populated[view] {
+			unpopulatedViews = append(unpopulatedViews, view)
+		}
+	}
+
+	if len(unpopulatedViews) == 0 {
+		return nil
+	}
+
+	slices.Sort(unpopulatedViews)
+	for _, viewName := range unpopulatedViews {
+		if _, err := r.pool.Exec(ctx, fmt.Sprintf("REFRESH MATERIALIZED VIEW CONCURRENTLY %s", viewName)); err != nil {
+			return fmt.Errorf("%s: refresh %s: %w", op, viewName, err)
+		}
+	}
+
+	return nil
 }
 
 // isNumericQuery checks if the query consists only of digits (BIN search).

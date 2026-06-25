@@ -18,6 +18,12 @@ func (r *Repository) GetCompanyRiskSummary(
 	const op = "company_indicators.Repository.GetCompanyRiskSummary"
 
 	if year == 0 {
+		if err := r.ensureCompanyRiskViewsPopulated(ctx); err != nil {
+			return nil, fmt.Errorf("%s: risk views refresh: %w", op, err)
+		}
+	}
+
+	if year == 0 {
 		summary, err := r.getCachedCompanyRiskSummary(ctx, bin)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
