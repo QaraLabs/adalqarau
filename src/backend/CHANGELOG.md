@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.3...backend-v1.42.4) (2026-06-25)
+
+
+### Bug Fixes
+
+* **backend:** process unloads outside sync loop ([289a2f8](https://github.com/QaraLabs/adalqarau/commit/289a2f8ba53328d89d939bf75f0121d2aaae85f5))
+
 ## [1.42.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.2...backend-v1.42.3) (2026-06-25)
 
 
