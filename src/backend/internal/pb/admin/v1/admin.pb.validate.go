@@ -1919,3 +1919,1276 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = GetUnloadsResponseValidationError{}
+
+// Validate checks the field values on ListSyncRunsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListSyncRunsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListSyncRunsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListSyncRunsRequestMultiError, or nil if none found.
+func (m *ListSyncRunsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListSyncRunsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetPagination()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ListSyncRunsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ListSyncRunsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPagination()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListSyncRunsRequestValidationError{
+				field:  "Pagination",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Status
+
+	if len(errors) > 0 {
+		return ListSyncRunsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListSyncRunsRequestMultiError is an error wrapping multiple validation
+// errors returned by ListSyncRunsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ListSyncRunsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListSyncRunsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListSyncRunsRequestMultiError) AllErrors() []error { return m }
+
+// ListSyncRunsRequestValidationError is the validation error returned by
+// ListSyncRunsRequest.Validate if the designated constraints aren't met.
+type ListSyncRunsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListSyncRunsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListSyncRunsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListSyncRunsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListSyncRunsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListSyncRunsRequestValidationError) ErrorName() string {
+	return "ListSyncRunsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListSyncRunsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListSyncRunsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListSyncRunsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListSyncRunsRequestValidationError{}
+
+// Validate checks the field values on SyncRun with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *SyncRun) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SyncRun with the rules defined in the
+// proto definition for this message. If any rules are violated, the result is
+// a list of violation errors wrapped in SyncRunMultiError, or nil if none found.
+func (m *SyncRun) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SyncRun) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for Mode
+
+	// no validation rules for SyncFrom
+
+	// no validation rules for SyncTo
+
+	// no validation rules for Status
+
+	// no validation rules for ErrorMessage
+
+	// no validation rules for CreatedAt
+
+	// no validation rules for UpdatedAt
+
+	// no validation rules for CompletedAt
+
+	// no validation rules for TotalTasks
+
+	// no validation rules for PendingTasks
+
+	// no validation rules for RunningTasks
+
+	// no validation rules for CompletedTasks
+
+	// no validation rules for ErrorTasks
+
+	if len(errors) > 0 {
+		return SyncRunMultiError(errors)
+	}
+
+	return nil
+}
+
+// SyncRunMultiError is an error wrapping multiple validation errors returned
+// by SyncRun.ValidateAll() if the designated constraints aren't met.
+type SyncRunMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SyncRunMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SyncRunMultiError) AllErrors() []error { return m }
+
+// SyncRunValidationError is the validation error returned by SyncRun.Validate
+// if the designated constraints aren't met.
+type SyncRunValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SyncRunValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SyncRunValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SyncRunValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SyncRunValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SyncRunValidationError) ErrorName() string { return "SyncRunValidationError" }
+
+// Error satisfies the builtin error interface
+func (e SyncRunValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSyncRun.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SyncRunValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SyncRunValidationError{}
+
+// Validate checks the field values on ListSyncRunsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListSyncRunsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListSyncRunsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListSyncRunsResponseMultiError, or nil if none found.
+func (m *ListSyncRunsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListSyncRunsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetRuns() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListSyncRunsResponseValidationError{
+						field:  fmt.Sprintf("Runs[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListSyncRunsResponseValidationError{
+						field:  fmt.Sprintf("Runs[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListSyncRunsResponseValidationError{
+					field:  fmt.Sprintf("Runs[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetPage()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ListSyncRunsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ListSyncRunsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListSyncRunsResponseValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ListSyncRunsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListSyncRunsResponseMultiError is an error wrapping multiple validation
+// errors returned by ListSyncRunsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListSyncRunsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListSyncRunsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListSyncRunsResponseMultiError) AllErrors() []error { return m }
+
+// ListSyncRunsResponseValidationError is the validation error returned by
+// ListSyncRunsResponse.Validate if the designated constraints aren't met.
+type ListSyncRunsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListSyncRunsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListSyncRunsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListSyncRunsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListSyncRunsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListSyncRunsResponseValidationError) ErrorName() string {
+	return "ListSyncRunsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListSyncRunsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListSyncRunsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListSyncRunsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListSyncRunsResponseValidationError{}
+
+// Validate checks the field values on ListSyncTasksRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListSyncTasksRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListSyncTasksRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListSyncTasksRequestMultiError, or nil if none found.
+func (m *ListSyncTasksRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListSyncTasksRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetPagination()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ListSyncTasksRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ListSyncTasksRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPagination()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListSyncTasksRequestValidationError{
+				field:  "Pagination",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Status
+
+	if m.RunId != nil {
+		// no validation rules for RunId
+	}
+
+	if len(errors) > 0 {
+		return ListSyncTasksRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListSyncTasksRequestMultiError is an error wrapping multiple validation
+// errors returned by ListSyncTasksRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ListSyncTasksRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListSyncTasksRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListSyncTasksRequestMultiError) AllErrors() []error { return m }
+
+// ListSyncTasksRequestValidationError is the validation error returned by
+// ListSyncTasksRequest.Validate if the designated constraints aren't met.
+type ListSyncTasksRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListSyncTasksRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListSyncTasksRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListSyncTasksRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListSyncTasksRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListSyncTasksRequestValidationError) ErrorName() string {
+	return "ListSyncTasksRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListSyncTasksRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListSyncTasksRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListSyncTasksRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListSyncTasksRequestValidationError{}
+
+// Validate checks the field values on SyncTask with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *SyncTask) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SyncTask with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in SyncTaskMultiError, or nil
+// if none found.
+func (m *SyncTask) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SyncTask) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for RunId
+
+	// no validation rules for SyncFrom
+
+	// no validation rules for SyncTo
+
+	// no validation rules for CursorAfter
+
+	// no validation rules for Status
+
+	// no validation rules for Attempts
+
+	// no validation rules for LeaseOwner
+
+	// no validation rules for LeasedUntil
+
+	// no validation rules for ContractsSynced
+
+	// no validation rules for LastError
+
+	// no validation rules for CreatedAt
+
+	// no validation rules for UpdatedAt
+
+	// no validation rules for CompletedAt
+
+	if len(errors) > 0 {
+		return SyncTaskMultiError(errors)
+	}
+
+	return nil
+}
+
+// SyncTaskMultiError is an error wrapping multiple validation errors returned
+// by SyncTask.ValidateAll() if the designated constraints aren't met.
+type SyncTaskMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SyncTaskMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SyncTaskMultiError) AllErrors() []error { return m }
+
+// SyncTaskValidationError is the validation error returned by
+// SyncTask.Validate if the designated constraints aren't met.
+type SyncTaskValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SyncTaskValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SyncTaskValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SyncTaskValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SyncTaskValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SyncTaskValidationError) ErrorName() string { return "SyncTaskValidationError" }
+
+// Error satisfies the builtin error interface
+func (e SyncTaskValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSyncTask.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SyncTaskValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SyncTaskValidationError{}
+
+// Validate checks the field values on ListSyncTasksResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListSyncTasksResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListSyncTasksResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListSyncTasksResponseMultiError, or nil if none found.
+func (m *ListSyncTasksResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListSyncTasksResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetTasks() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListSyncTasksResponseValidationError{
+						field:  fmt.Sprintf("Tasks[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListSyncTasksResponseValidationError{
+						field:  fmt.Sprintf("Tasks[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListSyncTasksResponseValidationError{
+					field:  fmt.Sprintf("Tasks[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetPage()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ListSyncTasksResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ListSyncTasksResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListSyncTasksResponseValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ListSyncTasksResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListSyncTasksResponseMultiError is an error wrapping multiple validation
+// errors returned by ListSyncTasksResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListSyncTasksResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListSyncTasksResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListSyncTasksResponseMultiError) AllErrors() []error { return m }
+
+// ListSyncTasksResponseValidationError is the validation error returned by
+// ListSyncTasksResponse.Validate if the designated constraints aren't met.
+type ListSyncTasksResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListSyncTasksResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListSyncTasksResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListSyncTasksResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListSyncTasksResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListSyncTasksResponseValidationError) ErrorName() string {
+	return "ListSyncTasksResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListSyncTasksResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListSyncTasksResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListSyncTasksResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListSyncTasksResponseValidationError{}
+
+// Validate checks the field values on RetryDeadLetterSyncTasksRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RetryDeadLetterSyncTasksRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RetryDeadLetterSyncTasksRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// RetryDeadLetterSyncTasksRequestMultiError, or nil if none found.
+func (m *RetryDeadLetterSyncTasksRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RetryDeadLetterSyncTasksRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return RetryDeadLetterSyncTasksRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RetryDeadLetterSyncTasksRequestMultiError is an error wrapping multiple
+// validation errors returned by RetryDeadLetterSyncTasksRequest.ValidateAll()
+// if the designated constraints aren't met.
+type RetryDeadLetterSyncTasksRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RetryDeadLetterSyncTasksRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RetryDeadLetterSyncTasksRequestMultiError) AllErrors() []error { return m }
+
+// RetryDeadLetterSyncTasksRequestValidationError is the validation error
+// returned by RetryDeadLetterSyncTasksRequest.Validate if the designated
+// constraints aren't met.
+type RetryDeadLetterSyncTasksRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RetryDeadLetterSyncTasksRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RetryDeadLetterSyncTasksRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RetryDeadLetterSyncTasksRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RetryDeadLetterSyncTasksRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RetryDeadLetterSyncTasksRequestValidationError) ErrorName() string {
+	return "RetryDeadLetterSyncTasksRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RetryDeadLetterSyncTasksRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRetryDeadLetterSyncTasksRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RetryDeadLetterSyncTasksRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RetryDeadLetterSyncTasksRequestValidationError{}
+
+// Validate checks the field values on RetryDeadLetterSyncTasksResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *RetryDeadLetterSyncTasksResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RetryDeadLetterSyncTasksResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// RetryDeadLetterSyncTasksResponseMultiError, or nil if none found.
+func (m *RetryDeadLetterSyncTasksResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RetryDeadLetterSyncTasksResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for RetriedCount
+
+	if len(errors) > 0 {
+		return RetryDeadLetterSyncTasksResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// RetryDeadLetterSyncTasksResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// RetryDeadLetterSyncTasksResponse.ValidateAll() if the designated
+// constraints aren't met.
+type RetryDeadLetterSyncTasksResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RetryDeadLetterSyncTasksResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RetryDeadLetterSyncTasksResponseMultiError) AllErrors() []error { return m }
+
+// RetryDeadLetterSyncTasksResponseValidationError is the validation error
+// returned by RetryDeadLetterSyncTasksResponse.Validate if the designated
+// constraints aren't met.
+type RetryDeadLetterSyncTasksResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RetryDeadLetterSyncTasksResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RetryDeadLetterSyncTasksResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RetryDeadLetterSyncTasksResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RetryDeadLetterSyncTasksResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RetryDeadLetterSyncTasksResponseValidationError) ErrorName() string {
+	return "RetryDeadLetterSyncTasksResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RetryDeadLetterSyncTasksResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRetryDeadLetterSyncTasksResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RetryDeadLetterSyncTasksResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RetryDeadLetterSyncTasksResponseValidationError{}
+
+// Validate checks the field values on SetSyncPipelinePausedRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SetSyncPipelinePausedRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetSyncPipelinePausedRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SetSyncPipelinePausedRequestMultiError, or nil if none found.
+func (m *SetSyncPipelinePausedRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetSyncPipelinePausedRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Paused
+
+	if len(errors) > 0 {
+		return SetSyncPipelinePausedRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetSyncPipelinePausedRequestMultiError is an error wrapping multiple
+// validation errors returned by SetSyncPipelinePausedRequest.ValidateAll() if
+// the designated constraints aren't met.
+type SetSyncPipelinePausedRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetSyncPipelinePausedRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetSyncPipelinePausedRequestMultiError) AllErrors() []error { return m }
+
+// SetSyncPipelinePausedRequestValidationError is the validation error returned
+// by SetSyncPipelinePausedRequest.Validate if the designated constraints
+// aren't met.
+type SetSyncPipelinePausedRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetSyncPipelinePausedRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetSyncPipelinePausedRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetSyncPipelinePausedRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetSyncPipelinePausedRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetSyncPipelinePausedRequestValidationError) ErrorName() string {
+	return "SetSyncPipelinePausedRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetSyncPipelinePausedRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetSyncPipelinePausedRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetSyncPipelinePausedRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetSyncPipelinePausedRequestValidationError{}
+
+// Validate checks the field values on SetSyncPipelinePausedResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SetSyncPipelinePausedResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetSyncPipelinePausedResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// SetSyncPipelinePausedResponseMultiError, or nil if none found.
+func (m *SetSyncPipelinePausedResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetSyncPipelinePausedResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Paused
+
+	if len(errors) > 0 {
+		return SetSyncPipelinePausedResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetSyncPipelinePausedResponseMultiError is an error wrapping multiple
+// validation errors returned by SetSyncPipelinePausedResponse.ValidateAll()
+// if the designated constraints aren't met.
+type SetSyncPipelinePausedResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetSyncPipelinePausedResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetSyncPipelinePausedResponseMultiError) AllErrors() []error { return m }
+
+// SetSyncPipelinePausedResponseValidationError is the validation error
+// returned by SetSyncPipelinePausedResponse.Validate if the designated
+// constraints aren't met.
+type SetSyncPipelinePausedResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetSyncPipelinePausedResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetSyncPipelinePausedResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetSyncPipelinePausedResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetSyncPipelinePausedResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetSyncPipelinePausedResponseValidationError) ErrorName() string {
+	return "SetSyncPipelinePausedResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetSyncPipelinePausedResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetSyncPipelinePausedResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetSyncPipelinePausedResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetSyncPipelinePausedResponseValidationError{}

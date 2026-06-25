@@ -59,6 +59,35 @@ service AdminService {
     option (google.api.http) = {get: "/v1/admin/unloads"};
   }
 
+  // ListSyncRuns returns contract sync pipeline runs with task counters.
+  // Requires ADMIN role to access.
+  rpc ListSyncRuns(ListSyncRunsRequest) returns (ListSyncRunsResponse) {
+    option (google.api.http) = {get: "/v1/admin/sync/runs"};
+  }
+
+  // ListSyncTasks returns contract sync pipeline tasks.
+  // Requires ADMIN role to access.
+  rpc ListSyncTasks(ListSyncTasksRequest) returns (ListSyncTasksResponse) {
+    option (google.api.http) = {get: "/v1/admin/sync/tasks"};
+  }
+
+  // RetryDeadLetterSyncTasks moves failed sync tasks back to pending.
+  // Requires ADMIN role to access.
+  rpc RetryDeadLetterSyncTasks(RetryDeadLetterSyncTasksRequest) returns (RetryDeadLetterSyncTasksResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/sync/tasks/retry-dead-letter"
+      body: "*"
+    };
+  }
+
+  // SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
+  // Requires ADMIN role to access.
+  rpc SetSyncPipelinePaused(SetSyncPipelinePausedRequest) returns (SetSyncPipelinePausedResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/sync/pipeline/paused"
+      body: "*"
+    };
+  }
 }
 
 // GetRecentUserActionsRequest is the request for getting recent user actions.
@@ -211,4 +240,126 @@ message GetUnloadsResponse {
   repeated AdminUnload unloads = 1 [(google.api.field_behavior) = REQUIRED];
   // Pagination metadata.
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListSyncRunsRequest requests paginated sync run list.
+message ListSyncRunsRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Optional exact run status filter.
+  string status = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SyncRun contains contract sync pipeline run metadata.
+message SyncRun {
+  // Run identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Run mode, for example incremental or backfill.
+  string mode = 2 [(google.api.field_behavior) = REQUIRED];
+  // Sync range start timestamp.
+  string sync_from = 3 [(google.api.field_behavior) = REQUIRED];
+  // Sync range end timestamp.
+  string sync_to = 4 [(google.api.field_behavior) = REQUIRED];
+  // Current run status.
+  string status = 5 [(google.api.field_behavior) = REQUIRED];
+  // Optional error message.
+  string error_message = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Creation timestamp.
+  string created_at = 7 [(google.api.field_behavior) = REQUIRED];
+  // Last update timestamp.
+  string updated_at = 8 [(google.api.field_behavior) = REQUIRED];
+  // Completion timestamp, empty when not completed.
+  string completed_at = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Total task count in the run.
+  int64 total_tasks = 10 [(google.api.field_behavior) = REQUIRED];
+  // Pending task count.
+  int64 pending_tasks = 11 [(google.api.field_behavior) = REQUIRED];
+  // Running task count.
+  int64 running_tasks = 12 [(google.api.field_behavior) = REQUIRED];
+  // Completed task count.
+  int64 completed_tasks = 13 [(google.api.field_behavior) = REQUIRED];
+  // Failed task count.
+  int64 error_tasks = 14 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListSyncRunsResponse contains paginated sync run list.
+message ListSyncRunsResponse {
+  // Sync run entries.
+  repeated SyncRun runs = 1 [(google.api.field_behavior) = REQUIRED];
+  // Pagination metadata.
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListSyncTasksRequest requests paginated sync task list.
+message ListSyncTasksRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Optional exact run identifier filter.
+  optional int64 run_id = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Optional exact task status filter.
+  string status = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SyncTask contains contract sync pipeline task metadata.
+message SyncTask {
+  // Task identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Parent run identifier.
+  int64 run_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // Sync range start timestamp.
+  string sync_from = 3 [(google.api.field_behavior) = REQUIRED];
+  // Sync range end timestamp.
+  string sync_to = 4 [(google.api.field_behavior) = REQUIRED];
+  // Cursor checkpoint.
+  int64 cursor_after = 5 [(google.api.field_behavior) = REQUIRED];
+  // Current task status.
+  string status = 6 [(google.api.field_behavior) = REQUIRED];
+  // Attempt count.
+  int32 attempts = 7 [(google.api.field_behavior) = REQUIRED];
+  // Lease owner, empty when unleased.
+  string lease_owner = 8 [(google.api.field_behavior) = OPTIONAL];
+  // Lease expiration timestamp, empty when unleased.
+  string leased_until = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Number of synced contracts.
+  int32 contracts_synced = 10 [(google.api.field_behavior) = REQUIRED];
+  // Last error text.
+  string last_error = 11 [(google.api.field_behavior) = OPTIONAL];
+  // Creation timestamp.
+  string created_at = 12 [(google.api.field_behavior) = REQUIRED];
+  // Last update timestamp.
+  string updated_at = 13 [(google.api.field_behavior) = REQUIRED];
+  // Completion timestamp, empty when not completed.
+  string completed_at = 14 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListSyncTasksResponse contains paginated sync task list.
+message ListSyncTasksResponse {
+  // Sync task entries.
+  repeated SyncTask tasks = 1 [(google.api.field_behavior) = REQUIRED];
+  // Pagination metadata.
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RetryDeadLetterSyncTasksRequest retries selected failed tasks.
+message RetryDeadLetterSyncTasksRequest {
+  // Failed task identifiers to retry.
+  repeated int64 task_ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RetryDeadLetterSyncTasksResponse contains retry result.
+message RetryDeadLetterSyncTasksResponse {
+  // Number of failed tasks moved back to pending.
+  int64 retried_count = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SetSyncPipelinePausedRequest pauses or resumes the sync pipeline.
+message SetSyncPipelinePausedRequest {
+  // True pauses workers; false resumes them.
+  bool paused = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SetSyncPipelinePausedResponse contains updated pipeline state.
+message SetSyncPipelinePausedResponse {
+  // Current paused state.
+  bool paused = 1 [(google.api.field_behavior) = REQUIRED];
 }

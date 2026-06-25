@@ -11,11 +11,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
-
-const superDumpingJobName = "process_dumping_contracts"
 
 func (s *Service) getDumpingContracts(
 	ctx context.Context,
@@ -174,11 +171,11 @@ func (s *Service) updateDumpingContract(
 	return nil
 }
 
-func getLastUpdatedAt(ctx context.Context, jobName string) (*time.Time, error) {
-	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, jobName)
+func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	updatedAt, err := s.queries.GetSuperDumpingLastUpdatedAt(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("get last succeeded run time: %w", err)
+		return nil, fmt.Errorf("get super dumping last updated at: %w", err)
 	}
 
-	return updatedAt, nil
+	return sqlcutil.TimestamptzPtr(updatedAt), nil
 }

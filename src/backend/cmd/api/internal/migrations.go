@@ -3,6 +3,7 @@ package internal
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"os"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -10,7 +11,7 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-func RunMigrations(ctx context.Context, dsn string) {
+func RunMigrations(ctx context.Context, dsn string) error {
 	const op = "internal.RunMigrations"
 
 	db, err := sql.Open("pgx", dsn)
@@ -22,7 +23,7 @@ func RunMigrations(ctx context.Context, dsn string) {
 			op,
 			logger.WithError(err),
 		)
-		return
+		return fmt.Errorf("%s: open database connection: %w", op, err)
 	}
 	defer db.Close()
 
@@ -33,8 +34,9 @@ func RunMigrations(ctx context.Context, dsn string) {
 
 	if err = goose.Up(db, migrationsDir); err != nil {
 		logger.Error(ctx, "Failed to run migrations", "op", op, logger.WithError(err))
-		return
+		return fmt.Errorf("%s: apply migrations: %w", op, err)
 	}
 
 	logger.Info(ctx, "Database migrations applied successfully", "op", op)
+	return nil
 }

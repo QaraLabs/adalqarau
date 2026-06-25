@@ -11,8 +11,8 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
@@ -158,15 +158,15 @@ func (s *Service) ListAnomalousPricesYears(ctx context.Context) ([]int, error) {
 	return years, nil
 }
 
-func getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "anomalous_prices.getLastUpdatedAt"
 
-	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, anomalousPricesJobName)
+	updatedAt, err := s.queries.GetAnomalousPricesLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return updatedAt, nil
+	return sqlcutil.TimestamptzPtr(updatedAt), nil
 }
 
 func buildQueryParams(params GetParams) db.GetAnomalousPricesParams {

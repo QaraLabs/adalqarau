@@ -13,10 +13,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
-
-const partnershipIntensityJobName = "process_pairs"
 
 func (s *Service) GetCustomerSupplierPairs(
 	ctx context.Context,
@@ -327,10 +325,10 @@ func (s *Service) EnrichCustomerSupplierPairs(
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "service.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, partnershipIntensityJobName)
+	lastUpdatedAt, err := s.queries.GetPartnershipIntensityLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return lastUpdatedAt, nil
+	return sqlcutil.TimestamptzPtr(lastUpdatedAt), nil
 }

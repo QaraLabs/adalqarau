@@ -12,7 +12,6 @@ import (
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
@@ -123,8 +122,7 @@ func NewUnloadExcelService(
 		nil,
 	)
 
-	contractRepo := contractrepo.NewContractRepository(pool)
-	contractService := contract.NewContractService(contractRepo, configRepo)
+	contractService := contract.NewContractService(pool, configRepo)
 
 	dumpingService := dumpingservice.NewDumpingContractsService(
 		queries,

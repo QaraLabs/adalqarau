@@ -97,7 +97,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_sum_increase.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := getLastUpdatedAt(ctx)
+	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

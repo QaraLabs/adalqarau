@@ -18,10 +18,6 @@ x-app-env: &app-env
   JWT_AUTH_KEY: ${JWT_AUTH_KEY}
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
-  HATCHET_CLIENT_TOKEN: ${HATCHET_CLIENT_TOKEN}
-  HATCHET_CLIENT_TLS_STRATEGY: ${HATCHET_CLIENT_TLS_STRATEGY:-}
-  HATCHET_CLIENT_HOST_PORT: ${HATCHET_CLIENT_HOST_PORT:-hatchet.int.adalqarau.kz:7077}
-  HATCHET_CLIENT_SERVER_URL: ${HATCHET_CLIENT_SERVER_URL:-http://hatchet.int.adalqarau.kz}
   AUTHULA_BASE_URL: ${AUTHULA_BASE_URL}
   AUTHULA_SECRET: ${AUTHULA_SECRET}
   AUTHULA_DATABASE_URL: ${AUTHULA_DATABASE_URL}
@@ -29,8 +25,6 @@ x-app-env: &app-env
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
   API_DB_HOST: ${API_DB_HOST:-pgbouncer}
   API_DB_MAX_CONNS: ${API_DB_MAX_CONNS:-8}
-  WORKER_DB_HOST: ${WORKER_DB_HOST:-db}
-  WORKER_DB_MAX_CONNS: ${WORKER_DB_MAX_CONNS:-10}
   SYNC_DB_HOST: ${SYNC_DB_HOST:-db}
   SYNC_DB_MAX_CONNS: ${SYNC_DB_MAX_CONNS:-4}
   BOT_DB_HOST: ${BOT_DB_HOST:-pgbouncer}
@@ -133,42 +127,6 @@ services:
           cpus: "0.2"
           memory: 256M
 
-  hatchet:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:latest
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-hatchet
-    profiles:
-      - hatchet-cutover
-    ports:
-      - "${HATCHET_GRPC_PORT:-7077}:7077"
-      - "127.0.0.1:${HATCHET_UI_PORT:-8080}:8888"
-    environment:
-      DATABASE_URL: ${HATCHET_DATABASE_URL:-postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${HATCHET_DB_NAME:-hatchet}?sslmode=disable}
-      LITE_FRONTEND_PORT: ${HATCHET_LITE_FRONTEND_PORT:-8081}
-      LITE_RUNTIME_PORT: ${HATCHET_LITE_RUNTIME_PORT:-8888}
-      SERVER_AUTH_COOKIE_DOMAIN: ${HATCHET_COOKIE_DOMAIN:-hatchet.int.adalqarau.kz}
-      SERVER_AUTH_COOKIE_INSECURE: ${HATCHET_COOKIE_INSECURE:-t}
-      SERVER_AUTH_SET_EMAIL_VERIFIED: "t"
-      SERVER_DEFAULT_ENGINE_VERSION: "V1"
-      SERVER_GRPC_BIND_ADDRESS: "0.0.0.0"
-      SERVER_GRPC_INSECURE: "t"
-      SERVER_GRPC_BROADCAST_ADDRESS: ${HATCHET_CLIENT_HOST_PORT:-hatchet.int.adalqarau.kz:7077}
-      SERVER_GRPC_PORT: "7077"
-      SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS: ${HATCHET_CLIENT_HOST_PORT:-hatchet.int.adalqarau.kz:7077}
-      SERVER_URL: ${HATCHET_CLIENT_SERVER_URL:-http://hatchet.int.adalqarau.kz}
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - hatchet_config:/config
-    restart: unless-stopped
-    networks:
-      - daca-network
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 512M
-
   adalqarau:
     image: localhost:5000/adalqarau-backend:1.39.1 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-adalqarau
@@ -196,9 +154,6 @@ services:
 volumes:
   db_data:
   minio_data:
-  hatchet_config:
-    external: true
-    name: hatchet-lite_hatchet_lite_config
 
 networks:
   daca-network:

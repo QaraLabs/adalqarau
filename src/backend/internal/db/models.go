@@ -95,24 +95,30 @@ type CompanyReport struct {
 }
 
 type Contract struct {
-	ID                   int64
-	ContractNumberSys    string
-	Crdate               pgtype.Timestamptz
-	LastUpdateDate       pgtype.Timestamptz
-	ContractSum          float64
-	FaktSum              float64
-	RootID               int64
-	ParentID             int64
-	TrdBuyID             *int64
-	FinYear              int32
-	CustomerBin          string
-	SupplierBin          string
-	CustomerLegalAddress string
-	SupplierLegalAddress string
-	RegionID             int32
-	TradeMethodID        *int64
-	FaktTradeName        string
-	FaktTradeNameKk      string
+	ID                    int64
+	ContractNumberSys     string
+	Crdate                pgtype.Timestamptz
+	LastUpdateDate        pgtype.Timestamptz
+	ContractSum           float64
+	FaktSum               float64
+	RootID                int64
+	ParentID              int64
+	TrdBuyID              *int64
+	TrdBuyNumberAnno      string
+	FinYear               int32
+	RefContractYearTypeID int64
+	RefContractStatusID   int64
+	RefSubjectTypeID      int64
+	RefContractTypeID     int64
+	Organizer             bool
+	CustomerBin           string
+	SupplierBin           string
+	CustomerLegalAddress  string
+	SupplierLegalAddress  string
+	RegionID              int32
+	TradeMethodID         *int64
+	FaktTradeName         string
+	FaktTradeNameKk       string
 }
 
 type ContractPayment struct {
@@ -122,16 +128,38 @@ type ContractPayment struct {
 }
 
 type ContractPlan struct {
-	ID            int64
-	ContractID    int64
-	RefEnstruCode *string
-	RefUnitsCode  *string
-	DescRu        *string
-	ExtraDescRu   *string
-	DescKk        *string
-	ExtraDescKk   *string
-	Amount        pgtype.Numeric
-	Price         float64
+	ID                       int64
+	ContractID               int64
+	RootrecordID             *int64
+	RefTradeMethodsID        *int64
+	RefEnstruCode            *string
+	RefUnitsCode             *string
+	CodeGu                   *string
+	Count                    *float64
+	RefMonthsID              *int64
+	RefPlnPointStatusID      *int64
+	RefSubjectTypeID         *int64
+	RefEnstruID              *int64
+	DateCreate               pgtype.Timestamp
+	Timestamp                pgtype.Timestamp
+	RefPointTypeID           *int64
+	DescRu                   *string
+	ExtraDescRu              *string
+	DescKk                   *string
+	ExtraDescKk              *string
+	Amount                   pgtype.Numeric
+	Price                    float64
+	Sum1                     pgtype.Numeric
+	SupplyDateRu             *string
+	Prepayment               pgtype.Numeric
+	RefJustificationID       *int64
+	RefAmendmentAgreemTypeID *int64
+	CreatedinActID           *int64
+	IsActive                 *int32
+	ActiveActID              *int64
+	IsDeleted                *int32
+	PlnPointYear             *int32
+	RefAmendmAgreemJustifID  *int64
 }
 
 type ContractSyncChunk struct {
@@ -189,6 +217,19 @@ type IndicatorEvent struct {
 	Login       string
 	CreatedAt   pgtype.Timestamptz
 	Reason      *string
+}
+
+type IndicatorRecomputeTask struct {
+	RootContractID int64
+	ContractIds    []int64
+	Status         string
+	Attempts       int32
+	LeaseOwner     *string
+	LeasedUntil    pgtype.Timestamptz
+	LastError      *string
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+	CompletedAt    pgtype.Timestamptz
 }
 
 type IndicatorsAcceleratedPayment struct {
@@ -259,6 +300,7 @@ type IndicatorsContractFragmentation struct {
 	Hidden             bool
 	TradeMethodID      *int64
 	Contracts          []byte
+	CalculatedAt       pgtype.Timestamptz
 }
 
 type IndicatorsContractSumIncrease struct {
@@ -266,6 +308,7 @@ type IndicatorsContractSumIncrease struct {
 	LastID                 int64
 	FirstID                int64
 	ContractSumDiffPercent pgtype.Numeric
+	FaktSumDiffPercent     pgtype.Numeric
 	FaktTradeName          string
 	CustomerBin            string
 	SupplierBin            string
@@ -280,6 +323,7 @@ type IndicatorsContractSumIncrease struct {
 	RegionID               int32
 	TradeMethodID          *int64
 	LastContractDate       pgtype.Timestamptz
+	CalculatedAt           pgtype.Timestamptz
 }
 
 type IndicatorsContractSumIncreaseContract struct {
@@ -469,8 +513,14 @@ type SuspiciousContractScoreHistory struct {
 }
 
 type TenderParticipant struct {
-	TrdBuyID    int64
-	SupplierBin string
+	ID               int64
+	TrdBuyID         int64
+	SupplierID       int64
+	SupplierBin      string
+	SupplierName     string
+	SupplierFullName *string
+	DateApply        pgtype.Timestamp
+	CreatedAt        pgtype.Timestamp
 }
 
 type TenderParticipantSyncQueue struct {
@@ -510,4 +560,9 @@ type User struct {
 	Provider    string
 	GoogleSub   string
 	GoogleEmail string
+}
+
+type UserRole struct {
+	ID   int32
+	Name string
 }

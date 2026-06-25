@@ -375,7 +375,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	logger.Info(ctx, "Fetching contracts by lastUpdateDate...")
 
 	// Get last sync time
-	lastSyncTime, err := s.repo.GetLastSyncTime(ctx, contractEntityType)
+	lastSyncTime, err := s.GetLastSyncTime(ctx, contractEntityType)
 	if err != nil {
 		return fmt.Errorf("get last sync time: %w", err)
 	}
@@ -403,7 +403,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	}
 
 	// Update last sync time on success
-	if err = s.repo.UpdateLastSyncTime(ctx, contractEntityType, syncTo); err != nil {
+	if err = s.UpdateLastSyncTime(ctx, contractEntityType, syncTo); err != nil {
 		return fmt.Errorf("update last sync time: %w", err)
 	}
 

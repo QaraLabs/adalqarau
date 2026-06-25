@@ -993,6 +993,745 @@ func (x *GetUnloadsResponse) GetPage() *v1.PageDescriptor {
 	return nil
 }
 
+// ListSyncRunsRequest requests paginated sync run list.
+type ListSyncRunsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Pagination parameters.
+	Pagination *v1.PaginationRequest `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	// Optional exact run status filter.
+	Status        string `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSyncRunsRequest) Reset() {
+	*x = ListSyncRunsRequest{}
+	mi := &file_admin_v1_admin_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSyncRunsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSyncRunsRequest) ProtoMessage() {}
+
+func (x *ListSyncRunsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSyncRunsRequest.ProtoReflect.Descriptor instead.
+func (*ListSyncRunsRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListSyncRunsRequest) GetPagination() *v1.PaginationRequest {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+func (x *ListSyncRunsRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+// SyncRun contains contract sync pipeline run metadata.
+type SyncRun struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Run identifier.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Run mode, for example incremental or backfill.
+	Mode string `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"`
+	// Sync range start timestamp.
+	SyncFrom string `protobuf:"bytes,3,opt,name=sync_from,json=syncFrom,proto3" json:"sync_from,omitempty"`
+	// Sync range end timestamp.
+	SyncTo string `protobuf:"bytes,4,opt,name=sync_to,json=syncTo,proto3" json:"sync_to,omitempty"`
+	// Current run status.
+	Status string `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	// Optional error message.
+	ErrorMessage string `protobuf:"bytes,6,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	// Creation timestamp.
+	CreatedAt string `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Last update timestamp.
+	UpdatedAt string `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Completion timestamp, empty when not completed.
+	CompletedAt string `protobuf:"bytes,9,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	// Total task count in the run.
+	TotalTasks int64 `protobuf:"varint,10,opt,name=total_tasks,json=totalTasks,proto3" json:"total_tasks,omitempty"`
+	// Pending task count.
+	PendingTasks int64 `protobuf:"varint,11,opt,name=pending_tasks,json=pendingTasks,proto3" json:"pending_tasks,omitempty"`
+	// Running task count.
+	RunningTasks int64 `protobuf:"varint,12,opt,name=running_tasks,json=runningTasks,proto3" json:"running_tasks,omitempty"`
+	// Completed task count.
+	CompletedTasks int64 `protobuf:"varint,13,opt,name=completed_tasks,json=completedTasks,proto3" json:"completed_tasks,omitempty"`
+	// Failed task count.
+	ErrorTasks    int64 `protobuf:"varint,14,opt,name=error_tasks,json=errorTasks,proto3" json:"error_tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncRun) Reset() {
+	*x = SyncRun{}
+	mi := &file_admin_v1_admin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncRun) ProtoMessage() {}
+
+func (x *SyncRun) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncRun.ProtoReflect.Descriptor instead.
+func (*SyncRun) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SyncRun) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SyncRun) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *SyncRun) GetSyncFrom() string {
+	if x != nil {
+		return x.SyncFrom
+	}
+	return ""
+}
+
+func (x *SyncRun) GetSyncTo() string {
+	if x != nil {
+		return x.SyncTo
+	}
+	return ""
+}
+
+func (x *SyncRun) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SyncRun) GetErrorMessage() string {
+	if x != nil {
+		return x.ErrorMessage
+	}
+	return ""
+}
+
+func (x *SyncRun) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *SyncRun) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *SyncRun) GetCompletedAt() string {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return ""
+}
+
+func (x *SyncRun) GetTotalTasks() int64 {
+	if x != nil {
+		return x.TotalTasks
+	}
+	return 0
+}
+
+func (x *SyncRun) GetPendingTasks() int64 {
+	if x != nil {
+		return x.PendingTasks
+	}
+	return 0
+}
+
+func (x *SyncRun) GetRunningTasks() int64 {
+	if x != nil {
+		return x.RunningTasks
+	}
+	return 0
+}
+
+func (x *SyncRun) GetCompletedTasks() int64 {
+	if x != nil {
+		return x.CompletedTasks
+	}
+	return 0
+}
+
+func (x *SyncRun) GetErrorTasks() int64 {
+	if x != nil {
+		return x.ErrorTasks
+	}
+	return 0
+}
+
+// ListSyncRunsResponse contains paginated sync run list.
+type ListSyncRunsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Sync run entries.
+	Runs []*SyncRun `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
+	// Pagination metadata.
+	Page          *v1.PageDescriptor `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSyncRunsResponse) Reset() {
+	*x = ListSyncRunsResponse{}
+	mi := &file_admin_v1_admin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSyncRunsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSyncRunsResponse) ProtoMessage() {}
+
+func (x *ListSyncRunsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSyncRunsResponse.ProtoReflect.Descriptor instead.
+func (*ListSyncRunsResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListSyncRunsResponse) GetRuns() []*SyncRun {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
+func (x *ListSyncRunsResponse) GetPage() *v1.PageDescriptor {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+// ListSyncTasksRequest requests paginated sync task list.
+type ListSyncTasksRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Pagination parameters.
+	Pagination *v1.PaginationRequest `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	// Optional exact run identifier filter.
+	RunId *int64 `protobuf:"varint,2,opt,name=run_id,json=runId,proto3,oneof" json:"run_id,omitempty"`
+	// Optional exact task status filter.
+	Status        string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSyncTasksRequest) Reset() {
+	*x = ListSyncTasksRequest{}
+	mi := &file_admin_v1_admin_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSyncTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSyncTasksRequest) ProtoMessage() {}
+
+func (x *ListSyncTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSyncTasksRequest.ProtoReflect.Descriptor instead.
+func (*ListSyncTasksRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListSyncTasksRequest) GetPagination() *v1.PaginationRequest {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+func (x *ListSyncTasksRequest) GetRunId() int64 {
+	if x != nil && x.RunId != nil {
+		return *x.RunId
+	}
+	return 0
+}
+
+func (x *ListSyncTasksRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+// SyncTask contains contract sync pipeline task metadata.
+type SyncTask struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Task identifier.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Parent run identifier.
+	RunId int64 `protobuf:"varint,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// Sync range start timestamp.
+	SyncFrom string `protobuf:"bytes,3,opt,name=sync_from,json=syncFrom,proto3" json:"sync_from,omitempty"`
+	// Sync range end timestamp.
+	SyncTo string `protobuf:"bytes,4,opt,name=sync_to,json=syncTo,proto3" json:"sync_to,omitempty"`
+	// Cursor checkpoint.
+	CursorAfter int64 `protobuf:"varint,5,opt,name=cursor_after,json=cursorAfter,proto3" json:"cursor_after,omitempty"`
+	// Current task status.
+	Status string `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	// Attempt count.
+	Attempts int32 `protobuf:"varint,7,opt,name=attempts,proto3" json:"attempts,omitempty"`
+	// Lease owner, empty when unleased.
+	LeaseOwner string `protobuf:"bytes,8,opt,name=lease_owner,json=leaseOwner,proto3" json:"lease_owner,omitempty"`
+	// Lease expiration timestamp, empty when unleased.
+	LeasedUntil string `protobuf:"bytes,9,opt,name=leased_until,json=leasedUntil,proto3" json:"leased_until,omitempty"`
+	// Number of synced contracts.
+	ContractsSynced int32 `protobuf:"varint,10,opt,name=contracts_synced,json=contractsSynced,proto3" json:"contracts_synced,omitempty"`
+	// Last error text.
+	LastError string `protobuf:"bytes,11,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	// Creation timestamp.
+	CreatedAt string `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Last update timestamp.
+	UpdatedAt string `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Completion timestamp, empty when not completed.
+	CompletedAt   string `protobuf:"bytes,14,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncTask) Reset() {
+	*x = SyncTask{}
+	mi := &file_admin_v1_admin_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncTask) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncTask) ProtoMessage() {}
+
+func (x *SyncTask) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncTask.ProtoReflect.Descriptor instead.
+func (*SyncTask) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SyncTask) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SyncTask) GetRunId() int64 {
+	if x != nil {
+		return x.RunId
+	}
+	return 0
+}
+
+func (x *SyncTask) GetSyncFrom() string {
+	if x != nil {
+		return x.SyncFrom
+	}
+	return ""
+}
+
+func (x *SyncTask) GetSyncTo() string {
+	if x != nil {
+		return x.SyncTo
+	}
+	return ""
+}
+
+func (x *SyncTask) GetCursorAfter() int64 {
+	if x != nil {
+		return x.CursorAfter
+	}
+	return 0
+}
+
+func (x *SyncTask) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SyncTask) GetAttempts() int32 {
+	if x != nil {
+		return x.Attempts
+	}
+	return 0
+}
+
+func (x *SyncTask) GetLeaseOwner() string {
+	if x != nil {
+		return x.LeaseOwner
+	}
+	return ""
+}
+
+func (x *SyncTask) GetLeasedUntil() string {
+	if x != nil {
+		return x.LeasedUntil
+	}
+	return ""
+}
+
+func (x *SyncTask) GetContractsSynced() int32 {
+	if x != nil {
+		return x.ContractsSynced
+	}
+	return 0
+}
+
+func (x *SyncTask) GetLastError() string {
+	if x != nil {
+		return x.LastError
+	}
+	return ""
+}
+
+func (x *SyncTask) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *SyncTask) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *SyncTask) GetCompletedAt() string {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return ""
+}
+
+// ListSyncTasksResponse contains paginated sync task list.
+type ListSyncTasksResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Sync task entries.
+	Tasks []*SyncTask `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// Pagination metadata.
+	Page          *v1.PageDescriptor `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSyncTasksResponse) Reset() {
+	*x = ListSyncTasksResponse{}
+	mi := &file_admin_v1_admin_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSyncTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSyncTasksResponse) ProtoMessage() {}
+
+func (x *ListSyncTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSyncTasksResponse.ProtoReflect.Descriptor instead.
+func (*ListSyncTasksResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListSyncTasksResponse) GetTasks() []*SyncTask {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+func (x *ListSyncTasksResponse) GetPage() *v1.PageDescriptor {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+// RetryDeadLetterSyncTasksRequest retries selected failed tasks.
+type RetryDeadLetterSyncTasksRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Failed task identifiers to retry.
+	TaskIds       []int64 `protobuf:"varint,1,rep,packed,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryDeadLetterSyncTasksRequest) Reset() {
+	*x = RetryDeadLetterSyncTasksRequest{}
+	mi := &file_admin_v1_admin_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryDeadLetterSyncTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryDeadLetterSyncTasksRequest) ProtoMessage() {}
+
+func (x *RetryDeadLetterSyncTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryDeadLetterSyncTasksRequest.ProtoReflect.Descriptor instead.
+func (*RetryDeadLetterSyncTasksRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RetryDeadLetterSyncTasksRequest) GetTaskIds() []int64 {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+// RetryDeadLetterSyncTasksResponse contains retry result.
+type RetryDeadLetterSyncTasksResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Number of failed tasks moved back to pending.
+	RetriedCount  int64 `protobuf:"varint,1,opt,name=retried_count,json=retriedCount,proto3" json:"retried_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryDeadLetterSyncTasksResponse) Reset() {
+	*x = RetryDeadLetterSyncTasksResponse{}
+	mi := &file_admin_v1_admin_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryDeadLetterSyncTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryDeadLetterSyncTasksResponse) ProtoMessage() {}
+
+func (x *RetryDeadLetterSyncTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryDeadLetterSyncTasksResponse.ProtoReflect.Descriptor instead.
+func (*RetryDeadLetterSyncTasksResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *RetryDeadLetterSyncTasksResponse) GetRetriedCount() int64 {
+	if x != nil {
+		return x.RetriedCount
+	}
+	return 0
+}
+
+// SetSyncPipelinePausedRequest pauses or resumes the sync pipeline.
+type SetSyncPipelinePausedRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True pauses workers; false resumes them.
+	Paused        bool `protobuf:"varint,1,opt,name=paused,proto3" json:"paused,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSyncPipelinePausedRequest) Reset() {
+	*x = SetSyncPipelinePausedRequest{}
+	mi := &file_admin_v1_admin_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSyncPipelinePausedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSyncPipelinePausedRequest) ProtoMessage() {}
+
+func (x *SetSyncPipelinePausedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSyncPipelinePausedRequest.ProtoReflect.Descriptor instead.
+func (*SetSyncPipelinePausedRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *SetSyncPipelinePausedRequest) GetPaused() bool {
+	if x != nil {
+		return x.Paused
+	}
+	return false
+}
+
+// SetSyncPipelinePausedResponse contains updated pipeline state.
+type SetSyncPipelinePausedResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Current paused state.
+	Paused        bool `protobuf:"varint,1,opt,name=paused,proto3" json:"paused,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSyncPipelinePausedResponse) Reset() {
+	*x = SetSyncPipelinePausedResponse{}
+	mi := &file_admin_v1_admin_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSyncPipelinePausedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSyncPipelinePausedResponse) ProtoMessage() {}
+
+func (x *SetSyncPipelinePausedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSyncPipelinePausedResponse.ProtoReflect.Descriptor instead.
+func (*SetSyncPipelinePausedResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *SetSyncPipelinePausedResponse) GetPaused() bool {
+	if x != nil {
+		return x.Paused
+	}
+	return false
+}
+
 var File_admin_v1_admin_proto protoreflect.FileDescriptor
 
 const file_admin_v1_admin_proto_rawDesc = "" +
@@ -1077,7 +1816,74 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"updated_at\x18\a \x01(\tB\x03\xe0A\x02R\tupdatedAt\"~\n" +
 	"\x12GetUnloadsResponse\x124\n" +
 	"\aunloads\x18\x01 \x03(\v2\x15.admin.v1.AdminUnloadB\x03\xe0A\x02R\aunloads\x122\n" +
-	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page2\xf3\x05\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"u\n" +
+	"\x13ListSyncRunsRequest\x12A\n" +
+	"\n" +
+	"pagination\x18\x01 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
+	"pagination\x12\x1b\n" +
+	"\x06status\x18\x02 \x01(\tB\x03\xe0A\x01R\x06status\"\xfc\x03\n" +
+	"\aSyncRun\x12\x13\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x17\n" +
+	"\x04mode\x18\x02 \x01(\tB\x03\xe0A\x02R\x04mode\x12 \n" +
+	"\tsync_from\x18\x03 \x01(\tB\x03\xe0A\x02R\bsyncFrom\x12\x1c\n" +
+	"\async_to\x18\x04 \x01(\tB\x03\xe0A\x02R\x06syncTo\x12\x1b\n" +
+	"\x06status\x18\x05 \x01(\tB\x03\xe0A\x02R\x06status\x12(\n" +
+	"\rerror_message\x18\x06 \x01(\tB\x03\xe0A\x01R\ferrorMessage\x12\"\n" +
+	"\n" +
+	"created_at\x18\a \x01(\tB\x03\xe0A\x02R\tcreatedAt\x12\"\n" +
+	"\n" +
+	"updated_at\x18\b \x01(\tB\x03\xe0A\x02R\tupdatedAt\x12&\n" +
+	"\fcompleted_at\x18\t \x01(\tB\x03\xe0A\x01R\vcompletedAt\x12$\n" +
+	"\vtotal_tasks\x18\n" +
+	" \x01(\x03B\x03\xe0A\x02R\n" +
+	"totalTasks\x12(\n" +
+	"\rpending_tasks\x18\v \x01(\x03B\x03\xe0A\x02R\fpendingTasks\x12(\n" +
+	"\rrunning_tasks\x18\f \x01(\x03B\x03\xe0A\x02R\frunningTasks\x12,\n" +
+	"\x0fcompleted_tasks\x18\r \x01(\x03B\x03\xe0A\x02R\x0ecompletedTasks\x12$\n" +
+	"\verror_tasks\x18\x0e \x01(\x03B\x03\xe0A\x02R\n" +
+	"errorTasks\"v\n" +
+	"\x14ListSyncRunsResponse\x12*\n" +
+	"\x04runs\x18\x01 \x03(\v2\x11.admin.v1.SyncRunB\x03\xe0A\x02R\x04runs\x122\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"\xa2\x01\n" +
+	"\x14ListSyncTasksRequest\x12A\n" +
+	"\n" +
+	"pagination\x18\x01 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
+	"pagination\x12\x1f\n" +
+	"\x06run_id\x18\x02 \x01(\x03B\x03\xe0A\x01H\x00R\x05runId\x88\x01\x01\x12\x1b\n" +
+	"\x06status\x18\x03 \x01(\tB\x03\xe0A\x01R\x06statusB\t\n" +
+	"\a_run_id\"\xf3\x03\n" +
+	"\bSyncTask\x12\x13\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x1a\n" +
+	"\x06run_id\x18\x02 \x01(\x03B\x03\xe0A\x02R\x05runId\x12 \n" +
+	"\tsync_from\x18\x03 \x01(\tB\x03\xe0A\x02R\bsyncFrom\x12\x1c\n" +
+	"\async_to\x18\x04 \x01(\tB\x03\xe0A\x02R\x06syncTo\x12&\n" +
+	"\fcursor_after\x18\x05 \x01(\x03B\x03\xe0A\x02R\vcursorAfter\x12\x1b\n" +
+	"\x06status\x18\x06 \x01(\tB\x03\xe0A\x02R\x06status\x12\x1f\n" +
+	"\battempts\x18\a \x01(\x05B\x03\xe0A\x02R\battempts\x12$\n" +
+	"\vlease_owner\x18\b \x01(\tB\x03\xe0A\x01R\n" +
+	"leaseOwner\x12&\n" +
+	"\fleased_until\x18\t \x01(\tB\x03\xe0A\x01R\vleasedUntil\x12.\n" +
+	"\x10contracts_synced\x18\n" +
+	" \x01(\x05B\x03\xe0A\x02R\x0fcontractsSynced\x12\"\n" +
+	"\n" +
+	"last_error\x18\v \x01(\tB\x03\xe0A\x01R\tlastError\x12\"\n" +
+	"\n" +
+	"created_at\x18\f \x01(\tB\x03\xe0A\x02R\tcreatedAt\x12\"\n" +
+	"\n" +
+	"updated_at\x18\r \x01(\tB\x03\xe0A\x02R\tupdatedAt\x12&\n" +
+	"\fcompleted_at\x18\x0e \x01(\tB\x03\xe0A\x01R\vcompletedAt\"z\n" +
+	"\x15ListSyncTasksResponse\x12-\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x12.admin.v1.SyncTaskB\x03\xe0A\x02R\x05tasks\x122\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"A\n" +
+	"\x1fRetryDeadLetterSyncTasksRequest\x12\x1e\n" +
+	"\btask_ids\x18\x01 \x03(\x03B\x03\xe0A\x02R\ataskIds\"L\n" +
+	" RetryDeadLetterSyncTasksResponse\x12(\n" +
+	"\rretried_count\x18\x01 \x01(\x03B\x03\xe0A\x02R\fretriedCount\";\n" +
+	"\x1cSetSyncPipelinePausedRequest\x12\x1b\n" +
+	"\x06paused\x18\x01 \x01(\bB\x03\xe0A\x02R\x06paused\"<\n" +
+	"\x1dSetSyncPipelinePausedResponse\x12\x1b\n" +
+	"\x06paused\x18\x01 \x01(\bB\x03\xe0A\x02R\x06paused2\x8c\n" +
+	"\n" +
 	"\fAdminService\x12\x85\x01\n" +
 	"\x14GetRecentUserActions\x12%.admin.v1.GetRecentUserActionsRequest\x1a&.admin.v1.GetRecentUserActionsResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/admin/user-actions\x12\x8a\x01\n" +
 	"\x13DeleteCompanyReport\x12$.admin.v1.DeleteCompanyReportRequest\x1a%.admin.v1.DeleteCompanyReportResponse\"&\x82\xd3\xe4\x93\x02 *\x1e/v1/admin/company-reports/{id}\x12m\n" +
@@ -1085,7 +1891,11 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"\x0fClearAllExports\x12 .admin.v1.ClearAllExportsRequest\x1a!.admin.v1.ClearAllExportsResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/admin/exports/clear\x12\x7f\n" +
 	"\x11GetCompanyReports\x12\".admin.v1.GetCompanyReportsRequest\x1a#.admin.v1.GetCompanyReportsResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/admin/company-reports\x12b\n" +
 	"\n" +
-	"GetUnloads\x12\x1b.admin.v1.GetUnloadsRequest\x1a\x1c.admin.v1.GetUnloadsResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/admin/unloadsB\xa3\x01\n" +
+	"GetUnloads\x12\x1b.admin.v1.GetUnloadsRequest\x1a\x1c.admin.v1.GetUnloadsResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/admin/unloads\x12j\n" +
+	"\fListSyncRuns\x12\x1d.admin.v1.ListSyncRunsRequest\x1a\x1e.admin.v1.ListSyncRunsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/admin/sync/runs\x12n\n" +
+	"\rListSyncTasks\x12\x1e.admin.v1.ListSyncTasksRequest\x1a\x1f.admin.v1.ListSyncTasksResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/admin/sync/tasks\x12\xa4\x01\n" +
+	"\x18RetryDeadLetterSyncTasks\x12).admin.v1.RetryDeadLetterSyncTasksRequest\x1a*.admin.v1.RetryDeadLetterSyncTasksResponse\"1\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/admin/sync/tasks/retry-dead-letter\x12\x93\x01\n" +
+	"\x15SetSyncPipelinePaused\x12&.admin.v1.SetSyncPipelinePausedRequest\x1a'.admin.v1.SetSyncPipelinePausedResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/admin/sync/pipeline/pausedB\xa3\x01\n" +
 	"\fcom.admin.v1B\n" +
 	"AdminProtoP\x01ZFgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1;adminv1\xa2\x02\x03AXX\xaa\x02\bAdmin.V1\xca\x02\bAdmin\\V1\xe2\x02\x14Admin\\V1\\GPBMetadata\xea\x02\tAdmin::V1b\x06proto3"
 
@@ -1101,61 +1911,85 @@ func file_admin_v1_admin_proto_rawDescGZIP() []byte {
 	return file_admin_v1_admin_proto_rawDescData
 }
 
-var file_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_admin_v1_admin_proto_goTypes = []any{
-	(*GetRecentUserActionsRequest)(nil),  // 0: admin.v1.GetRecentUserActionsRequest
-	(*UserAction)(nil),                   // 1: admin.v1.UserAction
-	(*GetRecentUserActionsResponse)(nil), // 2: admin.v1.GetRecentUserActionsResponse
-	(*DeleteCompanyReportRequest)(nil),   // 3: admin.v1.DeleteCompanyReportRequest
-	(*DeleteCompanyReportResponse)(nil),  // 4: admin.v1.DeleteCompanyReportResponse
-	(*DeleteUnloadRequest)(nil),          // 5: admin.v1.DeleteUnloadRequest
-	(*DeleteUnloadResponse)(nil),         // 6: admin.v1.DeleteUnloadResponse
-	(*ClearAllExportsRequest)(nil),       // 7: admin.v1.ClearAllExportsRequest
-	(*ClearAllExportsResponse)(nil),      // 8: admin.v1.ClearAllExportsResponse
-	(*GetCompanyReportsRequest)(nil),     // 9: admin.v1.GetCompanyReportsRequest
-	(*CompanyReport)(nil),                // 10: admin.v1.CompanyReport
-	(*GetCompanyReportsResponse)(nil),    // 11: admin.v1.GetCompanyReportsResponse
-	(*GetUnloadsRequest)(nil),            // 12: admin.v1.GetUnloadsRequest
-	(*AdminUnload)(nil),                  // 13: admin.v1.AdminUnload
-	(*GetUnloadsResponse)(nil),           // 14: admin.v1.GetUnloadsResponse
-	(*v1.PaginationRequest)(nil),         // 15: shared.v1.PaginationRequest
-	(v1.SortIndicator)(0),                // 16: shared.v1.SortIndicator
-	(v1.IndicatorStatus)(0),              // 17: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),            // 18: shared.v1.PageDescriptor
-	(v11.UnloadStatus)(0),                // 19: unload_excel.v1.UnloadStatus
-	(v11.Indicator)(0),                   // 20: unload_excel.v1.Indicator
+	(*GetRecentUserActionsRequest)(nil),      // 0: admin.v1.GetRecentUserActionsRequest
+	(*UserAction)(nil),                       // 1: admin.v1.UserAction
+	(*GetRecentUserActionsResponse)(nil),     // 2: admin.v1.GetRecentUserActionsResponse
+	(*DeleteCompanyReportRequest)(nil),       // 3: admin.v1.DeleteCompanyReportRequest
+	(*DeleteCompanyReportResponse)(nil),      // 4: admin.v1.DeleteCompanyReportResponse
+	(*DeleteUnloadRequest)(nil),              // 5: admin.v1.DeleteUnloadRequest
+	(*DeleteUnloadResponse)(nil),             // 6: admin.v1.DeleteUnloadResponse
+	(*ClearAllExportsRequest)(nil),           // 7: admin.v1.ClearAllExportsRequest
+	(*ClearAllExportsResponse)(nil),          // 8: admin.v1.ClearAllExportsResponse
+	(*GetCompanyReportsRequest)(nil),         // 9: admin.v1.GetCompanyReportsRequest
+	(*CompanyReport)(nil),                    // 10: admin.v1.CompanyReport
+	(*GetCompanyReportsResponse)(nil),        // 11: admin.v1.GetCompanyReportsResponse
+	(*GetUnloadsRequest)(nil),                // 12: admin.v1.GetUnloadsRequest
+	(*AdminUnload)(nil),                      // 13: admin.v1.AdminUnload
+	(*GetUnloadsResponse)(nil),               // 14: admin.v1.GetUnloadsResponse
+	(*ListSyncRunsRequest)(nil),              // 15: admin.v1.ListSyncRunsRequest
+	(*SyncRun)(nil),                          // 16: admin.v1.SyncRun
+	(*ListSyncRunsResponse)(nil),             // 17: admin.v1.ListSyncRunsResponse
+	(*ListSyncTasksRequest)(nil),             // 18: admin.v1.ListSyncTasksRequest
+	(*SyncTask)(nil),                         // 19: admin.v1.SyncTask
+	(*ListSyncTasksResponse)(nil),            // 20: admin.v1.ListSyncTasksResponse
+	(*RetryDeadLetterSyncTasksRequest)(nil),  // 21: admin.v1.RetryDeadLetterSyncTasksRequest
+	(*RetryDeadLetterSyncTasksResponse)(nil), // 22: admin.v1.RetryDeadLetterSyncTasksResponse
+	(*SetSyncPipelinePausedRequest)(nil),     // 23: admin.v1.SetSyncPipelinePausedRequest
+	(*SetSyncPipelinePausedResponse)(nil),    // 24: admin.v1.SetSyncPipelinePausedResponse
+	(*v1.PaginationRequest)(nil),             // 25: shared.v1.PaginationRequest
+	(v1.SortIndicator)(0),                    // 26: shared.v1.SortIndicator
+	(v1.IndicatorStatus)(0),                  // 27: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),                // 28: shared.v1.PageDescriptor
+	(v11.UnloadStatus)(0),                    // 29: unload_excel.v1.UnloadStatus
+	(v11.Indicator)(0),                       // 30: unload_excel.v1.Indicator
 }
 var file_admin_v1_admin_proto_depIdxs = []int32{
-	15, // 0: admin.v1.GetRecentUserActionsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	16, // 1: admin.v1.UserAction.indicator:type_name -> shared.v1.SortIndicator
-	17, // 2: admin.v1.UserAction.status:type_name -> shared.v1.IndicatorStatus
+	25, // 0: admin.v1.GetRecentUserActionsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	26, // 1: admin.v1.UserAction.indicator:type_name -> shared.v1.SortIndicator
+	27, // 2: admin.v1.UserAction.status:type_name -> shared.v1.IndicatorStatus
 	1,  // 3: admin.v1.GetRecentUserActionsResponse.actions:type_name -> admin.v1.UserAction
-	18, // 4: admin.v1.GetRecentUserActionsResponse.page:type_name -> shared.v1.PageDescriptor
-	15, // 5: admin.v1.GetCompanyReportsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	28, // 4: admin.v1.GetRecentUserActionsResponse.page:type_name -> shared.v1.PageDescriptor
+	25, // 5: admin.v1.GetCompanyReportsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	10, // 6: admin.v1.GetCompanyReportsResponse.reports:type_name -> admin.v1.CompanyReport
-	18, // 7: admin.v1.GetCompanyReportsResponse.page:type_name -> shared.v1.PageDescriptor
-	15, // 8: admin.v1.GetUnloadsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	19, // 9: admin.v1.AdminUnload.status:type_name -> unload_excel.v1.UnloadStatus
-	20, // 10: admin.v1.AdminUnload.indicator:type_name -> unload_excel.v1.Indicator
+	28, // 7: admin.v1.GetCompanyReportsResponse.page:type_name -> shared.v1.PageDescriptor
+	25, // 8: admin.v1.GetUnloadsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	29, // 9: admin.v1.AdminUnload.status:type_name -> unload_excel.v1.UnloadStatus
+	30, // 10: admin.v1.AdminUnload.indicator:type_name -> unload_excel.v1.Indicator
 	13, // 11: admin.v1.GetUnloadsResponse.unloads:type_name -> admin.v1.AdminUnload
-	18, // 12: admin.v1.GetUnloadsResponse.page:type_name -> shared.v1.PageDescriptor
-	0,  // 13: admin.v1.AdminService.GetRecentUserActions:input_type -> admin.v1.GetRecentUserActionsRequest
-	3,  // 14: admin.v1.AdminService.DeleteCompanyReport:input_type -> admin.v1.DeleteCompanyReportRequest
-	5,  // 15: admin.v1.AdminService.DeleteUnload:input_type -> admin.v1.DeleteUnloadRequest
-	7,  // 16: admin.v1.AdminService.ClearAllExports:input_type -> admin.v1.ClearAllExportsRequest
-	9,  // 17: admin.v1.AdminService.GetCompanyReports:input_type -> admin.v1.GetCompanyReportsRequest
-	12, // 18: admin.v1.AdminService.GetUnloads:input_type -> admin.v1.GetUnloadsRequest
-	2,  // 19: admin.v1.AdminService.GetRecentUserActions:output_type -> admin.v1.GetRecentUserActionsResponse
-	4,  // 20: admin.v1.AdminService.DeleteCompanyReport:output_type -> admin.v1.DeleteCompanyReportResponse
-	6,  // 21: admin.v1.AdminService.DeleteUnload:output_type -> admin.v1.DeleteUnloadResponse
-	8,  // 22: admin.v1.AdminService.ClearAllExports:output_type -> admin.v1.ClearAllExportsResponse
-	11, // 23: admin.v1.AdminService.GetCompanyReports:output_type -> admin.v1.GetCompanyReportsResponse
-	14, // 24: admin.v1.AdminService.GetUnloads:output_type -> admin.v1.GetUnloadsResponse
-	19, // [19:25] is the sub-list for method output_type
-	13, // [13:19] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	28, // 12: admin.v1.GetUnloadsResponse.page:type_name -> shared.v1.PageDescriptor
+	25, // 13: admin.v1.ListSyncRunsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	16, // 14: admin.v1.ListSyncRunsResponse.runs:type_name -> admin.v1.SyncRun
+	28, // 15: admin.v1.ListSyncRunsResponse.page:type_name -> shared.v1.PageDescriptor
+	25, // 16: admin.v1.ListSyncTasksRequest.pagination:type_name -> shared.v1.PaginationRequest
+	19, // 17: admin.v1.ListSyncTasksResponse.tasks:type_name -> admin.v1.SyncTask
+	28, // 18: admin.v1.ListSyncTasksResponse.page:type_name -> shared.v1.PageDescriptor
+	0,  // 19: admin.v1.AdminService.GetRecentUserActions:input_type -> admin.v1.GetRecentUserActionsRequest
+	3,  // 20: admin.v1.AdminService.DeleteCompanyReport:input_type -> admin.v1.DeleteCompanyReportRequest
+	5,  // 21: admin.v1.AdminService.DeleteUnload:input_type -> admin.v1.DeleteUnloadRequest
+	7,  // 22: admin.v1.AdminService.ClearAllExports:input_type -> admin.v1.ClearAllExportsRequest
+	9,  // 23: admin.v1.AdminService.GetCompanyReports:input_type -> admin.v1.GetCompanyReportsRequest
+	12, // 24: admin.v1.AdminService.GetUnloads:input_type -> admin.v1.GetUnloadsRequest
+	15, // 25: admin.v1.AdminService.ListSyncRuns:input_type -> admin.v1.ListSyncRunsRequest
+	18, // 26: admin.v1.AdminService.ListSyncTasks:input_type -> admin.v1.ListSyncTasksRequest
+	21, // 27: admin.v1.AdminService.RetryDeadLetterSyncTasks:input_type -> admin.v1.RetryDeadLetterSyncTasksRequest
+	23, // 28: admin.v1.AdminService.SetSyncPipelinePaused:input_type -> admin.v1.SetSyncPipelinePausedRequest
+	2,  // 29: admin.v1.AdminService.GetRecentUserActions:output_type -> admin.v1.GetRecentUserActionsResponse
+	4,  // 30: admin.v1.AdminService.DeleteCompanyReport:output_type -> admin.v1.DeleteCompanyReportResponse
+	6,  // 31: admin.v1.AdminService.DeleteUnload:output_type -> admin.v1.DeleteUnloadResponse
+	8,  // 32: admin.v1.AdminService.ClearAllExports:output_type -> admin.v1.ClearAllExportsResponse
+	11, // 33: admin.v1.AdminService.GetCompanyReports:output_type -> admin.v1.GetCompanyReportsResponse
+	14, // 34: admin.v1.AdminService.GetUnloads:output_type -> admin.v1.GetUnloadsResponse
+	17, // 35: admin.v1.AdminService.ListSyncRuns:output_type -> admin.v1.ListSyncRunsResponse
+	20, // 36: admin.v1.AdminService.ListSyncTasks:output_type -> admin.v1.ListSyncTasksResponse
+	22, // 37: admin.v1.AdminService.RetryDeadLetterSyncTasks:output_type -> admin.v1.RetryDeadLetterSyncTasksResponse
+	24, // 38: admin.v1.AdminService.SetSyncPipelinePaused:output_type -> admin.v1.SetSyncPipelinePausedResponse
+	29, // [29:39] is the sub-list for method output_type
+	19, // [19:29] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_admin_v1_admin_proto_init() }
@@ -1164,13 +1998,14 @@ func file_admin_v1_admin_proto_init() {
 		return
 	}
 	file_admin_v1_admin_proto_msgTypes[9].OneofWrappers = []any{}
+	file_admin_v1_admin_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_v1_admin_proto_rawDesc), len(file_admin_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

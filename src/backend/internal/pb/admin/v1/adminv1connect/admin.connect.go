@@ -50,6 +50,18 @@ const (
 	AdminServiceGetCompanyReportsProcedure = "/admin.v1.AdminService/GetCompanyReports"
 	// AdminServiceGetUnloadsProcedure is the fully-qualified name of the AdminService's GetUnloads RPC.
 	AdminServiceGetUnloadsProcedure = "/admin.v1.AdminService/GetUnloads"
+	// AdminServiceListSyncRunsProcedure is the fully-qualified name of the AdminService's ListSyncRuns
+	// RPC.
+	AdminServiceListSyncRunsProcedure = "/admin.v1.AdminService/ListSyncRuns"
+	// AdminServiceListSyncTasksProcedure is the fully-qualified name of the AdminService's
+	// ListSyncTasks RPC.
+	AdminServiceListSyncTasksProcedure = "/admin.v1.AdminService/ListSyncTasks"
+	// AdminServiceRetryDeadLetterSyncTasksProcedure is the fully-qualified name of the AdminService's
+	// RetryDeadLetterSyncTasks RPC.
+	AdminServiceRetryDeadLetterSyncTasksProcedure = "/admin.v1.AdminService/RetryDeadLetterSyncTasks"
+	// AdminServiceSetSyncPipelinePausedProcedure is the fully-qualified name of the AdminService's
+	// SetSyncPipelinePaused RPC.
+	AdminServiceSetSyncPipelinePausedProcedure = "/admin.v1.AdminService/SetSyncPipelinePaused"
 )
 
 // AdminServiceClient is a client for the admin.v1.AdminService service.
@@ -77,6 +89,18 @@ type AdminServiceClient interface {
 	// Supports optional filtering by author login.
 	// Requires ADMIN role to access.
 	GetUnloads(context.Context, *connect.Request[v1.GetUnloadsRequest]) (*connect.Response[v1.GetUnloadsResponse], error)
+	// ListSyncRuns returns contract sync pipeline runs with task counters.
+	// Requires ADMIN role to access.
+	ListSyncRuns(context.Context, *connect.Request[v1.ListSyncRunsRequest]) (*connect.Response[v1.ListSyncRunsResponse], error)
+	// ListSyncTasks returns contract sync pipeline tasks.
+	// Requires ADMIN role to access.
+	ListSyncTasks(context.Context, *connect.Request[v1.ListSyncTasksRequest]) (*connect.Response[v1.ListSyncTasksResponse], error)
+	// RetryDeadLetterSyncTasks moves failed sync tasks back to pending.
+	// Requires ADMIN role to access.
+	RetryDeadLetterSyncTasks(context.Context, *connect.Request[v1.RetryDeadLetterSyncTasksRequest]) (*connect.Response[v1.RetryDeadLetterSyncTasksResponse], error)
+	// SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
+	// Requires ADMIN role to access.
+	SetSyncPipelinePaused(context.Context, *connect.Request[v1.SetSyncPipelinePausedRequest]) (*connect.Response[v1.SetSyncPipelinePausedResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the admin.v1.AdminService service. By default, it
@@ -126,17 +150,45 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("GetUnloads")),
 			connect.WithClientOptions(opts...),
 		),
+		listSyncRuns: connect.NewClient[v1.ListSyncRunsRequest, v1.ListSyncRunsResponse](
+			httpClient,
+			baseURL+AdminServiceListSyncRunsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListSyncRuns")),
+			connect.WithClientOptions(opts...),
+		),
+		listSyncTasks: connect.NewClient[v1.ListSyncTasksRequest, v1.ListSyncTasksResponse](
+			httpClient,
+			baseURL+AdminServiceListSyncTasksProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListSyncTasks")),
+			connect.WithClientOptions(opts...),
+		),
+		retryDeadLetterSyncTasks: connect.NewClient[v1.RetryDeadLetterSyncTasksRequest, v1.RetryDeadLetterSyncTasksResponse](
+			httpClient,
+			baseURL+AdminServiceRetryDeadLetterSyncTasksProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("RetryDeadLetterSyncTasks")),
+			connect.WithClientOptions(opts...),
+		),
+		setSyncPipelinePaused: connect.NewClient[v1.SetSyncPipelinePausedRequest, v1.SetSyncPipelinePausedResponse](
+			httpClient,
+			baseURL+AdminServiceSetSyncPipelinePausedProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SetSyncPipelinePaused")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	getRecentUserActions *connect.Client[v1.GetRecentUserActionsRequest, v1.GetRecentUserActionsResponse]
-	deleteCompanyReport  *connect.Client[v1.DeleteCompanyReportRequest, v1.DeleteCompanyReportResponse]
-	deleteUnload         *connect.Client[v1.DeleteUnloadRequest, v1.DeleteUnloadResponse]
-	clearAllExports      *connect.Client[v1.ClearAllExportsRequest, v1.ClearAllExportsResponse]
-	getCompanyReports    *connect.Client[v1.GetCompanyReportsRequest, v1.GetCompanyReportsResponse]
-	getUnloads           *connect.Client[v1.GetUnloadsRequest, v1.GetUnloadsResponse]
+	getRecentUserActions     *connect.Client[v1.GetRecentUserActionsRequest, v1.GetRecentUserActionsResponse]
+	deleteCompanyReport      *connect.Client[v1.DeleteCompanyReportRequest, v1.DeleteCompanyReportResponse]
+	deleteUnload             *connect.Client[v1.DeleteUnloadRequest, v1.DeleteUnloadResponse]
+	clearAllExports          *connect.Client[v1.ClearAllExportsRequest, v1.ClearAllExportsResponse]
+	getCompanyReports        *connect.Client[v1.GetCompanyReportsRequest, v1.GetCompanyReportsResponse]
+	getUnloads               *connect.Client[v1.GetUnloadsRequest, v1.GetUnloadsResponse]
+	listSyncRuns             *connect.Client[v1.ListSyncRunsRequest, v1.ListSyncRunsResponse]
+	listSyncTasks            *connect.Client[v1.ListSyncTasksRequest, v1.ListSyncTasksResponse]
+	retryDeadLetterSyncTasks *connect.Client[v1.RetryDeadLetterSyncTasksRequest, v1.RetryDeadLetterSyncTasksResponse]
+	setSyncPipelinePaused    *connect.Client[v1.SetSyncPipelinePausedRequest, v1.SetSyncPipelinePausedResponse]
 }
 
 // GetRecentUserActions calls admin.v1.AdminService.GetRecentUserActions.
@@ -169,6 +221,26 @@ func (c *adminServiceClient) GetUnloads(ctx context.Context, req *connect.Reques
 	return c.getUnloads.CallUnary(ctx, req)
 }
 
+// ListSyncRuns calls admin.v1.AdminService.ListSyncRuns.
+func (c *adminServiceClient) ListSyncRuns(ctx context.Context, req *connect.Request[v1.ListSyncRunsRequest]) (*connect.Response[v1.ListSyncRunsResponse], error) {
+	return c.listSyncRuns.CallUnary(ctx, req)
+}
+
+// ListSyncTasks calls admin.v1.AdminService.ListSyncTasks.
+func (c *adminServiceClient) ListSyncTasks(ctx context.Context, req *connect.Request[v1.ListSyncTasksRequest]) (*connect.Response[v1.ListSyncTasksResponse], error) {
+	return c.listSyncTasks.CallUnary(ctx, req)
+}
+
+// RetryDeadLetterSyncTasks calls admin.v1.AdminService.RetryDeadLetterSyncTasks.
+func (c *adminServiceClient) RetryDeadLetterSyncTasks(ctx context.Context, req *connect.Request[v1.RetryDeadLetterSyncTasksRequest]) (*connect.Response[v1.RetryDeadLetterSyncTasksResponse], error) {
+	return c.retryDeadLetterSyncTasks.CallUnary(ctx, req)
+}
+
+// SetSyncPipelinePaused calls admin.v1.AdminService.SetSyncPipelinePaused.
+func (c *adminServiceClient) SetSyncPipelinePaused(ctx context.Context, req *connect.Request[v1.SetSyncPipelinePausedRequest]) (*connect.Response[v1.SetSyncPipelinePausedResponse], error) {
+	return c.setSyncPipelinePaused.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the admin.v1.AdminService service.
 type AdminServiceHandler interface {
 	// GetRecentUserActions returns recent user actions across all indicators.
@@ -194,6 +266,18 @@ type AdminServiceHandler interface {
 	// Supports optional filtering by author login.
 	// Requires ADMIN role to access.
 	GetUnloads(context.Context, *connect.Request[v1.GetUnloadsRequest]) (*connect.Response[v1.GetUnloadsResponse], error)
+	// ListSyncRuns returns contract sync pipeline runs with task counters.
+	// Requires ADMIN role to access.
+	ListSyncRuns(context.Context, *connect.Request[v1.ListSyncRunsRequest]) (*connect.Response[v1.ListSyncRunsResponse], error)
+	// ListSyncTasks returns contract sync pipeline tasks.
+	// Requires ADMIN role to access.
+	ListSyncTasks(context.Context, *connect.Request[v1.ListSyncTasksRequest]) (*connect.Response[v1.ListSyncTasksResponse], error)
+	// RetryDeadLetterSyncTasks moves failed sync tasks back to pending.
+	// Requires ADMIN role to access.
+	RetryDeadLetterSyncTasks(context.Context, *connect.Request[v1.RetryDeadLetterSyncTasksRequest]) (*connect.Response[v1.RetryDeadLetterSyncTasksResponse], error)
+	// SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
+	// Requires ADMIN role to access.
+	SetSyncPipelinePaused(context.Context, *connect.Request[v1.SetSyncPipelinePausedRequest]) (*connect.Response[v1.SetSyncPipelinePausedResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -239,6 +323,30 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("GetUnloads")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListSyncRunsHandler := connect.NewUnaryHandler(
+		AdminServiceListSyncRunsProcedure,
+		svc.ListSyncRuns,
+		connect.WithSchema(adminServiceMethods.ByName("ListSyncRuns")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListSyncTasksHandler := connect.NewUnaryHandler(
+		AdminServiceListSyncTasksProcedure,
+		svc.ListSyncTasks,
+		connect.WithSchema(adminServiceMethods.ByName("ListSyncTasks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceRetryDeadLetterSyncTasksHandler := connect.NewUnaryHandler(
+		AdminServiceRetryDeadLetterSyncTasksProcedure,
+		svc.RetryDeadLetterSyncTasks,
+		connect.WithSchema(adminServiceMethods.ByName("RetryDeadLetterSyncTasks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSetSyncPipelinePausedHandler := connect.NewUnaryHandler(
+		AdminServiceSetSyncPipelinePausedProcedure,
+		svc.SetSyncPipelinePaused,
+		connect.WithSchema(adminServiceMethods.ByName("SetSyncPipelinePaused")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/admin.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceGetRecentUserActionsProcedure:
@@ -253,6 +361,14 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceGetCompanyReportsHandler.ServeHTTP(w, r)
 		case AdminServiceGetUnloadsProcedure:
 			adminServiceGetUnloadsHandler.ServeHTTP(w, r)
+		case AdminServiceListSyncRunsProcedure:
+			adminServiceListSyncRunsHandler.ServeHTTP(w, r)
+		case AdminServiceListSyncTasksProcedure:
+			adminServiceListSyncTasksHandler.ServeHTTP(w, r)
+		case AdminServiceRetryDeadLetterSyncTasksProcedure:
+			adminServiceRetryDeadLetterSyncTasksHandler.ServeHTTP(w, r)
+		case AdminServiceSetSyncPipelinePausedProcedure:
+			adminServiceSetSyncPipelinePausedHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -284,4 +400,20 @@ func (UnimplementedAdminServiceHandler) GetCompanyReports(context.Context, *conn
 
 func (UnimplementedAdminServiceHandler) GetUnloads(context.Context, *connect.Request[v1.GetUnloadsRequest]) (*connect.Response[v1.GetUnloadsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.GetUnloads is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListSyncRuns(context.Context, *connect.Request[v1.ListSyncRunsRequest]) (*connect.Response[v1.ListSyncRunsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.ListSyncRuns is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListSyncTasks(context.Context, *connect.Request[v1.ListSyncTasksRequest]) (*connect.Response[v1.ListSyncTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.ListSyncTasks is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) RetryDeadLetterSyncTasks(context.Context, *connect.Request[v1.RetryDeadLetterSyncTasksRequest]) (*connect.Response[v1.RetryDeadLetterSyncTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.RetryDeadLetterSyncTasks is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SetSyncPipelinePaused(context.Context, *connect.Request[v1.SetSyncPipelinePausedRequest]) (*connect.Response[v1.SetSyncPipelinePausedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.SetSyncPipelinePaused is not implemented"))
 }

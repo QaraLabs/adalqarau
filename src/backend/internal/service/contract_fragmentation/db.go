@@ -17,14 +17,11 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
-	contractFragmentationJobName = "process_contract_fragmentation"
-
 	errMissingQueries = "contract_fragmentation.Service: database queries are not configured"
 )
 
@@ -195,12 +192,12 @@ func (s *Service) getAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_fragmentation.Service.getLastUpdatedAt"
 
-	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, contractFragmentationJobName)
+	updatedAt, err := s.queries.GetContractFragmentationLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return updatedAt, nil
+	return sqlcutil.TimestamptzPtr(updatedAt), nil
 }
 
 func (s *Service) getLastProcessedID(ctx context.Context, entityType string) (int64, error) {

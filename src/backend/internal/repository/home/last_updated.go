@@ -5,18 +5,16 @@ import (
 	"fmt"
 	"time"
 
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
-
-const analyticsJobName = "process_analytics"
 
 func (r *Repository) GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "home.Repository.GetAnalyticsLastUpdatedAt"
 
-	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, analyticsJobName)
+	updatedAt, err := r.queries.GetAnalyticsLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return updatedAt, nil
+	return sqlcutil.TimestamptzPtr(updatedAt), nil
 }

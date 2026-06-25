@@ -90,7 +90,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "minimal_dumping.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := getLastUpdatedAt(ctx, minimalDumpingJobName)
+	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

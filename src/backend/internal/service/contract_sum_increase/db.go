@@ -13,12 +13,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
-
-const contractSumIncreaseJobName = "process_contract_diff"
 
 func (s *Service) getContractDiffs(
 	ctx context.Context,
@@ -221,15 +218,15 @@ func (s *Service) getAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 	return methods, nil
 }
 
-func getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_sum_increase.getLastUpdatedAt"
 
-	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, contractSumIncreaseJobName)
+	updatedAt, err := s.queries.GetContractSumIncreaseLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return updatedAt, nil
+	return sqlcutil.TimestamptzPtr(updatedAt), nil
 }
 
 func buildContractDiffsParams(filter export.GetIndicatorFilter) db.GetContractDiffsParams {

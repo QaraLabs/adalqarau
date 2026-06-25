@@ -8,7 +8,7 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 
 - `cmd/api` wires config, database, migrations, repositories, services, handlers,
   middleware, health checks, and reflection.
-- `cmd/hatchet_worker`, `cmd/telegram_bot`, and `cmd/cronjobs/*` are executable
+- `cmd/sync_worker`, `cmd/telegram_bot`, and `cmd/cronjobs/*` are executable
   entrypoints for background work.
 - `internal/app/<domain>` contains Connect handlers and protobuf conversion.
 - `internal/service/<domain>` contains business logic.
@@ -26,7 +26,7 @@ Run from the repository root:
 just backend-generate   # proto, sqlc, RPC stubs, config, go generate
 just backend-test       # tests with coverage
 just backend-lint       # golangci-lint, squawk, buf lint, protolint
-just backend-build      # api, hatchet worker, telegram bot binaries
+just backend-build      # api, runtime, sync worker, telegram bot binaries
 just backend-format     # gofmt, goimports, golines, go mod tidy
 ```
 

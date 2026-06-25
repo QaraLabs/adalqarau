@@ -58,7 +58,6 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-api ./cmd/api && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/adalqarau_runtime && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-telegram-bot ./cmd/telegram_bot && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-hatchet-worker ./cmd/hatchet_worker && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-sync-worker ./cmd/sync_worker
 
 # Runtime stage
@@ -73,7 +72,6 @@ WORKDIR /app
 COPY --from=builder /app/src/backend/adalqarau-api .
 COPY --from=builder /app/src/backend/adalqarau-runtime .
 COPY --from=builder /app/src/backend/adalqarau-telegram-bot .
-COPY --from=builder /app/src/backend/adalqarau-hatchet-worker .
 COPY --from=builder /app/src/backend/adalqarau-sync-worker .
 
 # Copy configuration files

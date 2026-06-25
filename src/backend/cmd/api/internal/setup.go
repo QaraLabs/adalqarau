@@ -28,7 +28,6 @@ import (
 	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
@@ -190,7 +189,9 @@ func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error
 		return nil, fmt.Errorf("%s: connect to database: %w", op, err)
 	}
 
-	RunMigrations(ctx, dsn)
+	if err = RunMigrations(ctx, dsn); err != nil {
+		return nil, fmt.Errorf("%s: run migrations: %w", op, err)
+	}
 	return pool, nil
 }
 
@@ -245,7 +246,6 @@ func SetupDependencies(
 
 func setupRepositories(pool *pgxpool.Pool) struct {
 	CustomerSupplier    *customersuppliersvc.Service
-	Contract            *contractrepo.Repository
 	UnloadExcel         *unloadexcelrepo.Repository
 	Home                *homerepo.Repository
 	CompanyIndicators   *companyindicatorsstore.Repository
@@ -254,7 +254,6 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 } {
 	return struct {
 		CustomerSupplier    *customersuppliersvc.Service
-		Contract            *contractrepo.Repository
 		UnloadExcel         *unloadexcelrepo.Repository
 		Home                *homerepo.Repository
 		CompanyIndicators   *companyindicatorsstore.Repository
@@ -262,7 +261,6 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 		SuspiciousContracts *suspiciouscontractsrepo.Repository
 	}{
 		CustomerSupplier:    customersuppliersvc.NewService(pool),
-		Contract:            contractrepo.NewContractRepository(pool),
 		UnloadExcel:         unloadexcelrepo.NewUnloadExcelRepository(pool),
 		Home:                homerepo.NewRepository(pool),
 		CompanyIndicators:   companyindicatorsstore.NewCompanyIndicatorsRepository(pool),
@@ -273,7 +271,6 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 
 func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, repos struct {
 	CustomerSupplier    *customersuppliersvc.Service
-	Contract            *contractrepo.Repository
 	UnloadExcel         *unloadexcelrepo.Repository
 	Home                *homerepo.Repository
 	CompanyIndicators   *companyindicatorsstore.Repository
@@ -325,7 +322,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 		cacheSvc,
 	)
 	authSvc := auth.NewAuthService(queries)
-	contractSvc := contract.NewContractService(repos.Contract, repos.ServiceConfig)
+	contractSvc := contract.NewContractService(pool, repos.ServiceConfig)
 	dumpingSvc := dumping.NewDumpingContractsService(
 		queries,
 		repos.CustomerSupplier,

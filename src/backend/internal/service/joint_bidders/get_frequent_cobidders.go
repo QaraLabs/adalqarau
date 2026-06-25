@@ -15,15 +15,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
 	participantCountDefault = 2
 	participantCountTriple  = 3
-
-	jointBiddersJobName = "process_frequent_cobidders_triples"
 )
 
 // GetFrequentCobidders retrieves a paginated list of frequent co-bidder groups.
@@ -86,12 +83,12 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "joint_bidders.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, jointBiddersJobName)
+	lastUpdatedAt, err := s.queries.GetJointBiddersLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return lastUpdatedAt, nil
+	return sqlcutil.TimestamptzPtr(lastUpdatedAt), nil
 }
 
 func (s *Service) getFrequentCobidders(

@@ -96,15 +96,6 @@ func childSpecs() []childSpec {
 			Required: true,
 		},
 		{
-			Name:    "hatchet-worker",
-			Command: "./adalqarau-hatchet-worker",
-			Env: map[string]string{
-				"DB_HOST":      envOrDefault("WORKER_DB_HOST", "db"),
-				"DB_MAX_CONNS": envOrDefault("WORKER_DB_MAX_CONNS", "10"),
-			},
-			Required: true,
-		},
-		{
 			Name:    "sync-worker",
 			Command: "./adalqarau-sync-worker",
 			Env: map[string]string{

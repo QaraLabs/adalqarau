@@ -266,7 +266,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "anomalous_prices.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := getLastUpdatedAt(ctx)
+	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

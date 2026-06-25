@@ -65,7 +65,7 @@ Common scoped commands:
 | Command                    | Description                                      |
 | -------------------------- | ------------------------------------------------ |
 | `just backend-generate`    | Regenerate backend protobuf, sqlc, config, stubs |
-| `just backend-build`       | Build API, Hatchet worker, and Telegram bot      |
+| `just backend-build`       | Build API, runtime, sync worker, and Telegram bot |
 | `just backend-test`        | Run backend tests with coverage                  |
 | `just backend-test-race`   | Run backend tests with the race detector         |
 | `just backend-lint`        | Run Go, SQL, protobuf, and protolint checks      |
@@ -94,7 +94,7 @@ handles analyst workflows, and runs scheduled/background processing.
 | Storage       | MinIO / S3-compatible storage     |
 | Secrets       | HashiCorp Vault                   |
 | Notifications | Telegram Bot API                  |
-| Jobs          | Hatchet workers and cron jobs     |
+| Jobs          | Runtime, sync worker, and cron jobs |
 | Migrations    | goose                             |
 
 ### Backend Layout
@@ -103,8 +103,9 @@ handles analyst workflows, and runs scheduled/background processing.
 src/backend/
 ├── cmd/
 │   ├── api/                 # Connect API server
+│   ├── adalqarau_runtime/   # Background runtime entrypoint
 │   ├── cronjobs/            # Standalone scheduled job entrypoints
-│   ├── hatchet_worker/      # Hatchet background worker
+│   ├── sync_worker/         # Contract sync worker
 │   └── telegram_bot/        # Telegram bot entrypoint
 ├── config/                  # Configuration schema and templates
 ├── internal/

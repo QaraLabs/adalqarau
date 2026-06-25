@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -18,46 +20,33 @@ type RegionBackfillResult struct {
 	Unresolved int64
 }
 
-type contractRegionBackfillRepository interface {
-	GetContractsWithoutRegion(
-		ctx context.Context,
-		afterID int64,
-		limit int,
-	) ([]contractmodel.RegionBackfillCandidate, error)
-	UpdateContractRegionIDs(
-		ctx context.Context,
-		regionIDsByContractID map[int64]int32,
-	) (int64, error)
-}
-
 func (s *Service) BackfillContractRegionIDs(
 	ctx context.Context,
 	batchSize int,
 ) (RegionBackfillResult, error) {
 	const op = "contract.Service.BackfillContractRegionIDs"
 
-	backfillRepo, ok := s.repo.(contractRegionBackfillRepository)
-	if !ok {
-		return RegionBackfillResult{}, fmt.Errorf(
-			"%s: repository does not support contract region backfill",
-			op,
-		)
-	}
-
 	if batchSize <= 0 {
 		batchSize = DefaultRegionBackfillBatchSize
 	}
 
-	regions, err := s.repo.GetAllRegions(ctx)
+	regionRows, err := s.queries.ListRegions(ctx)
 	if err != nil {
 		return RegionBackfillResult{}, fmt.Errorf("%s: get regions: %w", op, err)
+	}
+	regions := make([]common.Region, 0, len(regionRows))
+	for _, row := range regionRows {
+		regions = append(regions, common.Region{
+			RegionID: row.RegionID,
+			Values:   row.Values,
+		})
 	}
 	regionMap := s.buildSaveContractRegionMap(regions)
 
 	var result RegionBackfillResult
 	var afterID int64
 	for {
-		candidates, getErr := backfillRepo.GetContractsWithoutRegion(ctx, afterID, batchSize)
+		candidates, getErr := s.listContractsWithoutRegion(ctx, afterID, batchSize)
 		if getErr != nil {
 			return result, fmt.Errorf("%s: %w", op, getErr)
 		}
@@ -80,7 +69,7 @@ func (s *Service) BackfillContractRegionIDs(
 			updates[candidate.ID] = regionID
 		}
 
-		updated, updateErr := backfillRepo.UpdateContractRegionIDs(ctx, updates)
+		updated, updateErr := s.updateContractRegionIDs(ctx, updates)
 		if updateErr != nil {
 			return result, fmt.Errorf("%s: %w", op, updateErr)
 		}
@@ -101,4 +90,58 @@ func (s *Service) BackfillContractRegionIDs(
 			return result, nil
 		}
 	}
+}
+
+func (s *Service) listContractsWithoutRegion(
+	ctx context.Context,
+	afterID int64,
+	limit int,
+) ([]contractmodel.RegionBackfillCandidate, error) {
+	rows, err := s.queries.ListContractsWithoutRegion(
+		ctx,
+		db.ListContractsWithoutRegionParams{
+			AfterID:    afterID,
+			LimitCount: int32(limit),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list contracts without region: %w", err)
+	}
+
+	candidates := make([]contractmodel.RegionBackfillCandidate, 0, len(rows))
+	for _, row := range rows {
+		candidates = append(candidates, contractmodel.RegionBackfillCandidate{
+			ID:                   row.ID,
+			CustomerLegalAddress: row.CustomerLegalAddress,
+		})
+	}
+	return candidates, nil
+}
+
+func (s *Service) updateContractRegionIDs(
+	ctx context.Context,
+	regionIDsByContractID map[int64]int32,
+) (int64, error) {
+	if len(regionIDsByContractID) == 0 {
+		return 0, nil
+	}
+
+	contractIDs := make([]int64, 0, len(regionIDsByContractID))
+	regionIDs := make([]int32, 0, len(regionIDsByContractID))
+	for contractID, regionID := range regionIDsByContractID {
+		contractIDs = append(contractIDs, contractID)
+		regionIDs = append(regionIDs, regionID)
+	}
+
+	rows, err := s.queries.UpdateContractRegionIDs(
+		ctx,
+		db.UpdateContractRegionIDsParams{
+			ContractIds: contractIDs,
+			RegionIds:   regionIDs,
+		},
+	)
+	if err != nil {
+		return 0, fmt.Errorf("update contract region ids: %w", err)
+	}
+	return rows, nil
 }

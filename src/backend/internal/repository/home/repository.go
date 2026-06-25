@@ -12,9 +12,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
@@ -36,12 +37,13 @@ const (
 
 // Repository handles database operations for the home/dashboard functionality.
 type Repository struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	queries *db.Queries
 }
 
 // NewRepository creates a new home repository instance.
 func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+	return &Repository{pool: pool, queries: db.New(pool)}
 }
 
 type IndicatorStatusCounts struct {
@@ -307,7 +309,7 @@ func (r *Repository) batchGetLastUpdated(
 
 	for _, table := range tables {
 		if _, exists := cache[table.JobName]; !exists {
-			updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, table.JobName)
+			updatedAt, err := r.getIndicatorLastUpdated(ctx, table.JobName)
 			if err != nil {
 				return result, err
 			}
@@ -317,6 +319,40 @@ func (r *Repository) batchGetLastUpdated(
 	}
 
 	return result, nil
+}
+
+func (r *Repository) getIndicatorLastUpdated(
+	ctx context.Context,
+	jobName string,
+) (*time.Time, error) {
+	switch jobName {
+	case "contract_sum_increase":
+		updatedAt, err := r.queries.GetContractSumIncreaseLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	case "super_dumping":
+		updatedAt, err := r.queries.GetSuperDumpingLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	case "minimal_dumping":
+		updatedAt, err := r.queries.GetMinimalDumpingLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	case "accelerated_payments":
+		updatedAt, err := r.queries.GetAcceleratedPaymentsLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	case "anomalous_prices":
+		updatedAt, err := r.queries.GetAnomalousPricesLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	case "contract_fragmentation":
+		updatedAt, err := r.queries.GetContractFragmentationLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	case "partnership_intensity":
+		updatedAt, err := r.queries.GetPartnershipIntensityLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	case "joint_bidders":
+		updatedAt, err := r.queries.GetJointBiddersLastUpdatedAt(ctx)
+		return sqlcutil.TimestamptzPtr(updatedAt), err
+	default:
+		return nil, nil
+	}
 }
 
 // GetMyTasks returns tasks in progress assigned to a specific user.

@@ -2,64 +2,18 @@ package contract
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
-type Repository interface {
-	InsertContracts(ctx context.Context, contracts []contract.Contract) error
-	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
-	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
-	GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error)
-	UpdateLastSyncTime(ctx context.Context, entityType string, syncTime time.Time) error
-	InsertAct(ctx context.Context, contractID int64, act contract.Act) error
-	InsertCompanies(ctx context.Context, companies []company.Company) error
-	InsertContractPayment(
-		ctx context.Context,
-		contractID int64,
-		payment contract.Payment,
-	) error
-	GetAllContractIDs(ctx context.Context) ([]int64, error)
-	GetAllRegions(ctx context.Context) ([]common.Region, error)
-	GetContracts(
-		ctx context.Context,
-		filter export.GetIndicatorFilter,
-	) ([]contract.Contract, int, error)
-	GetContractPayments(ctx context.Context) ([]contract.Payment, int, error)
-	InsertContractPlan(ctx context.Context, contractID int64, plan contract.Plan) error
-	InsertTenderParticipants(
-		ctx context.Context,
-		participants []contract.TenderParticipant,
-	) error
-
-	// WithTx Transaction methods
-	WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error
-	InsertContractsTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
-	InsertCompaniesTx(ctx context.Context, tx pgx.Tx, companies []company.Company) error
-	InsertActsTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
-	InsertContractPaymentsTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
-	InsertContractPlansTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
-	InsertActTx(ctx context.Context, tx pgx.Tx, contractID int64, act contract.Act) error
-	InsertContractPaymentTx(
-		ctx context.Context,
-		tx pgx.Tx,
-		contractID int64,
-		payment contract.Payment,
-	) error
-	InsertContractPlanTx(ctx context.Context, tx pgx.Tx, contractID int64, plan contract.Plan) error
-	InsertTenderParticipantsTx(
-		ctx context.Context,
-		tx pgx.Tx,
-		participants []contract.TenderParticipant,
-	) error
-}
+const syncStatusPending = "pending"
 
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type ConfigRepository interface {
@@ -67,13 +21,57 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	repo       Repository
+	pool       *pgxpool.Pool
+	queries    *db.Queries
 	configRepo ConfigRepository
 }
 
-func NewContractService(repo Repository, configRepo ConfigRepository) *Service {
+func NewContractService(pool *pgxpool.Pool, configRepo ConfigRepository) *Service {
+	var queries *db.Queries
+	if pool != nil {
+		queries = db.New(pool)
+	}
+
 	return &Service{
-		repo:       repo,
+		pool:       pool,
+		queries:    queries,
 		configRepo: configRepo,
 	}
+}
+
+func (s *Service) GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error) {
+	const op = "contract.Service.GetLastSyncTime"
+
+	lastSyncTime, err := s.queries.GetLastSyncTime(ctx, entityType)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return time.Now().AddDate(0, 0, -7), nil
+		}
+		return time.Time{}, fmt.Errorf("%s: %w", op, err)
+	}
+	if !lastSyncTime.Valid {
+		return time.Now().AddDate(0, 0, -7), nil
+	}
+	return lastSyncTime.Time, nil
+}
+
+func (s *Service) UpdateLastSyncTime(
+	ctx context.Context,
+	entityType string,
+	syncTime time.Time,
+) error {
+	const op = "contract.Service.UpdateLastSyncTime"
+
+	err := s.queries.UpsertLastSyncTime(ctx, db.UpsertLastSyncTimeParams{
+		EntityType: entityType,
+		LastSyncTime: pgtype.Timestamptz{
+			Time:  syncTime,
+			Valid: true,
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }

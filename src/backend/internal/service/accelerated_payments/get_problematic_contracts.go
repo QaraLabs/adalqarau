@@ -91,7 +91,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "accelerated_payments.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := getLastUpdatedAt(ctx, acceleratedPaymentsJobName)
+	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

@@ -104,6 +104,71 @@ func (q *Queries) ClaimContractSyncChunks(ctx context.Context, arg ClaimContract
 	return items, nil
 }
 
+const claimIndicatorRecomputeTasks = `-- name: ClaimIndicatorRecomputeTasks :many
+WITH picked AS (
+    SELECT root_contract_id
+    FROM indicator_recompute_tasks t
+    WHERE (t.status = $4
+            AND (t.leased_until IS NULL OR t.leased_until < NOW()))
+        OR (t.status = $5 AND (t.leased_until IS NULL OR t.leased_until < NOW()))
+        OR (t.status = $1 AND t.leased_until < NOW())
+    ORDER BY updated_at, root_contract_id
+    LIMIT $6
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE indicator_recompute_tasks t
+SET status = $1,
+    attempts = t.attempts + 1,
+    lease_owner = $2,
+    leased_until = NOW() + make_interval(secs => $3::int),
+    updated_at = NOW()
+FROM picked
+WHERE t.root_contract_id = picked.root_contract_id
+RETURNING t.root_contract_id, t.contract_ids, t.attempts
+`
+
+type ClaimIndicatorRecomputeTasksParams struct {
+	RunningStatus string
+	LeaseOwner    *string
+	LeaseSeconds  int32
+	PendingStatus string
+	ErrorStatus   string
+	Limit         int32
+}
+
+type ClaimIndicatorRecomputeTasksRow struct {
+	RootContractID int64
+	ContractIds    []int64
+	Attempts       int32
+}
+
+func (q *Queries) ClaimIndicatorRecomputeTasks(ctx context.Context, arg ClaimIndicatorRecomputeTasksParams) ([]ClaimIndicatorRecomputeTasksRow, error) {
+	rows, err := q.db.Query(ctx, claimIndicatorRecomputeTasks,
+		arg.RunningStatus,
+		arg.LeaseOwner,
+		arg.LeaseSeconds,
+		arg.PendingStatus,
+		arg.ErrorStatus,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimIndicatorRecomputeTasksRow
+	for rows.Next() {
+		var i ClaimIndicatorRecomputeTasksRow
+		if err := rows.Scan(&i.RootContractID, &i.ContractIds, &i.Attempts); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimTenderParticipantSyncJobs = `-- name: ClaimTenderParticipantSyncJobs :many
 WITH picked AS (
     SELECT trd_buy_id
@@ -187,6 +252,38 @@ func (q *Queries) CompleteContractSyncChunk(ctx context.Context, arg CompleteCon
 	return err
 }
 
+const completeIndicatorRecomputeTasks = `-- name: CompleteIndicatorRecomputeTasks :execrows
+UPDATE indicator_recompute_tasks
+SET status = $1,
+    lease_owner = NULL,
+    leased_until = NULL,
+    completed_at = NOW(),
+    updated_at = NOW()
+WHERE root_contract_id = ANY($2::bigint[])
+    AND status = $3
+    AND lease_owner = $4
+`
+
+type CompleteIndicatorRecomputeTasksParams struct {
+	Status          string
+	RootContractIds []int64
+	RunningStatus   string
+	LeaseOwner      *string
+}
+
+func (q *Queries) CompleteIndicatorRecomputeTasks(ctx context.Context, arg CompleteIndicatorRecomputeTasksParams) (int64, error) {
+	result, err := q.db.Exec(ctx, completeIndicatorRecomputeTasks,
+		arg.Status,
+		arg.RootContractIds,
+		arg.RunningStatus,
+		arg.LeaseOwner,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const completeReadyContractSyncRuns = `-- name: CompleteReadyContractSyncRuns :many
 WITH ready AS (
     SELECT r.id
@@ -267,6 +364,38 @@ func (q *Queries) CompleteTenderParticipantSyncJob(ctx context.Context, arg Comp
 	return err
 }
 
+const countAdminContractSyncRuns = `-- name: CountAdminContractSyncRuns :one
+SELECT COUNT(*)::bigint
+FROM contract_sync_runs r
+WHERE ($1::text IS NULL OR r.status = $1::text)
+`
+
+func (q *Queries) CountAdminContractSyncRuns(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdminContractSyncRuns, status)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countAdminContractSyncTasks = `-- name: CountAdminContractSyncTasks :one
+SELECT COUNT(*)::bigint
+FROM contract_sync_chunks
+WHERE ($1::bigint IS NULL OR run_id = $1::bigint)
+    AND ($2::text IS NULL OR status = $2::text)
+`
+
+type CountAdminContractSyncTasksParams struct {
+	RunID  *int64
+	Status *string
+}
+
+func (q *Queries) CountAdminContractSyncTasks(ctx context.Context, arg CountAdminContractSyncTasksParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdminContractSyncTasks, arg.RunID, arg.Status)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createContractSyncRun = `-- name: CreateContractSyncRun :one
 INSERT INTO contract_sync_runs (mode, sync_from, sync_to, status)
 VALUES ($1, $2, $3, $4)
@@ -312,6 +441,69 @@ func (q *Queries) EnqueueContractSyncChunk(ctx context.Context, arg EnqueueContr
 		arg.SyncTo,
 		arg.Status,
 	)
+	return err
+}
+
+const enqueueIndicatorRecomputeTasks = `-- name: EnqueueIndicatorRecomputeTasks :exec
+WITH input AS (
+    SELECT
+        root_contract_id,
+        array_agg(contract_id ORDER BY contract_id) AS contract_ids
+    FROM (
+        SELECT DISTINCT
+            unnest($2::bigint[]) AS root_contract_id,
+            unnest($3::bigint[]) AS contract_id
+    ) AS raw_input
+    WHERE root_contract_id > 0 AND contract_id > 0
+    GROUP BY root_contract_id
+)
+INSERT INTO indicator_recompute_tasks (
+    root_contract_id,
+    contract_ids,
+    status,
+    lease_owner,
+    leased_until,
+    last_error,
+    completed_at
+)
+SELECT
+    root_contract_id,
+    contract_ids,
+    $1,
+    NULL,
+    NULL,
+    NULL,
+    NULL
+FROM input
+ON CONFLICT (root_contract_id) DO UPDATE
+SET contract_ids = (
+        SELECT array_agg(DISTINCT contract_id ORDER BY contract_id)
+        FROM unnest(
+            indicator_recompute_tasks.contract_ids || EXCLUDED.contract_ids
+        ) AS contract_id
+    ),
+    status = $1,
+    lease_owner = CASE
+        WHEN indicator_recompute_tasks.status = 'running' THEN indicator_recompute_tasks.lease_owner
+        ELSE NULL
+    END,
+    leased_until = CASE
+        WHEN indicator_recompute_tasks.status = 'running' THEN indicator_recompute_tasks.leased_until
+        ELSE NULL
+    END,
+    last_error = NULL,
+    completed_at = NULL,
+    updated_at = NOW()
+`
+
+type EnqueueIndicatorRecomputeTasksParams struct {
+	PendingStatus   string
+	RootContractIds []int64
+	ContractIds     []int64
+}
+
+func (q *Queries) EnqueueIndicatorRecomputeTasks(ctx context.Context, arg EnqueueIndicatorRecomputeTasksParams) error {
+	_, err := q.db.Exec(ctx, enqueueIndicatorRecomputeTasks, arg.PendingStatus, arg.RootContractIds, arg.ContractIds)
 	return err
 }
 
@@ -365,6 +557,37 @@ func (q *Queries) FailContractSyncChunk(ctx context.Context, arg FailContractSyn
 	return err
 }
 
+const failIndicatorRecomputeTasks = `-- name: FailIndicatorRecomputeTasks :exec
+UPDATE indicator_recompute_tasks
+SET status = $1,
+    lease_owner = NULL,
+    leased_until = NOW() + interval '10 minutes',
+    last_error = $2,
+    updated_at = NOW()
+WHERE root_contract_id = ANY($3::bigint[])
+    AND status = $4
+    AND lease_owner = $5
+`
+
+type FailIndicatorRecomputeTasksParams struct {
+	Status          string
+	LastError       *string
+	RootContractIds []int64
+	RunningStatus   string
+	LeaseOwner      *string
+}
+
+func (q *Queries) FailIndicatorRecomputeTasks(ctx context.Context, arg FailIndicatorRecomputeTasksParams) error {
+	_, err := q.db.Exec(ctx, failIndicatorRecomputeTasks,
+		arg.Status,
+		arg.LastError,
+		arg.RootContractIds,
+		arg.RunningStatus,
+		arg.LeaseOwner,
+	)
+	return err
+}
+
 const failTenderParticipantSyncJob = `-- name: FailTenderParticipantSyncJob :exec
 UPDATE tender_participant_sync_queue
 SET status = $1,
@@ -386,6 +609,160 @@ func (q *Queries) FailTenderParticipantSyncJob(ctx context.Context, arg FailTend
 	return err
 }
 
+const listAdminContractSyncRuns = `-- name: ListAdminContractSyncRuns :many
+SELECT
+    r.id,
+    r.mode,
+    r.sync_from,
+    r.sync_to,
+    r.status,
+    r.error_message,
+    r.created_at,
+    r.updated_at,
+    r.completed_at,
+    COUNT(c.id)::bigint AS total_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = 'pending')::bigint AS pending_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = 'running')::bigint AS running_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = 'completed')::bigint AS completed_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = 'error')::bigint AS error_tasks
+FROM contract_sync_runs r
+LEFT JOIN contract_sync_chunks c ON c.run_id = r.id
+WHERE ($1::text IS NULL OR r.status = $1::text)
+GROUP BY r.id
+ORDER BY r.created_at DESC, r.id DESC
+LIMIT $3
+OFFSET $2
+`
+
+type ListAdminContractSyncRunsParams struct {
+	Status      *string
+	OffsetCount int32
+	LimitCount  int32
+}
+
+type ListAdminContractSyncRunsRow struct {
+	ID             int64
+	Mode           string
+	SyncFrom       pgtype.Timestamptz
+	SyncTo         pgtype.Timestamptz
+	Status         string
+	ErrorMessage   *string
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+	CompletedAt    pgtype.Timestamptz
+	TotalTasks     int64
+	PendingTasks   int64
+	RunningTasks   int64
+	CompletedTasks int64
+	ErrorTasks     int64
+}
+
+func (q *Queries) ListAdminContractSyncRuns(ctx context.Context, arg ListAdminContractSyncRunsParams) ([]ListAdminContractSyncRunsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminContractSyncRuns, arg.Status, arg.OffsetCount, arg.LimitCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdminContractSyncRunsRow
+	for rows.Next() {
+		var i ListAdminContractSyncRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Mode,
+			&i.SyncFrom,
+			&i.SyncTo,
+			&i.Status,
+			&i.ErrorMessage,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CompletedAt,
+			&i.TotalTasks,
+			&i.PendingTasks,
+			&i.RunningTasks,
+			&i.CompletedTasks,
+			&i.ErrorTasks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAdminContractSyncTasks = `-- name: ListAdminContractSyncTasks :many
+SELECT
+    id,
+    run_id,
+    sync_from,
+    sync_to,
+    cursor_after,
+    status,
+    attempts,
+    lease_owner,
+    leased_until,
+    contracts_synced,
+    last_error,
+    created_at,
+    updated_at,
+    completed_at
+FROM contract_sync_chunks
+WHERE ($1::bigint IS NULL OR run_id = $1::bigint)
+    AND ($2::text IS NULL OR status = $2::text)
+ORDER BY created_at DESC, id DESC
+LIMIT $4
+OFFSET $3
+`
+
+type ListAdminContractSyncTasksParams struct {
+	RunID       *int64
+	Status      *string
+	OffsetCount int32
+	LimitCount  int32
+}
+
+func (q *Queries) ListAdminContractSyncTasks(ctx context.Context, arg ListAdminContractSyncTasksParams) ([]ContractSyncChunk, error) {
+	rows, err := q.db.Query(ctx, listAdminContractSyncTasks,
+		arg.RunID,
+		arg.Status,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ContractSyncChunk
+	for rows.Next() {
+		var i ContractSyncChunk
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.SyncFrom,
+			&i.SyncTo,
+			&i.CursorAfter,
+			&i.Status,
+			&i.Attempts,
+			&i.LeaseOwner,
+			&i.LeasedUntil,
+			&i.ContractsSynced,
+			&i.LastError,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CompletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markContractSyncRunRunning = `-- name: MarkContractSyncRunRunning :exec
 UPDATE contract_sync_runs
 SET status = $1, updated_at = NOW()
@@ -400,4 +777,59 @@ type MarkContractSyncRunRunningParams struct {
 func (q *Queries) MarkContractSyncRunRunning(ctx context.Context, arg MarkContractSyncRunRunningParams) error {
 	_, err := q.db.Exec(ctx, markContractSyncRunRunning, arg.Status, arg.ID)
 	return err
+}
+
+const releasePendingIndicatorRecomputeTaskLeases = `-- name: ReleasePendingIndicatorRecomputeTaskLeases :exec
+UPDATE indicator_recompute_tasks
+SET lease_owner = NULL,
+    leased_until = NULL,
+    updated_at = NOW()
+WHERE root_contract_id = ANY($1::bigint[])
+    AND status = $2
+    AND lease_owner = $3
+`
+
+type ReleasePendingIndicatorRecomputeTaskLeasesParams struct {
+	RootContractIds []int64
+	PendingStatus   string
+	LeaseOwner      *string
+}
+
+func (q *Queries) ReleasePendingIndicatorRecomputeTaskLeases(ctx context.Context, arg ReleasePendingIndicatorRecomputeTaskLeasesParams) error {
+	_, err := q.db.Exec(ctx, releasePendingIndicatorRecomputeTaskLeases, arg.RootContractIds, arg.PendingStatus, arg.LeaseOwner)
+	return err
+}
+
+const retryAdminDeadLetterContractSyncTasks = `-- name: RetryAdminDeadLetterContractSyncTasks :one
+WITH retried AS (
+    UPDATE contract_sync_chunks
+    SET status = 'pending',
+        attempts = 0,
+        lease_owner = NULL,
+        leased_until = NULL,
+        last_error = NULL,
+        updated_at = NOW()
+    WHERE id = ANY($1::bigint[])
+        AND status = 'error'
+    RETURNING run_id
+),
+resumed_runs AS (
+    UPDATE contract_sync_runs r
+    SET status = 'running',
+        error_message = NULL,
+        completed_at = NULL,
+        updated_at = NOW()
+    WHERE r.id IN (SELECT DISTINCT run_id FROM retried)
+        AND r.status = 'error'
+    RETURNING r.id
+)
+SELECT COUNT(*)::bigint
+FROM retried
+`
+
+func (q *Queries) RetryAdminDeadLetterContractSyncTasks(ctx context.Context, taskIds []int64) (int64, error) {
+	row := q.db.QueryRow(ctx, retryAdminDeadLetterContractSyncTasks, taskIds)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }

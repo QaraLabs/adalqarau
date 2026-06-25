@@ -11,11 +11,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	hatchetrepo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/hatchet"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
-
-const acceleratedPaymentsJobName = "process_problematic_contracts"
 
 const (
 	contractStatusID   = 390
@@ -184,11 +181,11 @@ func (s *Service) updateProblematicContract(
 	return nil
 }
 
-func getLastUpdatedAt(ctx context.Context, jobName string) (*time.Time, error) {
-	updatedAt, err := hatchetrepo.GetLastSucceededRunTime(ctx, jobName)
+func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	updatedAt, err := s.queries.GetAcceleratedPaymentsLastUpdatedAt(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("get last succeeded run time: %w", err)
+		return nil, fmt.Errorf("get accelerated payments last updated at: %w", err)
 	}
 
-	return updatedAt, nil
+	return sqlcutil.TimestamptzPtr(updatedAt), nil
 }
