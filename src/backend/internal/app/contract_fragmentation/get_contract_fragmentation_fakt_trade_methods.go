@@ -15,7 +15,7 @@ func (impl *Implementation) GetContractFragmentationFaktTradeMethods(
 ) (*connect.Response[pb.GetContractFragmentationFaktTradeMethodsResponse], error) {
 	const op = "contract_fragmentation.Implementation.GetContractFragmentationFaktTradeMethods"
 
-	resp, err := handlers.HandleFaktTradeMethodsRequest(
+	resp, err := handlers.HandleFaktTradeMethodsRequestOrEmpty(
 		ctx,
 		op,
 		impl.svc.GetAvailableFaktTradeMethods,

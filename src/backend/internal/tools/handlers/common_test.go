@@ -299,6 +299,29 @@ func TestHandleYearsRequest_EmptyResult(t *testing.T) {
 	assert.Nil(t, result)
 }
 
+func TestHandleYearsRequest_EmptyResultAllowed(t *testing.T) {
+	ctx := t.Context()
+
+	getYearsFunc := func(_ context.Context) ([]int32, error) {
+		return []int32{}, nil
+	}
+
+	responseBuilder := func(years []int32) []int32 {
+		return years
+	}
+
+	result, err := HandleYearsRequestOrEmpty(
+		ctx,
+		"test-operation",
+		getYearsFunc,
+		responseBuilder,
+		"Годы не найдены",
+	)
+
+	require.NoError(t, err)
+	assert.Equal(t, []int32{}, result)
+}
+
 func TestHandleFaktTradeMethodsRequest_Success(t *testing.T) {
 	ctx := t.Context()
 	expectedMethods := []string{"method1", "method2", "method3"}
@@ -368,4 +391,27 @@ func TestHandleFaktTradeMethodsRequest_EmptyResult(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Nil(t, result)
+}
+
+func TestHandleFaktTradeMethodsRequest_EmptyResultAllowed(t *testing.T) {
+	ctx := t.Context()
+
+	getMethodsFunc := func(_ context.Context) ([]string, error) {
+		return []string{}, nil
+	}
+
+	responseBuilder := func(methods []string) []string {
+		return methods
+	}
+
+	result, err := HandleFaktTradeMethodsRequestOrEmpty(
+		ctx,
+		"test-operation",
+		getMethodsFunc,
+		responseBuilder,
+		"Методы не найдены",
+	)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{}, result)
 }

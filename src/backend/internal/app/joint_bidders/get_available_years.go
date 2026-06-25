@@ -15,7 +15,7 @@ func (impl *Implementation) GetAvailableYears(
 ) (*connect.Response[pb.GetAvailableYearsResponse], error) {
 	const op = "joint_bidders.Implementation.GetAvailableYears"
 
-	resp, err := handlers.HandleYearsRequest(
+	resp, err := handlers.HandleYearsRequestOrEmpty(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,

@@ -15,7 +15,7 @@ func (impl *Implementation) GetAcceleratedPaymentsYears(
 ) (*connect.Response[pb.GetAcceleratedPaymentsYearsResponse], error) {
 	const op = "accelerated_payments.Implementation.GetAcceleratedPaymentsYears"
 
-	resp, err := handlers.HandleYearsRequest(
+	resp, err := handlers.HandleYearsRequestOrEmpty(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,

@@ -15,7 +15,7 @@ func (impl *Implementation) GetContractFragmentationYears(
 ) (*connect.Response[pb.GetContractFragmentationYearsResponse], error) {
 	const op = "contract_fragmentation.Implementation.GetContractFragmentationYears"
 
-	resp, err := handlers.HandleYearsRequest(
+	resp, err := handlers.HandleYearsRequestOrEmpty(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,

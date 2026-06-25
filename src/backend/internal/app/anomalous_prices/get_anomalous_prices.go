@@ -122,7 +122,7 @@ func (impl *Implementation) GetAnomalousPricesYears(
 ) (*connect.Response[pb.GetAnomalousPricesYearsResponse], error) {
 	const op = "anomalous_prices.Implementation.GetAnomalousPricesYears"
 
-	resp, err := handlers.HandleYearsRequest(
+	resp, err := handlers.HandleYearsRequestOrEmpty(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,

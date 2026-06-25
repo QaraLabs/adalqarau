@@ -176,6 +176,37 @@ func HandleYearsRequest[T any](
 	return responseBuilder(years), nil
 }
 
+func HandleYearsRequestOrEmpty[T any](
+	ctx context.Context,
+	operation string,
+	getYearsFunc func(context.Context) ([]int32, error),
+	responseBuilder func([]int32) T,
+	_ string,
+) (T, error) {
+	const op = "handlers.HandleYearsRequestOrEmpty"
+
+	if operation == "" {
+		operation = op
+	}
+
+	var zero T
+
+	years, err := getYearsFunc(ctx)
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Не удалось получить доступные годы",
+			human_error.Internal,
+		)
+	}
+	if years == nil {
+		years = []int32{}
+	}
+
+	return responseBuilder(years), nil
+}
+
 func HandleFaktTradeMethodsRequest[T any](
 	ctx context.Context,
 	operation string,
@@ -208,6 +239,37 @@ func HandleFaktTradeMethodsRequest[T any](
 			notFoundMessage,
 			human_error.NotFound,
 		)
+	}
+
+	return responseBuilder(faktTradeMethods), nil
+}
+
+func HandleFaktTradeMethodsRequestOrEmpty[T any](
+	ctx context.Context,
+	operation string,
+	getFaktTradeMethodsFunc func(context.Context) ([]string, error),
+	responseBuilder func([]string) T,
+	_ string,
+) (T, error) {
+	const op = "handlers.HandleFaktTradeMethodsRequestOrEmpty"
+
+	if operation == "" {
+		operation = op
+	}
+
+	var zero T
+
+	faktTradeMethods, err := getFaktTradeMethodsFunc(ctx)
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Не удалось получить доступные методы закупок",
+			human_error.Internal,
+		)
+	}
+	if faktTradeMethods == nil {
+		faktTradeMethods = []string{}
 	}
 
 	return responseBuilder(faktTradeMethods), nil
