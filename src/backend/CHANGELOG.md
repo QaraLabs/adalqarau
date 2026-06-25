@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.0...backend-v1.41.1) (2026-06-25)
+
+
+### Bug Fixes
+
+* **backend:** guard task and risk view queries against schema/runtime issues ([2b9524a](https://github.com/QaraLabs/adalqarau/commit/2b9524a8c8b3d5a564e7d5c4a30b54b526b60936))
+
 ## [1.41.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.40.0...backend-v1.41.0) (2026-06-25)
 
 
