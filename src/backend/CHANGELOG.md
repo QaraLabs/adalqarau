@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.2...backend-v1.42.0) (2026-06-25)
+
+
+### Features
+
+* **backend:** process analytics and exports in sync worker ([76612de](https://github.com/QaraLabs/adalqarau/commit/76612def7162e3a1b73d707b5012d73ccc95c4b2))
+
 ## [1.41.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.1...backend-v1.41.2) (2026-06-25)
 
 
