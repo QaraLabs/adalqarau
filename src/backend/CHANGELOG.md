@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.39.1...backend-v1.40.0) (2026-06-25)
+
+
+### Features
+
+* **backend:** rebuild contract sync runtime ([e684fd8](https://github.com/QaraLabs/adalqarau/commit/e684fd8127850c03e4cd77858dab9ee90725c6a1))
+
 ## [1.39.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.39.0...backend-v1.39.1) (2026-06-24)
 
 
