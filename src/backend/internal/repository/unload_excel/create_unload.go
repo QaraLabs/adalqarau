@@ -27,7 +27,7 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 
 	queries := r.queries.WithTx(tx)
 	id, err := queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
-		Request:   requestJSON,
+		Request:   string(requestJSON),
 		Status:    int32(unload.Status),
 		Url:       unload.URL,
 		Author:    unload.Author,

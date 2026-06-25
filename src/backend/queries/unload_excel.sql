@@ -1,6 +1,6 @@
 -- name: CreateUnloadRequest :one
 INSERT INTO unload_requests (request, status, url, author, created_at, updated_at, indicator)
-VALUES (sqlc.arg('request')::jsonb, sqlc.arg('status'), sqlc.arg('url'), sqlc.arg('author'), NOW(), NOW(), sqlc.arg('indicator'))
+VALUES (sqlc.arg('request')::text::jsonb, sqlc.arg('status'), sqlc.arg('url'), sqlc.arg('author'), NOW(), NOW(), sqlc.arg('indicator'))
 RETURNING id::bigint;
 
 -- name: NotifyUnloadCreated :exec

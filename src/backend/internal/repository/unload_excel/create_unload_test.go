@@ -180,15 +180,15 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(42), id)
 	assert.True(t, tx.committed)
-	assert.Contains(t, strings.ToLower(tx.query), "$1::jsonb")
+	assert.Contains(t, strings.ToLower(tx.query), "$1::text::jsonb")
 	require.Len(t, tx.args, 5)
-	assert.IsType(t, []byte{}, tx.args[0])
-	requestJSON, ok := tx.args[0].([]byte)
+	assert.IsType(t, "", tx.args[0])
+	requestJSON, ok := tx.args[0].(string)
 	require.True(t, ok)
 	assert.JSONEq(
 		t,
 		`{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","supplier":"","id":""},"regions":null,"year":0,"faktTradeMethod":"","hidden":false,"status":0}`,
-		string(requestJSON),
+		requestJSON,
 	)
 	assert.Contains(t, tx.notifySQL, `SELECT pg_notify($1, $2)`)
 	require.Len(t, tx.notifyArg, 2)

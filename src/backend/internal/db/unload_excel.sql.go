@@ -78,12 +78,12 @@ func (q *Queries) CompleteUnload(ctx context.Context, arg CompleteUnloadParams) 
 
 const createUnloadRequest = `-- name: CreateUnloadRequest :one
 INSERT INTO unload_requests (request, status, url, author, created_at, updated_at, indicator)
-VALUES ($1::jsonb, $2, $3, $4, NOW(), NOW(), $5)
+VALUES ($1::text::jsonb, $2, $3, $4, NOW(), NOW(), $5)
 RETURNING id::bigint
 `
 
 type CreateUnloadRequestParams struct {
-	Request   []byte
+	Request   string
 	Status    int32
 	Url       string
 	Author    string
