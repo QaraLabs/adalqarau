@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.0...backend-v1.42.1) (2026-06-25)
+
+
+### Bug Fixes
+
+* **backend:** correct analytics indicator region labels ([200089d](https://github.com/QaraLabs/adalqarau/commit/200089d3883b8d7616fcba56c4b150b5284ec3b2))
+
 ## [1.42.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.2...backend-v1.42.0) (2026-06-25)
 
 
