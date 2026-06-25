@@ -318,3 +318,66 @@ SET status = sqlc.arg('status'),
 WHERE root_contract_id = ANY(sqlc.arg('root_contract_ids')::bigint[])
     AND status = sqlc.arg('running_status')
     AND lease_owner = sqlc.arg('lease_owner');
+
+-- name: EnsureArchivalContractSyncTasks :exec
+INSERT INTO archival_contract_sync_tasks (fin_year, cursor_after, status)
+SELECT
+    gen_year,
+    COALESCE((
+        SELECT MAX(id)
+        FROM contracts c
+        WHERE c.fin_year = gen_year
+    ), 0),
+    'pending'
+FROM generate_series(sqlc.arg('start_year')::int, sqlc.arg('end_year')::int) AS gen_year
+ON CONFLICT (fin_year) DO NOTHING;
+
+-- name: ClaimArchivalContractSyncTasks :many
+WITH picked AS (
+    SELECT id
+    FROM archival_contract_sync_tasks t
+    WHERE (t.status = sqlc.arg('pending_status')
+            AND (t.leased_until IS NULL OR t.leased_until < NOW()))
+        OR (t.status = sqlc.arg('error_status') AND (t.leased_until IS NULL OR t.leased_until < NOW()))
+        OR (t.status = sqlc.arg('running_status') AND t.leased_until < NOW())
+    ORDER BY t.fin_year
+    LIMIT sqlc.arg('limit')
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE archival_contract_sync_tasks t
+SET status = sqlc.arg('running_status'),
+    attempts = t.attempts + 1,
+    lease_owner = sqlc.arg('lease_owner'),
+    leased_until = NOW() + make_interval(secs => sqlc.arg('lease_seconds')::int),
+    updated_at = NOW()
+FROM picked
+WHERE t.id = picked.id
+RETURNING t.id, t.fin_year, t.cursor_after, t.attempts;
+
+-- name: CheckpointArchivalContractSyncTask :exec
+UPDATE archival_contract_sync_tasks
+SET cursor_after = sqlc.arg('cursor_after'),
+    contracts_synced = contracts_synced + sqlc.arg('contracts_synced'),
+    leased_until = NOW() + interval '15 minutes',
+    updated_at = NOW()
+WHERE id = sqlc.arg('id');
+
+-- name: CompleteArchivalContractSyncTask :exec
+UPDATE archival_contract_sync_tasks
+SET status = sqlc.arg('status'),
+    lease_owner = NULL,
+    leased_until = NULL,
+    completed_at = NOW(),
+    updated_at = NOW()
+WHERE id = sqlc.arg('id');
+
+-- name: FailArchivalContractSyncTask :exec
+UPDATE archival_contract_sync_tasks
+SET status = sqlc.arg('status'),
+    lease_owner = NULL,
+    leased_until = NOW() + interval '10 minutes',
+    last_error = sqlc.arg('last_error'),
+    updated_at = NOW()
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner');

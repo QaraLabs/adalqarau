@@ -64,6 +64,7 @@ BEGIN
     DROP TABLE IF EXISTS public.tender_participants CASCADE;
     DROP TABLE IF EXISTS public.indicator_recompute_tasks CASCADE;
     DROP TABLE IF EXISTS public.tender_participant_sync_queue CASCADE;
+    DROP TABLE IF EXISTS public.archival_contract_sync_tasks CASCADE;
     DROP TABLE IF EXISTS public.contract_sync_chunks CASCADE;
     DROP TABLE IF EXISTS public.contract_sync_runs CASCADE;
     DROP TABLE IF EXISTS public.service_config CASCADE;
@@ -151,6 +152,22 @@ CREATE TABLE IF NOT EXISTS contract_sync_chunks (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at TIMESTAMPTZ,
     UNIQUE (run_id, sync_from, sync_to)
+);
+
+CREATE TABLE IF NOT EXISTS archival_contract_sync_tasks (
+    id BIGSERIAL PRIMARY KEY,
+    fin_year INT NOT NULL,
+    cursor_after BIGINT NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
+    attempts INT NOT NULL DEFAULT 0,
+    lease_owner TEXT,
+    leased_until TIMESTAMPTZ,
+    contracts_synced INT NOT NULL DEFAULT 0,
+    last_error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    UNIQUE (fin_year)
 );
 
 CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
@@ -1226,6 +1243,7 @@ DROP TABLE IF EXISTS tender_participants;
 DROP TABLE IF EXISTS indicator_recompute_tasks;
 DROP TABLE IF EXISTS tender_participant_sync_queue;
 DROP TABLE IF EXISTS contract_sync_chunks;
+DROP TABLE IF EXISTS archival_contract_sync_tasks;
 DROP TABLE IF EXISTS contract_sync_runs;
 DROP TABLE IF EXISTS service_config;
 DROP TABLE IF EXISTS user_roles;

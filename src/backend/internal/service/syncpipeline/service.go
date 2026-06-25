@@ -18,6 +18,7 @@ import (
 
 const (
 	contractEntityType      = "contract"
+	archivalSyncStartYear   = 2016
 	syncBufferDays          = 3
 	defaultLease            = 15 * time.Minute
 	indicatorRecomputeLease = 3 * time.Hour
@@ -54,6 +55,12 @@ type chunk struct {
 	ID          int64
 	SyncFrom    time.Time
 	SyncTo      time.Time
+	CursorAfter int64
+}
+
+type archivalTask struct {
+	ID          int64
+	FinYear     int32
 	CursorAfter int64
 }
 
@@ -179,6 +186,71 @@ func (s *Service) ProcessContractChunksOnce(
 
 	if err = s.advanceCompletedIncrementalRuns(ctx); err != nil {
 		return processed, fmt.Errorf("%s: advance completed runs: %w", op, err)
+	}
+
+	return processed, nil
+}
+
+func (s *Service) ProcessArchivalContractSyncTasksOnce(
+	ctx context.Context,
+	cfg config.Config,
+	workerID string,
+) (int, error) {
+	const op = "syncpipeline.Service.ProcessArchivalContractSyncTasksOnce"
+
+	businessCfg, err := s.BusinessConfig(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	if !businessCfg.ContractSyncPipelineEnabled {
+		return 0, nil
+	}
+
+	currentYear := time.Now().UTC().Year()
+	if err = s.ensureArchivalContractSyncTasks(
+		ctx,
+		archivalSyncStartYear,
+		currentYear,
+	); err != nil {
+		return 0, fmt.Errorf("%s: ensure tasks: %w", op, err)
+	}
+
+	limit := businessCfg.ContractSyncWorkerCount
+	if limit <= 0 {
+		limit = 1
+	}
+
+	tasks, err := s.claimArchivalContractSyncTasks(
+		ctx,
+		workerID,
+		limit,
+		defaultLease,
+	)
+	if err != nil {
+		return 0, fmt.Errorf("%s: claim tasks: %w", op, err)
+	}
+	if len(tasks) == 0 {
+		return 0, nil
+	}
+
+	processed := 0
+	for _, task := range tasks {
+		if err = s.processArchivalContractTask(ctx, cfg, task); err != nil {
+			logger.Error(ctx, "Archival contract sync task failed",
+				slog.Int64("task_id", task.ID),
+				slog.Int64("fin_year", int64(task.FinYear)),
+				logger.WithError(err))
+			if failErr := s.failArchivalContractSyncTask(
+				ctx,
+				task.ID,
+				workerID,
+				err,
+			); failErr != nil {
+				return processed, fmt.Errorf("%s: fail task %d: %w", op, task.ID, failErr)
+			}
+			continue
+		}
+		processed++
 	}
 
 	return processed, nil
@@ -415,6 +487,166 @@ func (s *Service) processChunk(
 
 		cursorAfter = result.NextCursor
 	}
+}
+
+func (s *Service) processArchivalContractTask(
+	ctx context.Context,
+	cfg config.Config,
+	task archivalTask,
+) error {
+	cursorAfter := task.CursorAfter
+	for {
+		result, err := s.contractSvc.FetchAndSaveArchivalContractsPage(
+			ctx,
+			cfg,
+			int(task.FinYear),
+			cursorAfter,
+		)
+		if err != nil {
+			return err
+		}
+		if result.Done {
+			if err = s.completeArchivalContractSyncTask(
+				ctx,
+				task.ID,
+			); err != nil {
+				return fmt.Errorf("complete task %d: %w", task.ID, err)
+			}
+			return nil
+		}
+
+		if err = s.enqueueTenderParticipants(ctx, result.TrdBuyIDs); err != nil {
+			return fmt.Errorf("enqueue tender participants: %w", err)
+		}
+
+		if err = s.checkpointArchivalContractSyncTask(
+			ctx,
+			task.ID,
+			result.NextCursor,
+			result.Synced,
+		); err != nil {
+			return fmt.Errorf("checkpoint task %d: %w", task.ID, err)
+		}
+
+		cursorAfter = result.NextCursor
+	}
+}
+
+func (s *Service) ensureArchivalContractSyncTasks(
+	ctx context.Context,
+	startYear int,
+	endYear int,
+) error {
+	if startYear > endYear {
+		return nil
+	}
+
+	return s.queries.EnsureArchivalContractSyncTasks(ctx, db.EnsureArchivalContractSyncTasksParams{
+		StartYear: int32(startYear),
+		EndYear:   int32(endYear),
+	})
+}
+
+func (s *Service) claimArchivalContractSyncTasks(
+	ctx context.Context,
+	workerID string,
+	limit int,
+	lease time.Duration,
+) ([]archivalTask, error) {
+	const op = "syncpipeline.Service.claimArchivalContractSyncTasks"
+
+	if limit <= 0 {
+		return nil, nil
+	}
+
+	rows, err := s.queries.ClaimArchivalContractSyncTasks(
+		ctx,
+		db.ClaimArchivalContractSyncTasksParams{
+			RunningStatus: statusRunning,
+			LeaseOwner:    &workerID,
+			LeaseSeconds:  int32(lease.Seconds()),
+			PendingStatus: statusPending,
+			ErrorStatus:   statusError,
+			Limit:         int32(limit),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	tasks := make([]archivalTask, 0, len(rows))
+	for _, row := range rows {
+		tasks = append(tasks, archivalTask{
+			ID:          row.ID,
+			FinYear:     row.FinYear,
+			CursorAfter: row.CursorAfter,
+		})
+	}
+	return tasks, nil
+}
+
+func (s *Service) checkpointArchivalContractSyncTask(
+	ctx context.Context,
+	taskID int64,
+	cursorAfter int64,
+	contractsSynced int,
+) error {
+	const op = "syncpipeline.Service.checkpointArchivalContractSyncTask"
+
+	err := s.queries.CheckpointArchivalContractSyncTask(
+		ctx,
+		db.CheckpointArchivalContractSyncTaskParams{
+			ID:              taskID,
+			CursorAfter:     cursorAfter,
+			ContractsSynced: int32(contractsSynced),
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
+func (s *Service) completeArchivalContractSyncTask(ctx context.Context, taskID int64) error {
+	const op = "syncpipeline.Service.completeArchivalContractSyncTask"
+
+	err := s.queries.CompleteArchivalContractSyncTask(
+		ctx,
+		db.CompleteArchivalContractSyncTaskParams{
+			ID:     taskID,
+			Status: statusCompleted,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
+func (s *Service) failArchivalContractSyncTask(
+	ctx context.Context,
+	taskID int64,
+	workerID string,
+	runErr error,
+) error {
+	const op = "syncpipeline.Service.failArchivalContractSyncTask"
+
+	errText := ""
+	if runErr != nil {
+		errText = runErr.Error()
+	}
+
+	err := s.queries.FailArchivalContractSyncTask(ctx, db.FailArchivalContractSyncTaskParams{
+		ID:            taskID,
+		Status:        statusError,
+		LastError:     &errText,
+		LeaseOwner:    &workerID,
+		RunningStatus: statusRunning,
+	})
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
 }
 
 func (s *Service) advanceCompletedIncrementalRuns(ctx context.Context) error {

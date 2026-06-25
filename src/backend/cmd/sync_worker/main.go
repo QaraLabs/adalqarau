@@ -92,6 +92,19 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 				logger.Error(ctx, "Contract sync worker loop failed", logger.WithError(contractErr))
 			}
 
+			archivalCount, archivalErr := svc.ProcessArchivalContractSyncTasksOnce(
+				ctx,
+				*cfg,
+				workerID,
+			)
+			if archivalErr != nil {
+				logger.Error(
+					ctx,
+					"Archival contract sync worker loop failed",
+					logger.WithError(archivalErr),
+				)
+			}
+
 			tenderCount, tenderErr := svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
 			if tenderErr != nil {
 				logger.Error(
@@ -110,9 +123,10 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 				)
 			}
 
-			if contractCount > 0 || tenderCount > 0 || indicatorCount > 0 {
+			if contractCount > 0 || archivalCount > 0 || tenderCount > 0 || indicatorCount > 0 {
 				logger.Info(ctx, "Contract sync worker loop completed",
 					slog.Int("contract_chunks", contractCount),
+					slog.Int("archival_tasks", archivalCount),
 					slog.Int("tender_jobs", tenderCount),
 					slog.Int("indicator_tasks", indicatorCount))
 			}

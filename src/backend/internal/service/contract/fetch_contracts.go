@@ -857,6 +857,42 @@ func (s *Service) FetchAndSaveContractsPage(
 	}, nil
 }
 
+func (s *Service) FetchAndSaveArchivalContractsPage(
+	ctx context.Context,
+	cfg config.Config,
+	finYear int,
+	cursorAfter int64,
+) (SyncPageResult, error) {
+	const op = "contract.Service.FetchAndSaveArchivalContractsPage"
+
+	contracts, err := s.fetchArchivalBatchByFinYear(ctx, cfg, finYear, cursorAfter)
+	if err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+	}
+	if len(contracts) == 0 {
+		return SyncPageResult{Done: true}, nil
+	}
+
+	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+	}
+
+	nextCursor := contracts[len(contracts)-1].ID
+	if nextCursor == cursorAfter {
+		return SyncPageResult{}, fmt.Errorf(
+			"%s: pagination cursor did not advance: cursor_after=%d",
+			op,
+			cursorAfter,
+		)
+	}
+
+	return SyncPageResult{
+		NextCursor: nextCursor,
+		Synced:     len(contracts),
+		TrdBuyIDs:  s.collectUniqueTrdBuyIDs(contracts),
+	}, nil
+}
+
 type progressTracker struct {
 	totalSynced int
 	batchSynced int

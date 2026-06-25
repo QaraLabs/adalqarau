@@ -11,6 +11,26 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const checkpointArchivalContractSyncTask = `-- name: CheckpointArchivalContractSyncTask :exec
+UPDATE archival_contract_sync_tasks
+SET cursor_after = $1,
+    contracts_synced = contracts_synced + $2,
+    leased_until = NOW() + interval '15 minutes',
+    updated_at = NOW()
+WHERE id = $3
+`
+
+type CheckpointArchivalContractSyncTaskParams struct {
+	CursorAfter     int64
+	ContractsSynced int32
+	ID              int64
+}
+
+func (q *Queries) CheckpointArchivalContractSyncTask(ctx context.Context, arg CheckpointArchivalContractSyncTaskParams) error {
+	_, err := q.db.Exec(ctx, checkpointArchivalContractSyncTask, arg.CursorAfter, arg.ContractsSynced, arg.ID)
+	return err
+}
+
 const checkpointContractSyncChunk = `-- name: CheckpointContractSyncChunk :exec
 UPDATE contract_sync_chunks
 SET cursor_after = $1,
@@ -29,6 +49,77 @@ type CheckpointContractSyncChunkParams struct {
 func (q *Queries) CheckpointContractSyncChunk(ctx context.Context, arg CheckpointContractSyncChunkParams) error {
 	_, err := q.db.Exec(ctx, checkpointContractSyncChunk, arg.CursorAfter, arg.ContractsSynced, arg.ID)
 	return err
+}
+
+const claimArchivalContractSyncTasks = `-- name: ClaimArchivalContractSyncTasks :many
+WITH picked AS (
+    SELECT id
+    FROM archival_contract_sync_tasks t
+    WHERE (t.status = $4
+            AND (t.leased_until IS NULL OR t.leased_until < NOW()))
+        OR (t.status = $5 AND (t.leased_until IS NULL OR t.leased_until < NOW()))
+        OR (t.status = $1 AND t.leased_until < NOW())
+    ORDER BY t.fin_year
+    LIMIT $6
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE archival_contract_sync_tasks t
+SET status = $1,
+    attempts = t.attempts + 1,
+    lease_owner = $2,
+    leased_until = NOW() + make_interval(secs => $3::int),
+    updated_at = NOW()
+FROM picked
+WHERE t.id = picked.id
+RETURNING t.id, t.fin_year, t.cursor_after, t.attempts
+`
+
+type ClaimArchivalContractSyncTasksParams struct {
+	RunningStatus string
+	LeaseOwner    *string
+	LeaseSeconds  int32
+	PendingStatus string
+	ErrorStatus   string
+	Limit         int32
+}
+
+type ClaimArchivalContractSyncTasksRow struct {
+	ID          int64
+	FinYear     int32
+	CursorAfter int64
+	Attempts    int32
+}
+
+func (q *Queries) ClaimArchivalContractSyncTasks(ctx context.Context, arg ClaimArchivalContractSyncTasksParams) ([]ClaimArchivalContractSyncTasksRow, error) {
+	rows, err := q.db.Query(ctx, claimArchivalContractSyncTasks,
+		arg.RunningStatus,
+		arg.LeaseOwner,
+		arg.LeaseSeconds,
+		arg.PendingStatus,
+		arg.ErrorStatus,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimArchivalContractSyncTasksRow
+	for rows.Next() {
+		var i ClaimArchivalContractSyncTasksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FinYear,
+			&i.CursorAfter,
+			&i.Attempts,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const claimContractSyncChunks = `-- name: ClaimContractSyncChunks :many
@@ -230,6 +321,26 @@ func (q *Queries) ClaimTenderParticipantSyncJobs(ctx context.Context, arg ClaimT
 		return nil, err
 	}
 	return items, nil
+}
+
+const completeArchivalContractSyncTask = `-- name: CompleteArchivalContractSyncTask :exec
+UPDATE archival_contract_sync_tasks
+SET status = $1,
+    lease_owner = NULL,
+    leased_until = NULL,
+    completed_at = NOW(),
+    updated_at = NOW()
+WHERE id = $2
+`
+
+type CompleteArchivalContractSyncTaskParams struct {
+	Status string
+	ID     int64
+}
+
+func (q *Queries) CompleteArchivalContractSyncTask(ctx context.Context, arg CompleteArchivalContractSyncTaskParams) error {
+	_, err := q.db.Exec(ctx, completeArchivalContractSyncTask, arg.Status, arg.ID)
+	return err
 }
 
 const completeContractSyncChunk = `-- name: CompleteContractSyncChunk :exec
@@ -532,6 +643,61 @@ func (q *Queries) EnqueueTenderParticipantSyncJobs(ctx context.Context, arg Enqu
 		arg.PendingStatus,
 		arg.CompletedStatus,
 		arg.RunningStatus,
+	)
+	return err
+}
+
+const ensureArchivalContractSyncTasks = `-- name: EnsureArchivalContractSyncTasks :exec
+INSERT INTO archival_contract_sync_tasks (fin_year, cursor_after, status)
+SELECT
+    gen_year,
+    COALESCE((
+        SELECT MAX(id)
+        FROM contracts c
+        WHERE c.fin_year = gen_year
+    ), 0),
+    'pending'
+FROM generate_series($1::int, $2::int) AS gen_year
+ON CONFLICT (fin_year) DO NOTHING
+`
+
+type EnsureArchivalContractSyncTasksParams struct {
+	StartYear int32
+	EndYear   int32
+}
+
+func (q *Queries) EnsureArchivalContractSyncTasks(ctx context.Context, arg EnsureArchivalContractSyncTasksParams) error {
+	_, err := q.db.Exec(ctx, ensureArchivalContractSyncTasks, arg.StartYear, arg.EndYear)
+	return err
+}
+
+const failArchivalContractSyncTask = `-- name: FailArchivalContractSyncTask :exec
+UPDATE archival_contract_sync_tasks
+SET status = $1,
+    lease_owner = NULL,
+    leased_until = NOW() + interval '10 minutes',
+    last_error = $2,
+    updated_at = NOW()
+WHERE id = $3
+    AND status = $4
+    AND lease_owner = $5
+`
+
+type FailArchivalContractSyncTaskParams struct {
+	Status        string
+	LastError     *string
+	ID            int64
+	RunningStatus string
+	LeaseOwner    *string
+}
+
+func (q *Queries) FailArchivalContractSyncTask(ctx context.Context, arg FailArchivalContractSyncTaskParams) error {
+	_, err := q.db.Exec(ctx, failArchivalContractSyncTask,
+		arg.Status,
+		arg.LastError,
+		arg.ID,
+		arg.RunningStatus,
+		arg.LeaseOwner,
 	)
 	return err
 }

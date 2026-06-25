@@ -53,6 +53,21 @@ type AppKvStore struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type ArchivalContractSyncTask struct {
+	ID              int64
+	FinYear         int32
+	CursorAfter     int64
+	Status          string
+	Attempts        int32
+	LeaseOwner      *string
+	LeasedUntil     pgtype.Timestamptz
+	ContractsSynced int32
+	LastError       *string
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	CompletedAt     pgtype.Timestamptz
+}
+
 type Cache struct {
 	Key       string
 	Value     []byte

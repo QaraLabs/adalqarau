@@ -75,6 +75,22 @@ CREATE TABLE IF NOT EXISTS contract_sync_chunks (
     UNIQUE (run_id, sync_from, sync_to)
 );
 
+CREATE TABLE IF NOT EXISTS archival_contract_sync_tasks (
+    id BIGSERIAL PRIMARY KEY,
+    fin_year INT NOT NULL,
+    cursor_after BIGINT NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
+    attempts INT NOT NULL DEFAULT 0,
+    lease_owner TEXT,
+    leased_until TIMESTAMPTZ,
+    contracts_synced INT NOT NULL DEFAULT 0,
+    last_error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    UNIQUE (fin_year)
+);
+
 CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
     trd_buy_id BIGINT PRIMARY KEY,
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
