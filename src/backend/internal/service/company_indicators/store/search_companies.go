@@ -164,7 +164,7 @@ func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error 
 
 	slices.Sort(unpopulatedViews)
 	for _, viewName := range unpopulatedViews {
-		if _, err := r.pool.Exec(ctx, fmt.Sprintf("REFRESH MATERIALIZED VIEW CONCURRENTLY %s", viewName)); err != nil {
+		if _, err := r.pool.Exec(ctx, fmt.Sprintf("REFRESH MATERIALIZED VIEW %s", viewName)); err != nil {
 			return fmt.Errorf("%s: refresh %s: %w", op, viewName, err)
 		}
 	}
