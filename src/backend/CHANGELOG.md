@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.1...backend-v1.41.2) (2026-06-25)
+
+
+### Bug Fixes
+
+* **backend:** populate company risk views without concurrent refresh ([d93101d](https://github.com/QaraLabs/adalqarau/commit/d93101d46f7d05ac22c68fb1af433bc8e8618354))
+
 ## [1.41.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.0...backend-v1.41.1) (2026-06-25)
 
 
