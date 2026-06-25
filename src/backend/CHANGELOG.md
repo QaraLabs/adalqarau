@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.1...backend-v1.42.2) (2026-06-25)
+
+
+### Bug Fixes
+
+* **backend:** store unload request JSON as text ([3fae0b4](https://github.com/QaraLabs/adalqarau/commit/3fae0b4b3186b1e22e20f1477c0366de1e4b2e80))
+
 ## [1.42.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.0...backend-v1.42.1) (2026-06-25)
 
 
