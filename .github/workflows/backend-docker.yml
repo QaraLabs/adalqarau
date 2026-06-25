@@ -66,24 +66,29 @@ jobs:
     steps:
       - name: Copy infra files
         run: |
+          rm -f "${{ env.INFRA_DIR }}/docker-compose.override.yml" \
+            "${{ env.INFRA_DIR }}/docker-compose.override.yaml"
           cp "${{ env.REPO_DIR }}/infra/stage/docker-compose.yml" "${{ env.INFRA_DIR }}/docker-compose.yml"
           rm -rf "${{ env.INFRA_DIR }}/postgres"
           cp -r "${{ env.REPO_DIR }}/infra/stage/postgres" "${{ env.INFRA_DIR }}/postgres"
 
       - name: Pull and deploy
         run: |
+          COMPOSE_FILE_PATH="${{ env.INFRA_DIR }}/docker-compose.yml"
+          unset COMPOSE_FILE
           cd "${{ env.INFRA_DIR }}"
-          docker compose pull adalqarau pgbouncer
+          docker compose -f "$COMPOSE_FILE_PATH" pull adalqarau pgbouncer
           docker stop daca-prod-api daca-prod-telegram-bot 2>/dev/null || true
-          docker compose up -d --no-build pgbouncer adalqarau
+          docker compose -f "$COMPOSE_FILE_PATH" up -d --remove-orphans --no-build pgbouncer adalqarau
           echo "Waiting for services to start..."
           sleep 10
 
       - name: Verify deployment
         run: |
+          COMPOSE_FILE_PATH="${{ env.INFRA_DIR }}/docker-compose.yml"
           cd "${{ env.INFRA_DIR }}"
           echo "Running containers:"
-          docker compose ps
+          docker compose -f "$COMPOSE_FILE_PATH" ps
 
           API_PORT=$(grep API_PORT "${{ env.INFRA_DIR }}/.env" | cut -d= -f2)
           echo "Checking API health on port ${API_PORT}..."
@@ -99,5 +104,5 @@ jobs:
           done
 
           echo "::error::API health check failed after 60s"
-          docker compose logs adalqarau --tail 100
+          docker compose -f "$COMPOSE_FILE_PATH" logs adalqarau --tail 100
           exit 1
