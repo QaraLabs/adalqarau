@@ -39,12 +39,17 @@ const (
 	statementTimeout       = "170min"
 	lockTimeout            = "10min"
 	workerLoopInterval     = 5 * time.Second
+	unloadLoopInterval     = 5 * time.Second
 )
 
 type indicatorProcessorFunc func(context.Context) error
 
 func (f indicatorProcessorFunc) Process(ctx context.Context) error {
 	return f(ctx)
+}
+
+type unloadRequestsProcessor interface {
+	ProcessUnloadRequestsOnce(context.Context) (int, error)
 }
 
 func main() {
@@ -98,6 +103,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	}
 	ticker := time.NewTicker(workerLoopInterval)
 	defer ticker.Stop()
+	go runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc)
 
 	logger.Info(ctx, "Starting contract sync worker", slog.String("worker_id", workerID))
 
@@ -142,15 +148,6 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 				)
 			}
 
-			unloadCount, unloadErr := unloadSvc.ProcessUnloadRequestsOnce(ctx)
-			if unloadErr != nil {
-				logger.Error(
-					ctx,
-					"Unload requests processing loop failed",
-					logger.WithError(unloadErr),
-				)
-			}
-
 			if contractCount > 0 || archivalCount > 0 || tenderCount > 0 || indicatorCount > 0 {
 				analyticsProcessor.Trigger()
 			}
@@ -158,13 +155,49 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 			if contractCount > 0 ||
 				archivalCount > 0 ||
 				tenderCount > 0 ||
-				indicatorCount > 0 ||
-				unloadCount > 0 {
+				indicatorCount > 0 {
 				logger.Info(ctx, "Contract sync worker loop completed",
 					slog.Int("contract_chunks", contractCount),
 					slog.Int("archival_tasks", archivalCount),
 					slog.Int("tender_jobs", tenderCount),
 					slog.Int("indicator_tasks", indicatorCount),
+				)
+			}
+		}
+	}
+}
+
+func runUnloadRequestsLoop(
+	ctx context.Context,
+	interval time.Duration,
+	unloadProcessor unloadRequestsProcessor,
+) {
+	if unloadProcessor == nil {
+		return
+	}
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			unloadCount, unloadErr := unloadProcessor.ProcessUnloadRequestsOnce(ctx)
+			if unloadErr != nil {
+				logger.Error(
+					ctx,
+					"Unload requests processing loop failed",
+					logger.WithError(unloadErr),
+				)
+				continue
+			}
+
+			if unloadCount > 0 {
+				logger.Info(
+					ctx,
+					"Unload requests processing loop completed",
 					slog.Int("unload_requests", unloadCount),
 				)
 			}
