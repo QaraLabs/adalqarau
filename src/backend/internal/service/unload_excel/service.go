@@ -49,6 +49,7 @@ type Repository interface {
 	GetUnloadListByLogin(ctx context.Context, login string) ([]export.Unload, error)
 	GetDownloadURL(ctx context.Context, unloadID int64) (string, error)
 	CancelUnload(ctx context.Context, unloadID int64) error
+	ClaimNextUnloadRequest(ctx context.Context) (export.Unload, error)
 	GetNextUnloadRequest(ctx context.Context) (export.Unload, error)
 	GetUnloadRequestByID(ctx context.Context, unloadID int64) (export.Unload, error)
 	UpdateUnloadStatus(ctx context.Context, unloadID int64, status export.Status) error

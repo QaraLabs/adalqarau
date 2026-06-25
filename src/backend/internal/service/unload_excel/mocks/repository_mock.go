@@ -26,6 +26,13 @@ type RepositoryMock struct {
 	beforeCancelUnloadCounter uint64
 	CancelUnloadMock          mRepositoryMockCancelUnload
 
+	funcClaimNextUnloadRequest          func(ctx context.Context) (u1 export.Unload, err error)
+	funcClaimNextUnloadRequestOrigin    string
+	inspectFuncClaimNextUnloadRequest   func(ctx context.Context)
+	afterClaimNextUnloadRequestCounter  uint64
+	beforeClaimNextUnloadRequestCounter uint64
+	ClaimNextUnloadRequestMock          mRepositoryMockClaimNextUnloadRequest
+
 	funcCompleteUnload          func(ctx context.Context, unloadID int64, url string) (err error)
 	funcCompleteUnloadOrigin    string
 	inspectFuncCompleteUnload   func(ctx context.Context, unloadID int64, url string)
@@ -93,6 +100,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.CancelUnloadMock = mRepositoryMockCancelUnload{mock: m}
 	m.CancelUnloadMock.callArgs = []*RepositoryMockCancelUnloadParams{}
+
+	m.ClaimNextUnloadRequestMock = mRepositoryMockClaimNextUnloadRequest{mock: m}
+	m.ClaimNextUnloadRequestMock.callArgs = []*RepositoryMockClaimNextUnloadRequestParams{}
 
 	m.CompleteUnloadMock = mRepositoryMockCompleteUnload{mock: m}
 	m.CompleteUnloadMock.callArgs = []*RepositoryMockCompleteUnloadParams{}
@@ -462,6 +472,318 @@ func (m *RepositoryMock) MinimockCancelUnloadInspect() {
 	if !m.CancelUnloadMock.invocationsDone() && afterCancelUnloadCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.CancelUnload at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.CancelUnloadMock.expectedInvocations), m.CancelUnloadMock.expectedInvocationsOrigin, afterCancelUnloadCounter)
+	}
+}
+
+type mRepositoryMockClaimNextUnloadRequest struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockClaimNextUnloadRequestExpectation
+	expectations       []*RepositoryMockClaimNextUnloadRequestExpectation
+
+	callArgs []*RepositoryMockClaimNextUnloadRequestParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockClaimNextUnloadRequestExpectation specifies expectation struct of the Repository.ClaimNextUnloadRequest
+type RepositoryMockClaimNextUnloadRequestExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockClaimNextUnloadRequestParams
+	paramPtrs          *RepositoryMockClaimNextUnloadRequestParamPtrs
+	expectationOrigins RepositoryMockClaimNextUnloadRequestExpectationOrigins
+	results            *RepositoryMockClaimNextUnloadRequestResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockClaimNextUnloadRequestParams contains parameters of the Repository.ClaimNextUnloadRequest
+type RepositoryMockClaimNextUnloadRequestParams struct {
+	ctx context.Context
+}
+
+// RepositoryMockClaimNextUnloadRequestParamPtrs contains pointers to parameters of the Repository.ClaimNextUnloadRequest
+type RepositoryMockClaimNextUnloadRequestParamPtrs struct {
+	ctx *context.Context
+}
+
+// RepositoryMockClaimNextUnloadRequestResults contains results of the Repository.ClaimNextUnloadRequest
+type RepositoryMockClaimNextUnloadRequestResults struct {
+	u1  export.Unload
+	err error
+}
+
+// RepositoryMockClaimNextUnloadRequestOrigins contains origins of expectations of the Repository.ClaimNextUnloadRequest
+type RepositoryMockClaimNextUnloadRequestExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) Optional() *mRepositoryMockClaimNextUnloadRequest {
+	mmClaimNextUnloadRequest.optional = true
+	return mmClaimNextUnloadRequest
+}
+
+// Expect sets up expected params for Repository.ClaimNextUnloadRequest
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) Expect(ctx context.Context) *mRepositoryMockClaimNextUnloadRequest {
+	if mmClaimNextUnloadRequest.mock.funcClaimNextUnloadRequest != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("RepositoryMock.ClaimNextUnloadRequest mock is already set by Set")
+	}
+
+	if mmClaimNextUnloadRequest.defaultExpectation == nil {
+		mmClaimNextUnloadRequest.defaultExpectation = &RepositoryMockClaimNextUnloadRequestExpectation{}
+	}
+
+	if mmClaimNextUnloadRequest.defaultExpectation.paramPtrs != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("RepositoryMock.ClaimNextUnloadRequest mock is already set by ExpectParams functions")
+	}
+
+	mmClaimNextUnloadRequest.defaultExpectation.params = &RepositoryMockClaimNextUnloadRequestParams{ctx}
+	mmClaimNextUnloadRequest.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmClaimNextUnloadRequest.expectations {
+		if minimock.Equal(e.params, mmClaimNextUnloadRequest.defaultExpectation.params) {
+			mmClaimNextUnloadRequest.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmClaimNextUnloadRequest.defaultExpectation.params)
+		}
+	}
+
+	return mmClaimNextUnloadRequest
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.ClaimNextUnloadRequest
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) ExpectCtxParam1(ctx context.Context) *mRepositoryMockClaimNextUnloadRequest {
+	if mmClaimNextUnloadRequest.mock.funcClaimNextUnloadRequest != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("RepositoryMock.ClaimNextUnloadRequest mock is already set by Set")
+	}
+
+	if mmClaimNextUnloadRequest.defaultExpectation == nil {
+		mmClaimNextUnloadRequest.defaultExpectation = &RepositoryMockClaimNextUnloadRequestExpectation{}
+	}
+
+	if mmClaimNextUnloadRequest.defaultExpectation.params != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("RepositoryMock.ClaimNextUnloadRequest mock is already set by Expect")
+	}
+
+	if mmClaimNextUnloadRequest.defaultExpectation.paramPtrs == nil {
+		mmClaimNextUnloadRequest.defaultExpectation.paramPtrs = &RepositoryMockClaimNextUnloadRequestParamPtrs{}
+	}
+	mmClaimNextUnloadRequest.defaultExpectation.paramPtrs.ctx = &ctx
+	mmClaimNextUnloadRequest.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmClaimNextUnloadRequest
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.ClaimNextUnloadRequest
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) Inspect(f func(ctx context.Context)) *mRepositoryMockClaimNextUnloadRequest {
+	if mmClaimNextUnloadRequest.mock.inspectFuncClaimNextUnloadRequest != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("Inspect function is already set for RepositoryMock.ClaimNextUnloadRequest")
+	}
+
+	mmClaimNextUnloadRequest.mock.inspectFuncClaimNextUnloadRequest = f
+
+	return mmClaimNextUnloadRequest
+}
+
+// Return sets up results that will be returned by Repository.ClaimNextUnloadRequest
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) Return(u1 export.Unload, err error) *RepositoryMock {
+	if mmClaimNextUnloadRequest.mock.funcClaimNextUnloadRequest != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("RepositoryMock.ClaimNextUnloadRequest mock is already set by Set")
+	}
+
+	if mmClaimNextUnloadRequest.defaultExpectation == nil {
+		mmClaimNextUnloadRequest.defaultExpectation = &RepositoryMockClaimNextUnloadRequestExpectation{mock: mmClaimNextUnloadRequest.mock}
+	}
+	mmClaimNextUnloadRequest.defaultExpectation.results = &RepositoryMockClaimNextUnloadRequestResults{u1, err}
+	mmClaimNextUnloadRequest.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmClaimNextUnloadRequest.mock
+}
+
+// Set uses given function f to mock the Repository.ClaimNextUnloadRequest method
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) Set(f func(ctx context.Context) (u1 export.Unload, err error)) *RepositoryMock {
+	if mmClaimNextUnloadRequest.defaultExpectation != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("Default expectation is already set for the Repository.ClaimNextUnloadRequest method")
+	}
+
+	if len(mmClaimNextUnloadRequest.expectations) > 0 {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("Some expectations are already set for the Repository.ClaimNextUnloadRequest method")
+	}
+
+	mmClaimNextUnloadRequest.mock.funcClaimNextUnloadRequest = f
+	mmClaimNextUnloadRequest.mock.funcClaimNextUnloadRequestOrigin = minimock.CallerInfo(1)
+	return mmClaimNextUnloadRequest.mock
+}
+
+// When sets expectation for the Repository.ClaimNextUnloadRequest which will trigger the result defined by the following
+// Then helper
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) When(ctx context.Context) *RepositoryMockClaimNextUnloadRequestExpectation {
+	if mmClaimNextUnloadRequest.mock.funcClaimNextUnloadRequest != nil {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("RepositoryMock.ClaimNextUnloadRequest mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockClaimNextUnloadRequestExpectation{
+		mock:               mmClaimNextUnloadRequest.mock,
+		params:             &RepositoryMockClaimNextUnloadRequestParams{ctx},
+		expectationOrigins: RepositoryMockClaimNextUnloadRequestExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmClaimNextUnloadRequest.expectations = append(mmClaimNextUnloadRequest.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.ClaimNextUnloadRequest return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockClaimNextUnloadRequestExpectation) Then(u1 export.Unload, err error) *RepositoryMock {
+	e.results = &RepositoryMockClaimNextUnloadRequestResults{u1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.ClaimNextUnloadRequest should be invoked
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) Times(n uint64) *mRepositoryMockClaimNextUnloadRequest {
+	if n == 0 {
+		mmClaimNextUnloadRequest.mock.t.Fatalf("Times of RepositoryMock.ClaimNextUnloadRequest mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmClaimNextUnloadRequest.expectedInvocations, n)
+	mmClaimNextUnloadRequest.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmClaimNextUnloadRequest
+}
+
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) invocationsDone() bool {
+	if len(mmClaimNextUnloadRequest.expectations) == 0 && mmClaimNextUnloadRequest.defaultExpectation == nil && mmClaimNextUnloadRequest.mock.funcClaimNextUnloadRequest == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmClaimNextUnloadRequest.mock.afterClaimNextUnloadRequestCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmClaimNextUnloadRequest.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ClaimNextUnloadRequest implements mm_unloadexcel.Repository
+func (mmClaimNextUnloadRequest *RepositoryMock) ClaimNextUnloadRequest(ctx context.Context) (u1 export.Unload, err error) {
+	mm_atomic.AddUint64(&mmClaimNextUnloadRequest.beforeClaimNextUnloadRequestCounter, 1)
+	defer mm_atomic.AddUint64(&mmClaimNextUnloadRequest.afterClaimNextUnloadRequestCounter, 1)
+
+	mmClaimNextUnloadRequest.t.Helper()
+
+	if mmClaimNextUnloadRequest.inspectFuncClaimNextUnloadRequest != nil {
+		mmClaimNextUnloadRequest.inspectFuncClaimNextUnloadRequest(ctx)
+	}
+
+	mm_params := RepositoryMockClaimNextUnloadRequestParams{ctx}
+
+	// Record call args
+	mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.mutex.Lock()
+	mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.callArgs = append(mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.callArgs, &mm_params)
+	mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.mutex.Unlock()
+
+	for _, e := range mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.u1, e.results.err
+		}
+	}
+
+	if mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.defaultExpectation.Counter, 1)
+		mm_want := mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.defaultExpectation.params
+		mm_want_ptrs := mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockClaimNextUnloadRequestParams{ctx}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmClaimNextUnloadRequest.t.Errorf("RepositoryMock.ClaimNextUnloadRequest got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmClaimNextUnloadRequest.t.Errorf("RepositoryMock.ClaimNextUnloadRequest got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmClaimNextUnloadRequest.ClaimNextUnloadRequestMock.defaultExpectation.results
+		if mm_results == nil {
+			mmClaimNextUnloadRequest.t.Fatal("No results are set for the RepositoryMock.ClaimNextUnloadRequest")
+		}
+		return (*mm_results).u1, (*mm_results).err
+	}
+	if mmClaimNextUnloadRequest.funcClaimNextUnloadRequest != nil {
+		return mmClaimNextUnloadRequest.funcClaimNextUnloadRequest(ctx)
+	}
+	mmClaimNextUnloadRequest.t.Fatalf("Unexpected call to RepositoryMock.ClaimNextUnloadRequest. %v", ctx)
+	return
+}
+
+// ClaimNextUnloadRequestAfterCounter returns a count of finished RepositoryMock.ClaimNextUnloadRequest invocations
+func (mmClaimNextUnloadRequest *RepositoryMock) ClaimNextUnloadRequestAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmClaimNextUnloadRequest.afterClaimNextUnloadRequestCounter)
+}
+
+// ClaimNextUnloadRequestBeforeCounter returns a count of RepositoryMock.ClaimNextUnloadRequest invocations
+func (mmClaimNextUnloadRequest *RepositoryMock) ClaimNextUnloadRequestBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmClaimNextUnloadRequest.beforeClaimNextUnloadRequestCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.ClaimNextUnloadRequest.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmClaimNextUnloadRequest *mRepositoryMockClaimNextUnloadRequest) Calls() []*RepositoryMockClaimNextUnloadRequestParams {
+	mmClaimNextUnloadRequest.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockClaimNextUnloadRequestParams, len(mmClaimNextUnloadRequest.callArgs))
+	copy(argCopy, mmClaimNextUnloadRequest.callArgs)
+
+	mmClaimNextUnloadRequest.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockClaimNextUnloadRequestDone returns true if the count of the ClaimNextUnloadRequest invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockClaimNextUnloadRequestDone() bool {
+	if m.ClaimNextUnloadRequestMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ClaimNextUnloadRequestMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ClaimNextUnloadRequestMock.invocationsDone()
+}
+
+// MinimockClaimNextUnloadRequestInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockClaimNextUnloadRequestInspect() {
+	for _, e := range m.ClaimNextUnloadRequestMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.ClaimNextUnloadRequest at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterClaimNextUnloadRequestCounter := mm_atomic.LoadUint64(&m.afterClaimNextUnloadRequestCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ClaimNextUnloadRequestMock.defaultExpectation != nil && afterClaimNextUnloadRequestCounter < 1 {
+		if m.ClaimNextUnloadRequestMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.ClaimNextUnloadRequest at\n%s", m.ClaimNextUnloadRequestMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.ClaimNextUnloadRequest at\n%s with params: %#v", m.ClaimNextUnloadRequestMock.defaultExpectation.expectationOrigins.origin, *m.ClaimNextUnloadRequestMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcClaimNextUnloadRequest != nil && afterClaimNextUnloadRequestCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.ClaimNextUnloadRequest at\n%s", m.funcClaimNextUnloadRequestOrigin)
+	}
+
+	if !m.ClaimNextUnloadRequestMock.invocationsDone() && afterClaimNextUnloadRequestCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.ClaimNextUnloadRequest at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ClaimNextUnloadRequestMock.expectedInvocations), m.ClaimNextUnloadRequestMock.expectedInvocationsOrigin, afterClaimNextUnloadRequestCounter)
 	}
 }
 
@@ -3213,6 +3535,8 @@ func (m *RepositoryMock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockCancelUnloadInspect()
 
+			m.MinimockClaimNextUnloadRequestInspect()
+
 			m.MinimockCompleteUnloadInspect()
 
 			m.MinimockCreateUnloadInspect()
@@ -3252,6 +3576,7 @@ func (m *RepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockCancelUnloadDone() &&
+		m.MinimockClaimNextUnloadRequestDone() &&
 		m.MinimockCompleteUnloadDone() &&
 		m.MinimockCreateUnloadDone() &&
 		m.MinimockGetDownloadURLDone() &&

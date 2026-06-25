@@ -2,78 +2,8 @@
 -- +goose StatementBegin
 DO $$ 
 BEGIN
-    DROP MATERIALIZED VIEW IF EXISTS public.mv_company_risk CASCADE;
-    DROP MATERIALIZED VIEW IF EXISTS public.mv_company_risk_trend CASCADE;
     DROP MATERIALIZED VIEW IF EXISTS public.mv_tender_competition_by_year CASCADE;
     DROP MATERIALIZED VIEW IF EXISTS public.mv_partnership_by_trade_method CASCADE;
-
-    DROP TRIGGER IF EXISTS trg_contract_fragmentation_sync_trade_method_id ON indicators.contract_fragmentation;
-    DROP TRIGGER IF EXISTS trg_contract_sum_increase_sync_trade_method_id ON indicators.contract_sum_increase;
-    DROP TRIGGER IF EXISTS trg_accelerated_payments_sync_trade_method_id ON indicators.accelerated_payments;
-    DROP TRIGGER IF EXISTS trg_minimal_dumping_sync_trade_method_id ON indicators.minimal_dumping;
-    DROP TRIGGER IF EXISTS trg_super_dumping_sync_trade_method_id ON indicators.super_dumping;
-    DROP TRIGGER IF EXISTS trg_contracts_sync_trade_method_id ON public.contracts;
-
-    DROP FUNCTION IF EXISTS public.sync_indicator_trade_method_id();
-    DROP FUNCTION IF EXISTS public.sync_contracts_trade_method_id();
-
-    DROP TABLE IF EXISTS public.indicator_weight_history CASCADE;
-    DROP TABLE IF EXISTS public.indicator_weights CASCADE;
-    DROP TABLE IF EXISTS public.indicator_feedback CASCADE;
-    DROP TABLE IF EXISTS public.suspicious_contract_verdict_history CASCADE;
-    DROP TABLE IF EXISTS public.suspicious_contract_verdicts CASCADE;
-    DROP TABLE IF EXISTS public.analytics_regional_trends CASCADE;
-    DROP TABLE IF EXISTS public.analytics_refresh_log CASCADE;
-    DROP TABLE IF EXISTS public.analytics_partnership_by_trade_method CASCADE;
-    DROP TABLE IF EXISTS public.analytics_high_risk_cobidders CASCADE;
-    DROP TABLE IF EXISTS public.analytics_indicators_by_region CASCADE;
-    DROP TABLE IF EXISTS public.analytics_indicators_by_year CASCADE;
-    DROP TABLE IF EXISTS public.analytics_market_stats CASCADE;
-    DROP TABLE IF EXISTS public.analytics_tender_competition CASCADE;
-    DROP TABLE IF EXISTS public.analytics_participant_distribution CASCADE;
-    DROP TABLE IF EXISTS public.cache CASCADE;
-    DROP TABLE IF EXISTS public.indicator_events CASCADE;
-    DROP TABLE IF EXISTS indicators.anomalous_prices CASCADE;
-    DROP TABLE IF EXISTS indicators.contract_fragmentation CASCADE;
-    DROP TABLE IF EXISTS indicators.accelerated_payments CASCADE;
-    DROP TABLE IF EXISTS indicators.minimal_dumping CASCADE;
-    DROP TABLE IF EXISTS indicators.super_dumping CASCADE;
-    DROP TABLE IF EXISTS indicators.contract_sum_increase CASCADE;
-    DROP TABLE IF EXISTS indicators.contract_sum_increase_contracts CASCADE;
-    DROP TABLE IF EXISTS partnerships.partnership_intensity_years CASCADE;
-    DROP TABLE IF EXISTS partnerships.joint_bidders_2_years CASCADE;
-    DROP TABLE IF EXISTS partnerships.joint_bidders_3_years CASCADE;
-    DROP TABLE IF EXISTS partnerships.joint_bidders_4_years CASCADE;
-    DROP TABLE IF EXISTS public.enstru_price_data CASCADE;
-    DROP TABLE IF EXISTS public.ref_enstru_registry CASCADE;
-    DROP TABLE IF EXISTS public.contract_plans CASCADE;
-    DROP TABLE IF EXISTS public.contract_payments CASCADE;
-    DROP TABLE IF EXISTS public.acts CASCADE;
-    DROP TABLE IF EXISTS public.contracts CASCADE;
-    DROP TABLE IF EXISTS public.cron_info CASCADE;
-    DROP TABLE IF EXISTS public.regions CASCADE;
-    DROP TABLE IF EXISTS public.company CASCADE;
-    DROP TABLE IF EXISTS public.suspicious_contract_score_history CASCADE;
-    DROP TABLE IF EXISTS public.suspicious_contract_scores CASCADE;
-    DROP TABLE IF EXISTS public.analytics_company_indicator_yearly_counts CASCADE;
-    DROP TABLE IF EXISTS public.analytics_company_indicator_counts CASCADE;
-    DROP TABLE IF EXISTS public.company_reports CASCADE;
-    DROP TABLE IF EXISTS public.unload_requests CASCADE;
-    DROP TABLE IF EXISTS public.job_failures CASCADE;
-    DROP TABLE IF EXISTS public.app_kv_store CASCADE;
-    DROP TABLE IF EXISTS public.tender_participants CASCADE;
-    DROP TABLE IF EXISTS public.indicator_recompute_tasks CASCADE;
-    DROP TABLE IF EXISTS public.tender_participant_sync_queue CASCADE;
-    DROP TABLE IF EXISTS public.archival_contract_sync_tasks CASCADE;
-    DROP TABLE IF EXISTS public.contract_sync_chunks CASCADE;
-    DROP TABLE IF EXISTS public.contract_sync_runs CASCADE;
-    DROP TABLE IF EXISTS public.service_config CASCADE;
-    DROP TABLE IF EXISTS public.user_roles CASCADE;
-    DROP TABLE IF EXISTS public.users CASCADE;
-    DROP TABLE IF EXISTS public.ref_trade_methods CASCADE;
-
-    DROP SCHEMA IF EXISTS indicators CASCADE;
-    DROP SCHEMA IF EXISTS partnerships CASCADE;
 END $$;
 -- +goose StatementEnd
 
@@ -169,6 +99,13 @@ CREATE TABLE IF NOT EXISTS archival_contract_sync_tasks (
     completed_at TIMESTAMPTZ,
     UNIQUE (fin_year)
 );
+
+CREATE INDEX IF NOT EXISTS idx_archival_contract_sync_tasks_claim
+    ON archival_contract_sync_tasks (status, leased_until, fin_year)
+    WHERE status IN ('pending', 'error', 'running');
+
+CREATE INDEX IF NOT EXISTS idx_archival_contract_sync_tasks_fin_year
+    ON archival_contract_sync_tasks (fin_year, status);
 
 CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
     trd_buy_id BIGINT PRIMARY KEY,
@@ -892,9 +829,22 @@ END;
 $$;
 -- +goose StatementEnd
 
-CREATE TRIGGER trg_contracts_sync_trade_method_id
-    BEFORE INSERT OR UPDATE OF fakt_trade_name, fakt_trade_name_kk ON public.contracts
-    FOR EACH ROW EXECUTE FUNCTION public.sync_contracts_trade_method_id();
+-- +goose StatementBegin
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'trg_contracts_sync_trade_method_id'
+          AND tgrelid = 'public.contracts'::regclass
+          AND NOT tgisinternal
+    ) THEN
+        CREATE TRIGGER trg_contracts_sync_trade_method_id
+            BEFORE INSERT OR UPDATE OF fakt_trade_name, fakt_trade_name_kk ON public.contracts
+            FOR EACH ROW EXECUTE FUNCTION public.sync_contracts_trade_method_id();
+    END IF;
+END $$;
+-- +goose StatementEnd
 
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION public.sync_indicator_trade_method_id()
@@ -912,25 +862,70 @@ END;
 $$;
 -- +goose StatementEnd
 
-CREATE TRIGGER trg_super_dumping_sync_trade_method_id
-    BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.super_dumping
-    FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+-- +goose StatementBegin
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'trg_super_dumping_sync_trade_method_id'
+          AND tgrelid = 'indicators.super_dumping'::regclass
+          AND NOT tgisinternal
+    ) THEN
+        CREATE TRIGGER trg_super_dumping_sync_trade_method_id
+            BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.super_dumping
+            FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    END IF;
 
-CREATE TRIGGER trg_minimal_dumping_sync_trade_method_id
-    BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.minimal_dumping
-    FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'trg_minimal_dumping_sync_trade_method_id'
+          AND tgrelid = 'indicators.minimal_dumping'::regclass
+          AND NOT tgisinternal
+    ) THEN
+        CREATE TRIGGER trg_minimal_dumping_sync_trade_method_id
+            BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.minimal_dumping
+            FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    END IF;
 
-CREATE TRIGGER trg_accelerated_payments_sync_trade_method_id
-    BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.accelerated_payments
-    FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'trg_accelerated_payments_sync_trade_method_id'
+          AND tgrelid = 'indicators.accelerated_payments'::regclass
+          AND NOT tgisinternal
+    ) THEN
+        CREATE TRIGGER trg_accelerated_payments_sync_trade_method_id
+            BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.accelerated_payments
+            FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    END IF;
 
-CREATE TRIGGER trg_contract_sum_increase_sync_trade_method_id
-    BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.contract_sum_increase
-    FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'trg_contract_sum_increase_sync_trade_method_id'
+          AND tgrelid = 'indicators.contract_sum_increase'::regclass
+          AND NOT tgisinternal
+    ) THEN
+        CREATE TRIGGER trg_contract_sum_increase_sync_trade_method_id
+            BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.contract_sum_increase
+            FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    END IF;
 
-CREATE TRIGGER trg_contract_fragmentation_sync_trade_method_id
-    BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.contract_fragmentation
-    FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'trg_contract_fragmentation_sync_trade_method_id'
+          AND tgrelid = 'indicators.contract_fragmentation'::regclass
+          AND NOT tgisinternal
+    ) THEN
+        CREATE TRIGGER trg_contract_fragmentation_sync_trade_method_id
+            BEFORE INSERT OR UPDATE OF fakt_trade_name ON indicators.contract_fragmentation
+            FOR EACH ROW EXECUTE FUNCTION public.sync_indicator_trade_method_id();
+    END IF;
+END $$;
+-- +goose StatementEnd
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS mv_company_risk AS
 WITH risk_source AS (
@@ -990,43 +985,8 @@ FROM risk_source
 GROUP BY company_bin, period
 WITH NO DATA;
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS mv_tender_competition_by_year AS
-SELECT
-    c.fin_year,
-    AVG(participant_count)::NUMERIC(10,2) AS avg_participants,
-    COUNT(DISTINCT tc.trd_buy_id) AS total_tenders
-FROM (
-    SELECT trd_buy_id, COUNT(DISTINCT supplier_bin) AS participant_count
-    FROM tender_participants
-    GROUP BY trd_buy_id
-) tc
-JOIN contracts c ON c.trd_buy_id = tc.trd_buy_id
-WHERE c.fin_year >= 2016
-GROUP BY c.fin_year
-WITH NO DATA;
-
-CREATE MATERIALIZED VIEW IF NOT EXISTS mv_partnership_by_trade_method AS
-SELECT
-    c.fakt_trade_name AS trade_method,
-    c.fakt_trade_name_kk AS trade_method_kk,
-    pi.year,
-    COUNT(DISTINCT pi.id) AS pair_count
-FROM partnerships.partnership_intensity_years pi
-JOIN contracts c ON c.customer_bin = pi.customer_bin
-    AND c.supplier_bin = pi.supplier_bin
-    AND c.fin_year = pi.year
-WHERE pi.status = 1
-    AND pi.hidden = false
-    AND pi.year >= 2016
-    AND c.fakt_trade_name <> ''
-GROUP BY c.fakt_trade_name, c.fakt_trade_name_kk, pi.year
-WITH NO DATA;
-
 CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_company_risk_bin ON mv_company_risk (company_bin);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_company_risk_trend_company_period ON mv_company_risk_trend (company_bin, period);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_tender_competition_year ON mv_tender_competition_by_year (fin_year);
-CREATE INDEX IF NOT EXISTS idx_mv_partnership_trade_method ON mv_partnership_by_trade_method (trade_method);
-CREATE INDEX IF NOT EXISTS idx_mv_partnership_year ON mv_partnership_by_trade_method (year);
 
 CREATE INDEX IF NOT EXISTS idx_users_role_ids ON users USING GIN (role_ids);
 CREATE INDEX IF NOT EXISTS idx_contracts_customer_supplier_bin ON contracts (customer_bin, supplier_bin);
@@ -1189,6 +1149,9 @@ DROP TRIGGER IF EXISTS trg_super_dumping_sync_trade_method_id ON indicators.supe
 DROP TRIGGER IF EXISTS trg_contracts_sync_trade_method_id ON public.contracts;
 DROP FUNCTION IF EXISTS public.sync_indicator_trade_method_id();
 DROP FUNCTION IF EXISTS public.sync_contracts_trade_method_id();
+
+DROP INDEX IF EXISTS idx_archival_contract_sync_tasks_claim;
+DROP INDEX IF EXISTS idx_archival_contract_sync_tasks_fin_year;
 
 DROP MATERIALIZED VIEW IF EXISTS mv_partnership_by_trade_method;
 DROP MATERIALIZED VIEW IF EXISTS mv_tender_competition_by_year;

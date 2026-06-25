@@ -11,7 +11,6 @@ import (
 	"io"
 	"log/slog"
 	"strconv"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -23,33 +22,47 @@ import (
 )
 
 const (
-	pollingDelay      = 100 * time.Millisecond
 	exportRecordLimit = 1000000 // Maximum records to export
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	const op = "unload_excel.Service.ProcessUnloadRequests"
 
+	processed, err := s.ProcessUnloadRequestsOnce(ctx)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if processed > 0 {
+		logger.Info(
+			ctx,
+			"Completed unload request processing cycle",
+			slog.String("operation", op),
+			slog.Int("processed", processed),
+		)
+	}
+
+	return nil
+}
+
+func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
+	const op = "unload_excel.Service.ProcessUnloadRequestsOnce"
+
+	processed := 0
 	for {
 		// Check if context is cancelled
 		select {
 		case <-ctx.Done():
-			logger.Info(
-				ctx,
-				"Context cancelled, stopping unload processing",
-				slog.String("operation", op),
-			)
-			return fmt.Errorf("%s: %w", op, ctx.Err())
+			return processed, fmt.Errorf("%s: %w", op, ctx.Err())
 		default:
 		}
 
-		unload, err := s.repo.GetNextUnloadRequest(ctx)
+		unload, err := s.repo.ClaimNextUnloadRequest(ctx)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				logger.Info(ctx, "No more unload requests to process", slog.String("operation", op))
-				return nil
+				return processed, nil
 			}
-			return fmt.Errorf("%s: get next unload request: %w", op, err)
+			return processed, fmt.Errorf("%s: claim next unload request: %w", op, err)
 		}
 
 		if err = s.ProcessSingleUnloadRequest(ctx, unload); err != nil {
@@ -61,6 +74,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 				"unload_id",
 				unload.ID,
 			)
+			processed++
 			continue
 		}
 
@@ -70,13 +84,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 			slog.String("operation", op),
 			slog.Int64("unload_id", unload.ID),
 		)
-
-		// Small delay to avoid hammering the database
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("%s: %w", op, ctx.Err())
-		case <-time.After(pollingDelay):
-		}
+		processed++
 	}
 }
 

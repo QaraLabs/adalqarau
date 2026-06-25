@@ -13,6 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	acceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
+	analyticsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
@@ -24,6 +25,7 @@ import (
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	superdumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
+	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -76,7 +78,24 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	}
 	workerID := fmt.Sprintf("%s-%d", hostname, os.Getpid())
 
-	svc := newSyncPipelineService(pool)
+	queries := db.New(pool)
+	configRepository := serviceconfigsvc.NewService(pool)
+	analyticsProcessor := newAnalyticsRealtimeProcessor(
+		analyticsservice.NewService(queries),
+		configRepository,
+	)
+	analyticsProcessor.Start(ctx)
+	defer func() {
+		if waitErr := analyticsProcessor.Wait(context.WithoutCancel(ctx)); waitErr != nil {
+			logger.Error(ctx, "Wait for analytics processor failed", logger.WithError(waitErr))
+		}
+	}()
+
+	svc := newSyncPipelineService(pool, configRepository, queries)
+	unloadSvc, err := unloadexcelwiring.BuildService(ctx, cfg, pool)
+	if err != nil {
+		return fmt.Errorf("create unload excel service: %w", err)
+	}
 	ticker := time.NewTicker(workerLoopInterval)
 	defer ticker.Stop()
 
@@ -123,21 +142,50 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 				)
 			}
 
+			unloadCount, unloadErr := unloadSvc.ProcessUnloadRequestsOnce(ctx)
+			if unloadErr != nil {
+				logger.Error(
+					ctx,
+					"Unload requests processing loop failed",
+					logger.WithError(unloadErr),
+				)
+			}
+
 			if contractCount > 0 || archivalCount > 0 || tenderCount > 0 || indicatorCount > 0 {
+				analyticsProcessor.Trigger()
+			}
+
+			if contractCount > 0 ||
+				archivalCount > 0 ||
+				tenderCount > 0 ||
+				indicatorCount > 0 ||
+				unloadCount > 0 {
 				logger.Info(ctx, "Contract sync worker loop completed",
 					slog.Int("contract_chunks", contractCount),
 					slog.Int("archival_tasks", archivalCount),
 					slog.Int("tender_jobs", tenderCount),
-					slog.Int("indicator_tasks", indicatorCount))
+					slog.Int("indicator_tasks", indicatorCount),
+					slog.Int("unload_requests", unloadCount),
+				)
 			}
 		}
 	}
 }
 
-func newSyncPipelineService(pool *pgxpool.Pool) *syncpipelineservice.Service {
-	configRepository := serviceconfigsvc.NewService(pool)
+func newSyncPipelineService(
+	pool *pgxpool.Pool,
+	configRepository *serviceconfigsvc.Service,
+	queries *db.Queries,
+) *syncpipelineservice.Service {
+	if configRepository == nil {
+		configRepository = serviceconfigsvc.NewService(pool)
+	}
+
+	if queries == nil {
+		queries = db.New(pool)
+	}
+
 	contractService := contractservice.NewContractService(pool, configRepository)
-	queries := db.New(pool)
 	customerSupplierService := customersuppliersvc.NewService(pool)
 	indicatorProcessors := newIndicatorProcessors(
 		pool,

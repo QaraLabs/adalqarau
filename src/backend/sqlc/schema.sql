@@ -211,6 +211,89 @@ CREATE TABLE IF NOT EXISTS analytics_company_indicator_yearly_counts (
     PRIMARY KEY (bin, year)
 );
 
+CREATE TABLE IF NOT EXISTS analytics_participant_distribution (
+    id SERIAL PRIMARY KEY,
+    exclude_direct_procurement BOOLEAN NOT NULL DEFAULT FALSE,
+    participant_count INT NOT NULL,
+    tender_count BIGINT NOT NULL,
+    label TEXT NOT NULL,
+    total_tenders BIGINT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (exclude_direct_procurement, participant_count)
+);
+
+CREATE TABLE IF NOT EXISTS analytics_tender_competition (
+    id SERIAL PRIMARY KEY,
+    exclude_direct_procurement BOOLEAN NOT NULL DEFAULT FALSE,
+    fin_year INT NOT NULL,
+    avg_participants NUMERIC(10,4) NOT NULL,
+    total_tenders BIGINT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (exclude_direct_procurement, fin_year)
+);
+
+CREATE TABLE IF NOT EXISTS analytics_market_stats (
+    id SERIAL PRIMARY KEY,
+    fin_year INT NOT NULL,
+    contract_count BIGINT NOT NULL,
+    unique_suppliers BIGINT NOT NULL,
+    unique_customers BIGINT NOT NULL,
+    contracts_10m_count BIGINT NOT NULL DEFAULT 0,
+    direct_contracts_count BIGINT NOT NULL DEFAULT 0,
+    items_100k_count BIGINT NOT NULL DEFAULT 0,
+    unique_pairs_count BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (fin_year)
+);
+
+CREATE TABLE IF NOT EXISTS analytics_indicators_by_year (
+    id SERIAL PRIMARY KEY,
+    indicator TEXT NOT NULL,
+    label TEXT NOT NULL,
+    fin_year INT NOT NULL,
+    pending_count BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (indicator, fin_year)
+);
+
+CREATE TABLE IF NOT EXISTS analytics_indicators_by_region (
+    id SERIAL PRIMARY KEY,
+    region_id INT NOT NULL,
+    region_name TEXT NOT NULL,
+    indicator TEXT NOT NULL,
+    label TEXT NOT NULL,
+    pending_count BIGINT NOT NULL DEFAULT 0,
+    total_contracts BIGINT NOT NULL DEFAULT 0,
+    contracts_10m_count BIGINT NOT NULL DEFAULT 0,
+    direct_contracts_count BIGINT NOT NULL DEFAULT 0,
+    items_100k_count BIGINT NOT NULL DEFAULT 0,
+    unique_pairs_count BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (region_id, indicator)
+);
+
+CREATE TABLE IF NOT EXISTS analytics_partnership_by_trade_method (
+    id SERIAL PRIMARY KEY,
+    trade_method TEXT NOT NULL,
+    trade_method_kk TEXT NOT NULL DEFAULT '',
+    fin_year INT NOT NULL,
+    pair_count BIGINT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (trade_method, fin_year)
+);
+
+CREATE TABLE IF NOT EXISTS analytics_regional_trends (
+    region_id INT NOT NULL,
+    fin_year INT NOT NULL,
+    contracts_count BIGINT NOT NULL DEFAULT 0,
+    contracts_10m_count BIGINT NOT NULL DEFAULT 0,
+    direct_contracts_count BIGINT NOT NULL DEFAULT 0,
+    items_100k_count BIGINT NOT NULL DEFAULT 0,
+    unique_pairs_count BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (region_id, fin_year)
+);
+
 CREATE MATERIALIZED VIEW IF NOT EXISTS mv_company_risk AS
 SELECT
     ''::TEXT AS company_bin,

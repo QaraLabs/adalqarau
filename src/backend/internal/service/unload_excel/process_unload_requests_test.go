@@ -122,7 +122,8 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 	s3Mock := mocks.NewS3Mock(mc)
 
 	// Return pgx.ErrNoRows to indicate no pending requests
-	repo.GetNextUnloadRequestMock.Expect(minimock.AnyContext).Return(export.Unload{}, pgx.ErrNoRows)
+	repo.ClaimNextUnloadRequestMock.Expect(minimock.AnyContext).
+		Return(export.Unload{}, pgx.ErrNoRows)
 
 	service := NewUnloadExcelService(
 		repo,
@@ -147,7 +148,7 @@ func TestProcessUnloadRequests_RepositoryError(t *testing.T) {
 	s3Mock := mocks.NewS3Mock(mc)
 
 	expectedErr := errors.New("database connection failed")
-	repo.GetNextUnloadRequestMock.Expect(minimock.AnyContext).Return(export.Unload{}, expectedErr)
+	repo.ClaimNextUnloadRequestMock.Expect(minimock.AnyContext).Return(export.Unload{}, expectedErr)
 
 	service := NewUnloadExcelService(
 		repo,
@@ -173,7 +174,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 	s3Mock := mocks.NewS3Mock(mc)
 
 	callCount := 0
-	repo.GetNextUnloadRequestMock.Set(func(_ context.Context) (export.Unload, error) {
+	repo.ClaimNextUnloadRequestMock.Set(func(_ context.Context) (export.Unload, error) {
 		callCount++
 		if callCount == 1 {
 			return export.Unload{
@@ -186,6 +187,69 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 
 	repo.UpdateUnloadStatusMock.Return(nil)
 	telegram.NotifyUserUnloadCompletedMock.Return(nil)
+
+	service := NewUnloadExcelService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		s3Mock,
+		config.Minio{},
+		telegram,
+		"test-secret",
+	)
+
+	count, err := service.ProcessUnloadRequestsOnce(t.Context())
+
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+}
+
+func TestProcessUnloadRequests_CountFromErrors(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	telegram := mocks.NewTelegramServiceMock(mc)
+	s3Mock := mocks.NewS3Mock(mc)
+
+	callCount := 0
+	repo.ClaimNextUnloadRequestMock.Set(func(_ context.Context) (export.Unload, error) {
+		callCount++
+		if callCount == 1 {
+			return export.Unload{
+				ID:        1,
+				Indicator: export.IndicatorUnknown,
+			}, nil
+		}
+		return export.Unload{}, pgx.ErrNoRows
+	})
+	repo.UpdateUnloadStatusMock.Return(nil)
+	telegram.NotifyUserUnloadCompletedMock.Return(nil)
+
+	service := NewUnloadExcelService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		s3Mock,
+		config.Minio{},
+		telegram,
+		"test-secret",
+	)
+
+	count, err := service.ProcessUnloadRequestsOnce(t.Context())
+
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+}
+
+func TestProcessUnloadRequests_OldMethodCompat(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	telegram := mocks.NewTelegramServiceMock(mc)
+	s3Mock := mocks.NewS3Mock(mc)
+
+	repo.ClaimNextUnloadRequestMock.Expect(minimock.AnyContext).
+		Return(export.Unload{}, pgx.ErrNoRows)
 
 	service := NewUnloadExcelService(
 		repo,

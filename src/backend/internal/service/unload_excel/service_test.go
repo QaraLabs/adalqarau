@@ -14,15 +14,16 @@ import (
 
 // MockRepository mocks the unload excel repository.
 type MockRepository struct {
-	createUnload         func(ctx context.Context, unload export.Unload) (int64, error)
-	getUnloadList        func(ctx context.Context) ([]export.Unload, error)
-	getUnloadListByLogin func(ctx context.Context, login string) ([]export.Unload, error)
-	getDownloadURL       func(ctx context.Context, unloadID int64) (string, error)
-	cancelUnload         func(ctx context.Context, unloadID int64) error
-	getNextUnloadRequest func(ctx context.Context) (export.Unload, error)
-	getUnloadRequestByID func(ctx context.Context, unloadID int64) (export.Unload, error)
-	updateUnloadStatus   func(ctx context.Context, unloadID int64, status export.Status) error
-	completeUnload       func(ctx context.Context, unloadID int64, url string) error
+	createUnload           func(ctx context.Context, unload export.Unload) (int64, error)
+	getUnloadList          func(ctx context.Context) ([]export.Unload, error)
+	getUnloadListByLogin   func(ctx context.Context, login string) ([]export.Unload, error)
+	getDownloadURL         func(ctx context.Context, unloadID int64) (string, error)
+	cancelUnload           func(ctx context.Context, unloadID int64) error
+	getNextUnloadRequest   func(ctx context.Context) (export.Unload, error)
+	claimNextUnloadRequest func(ctx context.Context) (export.Unload, error)
+	getUnloadRequestByID   func(ctx context.Context, unloadID int64) (export.Unload, error)
+	updateUnloadStatus     func(ctx context.Context, unloadID int64, status export.Status) error
+	completeUnload         func(ctx context.Context, unloadID int64, url string) error
 }
 
 func (m *MockRepository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
@@ -66,6 +67,13 @@ func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64) error
 func (m *MockRepository) GetNextUnloadRequest(ctx context.Context) (export.Unload, error) {
 	if m.getNextUnloadRequest != nil {
 		return m.getNextUnloadRequest(ctx)
+	}
+	return export.Unload{}, errors.New("not implemented")
+}
+
+func (m *MockRepository) ClaimNextUnloadRequest(ctx context.Context) (export.Unload, error) {
+	if m.claimNextUnloadRequest != nil {
+		return m.claimNextUnloadRequest(ctx)
 	}
 	return export.Unload{}, errors.New("not implemented")
 }
@@ -174,6 +182,8 @@ func TestMockRepository_Methods(t *testing.T) {
 	require.Error(t, err)
 
 	_, err = repo.GetNextUnloadRequest(ctx)
+	require.Error(t, err)
+	_, err = repo.ClaimNextUnloadRequest(ctx)
 	require.Error(t, err)
 
 	_, err = repo.GetUnloadRequestByID(ctx, 1)

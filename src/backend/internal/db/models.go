@@ -46,6 +46,82 @@ type AnalyticsCompanyIndicatorYearlyCount struct {
 	UpdatedAt             pgtype.Timestamptz
 }
 
+type AnalyticsIndicatorsByRegion struct {
+	ID                   int32
+	RegionID             int32
+	RegionName           string
+	Indicator            string
+	Label                string
+	PendingCount         int64
+	TotalContracts       int64
+	Contracts10mCount    int64
+	DirectContractsCount int64
+	Items100kCount       int64
+	UniquePairsCount     int64
+	UpdatedAt            pgtype.Timestamptz
+}
+
+type AnalyticsIndicatorsByYear struct {
+	ID           int32
+	Indicator    string
+	Label        string
+	FinYear      int32
+	PendingCount int64
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type AnalyticsMarketStat struct {
+	ID                   int32
+	FinYear              int32
+	ContractCount        int64
+	UniqueSuppliers      int64
+	UniqueCustomers      int64
+	Contracts10mCount    int64
+	DirectContractsCount int64
+	Items100kCount       int64
+	UniquePairsCount     int64
+	UpdatedAt            pgtype.Timestamptz
+}
+
+type AnalyticsParticipantDistribution struct {
+	ID                       int32
+	ExcludeDirectProcurement bool
+	ParticipantCount         int32
+	TenderCount              int64
+	Label                    string
+	TotalTenders             int64
+	UpdatedAt                pgtype.Timestamptz
+}
+
+type AnalyticsPartnershipByTradeMethod struct {
+	ID            int32
+	TradeMethod   string
+	TradeMethodKk string
+	FinYear       int32
+	PairCount     int64
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type AnalyticsRegionalTrend struct {
+	RegionID             int32
+	FinYear              int32
+	ContractsCount       int64
+	Contracts10mCount    int64
+	DirectContractsCount int64
+	Items100kCount       int64
+	UniquePairsCount     int64
+	UpdatedAt            pgtype.Timestamptz
+}
+
+type AnalyticsTenderCompetition struct {
+	ID                       int32
+	ExcludeDirectProcurement bool
+	FinYear                  int32
+	AvgParticipants          float64
+	TotalTenders             int64
+	UpdatedAt                pgtype.Timestamptz
+}
+
 type AppKvStore struct {
 	KvKey     string
 	KvValue   string
