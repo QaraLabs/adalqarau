@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.27.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.2...frontend-v5.27.3) (2026-06-26)
+
+
+### Bug Fixes
+
+* **frontend:** show realtime indicator data ([2837362](https://github.com/QaraLabs/adalqarau/commit/2837362dc947761c4b03016fcb329a839095762d))
+
 ## [5.27.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.1...frontend-v5.27.2) (2026-06-26)
 
 
