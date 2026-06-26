@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.6...backend-v1.42.7) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** avoid locking analytics reads during refresh ([0b8cc60](https://github.com/QaraLabs/adalqarau/commit/0b8cc604861c317c7721826cd9009ff4bb6b3988))
+
 ## [1.42.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.5...backend-v1.42.6) (2026-06-26)
 
 
