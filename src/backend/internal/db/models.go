@@ -310,6 +310,16 @@ type IndicatorEvent struct {
 	Reason      *string
 }
 
+type IndicatorFeedback struct {
+	ID               int64
+	ContractID       int64
+	IndicatorID      string
+	ContractVerdict  string
+	IndicatorVerdict *string
+	CreatedAt        pgtype.Timestamptz
+	CreatedBy        int64
+}
+
 type IndicatorRecomputeTask struct {
 	RootContractID int64
 	ContractIds    []int64
@@ -321,6 +331,30 @@ type IndicatorRecomputeTask struct {
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
 	CompletedAt    pgtype.Timestamptz
+}
+
+type IndicatorWeight struct {
+	IndicatorID           string
+	BaseWeight            float64
+	LearnedWeight         float64
+	PreviousLearnedWeight float64
+	FeedbackCount         int32
+	Precision             float64
+	Phase                 string
+	UpdatedAt             pgtype.Timestamptz
+}
+
+type IndicatorWeightHistory struct {
+	ID                    int64
+	IndicatorID           string
+	BaseWeight            float64
+	PreviousLearnedWeight float64
+	LearnedWeight         float64
+	FeedbackCount         int32
+	Precision             float64
+	Phase                 string
+	Reason                string
+	CreatedAt             pgtype.Timestamptz
 }
 
 type IndicatorsAcceleratedPayment struct {
@@ -601,6 +635,23 @@ type SuspiciousContractScoreHistory struct {
 	Score        int32
 	RiskLevel    string
 	CalculatedAt pgtype.Timestamptz
+}
+
+type SuspiciousContractVerdict struct {
+	ContractID      int64
+	ContractVerdict string
+	Comment         string
+	UpdatedAt       pgtype.Timestamptz
+	UpdatedBy       int64
+}
+
+type SuspiciousContractVerdictHistory struct {
+	ID              int64
+	ContractID      int64
+	ContractVerdict string
+	Comment         string
+	CreatedAt       pgtype.Timestamptz
+	CreatedBy       int64
 }
 
 type TenderParticipant struct {

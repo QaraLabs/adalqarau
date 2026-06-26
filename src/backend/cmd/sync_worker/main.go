@@ -24,6 +24,7 @@ import (
 	partnershipintensity "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	superdumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
+	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
@@ -96,7 +97,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 		}
 	}()
 
-	svc := newSyncPipelineService(pool, configRepository, queries)
+	svc := newSyncPipelineService(pool, cfg, configRepository, queries)
 	unloadSvc, err := unloadexcelwiring.BuildService(ctx, cfg, pool)
 	if err != nil {
 		return fmt.Errorf("create unload excel service: %w", err)
@@ -218,6 +219,7 @@ func runUnloadRequestsLoop(
 
 func newSyncPipelineService(
 	pool *pgxpool.Pool,
+	cfg *config.Config,
 	configRepository *serviceconfigsvc.Service,
 	queries *db.Queries,
 ) *syncpipelineservice.Service {
@@ -233,6 +235,7 @@ func newSyncPipelineService(
 	customerSupplierService := customersuppliersvc.NewService(pool)
 	indicatorProcessors := newIndicatorProcessors(
 		pool,
+		cfg,
 		queries,
 		configRepository,
 		customerSupplierService,
@@ -250,6 +253,7 @@ func newSyncPipelineService(
 
 func newIndicatorProcessors(
 	pool *pgxpool.Pool,
+	cfg *config.Config,
 	queries *db.Queries,
 	configRepository *serviceconfigsvc.Service,
 	customerSupplierService *customersuppliersvc.Service,
@@ -310,6 +314,10 @@ func newIndicatorProcessors(
 		nil,
 		nil,
 	)
+	suspiciousContractsService := suspiciouscontracts.NewRealtimeService(
+		pool,
+		cfg.SuspiciousContracts,
+	)
 
 	return []syncpipelineservice.IndicatorProcessor{
 		indicatorProcessorFunc(contractDiffService.ProcessContractDiffs),
@@ -319,6 +327,7 @@ func newIndicatorProcessors(
 		indicatorProcessorFunc(anomalousPricesService.ProcessAnomalousPrices),
 		indicatorProcessorFunc(contractFragmentationService.ProcessContractFragmentations),
 		indicatorProcessorFunc(partnershipService.ProcessContractsForPairs),
+		indicatorProcessorFunc(suspiciousContractsService.RecalculateScores),
 		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders),
 		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders3),
 	}
