@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.4...backend-v1.42.5) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** run contract sync sources independently ([a7b9baa](https://github.com/QaraLabs/adalqarau/commit/a7b9baac2d238453dc797a7e5c0ff5544eeb8fbb))
+
 ## [1.42.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.3...backend-v1.42.4) (2026-06-25)
 
 
