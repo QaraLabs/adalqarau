@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.12](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.11...backend-v1.42.12) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** run suspicious recalculation before heavy indicators ([6c32de4](https://github.com/QaraLabs/adalqarau/commit/6c32de41d3422be02dd3f4286a9b40c29e9b8791))
+
 ## [1.42.11](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.10...backend-v1.42.11) (2026-06-26)
 
 
