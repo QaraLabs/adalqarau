@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.27.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.1...frontend-v5.27.2) (2026-06-26)
+
+
+### Bug Fixes
+
+* **frontend:** improve export report flow ([805a894](https://github.com/QaraLabs/adalqarau/commit/805a8949e70f54627d81d280053888af06bfec5a))
+* **frontend:** restrict viewer indicator queues ([7a209ee](https://github.com/QaraLabs/adalqarau/commit/7a209ee8bb70cf16c9bad3bd36866eb059d62069))
+
 ## [5.27.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.0...frontend-v5.27.1) (2026-06-24)
 
 
