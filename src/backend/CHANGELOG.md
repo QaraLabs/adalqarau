@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.5...backend-v1.42.6) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** refresh analytics aggregates atomically ([c171a9b](https://github.com/QaraLabs/adalqarau/commit/c171a9bb84ba512c8187505f261f130adb807d15))
+
 ## [1.42.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.4...backend-v1.42.5) (2026-06-26)
 
 
