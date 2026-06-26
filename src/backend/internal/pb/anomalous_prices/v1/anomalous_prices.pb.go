@@ -7,15 +7,14 @@
 package anomalous_pricesv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -263,6 +262,8 @@ type AnomalousPrice struct {
 	RefUnitsCode string `protobuf:"bytes,5,opt,name=ref_units_code,json=refUnitsCode,proto3" json:"ref_units_code,omitempty"`
 	// Actual price in the contract.
 	ActualPrice float64 `protobuf:"fixed64,6,opt,name=actual_price,json=actualPrice,proto3" json:"actual_price,omitempty"`
+	// Normalized comparison price used for anomaly checks.
+	ComparedPrice *float64 `protobuf:"fixed64,22,opt,name=compared_price,json=comparedPrice,proto3,oneof" json:"compared_price,omitempty"`
 	// Median price from ENS-TRU registry (official reference prices).
 	EnstruMedianPrice *float64 `protobuf:"fixed64,7,opt,name=enstru_median_price,json=enstruMedianPrice,proto3,oneof" json:"enstru_median_price,omitempty"`
 	// Percentage deviation from ENS-TRU median (absolute value).
@@ -281,6 +282,12 @@ type AnomalousPrice struct {
 	Supplier *v1.Supplier `protobuf:"bytes,12,opt,name=supplier,proto3" json:"supplier,omitempty"`
 	// Region ID where the contract was executed.
 	RegionId int32 `protobuf:"varint,13,opt,name=region_id,json=regionId,proto3" json:"region_id,omitempty"`
+	// Effective unit code used for comparison.
+	ComparedUnitCode *string `protobuf:"bytes,23,opt,name=compared_unit_code,json=comparedUnitCode,proto3,oneof" json:"compared_unit_code,omitempty"`
+	// Source of the selected comparison basis.
+	ComparedToSource *string `protobuf:"bytes,24,opt,name=compared_to_source,json=comparedToSource,proto3,oneof" json:"compared_to_source,omitempty"`
+	// Human-readable description of what was used for comparison.
+	ComparedTo *string `protobuf:"bytes,25,opt,name=compared_to,json=comparedTo,proto3,oneof" json:"compared_to,omitempty"`
 	// Financial year of the contract.
 	Year int32 `protobuf:"varint,14,opt,name=year,proto3" json:"year,omitempty"`
 	// Indicator processing status.
@@ -374,6 +381,13 @@ func (x *AnomalousPrice) GetActualPrice() float64 {
 	return 0
 }
 
+func (x *AnomalousPrice) GetComparedPrice() float64 {
+	if x != nil && x.ComparedPrice != nil {
+		return *x.ComparedPrice
+	}
+	return 0
+}
+
 func (x *AnomalousPrice) GetEnstruMedianPrice() float64 {
 	if x != nil && x.EnstruMedianPrice != nil {
 		return *x.EnstruMedianPrice
@@ -435,6 +449,27 @@ func (x *AnomalousPrice) GetRegionId() int32 {
 		return x.RegionId
 	}
 	return 0
+}
+
+func (x *AnomalousPrice) GetComparedUnitCode() string {
+	if x != nil && x.ComparedUnitCode != nil {
+		return *x.ComparedUnitCode
+	}
+	return ""
+}
+
+func (x *AnomalousPrice) GetComparedToSource() string {
+	if x != nil && x.ComparedToSource != nil {
+		return *x.ComparedToSource
+	}
+	return ""
+}
+
+func (x *AnomalousPrice) GetComparedTo() string {
+	if x != nil && x.ComparedTo != nil {
+		return *x.ComparedTo
+	}
+	return ""
 }
 
 func (x *AnomalousPrice) GetYear() int32 {
@@ -677,7 +712,7 @@ const file_anomalous_prices_v1_anomalous_prices_proto_rawDesc = "" +
 	"\x1aGetAnomalousPricesResponse\x12S\n" +
 	"\x10anomalous_prices\x18\x01 \x03(\v2#.anomalous_prices.v1.AnomalousPriceB\x03\xe0A\x02R\x0fanomalousPrices\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\x12=\n" +
-	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"\xa5\t\n" +
+	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"\xc2\v\n" +
 	"\x0eAnomalousPrice\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12$\n" +
 	"\vcontract_id\x18\x02 \x01(\x03B\x03\xe0A\x02R\n" +
@@ -686,28 +721,38 @@ const file_anomalous_prices_v1_anomalous_prices_proto_rawDesc = "" +
 	"\x0fref_enstru_code\x18\x04 \x01(\tB\x03\xe0A\x02R\rrefEnstruCode\x120\n" +
 	"\x0fref_enstru_name\x18\x15 \x01(\tB\x03\xe0A\x01H\x00R\rrefEnstruName\x88\x01\x01\x12)\n" +
 	"\x0eref_units_code\x18\x05 \x01(\tB\x03\xe0A\x02R\frefUnitsCode\x12&\n" +
-	"\factual_price\x18\x06 \x01(\x01B\x03\xe0A\x02R\vactualPrice\x128\n" +
-	"\x13enstru_median_price\x18\a \x01(\x01B\x03\xe0A\x01H\x01R\x11enstruMedianPrice\x88\x01\x01\x12H\n" +
-	"\x1benstru_deviation_percentage\x18\b \x01(\x01B\x03\xe0A\x01H\x02R\x19enstruDeviationPercentage\x88\x01\x01\x12<\n" +
-	"\x15goszakup_median_price\x18\x13 \x01(\x01B\x03\xe0A\x01H\x03R\x13goszakupMedianPrice\x88\x01\x01\x12L\n" +
-	"\x1dgoszakup_deviation_percentage\x18\x14 \x01(\x01B\x03\xe0A\x01H\x04R\x1bgoszakupDeviationPercentage\x88\x01\x01\x12&\n" +
+	"\factual_price\x18\x06 \x01(\x01B\x03\xe0A\x02R\vactualPrice\x12/\n" +
+	"\x0ecompared_price\x18\x16 \x01(\x01B\x03\xe0A\x01H\x01R\rcomparedPrice\x88\x01\x01\x128\n" +
+	"\x13enstru_median_price\x18\a \x01(\x01B\x03\xe0A\x01H\x02R\x11enstruMedianPrice\x88\x01\x01\x12H\n" +
+	"\x1benstru_deviation_percentage\x18\b \x01(\x01B\x03\xe0A\x01H\x03R\x19enstruDeviationPercentage\x88\x01\x01\x12<\n" +
+	"\x15goszakup_median_price\x18\x13 \x01(\x01B\x03\xe0A\x01H\x04R\x13goszakupMedianPrice\x88\x01\x01\x12L\n" +
+	"\x1dgoszakup_deviation_percentage\x18\x14 \x01(\x01B\x03\xe0A\x01H\x05R\x1bgoszakupDeviationPercentage\x88\x01\x01\x12&\n" +
 	"\fcustomer_bin\x18\t \x01(\tB\x03\xe0A\x02R\vcustomerBin\x12&\n" +
 	"\fsupplier_bin\x18\n" +
 	" \x01(\tB\x03\xe0A\x02R\vsupplierBin\x124\n" +
 	"\bcustomer\x18\v \x01(\v2\x13.shared.v1.CustomerB\x03\xe0A\x02R\bcustomer\x124\n" +
 	"\bsupplier\x18\f \x01(\v2\x13.shared.v1.SupplierB\x03\xe0A\x02R\bsupplier\x12 \n" +
-	"\tregion_id\x18\r \x01(\x05B\x03\xe0A\x02R\bregionId\x12\x17\n" +
+	"\tregion_id\x18\r \x01(\x05B\x03\xe0A\x02R\bregionId\x126\n" +
+	"\x12compared_unit_code\x18\x17 \x01(\tB\x03\xe0A\x01H\x06R\x10comparedUnitCode\x88\x01\x01\x126\n" +
+	"\x12compared_to_source\x18\x18 \x01(\tB\x03\xe0A\x01H\aR\x10comparedToSource\x88\x01\x01\x12)\n" +
+	"\vcompared_to\x18\x19 \x01(\tB\x03\xe0A\x01H\bR\n" +
+	"comparedTo\x88\x01\x01\x12\x17\n" +
 	"\x04year\x18\x0e \x01(\x05B\x03\xe0A\x02R\x04year\x127\n" +
 	"\x06status\x18\x0f \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x02R\x06status\x12 \n" +
-	"\x06reason\x18\x10 \x01(\tB\x03\xe0A\x01H\x05R\x06reason\x88\x01\x01\x12)\n" +
-	"\vassigned_to\x18\x11 \x01(\tB\x03\xe0A\x01H\x06R\n" +
+	"\x06reason\x18\x10 \x01(\tB\x03\xe0A\x01H\tR\x06reason\x88\x01\x01\x12)\n" +
+	"\vassigned_to\x18\x11 \x01(\tB\x03\xe0A\x01H\n" +
+	"R\n" +
 	"assignedTo\x88\x01\x01\x122\n" +
-	"\x10assigned_to_name\x18\x12 \x01(\tB\x03\xe0A\x01H\aR\x0eassignedToName\x88\x01\x01B\x12\n" +
-	"\x10_ref_enstru_nameB\x16\n" +
+	"\x10assigned_to_name\x18\x12 \x01(\tB\x03\xe0A\x01H\vR\x0eassignedToName\x88\x01\x01B\x12\n" +
+	"\x10_ref_enstru_nameB\x11\n" +
+	"\x0f_compared_priceB\x16\n" +
 	"\x14_enstru_median_priceB\x1e\n" +
 	"\x1c_enstru_deviation_percentageB\x18\n" +
 	"\x16_goszakup_median_priceB \n" +
-	"\x1e_goszakup_deviation_percentageB\t\n" +
+	"\x1e_goszakup_deviation_percentageB\x15\n" +
+	"\x13_compared_unit_codeB\x15\n" +
+	"\x13_compared_to_sourceB\x0e\n" +
+	"\f_compared_toB\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_toB\x13\n" +
 	"\x11_assigned_to_name\"\xd3\x01\n" +

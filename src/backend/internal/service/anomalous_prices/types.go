@@ -10,6 +10,10 @@ type AnomalousPrice struct {
 	RefEnstruName        *string
 	RefUnitsCode         string
 	ActualPrice          float64
+	ComparedPrice        *float64
+	ComparedUnitCode     string
+	ComparedToSource     *string
+	ComparedTo           *string
 	EnstruMedianPrice    *float64
 	EnstruDeviationPct   *float64
 	GoszakupMedianPrice  *float64

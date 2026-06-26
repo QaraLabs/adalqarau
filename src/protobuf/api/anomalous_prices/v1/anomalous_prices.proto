@@ -92,6 +92,8 @@ message AnomalousPrice {
   string ref_units_code = 5 [(google.api.field_behavior) = REQUIRED];
   // Actual price in the contract.
   double actual_price = 6 [(google.api.field_behavior) = REQUIRED];
+  // Normalized comparison price used for anomaly checks.
+  optional double compared_price = 22 [(google.api.field_behavior) = OPTIONAL];
   // Median price from ENS-TRU registry (official reference prices).
   optional double enstru_median_price = 7 [(google.api.field_behavior) = OPTIONAL];
   // Percentage deviation from ENS-TRU median (absolute value).
@@ -110,6 +112,12 @@ message AnomalousPrice {
   shared.v1.Supplier supplier = 12 [(google.api.field_behavior) = REQUIRED];
   // Region ID where the contract was executed.
   int32 region_id = 13 [(google.api.field_behavior) = REQUIRED];
+  // Effective unit code used for comparison.
+  optional string compared_unit_code = 23 [(google.api.field_behavior) = OPTIONAL];
+  // Source of the selected comparison basis.
+  optional string compared_to_source = 24 [(google.api.field_behavior) = OPTIONAL];
+  // Human-readable description of what was used for comparison.
+  optional string compared_to = 25 [(google.api.field_behavior) = OPTIONAL];
   // Financial year of the contract.
   int32 year = 14 [(google.api.field_behavior) = REQUIRED];
   // Indicator processing status.

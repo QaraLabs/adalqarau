@@ -8,9 +8,6 @@ import (
 	context "context"
 	binary "encoding/binary"
 	fmt "fmt"
-	io "io"
-	math "math"
-
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	timestamppb "github.com/planetscale/vtprotobuf/types/known/timestamppb"
@@ -20,6 +17,8 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb1 "google.golang.org/protobuf/types/known/timestamppb"
+	io "io"
+	math "math"
 )
 
 const (
@@ -457,6 +456,41 @@ func (m *AnomalousPrice) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if m.ComparedTo != nil {
+		i -= len(*m.ComparedTo)
+		copy(dAtA[i:], *m.ComparedTo)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.ComparedTo)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xca
+	}
+	if m.ComparedToSource != nil {
+		i -= len(*m.ComparedToSource)
+		copy(dAtA[i:], *m.ComparedToSource)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.ComparedToSource)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xc2
+	}
+	if m.ComparedUnitCode != nil {
+		i -= len(*m.ComparedUnitCode)
+		copy(dAtA[i:], *m.ComparedUnitCode)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.ComparedUnitCode)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xba
+	}
+	if m.ComparedPrice != nil {
+		i -= 8
+		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(*m.ComparedPrice))))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xb1
 	}
 	if m.RefEnstruName != nil {
 		i -= len(*m.RefEnstruName)
@@ -991,6 +1025,21 @@ func (m *AnomalousPrice) SizeVT() (n int) {
 	}
 	if m.RefEnstruName != nil {
 		l = len(*m.RefEnstruName)
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.ComparedPrice != nil {
+		n += 10
+	}
+	if m.ComparedUnitCode != nil {
+		l = len(*m.ComparedUnitCode)
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.ComparedToSource != nil {
+		l = len(*m.ComparedToSource)
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.ComparedTo != nil {
+		l = len(*m.ComparedTo)
 		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	n += len(m.unknownFields)
@@ -2118,6 +2167,117 @@ func (m *AnomalousPrice) UnmarshalVT(dAtA []byte) error {
 			}
 			s := string(dAtA[iNdEx:postIndex])
 			m.RefEnstruName = &s
+			iNdEx = postIndex
+		case 22:
+			if wireType != 1 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ComparedPrice", wireType)
+			}
+			var v uint64
+			if (iNdEx + 8) > l {
+				return io.ErrUnexpectedEOF
+			}
+			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
+			iNdEx += 8
+			v2 := float64(math.Float64frombits(v))
+			m.ComparedPrice = &v2
+		case 23:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ComparedUnitCode", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.ComparedUnitCode = &s
+			iNdEx = postIndex
+		case 24:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ComparedToSource", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.ComparedToSource = &s
+			iNdEx = postIndex
+		case 25:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ComparedTo", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.ComparedTo = &s
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex

@@ -117,7 +117,7 @@ func (s *Service) processAnomalousPrices(
 		sqlcYear = lo.ToPtr(int32(*year))
 	}
 
-	result, err := queries.ProcessAnomalousPrices(ctx, db.ProcessAnomalousPricesParams{
+	err = queries.ProcessAnomalousPrices(ctx, db.ProcessAnomalousPricesParams{
 		Year:      sqlcYear,
 		MinPrice:  minPrice,
 		Threshold: threshold,
@@ -132,8 +132,6 @@ func (s *Service) processAnomalousPrices(
 
 	logger.Info(ctx, "Processed anomalous prices",
 		"op", op,
-		"hidden", result.HiddenCount,
-		"upserted", result.UpsertedCount,
 		"threshold", threshold,
 		"min_price", minPrice,
 		"duration_ms", time.Since(start).Milliseconds(),
@@ -230,6 +228,10 @@ func normalizeSortField(sortField *string) string {
 }
 
 func mapAnomalousPrice(row db.GetAnomalousPricesRow) (AnomalousPrice, error) {
+	comparedPrice, err := numericPtr(row.ComparedPrice)
+	if err != nil {
+		return AnomalousPrice{}, fmt.Errorf("compared price: %w", err)
+	}
 	enstruMedianPrice, err := numericPtr(row.EnstruMedianPrice)
 	if err != nil {
 		return AnomalousPrice{}, fmt.Errorf("enstru median price: %w", err)
@@ -255,6 +257,10 @@ func mapAnomalousPrice(row db.GetAnomalousPricesRow) (AnomalousPrice, error) {
 		RefEnstruName:        row.RefEnstruName,
 		RefUnitsCode:         row.RefUnitsCode,
 		ActualPrice:          row.ActualPrice,
+		ComparedPrice:        comparedPrice,
+		ComparedUnitCode:     row.ComparedUnitCode,
+		ComparedToSource:     row.ComparedToSource,
+		ComparedTo:           row.ComparedTo,
 		EnstruMedianPrice:    enstruMedianPrice,
 		EnstruDeviationPct:   enstruDeviationPct,
 		GoszakupMedianPrice:  goszakupMedianPrice,

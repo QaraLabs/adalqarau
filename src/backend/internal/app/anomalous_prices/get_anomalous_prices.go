@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
@@ -178,21 +179,25 @@ func applySortParams(params *anomalousprices.GetParams, sortCriteria []*pbshared
 
 func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
 	result := &pb.AnomalousPrice{
-		Id:             ap.ID,
-		ContractId:     ap.ContractID,
-		ContractPlanId: ap.ContractPlanID,
-		RefEnstruCode:  ap.RefEnstruCode,
-		RefEnstruName:  ap.RefEnstruName,
-		RefUnitsCode:   ap.RefUnitsCode,
-		ActualPrice:    ap.ActualPrice,
-		CustomerBin:    ap.CustomerBin,
-		SupplierBin:    ap.SupplierBin,
-		RegionId:       int32(ap.RegionID),
-		Year:           int32(ap.Year),
-		Status:         pbshared.IndicatorStatus(ap.Status),
-		Reason:         ap.Reason,
-		AssignedTo:     ap.AssignedTo,
-		AssignedToName: ap.AssignedToName,
+		Id:               ap.ID,
+		ContractId:       ap.ContractID,
+		ContractPlanId:   ap.ContractPlanID,
+		RefEnstruCode:    ap.RefEnstruCode,
+		RefEnstruName:    ap.RefEnstruName,
+		RefUnitsCode:     ap.RefUnitsCode,
+		ActualPrice:      ap.ActualPrice,
+		ComparedPrice:    ap.ComparedPrice,
+		ComparedUnitCode: lo.EmptyableToPtr(ap.ComparedUnitCode),
+		ComparedToSource: ap.ComparedToSource,
+		ComparedTo:       ap.ComparedTo,
+		CustomerBin:      ap.CustomerBin,
+		SupplierBin:      ap.SupplierBin,
+		RegionId:         int32(ap.RegionID),
+		Year:             int32(ap.Year),
+		Status:           pbshared.IndicatorStatus(ap.Status),
+		Reason:           ap.Reason,
+		AssignedTo:       ap.AssignedTo,
+		AssignedToName:   ap.AssignedToName,
 	}
 
 	if ap.EnstruMedianPrice != nil {

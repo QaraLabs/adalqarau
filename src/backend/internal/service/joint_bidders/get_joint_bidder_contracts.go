@@ -3,6 +3,7 @@ package jointbidders
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -18,8 +19,10 @@ func (s *Service) GetJointBidderContracts(
 ) ([]contract.Contract, int64, error) {
 	const op = "joint_bidders.Service.GetJointBidderContracts"
 
+	normalizedBins := normalizeJointBidderBins(bins)
+
 	params := db.ListJointBidderContractsParams{
-		Bins:        bins,
+		Bins:        normalizedBins,
 		Year:        year,
 		RegionIds:   regions,
 		LimitCount:  limit,
@@ -31,7 +34,7 @@ func (s *Service) GetJointBidderContracts(
 	}
 
 	total, err := s.queries.CountJointBidderContracts(ctx, db.CountJointBidderContractsParams{
-		Bins:      bins,
+		Bins:      normalizedBins,
 		Year:      year,
 		RegionIds: regions,
 	})
@@ -40,6 +43,25 @@ func (s *Service) GetJointBidderContracts(
 	}
 
 	return mapJointBidderContracts(rows), total, nil
+}
+
+func normalizeJointBidderBins(bins []string) []string {
+	normalized := make([]string, 0, len(bins))
+	seen := make(map[string]struct{}, len(bins))
+
+	for _, bin := range bins {
+		bin = strings.TrimSpace(bin)
+		if bin == "" {
+			continue
+		}
+		if _, exists := seen[bin]; exists {
+			continue
+		}
+		seen[bin] = struct{}{}
+		normalized = append(normalized, bin)
+	}
+
+	return normalized
 }
 
 func mapJointBidderContracts(rows []db.ListJointBidderContractsRow) []contract.Contract {

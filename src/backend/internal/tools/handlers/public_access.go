@@ -37,10 +37,11 @@ func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
 		return year, nil
 	}
 
-	currentYear := publicHistoricalToYear()
 	if year == 0 {
-		return currentYear, nil
+		return 0, nil
 	}
+
+	currentYear := publicHistoricalToYear()
 	if year < _publicHistoricalFromYear || year > currentYear {
 		return 0, human_error.Forbidden(
 			fmt.Errorf("%s: public historical year %d is not allowed", op, year),

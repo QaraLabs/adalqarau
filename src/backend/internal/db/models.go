@@ -384,6 +384,10 @@ type IndicatorsAnomalousPrice struct {
 	RefEnstruName        *string
 	RefUnitsCode         string
 	ActualPrice          float64
+	ComparedPrice        pgtype.Numeric
+	ComparedUnitCode     string
+	ComparedToSource     *string
+	ComparedTo           *string
 	EnstruMedianPrice    pgtype.Numeric
 	EnstruDeviationPct   pgtype.Numeric
 	GoszakupMedianPrice  pgtype.Numeric
