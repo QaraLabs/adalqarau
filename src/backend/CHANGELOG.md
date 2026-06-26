@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.14](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.13...backend-v1.42.14) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** repair realtime indicator processing ([d4018bc](https://github.com/QaraLabs/adalqarau/commit/d4018bca4e82028f4ab3c29d4bbb6860c7fa8eba))
+
 ## [1.42.13](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.12...backend-v1.42.13) (2026-06-26)
 
 
