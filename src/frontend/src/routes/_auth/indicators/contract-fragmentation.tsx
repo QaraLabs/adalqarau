@@ -26,10 +26,14 @@ import {
   useUpdateContractFragmentation,
 } from "@/lib/api/indicators/contract-fragmentation";
 import type { ContractFragmentationFilters } from "@/lib/api/indicators/contract-fragmentation";
-import { SortIndicator } from "@/lib/api/proto";
+import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -87,16 +91,27 @@ function ContractFragmentationPage() {
       }
     : undefined;
 
-  const { data, isLoading, isFetching } = useContractFragmentations({
-    pagination: { page, limit: PAGE_SIZE },
-    searchText: searchOptions,
-    year: year ?? 0,
-    status,
-    faktTradeMethod,
-    truCode: truCode || undefined,
-    sortCriteria: buildSortCriteria(sort, SortIndicator.CONTRACT_FRAGMENTATION),
-  });
-  const { data: yearsData } = useContractFragmentationYears();
+  const { data: yearsData, isPending: yearsPending } =
+    useContractFragmentationYears();
+  const years = getSortedYearsDesc(yearsData?.years);
+  const selectedYear = year ?? getLatestAvailableYear(years);
+  const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
+  const { data, isLoading, isFetching } = useContractFragmentations(
+    selectedYear
+      ? {
+          pagination: { page, limit: PAGE_SIZE },
+          searchText: searchOptions,
+          year: selectedYear,
+          status: selectedStatus,
+          faktTradeMethod,
+          truCode: truCode || undefined,
+          sortCriteria: buildSortCriteria(
+            sort,
+            SortIndicator.CONTRACT_FRAGMENTATION,
+          ),
+        }
+      : null,
+  );
   const updateMutation = useUpdateContractFragmentation();
 
   const items = data?.contractFragmentations ?? [];
@@ -233,23 +248,23 @@ function ContractFragmentationPage() {
         />
       ),
     },
-    {
-      accessorKey: "status",
-      header: copy.status,
-      meta: {
-        headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "whitespace-nowrap",
-      },
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.status ?? 1}
-          reason={row.original.reason}
-          assignedToName={row.original.assignedToName}
-        />
-      ),
-    },
     ...(!isViewer
       ? [
+          {
+            accessorKey: "status",
+            header: copy.status,
+            meta: {
+              headerClassName: "w-[140px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusBadge
+                status={row.original.status ?? 1}
+                reason={row.original.reason}
+                assignedToName={row.original.assignedToName}
+              />
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
           {
             id: "actions",
             header: copy.action,
@@ -314,17 +329,20 @@ function ContractFragmentationPage() {
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
-      years={yearsData?.years}
-      year={year}
+      years={years}
+      year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={status}
-      onStatusChange={(v) => update({ status: v || undefined })}
+      status={selectedStatus}
+      onStatusChange={
+        isViewer ? undefined : (v) => update({ status: v || undefined })
+      }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={isLoading}
+      isLoading={yearsPending || isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
+      allowAllYears={false}
       filters={
         <div className="flex flex-wrap items-end gap-3">
           <MethodPicker

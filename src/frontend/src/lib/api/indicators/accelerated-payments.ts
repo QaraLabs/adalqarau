@@ -29,11 +29,12 @@ export const getAcceleratedPaymentsFn = createServerFn({ method: "POST" })
     return client.getAcceleratedPayments(data);
   });
 
-export function useAcceleratedPayments(req: AcceleratedPaymentsFilters) {
+export function useAcceleratedPayments(req: AcceleratedPaymentsFilters | null) {
   const getAcceleratedPayments = useServerFn(getAcceleratedPaymentsFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getAcceleratedPayments({ data: req }),
+    queryFn: () => getAcceleratedPayments({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

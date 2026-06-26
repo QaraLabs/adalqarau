@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIndicatorStatusLabels } from "@/lib/bindings";
+import { getLatestAvailableYear } from "@/lib/indicator-filters";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { CreateUnloadButton } from "./create-unload-button";
@@ -196,6 +197,8 @@ function IndicatorYearFilter({
   isLoading = false,
   onPageReset,
 }: IndicatorYearFilterProps) {
+  const defaultYear = getLatestAvailableYear(years);
+
   if (!onYearChange || (!isLoading && (!years || years.length === 0))) {
     return null;
   }
@@ -207,8 +210,7 @@ function IndicatorYearFilter({
     >
       <Select
         value={
-          year?.toString() ??
-          (allowAllYears ? "all" : (years?.[0]?.toString() ?? ""))
+          year?.toString() ?? (allowAllYears ? "all" : `${defaultYear ?? ""}`)
         }
         disabled={isLoading}
         onValueChange={(value) => {
@@ -375,7 +377,7 @@ export function IndicatorLayout({
   filters,
   filterRows,
   unloadIndicator,
-  allowAllYears = true,
+  allowAllYears = false,
   className,
   contentClassName,
   children,

@@ -31,11 +31,14 @@ export const getContractFragmentationsFn = createServerFn({ method: "POST" })
     return client.getContractFragmentations(data);
   });
 
-export function useContractFragmentations(req: ContractFragmentationFilters) {
+export function useContractFragmentations(
+  req: ContractFragmentationFilters | null,
+) {
   const getContractFragmentations = useServerFn(getContractFragmentationsFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getContractFragmentations({ data: req }),
+    queryFn: () => getContractFragmentations({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

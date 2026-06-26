@@ -30,11 +30,14 @@ export const getContractSumIncreasesFn = createServerFn({ method: "POST" })
     return client.getContractSumIncreases(data);
   });
 
-export function useContractSumIncreases(req: ContractSumIncreaseFilters) {
+export function useContractSumIncreases(
+  req: ContractSumIncreaseFilters | null,
+) {
   const getContractSumIncreases = useServerFn(getContractSumIncreasesFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getContractSumIncreases({ data: req }),
+    queryFn: () => getContractSumIncreases({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

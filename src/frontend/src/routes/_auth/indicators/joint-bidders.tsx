@@ -23,9 +23,13 @@ import {
   useUpdateJointBidder,
 } from "@/lib/api/indicators/joint-bidders";
 import type { JointBiddersFilters } from "@/lib/api/indicators/joint-bidders";
-import { SortIndicator } from "@/lib/api/proto";
+import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -180,17 +184,24 @@ function JointBiddersPage() {
       }
     : undefined;
 
-  const { data, isLoading, isFetching } = useJointBidders({
-    pagination: { page, limit: PAGE_SIZE },
-    searchText: searchOptions,
-    year: year ?? 0,
-    status,
-    filterBins: filterBins.length > 0 ? filterBins : undefined,
-    participantCount:
-      filterBins.length >= 2 ? filterBins.length : participantCount,
-    sortCriteria: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
-  });
-  const { data: yearsData } = useJointBiddersYears();
+  const { data: yearsData, isPending: yearsPending } = useJointBiddersYears();
+  const years = getSortedYearsDesc(yearsData?.years);
+  const selectedYear = year ?? getLatestAvailableYear(years);
+  const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
+  const { data, isLoading, isFetching } = useJointBidders(
+    selectedYear
+      ? {
+          pagination: { page, limit: PAGE_SIZE },
+          searchText: searchOptions,
+          year: selectedYear,
+          status: selectedStatus,
+          filterBins: filterBins.length > 0 ? filterBins : undefined,
+          participantCount:
+            filterBins.length >= 2 ? filterBins.length : participantCount,
+          sortCriteria: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
+        }
+      : null,
+  );
   const updateMutation = useUpdateJointBidder();
 
   const items = data?.jointBidders ?? [];
@@ -303,7 +314,7 @@ function JointBiddersPage() {
             row.original.participantBin3,
             row.original.participantBin4,
           ].filter((bin): bin is string => !!bin)}
-          year={year ?? row.original.year ?? 0}
+          year={selectedYear ?? row.original.year ?? 0}
         />
       ),
     },
@@ -355,23 +366,23 @@ function JointBiddersPage() {
         </span>
       ),
     },
-    {
-      accessorKey: "status",
-      header: copy.status,
-      meta: {
-        headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "table-cell-nowrap whitespace-nowrap",
-      },
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.status ?? 1}
-          reason={row.original.reason}
-          assignedToName={row.original.assignedToName}
-        />
-      ),
-    },
     ...(!isViewer
       ? [
+          {
+            accessorKey: "status",
+            header: copy.status,
+            meta: {
+              headerClassName: "w-[140px] whitespace-nowrap",
+              cellClassName: "table-cell-nowrap whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusBadge
+                status={row.original.status ?? 1}
+                reason={row.original.reason}
+                assignedToName={row.original.assignedToName}
+              />
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
           {
             id: "actions",
             header: copy.action,
@@ -436,11 +447,13 @@ function JointBiddersPage() {
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
-      years={yearsData?.years}
-      year={year}
+      years={years}
+      year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={status}
-      onStatusChange={(v) => update({ status: v || undefined })}
+      status={selectedStatus}
+      onStatusChange={
+        isViewer ? undefined : (v) => update({ status: v || undefined })
+      }
       filterRows={
         <div className="flex flex-wrap gap-4">
           {countToggle}
@@ -450,9 +463,10 @@ function JointBiddersPage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={isLoading}
+      isLoading={yearsPending || isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.JOINT_BIDDERS}
+      allowAllYears={false}
     >
       <DataTable
         columns={columns}

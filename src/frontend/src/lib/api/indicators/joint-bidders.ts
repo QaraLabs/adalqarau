@@ -31,11 +31,12 @@ export const getJointBiddersFn = createServerFn({ method: "POST" })
     return client.getJointBidders(data);
   });
 
-export function useJointBidders(req: JointBiddersFilters) {
+export function useJointBidders(req: JointBiddersFilters | null) {
   const getJointBidders = useServerFn(getJointBiddersFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getJointBidders({ data: req }),
+    queryFn: () => getJointBidders({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

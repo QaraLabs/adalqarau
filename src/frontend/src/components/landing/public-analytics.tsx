@@ -31,6 +31,10 @@ import {
   usePublicRegionalTrends,
   usePublicTenderCompetition,
 } from "@/lib/api/visualization";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -153,8 +157,24 @@ export function PublicAnalyticsSection() {
     usePublicMarketStats();
   const { data: indicatorsByYear, isLoading: byYearLoading } =
     usePublicIndicatorsByYear();
+  const publicIndicatorYears = useMemo(
+    () =>
+      getSortedYearsDesc(
+        indicatorsByYear?.indicators.flatMap((indicator) =>
+          indicator.years
+            .filter((item) => Number(item.count) > 0)
+            .map((item) => item.year),
+        ),
+      ),
+    [indicatorsByYear?.indicators],
+  );
+  const latestPublicIndicatorYear =
+    getLatestAvailableYear(publicIndicatorYears);
+  const effectiveSelectedYear = publicIndicatorYears.includes(selectedYear)
+    ? selectedYear
+    : (latestPublicIndicatorYear ?? selectedYear);
   const { data: indicatorsByRegion, isLoading: byRegionLoading } =
-    usePublicIndicatorsByRegion(selectedYear);
+    usePublicIndicatorsByRegion(effectiveSelectedYear);
   const { data: tenderCompetition, isLoading: competitionLoading } =
     usePublicTenderCompetition(true);
   const { data: procurementByTradeMethod, isLoading: tradeLoading } =
@@ -165,6 +185,16 @@ export function PublicAnalyticsSection() {
     [indicatorsByRegion?.regions],
   );
   const [selectedRegionId, setSelectedRegionId] = useState<string>("");
+
+  useEffect(() => {
+    const latestAvailableYear = getLatestAvailableYear(publicIndicatorYears);
+    if (
+      latestAvailableYear != null &&
+      !publicIndicatorYears.includes(selectedYear)
+    ) {
+      setSelectedYear(latestAvailableYear);
+    }
+  }, [publicIndicatorYears, selectedYear]);
 
   useEffect(() => {
     if (regionOptions.length > 0 && !selectedRegionId) {
@@ -306,14 +336,17 @@ export function PublicAnalyticsSection() {
                 <div className="space-y-2">
                   <Label htmlFor="public-year">{copy.yearSelector}</Label>
                   <Select
-                    value={String(selectedYear)}
+                    value={String(effectiveSelectedYear)}
                     onValueChange={(value) => setSelectedYear(Number(value))}
                   >
                     <SelectTrigger id="public-year" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {YEARS.map((year) => (
+                      {(publicIndicatorYears.length > 0
+                        ? publicIndicatorYears
+                        : YEARS
+                      ).map((year) => (
                         <SelectItem key={year} value={String(year)}>
                           {year}
                         </SelectItem>
@@ -431,7 +464,10 @@ export function PublicAnalyticsSection() {
         id="public-indicators"
         className="container mx-auto scroll-mt-24 px-4 sm:px-6 lg:px-8"
       >
-        <PublicIndicatorSections initialYear={selectedYear} />
+        <PublicIndicatorSections
+          key={effectiveSelectedYear}
+          initialYear={effectiveSelectedYear}
+        />
       </div>
     </section>
   );

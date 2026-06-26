@@ -30,11 +30,12 @@ export const getSuperDumpingContractsFn = createServerFn({ method: "POST" })
     return client.getSuperDumpingContracts(data);
   });
 
-export function useSuperDumpingContracts(req: SuperDumpingFilters) {
+export function useSuperDumpingContracts(req: SuperDumpingFilters | null) {
   const getSuperDumpingContracts = useServerFn(getSuperDumpingContractsFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getSuperDumpingContracts({ data: req }),
+    queryFn: () => getSuperDumpingContracts({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

@@ -73,6 +73,10 @@ import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
 import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import type { Locale } from "@/lib/locale";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
@@ -1105,9 +1109,17 @@ const INDICATOR_ROUTE_MAP: Record<
   },
 };
 
-const YEARS = Array.from({ length: 8 }, (_, i) =>
-  String(new Date().getFullYear() - i),
-);
+const YEARS = Array.from({ length: 8 }, (_, i) => new Date().getFullYear() - i);
+
+function getAvailableCompanyYears(summary?: {
+  indicatorStats: IndicatorSummaryStat[];
+}) {
+  const years = summary?.indicatorStats.flatMap((stat) =>
+    stat.yearlyCounts.filter((item) => item.count > 0).map((item) => item.year),
+  );
+
+  return getSortedYearsDesc(years);
+}
 
 function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const { isViewer } = useAuth();
@@ -1147,18 +1159,40 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     ? CARD_KEY_TO_SORT_INDICATOR[selectedCardKey]
     : undefined;
 
-  const req = isBinValid
-    ? { bin: debouncedBin, page, year, indicatorType: selectedIndicatorType }
-    : null;
-  const summaryReq = isBinValid ? { bin: debouncedBin, year } : null;
+  const bootstrapSummaryReq =
+    isBinValid && year == null ? { bin: debouncedBin } : null;
+  const { data: bootstrapSummaryData, isPending: bootstrapSummaryPending } =
+    useCompanyIndicatorsSummary(bootstrapSummaryReq);
+  const availableYears = useMemo(
+    () => getAvailableCompanyYears(bootstrapSummaryData?.summary),
+    [bootstrapSummaryData?.summary],
+  );
+  const selectedYear =
+    year ??
+    getLatestAvailableYear(availableYears) ??
+    (bootstrapSummaryReq && !bootstrapSummaryPending ? YEARS[0] : undefined);
+
+  const req =
+    isBinValid && selectedYear
+      ? {
+          bin: debouncedBin,
+          page,
+          year: selectedYear,
+          indicatorType: selectedIndicatorType,
+        }
+      : null;
+  const summaryReq =
+    isBinValid && selectedYear
+      ? { bin: debouncedBin, year: selectedYear }
+      : null;
 
   const { data, isFetching, isPending } = useCompanyIndicators(req);
   const { data: summaryData, isPending: summaryPending } =
     useCompanyIndicatorsSummary(summaryReq);
+  const summaryLoading = bootstrapSummaryPending || summaryPending;
+  const indicatorsLoading = summaryLoading || isPending;
 
   // Suspicious contracts
-  const fromDate = year ? `${year}-01-01` : undefined;
-  const toDate = year ? `${year}-12-31` : undefined;
   const { data: suspCustomer } = useSuspiciousContracts(
     isBinValid
       ? {
@@ -1167,8 +1201,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           customerBin: debouncedBin,
           sortBy: "lastUpdateDate",
           sortOrder: "desc",
-          fromDate,
-          toDate,
         }
       : { page: 1, pageSize: 0 },
   );
@@ -1180,8 +1212,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           supplierBin: debouncedBin,
           sortBy: "lastUpdateDate",
           sortOrder: "desc",
-          fromDate,
-          toDate,
         }
       : { page: 1, pageSize: 0 },
   );
@@ -1236,7 +1266,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.contract_diff,
         ),
         icon: ArrowDownUp,
-        year,
+        year: selectedYear,
       }),
       buildSummaryCard({
         key: "problematic",
@@ -1247,7 +1277,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.problematic,
         ),
         icon: AlertTriangle,
-        year,
+        year: selectedYear,
       }),
       buildSummaryCard({
         key: "customer_supplier",
@@ -1258,7 +1288,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.customer_supplier,
         ),
         icon: Users,
-        year,
+        year: selectedYear,
       }),
       buildSummaryCard({
         key: "dumping",
@@ -1266,7 +1296,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         fallbackCount: summary.dumpingContractsCount,
         stat: findSummaryStat(stats, SUMMARY_CARD_TO_SORT_INDICATOR.dumping),
         icon: TrendingDown,
-        year,
+        year: selectedYear,
       }),
       buildSummaryCard({
         key: "minimal_dumping",
@@ -1277,7 +1307,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.minimal_dumping,
         ),
         icon: FileWarning,
-        year,
+        year: selectedYear,
       }),
       buildSummaryCard({
         key: "frequent_cobidders",
@@ -1288,7 +1318,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.frequent_cobidders,
         ),
         icon: UserCheck,
-        year,
+        year: selectedYear,
       }),
       buildSummaryCard({
         key: "anomalous_prices",
@@ -1299,7 +1329,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.anomalous_prices,
         ),
         icon: CircleDollarSign,
-        year,
+        year: selectedYear,
       }),
       buildSummaryCard({
         key: "contract_fragmentation",
@@ -1310,10 +1340,10 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           SUMMARY_CARD_TO_SORT_INDICATOR.contract_fragmentation,
         ),
         icon: Scissors,
-        year,
+        year: selectedYear,
       }),
     ].filter((c) => c.count > 0);
-  }, [indicatorLabels, summary, year]);
+  }, [indicatorLabels, selectedYear, summary]);
 
   const selectedCardLabel = selectedCardKey
     ? summaryCards.find((c) => c.key === selectedCardKey)?.label
@@ -1330,14 +1360,14 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   return (
     <div className="space-y-6">
       {/* Company info */}
-      {isBinValid && (summaryData?.company || summaryPending) && (
+      {isBinValid && (summaryData?.company || summaryLoading) && (
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                 <Building2 className="h-6 w-6 text-primary" />
               </div>
-              {summaryPending ? (
+              {summaryLoading ? (
                 <div className="flex-1 space-y-2">
                   <Skeleton className="h-5 w-48" />
                   <Skeleton className="h-4 w-64" />
@@ -1444,9 +1474,9 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       )}
 
       {/* Summary cards */}
-      {isBinValid && (summaryData || summaryPending) && (
+      {isBinValid && (summaryData || summaryLoading) && (
         <div className="flex flex-wrap gap-3">
-          {summaryPending
+          {summaryLoading
             ? Array.from({ length: 6 }).map((_, i) => (
                 <Card key={i} className="min-w-32 flex-1 animate-pulse">
                   <CardContent className="p-4">
@@ -1475,25 +1505,25 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                         <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <card.icon />
                         </div>
-                        {year && (
+                        {selectedYear && (
                           <Badge variant="outline" className="text-[11px]">
-                            {year}
+                            {selectedYear}
                           </Badge>
                         )}
                       </div>
                       <div className="text-2xl font-bold">{card.count}</div>
                       <div className="text-xs text-muted-foreground">
-                        {year ? copy.selectedYear : copy.allYears}
+                        {copy.selectedYear}
                       </div>
                       <div className="mt-2 text-xs font-medium">
                         {card.label}
                       </div>
-                      {year && (
+                      {selectedYear && (
                         <div className="mt-1 text-xs text-muted-foreground">
                           {copy.totalAllYears(card.totalCount)}
                         </div>
                       )}
-                      {!year && card.yearlyCounts.length > 0 && (
+                      {!selectedYear && card.yearlyCounts.length > 0 && (
                         <div className="mt-1 text-xs text-muted-foreground">
                           {copy.byYears(formatYearlyCounts(card.yearlyCounts))}
                         </div>
@@ -1507,7 +1537,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                             >
                               <span>{item.label}</span>
                               <span className="font-medium text-foreground">
-                                {year
+                                {selectedYear
                                   ? copy.yearBreakdown(
                                       item.selectedYearCount,
                                       item.totalCount,
@@ -1539,9 +1569,9 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
           <span className="text-xs text-destructive">{copy.binMustBe12}</span>
         )}
         <Select
-          value={year ? String(year) : "all"}
+          value={selectedYear != null ? String(selectedYear) : undefined}
           onValueChange={(v) => {
-            setYear(v === "all" ? undefined : Number(v));
+            setYear(Number(v));
             setPage(1);
           }}
         >
@@ -1549,9 +1579,8 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
             <SelectValue placeholder={copy.yearPlaceholder} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{copy.allYearsOption}</SelectItem>
-            {YEARS.map((y) => (
-              <SelectItem key={y} value={y}>
+            {(availableYears.length > 0 ? availableYears : YEARS).map((y) => (
+              <SelectItem key={y} value={String(y)}>
                 {y}
               </SelectItem>
             ))}
@@ -1610,7 +1639,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                   {copy.binMustBeExactly12}
                 </TableCell>
               </TableRow>
-            ) : isPending ? (
+            ) : indicatorsLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
                   {Array.from({ length: 6 }).map((_, j) => (
@@ -1639,6 +1668,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                               ? {
                                   searchText: idStr,
                                   searchVariant: "id",
+                                  year: a.year || undefined,
                                 }
                               : undefined
                           }

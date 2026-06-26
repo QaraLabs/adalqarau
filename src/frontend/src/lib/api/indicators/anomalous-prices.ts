@@ -35,11 +35,12 @@ export const getAnomalousPricesFn = createServerFn({ method: "POST" })
     return client.getAnomalousPrices(data);
   });
 
-export function useAnomalousPrices(req: AnomalousPricesFilters) {
+export function useAnomalousPrices(req: AnomalousPricesFilters | null) {
   const getAnomalousPrices = useServerFn(getAnomalousPricesFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getAnomalousPrices({ data: req }),
+    queryFn: () => getAnomalousPrices({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

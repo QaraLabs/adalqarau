@@ -30,11 +30,12 @@ export const getMinimalDumpingContractsFn = createServerFn({ method: "POST" })
     return client.getMinimalDumpingContracts(data);
   });
 
-export function useMinimalDumpingContracts(req: MinimalDumpingFilters) {
+export function useMinimalDumpingContracts(req: MinimalDumpingFilters | null) {
   const getMinimalDumpingContracts = useServerFn(getMinimalDumpingContractsFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getMinimalDumpingContracts({ data: req }),
+    queryFn: () => getMinimalDumpingContracts({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

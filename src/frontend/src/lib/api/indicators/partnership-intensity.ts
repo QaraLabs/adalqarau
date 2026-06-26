@@ -29,11 +29,14 @@ export const getPartnershipIntensitiesFn = createServerFn({ method: "POST" })
     return client.getPartnershipIntensities(data);
   });
 
-export function usePartnershipIntensities(req: PartnershipIntensityFilters) {
+export function usePartnershipIntensities(
+  req: PartnershipIntensityFilters | null,
+) {
   const getPartnershipIntensities = useServerFn(getPartnershipIntensitiesFn);
   return useQuery({
     queryKey: privateKey(QK, req),
-    queryFn: () => getPartnershipIntensities({ data: req }),
+    queryFn: () => getPartnershipIntensities({ data: req! }),
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }

@@ -527,8 +527,11 @@ function SuspiciousContractsPage() {
   const activeQueueMode = QUEUE_MODES.some((mode) => mode.value === queueMode)
     ? queueMode
     : "risk";
-  const displayedItems =
-    activeQueueMode === "review" ? items.filter(isPendingReview) : items;
+  const displayedItems = isViewer
+    ? items.filter(isPendingReview)
+    : activeQueueMode === "review"
+      ? items.filter(isPendingReview)
+      : items;
 
   // Summary stats (from current page)
   const avgScore = displayedItems.length
@@ -568,7 +571,7 @@ function SuspiciousContractsPage() {
     !!supplierBin ||
     !!contractStatus ||
     !!faktTradeMethod ||
-    activeQueueMode !== "risk";
+    (!isViewer && activeQueueMode !== "risk");
 
   function applyPreset(type: "high" | "score80" | "new24") {
     if (type === "high")
@@ -612,7 +615,9 @@ function SuspiciousContractsPage() {
     setTimeout(() => setCopied(false), 1500);
   }
 
-  const selectedContract = items.find((c) => c.contractId === selectedId);
+  const selectedContract = displayedItems.find(
+    (contract) => contract.contractId === selectedId,
+  );
 
   const verdictFactors = verdictDialog
     ? verdictDialog.contract.factorBreakdowns.filter(
@@ -810,21 +815,25 @@ function SuspiciousContractsPage() {
         );
       },
     },
-    {
-      accessorKey: "contractVerdict",
-      header: copy.status,
-      meta: {
-        headerClassName: "min-w-[130px]",
-        cellClassName: "table-cell-nowrap",
-      },
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.contractVerdict}
-          reason={row.original.verdictComment}
-          assignedToName={row.original.verdictUpdatedByName}
-        />
-      ),
-    },
+    ...(!isViewer
+      ? [
+          {
+            accessorKey: "contractVerdict",
+            header: copy.status,
+            meta: {
+              headerClassName: "min-w-[130px]",
+              cellClassName: "table-cell-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusBadge
+                status={row.original.contractVerdict}
+                reason={row.original.verdictComment}
+                assignedToName={row.original.verdictUpdatedByName}
+              />
+            ),
+          } satisfies ColumnDef<SuspiciousContract>,
+        ]
+      : []),
     ...(!isViewer
       ? [
           {
@@ -1018,63 +1027,67 @@ function SuspiciousContractsPage() {
               {copy.investigationQueueDescription}
             </CardDescription>
           </div>
-          <Select
-            value={activeQueueMode}
-            onValueChange={(value) => applyQueueMode(value as QueueMode)}
-          >
-            <SelectTrigger className="w-full sm:w-[260px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {QUEUE_MODES.map((mode) => (
-                <SelectItem key={mode.value} value={mode.value}>
-                  {copy.queueModes[mode.value].label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {!isViewer && (
+            <Select
+              value={activeQueueMode}
+              onValueChange={(value) => applyQueueMode(value as QueueMode)}
+            >
+              <SelectTrigger className="w-full sm:w-[260px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {QUEUE_MODES.map((mode) => (
+                  <SelectItem key={mode.value} value={mode.value}>
+                    {copy.queueModes[mode.value].label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </CardHeader>
         <CardContent>
-          <ToggleGroup
-            type="single"
-            value={activeQueueMode}
-            onValueChange={(value) => {
-              if (value) applyQueueMode(value as QueueMode);
-            }}
-            className="mb-3 grid w-full min-w-0 gap-2 md:grid-cols-4"
-            variant="outline"
-          >
-            {QUEUE_MODES.map((mode) => {
-              const Icon =
-                mode.value === "fresh"
-                  ? Clock
-                  : mode.value === "amount"
-                    ? TrendingUp
-                    : mode.value === "review"
-                      ? Filter
-                      : ArrowDownUp;
+          {!isViewer && (
+            <ToggleGroup
+              type="single"
+              value={activeQueueMode}
+              onValueChange={(value) => {
+                if (value) applyQueueMode(value as QueueMode);
+              }}
+              className="mb-3 grid w-full min-w-0 gap-2 md:grid-cols-4"
+              variant="outline"
+            >
+              {QUEUE_MODES.map((mode) => {
+                const Icon =
+                  mode.value === "fresh"
+                    ? Clock
+                    : mode.value === "amount"
+                      ? TrendingUp
+                      : mode.value === "review"
+                        ? Filter
+                        : ArrowDownUp;
 
-              return (
-                <ToggleGroupItem
-                  key={mode.value}
-                  value={mode.value}
-                  className="h-auto min-w-0 justify-start px-3 py-2 text-left"
-                >
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                      <Icon data-icon="inline-start" />
-                      <span className="truncate">
-                        {copy.queueModes[mode.value].label}
+                return (
+                  <ToggleGroupItem
+                    key={mode.value}
+                    value={mode.value}
+                    className="h-auto min-w-0 justify-start px-3 py-2 text-left"
+                  >
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                        <Icon data-icon="inline-start" />
+                        <span className="truncate">
+                          {copy.queueModes[mode.value].label}
+                        </span>
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {copy.queueModes[mode.value].description}
                       </span>
                     </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {copy.queueModes[mode.value].description}
-                    </span>
-                  </span>
-                </ToggleGroupItem>
-              );
-            })}
-          </ToggleGroup>
+                  </ToggleGroupItem>
+                );
+              })}
+            </ToggleGroup>
+          )}
           <FilterGrid>
             {/* Region */}
             {accessibleRegions.length > 1 && (
@@ -1496,40 +1509,44 @@ function SuspiciousContractsPage() {
                 </Card>
               )}
 
-              <Card size="sm">
-                <CardContent>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm text-muted-foreground">
-                          {copy.status}
-                        </span>
-                        <StatusBadge
-                          status={selectedContract.contractVerdict}
-                          reason={selectedContract.verdictComment}
-                          assignedToName={selectedContract.verdictUpdatedByName}
-                        />
+              {!isViewer && (
+                <Card size="sm">
+                  <CardContent>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm text-muted-foreground">
+                            {copy.status}
+                          </span>
+                          <StatusBadge
+                            status={selectedContract.contractVerdict}
+                            reason={selectedContract.verdictComment}
+                            assignedToName={
+                              selectedContract.verdictUpdatedByName
+                            }
+                          />
+                        </div>
+                        {selectedContract.verdictUpdatedAt ? (
+                          <p className="text-xs text-muted-foreground">
+                            {copy.lastChange(
+                              selectedContract.verdictUpdatedByName ||
+                                copy.analyst,
+                              formatTimestamp(
+                                selectedContract.verdictUpdatedAt,
+                              ),
+                            )}
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            {copy.statusNeverChanged}
+                          </p>
+                        )}
+                        {selectedContract.verdictComment ? (
+                          <p className="text-sm text-muted-foreground">
+                            {selectedContract.verdictComment}
+                          </p>
+                        ) : null}
                       </div>
-                      {selectedContract.verdictUpdatedAt ? (
-                        <p className="text-xs text-muted-foreground">
-                          {copy.lastChange(
-                            selectedContract.verdictUpdatedByName ||
-                              copy.analyst,
-                            formatTimestamp(selectedContract.verdictUpdatedAt),
-                          )}
-                        </p>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">
-                          {copy.statusNeverChanged}
-                        </p>
-                      )}
-                      {selectedContract.verdictComment ? (
-                        <p className="text-sm text-muted-foreground">
-                          {selectedContract.verdictComment}
-                        </p>
-                      ) : null}
-                    </div>
-                    {!isViewer && (
                       <StatusActions
                         currentStatus={selectedContract.contractVerdict}
                         onStatusChange={(status) =>
@@ -1537,10 +1554,10 @@ function SuspiciousContractsPage() {
                         }
                         disabled={setVerdictMutation.isPending}
                       />
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
               {/* Factor breakdowns */}
               {selectedContract.factorBreakdowns.length > 0 && (
                 <div>
@@ -1614,7 +1631,7 @@ function SuspiciousContractsPage() {
                 </div>
               )}
 
-              {selectedContract.verdictHistory.length > 0 && (
+              {!isViewer && selectedContract.verdictHistory.length > 0 && (
                 <div>
                   <h4 className="mb-2 text-sm font-medium">
                     {copy.statusHistory}

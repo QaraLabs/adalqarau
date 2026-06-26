@@ -18,9 +18,10 @@ import {
   useUpdatePartnershipIntensity,
 } from "@/lib/api/indicators/partnership-intensity";
 import type { PartnershipIntensityFilters } from "@/lib/api/indicators/partnership-intensity";
-import { SortIndicator } from "@/lib/api/proto";
+import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
+import { getLatestAvailableYear } from "@/lib/indicator-filters";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -118,13 +119,22 @@ function PartnershipIntensityPage() {
       }
     : undefined;
 
-  const { data, isLoading, isFetching } = usePartnershipIntensities({
-    pagination: { page, limit: PAGE_SIZE },
-    searchText: searchOptions,
-    year: year ?? 0,
-    status,
-    sortCriteria: buildSortCriteria(sort, SortIndicator.PARTNERSHIP_INTENSITY),
-  });
+  const selectedYear = year ?? getLatestAvailableYear(YEARS);
+  const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
+  const { data, isLoading, isFetching } = usePartnershipIntensities(
+    selectedYear
+      ? {
+          pagination: { page, limit: PAGE_SIZE },
+          searchText: searchOptions,
+          year: selectedYear,
+          status: selectedStatus,
+          sortCriteria: buildSortCriteria(
+            sort,
+            SortIndicator.PARTNERSHIP_INTENSITY,
+          ),
+        }
+      : null,
+  );
   const updateMutation = useUpdatePartnershipIntensity();
 
   const items = data?.pairs ?? [];
@@ -252,28 +262,28 @@ function PartnershipIntensityPage() {
         <PartnershipContractsDialog
           customerBin={row.original.customer?.bin ?? ""}
           supplierBin={row.original.supplier?.bin ?? ""}
-          year={row.original.year ?? year ?? 0}
+          year={row.original.year ?? selectedYear ?? 0}
           count={row.original.count ?? 0}
-        />
-      ),
-    },
-    {
-      accessorKey: "status",
-      header: copy.status,
-      meta: {
-        headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "table-cell-nowrap whitespace-nowrap",
-      },
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.status ?? 1}
-          reason={row.original.reason}
-          assignedToName={row.original.assignedToName}
         />
       ),
     },
     ...(!isViewer
       ? [
+          {
+            accessorKey: "status",
+            header: copy.status,
+            meta: {
+              headerClassName: "w-[140px] whitespace-nowrap",
+              cellClassName: "table-cell-nowrap whitespace-nowrap",
+            },
+            cell: ({ row }) => (
+              <StatusBadge
+                status={row.original.status ?? 1}
+                reason={row.original.reason}
+                assignedToName={row.original.assignedToName}
+              />
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
           {
             id: "actions",
             header: copy.action,
@@ -309,16 +319,19 @@ function PartnershipIntensityPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={YEARS}
-      year={year}
+      year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={status}
-      onStatusChange={(v) => update({ status: v || undefined })}
+      status={selectedStatus}
+      onStatusChange={
+        isViewer ? undefined : (v) => update({ status: v || undefined })
+      }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.PARTNERSHIP_INTENSITY}
+      allowAllYears={false}
     >
       <DataTable
         columns={columns}

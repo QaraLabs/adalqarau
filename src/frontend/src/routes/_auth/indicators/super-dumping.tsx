@@ -19,10 +19,14 @@ import {
   useUpdateSuperDumping,
 } from "@/lib/api/indicators/super-dumping";
 import type { SuperDumpingFilters } from "@/lib/api/indicators/super-dumping";
-import { SortIndicator } from "@/lib/api/proto";
+import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -77,15 +81,22 @@ function SuperDumpingPage() {
       }
     : undefined;
 
-  const { data, isLoading, isFetching } = useSuperDumpingContracts({
-    pagination: { page, limit: PAGE_SIZE },
-    searchText: searchOptions,
-    year: year ?? 0,
-    status,
-    sortCriteria: buildSortCriteria(sort, SortIndicator.SUPER_DUMPING),
-    faktTradeMethod,
-  });
-  const { data: yearsData } = useSuperDumpingYears();
+  const { data: yearsData, isPending: yearsPending } = useSuperDumpingYears();
+  const years = getSortedYearsDesc(yearsData?.years);
+  const selectedYear = year ?? getLatestAvailableYear(years);
+  const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
+  const { data, isLoading, isFetching } = useSuperDumpingContracts(
+    selectedYear
+      ? {
+          pagination: { page, limit: PAGE_SIZE },
+          searchText: searchOptions,
+          year: selectedYear,
+          status: selectedStatus,
+          sortCriteria: buildSortCriteria(sort, SortIndicator.SUPER_DUMPING),
+          faktTradeMethod,
+        }
+      : null,
+  );
   const updateMutation = useUpdateSuperDumping();
 
   const items = data?.contracts ?? [];
@@ -211,23 +222,23 @@ function SuperDumpingPage() {
         cellClassName: "text-xs leading-5 break-words text-muted-foreground",
       },
     },
-    {
-      id: "status",
-      header: copy.status,
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.status ?? 1}
-          reason={row.original.reason}
-          assignedToName={row.original.assignedToName}
-        />
-      ),
-      meta: {
-        headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "whitespace-nowrap",
-      },
-    },
     ...(!isViewer
       ? [
+          {
+            id: "status",
+            header: copy.status,
+            cell: ({ row }) => (
+              <StatusBadge
+                status={row.original.status ?? 1}
+                reason={row.original.reason}
+                assignedToName={row.original.assignedToName}
+              />
+            ),
+            meta: {
+              headerClassName: "w-[140px] whitespace-nowrap",
+              cellClassName: "whitespace-nowrap",
+            },
+          } satisfies ColumnDef<(typeof items)[number]>,
           {
             id: "action",
             header: copy.action,
@@ -262,17 +273,20 @@ function SuperDumpingPage() {
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
-      years={yearsData?.years}
-      year={year}
+      years={years}
+      year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={status}
-      onStatusChange={(v) => update({ status: v || undefined })}
+      status={selectedStatus}
+      onStatusChange={
+        isViewer ? undefined : (v) => update({ status: v || undefined })
+      }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={isLoading}
+      isLoading={yearsPending || isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.SUPER_DUMPING}
+      allowAllYears={false}
       filters={
         <MethodPicker
           value={faktTradeMethod}

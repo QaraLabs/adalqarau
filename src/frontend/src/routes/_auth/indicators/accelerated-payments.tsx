@@ -17,10 +17,14 @@ import {
   useUpdateAcceleratedPayment,
 } from "@/lib/api/indicators/accelerated-payments";
 import type { AcceleratedPaymentsFilters } from "@/lib/api/indicators/accelerated-payments";
-import { SortIndicator } from "@/lib/api/proto";
+import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -71,14 +75,25 @@ function AcceleratedPaymentsPage() {
       }
     : undefined;
 
-  const { data, isLoading, isFetching } = useAcceleratedPayments({
-    pagination: { page, limit: PAGE_SIZE },
-    searchText: searchOptions,
-    year: year ?? 0,
-    status,
-    sortCriteria: buildSortCriteria(sort, SortIndicator.ACCELERATED_PAYMENTS),
-  });
-  const { data: yearsData } = useAcceleratedPaymentsYears();
+  const { data: yearsData, isPending: yearsPending } =
+    useAcceleratedPaymentsYears();
+  const years = getSortedYearsDesc(yearsData?.years);
+  const selectedYear = year ?? getLatestAvailableYear(years);
+  const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
+  const { data, isLoading, isFetching } = useAcceleratedPayments(
+    selectedYear
+      ? {
+          pagination: { page, limit: PAGE_SIZE },
+          searchText: searchOptions,
+          year: selectedYear,
+          status: selectedStatus,
+          sortCriteria: buildSortCriteria(
+            sort,
+            SortIndicator.ACCELERATED_PAYMENTS,
+          ),
+        }
+      : null,
+  );
   const updateMutation = useUpdateAcceleratedPayment();
 
   const items = data?.payments ?? [];
@@ -227,23 +242,23 @@ function AcceleratedPaymentsPage() {
           "w-[220px] max-w-[220px] text-xs leading-5 break-words text-muted-foreground",
       },
     },
-    {
-      id: "status",
-      header: copy.status,
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.status ?? 1}
-          reason={row.original.reason}
-          assignedToName={row.original.assignedToName}
-        />
-      ),
-      meta: {
-        headerClassName: "w-[140px] whitespace-nowrap",
-        cellClassName: "table-cell-nowrap whitespace-nowrap",
-      },
-    },
     ...(!isViewer
       ? [
+          {
+            id: "status",
+            header: copy.status,
+            cell: ({ row }) => (
+              <StatusBadge
+                status={row.original.status ?? 1}
+                reason={row.original.reason}
+                assignedToName={row.original.assignedToName}
+              />
+            ),
+            meta: {
+              headerClassName: "w-[140px] whitespace-nowrap",
+              cellClassName: "table-cell-nowrap whitespace-nowrap",
+            },
+          } satisfies ColumnDef<(typeof items)[number]>,
           {
             id: "action",
             header: copy.action,
@@ -278,17 +293,20 @@ function AcceleratedPaymentsPage() {
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
-      years={yearsData?.years}
-      year={year}
+      years={years}
+      year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={status}
-      onStatusChange={(v) => update({ status: v || undefined })}
+      status={selectedStatus}
+      onStatusChange={
+        isViewer ? undefined : (v) => update({ status: v || undefined })
+      }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={isLoading}
+      isLoading={yearsPending || isLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.ACCELERATED_PAYMENTS}
+      allowAllYears={false}
     >
       <DataTable
         columns={columns}
