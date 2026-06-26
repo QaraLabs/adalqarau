@@ -325,11 +325,11 @@ func newIndicatorProcessors(
 		indicatorProcessorFunc(dumpingService.ProcessDumpingContracts),
 		indicatorProcessorFunc(minimalDumpingService.ProcessMinimalDumpingContracts),
 		indicatorProcessorFunc(suspiciousContractsService.RecalculateScores),
+		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders),
+		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders3),
 		indicatorProcessorFunc(anomalousPricesService.ProcessAnomalousPrices),
 		indicatorProcessorFunc(contractFragmentationService.ProcessContractFragmentations),
 		indicatorProcessorFunc(partnershipService.ProcessContractsForPairs),
-		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders),
-		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders3),
 	}
 }
 
