@@ -101,66 +101,77 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	if err != nil {
 		return fmt.Errorf("create unload excel service: %w", err)
 	}
-	ticker := time.NewTicker(workerLoopInterval)
-	defer ticker.Stop()
 	go runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc)
 
 	logger.Info(ctx, "Starting contract sync worker", slog.String("worker_id", workerID))
 
+	go runSyncPipelineLoop(
+		ctx,
+		workerLoopInterval,
+		"contract_chunks",
+		func(ctx context.Context) (int, error) {
+			return svc.ProcessContractChunksOnce(ctx, *cfg, workerID)
+		},
+		analyticsProcessor,
+	)
+	go runSyncPipelineLoop(
+		ctx,
+		workerLoopInterval,
+		"archival_tasks",
+		func(ctx context.Context) (int, error) {
+			return svc.ProcessArchivalContractSyncTasksOnce(ctx, *cfg, workerID)
+		},
+		analyticsProcessor,
+	)
+	go runSyncPipelineLoop(
+		ctx,
+		workerLoopInterval,
+		"tender_jobs",
+		func(ctx context.Context) (int, error) {
+			return svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
+		},
+		analyticsProcessor,
+	)
+	go runSyncPipelineLoop(
+		ctx,
+		workerLoopInterval,
+		"indicator_tasks",
+		func(ctx context.Context) (int, error) {
+			return svc.ProcessIndicatorRecomputeTasksOnce(ctx, workerID)
+		},
+		analyticsProcessor,
+	)
+
+	<-ctx.Done()
+	return nil
+}
+
+func runSyncPipelineLoop(
+	ctx context.Context,
+	interval time.Duration,
+	name string,
+	process func(context.Context) (int, error),
+	analyticsProcessor *analyticsRealtimeProcessor,
+) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
 	for {
 		select {
 		case <-ctx.Done():
-			return nil
+			return
 		case <-ticker.C:
-			contractCount, contractErr := svc.ProcessContractChunksOnce(ctx, *cfg, workerID)
-			if contractErr != nil {
-				logger.Error(ctx, "Contract sync worker loop failed", logger.WithError(contractErr))
+			processedCount, processErr := process(ctx)
+			if processErr != nil {
+				logger.Error(ctx, name+" worker loop failed", logger.WithError(processErr))
+				continue
 			}
 
-			archivalCount, archivalErr := svc.ProcessArchivalContractSyncTasksOnce(
-				ctx,
-				*cfg,
-				workerID,
-			)
-			if archivalErr != nil {
-				logger.Error(
-					ctx,
-					"Archival contract sync worker loop failed",
-					logger.WithError(archivalErr),
-				)
-			}
-
-			tenderCount, tenderErr := svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
-			if tenderErr != nil {
-				logger.Error(
-					ctx,
-					"Tender participant sync worker loop failed",
-					logger.WithError(tenderErr),
-				)
-			}
-
-			indicatorCount, indicatorErr := svc.ProcessIndicatorRecomputeTasksOnce(ctx, workerID)
-			if indicatorErr != nil {
-				logger.Error(
-					ctx,
-					"Indicator recompute worker loop failed",
-					logger.WithError(indicatorErr),
-				)
-			}
-
-			if contractCount > 0 || archivalCount > 0 || tenderCount > 0 || indicatorCount > 0 {
+			if processedCount > 0 && analyticsProcessor != nil {
 				analyticsProcessor.Trigger()
-			}
-
-			if contractCount > 0 ||
-				archivalCount > 0 ||
-				tenderCount > 0 ||
-				indicatorCount > 0 {
-				logger.Info(ctx, "Contract sync worker loop completed",
-					slog.Int("contract_chunks", contractCount),
-					slog.Int("archival_tasks", archivalCount),
-					slog.Int("tender_jobs", tenderCount),
-					slog.Int("indicator_tasks", indicatorCount),
+				logger.Info(ctx, "Sync pipeline loop completed",
+					slog.String("loop", name),
+					slog.Int("processed", processedCount),
 				)
 			}
 		}

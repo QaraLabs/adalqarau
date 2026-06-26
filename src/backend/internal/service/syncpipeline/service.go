@@ -20,6 +20,7 @@ const (
 	contractEntityType      = "contract"
 	archivalSyncStartYear   = 2016
 	syncBufferDays          = 3
+	maxArchivalPagesPerCall = 3
 	defaultLease            = 15 * time.Minute
 	indicatorRecomputeLease = 3 * time.Hour
 
@@ -235,22 +236,28 @@ func (s *Service) ProcessArchivalContractSyncTasksOnce(
 
 	processed := 0
 	for _, task := range tasks {
-		if err = s.processArchivalContractTask(ctx, cfg, task); err != nil {
+		processedPages, processErr := s.processArchivalContractTask(
+			ctx,
+			cfg,
+			task,
+			maxArchivalPagesPerCall,
+		)
+		if processErr != nil {
 			logger.Error(ctx, "Archival contract sync task failed",
 				slog.Int64("task_id", task.ID),
 				slog.Int64("fin_year", int64(task.FinYear)),
-				logger.WithError(err))
+				logger.WithError(processErr))
 			if failErr := s.failArchivalContractSyncTask(
 				ctx,
 				task.ID,
 				workerID,
-				err,
+				processErr,
 			); failErr != nil {
 				return processed, fmt.Errorf("%s: fail task %d: %w", op, task.ID, failErr)
 			}
 			continue
 		}
-		processed++
+		processed += processedPages
 	}
 
 	return processed, nil
@@ -493,43 +500,83 @@ func (s *Service) processArchivalContractTask(
 	ctx context.Context,
 	cfg config.Config,
 	task archivalTask,
-) error {
-	cursorAfter := task.CursorAfter
-	for {
-		result, err := s.contractSvc.FetchAndSaveArchivalContractsPage(
-			ctx,
-			cfg,
-			int(task.FinYear),
-			cursorAfter,
+	maxPages int,
+) (int, error) {
+	pageProcessor := func(
+		ctx context.Context,
+		cfg config.Config,
+		finYear int,
+		cursorAfter int64,
+	) (contractservice.SyncPageResult, error) {
+		return s.contractSvc.FetchAndSaveArchivalContractsPage(ctx, cfg, finYear, cursorAfter)
+	}
+
+	processedPages, err := processArchivalContractTaskPages(
+		ctx,
+		cfg,
+		task,
+		maxPages,
+		pageProcessor,
+		s.enqueueTenderParticipants,
+		s.checkpointArchivalContractSyncTask,
+		s.completeArchivalContractSyncTask,
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	if processedPages > 0 {
+		logger.Info(ctx, "Archival contract sync task pages processed",
+			slog.Int("task_id", int(task.ID)),
+			slog.Int("pages", processedPages),
 		)
+	}
+
+	return processedPages, nil
+}
+
+func processArchivalContractTaskPages(
+	ctx context.Context,
+	cfg config.Config,
+	task archivalTask,
+	maxPages int,
+	fetchPageFn func(context.Context, config.Config, int, int64) (contractservice.SyncPageResult, error),
+	enqueueTenderParticipantsFn func(context.Context, []int64) error,
+	checkpointFn func(context.Context, int64, int64, int) error,
+	completeFn func(context.Context, int64) error,
+) (int, error) {
+	if maxPages <= 0 {
+		maxPages = 1
+	}
+
+	cursorAfter := task.CursorAfter
+	processedPages := 0
+
+	for processedPages < maxPages {
+		result, err := fetchPageFn(ctx, cfg, int(task.FinYear), cursorAfter)
 		if err != nil {
-			return err
+			return processedPages, err
 		}
+
+		processedPages++
 		if result.Done {
-			if err = s.completeArchivalContractSyncTask(
-				ctx,
-				task.ID,
-			); err != nil {
-				return fmt.Errorf("complete task %d: %w", task.ID, err)
+			if err = completeFn(ctx, task.ID); err != nil {
+				return processedPages, fmt.Errorf("complete task %d: %w", task.ID, err)
 			}
-			return nil
+			return processedPages, nil
 		}
 
-		if err = s.enqueueTenderParticipants(ctx, result.TrdBuyIDs); err != nil {
-			return fmt.Errorf("enqueue tender participants: %w", err)
+		if err = enqueueTenderParticipantsFn(ctx, result.TrdBuyIDs); err != nil {
+			return processedPages, fmt.Errorf("enqueue tender participants: %w", err)
 		}
-
-		if err = s.checkpointArchivalContractSyncTask(
-			ctx,
-			task.ID,
-			result.NextCursor,
-			result.Synced,
-		); err != nil {
-			return fmt.Errorf("checkpoint task %d: %w", task.ID, err)
+		if err = checkpointFn(ctx, task.ID, result.NextCursor, result.Synced); err != nil {
+			return processedPages, fmt.Errorf("checkpoint task %d: %w", task.ID, err)
 		}
 
 		cursorAfter = result.NextCursor
 	}
+
+	return processedPages, nil
 }
 
 func (s *Service) ensureArchivalContractSyncTasks(

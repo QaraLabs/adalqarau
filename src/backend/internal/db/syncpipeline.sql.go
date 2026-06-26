@@ -15,7 +15,10 @@ const checkpointArchivalContractSyncTask = `-- name: CheckpointArchivalContractS
 UPDATE archival_contract_sync_tasks
 SET cursor_after = $1,
     contracts_synced = contracts_synced + $2,
-    leased_until = NOW() + interval '15 minutes',
+    status = 'pending',
+    lease_owner = NULL,
+    leased_until = NULL,
+    last_error = NULL,
     updated_at = NOW()
 WHERE id = $3
 `

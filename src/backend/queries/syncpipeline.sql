@@ -358,7 +358,10 @@ RETURNING t.id, t.fin_year, t.cursor_after, t.attempts;
 UPDATE archival_contract_sync_tasks
 SET cursor_after = sqlc.arg('cursor_after'),
     contracts_synced = contracts_synced + sqlc.arg('contracts_synced'),
-    leased_until = NOW() + interval '15 minutes',
+    status = 'pending',
+    lease_owner = NULL,
+    leased_until = NULL,
+    last_error = NULL,
     updated_at = NOW()
 WHERE id = sqlc.arg('id');
 
