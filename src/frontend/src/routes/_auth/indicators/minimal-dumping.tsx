@@ -101,6 +101,8 @@ function MinimalDumpingPage() {
 
   const items = data?.contracts ?? [];
   const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const columns: ColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
@@ -280,7 +282,7 @@ function MinimalDumpingPage() {
     <IndicatorLayout
       label={copy.minimalDumping}
       title={null}
-      totalCount={pagination?.totalCount}
+      totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
@@ -295,7 +297,7 @@ function MinimalDumpingPage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={yearsPending || isLoading}
+      isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.MINIMAL_DUMPING}
       allowAllYears={false}

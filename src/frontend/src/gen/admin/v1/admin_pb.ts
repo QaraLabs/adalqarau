@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/admin.proto.
  */
 export const file_admin_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiaAobR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARISCgVsb2dpbhgCIAEoCUID4EEBIo0CCgpVc2VyQWN0aW9uEg8KAmlkGAEgASgDQgPgQQISEgoFbG9naW4YAiABKAlCA+BBAhIWCglmdWxsX25hbWUYAyABKAlCA+BBAhIwCglpbmRpY2F0b3IYBCABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhkKDGluZGljYXRvcl9pZBgFIAEoA0ID4EECEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhITCgZyZWFzb24YByABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAggASgJQgPgQQISFgoJaXNfbGF0ZXN0GAkgASgIQgPgQQIieAocR2V0UmVjZW50VXNlckFjdGlvbnNSZXNwb25zZRIqCgdhY3Rpb25zGAEgAygLMhQuYWRtaW4udjEuVXNlckFjdGlvbkID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiItChpEZWxldGVDb21wYW55UmVwb3J0UmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIjMKG0RlbGV0ZUNvbXBhbnlSZXBvcnRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiJgoTRGVsZXRlVW5sb2FkUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIiwKFERlbGV0ZVVubG9hZFJlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAiIYChZDbGVhckFsbEV4cG9ydHNSZXF1ZXN0IksKF0NsZWFyQWxsRXhwb3J0c1Jlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAhIaCg1kZWxldGVkX2ZpbGVzGAIgASgDQgPgQQIikAEKGEdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEAoDYmluGAIgASgJQgPgQQESHAoKaXNfZGVsZXRlZBgDIAEoCEID4EEBSACIAQFCDQoLX2lzX2RlbGV0ZWQimQIKDUNvbXBhbnlSZXBvcnQSDwoCaWQYASABKANCA+BBAhIQCgNiaW4YAiABKAlCA+BBAhIYCgtyZXBvcnRfZGF0ZRgDIAEoCUID4EECEhoKDXJlZ2lvbnNfc2NvcGUYBCABKAlCA+BBAhIdChBpbmRpY2F0b3JzX3Njb3BlGAUgASgJQgPgQQISEwoGYnVja2V0GAYgASgJQgPgQQISFwoKb2JqZWN0X2tleRgHIAEoCUID4EECEhcKCmNyZWF0ZWRfYnkYCCABKAlCA+BBAhIXCgpjcmVhdGVkX2F0GAkgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgKIAEoCUID4EECEhcKCmlzX2RlbGV0ZWQYCyABKAhCA+BBAiJ4ChlHZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlEi0KB3JlcG9ydHMYASADKAsyFy5hZG1pbi52MS5Db21wYW55UmVwb3J0QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIl8KEUdldFVubG9hZHNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARITCgZhdXRob3IYAiABKAlCA+BBASLfAQoLQWRtaW5VbmxvYWQSDwoCaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIyCgZzdGF0dXMYAyABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMgoJaW5kaWNhdG9yGAQgASgOMhoudW5sb2FkX2V4Y2VsLnYxLkluZGljYXRvckID4EECEhAKA3VybBgFIAEoCUID4EEBEhcKCmNyZWF0ZWRfYXQYBiABKAlCA+BBAhIXCgp1cGRhdGVkX2F0GAcgASgJQgPgQQIibwoSR2V0VW5sb2Fkc1Jlc3BvbnNlEisKB3VubG9hZHMYASADKAsyFS5hZG1pbi52MS5BZG1pblVubG9hZEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAjLzBQoMQWRtaW5TZXJ2aWNlEoUBChRHZXRSZWNlbnRVc2VyQWN0aW9ucxIlLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVxdWVzdBomLmFkbWluLnYxLkdldFJlY2VudFVzZXJBY3Rpb25zUmVzcG9uc2UiHoLT5JMCGBIWL3YxL2FkbWluL3VzZXItYWN0aW9ucxKKAQoTRGVsZXRlQ29tcGFueVJlcG9ydBIkLmFkbWluLnYxLkRlbGV0ZUNvbXBhbnlSZXBvcnRSZXF1ZXN0GiUuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlc3BvbnNlIiaC0+STAiAqHi92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMve2lkfRJtCgxEZWxldGVVbmxvYWQSHS5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXF1ZXN0Gh4uYWRtaW4udjEuRGVsZXRlVW5sb2FkUmVzcG9uc2UiHoLT5JMCGCoWL3YxL2FkbWluL3VubG9hZHMve2lkfRJ6Cg9DbGVhckFsbEV4cG9ydHMSIC5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXF1ZXN0GiEuYWRtaW4udjEuQ2xlYXJBbGxFeHBvcnRzUmVzcG9uc2UiIoLT5JMCHDoBKiIXL3YxL2FkbWluL2V4cG9ydHMvY2xlYXISfwoRR2V0Q29tcGFueVJlcG9ydHMSIi5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1JlcXVlc3QaIy5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlIiGC0+STAhsSGS92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMSYgoKR2V0VW5sb2FkcxIbLmFkbWluLnYxLkdldFVubG9hZHNSZXF1ZXN0GhwuYWRtaW4udjEuR2V0VW5sb2Fkc1Jlc3BvbnNlIhmC0+STAhMSES92MS9hZG1pbi91bmxvYWRzQkBaPmdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2FkbWluL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
+  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiaAobR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARISCgVsb2dpbhgCIAEoCUID4EEBIo0CCgpVc2VyQWN0aW9uEg8KAmlkGAEgASgDQgPgQQISEgoFbG9naW4YAiABKAlCA+BBAhIWCglmdWxsX25hbWUYAyABKAlCA+BBAhIwCglpbmRpY2F0b3IYBCABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhkKDGluZGljYXRvcl9pZBgFIAEoA0ID4EECEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhITCgZyZWFzb24YByABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAggASgJQgPgQQISFgoJaXNfbGF0ZXN0GAkgASgIQgPgQQIieAocR2V0UmVjZW50VXNlckFjdGlvbnNSZXNwb25zZRIqCgdhY3Rpb25zGAEgAygLMhQuYWRtaW4udjEuVXNlckFjdGlvbkID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiItChpEZWxldGVDb21wYW55UmVwb3J0UmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIjMKG0RlbGV0ZUNvbXBhbnlSZXBvcnRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiJgoTRGVsZXRlVW5sb2FkUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIiwKFERlbGV0ZVVubG9hZFJlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAiIYChZDbGVhckFsbEV4cG9ydHNSZXF1ZXN0IksKF0NsZWFyQWxsRXhwb3J0c1Jlc3BvbnNlEhQKB21lc3NhZ2UYASABKAlCA+BBAhIaCg1kZWxldGVkX2ZpbGVzGAIgASgDQgPgQQIikAEKGEdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEAoDYmluGAIgASgJQgPgQQESHAoKaXNfZGVsZXRlZBgDIAEoCEID4EEBSACIAQFCDQoLX2lzX2RlbGV0ZWQimQIKDUNvbXBhbnlSZXBvcnQSDwoCaWQYASABKANCA+BBAhIQCgNiaW4YAiABKAlCA+BBAhIYCgtyZXBvcnRfZGF0ZRgDIAEoCUID4EECEhoKDXJlZ2lvbnNfc2NvcGUYBCABKAlCA+BBAhIdChBpbmRpY2F0b3JzX3Njb3BlGAUgASgJQgPgQQISEwoGYnVja2V0GAYgASgJQgPgQQISFwoKb2JqZWN0X2tleRgHIAEoCUID4EECEhcKCmNyZWF0ZWRfYnkYCCABKAlCA+BBAhIXCgpjcmVhdGVkX2F0GAkgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgKIAEoCUID4EECEhcKCmlzX2RlbGV0ZWQYCyABKAhCA+BBAiJ4ChlHZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlEi0KB3JlcG9ydHMYASADKAsyFy5hZG1pbi52MS5Db21wYW55UmVwb3J0QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIl8KEUdldFVubG9hZHNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARITCgZhdXRob3IYAiABKAlCA+BBASLfAQoLQWRtaW5VbmxvYWQSDwoCaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIyCgZzdGF0dXMYAyABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMgoJaW5kaWNhdG9yGAQgASgOMhoudW5sb2FkX2V4Y2VsLnYxLkluZGljYXRvckID4EECEhAKA3VybBgFIAEoCUID4EEBEhcKCmNyZWF0ZWRfYXQYBiABKAlCA+BBAhIXCgp1cGRhdGVkX2F0GAcgASgJQgPgQQIibwoSR2V0VW5sb2Fkc1Jlc3BvbnNlEisKB3VubG9hZHMYASADKAsyFS5hZG1pbi52MS5BZG1pblVubG9hZEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiJhChNMaXN0U3luY1J1bnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARITCgZzdGF0dXMYAiABKAlCA+BBASLjAgoHU3luY1J1bhIPCgJpZBgBIAEoA0ID4EECEhEKBG1vZGUYAiABKAlCA+BBAhIWCglzeW5jX2Zyb20YAyABKAlCA+BBAhIUCgdzeW5jX3RvGAQgASgJQgPgQQISEwoGc3RhdHVzGAUgASgJQgPgQQISGgoNZXJyb3JfbWVzc2FnZRgGIAEoCUID4EEBEhcKCmNyZWF0ZWRfYXQYByABKAlCA+BBAhIXCgp1cGRhdGVkX2F0GAggASgJQgPgQQISGQoMY29tcGxldGVkX2F0GAkgASgJQgPgQQESGAoLdG90YWxfdGFza3MYCiABKANCA+BBAhIaCg1wZW5kaW5nX3Rhc2tzGAsgASgDQgPgQQISGgoNcnVubmluZ190YXNrcxgMIAEoA0ID4EECEhwKD2NvbXBsZXRlZF90YXNrcxgNIAEoA0ID4EECEhgKC2Vycm9yX3Rhc2tzGA4gASgDQgPgQQIiagoUTGlzdFN5bmNSdW5zUmVzcG9uc2USJAoEcnVucxgBIAMoCzIRLmFkbWluLnYxLlN5bmNSdW5CA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIihwEKFExpc3RTeW5jVGFza3NSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIYCgZydW5faWQYAiABKANCA+BBAUgAiAEBEhMKBnN0YXR1cxgDIAEoCUID4EEBQgkKB19ydW5faWQi3wIKCFN5bmNUYXNrEg8KAmlkGAEgASgDQgPgQQISEwoGcnVuX2lkGAIgASgDQgPgQQISFgoJc3luY19mcm9tGAMgASgJQgPgQQISFAoHc3luY190bxgEIAEoCUID4EECEhkKDGN1cnNvcl9hZnRlchgFIAEoA0ID4EECEhMKBnN0YXR1cxgGIAEoCUID4EECEhUKCGF0dGVtcHRzGAcgASgFQgPgQQISGAoLbGVhc2Vfb3duZXIYCCABKAlCA+BBARIZCgxsZWFzZWRfdW50aWwYCSABKAlCA+BBARIdChBjb250cmFjdHNfc3luY2VkGAogASgFQgPgQQISFwoKbGFzdF9lcnJvchgLIAEoCUID4EEBEhcKCmNyZWF0ZWRfYXQYDCABKAlCA+BBAhIXCgp1cGRhdGVkX2F0GA0gASgJQgPgQQISGQoMY29tcGxldGVkX2F0GA4gASgJQgPgQQEibQoVTGlzdFN5bmNUYXNrc1Jlc3BvbnNlEiYKBXRhc2tzGAEgAygLMhIuYWRtaW4udjEuU3luY1Rhc2tCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiOAofUmV0cnlEZWFkTGV0dGVyU3luY1Rhc2tzUmVxdWVzdBIVCgh0YXNrX2lkcxgBIAMoA0ID4EECIj4KIFJldHJ5RGVhZExldHRlclN5bmNUYXNrc1Jlc3BvbnNlEhoKDXJldHJpZWRfY291bnQYASABKANCA+BBAiIzChxTZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXF1ZXN0EhMKBnBhdXNlZBgBIAEoCEID4EECIjQKHVNldFN5bmNQaXBlbGluZVBhdXNlZFJlc3BvbnNlEhMKBnBhdXNlZBgBIAEoCEID4EECMowKCgxBZG1pblNlcnZpY2UShQEKFEdldFJlY2VudFVzZXJBY3Rpb25zEiUuYWRtaW4udjEuR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0GiYuYWRtaW4udjEuR2V0UmVjZW50VXNlckFjdGlvbnNSZXNwb25zZSIegtPkkwIYEhYvdjEvYWRtaW4vdXNlci1hY3Rpb25zEooBChNEZWxldGVDb21wYW55UmVwb3J0EiQuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QaJS5hZG1pbi52MS5EZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2UiJoLT5JMCICoeL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cy97aWR9Em0KDERlbGV0ZVVubG9hZBIdLmFkbWluLnYxLkRlbGV0ZVVubG9hZFJlcXVlc3QaHi5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXNwb25zZSIegtPkkwIYKhYvdjEvYWRtaW4vdW5sb2Fkcy97aWR9EnoKD0NsZWFyQWxsRXhwb3J0cxIgLmFkbWluLnYxLkNsZWFyQWxsRXhwb3J0c1JlcXVlc3QaIS5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXNwb25zZSIigtPkkwIcOgEqIhcvdjEvYWRtaW4vZXhwb3J0cy9jbGVhchJ/ChFHZXRDb21wYW55UmVwb3J0cxIiLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBojLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVzcG9uc2UiIYLT5JMCGxIZL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cxJiCgpHZXRVbmxvYWRzEhsuYWRtaW4udjEuR2V0VW5sb2Fkc1JlcXVlc3QaHC5hZG1pbi52MS5HZXRVbmxvYWRzUmVzcG9uc2UiGYLT5JMCExIRL3YxL2FkbWluL3VubG9hZHMSagoMTGlzdFN5bmNSdW5zEh0uYWRtaW4udjEuTGlzdFN5bmNSdW5zUmVxdWVzdBoeLmFkbWluLnYxLkxpc3RTeW5jUnVuc1Jlc3BvbnNlIhuC0+STAhUSEy92MS9hZG1pbi9zeW5jL3J1bnMSbgoNTGlzdFN5bmNUYXNrcxIeLmFkbWluLnYxLkxpc3RTeW5jVGFza3NSZXF1ZXN0Gh8uYWRtaW4udjEuTGlzdFN5bmNUYXNrc1Jlc3BvbnNlIhyC0+STAhYSFC92MS9hZG1pbi9zeW5jL3Rhc2tzEqQBChhSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3MSKS5hZG1pbi52MS5SZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXF1ZXN0GiouYWRtaW4udjEuUmV0cnlEZWFkTGV0dGVyU3luY1Rhc2tzUmVzcG9uc2UiMYLT5JMCKzoBKiImL3YxL2FkbWluL3N5bmMvdGFza3MvcmV0cnktZGVhZC1sZXR0ZXISkwEKFVNldFN5bmNQaXBlbGluZVBhdXNlZBImLmFkbWluLnYxLlNldFN5bmNQaXBlbGluZVBhdXNlZFJlcXVlc3QaJy5hZG1pbi52MS5TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZSIpgtPkkwIjOgEqIh4vdjEvYWRtaW4vc3luYy9waXBlbGluZS9wYXVzZWRCQFo+Z2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvYWRtaW4vdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
 
 /**
  * GetRecentUserActionsRequest is the request for getting recent user actions.
@@ -552,6 +552,433 @@ export const GetUnloadsResponseSchema: GenMessage<GetUnloadsResponse> = /*@__PUR
   messageDesc(file_admin_v1_admin, 14);
 
 /**
+ * ListSyncRunsRequest requests paginated sync run list.
+ *
+ * @generated from message admin.v1.ListSyncRunsRequest
+ */
+export type ListSyncRunsRequest = Message<"admin.v1.ListSyncRunsRequest"> & {
+  /**
+   * Pagination parameters.
+   *
+   * @generated from field: shared.v1.PaginationRequest pagination = 1;
+   */
+  pagination?: PaginationRequest | undefined;
+
+  /**
+   * Optional exact run status filter.
+   *
+   * @generated from field: string status = 2;
+   */
+  status: string;
+};
+
+/**
+ * Describes the message admin.v1.ListSyncRunsRequest.
+ * Use `create(ListSyncRunsRequestSchema)` to create a new message.
+ */
+export const ListSyncRunsRequestSchema: GenMessage<ListSyncRunsRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 15);
+
+/**
+ * SyncRun contains contract sync pipeline run metadata.
+ *
+ * @generated from message admin.v1.SyncRun
+ */
+export type SyncRun = Message<"admin.v1.SyncRun"> & {
+  /**
+   * Run identifier.
+   *
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * Run mode, for example incremental or backfill.
+   *
+   * @generated from field: string mode = 2;
+   */
+  mode: string;
+
+  /**
+   * Sync range start timestamp.
+   *
+   * @generated from field: string sync_from = 3;
+   */
+  syncFrom: string;
+
+  /**
+   * Sync range end timestamp.
+   *
+   * @generated from field: string sync_to = 4;
+   */
+  syncTo: string;
+
+  /**
+   * Current run status.
+   *
+   * @generated from field: string status = 5;
+   */
+  status: string;
+
+  /**
+   * Optional error message.
+   *
+   * @generated from field: string error_message = 6;
+   */
+  errorMessage: string;
+
+  /**
+   * Creation timestamp.
+   *
+   * @generated from field: string created_at = 7;
+   */
+  createdAt: string;
+
+  /**
+   * Last update timestamp.
+   *
+   * @generated from field: string updated_at = 8;
+   */
+  updatedAt: string;
+
+  /**
+   * Completion timestamp, empty when not completed.
+   *
+   * @generated from field: string completed_at = 9;
+   */
+  completedAt: string;
+
+  /**
+   * Total task count in the run.
+   *
+   * @generated from field: int64 total_tasks = 10;
+   */
+  totalTasks: bigint;
+
+  /**
+   * Pending task count.
+   *
+   * @generated from field: int64 pending_tasks = 11;
+   */
+  pendingTasks: bigint;
+
+  /**
+   * Running task count.
+   *
+   * @generated from field: int64 running_tasks = 12;
+   */
+  runningTasks: bigint;
+
+  /**
+   * Completed task count.
+   *
+   * @generated from field: int64 completed_tasks = 13;
+   */
+  completedTasks: bigint;
+
+  /**
+   * Failed task count.
+   *
+   * @generated from field: int64 error_tasks = 14;
+   */
+  errorTasks: bigint;
+};
+
+/**
+ * Describes the message admin.v1.SyncRun.
+ * Use `create(SyncRunSchema)` to create a new message.
+ */
+export const SyncRunSchema: GenMessage<SyncRun> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 16);
+
+/**
+ * ListSyncRunsResponse contains paginated sync run list.
+ *
+ * @generated from message admin.v1.ListSyncRunsResponse
+ */
+export type ListSyncRunsResponse = Message<"admin.v1.ListSyncRunsResponse"> & {
+  /**
+   * Sync run entries.
+   *
+   * @generated from field: repeated admin.v1.SyncRun runs = 1;
+   */
+  runs: SyncRun[];
+
+  /**
+   * Pagination metadata.
+   *
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor | undefined;
+};
+
+/**
+ * Describes the message admin.v1.ListSyncRunsResponse.
+ * Use `create(ListSyncRunsResponseSchema)` to create a new message.
+ */
+export const ListSyncRunsResponseSchema: GenMessage<ListSyncRunsResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 17);
+
+/**
+ * ListSyncTasksRequest requests paginated sync task list.
+ *
+ * @generated from message admin.v1.ListSyncTasksRequest
+ */
+export type ListSyncTasksRequest = Message<"admin.v1.ListSyncTasksRequest"> & {
+  /**
+   * Pagination parameters.
+   *
+   * @generated from field: shared.v1.PaginationRequest pagination = 1;
+   */
+  pagination?: PaginationRequest | undefined;
+
+  /**
+   * Optional exact run identifier filter.
+   *
+   * @generated from field: optional int64 run_id = 2;
+   */
+  runId?: bigint | undefined;
+
+  /**
+   * Optional exact task status filter.
+   *
+   * @generated from field: string status = 3;
+   */
+  status: string;
+};
+
+/**
+ * Describes the message admin.v1.ListSyncTasksRequest.
+ * Use `create(ListSyncTasksRequestSchema)` to create a new message.
+ */
+export const ListSyncTasksRequestSchema: GenMessage<ListSyncTasksRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 18);
+
+/**
+ * SyncTask contains contract sync pipeline task metadata.
+ *
+ * @generated from message admin.v1.SyncTask
+ */
+export type SyncTask = Message<"admin.v1.SyncTask"> & {
+  /**
+   * Task identifier.
+   *
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * Parent run identifier.
+   *
+   * @generated from field: int64 run_id = 2;
+   */
+  runId: bigint;
+
+  /**
+   * Sync range start timestamp.
+   *
+   * @generated from field: string sync_from = 3;
+   */
+  syncFrom: string;
+
+  /**
+   * Sync range end timestamp.
+   *
+   * @generated from field: string sync_to = 4;
+   */
+  syncTo: string;
+
+  /**
+   * Cursor checkpoint.
+   *
+   * @generated from field: int64 cursor_after = 5;
+   */
+  cursorAfter: bigint;
+
+  /**
+   * Current task status.
+   *
+   * @generated from field: string status = 6;
+   */
+  status: string;
+
+  /**
+   * Attempt count.
+   *
+   * @generated from field: int32 attempts = 7;
+   */
+  attempts: number;
+
+  /**
+   * Lease owner, empty when unleased.
+   *
+   * @generated from field: string lease_owner = 8;
+   */
+  leaseOwner: string;
+
+  /**
+   * Lease expiration timestamp, empty when unleased.
+   *
+   * @generated from field: string leased_until = 9;
+   */
+  leasedUntil: string;
+
+  /**
+   * Number of synced contracts.
+   *
+   * @generated from field: int32 contracts_synced = 10;
+   */
+  contractsSynced: number;
+
+  /**
+   * Last error text.
+   *
+   * @generated from field: string last_error = 11;
+   */
+  lastError: string;
+
+  /**
+   * Creation timestamp.
+   *
+   * @generated from field: string created_at = 12;
+   */
+  createdAt: string;
+
+  /**
+   * Last update timestamp.
+   *
+   * @generated from field: string updated_at = 13;
+   */
+  updatedAt: string;
+
+  /**
+   * Completion timestamp, empty when not completed.
+   *
+   * @generated from field: string completed_at = 14;
+   */
+  completedAt: string;
+};
+
+/**
+ * Describes the message admin.v1.SyncTask.
+ * Use `create(SyncTaskSchema)` to create a new message.
+ */
+export const SyncTaskSchema: GenMessage<SyncTask> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 19);
+
+/**
+ * ListSyncTasksResponse contains paginated sync task list.
+ *
+ * @generated from message admin.v1.ListSyncTasksResponse
+ */
+export type ListSyncTasksResponse = Message<"admin.v1.ListSyncTasksResponse"> & {
+  /**
+   * Sync task entries.
+   *
+   * @generated from field: repeated admin.v1.SyncTask tasks = 1;
+   */
+  tasks: SyncTask[];
+
+  /**
+   * Pagination metadata.
+   *
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor | undefined;
+};
+
+/**
+ * Describes the message admin.v1.ListSyncTasksResponse.
+ * Use `create(ListSyncTasksResponseSchema)` to create a new message.
+ */
+export const ListSyncTasksResponseSchema: GenMessage<ListSyncTasksResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 20);
+
+/**
+ * RetryDeadLetterSyncTasksRequest retries selected failed tasks.
+ *
+ * @generated from message admin.v1.RetryDeadLetterSyncTasksRequest
+ */
+export type RetryDeadLetterSyncTasksRequest = Message<"admin.v1.RetryDeadLetterSyncTasksRequest"> & {
+  /**
+   * Failed task identifiers to retry.
+   *
+   * @generated from field: repeated int64 task_ids = 1;
+   */
+  taskIds: bigint[];
+};
+
+/**
+ * Describes the message admin.v1.RetryDeadLetterSyncTasksRequest.
+ * Use `create(RetryDeadLetterSyncTasksRequestSchema)` to create a new message.
+ */
+export const RetryDeadLetterSyncTasksRequestSchema: GenMessage<RetryDeadLetterSyncTasksRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 21);
+
+/**
+ * RetryDeadLetterSyncTasksResponse contains retry result.
+ *
+ * @generated from message admin.v1.RetryDeadLetterSyncTasksResponse
+ */
+export type RetryDeadLetterSyncTasksResponse = Message<"admin.v1.RetryDeadLetterSyncTasksResponse"> & {
+  /**
+   * Number of failed tasks moved back to pending.
+   *
+   * @generated from field: int64 retried_count = 1;
+   */
+  retriedCount: bigint;
+};
+
+/**
+ * Describes the message admin.v1.RetryDeadLetterSyncTasksResponse.
+ * Use `create(RetryDeadLetterSyncTasksResponseSchema)` to create a new message.
+ */
+export const RetryDeadLetterSyncTasksResponseSchema: GenMessage<RetryDeadLetterSyncTasksResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 22);
+
+/**
+ * SetSyncPipelinePausedRequest pauses or resumes the sync pipeline.
+ *
+ * @generated from message admin.v1.SetSyncPipelinePausedRequest
+ */
+export type SetSyncPipelinePausedRequest = Message<"admin.v1.SetSyncPipelinePausedRequest"> & {
+  /**
+   * True pauses workers; false resumes them.
+   *
+   * @generated from field: bool paused = 1;
+   */
+  paused: boolean;
+};
+
+/**
+ * Describes the message admin.v1.SetSyncPipelinePausedRequest.
+ * Use `create(SetSyncPipelinePausedRequestSchema)` to create a new message.
+ */
+export const SetSyncPipelinePausedRequestSchema: GenMessage<SetSyncPipelinePausedRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 23);
+
+/**
+ * SetSyncPipelinePausedResponse contains updated pipeline state.
+ *
+ * @generated from message admin.v1.SetSyncPipelinePausedResponse
+ */
+export type SetSyncPipelinePausedResponse = Message<"admin.v1.SetSyncPipelinePausedResponse"> & {
+  /**
+   * Current paused state.
+   *
+   * @generated from field: bool paused = 1;
+   */
+  paused: boolean;
+};
+
+/**
+ * Describes the message admin.v1.SetSyncPipelinePausedResponse.
+ * Use `create(SetSyncPipelinePausedResponseSchema)` to create a new message.
+ */
+export const SetSyncPipelinePausedResponseSchema: GenMessage<SetSyncPipelinePausedResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 24);
+
+/**
  * @generated from service admin.v1.AdminService
  */
 export const AdminService: GenService<{
@@ -625,6 +1052,50 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetUnloadsRequestSchema;
     output: typeof GetUnloadsResponseSchema;
+  },
+  /**
+   * ListSyncRuns returns contract sync pipeline runs with task counters.
+   * Requires ADMIN role to access.
+   *
+   * @generated from rpc admin.v1.AdminService.ListSyncRuns
+   */
+  listSyncRuns: {
+    methodKind: "unary";
+    input: typeof ListSyncRunsRequestSchema;
+    output: typeof ListSyncRunsResponseSchema;
+  },
+  /**
+   * ListSyncTasks returns contract sync pipeline tasks.
+   * Requires ADMIN role to access.
+   *
+   * @generated from rpc admin.v1.AdminService.ListSyncTasks
+   */
+  listSyncTasks: {
+    methodKind: "unary";
+    input: typeof ListSyncTasksRequestSchema;
+    output: typeof ListSyncTasksResponseSchema;
+  },
+  /**
+   * RetryDeadLetterSyncTasks moves failed sync tasks back to pending.
+   * Requires ADMIN role to access.
+   *
+   * @generated from rpc admin.v1.AdminService.RetryDeadLetterSyncTasks
+   */
+  retryDeadLetterSyncTasks: {
+    methodKind: "unary";
+    input: typeof RetryDeadLetterSyncTasksRequestSchema;
+    output: typeof RetryDeadLetterSyncTasksResponseSchema;
+  },
+  /**
+   * SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
+   * Requires ADMIN role to access.
+   *
+   * @generated from rpc admin.v1.AdminService.SetSyncPipelinePaused
+   */
+  setSyncPipelinePaused: {
+    methodKind: "unary";
+    input: typeof SetSyncPipelinePausedRequestSchema;
+    output: typeof SetSyncPipelinePausedResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_admin_v1_admin, 0);

@@ -20,8 +20,12 @@ import {
 import type { PartnershipIntensityFilters } from "@/lib/api/indicators/partnership-intensity";
 import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import { useIndicatorsByYear } from "@/lib/api/visualization";
 import { useAuth } from "@/lib/auth-context";
-import { getLatestAvailableYear } from "@/lib/indicator-filters";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -41,11 +45,7 @@ export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
 );
 
 const PAGE_SIZE = 20;
-const currentYear = new Date().getFullYear();
-const YEARS = Array.from(
-  { length: currentYear - 2017 },
-  (_, i) => currentYear - i,
-);
+const PARTNERSHIP_INTENSITY_INDICATOR = "PARTNERSHIP_INTENSITY";
 
 function PartnershipContractsDialog({
   customerBin,
@@ -119,7 +119,17 @@ function PartnershipIntensityPage() {
       }
     : undefined;
 
-  const selectedYear = year ?? getLatestAvailableYear(YEARS);
+  const { data: indicatorsByYearData, isPending: yearsPending } =
+    useIndicatorsByYear();
+  const years = getSortedYearsDesc(
+    indicatorsByYearData?.indicators
+      .find(
+        (indicator) => indicator.indicator === PARTNERSHIP_INTENSITY_INDICATOR,
+      )
+      ?.years.filter((item) => Number(item.count) > 0)
+      .map((item) => item.year),
+  );
+  const selectedYear = year ?? getLatestAvailableYear(years);
   const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
   const { data, isLoading, isFetching } = usePartnershipIntensities(
     selectedYear
@@ -139,6 +149,8 @@ function PartnershipIntensityPage() {
 
   const items = data?.pairs ?? [];
   const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const columns: ColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
@@ -313,12 +325,12 @@ function PartnershipIntensityPage() {
     <IndicatorLayout
       label={copy.partnershipIntensity}
       title={null}
-      totalCount={pagination?.totalCount}
+      totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
-      years={YEARS}
+      years={years}
       year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
       status={selectedStatus}
@@ -328,7 +340,7 @@ function PartnershipIntensityPage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={isLoading}
+      isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.PARTNERSHIP_INTENSITY}
       allowAllYears={false}

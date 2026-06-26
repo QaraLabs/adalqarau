@@ -107,6 +107,8 @@ function ContractSumIncreasePage() {
 
   const items = data?.contractSumIncreases ?? [];
   const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const columns: ColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
@@ -272,7 +274,7 @@ function ContractSumIncreasePage() {
     <IndicatorLayout
       label={copy.contractSumIncrease}
       title={null}
-      totalCount={pagination?.totalCount}
+      totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
@@ -287,7 +289,7 @@ function ContractSumIncreasePage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={yearsPending || isLoading}
+      isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_SUM_INCREASE}
       allowAllYears={false}

@@ -98,6 +98,8 @@ function AcceleratedPaymentsPage() {
 
   const items = data?.payments ?? [];
   const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const columns: ColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
@@ -288,7 +290,7 @@ function AcceleratedPaymentsPage() {
     <IndicatorLayout
       label={copy.acceleratedPayments}
       title={null}
-      totalCount={pagination?.totalCount}
+      totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
@@ -303,7 +305,7 @@ function AcceleratedPaymentsPage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={yearsPending || isLoading}
+      isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.ACCELERATED_PAYMENTS}
       allowAllYears={false}

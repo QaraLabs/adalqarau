@@ -206,6 +206,8 @@ function JointBiddersPage() {
 
   const items = data?.jointBidders ?? [];
   const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const participantCell = (
     participant:
       | (typeof items)[number]["participant1"]
@@ -442,7 +444,7 @@ function JointBiddersPage() {
     <IndicatorLayout
       label={copy.jointBidders}
       title={null}
-      totalCount={pagination?.totalCount}
+      totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
@@ -463,7 +465,7 @@ function JointBiddersPage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={yearsPending || isLoading}
+      isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.JOINT_BIDDERS}
       allowAllYears={false}

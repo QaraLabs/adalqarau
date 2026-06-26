@@ -101,6 +101,8 @@ function SuperDumpingPage() {
 
   const items = data?.contracts ?? [];
   const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const columns: ColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
@@ -268,7 +270,7 @@ function SuperDumpingPage() {
     <IndicatorLayout
       label={copy.superDumping}
       title={null}
-      totalCount={pagination?.totalCount}
+      totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
@@ -283,7 +285,7 @@ function SuperDumpingPage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={yearsPending || isLoading}
+      isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.SUPER_DUMPING}
       allowAllYears={false}

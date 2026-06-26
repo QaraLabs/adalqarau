@@ -45,6 +45,68 @@ import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
 
+type AnomalousPriceComparison = {
+  label: string;
+  medianPrice: number;
+  deviationPercent: number;
+  comparedPrice?: number;
+  comparedTo?: string;
+};
+
+function getAnomalousPriceComparison(row: {
+  comparedPrice?: number;
+  comparedToSource?: string;
+  comparedTo?: string;
+  goszakupMedianPrice?: number;
+  enstruMedianPrice?: number;
+  goszakupDeviationPercentage?: number;
+  enstruDeviationPercentage?: number;
+}) {
+  const options = [
+    {
+      label: "Goszakup",
+      medianPrice: row.goszakupMedianPrice,
+      deviationPercent: row.goszakupDeviationPercentage,
+    },
+    {
+      label: "ENS-TRU",
+      medianPrice: row.enstruMedianPrice,
+      deviationPercent: row.enstruDeviationPercentage,
+    },
+  ];
+
+  const matched =
+    options.find(
+      (option) =>
+        option.label.toLowerCase() === row.comparedToSource &&
+        option.medianPrice != null &&
+        option.deviationPercent != null,
+    ) ??
+    options.find(
+      (option) => option.medianPrice != null && option.deviationPercent != null,
+    );
+
+  if (
+    !matched ||
+    matched.medianPrice == null ||
+    matched.deviationPercent == null
+  ) {
+    return null;
+  }
+
+  return {
+    label: matched.label,
+    medianPrice: matched.medianPrice,
+    deviationPercent: matched.deviationPercent,
+    comparedPrice: row.comparedPrice,
+    comparedTo: row.comparedTo,
+  } satisfies AnomalousPriceComparison;
+}
+
+function isOverpricedPrice(actualPrice: number, medianPrice: number) {
+  return actualPrice >= medianPrice;
+}
+
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
   validateSearch: z.object({
     page: z.number().optional().catch(undefined),
@@ -162,6 +224,8 @@ function AnomalousPricesPage() {
 
   const items = data?.anomalousPrices ?? [];
   const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const columns: ColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
@@ -271,15 +335,13 @@ function AnomalousPricesPage() {
         cellClassName: "text-right",
       },
       cell: ({ row }) => {
-        const medianPrice =
-          row.original.goszakupMedianPrice ?? row.original.enstruMedianPrice;
-        const deviation =
-          row.original.goszakupDeviationPercentage ??
-          row.original.enstruDeviationPercentage;
+        const comparison = getAnomalousPriceComparison(row.original);
+        const medianPrice = comparison?.medianPrice;
+        const deviation = comparison?.deviationPercent;
         const isOverpriced =
           row.original.actualPrice != null &&
           medianPrice != null &&
-          row.original.actualPrice >= medianPrice;
+          isOverpricedPrice(row.original.actualPrice, medianPrice);
         return deviation != null ? (
           <span
             className={`text-xs font-medium ${isOverpriced ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`}
@@ -296,12 +358,12 @@ function AnomalousPricesPage() {
       header: copy.deviationType,
       meta: { headerClassName: "whitespace-nowrap" },
       cell: ({ row }) => {
-        const medianPrice =
-          row.original.goszakupMedianPrice ?? row.original.enstruMedianPrice;
+        const comparison = getAnomalousPriceComparison(row.original);
+        const medianPrice = comparison?.medianPrice;
         const isOverpriced =
           row.original.actualPrice != null &&
           medianPrice != null &&
-          row.original.actualPrice >= medianPrice;
+          isOverpricedPrice(row.original.actualPrice, medianPrice);
         if (medianPrice == null) return "—";
         return (
           <span
@@ -309,6 +371,37 @@ function AnomalousPricesPage() {
           >
             {isOverpriced ? copy.overpriced : copy.underpriced}
           </span>
+        );
+      },
+    },
+    {
+      id: "comparison",
+      header: copy.comparedTo,
+      meta: {
+        headerClassName: "w-40 whitespace-nowrap text-right",
+        cellClassName: "text-right text-xs text-muted-foreground",
+      },
+      cell: ({ row }) => {
+        const comparison = getAnomalousPriceComparison(row.original);
+        if (!comparison) return "—";
+
+        return (
+          <div className="space-y-0.5">
+            <p>
+              {copy.comparedToLabel}
+              {": "}
+              {comparison.label}
+            </p>
+            {comparison.comparedTo && <p>{comparison.comparedTo}</p>}
+            {comparison.comparedPrice != null && (
+              <p className="font-mono text-xs">
+                {formatCurrency(comparison.comparedPrice)}
+              </p>
+            )}
+            <p className="font-mono text-xs">
+              median: {formatCurrency(comparison.medianPrice)}
+            </p>
+          </div>
         );
       },
     },
@@ -388,7 +481,7 @@ function AnomalousPricesPage() {
     <IndicatorLayout
       label={copy.anomalousPrices}
       title={null}
-      totalCount={pagination?.totalCount}
+      totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
       onSearchVariantChange={(v) => update({ searchVariant: v })}
@@ -434,7 +527,7 @@ function AnomalousPricesPage() {
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
-      isLoading={yearsPending || isLoading}
+      isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.ANOMALOUS_PRICES}
       allowAllYears={false}
