@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.7...backend-v1.42.8) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** generate ids for anomalous indicators ([6d4d768](https://github.com/QaraLabs/adalqarau/commit/6d4d768f631ace82948a53734231ed3389aa0ffc))
+
 ## [1.42.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.6...backend-v1.42.7) (2026-06-26)
 
 
