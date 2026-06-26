@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.8...backend-v1.42.9) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** disable cache for realtime analytics ([9c89e4b](https://github.com/QaraLabs/adalqarau/commit/9c89e4b0ba3febc5b592ea6b522325c97de9e298))
+
 ## [1.42.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.7...backend-v1.42.8) (2026-06-26)
 
 
