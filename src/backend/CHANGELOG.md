@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.9...backend-v1.42.10) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** recalculate suspicious contracts in sync worker ([fd868c4](https://github.com/QaraLabs/adalqarau/commit/fd868c4bcb5a96d7b19bcce37a7139fb94d88274))
+
 ## [1.42.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.8...backend-v1.42.9) (2026-06-26)
 
 
