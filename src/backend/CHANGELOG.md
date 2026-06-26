@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.11](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.10...backend-v1.42.11) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** run suspicious recalculation before partnership analytics ([9349bf4](https://github.com/QaraLabs/adalqarau/commit/9349bf495838fbe9e1b68758f63734cb546f6db8))
+
 ## [1.42.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.9...backend-v1.42.10) (2026-06-26)
 
 
