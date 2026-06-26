@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.13](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.12...backend-v1.42.13) (2026-06-26)
+
+
+### Bug Fixes
+
+* **backend:** run joint bidders before heavy indicators ([b0a534b](https://github.com/QaraLabs/adalqarau/commit/b0a534ba9606fff32c2e008ab2078f2e72b8d1c7))
+
 ## [1.42.12](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.11...backend-v1.42.12) (2026-06-26)
 
 
