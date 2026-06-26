@@ -86,7 +86,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	queries := db.New(pool)
 	configRepository := serviceconfigsvc.NewService(pool)
 	analyticsProcessor := newAnalyticsRealtimeProcessor(
-		analyticsservice.NewService(queries),
+		analyticsservice.NewService(queries, pool),
 		configRepository,
 	)
 	analyticsProcessor.Start(ctx)

@@ -9,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	"github.com/jackc/pgx/v5"
 )
 
 const defaultAnalyticsMaxParticipants = int64(10)
@@ -16,11 +17,22 @@ const defaultAnalyticsMaxParticipants = int64(10)
 // Service updates analytics materialized aggregates from base tables.
 type Service struct {
 	queries *db.Queries
+	txSrc   interface {
+		Begin(context.Context) (pgx.Tx, error)
+	}
 }
 
 // NewService creates a new analytics service.
-func NewService(queries *db.Queries) *Service {
-	return &Service{queries: queries}
+func NewService(
+	queries *db.Queries,
+	txSrc interface {
+		Begin(context.Context) (pgx.Tx, error)
+	},
+) *Service {
+	return &Service{
+		queries: queries,
+		txSrc:   txSrc,
+	}
 }
 
 // HasData reports whether any analytics aggregates contain rows.
@@ -46,6 +58,42 @@ func (s *Service) RefreshAll(ctx context.Context, cfg serviceconfig.BusinessConf
 	minYear := int32(contractmodel.MinFinYear)
 	maxYear := int32(time.Now().UTC().Year())
 
+	refresher := &Service{queries: s.queries}
+	if s.txSrc != nil {
+		tx, err := s.txSrc.Begin(ctx)
+		if err != nil {
+			return fmt.Errorf("begin analytics refresh: %w", err)
+		}
+		refresher = &Service{queries: s.queries.WithTx(tx)}
+		committed := false
+
+		defer func() {
+			if !committed {
+				_ = tx.Rollback(ctx)
+			}
+		}()
+
+		if err = refresher.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
+			return err
+		}
+
+		if err = tx.Commit(ctx); err != nil {
+			return fmt.Errorf("commit analytics refresh: %w", err)
+		}
+		committed = true
+
+		return nil
+	}
+
+	return refresher.refreshAll(ctx, minYear, maxYear, cfg)
+}
+
+func (s *Service) refreshAll(
+	ctx context.Context,
+	minYear int32,
+	maxYear int32,
+	cfg serviceconfig.BusinessConfig,
+) error {
 	refreshers := []struct {
 		name string
 		fn   func(context.Context) error
