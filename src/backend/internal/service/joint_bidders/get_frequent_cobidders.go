@@ -14,7 +14,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
@@ -31,15 +30,6 @@ func (s *Service) GetFrequentCobidders(
 ) ([]analysis.FrequentCobidder, int, error) {
 	const op = "joint_bidders.Service.GetFrequentCobidders"
 
-	cacheKey := cache.GenerateKey("joint_bidders:get", filter)
-	var cached struct {
-		Cobidders []analysis.FrequentCobidder
-		Count     int
-	}
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached.Cobidders, cached.Count, nil
-	}
-
 	cobidders, totalCount, err := s.getFrequentCobidders(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
@@ -50,14 +40,6 @@ func (s *Service) GetFrequentCobidders(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, struct {
-		Cobidders []analysis.FrequentCobidder
-		Count     int
-	}{
-		Cobidders: cobidders,
-		Count:     int(totalCount),
-	})
-
 	return cobidders, int(totalCount), nil
 }
 
@@ -65,18 +47,11 @@ func (s *Service) GetFrequentCobidders(
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "joint_bidders.Service.GetAvailableYears"
 
-	cacheKey := cache.GenerateKey("joint_bidders:available_years", nil)
-	var cached []int32
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached, nil
-	}
-
 	years, err := s.queries.ListJointBiddersYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, years)
 	return years, nil
 }
 

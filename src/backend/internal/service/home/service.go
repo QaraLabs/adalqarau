@@ -202,18 +202,6 @@ func (s *Service) GetIndicatorsSummary(
 ) (*GetIndicatorsSummaryResult, error) {
 	const op = "home.Service.GetIndicatorsSummary"
 
-	cacheKey := cache.GenerateKey("home:indicators_summary", struct {
-		Regions region.Regions
-		Year    int32
-	}{
-		Regions: regions,
-		Year:    year,
-	})
-	var cached GetIndicatorsSummaryResult
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return &cached, nil
-	}
-
 	summaries, err := s.repo.GetIndicatorsSummary(ctx, regions, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -243,7 +231,6 @@ func (s *Service) GetIndicatorsSummary(
 		AvailableYears: years,
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -548,18 +535,6 @@ func (s *Service) GetIndicatorsByYear(
 		}
 	}
 
-	cacheKey := cache.GenerateKey("home:indicators_by_year", struct {
-		FromYear int32
-		ToYear   int32
-	}{
-		FromYear: fromYear,
-		ToYear:   toYear,
-	})
-	var cached []IndicatorYearData
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached, nil
-	}
-
 	data, err := s.repo.GetIndicatorsByYear(ctx, fromYear, toYear)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -575,7 +550,6 @@ func (s *Service) GetIndicatorsByYear(
 		}
 	})
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -585,12 +559,6 @@ func (s *Service) GetIndicatorsByRegion(
 	year *int32,
 ) ([]RegionIndicatorData, error) {
 	const op = "home.Service.GetIndicatorsByRegion"
-
-	cacheKey := cache.GenerateKey("home:indicators_by_region", year)
-	var cached []RegionIndicatorData
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached, nil
-	}
 
 	data, err := s.repo.GetIndicatorsByRegion(ctx, year)
 	if err != nil {
@@ -619,7 +587,6 @@ func (s *Service) GetIndicatorsByRegion(
 		}
 	})
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -650,18 +617,6 @@ func (s *Service) GetMarketStatsByYear(
 ) (*MarketStatsResult, error) {
 	const op = "home.Service.GetMarketStatsByYear"
 
-	cacheKey := cache.GenerateKey("home:market_stats", struct {
-		FromYear int32
-		ToYear   int32
-	}{
-		FromYear: fromYear,
-		ToYear:   toYear,
-	})
-	var cached MarketStatsResult
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return &cached, nil
-	}
-
 	data, err := s.repo.GetMarketStatsByYear(ctx, fromYear, toYear)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -685,7 +640,6 @@ func (s *Service) GetMarketStatsByYear(
 		TotalSuppliers: data.TotalSuppliers,
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -705,20 +659,6 @@ func (s *Service) GetTenderCompetitionByYear(
 ) ([]TenderCompetitionYearStats, error) {
 	const op = "home.Service.GetTenderCompetitionByYear"
 
-	cacheKey := cache.GenerateKey("home:tender_competition", struct {
-		FromYear                 int32
-		ToYear                   int32
-		ExcludeDirectProcurement bool
-	}{
-		FromYear:                 fromYear,
-		ToYear:                   toYear,
-		ExcludeDirectProcurement: excludeDirectProcurement,
-	})
-	var cached []TenderCompetitionYearStats
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return cached, nil
-	}
-
 	data, err := s.repo.GetTenderCompetitionByYear(ctx, fromYear, toYear, excludeDirectProcurement)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -735,7 +675,6 @@ func (s *Service) GetTenderCompetitionByYear(
 		},
 	)
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -762,20 +701,6 @@ func (s *Service) GetTenderParticipantDistribution(
 ) (*TenderParticipantDistributionResult, error) {
 	const op = "home.Service.GetTenderParticipantDistribution"
 
-	cacheKey := cache.GenerateKey("home:tender_participant_dist", struct {
-		Year                     *int32
-		MaxParticipants          int32
-		ExcludeDirectProcurement bool
-	}{
-		Year:                     year,
-		MaxParticipants:          maxParticipants,
-		ExcludeDirectProcurement: excludeDirectProcurement,
-	})
-	var cached TenderParticipantDistributionResult
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return &cached, nil
-	}
-
 	data, err := s.repo.GetTenderParticipantDistribution(
 		ctx,
 		year,
@@ -800,7 +725,6 @@ func (s *Service) GetTenderParticipantDistribution(
 		TotalTenders: data.TotalTenders,
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -833,22 +757,6 @@ func (s *Service) GetHighRiskCobiddersByYear(
 		participantCount = 2
 	}
 
-	cacheKey := cache.GenerateKey("home:high_risk_cobidders", struct {
-		FromYear         int32
-		ToYear           int32
-		Threshold        float64
-		ParticipantCount int32
-	}{
-		FromYear:         fromYear,
-		ToYear:           toYear,
-		Threshold:        threshold,
-		ParticipantCount: participantCount,
-	})
-	var cached HighRiskCobiddersResult
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return &cached, nil
-	}
-
 	data, err := s.repo.GetHighRiskCobiddersByYear(
 		ctx,
 		fromYear,
@@ -870,7 +778,6 @@ func (s *Service) GetHighRiskCobiddersByYear(
 		Threshold: threshold,
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -900,18 +807,6 @@ func (s *Service) GetPartnershipByTradeMethod(
 ) (*PartnershipByTradeMethodResult, error) {
 	const op = "home.Service.GetPartnershipByTradeMethod"
 
-	cacheKey := cache.GenerateKey("home:partnership_by_trade_method", struct {
-		FromYear int32
-		ToYear   int32
-	}{
-		FromYear: fromYear,
-		ToYear:   toYear,
-	})
-	var cached PartnershipByTradeMethodResult
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return &cached, nil
-	}
-
 	data, err := s.repo.GetPartnershipByTradeMethod(ctx, fromYear, toYear)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -936,7 +831,6 @@ func (s *Service) GetPartnershipByTradeMethod(
 		AvailableTradeMethods: data.AvailableTradeMethods,
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
@@ -959,20 +853,6 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 	fromYear, toYear int32,
 ) (*RegionalTrendsResult, error) {
 	const op = "home.Service.GetIndicatorsByYearAndRegion"
-
-	cacheKey := cache.GenerateKey("home:indicators_by_year_and_region", struct {
-		RegionID int32
-		FromYear int32
-		ToYear   int32
-	}{
-		RegionID: regionID,
-		FromYear: fromYear,
-		ToYear:   toYear,
-	})
-	var cached RegionalTrendsResult
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return &cached, nil
-	}
 
 	data, err := s.repo.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
@@ -1005,6 +885,5 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 		UniquePairsByYears:     mapYearCounts(data.UniquePairsByYears),
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }

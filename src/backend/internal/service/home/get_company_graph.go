@@ -6,7 +6,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
 // GraphNode represents a company node in the graph.
@@ -70,12 +69,6 @@ func (s *Service) GetCompanyGraph(
 ) (*CompanyGraphResult, error) {
 	const op = "home.Service.GetCompanyGraph"
 
-	cacheKey := cache.GenerateKey("visualization:company_graph", params)
-	var cached CompanyGraphResult
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-		return &cached, nil
-	}
-
 	filter := homerepo.CompanyGraphFilter{
 		Year:          params.Year,
 		Regions:       params.Regions,
@@ -115,7 +108,6 @@ func (s *Service) GetCompanyGraph(
 		}
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 

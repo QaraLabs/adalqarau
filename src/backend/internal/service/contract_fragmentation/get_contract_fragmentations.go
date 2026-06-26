@@ -9,7 +9,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
 func (s *Service) GetContractFragmentations(
@@ -17,18 +16,6 @@ func (s *Service) GetContractFragmentations(
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractFragmentation, int, error) {
 	const op = "contract_fragmentation.Service.GetContractFragmentations"
-
-	// Try cache first
-	cacheKey := cache.GenerateKey("contract_fragmentation:get", filter)
-	var cached struct {
-		Items []analysis.ContractFragmentation
-		Count int
-	}
-	if s.cache != nil {
-		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-			return cached.Items, cached.Count, nil
-		}
-	}
 
 	items, err := s.getContractFragmentations(ctx, filter)
 	if err != nil {
@@ -81,62 +68,28 @@ func (s *Service) GetContractFragmentations(
 		}
 	}
 
-	if s.cache == nil {
-		return items, int(totalCount), nil
-	}
-
-	_ = s.cache.Set(ctx, cacheKey, struct {
-		Items []analysis.ContractFragmentation
-		Count int
-	}{
-		Items: items,
-		Count: int(totalCount),
-	})
-
 	return items, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "contract_fragmentation.Service.GetAvailableYears"
 
-	cacheKey := cache.GenerateKey("contract_fragmentation:available_years", nil)
-	var cached []int32
-	if s.cache != nil {
-		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-			return cached, nil
-		}
-	}
-
 	years, err := s.getAvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	if s.cache != nil {
-		_ = s.cache.Set(ctx, cacheKey, years)
-	}
 	return years, nil
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "contract_fragmentation.Service.GetAvailableFaktTradeMethods"
 
-	cacheKey := cache.GenerateKey("contract_fragmentation:available_trade_methods", nil)
-	var cached []string
-	if s.cache != nil {
-		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-			return cached, nil
-		}
-	}
-
 	methods, err := s.getAvailableFaktTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	if s.cache != nil {
-		_ = s.cache.Set(ctx, cacheKey, methods)
-	}
 	return methods, nil
 }
 

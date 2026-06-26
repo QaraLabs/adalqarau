@@ -135,3 +135,95 @@ func TestPublicHTTPCacheMiddleware_SkipsAnomalousPricesList(t *testing.T) {
 
 	require.Equal(t, int32(2), calls.Load())
 }
+
+func TestPublicHTTPCacheMiddleware_SkipsRealtimeAnalyticsPaths(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+	}{
+		{
+			name:   "anomalous prices years rest",
+			method: http.MethodGet,
+			path:   "/v1/anomalous_prices/years",
+		},
+		{
+			name:   "contract fragmentation rest",
+			method: http.MethodGet,
+			path:   "/v1/contract_fragmentation?year=2025",
+		},
+		{
+			name:   "joint bidders rest",
+			method: http.MethodGet,
+			path:   "/v1/joint_bidders?year=2025",
+		},
+		{
+			name:   "partnership intensity rest",
+			method: http.MethodGet,
+			path:   "/v1/partnership_intensity?year=2025",
+		},
+		{
+			name:   "visualization rest",
+			method: http.MethodGet,
+			path:   "/v1/visualization/market-stats?fromYear=2024&toYear=2025",
+		},
+		{
+			name:   "anomalous prices years connect",
+			method: http.MethodPost,
+			path:   "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears",
+			body:   "{}",
+		},
+		{
+			name:   "contract fragmentation connect",
+			method: http.MethodPost,
+			path:   "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations",
+			body:   `{"pagination":{"page":1,"limit":20}}`,
+		},
+		{
+			name:   "joint bidders connect",
+			method: http.MethodPost,
+			path:   "/joint_bidders.v1.JointBiddersService/GetJointBidders",
+			body:   `{"pagination":{"page":1,"limit":20}}`,
+		},
+		{
+			name:   "partnership intensity connect",
+			method: http.MethodPost,
+			path:   "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities",
+			body:   `{"pagination":{"page":1,"limit":20}}`,
+		},
+		{
+			name:   "visualization connect",
+			method: http.MethodPost,
+			path:   "/visualization.v1.VisualizationService/GetMarketStats",
+			body:   `{"fromYear":2024,"toYear":2025}`,
+		},
+	}
+
+	for _, tc := range testCases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var calls atomic.Int32
+			handler := middleware.PublicHTTPCacheMiddleware()(
+				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					count := calls.Add(1)
+					_, _ = w.Write([]byte{byte('0' + count)})
+				}),
+			)
+
+			for range 2 {
+				req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+				if tc.method == http.MethodPost {
+					req.Header.Set("Content-Type", "application/json")
+				}
+				handler.ServeHTTP(httptest.NewRecorder(), req)
+			}
+
+			require.Equal(t, int32(2), calls.Load())
+		})
+	}
+}

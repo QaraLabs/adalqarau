@@ -12,7 +12,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
@@ -21,17 +20,6 @@ func (s *Service) GetCustomerSupplierPairs(
 	filter export.GetIndicatorFilter,
 ) ([]analysis.CustomerSupplierPair, int, error) {
 	const op = "service.Service.GetCustomerSupplierPairs"
-
-	cacheKey := cache.GenerateKey("partnership_intensity:get", filter)
-	var cached struct {
-		Pairs []analysis.CustomerSupplierPair
-		Count int
-	}
-	if s.cache != nil {
-		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-			return cached.Pairs, cached.Count, nil
-		}
-	}
 
 	queryParams := buildPartnershipIntensityParams(filter)
 	totalCount, err := s.queries.CountPartnershipIntensities(
@@ -76,18 +64,6 @@ func (s *Service) GetCustomerSupplierPairs(
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
-
-	if s.cache == nil {
-		return customerSupplierPairs, int(totalCount), nil
-	}
-
-	_ = s.cache.Set(ctx, cacheKey, struct {
-		Pairs []analysis.CustomerSupplierPair
-		Count int
-	}{
-		Pairs: customerSupplierPairs,
-		Count: int(totalCount),
-	})
 
 	return customerSupplierPairs, int(totalCount), nil
 }

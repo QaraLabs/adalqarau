@@ -112,17 +112,6 @@ func (s *Service) GetAnomalousPrices(
 ) ([]AnomalousPrice, int, error) {
 	const op = "anomalous_prices.Service.GetAnomalousPrices"
 
-	cacheKey := cache.GenerateKey("anomalous_prices:get", params)
-	var cached struct {
-		Prices []AnomalousPrice
-		Total  int
-	}
-	if s.cache != nil {
-		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-			return cached.Prices, cached.Total, nil
-		}
-	}
-
 	results, total, err := s.getAnomalousPrices(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
@@ -132,18 +121,6 @@ func (s *Service) GetAnomalousPrices(
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
-
-	if s.cache == nil {
-		return results, total, nil
-	}
-
-	_ = s.cache.Set(ctx, cacheKey, struct {
-		Prices []AnomalousPrice
-		Total  int
-	}{
-		Prices: results,
-		Total:  total,
-	})
 
 	return results, total, nil
 }
@@ -244,22 +221,11 @@ func (s *Service) UpdateAnomalousPrice(
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "anomalous_prices.Service.GetAvailableYears"
 
-	cacheKey := cache.GenerateKey("anomalous_prices:available_years", nil)
-	var cached []int32
-	if s.cache != nil {
-		if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
-			return cached, nil
-		}
-	}
-
 	years, err := s.queries.ListAvailableAnomalousPriceYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	if s.cache != nil {
-		_ = s.cache.Set(ctx, cacheKey, years)
-	}
 	return years, nil
 }
 
