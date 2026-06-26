@@ -12,7 +12,7 @@ SELECT (
 ) AS has_data;
 
 -- name: TruncateAnalyticsMarketStats :exec
-TRUNCATE TABLE analytics_market_stats;
+DELETE FROM analytics_market_stats;
 
 -- name: RefreshAnalyticsMarketStats :exec
 WITH yearly_contracts AS (
@@ -71,7 +71,7 @@ LEFT JOIN yearly_items yi ON yi.fin_year = yc.fin_year
 ;
 
 -- name: TruncateAnalyticsRegionalTrends :exec
-TRUNCATE TABLE analytics_regional_trends;
+DELETE FROM analytics_regional_trends;
 
 -- name: RefreshAnalyticsRegionalTrends :exec
 WITH contracts_agg AS (
@@ -134,7 +134,7 @@ LEFT JOIN items_agg ia
 ;
 
 -- name: TruncateAnalyticsTenderCompetition :exec
-TRUNCATE TABLE analytics_tender_competition;
+DELETE FROM analytics_tender_competition;
 
 -- name: RefreshAnalyticsTenderCompetition :exec
 WITH tender_participant_counts AS (
@@ -191,7 +191,7 @@ FROM agg
 ;
 
 -- name: TruncateAnalyticsParticipantDistribution :exec
-TRUNCATE TABLE analytics_participant_distribution;
+DELETE FROM analytics_participant_distribution;
 
 -- name: RefreshAnalyticsParticipantDistribution :exec
 WITH tender_counts AS (
@@ -277,7 +277,7 @@ FROM participant_distribution_rows
 ;
 
 -- name: TruncateAnalyticsIndicatorsByYear :exec
-TRUNCATE TABLE analytics_indicators_by_year;
+DELETE FROM analytics_indicators_by_year;
 
 -- name: RefreshAnalyticsIndicatorsByYear :exec
 INSERT INTO analytics_indicators_by_year (indicator, label, fin_year, pending_count, updated_at)
@@ -373,7 +373,7 @@ GROUP BY indicator, label, fin_year
 ;
 
 -- name: TruncateAnalyticsIndicatorsByRegion :exec
-TRUNCATE TABLE analytics_indicators_by_region;
+DELETE FROM analytics_indicators_by_region;
 
 -- name: RefreshAnalyticsIndicatorsByRegion :exec
 WITH region_totals AS (
@@ -490,7 +490,7 @@ LEFT JOIN region_totals rt
 ;
 
 -- name: TruncateAnalyticsPartnershipByTradeMethod :exec
-TRUNCATE TABLE analytics_partnership_by_trade_method;
+DELETE FROM analytics_partnership_by_trade_method;
 
 -- name: RefreshAnalyticsPartnershipByTradeMethod :exec
 WITH pair_methods AS (
@@ -621,10 +621,10 @@ HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerate
 ;
 
 -- name: TruncateAnalyticsCompanyIndicatorCounts :exec
-TRUNCATE TABLE analytics_company_indicator_counts;
+DELETE FROM analytics_company_indicator_counts;
 
 -- name: TruncateAnalyticsCompanyIndicatorYearlyCounts :exec
-TRUNCATE TABLE analytics_company_indicator_yearly_counts;
+DELETE FROM analytics_company_indicator_yearly_counts;
 
 -- name: RefreshAnalyticsCompanyIndicatorYearlyCounts :exec
 INSERT INTO analytics_company_indicator_yearly_counts (

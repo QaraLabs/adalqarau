@@ -793,7 +793,7 @@ func (q *Queries) RefreshAnalyticsTenderCompetition(ctx context.Context, arg Ref
 }
 
 const truncateAnalyticsCompanyIndicatorCounts = `-- name: TruncateAnalyticsCompanyIndicatorCounts :exec
-TRUNCATE TABLE analytics_company_indicator_counts
+DELETE FROM analytics_company_indicator_counts
 `
 
 func (q *Queries) TruncateAnalyticsCompanyIndicatorCounts(ctx context.Context) error {
@@ -802,7 +802,7 @@ func (q *Queries) TruncateAnalyticsCompanyIndicatorCounts(ctx context.Context) e
 }
 
 const truncateAnalyticsCompanyIndicatorYearlyCounts = `-- name: TruncateAnalyticsCompanyIndicatorYearlyCounts :exec
-TRUNCATE TABLE analytics_company_indicator_yearly_counts
+DELETE FROM analytics_company_indicator_yearly_counts
 `
 
 func (q *Queries) TruncateAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context) error {
@@ -811,7 +811,7 @@ func (q *Queries) TruncateAnalyticsCompanyIndicatorYearlyCounts(ctx context.Cont
 }
 
 const truncateAnalyticsIndicatorsByRegion = `-- name: TruncateAnalyticsIndicatorsByRegion :exec
-TRUNCATE TABLE analytics_indicators_by_region
+DELETE FROM analytics_indicators_by_region
 `
 
 func (q *Queries) TruncateAnalyticsIndicatorsByRegion(ctx context.Context) error {
@@ -820,7 +820,7 @@ func (q *Queries) TruncateAnalyticsIndicatorsByRegion(ctx context.Context) error
 }
 
 const truncateAnalyticsIndicatorsByYear = `-- name: TruncateAnalyticsIndicatorsByYear :exec
-TRUNCATE TABLE analytics_indicators_by_year
+DELETE FROM analytics_indicators_by_year
 `
 
 func (q *Queries) TruncateAnalyticsIndicatorsByYear(ctx context.Context) error {
@@ -829,7 +829,7 @@ func (q *Queries) TruncateAnalyticsIndicatorsByYear(ctx context.Context) error {
 }
 
 const truncateAnalyticsMarketStats = `-- name: TruncateAnalyticsMarketStats :exec
-TRUNCATE TABLE analytics_market_stats
+DELETE FROM analytics_market_stats
 `
 
 func (q *Queries) TruncateAnalyticsMarketStats(ctx context.Context) error {
@@ -838,7 +838,7 @@ func (q *Queries) TruncateAnalyticsMarketStats(ctx context.Context) error {
 }
 
 const truncateAnalyticsParticipantDistribution = `-- name: TruncateAnalyticsParticipantDistribution :exec
-TRUNCATE TABLE analytics_participant_distribution
+DELETE FROM analytics_participant_distribution
 `
 
 func (q *Queries) TruncateAnalyticsParticipantDistribution(ctx context.Context) error {
@@ -847,7 +847,7 @@ func (q *Queries) TruncateAnalyticsParticipantDistribution(ctx context.Context) 
 }
 
 const truncateAnalyticsPartnershipByTradeMethod = `-- name: TruncateAnalyticsPartnershipByTradeMethod :exec
-TRUNCATE TABLE analytics_partnership_by_trade_method
+DELETE FROM analytics_partnership_by_trade_method
 `
 
 func (q *Queries) TruncateAnalyticsPartnershipByTradeMethod(ctx context.Context) error {
@@ -856,7 +856,7 @@ func (q *Queries) TruncateAnalyticsPartnershipByTradeMethod(ctx context.Context)
 }
 
 const truncateAnalyticsRegionalTrends = `-- name: TruncateAnalyticsRegionalTrends :exec
-TRUNCATE TABLE analytics_regional_trends
+DELETE FROM analytics_regional_trends
 `
 
 func (q *Queries) TruncateAnalyticsRegionalTrends(ctx context.Context) error {
@@ -865,7 +865,7 @@ func (q *Queries) TruncateAnalyticsRegionalTrends(ctx context.Context) error {
 }
 
 const truncateAnalyticsTenderCompetition = `-- name: TruncateAnalyticsTenderCompetition :exec
-TRUNCATE TABLE analytics_tender_competition
+DELETE FROM analytics_tender_competition
 `
 
 func (q *Queries) TruncateAnalyticsTenderCompetition(ctx context.Context) error {

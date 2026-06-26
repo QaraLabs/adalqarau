@@ -54,7 +54,8 @@ func TestService_RefreshAll_AllAggregatesWithinOneTransaction(t *testing.T) {
 		"analytics_company_indicator_counts",
 		"analytics_company_indicator_yearly_counts",
 	} {
-		assert.Equal(t, 1, countSQL(tx.execStatements, "TRUNCATE TABLE "+table))
+		assert.Equal(t, 1, countSQL(tx.execStatements, "DELETE FROM "+table))
+		assert.Equal(t, 0, countSQL(tx.execStatements, "TRUNCATE TABLE "+table))
 		assert.Equal(t, 1, countSQL(tx.execStatements, "INSERT INTO "+table))
 	}
 }
@@ -86,8 +87,9 @@ func TestService_RefreshAll_Rollbacks_OnRefresherError(t *testing.T) {
 	assert.Len(t, pool.begun, 1)
 	assert.False(t, tx.commitCalled)
 	assert.True(t, tx.rollbackCalled)
-	assert.Equal(t, 1, countSQL(tx.execStatements, "TRUNCATE TABLE analytics_market_stats"))
+	assert.Equal(t, 1, countSQL(tx.execStatements, "DELETE FROM analytics_market_stats"))
 	assert.Equal(t, 1, countSQL(tx.execStatements, "INSERT INTO analytics_market_stats"))
+	assert.Equal(t, 0, countSQL(tx.execStatements, "TRUNCATE TABLE analytics_market_stats"))
 }
 
 func newBaseQueries(t *testing.T) *db.Queries {
