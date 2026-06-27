@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.27.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.4...frontend-v5.27.5) (2026-06-27)
+
+
+### Bug Fixes
+
+* **frontend:** show anomalous price comparison modal ([83204ee](https://github.com/QaraLabs/adalqarau/commit/83204ee6d508d3c42869d6f20b096f146a0f81ba))
+
 ## [5.27.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.3...frontend-v5.27.4) (2026-06-27)
 
 
