@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.15](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.14...backend-v1.42.15) (2026-06-27)
+
+
+### Bug Fixes
+
+* **backend:** optimize indicator API performance ([4f03671](https://github.com/QaraLabs/adalqarau/commit/4f036719abc6a0bd47b12416a50cb4ce8481fcb9))
+
 ## [1.42.14](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.13...backend-v1.42.14) (2026-06-26)
 
 
