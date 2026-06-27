@@ -1,5 +1,5 @@
-import type { Interceptor } from "@connectrpc/connect";
-import { createClient } from "@connectrpc/connect";
+import type { ConnectError, Interceptor } from "@connectrpc/connect";
+import { Code, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { expect, test } from "@playwright/test";
 import type { AuthSession } from "./support/auth";
@@ -19,7 +19,11 @@ import { IndicatorStatus } from "../src/gen/shared/v1/shared_pb";
 import { SuperDumpingService } from "../src/gen/super_dumping/v1/super_dumping_pb";
 import { SuspiciousContractsService } from "../src/gen/suspicious_contracts/v1/suspicious_contracts_pb";
 import { VisualizationService } from "../src/gen/visualization/v1/visualization_pb";
-import { AUTHULA_SESSION_COOKIE, loginViaApi } from "./support/auth";
+import {
+  AUTHULA_SESSION_COOKIE,
+  isViewerOnly,
+  loginViaApi,
+} from "./support/auth";
 import { readE2EEnv } from "./support/env";
 
 const maxSearchDurationMs = 3_500;
@@ -31,7 +35,19 @@ type ServiceProbe = {
 };
 
 function findFirstCollection(response: Record<string, unknown>) {
-  return Object.values(response).find((value) => Array.isArray(value));
+  const seen = new Set<unknown>();
+  const stack: unknown[] = [response];
+
+  while (stack.length > 0) {
+    const value = stack.pop();
+    if (Array.isArray(value)) return value;
+
+    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    seen.add(value);
+    stack.push(...Object.values(value as Record<string, unknown>));
+  }
+
+  return undefined;
 }
 
 function assertResponsePayload(response: unknown, label: string) {
@@ -362,14 +378,24 @@ test("backend service APIs return structured payloads", async ({ request }) => {
     "CompanyIndicatorsService.getCompanyIndicators",
   );
 
-  const companyReport = await expectCompletesWithin(
-    "company_indicators.generateCompanyReport",
-    () =>
+  if (isViewerOnly(session)) {
+    await expect(
       companies.generateCompanyReport({
         bin: topBin,
       }),
-  );
-  expect(typeof companyReport.url).toBe("string");
+    ).rejects.toMatchObject({
+      code: Code.PermissionDenied,
+    } satisfies Partial<ConnectError>);
+  } else {
+    const companyReport = await expectCompletesWithin(
+      "company_indicators.generateCompanyReport",
+      () =>
+        companies.generateCompanyReport({
+          bin: topBin,
+        }),
+    );
+    expect(typeof companyReport.url).toBe("string");
+  }
 
   for (const probe of buildIndicatorServiceMatrix(transport)) {
     const response = await expectCompletesWithin(

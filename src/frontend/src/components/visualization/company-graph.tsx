@@ -92,14 +92,12 @@ function useCompanyGraphCopy() {
     partnership: m.company_graph_partnership(),
     jointBidders: m.company_graph_joint_bidders(),
     year: m.company_graph_year(),
-    allYears: m.company_graph_all_years(),
     companyFocus: m.company_graph_company_focus(),
     companyBin: m.company_graph_company_bin(),
     show: m.company_graph_show(),
     reset: m.company_graph_reset(),
     stableThreshold: m.company_graph_stable_threshold(),
     thresholdDescription: m.company_graph_threshold_description(),
-    allYearsWarning: m.company_graph_all_years_warning(),
     truncatedWarning: m.company_graph_truncated_warning(),
     clear: m.company_graph_clear(),
     noCompanyFilter: m.company_graph_no_company_filter(),
@@ -142,7 +140,7 @@ export function CompanyGraphSection() {
   const defaultYear = currentYear - 1;
 
   const [graphType, setGraphType] = useState(GraphType.PARTNERSHIP);
-  const [year, setYear] = useState<number | undefined>(defaultYear);
+  const [year, setYear] = useState(defaultYear);
   const [focusBinInput, setFocusBinInput] = useState("");
   const [focusBin, setFocusBin] = useState<string>();
   const [searchQuery, setSearchQuery] = useState("");
@@ -246,16 +244,13 @@ export function CompanyGraphSection() {
             <div className="space-y-2">
               <Label className="text-xs">{copy.year}</Label>
               <Select
-                value={year ? String(year) : "all"}
-                onValueChange={(value) =>
-                  setYear(value === "all" ? undefined : Number(value))
-                }
+                value={String(year)}
+                onValueChange={(value) => setYear(Number(value))}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={copy.allYears} />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{copy.allYears}</SelectItem>
                   {years.map((item) => (
                     <SelectItem key={item} value={String(item)}>
                       {item}
@@ -304,12 +299,6 @@ export function CompanyGraphSection() {
             </span>{" "}
             {copy.thresholdDescription}
           </div>
-
-          {year === undefined ? (
-            <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              {copy.allYearsWarning}
-            </div>
-          ) : null}
 
           {isTruncated ? (
             <Alert>

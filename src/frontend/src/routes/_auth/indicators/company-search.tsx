@@ -196,12 +196,6 @@ const COMPANY_SEARCH_COPY = {
     riskTrendDescription:
       "Средний риск по подозрительным договорам компании за последние месяцы.",
     selectedYear: "за выбранный год",
-    allYears: "за все годы",
-    allYearsOption: "Все годы",
-    totalAllYears: (count: number) => `Всего за все годы: ${count}`,
-    byYears: (value: string) => `По годам: ${value}`,
-    yearBreakdown: (yearCount: number, totalCount: number) =>
-      `${yearCount} за год, ${totalCount} всего`,
     binPlaceholder: "Введите БИН (12 цифр)",
     binMustBe12: "БИН должен быть 12 цифр",
     yearPlaceholder: "Год",
@@ -280,12 +274,6 @@ const COMPANY_SEARCH_COPY = {
     riskTrendDescription:
       "Average risk for the company's suspicious contracts over recent months.",
     selectedYear: "for selected year",
-    allYears: "for all years",
-    allYearsOption: "All years",
-    totalAllYears: (count: number) => `Total for all years: ${count}`,
-    byYears: (value: string) => `By year: ${value}`,
-    yearBreakdown: (yearCount: number, totalCount: number) =>
-      `${yearCount} for year, ${totalCount} total`,
     binPlaceholder: "Enter BIN (12 digits)",
     binMustBe12: "BIN must contain 12 digits",
     yearPlaceholder: "Year",
@@ -364,12 +352,6 @@ const COMPANY_SEARCH_COPY = {
     riskTrendDescription:
       "Соңғы айлардағы компанияның күмәнді шарттары бойынша орташа тәуекел.",
     selectedYear: "таңдалған жылға",
-    allYears: "барлық жылдарға",
-    allYearsOption: "Барлық жылдар",
-    totalAllYears: (count: number) => `Барлық жылдарға барлығы: ${count}`,
-    byYears: (value: string) => `Жылдар бойынша: ${value}`,
-    yearBreakdown: (yearCount: number, totalCount: number) =>
-      `${yearCount} жылға, ${totalCount} барлығы`,
     binPlaceholder: "БСН енгізіңіз (12 цифр)",
     binMustBe12: "БСН 12 цифрдан тұруы керек",
     yearPlaceholder: "Жыл",
@@ -1002,21 +984,9 @@ type SummaryCard = {
   key: string;
   label: string;
   count: number;
-  totalCount: number;
-  selectedYearCount: number;
-  yearlyCounts: IndicatorSummaryStat["yearlyCounts"];
   breakdown: IndicatorSummaryStat["breakdown"];
   icon: (typeof INDICATOR_CONFIG)[number]["icon"];
 };
-
-function formatYearlyCounts(
-  yearlyCounts: IndicatorSummaryStat["yearlyCounts"],
-) {
-  return yearlyCounts
-    .slice(0, 3)
-    .map((item) => `${item.year}: ${item.count}`)
-    .join(", ");
-}
 
 const SUMMARY_CARD_TO_SORT_INDICATOR: Record<string, SortIndicator> = {
   contract_diff: SortIndicator.CONTRACT_SUM_INCREASE,
@@ -1053,9 +1023,6 @@ function buildSummaryCard(params: {
     key: params.key,
     label: params.label,
     count: params.year ? selectedYearCount : totalCount,
-    totalCount,
-    selectedYearCount,
-    yearlyCounts: params.stat?.yearlyCounts ?? [],
     breakdown: params.stat?.breakdown ?? [],
     icon: params.icon,
   };
@@ -1518,16 +1485,6 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       <div className="mt-2 text-xs font-medium">
                         {card.label}
                       </div>
-                      {selectedYear && (
-                        <div className="mt-1 text-xs text-muted-foreground">
-                          {copy.totalAllYears(card.totalCount)}
-                        </div>
-                      )}
-                      {!selectedYear && card.yearlyCounts.length > 0 && (
-                        <div className="mt-1 text-xs text-muted-foreground">
-                          {copy.byYears(formatYearlyCounts(card.yearlyCounts))}
-                        </div>
-                      )}
                       {card.breakdown.length > 0 && (
                         <div className="mt-2 space-y-1 border-t pt-2 text-xs text-muted-foreground">
                           {card.breakdown.map((item) => (
@@ -1537,12 +1494,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                             >
                               <span>{item.label}</span>
                               <span className="font-medium text-foreground">
-                                {selectedYear
-                                  ? copy.yearBreakdown(
-                                      item.selectedYearCount,
-                                      item.totalCount,
-                                    )
-                                  : item.totalCount}
+                                {item.selectedYearCount}
                               </span>
                             </div>
                           ))}

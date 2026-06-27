@@ -10,10 +10,20 @@ export type AuthSession = {
   user: Record<string, unknown>;
 };
 
-function isViewerOnlyRole(roles: readonly number[] | undefined) {
+function hasRole(
+  roles: readonly (number | string)[] | undefined,
+  numericRole: UserRole,
+  stringRole: string,
+) {
   return (
-    (roles?.includes(UserRole.VIEWER) ?? false) &&
-    !(roles?.includes(UserRole.ADMIN) ?? false)
+    roles?.some((role) => role === numericRole || role === stringRole) ?? false
+  );
+}
+
+function isViewerOnlyRole(roles: readonly (number | string)[] | undefined) {
+  return (
+    hasRole(roles, UserRole.VIEWER, "USER_ROLE_VIEWER") &&
+    !hasRole(roles, UserRole.ADMIN, "USER_ROLE_ADMIN")
   );
 }
 
@@ -65,8 +75,8 @@ export async function loginViaApi(
   };
 }
 
-function isViewerOnly(session: AuthSession) {
-  const roles = session.user.roles as readonly number[] | undefined;
+export function isViewerOnly(session: AuthSession) {
+  const roles = session.user.roles as readonly (number | string)[] | undefined;
   return isViewerOnlyRole(Array.isArray(roles) ? roles : []);
 }
 
@@ -82,7 +92,7 @@ export async function authenticatePage(
     {
       name: AUTHULA_SESSION_COOKIE,
       value: session.authulaSessionCookie,
-      url: baseUrl.origin,
+      domain: baseUrl.hostname,
       path: "/",
       httpOnly: true,
       secure: baseUrl.protocol === "https:",

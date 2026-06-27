@@ -15,8 +15,11 @@ export function getLatestAvailableYear(
 export function getSortedYearsDesc(
   years: ReadonlyArray<number | string> | null | undefined,
 ) {
-  return [...(years ?? [])]
-    .map((year) => Number(year))
-    .filter((year) => Number.isFinite(year))
-    .sort((left, right) => right - left);
+  return Array.from(
+    new Set(
+      [...(years ?? [])]
+        .map((year) => Number(year))
+        .filter((year) => Number.isFinite(year)),
+    ),
+  ).sort((left, right) => right - left);
 }

@@ -16,9 +16,9 @@ export function WrappedChartLegend({
 }) {
   return (
     <div className="flex flex-wrap gap-2 pt-2">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <button
-          key={item.name}
+          key={`${item.name}-${index}`}
           type="button"
           onClick={() => onToggle?.(item.name)}
           aria-pressed={!hiddenNames?.has(item.name)}

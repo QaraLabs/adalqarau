@@ -53,35 +53,35 @@ const authenticatedRoutes: RouteCoverage[] = [
 const indicatorRoutes: RouteCoverage[] = [
   {
     path: "/indicators/contract-sum-increase",
-    expectedText: ["Риск-индикатор", "Увеличение суммы договора"],
+    expectedText: ["Увеличение суммы договора"],
   },
   {
     path: "/indicators/contract-fragmentation",
-    expectedText: ["Риск-индикатор", "Фрагментация договора"],
+    expectedText: ["Фрагментация договора"],
   },
   {
     path: "/indicators/super-dumping",
-    expectedText: ["Риск-индикатор", "Сверхдемпинговые договоры"],
+    expectedText: ["Сверхдемпинговые договоры"],
   },
   {
     path: "/indicators/minimal-dumping",
-    expectedText: ["Риск-индикатор", "Минимальный демпинг"],
+    expectedText: ["Договоры с минимальным демпингом"],
   },
   {
     path: "/indicators/accelerated-payments",
-    expectedText: ["Риск-индикатор"],
+    expectedText: ["Ускоренное согласование оплаты"],
   },
   {
     path: "/indicators/anomalous-prices",
-    expectedText: ["Риск-индикатор", "Аномальные цены"],
+    expectedText: ["Аномальные цены"],
   },
   {
     path: "/indicators/partnership-intensity",
-    expectedText: ["Риск-индикатор", "Анализ интенсивности партнёрства"],
+    expectedText: ["Анализ интенсивности партнёрства"],
   },
   {
     path: "/indicators/joint-bidders",
-    expectedText: ["Риск-индикатор", "Совместные участники"],
+    expectedText: ["Частые совместные участия в тендерах"],
   },
 ];
 
@@ -108,6 +108,16 @@ async function expectRoute(page: Page, route: RouteCoverage) {
   }
 }
 
+function hasRole(
+  roles: readonly (number | string)[] | undefined,
+  numericRole: UserRole,
+  stringRole: string,
+) {
+  return (
+    roles?.some((role) => role === numericRole || role === stringRole) ?? false
+  );
+}
+
 for (const route of publicRoutes) {
   test(`public route ${route.path} renders`, async ({ page }) => {
     await expectRoute(page, route);
@@ -131,9 +141,8 @@ for (const route of indicatorRoutes) {
   }) => {
     await authenticatePage(page, request);
     await expectRoute(page, route);
-    await expect(
-      page.getByPlaceholder("Поиск по текущей выборке"),
-    ).toBeVisible();
+    await expect(page.getByText("Искать по полю").first()).toBeVisible();
+    await expect(page.getByText("Значение для поиска").first()).toBeVisible();
   });
 }
 
@@ -142,10 +151,10 @@ test("viewer users are redirected from home to visualization", async ({
   request,
 }) => {
   const session = await authenticatePage(page, request);
-  const roles = session.user.roles as UserRole[] | undefined;
+  const roles = session.user.roles as readonly (number | string)[] | undefined;
 
-  const isViewerOnly = (roles ?? []).includes(UserRole.VIEWER);
-  const isAdmin = (roles ?? []).includes(UserRole.ADMIN);
+  const isViewerOnly = hasRole(roles, UserRole.VIEWER, "USER_ROLE_VIEWER");
+  const isAdmin = hasRole(roles, UserRole.ADMIN, "USER_ROLE_ADMIN");
 
   if (isViewerOnly && !isAdmin) {
     await page.goto("/home", { waitUntil: "domcontentloaded" });
@@ -158,10 +167,10 @@ test("viewer users are redirected from home to visualization", async ({
 
 test("admin route renders when role available", async ({ page, request }) => {
   const session = await authenticatePage(page, request);
-  const roles = session.user.roles as UserRole[] | undefined;
+  const roles = session.user.roles as readonly (number | string)[] | undefined;
 
   test.skip(
-    !Array.isArray(roles) || !roles.includes(UserRole.ADMIN),
+    !Array.isArray(roles) || !hasRole(roles, UserRole.ADMIN, "USER_ROLE_ADMIN"),
     "Admin route requires admin credentials",
   );
 
