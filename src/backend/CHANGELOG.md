@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.20](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.19...backend-v1.42.20) (2026-06-27)
+
+
+### Bug Fixes
+
+* **backend:** defer realtime refresh during backfill ([ebe5ddf](https://github.com/QaraLabs/adalqarau/commit/ebe5ddf7f20e065ac1d79fd34ed24e388dfc3d35))
+
 ## [1.42.19](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.18...backend-v1.42.19) (2026-06-27)
 
 
