@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.18](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.17...backend-v1.42.18) (2026-06-27)
+
+
+### Bug Fixes
+
+* **backend:** gate sync worker realtime indicators ([ecf9259](https://github.com/QaraLabs/adalqarau/commit/ecf92599c14dff7f553e825b403174fa2ed7cea0))
+
 ## [1.42.17](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.16...backend-v1.42.17) (2026-06-27)
 
 
