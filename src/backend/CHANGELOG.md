@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.17](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.16...backend-v1.42.17) (2026-06-27)
+
+
+### Bug Fixes
+
+* **backend:** add anomalous price comparison ([9aebaa3](https://github.com/QaraLabs/adalqarau/commit/9aebaa338989e7cf7ce1d92d2cf76c75fe7dfb3e))
+
 ## [1.42.16](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.15...backend-v1.42.16) (2026-06-27)
 
 
