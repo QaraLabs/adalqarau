@@ -139,6 +139,31 @@ func (impl *Implementation) GetAnomalousPricesYears(
 	return connect.NewResponse(resp), nil
 }
 
+func (impl *Implementation) GetAnomalousPriceComparison(
+	ctx context.Context,
+	req *connect.Request[pb.GetAnomalousPriceComparisonRequest],
+) (*connect.Response[pb.GetAnomalousPriceComparisonResponse], error) {
+	const op = "anomalous_prices.Implementation.GetAnomalousPriceComparison"
+
+	result, err := impl.svc.GetAnomalousPriceComparison(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op, err,
+			"Не удалось получить сравнение аномальной цены",
+			human_error.Internal,
+		)
+	}
+
+	return connect.NewResponse(&pb.GetAnomalousPriceComparisonResponse{
+		Actual:              priceContractToProto(result.Actual),
+		Median:              priceContractPtrToProto(result.Median),
+		ComparedToSource:    result.ComparedToSource,
+		MedianPrice:         result.MedianPrice,
+		DeviationPercentage: result.DeviationPercentage,
+		ComparedTo:          result.ComparedTo,
+	}), nil
+}
+
 func applySearchParams(params *anomalousprices.GetParams, searchText *pbshared.SortOptions) {
 	if searchText == nil {
 		return
@@ -174,6 +199,30 @@ func applySortParams(params *anomalousprices.GetParams, sortCriteria []*pbshared
 		}
 		params.SortOrder = &order
 		return
+	}
+}
+
+func priceContractPtrToProto(contract *anomalousprices.PriceContract) *pb.AnomalousPriceContract {
+	if contract == nil {
+		return nil
+	}
+	return priceContractToProto(*contract)
+}
+
+func priceContractToProto(contract anomalousprices.PriceContract) *pb.AnomalousPriceContract {
+	return &pb.AnomalousPriceContract{
+		ContractId:       contract.ContractID,
+		ContractPlanId:   contract.ContractPlanID,
+		CustomerBin:      contract.CustomerBin,
+		SupplierBin:      contract.SupplierBin,
+		RefEnstruCode:    contract.RefEnstruCode,
+		RefUnitsCode:     contract.RefUnitsCode,
+		RefEnstruName:    contract.RefEnstruName,
+		Price:            contract.Price,
+		ComparedPrice:    contract.ComparedPrice,
+		ComparedTo:       contract.ComparedTo,
+		ComparedUnitCode: contract.ComparedUnitCode,
+		Year:             int32(contract.Year),
 	}
 }
 

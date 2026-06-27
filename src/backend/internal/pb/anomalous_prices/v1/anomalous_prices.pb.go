@@ -246,6 +246,266 @@ func (x *GetAnomalousPricesResponse) GetLastUpdated() *timestamppb.Timestamp {
 	return nil
 }
 
+type GetAnomalousPriceComparisonRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAnomalousPriceComparisonRequest) Reset() {
+	*x = GetAnomalousPriceComparisonRequest{}
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAnomalousPriceComparisonRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAnomalousPriceComparisonRequest) ProtoMessage() {}
+
+func (x *GetAnomalousPriceComparisonRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAnomalousPriceComparisonRequest.ProtoReflect.Descriptor instead.
+func (*GetAnomalousPriceComparisonRequest) Descriptor() ([]byte, []int) {
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetAnomalousPriceComparisonRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type GetAnomalousPriceComparisonResponse struct {
+	state               protoimpl.MessageState  `protogen:"open.v1"`
+	Actual              *AnomalousPriceContract `protobuf:"bytes,1,opt,name=actual,proto3" json:"actual,omitempty"`
+	Median              *AnomalousPriceContract `protobuf:"bytes,2,opt,name=median,proto3,oneof" json:"median,omitempty"`
+	ComparedToSource    string                  `protobuf:"bytes,3,opt,name=compared_to_source,json=comparedToSource,proto3" json:"compared_to_source,omitempty"`
+	MedianPrice         float64                 `protobuf:"fixed64,4,opt,name=median_price,json=medianPrice,proto3" json:"median_price,omitempty"`
+	DeviationPercentage float64                 `protobuf:"fixed64,5,opt,name=deviation_percentage,json=deviationPercentage,proto3" json:"deviation_percentage,omitempty"`
+	ComparedTo          *string                 `protobuf:"bytes,6,opt,name=compared_to,json=comparedTo,proto3,oneof" json:"compared_to,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *GetAnomalousPriceComparisonResponse) Reset() {
+	*x = GetAnomalousPriceComparisonResponse{}
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAnomalousPriceComparisonResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAnomalousPriceComparisonResponse) ProtoMessage() {}
+
+func (x *GetAnomalousPriceComparisonResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAnomalousPriceComparisonResponse.ProtoReflect.Descriptor instead.
+func (*GetAnomalousPriceComparisonResponse) Descriptor() ([]byte, []int) {
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetAnomalousPriceComparisonResponse) GetActual() *AnomalousPriceContract {
+	if x != nil {
+		return x.Actual
+	}
+	return nil
+}
+
+func (x *GetAnomalousPriceComparisonResponse) GetMedian() *AnomalousPriceContract {
+	if x != nil {
+		return x.Median
+	}
+	return nil
+}
+
+func (x *GetAnomalousPriceComparisonResponse) GetComparedToSource() string {
+	if x != nil {
+		return x.ComparedToSource
+	}
+	return ""
+}
+
+func (x *GetAnomalousPriceComparisonResponse) GetMedianPrice() float64 {
+	if x != nil {
+		return x.MedianPrice
+	}
+	return 0
+}
+
+func (x *GetAnomalousPriceComparisonResponse) GetDeviationPercentage() float64 {
+	if x != nil {
+		return x.DeviationPercentage
+	}
+	return 0
+}
+
+func (x *GetAnomalousPriceComparisonResponse) GetComparedTo() string {
+	if x != nil && x.ComparedTo != nil {
+		return *x.ComparedTo
+	}
+	return ""
+}
+
+type AnomalousPriceContract struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ContractId       int64                  `protobuf:"varint,1,opt,name=contract_id,json=contractId,proto3" json:"contract_id,omitempty"`
+	ContractPlanId   int64                  `protobuf:"varint,2,opt,name=contract_plan_id,json=contractPlanId,proto3" json:"contract_plan_id,omitempty"`
+	CustomerBin      string                 `protobuf:"bytes,3,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
+	SupplierBin      string                 `protobuf:"bytes,4,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
+	RefEnstruCode    string                 `protobuf:"bytes,5,opt,name=ref_enstru_code,json=refEnstruCode,proto3" json:"ref_enstru_code,omitempty"`
+	RefUnitsCode     string                 `protobuf:"bytes,6,opt,name=ref_units_code,json=refUnitsCode,proto3" json:"ref_units_code,omitempty"`
+	RefEnstruName    *string                `protobuf:"bytes,7,opt,name=ref_enstru_name,json=refEnstruName,proto3,oneof" json:"ref_enstru_name,omitempty"`
+	Price            float64                `protobuf:"fixed64,8,opt,name=price,proto3" json:"price,omitempty"`
+	ComparedPrice    *float64               `protobuf:"fixed64,9,opt,name=compared_price,json=comparedPrice,proto3,oneof" json:"compared_price,omitempty"`
+	ComparedTo       *string                `protobuf:"bytes,10,opt,name=compared_to,json=comparedTo,proto3,oneof" json:"compared_to,omitempty"`
+	ComparedUnitCode *string                `protobuf:"bytes,11,opt,name=compared_unit_code,json=comparedUnitCode,proto3,oneof" json:"compared_unit_code,omitempty"`
+	Year             int32                  `protobuf:"varint,12,opt,name=year,proto3" json:"year,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *AnomalousPriceContract) Reset() {
+	*x = AnomalousPriceContract{}
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnomalousPriceContract) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnomalousPriceContract) ProtoMessage() {}
+
+func (x *AnomalousPriceContract) ProtoReflect() protoreflect.Message {
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnomalousPriceContract.ProtoReflect.Descriptor instead.
+func (*AnomalousPriceContract) Descriptor() ([]byte, []int) {
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *AnomalousPriceContract) GetContractId() int64 {
+	if x != nil {
+		return x.ContractId
+	}
+	return 0
+}
+
+func (x *AnomalousPriceContract) GetContractPlanId() int64 {
+	if x != nil {
+		return x.ContractPlanId
+	}
+	return 0
+}
+
+func (x *AnomalousPriceContract) GetCustomerBin() string {
+	if x != nil {
+		return x.CustomerBin
+	}
+	return ""
+}
+
+func (x *AnomalousPriceContract) GetSupplierBin() string {
+	if x != nil {
+		return x.SupplierBin
+	}
+	return ""
+}
+
+func (x *AnomalousPriceContract) GetRefEnstruCode() string {
+	if x != nil {
+		return x.RefEnstruCode
+	}
+	return ""
+}
+
+func (x *AnomalousPriceContract) GetRefUnitsCode() string {
+	if x != nil {
+		return x.RefUnitsCode
+	}
+	return ""
+}
+
+func (x *AnomalousPriceContract) GetRefEnstruName() string {
+	if x != nil && x.RefEnstruName != nil {
+		return *x.RefEnstruName
+	}
+	return ""
+}
+
+func (x *AnomalousPriceContract) GetPrice() float64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+func (x *AnomalousPriceContract) GetComparedPrice() float64 {
+	if x != nil && x.ComparedPrice != nil {
+		return *x.ComparedPrice
+	}
+	return 0
+}
+
+func (x *AnomalousPriceContract) GetComparedTo() string {
+	if x != nil && x.ComparedTo != nil {
+		return *x.ComparedTo
+	}
+	return ""
+}
+
+func (x *AnomalousPriceContract) GetComparedUnitCode() string {
+	if x != nil && x.ComparedUnitCode != nil {
+		return *x.ComparedUnitCode
+	}
+	return ""
+}
+
+func (x *AnomalousPriceContract) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
 type AnomalousPrice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Unique identifier for the anomalous price record.
@@ -304,7 +564,7 @@ type AnomalousPrice struct {
 
 func (x *AnomalousPrice) Reset() {
 	*x = AnomalousPrice{}
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[2]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -316,7 +576,7 @@ func (x *AnomalousPrice) String() string {
 func (*AnomalousPrice) ProtoMessage() {}
 
 func (x *AnomalousPrice) ProtoReflect() protoreflect.Message {
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[2]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -329,7 +589,7 @@ func (x *AnomalousPrice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnomalousPrice.ProtoReflect.Descriptor instead.
 func (*AnomalousPrice) Descriptor() ([]byte, []int) {
-	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{2}
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *AnomalousPrice) GetId() int64 {
@@ -520,7 +780,7 @@ type UpdateAnomalousPriceRequest struct {
 
 func (x *UpdateAnomalousPriceRequest) Reset() {
 	*x = UpdateAnomalousPriceRequest{}
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[3]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -532,7 +792,7 @@ func (x *UpdateAnomalousPriceRequest) String() string {
 func (*UpdateAnomalousPriceRequest) ProtoMessage() {}
 
 func (x *UpdateAnomalousPriceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[3]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -545,7 +805,7 @@ func (x *UpdateAnomalousPriceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAnomalousPriceRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAnomalousPriceRequest) Descriptor() ([]byte, []int) {
-	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{3}
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateAnomalousPriceRequest) GetId() int64 {
@@ -584,7 +844,7 @@ type UpdateAnomalousPriceResponse struct {
 
 func (x *UpdateAnomalousPriceResponse) Reset() {
 	*x = UpdateAnomalousPriceResponse{}
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[4]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -596,7 +856,7 @@ func (x *UpdateAnomalousPriceResponse) String() string {
 func (*UpdateAnomalousPriceResponse) ProtoMessage() {}
 
 func (x *UpdateAnomalousPriceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[4]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -609,7 +869,7 @@ func (x *UpdateAnomalousPriceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAnomalousPriceResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAnomalousPriceResponse) Descriptor() ([]byte, []int) {
-	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{4}
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{7}
 }
 
 type GetAnomalousPricesYearsRequest struct {
@@ -620,7 +880,7 @@ type GetAnomalousPricesYearsRequest struct {
 
 func (x *GetAnomalousPricesYearsRequest) Reset() {
 	*x = GetAnomalousPricesYearsRequest{}
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[5]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -632,7 +892,7 @@ func (x *GetAnomalousPricesYearsRequest) String() string {
 func (*GetAnomalousPricesYearsRequest) ProtoMessage() {}
 
 func (x *GetAnomalousPricesYearsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[5]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -645,7 +905,7 @@ func (x *GetAnomalousPricesYearsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnomalousPricesYearsRequest.ProtoReflect.Descriptor instead.
 func (*GetAnomalousPricesYearsRequest) Descriptor() ([]byte, []int) {
-	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{5}
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{8}
 }
 
 type GetAnomalousPricesYearsResponse struct {
@@ -657,7 +917,7 @@ type GetAnomalousPricesYearsResponse struct {
 
 func (x *GetAnomalousPricesYearsResponse) Reset() {
 	*x = GetAnomalousPricesYearsResponse{}
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[6]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +929,7 @@ func (x *GetAnomalousPricesYearsResponse) String() string {
 func (*GetAnomalousPricesYearsResponse) ProtoMessage() {}
 
 func (x *GetAnomalousPricesYearsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[6]
+	mi := &file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +942,7 @@ func (x *GetAnomalousPricesYearsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnomalousPricesYearsResponse.ProtoReflect.Descriptor instead.
 func (*GetAnomalousPricesYearsResponse) Descriptor() ([]byte, []int) {
-	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{6}
+	return file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetAnomalousPricesYearsResponse) GetYears() []int32 {
@@ -712,7 +972,39 @@ const file_anomalous_prices_v1_anomalous_prices_proto_rawDesc = "" +
 	"\x1aGetAnomalousPricesResponse\x12S\n" +
 	"\x10anomalous_prices\x18\x01 \x03(\v2#.anomalous_prices.v1.AnomalousPriceB\x03\xe0A\x02R\x0fanomalousPrices\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\x12=\n" +
-	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"\xc2\v\n" +
+	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"9\n" +
+	"\"GetAnomalousPriceComparisonRequest\x12\x13\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\x97\x03\n" +
+	"#GetAnomalousPriceComparisonResponse\x12H\n" +
+	"\x06actual\x18\x01 \x01(\v2+.anomalous_prices.v1.AnomalousPriceContractB\x03\xe0A\x02R\x06actual\x12M\n" +
+	"\x06median\x18\x02 \x01(\v2+.anomalous_prices.v1.AnomalousPriceContractB\x03\xe0A\x01H\x00R\x06median\x88\x01\x01\x121\n" +
+	"\x12compared_to_source\x18\x03 \x01(\tB\x03\xe0A\x02R\x10comparedToSource\x12&\n" +
+	"\fmedian_price\x18\x04 \x01(\x01B\x03\xe0A\x02R\vmedianPrice\x126\n" +
+	"\x14deviation_percentage\x18\x05 \x01(\x01B\x03\xe0A\x02R\x13deviationPercentage\x12)\n" +
+	"\vcompared_to\x18\x06 \x01(\tB\x03\xe0A\x01H\x01R\n" +
+	"comparedTo\x88\x01\x01B\t\n" +
+	"\a_medianB\x0e\n" +
+	"\f_compared_to\"\xdd\x04\n" +
+	"\x16AnomalousPriceContract\x12$\n" +
+	"\vcontract_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\n" +
+	"contractId\x12-\n" +
+	"\x10contract_plan_id\x18\x02 \x01(\x03B\x03\xe0A\x02R\x0econtractPlanId\x12&\n" +
+	"\fcustomer_bin\x18\x03 \x01(\tB\x03\xe0A\x02R\vcustomerBin\x12&\n" +
+	"\fsupplier_bin\x18\x04 \x01(\tB\x03\xe0A\x02R\vsupplierBin\x12+\n" +
+	"\x0fref_enstru_code\x18\x05 \x01(\tB\x03\xe0A\x02R\rrefEnstruCode\x12)\n" +
+	"\x0eref_units_code\x18\x06 \x01(\tB\x03\xe0A\x02R\frefUnitsCode\x120\n" +
+	"\x0fref_enstru_name\x18\a \x01(\tB\x03\xe0A\x01H\x00R\rrefEnstruName\x88\x01\x01\x12\x19\n" +
+	"\x05price\x18\b \x01(\x01B\x03\xe0A\x02R\x05price\x12/\n" +
+	"\x0ecompared_price\x18\t \x01(\x01B\x03\xe0A\x01H\x01R\rcomparedPrice\x88\x01\x01\x12)\n" +
+	"\vcompared_to\x18\n" +
+	" \x01(\tB\x03\xe0A\x01H\x02R\n" +
+	"comparedTo\x88\x01\x01\x126\n" +
+	"\x12compared_unit_code\x18\v \x01(\tB\x03\xe0A\x01H\x03R\x10comparedUnitCode\x88\x01\x01\x12\x17\n" +
+	"\x04year\x18\f \x01(\x05B\x03\xe0A\x02R\x04yearB\x12\n" +
+	"\x10_ref_enstru_nameB\x11\n" +
+	"\x0f_compared_priceB\x0e\n" +
+	"\f_compared_toB\x15\n" +
+	"\x13_compared_unit_code\"\xc2\v\n" +
 	"\x0eAnomalousPrice\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12$\n" +
 	"\vcontract_id\x18\x02 \x01(\x03B\x03\xe0A\x02R\n" +
@@ -771,9 +1063,10 @@ const file_anomalous_prices_v1_anomalous_prices_proto_rawDesc = "" +
 	"\rDeviationType\x12\x1e\n" +
 	"\x1aDEVIATION_TYPE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19DEVIATION_TYPE_OVERPRICED\x10\x01\x12\x1e\n" +
-	"\x1aDEVIATION_TYPE_UNDERPRICED\x10\x022\x82\x04\n" +
+	"\x1aDEVIATION_TYPE_UNDERPRICED\x10\x022\xc1\x05\n" +
 	"\x16AnomalousPricesService\x12\x96\x01\n" +
-	"\x12GetAnomalousPrices\x12..anomalous_prices.v1.GetAnomalousPricesRequest\x1a/.anomalous_prices.v1.GetAnomalousPricesResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/anomalous_prices\x12\xa8\x01\n" +
+	"\x12GetAnomalousPrices\x12..anomalous_prices.v1.GetAnomalousPricesRequest\x1a/.anomalous_prices.v1.GetAnomalousPricesResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/anomalous_prices\x12\xbc\x01\n" +
+	"\x1bGetAnomalousPriceComparison\x127.anomalous_prices.v1.GetAnomalousPriceComparisonRequest\x1a8.anomalous_prices.v1.GetAnomalousPriceComparisonResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/anomalous_prices/comparison\x12\xa8\x01\n" +
 	"\x17GetAnomalousPricesYears\x123.anomalous_prices.v1.GetAnomalousPricesYearsRequest\x1a4.anomalous_prices.v1.GetAnomalousPricesYearsResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/anomalous_prices/years\x12\xa3\x01\n" +
 	"\x14UpdateAnomalousPrice\x120.anomalous_prices.v1.UpdateAnomalousPriceRequest\x1a1.anomalous_prices.v1.UpdateAnomalousPriceResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/anomalous_prices/updateB\xf6\x01\n" +
 	"\x17com.anomalous_prices.v1B\x14AnomalousPricesProtoP\x01Z\\github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1;anomalous_pricesv1\xa2\x02\x03AXX\xaa\x02\x12AnomalousPrices.V1\xca\x02\x12AnomalousPrices\\V1\xe2\x02\x1eAnomalousPrices\\V1\\GPBMetadata\xea\x02\x13AnomalousPrices::V1b\x06proto3"
@@ -791,49 +1084,56 @@ func file_anomalous_prices_v1_anomalous_prices_proto_rawDescGZIP() []byte {
 }
 
 var file_anomalous_prices_v1_anomalous_prices_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_anomalous_prices_v1_anomalous_prices_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_anomalous_prices_v1_anomalous_prices_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_anomalous_prices_v1_anomalous_prices_proto_goTypes = []any{
-	(DeviationType)(0),                      // 0: anomalous_prices.v1.DeviationType
-	(*GetAnomalousPricesRequest)(nil),       // 1: anomalous_prices.v1.GetAnomalousPricesRequest
-	(*GetAnomalousPricesResponse)(nil),      // 2: anomalous_prices.v1.GetAnomalousPricesResponse
-	(*AnomalousPrice)(nil),                  // 3: anomalous_prices.v1.AnomalousPrice
-	(*UpdateAnomalousPriceRequest)(nil),     // 4: anomalous_prices.v1.UpdateAnomalousPriceRequest
-	(*UpdateAnomalousPriceResponse)(nil),    // 5: anomalous_prices.v1.UpdateAnomalousPriceResponse
-	(*GetAnomalousPricesYearsRequest)(nil),  // 6: anomalous_prices.v1.GetAnomalousPricesYearsRequest
-	(*GetAnomalousPricesYearsResponse)(nil), // 7: anomalous_prices.v1.GetAnomalousPricesYearsResponse
-	(*v1.SortOptions)(nil),                  // 8: shared.v1.SortOptions
-	(*v1.SortCriteria)(nil),                 // 9: shared.v1.SortCriteria
-	(*v1.PaginationRequest)(nil),            // 10: shared.v1.PaginationRequest
-	(v1.IndicatorStatus)(0),                 // 11: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),               // 12: shared.v1.PageDescriptor
-	(*timestamppb.Timestamp)(nil),           // 13: google.protobuf.Timestamp
-	(*v1.Customer)(nil),                     // 14: shared.v1.Customer
-	(*v1.Supplier)(nil),                     // 15: shared.v1.Supplier
+	(DeviationType)(0),                          // 0: anomalous_prices.v1.DeviationType
+	(*GetAnomalousPricesRequest)(nil),           // 1: anomalous_prices.v1.GetAnomalousPricesRequest
+	(*GetAnomalousPricesResponse)(nil),          // 2: anomalous_prices.v1.GetAnomalousPricesResponse
+	(*GetAnomalousPriceComparisonRequest)(nil),  // 3: anomalous_prices.v1.GetAnomalousPriceComparisonRequest
+	(*GetAnomalousPriceComparisonResponse)(nil), // 4: anomalous_prices.v1.GetAnomalousPriceComparisonResponse
+	(*AnomalousPriceContract)(nil),              // 5: anomalous_prices.v1.AnomalousPriceContract
+	(*AnomalousPrice)(nil),                      // 6: anomalous_prices.v1.AnomalousPrice
+	(*UpdateAnomalousPriceRequest)(nil),         // 7: anomalous_prices.v1.UpdateAnomalousPriceRequest
+	(*UpdateAnomalousPriceResponse)(nil),        // 8: anomalous_prices.v1.UpdateAnomalousPriceResponse
+	(*GetAnomalousPricesYearsRequest)(nil),      // 9: anomalous_prices.v1.GetAnomalousPricesYearsRequest
+	(*GetAnomalousPricesYearsResponse)(nil),     // 10: anomalous_prices.v1.GetAnomalousPricesYearsResponse
+	(*v1.SortOptions)(nil),                      // 11: shared.v1.SortOptions
+	(*v1.SortCriteria)(nil),                     // 12: shared.v1.SortCriteria
+	(*v1.PaginationRequest)(nil),                // 13: shared.v1.PaginationRequest
+	(v1.IndicatorStatus)(0),                     // 14: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),                   // 15: shared.v1.PageDescriptor
+	(*timestamppb.Timestamp)(nil),               // 16: google.protobuf.Timestamp
+	(*v1.Customer)(nil),                         // 17: shared.v1.Customer
+	(*v1.Supplier)(nil),                         // 18: shared.v1.Supplier
 }
 var file_anomalous_prices_v1_anomalous_prices_proto_depIdxs = []int32{
-	8,  // 0: anomalous_prices.v1.GetAnomalousPricesRequest.search_text:type_name -> shared.v1.SortOptions
-	9,  // 1: anomalous_prices.v1.GetAnomalousPricesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
-	10, // 2: anomalous_prices.v1.GetAnomalousPricesRequest.pagination:type_name -> shared.v1.PaginationRequest
-	11, // 3: anomalous_prices.v1.GetAnomalousPricesRequest.status:type_name -> shared.v1.IndicatorStatus
+	11, // 0: anomalous_prices.v1.GetAnomalousPricesRequest.search_text:type_name -> shared.v1.SortOptions
+	12, // 1: anomalous_prices.v1.GetAnomalousPricesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
+	13, // 2: anomalous_prices.v1.GetAnomalousPricesRequest.pagination:type_name -> shared.v1.PaginationRequest
+	14, // 3: anomalous_prices.v1.GetAnomalousPricesRequest.status:type_name -> shared.v1.IndicatorStatus
 	0,  // 4: anomalous_prices.v1.GetAnomalousPricesRequest.deviation_type:type_name -> anomalous_prices.v1.DeviationType
-	3,  // 5: anomalous_prices.v1.GetAnomalousPricesResponse.anomalous_prices:type_name -> anomalous_prices.v1.AnomalousPrice
-	12, // 6: anomalous_prices.v1.GetAnomalousPricesResponse.page:type_name -> shared.v1.PageDescriptor
-	13, // 7: anomalous_prices.v1.GetAnomalousPricesResponse.last_updated:type_name -> google.protobuf.Timestamp
-	14, // 8: anomalous_prices.v1.AnomalousPrice.customer:type_name -> shared.v1.Customer
-	15, // 9: anomalous_prices.v1.AnomalousPrice.supplier:type_name -> shared.v1.Supplier
-	11, // 10: anomalous_prices.v1.AnomalousPrice.status:type_name -> shared.v1.IndicatorStatus
-	11, // 11: anomalous_prices.v1.UpdateAnomalousPriceRequest.status:type_name -> shared.v1.IndicatorStatus
-	1,  // 12: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices:input_type -> anomalous_prices.v1.GetAnomalousPricesRequest
-	6,  // 13: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears:input_type -> anomalous_prices.v1.GetAnomalousPricesYearsRequest
-	4,  // 14: anomalous_prices.v1.AnomalousPricesService.UpdateAnomalousPrice:input_type -> anomalous_prices.v1.UpdateAnomalousPriceRequest
-	2,  // 15: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices:output_type -> anomalous_prices.v1.GetAnomalousPricesResponse
-	7,  // 16: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears:output_type -> anomalous_prices.v1.GetAnomalousPricesYearsResponse
-	5,  // 17: anomalous_prices.v1.AnomalousPricesService.UpdateAnomalousPrice:output_type -> anomalous_prices.v1.UpdateAnomalousPriceResponse
-	15, // [15:18] is the sub-list for method output_type
-	12, // [12:15] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	6,  // 5: anomalous_prices.v1.GetAnomalousPricesResponse.anomalous_prices:type_name -> anomalous_prices.v1.AnomalousPrice
+	15, // 6: anomalous_prices.v1.GetAnomalousPricesResponse.page:type_name -> shared.v1.PageDescriptor
+	16, // 7: anomalous_prices.v1.GetAnomalousPricesResponse.last_updated:type_name -> google.protobuf.Timestamp
+	5,  // 8: anomalous_prices.v1.GetAnomalousPriceComparisonResponse.actual:type_name -> anomalous_prices.v1.AnomalousPriceContract
+	5,  // 9: anomalous_prices.v1.GetAnomalousPriceComparisonResponse.median:type_name -> anomalous_prices.v1.AnomalousPriceContract
+	17, // 10: anomalous_prices.v1.AnomalousPrice.customer:type_name -> shared.v1.Customer
+	18, // 11: anomalous_prices.v1.AnomalousPrice.supplier:type_name -> shared.v1.Supplier
+	14, // 12: anomalous_prices.v1.AnomalousPrice.status:type_name -> shared.v1.IndicatorStatus
+	14, // 13: anomalous_prices.v1.UpdateAnomalousPriceRequest.status:type_name -> shared.v1.IndicatorStatus
+	1,  // 14: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices:input_type -> anomalous_prices.v1.GetAnomalousPricesRequest
+	3,  // 15: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPriceComparison:input_type -> anomalous_prices.v1.GetAnomalousPriceComparisonRequest
+	9,  // 16: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears:input_type -> anomalous_prices.v1.GetAnomalousPricesYearsRequest
+	7,  // 17: anomalous_prices.v1.AnomalousPricesService.UpdateAnomalousPrice:input_type -> anomalous_prices.v1.UpdateAnomalousPriceRequest
+	2,  // 18: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices:output_type -> anomalous_prices.v1.GetAnomalousPricesResponse
+	4,  // 19: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPriceComparison:output_type -> anomalous_prices.v1.GetAnomalousPriceComparisonResponse
+	10, // 20: anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears:output_type -> anomalous_prices.v1.GetAnomalousPricesYearsResponse
+	8,  // 21: anomalous_prices.v1.AnomalousPricesService.UpdateAnomalousPrice:output_type -> anomalous_prices.v1.UpdateAnomalousPriceResponse
+	18, // [18:22] is the sub-list for method output_type
+	14, // [14:18] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_anomalous_prices_v1_anomalous_prices_proto_init() }
@@ -841,15 +1141,17 @@ func file_anomalous_prices_v1_anomalous_prices_proto_init() {
 	if File_anomalous_prices_v1_anomalous_prices_proto != nil {
 		return
 	}
-	file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[2].OneofWrappers = []any{}
 	file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[3].OneofWrappers = []any{}
+	file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[4].OneofWrappers = []any{}
+	file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[5].OneofWrappers = []any{}
+	file_anomalous_prices_v1_anomalous_prices_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_anomalous_prices_v1_anomalous_prices_proto_rawDesc), len(file_anomalous_prices_v1_anomalous_prices_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   7,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -240,6 +240,57 @@ func (s *Service) updateStatus(
 	return nil
 }
 
+func (s *Service) getAnomalousPriceComparison(
+	ctx context.Context,
+	id int64,
+) (PriceComparison, error) {
+	const op = "anomalous_prices.Service.getAnomalousPriceComparison"
+
+	row, err := s.queries.GetAnomalousPriceComparison(ctx, id)
+	if err != nil {
+		return PriceComparison{}, fmt.Errorf("%s: query comparison: %w", op, err)
+	}
+
+	result := PriceComparison{
+		Actual: PriceContract{
+			ContractID:       row.ActualContractID,
+			ContractPlanID:   row.ActualContractPlanID,
+			CustomerBin:      row.ActualCustomerBin,
+			SupplierBin:      row.ActualSupplierBin,
+			RefEnstruCode:    row.ActualRefEnstruCode,
+			RefUnitsCode:     row.ActualRefUnitsCode,
+			RefEnstruName:    row.ActualRefEnstruName,
+			Price:            row.ActualPrice,
+			ComparedPrice:    lo.ToPtr(row.ActualComparedPrice),
+			ComparedTo:       row.ActualComparedTo,
+			ComparedUnitCode: lo.EmptyableToPtr(row.ActualComparedUnitCode),
+			Year:             int(row.ActualYear),
+		},
+		ComparedToSource:    row.SelectedSource,
+		MedianPrice:         row.MedianPrice,
+		DeviationPercentage: row.DeviationPercentage,
+		ComparedTo:          row.ActualComparedTo,
+	}
+
+	if row.MedianContractID > 0 && row.MedianContractPlanID > 0 {
+		result.Median = &PriceContract{
+			ContractID:       row.MedianContractID,
+			ContractPlanID:   row.MedianContractPlanID,
+			CustomerBin:      row.MedianCustomerBin,
+			SupplierBin:      row.MedianSupplierBin,
+			RefEnstruCode:    row.MedianRefEnstruCode,
+			RefUnitsCode:     row.MedianRefUnitsCode,
+			RefEnstruName:    lo.EmptyableToPtr(row.MedianRefEnstruName),
+			Price:            row.MedianContractPrice,
+			ComparedPrice:    lo.ToPtr(row.MedianContractPrice),
+			ComparedUnitCode: lo.EmptyableToPtr(row.MedianRefUnitsCode),
+			Year:             int(row.MedianYear),
+		}
+	}
+
+	return result, nil
+}
+
 func (s *Service) processAnomalousPrices(
 	ctx context.Context,
 	threshold float64,

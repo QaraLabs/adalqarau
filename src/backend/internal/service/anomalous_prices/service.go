@@ -125,6 +125,20 @@ func (s *Service) GetAnomalousPrices(
 	return results, total, nil
 }
 
+func (s *Service) GetAnomalousPriceComparison(
+	ctx context.Context,
+	id int64,
+) (PriceComparison, error) {
+	const op = "anomalous_prices.Service.GetAnomalousPriceComparison"
+
+	result, err := s.getAnomalousPriceComparison(ctx, id)
+	if err != nil {
+		return PriceComparison{}, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return result, nil
+}
+
 func (s *Service) enrichAnomalousPrices(
 	ctx context.Context,
 	prices []AnomalousPrice,

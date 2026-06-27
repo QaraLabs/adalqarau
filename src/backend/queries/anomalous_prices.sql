@@ -180,6 +180,147 @@ FROM indicators.process_anomalous_prices(
     sqlc.arg('threshold')::numeric
 ) AS result(hidden_count bigint, upserted_count bigint);
 
+-- name: GetAnomalousPriceComparison :one
+WITH target AS (
+    SELECT ap.*
+    FROM indicators.anomalous_prices ap
+    WHERE ap.id = sqlc.arg('id')
+        AND ap.hidden = false
+), basis AS (
+    SELECT
+        t.*,
+        COALESCE(
+            NULLIF(t.compared_to_source, ''),
+            CASE
+                WHEN t.goszakup_median_price IS NOT NULL THEN 'goszakup'
+                WHEN t.enstru_median_price IS NOT NULL THEN 'enstru'
+                ELSE ''
+            END
+        ) AS selected_source,
+        CASE NULLIF(t.compared_to_source, '')
+            WHEN 'goszakup' THEN t.goszakup_median_price
+            WHEN 'enstru' THEN t.enstru_median_price
+            ELSE COALESCE(t.goszakup_median_price, t.enstru_median_price)
+        END AS selected_median_price,
+        CASE NULLIF(t.compared_to_source, '')
+            WHEN 'goszakup' THEN t.goszakup_deviation_pct
+            WHEN 'enstru' THEN t.enstru_deviation_pct
+            ELSE COALESCE(t.goszakup_deviation_pct, t.enstru_deviation_pct)
+        END AS selected_deviation_pct
+    FROM target t
+)
+SELECT
+    b.contract_id AS actual_contract_id,
+    b.contract_plan_id AS actual_contract_plan_id,
+    b.customer_bin AS actual_customer_bin,
+    b.supplier_bin AS actual_supplier_bin,
+    b.ref_enstru_code AS actual_ref_enstru_code,
+    b.ref_units_code AS actual_ref_units_code,
+    b.ref_enstru_name AS actual_ref_enstru_name,
+    b.actual_price::double precision AS actual_price,
+    b.compared_price::double precision AS actual_compared_price,
+    b.compared_to AS actual_compared_to,
+    COALESCE(NULLIF(b.compared_unit_code, ''), '')::text AS actual_compared_unit_code,
+    b.year AS actual_year,
+    b.selected_source::text AS selected_source,
+    b.selected_median_price::double precision AS median_price,
+    b.selected_deviation_pct::double precision AS deviation_percentage,
+    COALESCE(m.contract_id, 0)::bigint AS median_contract_id,
+    COALESCE(m.contract_plan_id, 0)::bigint AS median_contract_plan_id,
+    COALESCE(m.customer_bin, '')::text AS median_customer_bin,
+    COALESCE(m.supplier_bin, '')::text AS median_supplier_bin,
+    COALESCE(m.ref_enstru_code, '')::text AS median_ref_enstru_code,
+    COALESCE(m.ref_units_code, '')::text AS median_ref_units_code,
+    COALESCE(m.ref_enstru_name, '')::text AS median_ref_enstru_name,
+    COALESCE(m.price, 0)::double precision AS median_contract_price,
+    COALESCE(m.year, 0)::integer AS median_year
+FROM basis b
+LEFT JOIN LATERAL (
+    SELECT
+        nearest.contract_id,
+        nearest.contract_plan_id,
+        nearest.customer_bin,
+        nearest.supplier_bin,
+        nearest.ref_enstru_code,
+        nearest.ref_units_code,
+        nearest.ref_enstru_name,
+        nearest.price,
+        nearest.year
+    FROM (
+        SELECT candidate.*
+        FROM (
+            SELECT
+                c.id AS contract_id,
+                cp.id AS contract_plan_id,
+                c.customer_bin,
+                c.supplier_bin,
+                cp.ref_enstru_code,
+                cp.ref_units_code,
+                CASE
+                    WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+                    THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
+                    WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL THEN TRIM(cp.desc_ru)
+                    WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL THEN TRIM(cp.extra_desc_ru)
+                    ELSE NULL
+                END AS ref_enstru_name,
+                cp.price::double precision AS price,
+                c.fin_year AS year,
+                ABS(cp.price - b.selected_median_price) AS distance
+            FROM contract_plans cp
+            INNER JOIN contracts c ON cp.contract_id = c.id
+            WHERE b.selected_source = 'goszakup'
+                AND b.selected_median_price IS NOT NULL
+                AND cp.ref_enstru_code = b.ref_enstru_code
+                AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)
+                AND cp.pln_point_year = b.year
+                AND cp.price <= b.selected_median_price
+                AND c.fin_year = b.year
+                AND cp.price > 0
+                AND c.id = c.root_id
+            ORDER BY cp.price DESC, cp.id
+            LIMIT 1
+        ) candidate
+        UNION ALL
+        SELECT candidate.*
+        FROM (
+            SELECT
+                c.id AS contract_id,
+                cp.id AS contract_plan_id,
+                c.customer_bin,
+                c.supplier_bin,
+                cp.ref_enstru_code,
+                cp.ref_units_code,
+                CASE
+                    WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+                    THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
+                    WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL THEN TRIM(cp.desc_ru)
+                    WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL THEN TRIM(cp.extra_desc_ru)
+                    ELSE NULL
+                END AS ref_enstru_name,
+                cp.price::double precision AS price,
+                c.fin_year AS year,
+                ABS(cp.price - b.selected_median_price) AS distance
+            FROM contract_plans cp
+            INNER JOIN contracts c ON cp.contract_id = c.id
+            WHERE b.selected_source = 'goszakup'
+                AND b.selected_median_price IS NOT NULL
+                AND cp.ref_enstru_code = b.ref_enstru_code
+                AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)
+                AND cp.pln_point_year = b.year
+                AND cp.price >= b.selected_median_price
+                AND c.fin_year = b.year
+                AND cp.price > 0
+                AND c.id = c.root_id
+            ORDER BY cp.price ASC, cp.id
+            LIMIT 1
+        ) candidate
+        ORDER BY distance, contract_plan_id
+        LIMIT 1
+    ) nearest
+) m ON true
+WHERE b.selected_median_price IS NOT NULL
+    AND b.selected_deviation_pct IS NOT NULL;
+
 -- name: UpdateAnomalousPriceStatus :exec
 WITH updated AS (
     UPDATE indicators.anomalous_prices

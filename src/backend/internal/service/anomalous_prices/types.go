@@ -30,6 +30,30 @@ type AnomalousPrice struct {
 	AssignedToName       *string
 }
 
+type PriceContract struct {
+	ContractID       int64
+	ContractPlanID   int64
+	CustomerBin      string
+	SupplierBin      string
+	RefEnstruCode    string
+	RefUnitsCode     string
+	RefEnstruName    *string
+	Price            float64
+	ComparedPrice    *float64
+	ComparedTo       *string
+	ComparedUnitCode *string
+	Year             int
+}
+
+type PriceComparison struct {
+	Actual              PriceContract
+	Median              *PriceContract
+	ComparedToSource    string
+	MedianPrice         float64
+	DeviationPercentage float64
+	ComparedTo          *string
+}
+
 type GetParams struct {
 	Page          int
 	Limit         int

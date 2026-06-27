@@ -25,6 +25,15 @@ service AnomalousPricesService {
     };
   }
 
+  // GetAnomalousPriceComparison retrieves the anomalous contract plan
+  // and the representative Goszakup contract plan closest to the median.
+  rpc GetAnomalousPriceComparison(GetAnomalousPriceComparisonRequest) returns (GetAnomalousPriceComparisonResponse) {
+    option (google.api.http) = {
+      post: "/v1/anomalous_prices/comparison"
+      body: "*"
+    };
+  }
+
   // GetAnomalousPricesYears provides available time periods for price
   // analysis. Returns financial years with anomalous price data.
   rpc GetAnomalousPricesYears(GetAnomalousPricesYearsRequest) returns (GetAnomalousPricesYearsResponse) {
@@ -75,6 +84,34 @@ message GetAnomalousPricesResponse {
   repeated AnomalousPrice anomalous_prices = 1 [(google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp last_updated = 3;
+}
+
+message GetAnomalousPriceComparisonRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetAnomalousPriceComparisonResponse {
+  AnomalousPriceContract actual = 1 [(google.api.field_behavior) = REQUIRED];
+  optional AnomalousPriceContract median = 2 [(google.api.field_behavior) = OPTIONAL];
+  string compared_to_source = 3 [(google.api.field_behavior) = REQUIRED];
+  double median_price = 4 [(google.api.field_behavior) = REQUIRED];
+  double deviation_percentage = 5 [(google.api.field_behavior) = REQUIRED];
+  optional string compared_to = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message AnomalousPriceContract {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_plan_id = 2 [(google.api.field_behavior) = REQUIRED];
+  string customer_bin = 3 [(google.api.field_behavior) = REQUIRED];
+  string supplier_bin = 4 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 5 [(google.api.field_behavior) = REQUIRED];
+  string ref_units_code = 6 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 7 [(google.api.field_behavior) = OPTIONAL];
+  double price = 8 [(google.api.field_behavior) = REQUIRED];
+  optional double compared_price = 9 [(google.api.field_behavior) = OPTIONAL];
+  optional string compared_to = 10 [(google.api.field_behavior) = OPTIONAL];
+  optional string compared_unit_code = 11 [(google.api.field_behavior) = OPTIONAL];
+  int32 year = 12 [(google.api.field_behavior) = REQUIRED];
 }
 
 message AnomalousPrice {

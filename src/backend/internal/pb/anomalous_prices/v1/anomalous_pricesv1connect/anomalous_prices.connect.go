@@ -36,6 +36,9 @@ const (
 	// AnomalousPricesServiceGetAnomalousPricesProcedure is the fully-qualified name of the
 	// AnomalousPricesService's GetAnomalousPrices RPC.
 	AnomalousPricesServiceGetAnomalousPricesProcedure = "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices"
+	// AnomalousPricesServiceGetAnomalousPriceComparisonProcedure is the fully-qualified name of the
+	// AnomalousPricesService's GetAnomalousPriceComparison RPC.
+	AnomalousPricesServiceGetAnomalousPriceComparisonProcedure = "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPriceComparison"
 	// AnomalousPricesServiceGetAnomalousPricesYearsProcedure is the fully-qualified name of the
 	// AnomalousPricesService's GetAnomalousPricesYears RPC.
 	AnomalousPricesServiceGetAnomalousPricesYearsProcedure = "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears"
@@ -51,6 +54,9 @@ type AnomalousPricesServiceClient interface {
 	// market median. Returns paginated results with deviation analysis
 	// and filtering options.
 	GetAnomalousPrices(context.Context, *connect.Request[v1.GetAnomalousPricesRequest]) (*connect.Response[v1.GetAnomalousPricesResponse], error)
+	// GetAnomalousPriceComparison retrieves the anomalous contract plan
+	// and the representative Goszakup contract plan closest to the median.
+	GetAnomalousPriceComparison(context.Context, *connect.Request[v1.GetAnomalousPriceComparisonRequest]) (*connect.Response[v1.GetAnomalousPriceComparisonResponse], error)
 	// GetAnomalousPricesYears provides available time periods for price
 	// analysis. Returns financial years with anomalous price data.
 	GetAnomalousPricesYears(context.Context, *connect.Request[v1.GetAnomalousPricesYearsRequest]) (*connect.Response[v1.GetAnomalousPricesYearsResponse], error)
@@ -76,6 +82,12 @@ func NewAnomalousPricesServiceClient(httpClient connect.HTTPClient, baseURL stri
 			connect.WithSchema(anomalousPricesServiceMethods.ByName("GetAnomalousPrices")),
 			connect.WithClientOptions(opts...),
 		),
+		getAnomalousPriceComparison: connect.NewClient[v1.GetAnomalousPriceComparisonRequest, v1.GetAnomalousPriceComparisonResponse](
+			httpClient,
+			baseURL+AnomalousPricesServiceGetAnomalousPriceComparisonProcedure,
+			connect.WithSchema(anomalousPricesServiceMethods.ByName("GetAnomalousPriceComparison")),
+			connect.WithClientOptions(opts...),
+		),
 		getAnomalousPricesYears: connect.NewClient[v1.GetAnomalousPricesYearsRequest, v1.GetAnomalousPricesYearsResponse](
 			httpClient,
 			baseURL+AnomalousPricesServiceGetAnomalousPricesYearsProcedure,
@@ -93,14 +105,21 @@ func NewAnomalousPricesServiceClient(httpClient connect.HTTPClient, baseURL stri
 
 // anomalousPricesServiceClient implements AnomalousPricesServiceClient.
 type anomalousPricesServiceClient struct {
-	getAnomalousPrices      *connect.Client[v1.GetAnomalousPricesRequest, v1.GetAnomalousPricesResponse]
-	getAnomalousPricesYears *connect.Client[v1.GetAnomalousPricesYearsRequest, v1.GetAnomalousPricesYearsResponse]
-	updateAnomalousPrice    *connect.Client[v1.UpdateAnomalousPriceRequest, v1.UpdateAnomalousPriceResponse]
+	getAnomalousPrices          *connect.Client[v1.GetAnomalousPricesRequest, v1.GetAnomalousPricesResponse]
+	getAnomalousPriceComparison *connect.Client[v1.GetAnomalousPriceComparisonRequest, v1.GetAnomalousPriceComparisonResponse]
+	getAnomalousPricesYears     *connect.Client[v1.GetAnomalousPricesYearsRequest, v1.GetAnomalousPricesYearsResponse]
+	updateAnomalousPrice        *connect.Client[v1.UpdateAnomalousPriceRequest, v1.UpdateAnomalousPriceResponse]
 }
 
 // GetAnomalousPrices calls anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices.
 func (c *anomalousPricesServiceClient) GetAnomalousPrices(ctx context.Context, req *connect.Request[v1.GetAnomalousPricesRequest]) (*connect.Response[v1.GetAnomalousPricesResponse], error) {
 	return c.getAnomalousPrices.CallUnary(ctx, req)
+}
+
+// GetAnomalousPriceComparison calls
+// anomalous_prices.v1.AnomalousPricesService.GetAnomalousPriceComparison.
+func (c *anomalousPricesServiceClient) GetAnomalousPriceComparison(ctx context.Context, req *connect.Request[v1.GetAnomalousPriceComparisonRequest]) (*connect.Response[v1.GetAnomalousPriceComparisonResponse], error) {
+	return c.getAnomalousPriceComparison.CallUnary(ctx, req)
 }
 
 // GetAnomalousPricesYears calls anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears.
@@ -120,6 +139,9 @@ type AnomalousPricesServiceHandler interface {
 	// market median. Returns paginated results with deviation analysis
 	// and filtering options.
 	GetAnomalousPrices(context.Context, *connect.Request[v1.GetAnomalousPricesRequest]) (*connect.Response[v1.GetAnomalousPricesResponse], error)
+	// GetAnomalousPriceComparison retrieves the anomalous contract plan
+	// and the representative Goszakup contract plan closest to the median.
+	GetAnomalousPriceComparison(context.Context, *connect.Request[v1.GetAnomalousPriceComparisonRequest]) (*connect.Response[v1.GetAnomalousPriceComparisonResponse], error)
 	// GetAnomalousPricesYears provides available time periods for price
 	// analysis. Returns financial years with anomalous price data.
 	GetAnomalousPricesYears(context.Context, *connect.Request[v1.GetAnomalousPricesYearsRequest]) (*connect.Response[v1.GetAnomalousPricesYearsResponse], error)
@@ -141,6 +163,12 @@ func NewAnomalousPricesServiceHandler(svc AnomalousPricesServiceHandler, opts ..
 		connect.WithSchema(anomalousPricesServiceMethods.ByName("GetAnomalousPrices")),
 		connect.WithHandlerOptions(opts...),
 	)
+	anomalousPricesServiceGetAnomalousPriceComparisonHandler := connect.NewUnaryHandler(
+		AnomalousPricesServiceGetAnomalousPriceComparisonProcedure,
+		svc.GetAnomalousPriceComparison,
+		connect.WithSchema(anomalousPricesServiceMethods.ByName("GetAnomalousPriceComparison")),
+		connect.WithHandlerOptions(opts...),
+	)
 	anomalousPricesServiceGetAnomalousPricesYearsHandler := connect.NewUnaryHandler(
 		AnomalousPricesServiceGetAnomalousPricesYearsProcedure,
 		svc.GetAnomalousPricesYears,
@@ -157,6 +185,8 @@ func NewAnomalousPricesServiceHandler(svc AnomalousPricesServiceHandler, opts ..
 		switch r.URL.Path {
 		case AnomalousPricesServiceGetAnomalousPricesProcedure:
 			anomalousPricesServiceGetAnomalousPricesHandler.ServeHTTP(w, r)
+		case AnomalousPricesServiceGetAnomalousPriceComparisonProcedure:
+			anomalousPricesServiceGetAnomalousPriceComparisonHandler.ServeHTTP(w, r)
 		case AnomalousPricesServiceGetAnomalousPricesYearsProcedure:
 			anomalousPricesServiceGetAnomalousPricesYearsHandler.ServeHTTP(w, r)
 		case AnomalousPricesServiceUpdateAnomalousPriceProcedure:
@@ -172,6 +202,10 @@ type UnimplementedAnomalousPricesServiceHandler struct{}
 
 func (UnimplementedAnomalousPricesServiceHandler) GetAnomalousPrices(context.Context, *connect.Request[v1.GetAnomalousPricesRequest]) (*connect.Response[v1.GetAnomalousPricesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("anomalous_prices.v1.AnomalousPricesService.GetAnomalousPrices is not implemented"))
+}
+
+func (UnimplementedAnomalousPricesServiceHandler) GetAnomalousPriceComparison(context.Context, *connect.Request[v1.GetAnomalousPriceComparisonRequest]) (*connect.Response[v1.GetAnomalousPriceComparisonResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("anomalous_prices.v1.AnomalousPricesService.GetAnomalousPriceComparison is not implemented"))
 }
 
 func (UnimplementedAnomalousPricesServiceHandler) GetAnomalousPricesYears(context.Context, *connect.Request[v1.GetAnomalousPricesYearsRequest]) (*connect.Response[v1.GetAnomalousPricesYearsResponse], error) {

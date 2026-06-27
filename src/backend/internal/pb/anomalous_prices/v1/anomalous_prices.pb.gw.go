@@ -62,6 +62,33 @@ func local_request_AnomalousPricesService_GetAnomalousPrices_0(ctx context.Conte
 	return msg, metadata, err
 }
 
+func request_AnomalousPricesService_GetAnomalousPriceComparison_0(ctx context.Context, marshaler runtime.Marshaler, client AnomalousPricesServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetAnomalousPriceComparisonRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	msg, err := client.GetAnomalousPriceComparison(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_AnomalousPricesService_GetAnomalousPriceComparison_0(ctx context.Context, marshaler runtime.Marshaler, server AnomalousPricesServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetAnomalousPriceComparisonRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := server.GetAnomalousPriceComparison(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 func request_AnomalousPricesService_GetAnomalousPricesYears_0(ctx context.Context, marshaler runtime.Marshaler, client AnomalousPricesServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
 		protoReq GetAnomalousPricesYearsRequest
@@ -135,6 +162,26 @@ func RegisterAnomalousPricesServiceHandlerServer(ctx context.Context, mux *runti
 			return
 		}
 		forward_AnomalousPricesService_GetAnomalousPrices_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
+	mux.Handle(http.MethodPost, pattern_AnomalousPricesService_GetAnomalousPriceComparison_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPriceComparison", runtime.WithHTTPPathPattern("/v1/anomalous_prices/comparison"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_AnomalousPricesService_GetAnomalousPriceComparison_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_AnomalousPricesService_GetAnomalousPriceComparison_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
 	mux.Handle(http.MethodGet, pattern_AnomalousPricesService_GetAnomalousPricesYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
@@ -233,6 +280,23 @@ func RegisterAnomalousPricesServiceHandlerClient(ctx context.Context, mux *runti
 		}
 		forward_AnomalousPricesService_GetAnomalousPrices_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodPost, pattern_AnomalousPricesService_GetAnomalousPriceComparison_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPriceComparison", runtime.WithHTTPPathPattern("/v1/anomalous_prices/comparison"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_AnomalousPricesService_GetAnomalousPriceComparison_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_AnomalousPricesService_GetAnomalousPriceComparison_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodGet, pattern_AnomalousPricesService_GetAnomalousPricesYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -271,13 +335,15 @@ func RegisterAnomalousPricesServiceHandlerClient(ctx context.Context, mux *runti
 }
 
 var (
-	pattern_AnomalousPricesService_GetAnomalousPrices_0      = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "anomalous_prices"}, ""))
-	pattern_AnomalousPricesService_GetAnomalousPricesYears_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "anomalous_prices", "years"}, ""))
-	pattern_AnomalousPricesService_UpdateAnomalousPrice_0    = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "anomalous_prices", "update"}, ""))
+	pattern_AnomalousPricesService_GetAnomalousPrices_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "anomalous_prices"}, ""))
+	pattern_AnomalousPricesService_GetAnomalousPriceComparison_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "anomalous_prices", "comparison"}, ""))
+	pattern_AnomalousPricesService_GetAnomalousPricesYears_0     = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "anomalous_prices", "years"}, ""))
+	pattern_AnomalousPricesService_UpdateAnomalousPrice_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "anomalous_prices", "update"}, ""))
 )
 
 var (
-	forward_AnomalousPricesService_GetAnomalousPrices_0      = runtime.ForwardResponseMessage
-	forward_AnomalousPricesService_GetAnomalousPricesYears_0 = runtime.ForwardResponseMessage
-	forward_AnomalousPricesService_UpdateAnomalousPrice_0    = runtime.ForwardResponseMessage
+	forward_AnomalousPricesService_GetAnomalousPrices_0          = runtime.ForwardResponseMessage
+	forward_AnomalousPricesService_GetAnomalousPriceComparison_0 = runtime.ForwardResponseMessage
+	forward_AnomalousPricesService_GetAnomalousPricesYears_0     = runtime.ForwardResponseMessage
+	forward_AnomalousPricesService_UpdateAnomalousPrice_0        = runtime.ForwardResponseMessage
 )
