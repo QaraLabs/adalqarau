@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_minimal_dumping
+package processminimaldumping
 
 import (
 	"context"

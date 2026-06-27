@@ -1,4 +1,7 @@
 -- +goose Up
+SET lock_timeout = '5s';
+SET statement_timeout = '5min';
+
 ALTER TABLE indicators.accelerated_payments ALTER COLUMN status SET DEFAULT 1;
 ALTER TABLE indicators.super_dumping ALTER COLUMN status SET DEFAULT 1;
 ALTER TABLE indicators.minimal_dumping ALTER COLUMN status SET DEFAULT 1;

@@ -1,4 +1,2 @@
-// Package process_suspicious_contracts contains the suspicious contracts processing job.
-//
-//nolint:stylecheck
-package process_suspicious_contracts
+// Package processsuspiciouscontracts contains the suspicious contracts processing job.
+package processsuspiciouscontracts

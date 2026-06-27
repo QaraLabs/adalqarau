@@ -1,4 +1,7 @@
 -- +goose Up
+SET lock_timeout = '5s';
+SET statement_timeout = '5min';
+
 CREATE INDEX IF NOT EXISTS idx_accelerated_payments_year_status ON indicators.accelerated_payments (year, status) WHERE hidden = false;
 CREATE INDEX IF NOT EXISTS idx_super_dumping_year_status ON indicators.super_dumping (year, status) WHERE hidden = false;
 CREATE INDEX IF NOT EXISTS idx_minimal_dumping_year_status ON indicators.minimal_dumping (year, status) WHERE hidden = false;

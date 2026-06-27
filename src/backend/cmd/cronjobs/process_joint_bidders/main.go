@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_joint_bidders
+package processjointbidders
 
 import (
 	"context"

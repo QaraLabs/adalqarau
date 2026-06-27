@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_partnership_intensity
+package processpartnershipintensity
 
 import (
 	"context"

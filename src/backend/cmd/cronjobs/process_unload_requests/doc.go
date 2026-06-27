@@ -1,4 +1,2 @@
-// Package process_unload_requests contains the unload requests processing job.
-//
-//nolint:stylecheck
-package process_unload_requests
+// Package processunloadrequests contains the unload requests processing job.
+package processunloadrequests

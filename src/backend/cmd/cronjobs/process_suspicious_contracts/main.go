@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_suspicious_contracts
+package processsuspiciouscontracts
 
 import (
 	"context"

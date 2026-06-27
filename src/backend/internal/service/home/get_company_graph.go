@@ -197,10 +197,7 @@ func buildGraphResult(
 
 	totalEdges := int64(len(graphEdges))
 	totalNodes := int64(len(nodes))
-	truncated := false
-	if params.MaxEdges > 0 && totalEdges >= int64(params.MaxEdges) {
-		truncated = true
-	}
+	truncated := params.MaxEdges > 0 && totalEdges >= int64(params.MaxEdges)
 
 	return &CompanyGraphResult{
 		Nodes: nodes,

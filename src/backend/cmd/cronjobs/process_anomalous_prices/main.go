@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_anomalous_prices
+package processanomalousprices
 
 import (
 	"context"

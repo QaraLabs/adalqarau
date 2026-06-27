@@ -98,30 +98,31 @@ func mapMinimalDumpingContractsAll(
 	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
 	for _, row := range rows {
 		contract := analysis.MinimalDumpingContract{}
-		contract.DumpingContractBase.ID = row.ID
-		contract.DumpingContractBase.DumpingPercentage = row.DumpingPercentage
-		contract.DumpingContractBase.TotalPlannedSum = row.TotalPlannedSum
-		contract.DumpingContractBase.TotalContractSum = row.TotalContractSum
-		contract.DumpingContractBase.FaktTradeName = row.FaktTradeName
-		contract.DumpingContractBase.CustomerBIN = row.CustomerBin
-		contract.DumpingContractBase.SupplierBIN = row.SupplierBin
-		contract.DumpingContractBase.RegionID = int(row.RegionID)
-		contract.DumpingContractBase.Year = int(row.Year)
-		contract.DumpingContractBase.Status = int(row.Status)
+		base := &contract.DumpingContractBase
+		base.ID = row.ID
+		base.DumpingPercentage = row.DumpingPercentage
+		base.TotalPlannedSum = row.TotalPlannedSum
+		base.TotalContractSum = row.TotalContractSum
+		base.FaktTradeName = row.FaktTradeName
+		base.CustomerBIN = row.CustomerBin
+		base.SupplierBIN = row.SupplierBin
+		base.RegionID = int(row.RegionID)
+		base.Year = int(row.Year)
+		base.Status = int(row.Status)
 		if row.Reason != nil {
-			contract.DumpingContractBase.Reason = *row.Reason
+			base.Reason = *row.Reason
 		}
-		contract.DumpingContractBase.AssignedTo = row.AssignedTo
-		contract.DumpingContractBase.AssignedToName = row.AssignedToName
-		contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
-		contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(
+		base.AssignedTo = row.AssignedTo
+		base.AssignedToName = row.AssignedToName
+		base.CreatedAt = row.CreatedAt.Time
+		base.LastContractDate = sqlcutil.AnyStringOrNil(
 			row.LastContractDate,
 		)
-		contract.DumpingContractBase.Customer = company.Company{
+		base.Customer = company.Company{
 			BIN:    row.CustomerBin,
 			NameRu: row.CustomerName,
 		}
-		contract.DumpingContractBase.Supplier = company.Company{
+		base.Supplier = company.Company{
 			BIN:    row.SupplierBin,
 			NameRu: row.SupplierName,
 		}
@@ -135,28 +136,29 @@ func fillMinimalDumpingContractBase(
 	contract *analysis.MinimalDumpingContract,
 	row db.GetMinimalDumpingContractsRow,
 ) {
-	contract.DumpingContractBase.ID = row.ID
-	contract.DumpingContractBase.DumpingPercentage = row.DumpingPercentage
-	contract.DumpingContractBase.TotalPlannedSum = row.TotalPlannedSum
-	contract.DumpingContractBase.TotalContractSum = row.TotalContractSum
-	contract.DumpingContractBase.FaktTradeName = row.FaktTradeName
-	contract.DumpingContractBase.CustomerBIN = row.CustomerBin
-	contract.DumpingContractBase.SupplierBIN = row.SupplierBin
-	contract.DumpingContractBase.RegionID = int(row.RegionID)
-	contract.DumpingContractBase.Year = int(row.Year)
-	contract.DumpingContractBase.Status = int(row.Status)
+	base := &contract.DumpingContractBase
+	base.ID = row.ID
+	base.DumpingPercentage = row.DumpingPercentage
+	base.TotalPlannedSum = row.TotalPlannedSum
+	base.TotalContractSum = row.TotalContractSum
+	base.FaktTradeName = row.FaktTradeName
+	base.CustomerBIN = row.CustomerBin
+	base.SupplierBIN = row.SupplierBin
+	base.RegionID = int(row.RegionID)
+	base.Year = int(row.Year)
+	base.Status = int(row.Status)
 	if row.Reason != nil {
-		contract.DumpingContractBase.Reason = *row.Reason
+		base.Reason = *row.Reason
 	}
-	contract.DumpingContractBase.AssignedTo = row.AssignedTo
-	contract.DumpingContractBase.AssignedToName = row.AssignedToName
-	contract.DumpingContractBase.CreatedAt = row.CreatedAt.Time
-	contract.DumpingContractBase.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
-	contract.DumpingContractBase.Customer = company.Company{
+	base.AssignedTo = row.AssignedTo
+	base.AssignedToName = row.AssignedToName
+	base.CreatedAt = row.CreatedAt.Time
+	base.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
+	base.Customer = company.Company{
 		BIN:    row.CustomerBin,
 		NameRu: row.CustomerName,
 	}
-	contract.DumpingContractBase.Supplier = company.Company{
+	base.Supplier = company.Company{
 		BIN:    row.SupplierBin,
 		NameRu: row.SupplierName,
 	}

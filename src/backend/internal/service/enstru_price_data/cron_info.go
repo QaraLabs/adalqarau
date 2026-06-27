@@ -16,6 +16,7 @@ const (
 )
 
 // GetLastProcessedOffset returns the last processed offset for ENSTRU price data collection.
+//
 // Deprecated: Use GetLastProcessedID with entity type instead.
 func (r *Service) GetLastProcessedOffset(ctx context.Context) (int64, error) {
 	const op = "enstru_price_data.Service.GetLastProcessedOffset"
@@ -29,6 +30,7 @@ func (r *Service) GetLastProcessedOffset(ctx context.Context) (int64, error) {
 }
 
 // UpdateLastProcessedOffset saves the last processed offset for ENSTRU price data collection.
+//
 // Deprecated: Use UpdateLastProcessedID with entity type instead.
 func (r *Service) UpdateLastProcessedOffset(ctx context.Context, offset int64) error {
 	const op = "enstru_price_data.Service.UpdateLastProcessedOffset"

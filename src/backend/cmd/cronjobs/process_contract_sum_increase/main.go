@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_contract_sum_increase
+package processcontractsumincrease
 
 import (
 	"context"

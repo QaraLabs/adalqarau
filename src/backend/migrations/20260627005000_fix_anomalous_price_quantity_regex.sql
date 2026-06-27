@@ -1,4 +1,7 @@
 -- +goose Up
+SET lock_timeout = '5s';
+SET statement_timeout = '5min';
+
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION indicators.process_anomalous_prices(
     p_year INTEGER,

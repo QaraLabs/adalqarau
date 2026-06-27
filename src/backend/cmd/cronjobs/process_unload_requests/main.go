@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_unload_requests
+package processunloadrequests
 
 import (
 	"context"

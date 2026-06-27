@@ -1,4 +1,2 @@
-// Package process_contract_fragmentation contains the contract fragmentation processing job.
-//
-//nolint:stylecheck
-package process_contract_fragmentation
+// Package processcontractfragmentation contains the contract fragmentation processing job.
+package processcontractfragmentation

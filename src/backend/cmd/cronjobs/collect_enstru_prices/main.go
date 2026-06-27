@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package collect_enstru_prices
+package collectenstruprices
 
 import (
 	"context"

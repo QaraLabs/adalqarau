@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_analytics
+package processanalytics
 
 import (
 	"context"

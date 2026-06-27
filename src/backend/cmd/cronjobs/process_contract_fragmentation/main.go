@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_contract_fragmentation
+package processcontractfragmentation
 
 import (
 	"context"

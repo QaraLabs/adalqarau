@@ -1,4 +1,7 @@
 -- +goose Up
+SET lock_timeout = '5s';
+SET statement_timeout = '5min';
+
 CREATE INDEX IF NOT EXISTS idx_contract_sum_increase_year_status_region ON indicators.contract_sum_increase (year, status, region_id) WHERE hidden = false;
 CREATE INDEX IF NOT EXISTS idx_super_dumping_year_status_region ON indicators.super_dumping (year, status, region_id) WHERE hidden = false;
 CREATE INDEX IF NOT EXISTS idx_minimal_dumping_year_status_region ON indicators.minimal_dumping (year, status, region_id) WHERE hidden = false;

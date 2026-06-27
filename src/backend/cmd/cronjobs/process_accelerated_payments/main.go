@@ -1,5 +1,4 @@
-//nolint:stylecheck
-package process_accelerated_payments
+package processacceleratedpayments
 
 import (
 	"context"

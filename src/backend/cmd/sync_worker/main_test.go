@@ -33,12 +33,9 @@ func TestRunUnloadRequestsLoop(t *testing.T) {
 		close(done)
 	}()
 
-	start := time.Now()
-	for {
-		if processor.Calls() >= 2 {
-			break
-		}
-		if time.Since(start) > 500*time.Millisecond {
+	deadline := time.Now().Add(500 * time.Millisecond)
+	for processor.Calls() < 2 {
+		if time.Now().After(deadline) {
 			t.Fatalf("expected at least 2 unload loop iterations, got %d", processor.Calls())
 		}
 		time.Sleep(5 * time.Millisecond)
@@ -131,10 +128,7 @@ func TestRunSyncPipelineLoopStopsOnError(t *testing.T) {
 	}()
 
 	deadline := time.Now().Add(500 * time.Millisecond)
-	for {
-		if processCalls.Load() >= 2 {
-			break
-		}
+	for processCalls.Load() < 2 {
 		if time.Now().After(deadline) {
 			t.Fatalf("expected loop to continue after first error")
 		}

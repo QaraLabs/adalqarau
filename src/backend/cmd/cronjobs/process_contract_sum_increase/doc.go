@@ -1,4 +1,2 @@
-// Package process_contract_sum_increase contains the contract sum increase processing job.
-//
-//nolint:stylecheck
-package process_contract_sum_increase
+// Package processcontractsumincrease contains the contract sum increase processing job.
+package processcontractsumincrease

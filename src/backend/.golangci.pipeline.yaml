@@ -1,86 +1,89 @@
-run:
-  timeout: 5m
-
-issues:
-  max-same-issues: 50
-  exclude-rules:
-    - path: "internal/(db|pb)/"
-      linters:
-        - revive
-        - staticcheck
-    - path: "internal/pb/"
-      linters:
-        - stylecheck
-        - staticcheck
-    - path: "internal/.*/mocks/"
-      linters:
-        - revive
-        - staticcheck
-        - stylecheck
-    - text: "at least one file in a package should have a package comment"
-      linters:
-        - stylecheck
-    - text: "Package comment should be of the form"
-      linters:
-        - stylecheck
-    - text: "don't use an underscore in package name"
-      linters:
-        - revive
-    - path: internal/app
-      text: "method GetContractDiffsByRootContractIds should be GetContractDiffsByRootContractIDs"
-      linters:
-        - revive
-    - path: internal/app
-      text: "method GetContractSumIncreasesByRootContractIds should be GetContractSumIncreasesByRootContractIDs"
-      linters:
-        - revive
-
-linters-settings:
-  errcheck:
-    check-type-assertions: true
-
-  gocritic:
-    settings:
-      captLocal:
-        paramsOnly: false
-      underef:
-        skipRecvDeref: false
-
-  govet:
-    enable:
-      - shadow
-    settings:
-      shadow:
-        strict: true
-
-  revive:
-    rules:
-      - name: exported
-      - name: package-comments
-      - name: error-naming
-      - name: error-strings
-      - name: error-return
-      - name: var-naming
-
-  staticcheck:
-    checks:
-      - all
-
-  stylecheck:
-    checks:
-      - all
-
+version: "2"
 linters:
-  disable-all: true
+  default: none
   enable:
     - errcheck
     - gocritic
-    - goimports
-    - gosimple
     - govet
     - ineffassign
-    - stylecheck
     - revive
     - staticcheck
-    - typecheck
     - unused
+  settings:
+    errcheck:
+      check-type-assertions: true
+    gocritic:
+      settings:
+        captLocal:
+          paramsOnly: false
+        underef:
+          skipRecvDeref: false
+    govet:
+      enable:
+        - shadow
+      settings:
+        shadow:
+          strict: true
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: error-naming
+        - name: error-strings
+        - name: error-return
+        - name: var-naming
+    staticcheck:
+      checks:
+        - all
+        - -QF*
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters:
+          - revive
+          - staticcheck
+        path: internal/(db|pb)/
+      - linters:
+          - staticcheck
+        path: internal/pb/
+      - linters:
+          - revive
+          - staticcheck
+        path: internal/.*/mocks/
+      - linters:
+          - staticcheck
+        text: at least one file in a package should have a package comment
+      - linters:
+          - staticcheck
+        text: Package comment should be of the form
+      - linters:
+          - revive
+        text: don't use an underscore in package name
+      - linters:
+          - revive
+        path: internal/app
+        text: method GetContractDiffsByRootContractIds should be GetContractDiffsByRootContractIDs
+      - linters:
+          - revive
+        path: internal/app
+        text: method GetContractSumIncreasesByRootContractIds should be GetContractSumIncreasesByRootContractIDs
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+issues:
+  max-same-issues: 50
+formatters:
+  enable:
+    - goimports
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
