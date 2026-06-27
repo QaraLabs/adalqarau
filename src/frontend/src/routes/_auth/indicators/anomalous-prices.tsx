@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FileText } from "lucide-react";
+import { FileText, Files, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
@@ -12,7 +12,16 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
+import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -28,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import {
   DeviationType,
+  useAnomalousPriceComparison,
   useAnomalousPrices,
   useAnomalousPricesYears,
   useUpdateAnomalousPrice,
@@ -123,6 +133,65 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
 
 const PAGE_SIZE = 20;
 
+const comparisonCopyByLocale = {
+  ru: {
+    button: "Сравнение",
+    title: "Сравнение цены",
+    description:
+      "Фактический договор и договор, цена которого ближе всего к медиане",
+    actual: "Фактический договор",
+    median: "Медианный договор",
+    referenceMedian: "Медианная цена",
+    source: "Источник",
+    deviation: "Отклонение",
+    price: "Цена",
+    comparedPrice: "Цена для сравнения",
+    unit: "Ед. изм.",
+    customer: "Заказчик",
+    supplier: "Поставщик",
+    loading: "Загрузка...",
+    emptyMedian: "Медианный договор не найден для этого источника",
+  },
+  en: {
+    button: "Compare",
+    title: "Price comparison",
+    description: "Actual contract and the contract closest to the median",
+    actual: "Actual contract",
+    median: "Median contract",
+    referenceMedian: "Median price",
+    source: "Source",
+    deviation: "Deviation",
+    price: "Price",
+    comparedPrice: "Compared price",
+    unit: "Unit",
+    customer: "Customer",
+    supplier: "Supplier",
+    loading: "Loading...",
+    emptyMedian: "No median contract found for this source",
+  },
+  kk: {
+    button: "Салыстыру",
+    title: "Бағаны салыстыру",
+    description: "Нақты шарт және медианаға ең жақын шарт",
+    actual: "Нақты шарт",
+    median: "Медианалық шарт",
+    referenceMedian: "Медианалық баға",
+    source: "Дереккөз",
+    deviation: "Ауытқу",
+    price: "Баға",
+    comparedPrice: "Салыстыру бағасы",
+    unit: "Өлш. бірл.",
+    customer: "Тапсырыс беруші",
+    supplier: "Жеткізуші",
+    loading: "Жүктелуде...",
+    emptyMedian: "Бұл дереккөз үшін медианалық шарт табылмады",
+  },
+} as const;
+
+function toBigInt(value: bigint | number | string) {
+  return typeof value === "bigint" ? value : BigInt(value);
+}
+
 function TruCodeLabel({
   code,
   name,
@@ -164,6 +233,132 @@ function TruCodeLabel({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function AnomalousPriceComparisonDialog({
+  id,
+}: {
+  id: bigint | number | string;
+}) {
+  const locale = getLocale();
+  const copy = comparisonCopyByLocale[locale];
+  const [open, setOpen] = useState(false);
+  const { data, isLoading } = useAnomalousPriceComparison(toBigInt(id), open);
+
+  const renderContract = (
+    title: string,
+    contract:
+      | NonNullable<typeof data>["actual"]
+      | NonNullable<typeof data>["median"]
+      | undefined,
+  ) => {
+    if (!contract) {
+      return (
+        <div className="rounded-md border p-4 text-sm text-muted-foreground">
+          {copy.emptyMedian}
+        </div>
+      );
+    }
+
+    return (
+      <div className="rounded-md border p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">{title}</p>
+            <ContractLink
+              id={contract.contractId}
+              label={`#${String(contract.contractId)}`}
+              className="mt-1 inline-flex text-sm"
+            />
+          </div>
+          <p className="shrink-0 text-sm font-medium tabular-nums">
+            {formatCurrency(contract.price)}
+          </p>
+        </div>
+        <p className="mt-3 text-sm leading-5 break-words">
+          {contract.refEnstruName || contract.refEnstruCode}
+        </p>
+        <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+          <p>
+            {copy.customer}:{" "}
+            <span className="font-mono">{contract.customerBin || "—"}</span>
+          </p>
+          <p>
+            {copy.supplier}:{" "}
+            <span className="font-mono">{contract.supplierBin || "—"}</span>
+          </p>
+          <p>
+            {copy.unit}:{" "}
+            <span className="font-mono">
+              {contract.comparedUnitCode || contract.refUnitsCode || "—"}
+            </span>
+          </p>
+          {contract.comparedPrice != null && (
+            <p>
+              {copy.comparedPrice}:{" "}
+              <span className="font-mono">
+                {formatCurrency(contract.comparedPrice)}
+              </span>
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-1.5">
+          <Files className="h-3.5 w-3.5" />
+          {copy.button}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[760px]">
+        <DialogHeader className="p-6 pb-0">
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
+        </DialogHeader>
+        <div className="overflow-y-auto p-6">
+          {isLoading ? (
+            <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
+              <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+              {copy.loading}
+            </div>
+          ) : data ? (
+            <div className="space-y-4">
+              <div className="grid gap-3 rounded-md border bg-muted/30 p-4 text-sm sm:grid-cols-3">
+                <p>
+                  <span className="text-muted-foreground">{copy.source}: </span>
+                  <span className="font-medium">{data.comparedToSource}</span>
+                </p>
+                <p>
+                  <span className="text-muted-foreground">
+                    {copy.referenceMedian}:{" "}
+                  </span>
+                  <span className="font-medium tabular-nums">
+                    {formatCurrency(data.medianPrice)}
+                  </span>
+                </p>
+                <p>
+                  <span className="text-muted-foreground">
+                    {copy.deviation}:{" "}
+                  </span>
+                  <span className="font-medium tabular-nums">
+                    {formatPercent(data.deviationPercentage)}
+                  </span>
+                </p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderContract(copy.actual, data.actual)}
+                {renderContract(copy.median, data.median)}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -379,30 +574,13 @@ function AnomalousPricesPage() {
       header: copy.comparedTo,
       meta: {
         headerClassName: "w-40 whitespace-nowrap text-right",
-        cellClassName: "text-right text-xs text-muted-foreground",
+        cellClassName: "text-right",
       },
       cell: ({ row }) => {
         const comparison = getAnomalousPriceComparison(row.original);
         if (!comparison) return "—";
 
-        return (
-          <div className="space-y-0.5">
-            <p>
-              {copy.comparedToLabel}
-              {": "}
-              {comparison.label}
-            </p>
-            {comparison.comparedTo && <p>{comparison.comparedTo}</p>}
-            {comparison.comparedPrice != null && (
-              <p className="font-mono text-xs">
-                {formatCurrency(comparison.comparedPrice)}
-              </p>
-            )}
-            <p className="font-mono text-xs">
-              median: {formatCurrency(comparison.medianPrice)}
-            </p>
-          </div>
-        );
+        return <AnomalousPriceComparisonDialog id={row.original.id} />;
       },
     },
     ...(!isViewer

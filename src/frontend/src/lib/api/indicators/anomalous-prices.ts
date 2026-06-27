@@ -45,6 +45,27 @@ export function useAnomalousPrices(req: AnomalousPricesFilters | null) {
   });
 }
 
+export const getAnomalousPriceComparisonFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { id: bigint }) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(AnomalousPricesService);
+    return client.getAnomalousPriceComparison(data);
+  });
+
+export function useAnomalousPriceComparison(
+  id: bigint | null,
+  enabled: boolean,
+) {
+  const getAnomalousPriceComparison = useServerFn(
+    getAnomalousPriceComparisonFn,
+  );
+  return useQuery({
+    queryKey: privateKey(QK, "comparison", id?.toString()),
+    queryFn: () => getAnomalousPriceComparison({ data: { id: id! } }),
+    enabled: enabled && id != null,
+  });
+}
+
 export const getAnomalousPricesYearsFn = createServerFn({
   method: "GET",
 }).handler(async () => {
