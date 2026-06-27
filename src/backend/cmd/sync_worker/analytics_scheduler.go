@@ -119,6 +119,10 @@ func (p *analyticsRealtimeProcessor) refreshOnce(ctx context.Context) error {
 		)
 		businessCfg = serviceconfigmodel.DefaultBusinessConfig()
 	}
+	if !businessCfg.ContractSyncAnalyticsRefreshEnabled {
+		logger.Info(ctx, "Analytics refresh skipped: disabled by service config")
+		return nil
+	}
 
 	if refreshErr := p.analyticsService.RefreshAll(ctx, businessCfg); refreshErr != nil {
 		return fmt.Errorf("refresh analytics aggregates: %w", refreshErr)

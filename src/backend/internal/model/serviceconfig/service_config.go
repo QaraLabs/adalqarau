@@ -7,16 +7,18 @@ import (
 
 // Config keys.
 const (
-	KeyContractDiffPercentageThreshold   = "contract_diff_percentage_threshold"
-	KeyDumpingPercentageThreshold        = "dumping_percentage_threshold"
-	KeyMinimalDumpingPercentageThreshold = "minimal_dumping_percentage_threshold"
-	KeyFrequentCobiddersThreshold        = "frequent_cobidders_threshold"
-	KeyFetchContractsBatchSize           = "fetch_contracts_batch_size"
-	KeySaveContractsBatchSize            = "save_contracts_batch_size"
-	KeyContractSyncPipelineEnabled       = "contract_sync_pipeline_enabled"
-	KeyContractSyncChunkDays             = "contract_sync_chunk_days"
-	KeyContractSyncWorkerCount           = "contract_sync_worker_count"
-	KeyContractSyncTenderWorkerCount     = "contract_sync_tender_worker_count"
+	KeyContractDiffPercentageThreshold       = "contract_diff_percentage_threshold"
+	KeyDumpingPercentageThreshold            = "dumping_percentage_threshold"
+	KeyMinimalDumpingPercentageThreshold     = "minimal_dumping_percentage_threshold"
+	KeyFrequentCobiddersThreshold            = "frequent_cobidders_threshold"
+	KeyFetchContractsBatchSize               = "fetch_contracts_batch_size"
+	KeySaveContractsBatchSize                = "save_contracts_batch_size"
+	KeyContractSyncPipelineEnabled           = "contract_sync_pipeline_enabled"
+	KeyContractSyncChunkDays                 = "contract_sync_chunk_days"
+	KeyContractSyncWorkerCount               = "contract_sync_worker_count"
+	KeyContractSyncTenderWorkerCount         = "contract_sync_tender_worker_count"
+	KeyContractSyncIndicatorRecomputeEnabled = "contract_sync_indicator_recompute_enabled"
+	KeyContractSyncAnalyticsRefreshEnabled   = "contract_sync_analytics_refresh_enabled"
 
 	// Customer-supplier pairs config.
 	KeyCustomerSupplierPairsThreshold = "customer_supplier_pairs_threshold"
@@ -43,16 +45,18 @@ const (
 
 // Default configuration values.
 const (
-	DefaultContractDiffPercentageThreshold   = 15.0
-	DefaultDumpingPercentageThreshold        = 30.0
-	DefaultMinimalDumpingPercentageThreshold = 5.0
-	DefaultFrequentCobiddersThreshold        = 70.0
-	DefaultFetchContractsBatchSize           = 30
-	DefaultSaveContractsBatchSize            = 30
-	DefaultContractSyncPipelineEnabled       = false
-	DefaultContractSyncChunkDays             = 1
-	DefaultContractSyncWorkerCount           = 2
-	DefaultContractSyncTenderWorkerCount     = 4
+	DefaultContractDiffPercentageThreshold       = 15.0
+	DefaultDumpingPercentageThreshold            = 30.0
+	DefaultMinimalDumpingPercentageThreshold     = 5.0
+	DefaultFrequentCobiddersThreshold            = 70.0
+	DefaultFetchContractsBatchSize               = 30
+	DefaultSaveContractsBatchSize                = 30
+	DefaultContractSyncPipelineEnabled           = false
+	DefaultContractSyncChunkDays                 = 1
+	DefaultContractSyncWorkerCount               = 2
+	DefaultContractSyncTenderWorkerCount         = 4
+	DefaultContractSyncIndicatorRecomputeEnabled = true
+	DefaultContractSyncAnalyticsRefreshEnabled   = true
 
 	// Customer-supplier pairs defaults.
 	DefaultCustomerSupplierPairsThreshold = 0.7
@@ -154,16 +158,18 @@ func (m ConfigMap) GetBool(key string, defaultVal bool) bool {
 
 // BusinessConfig provides strongly-typed access to business configuration.
 type BusinessConfig struct {
-	ContractDiffPercentageThreshold   float64
-	DumpingPercentageThreshold        float64
-	MinimalDumpingPercentageThreshold float64
-	FrequentCobiddersThreshold        float64
-	FetchContractsBatchSize           int
-	SaveContractsBatchSize            int
-	ContractSyncPipelineEnabled       bool
-	ContractSyncChunkDays             int
-	ContractSyncWorkerCount           int
-	ContractSyncTenderWorkerCount     int
+	ContractDiffPercentageThreshold       float64
+	DumpingPercentageThreshold            float64
+	MinimalDumpingPercentageThreshold     float64
+	FrequentCobiddersThreshold            float64
+	FetchContractsBatchSize               int
+	SaveContractsBatchSize                int
+	ContractSyncPipelineEnabled           bool
+	ContractSyncChunkDays                 int
+	ContractSyncWorkerCount               int
+	ContractSyncTenderWorkerCount         int
+	ContractSyncIndicatorRecomputeEnabled bool
+	ContractSyncAnalyticsRefreshEnabled   bool
 
 	// Customer-supplier pairs.
 	CustomerSupplierPairsThreshold float64
@@ -191,26 +197,28 @@ type BusinessConfig struct {
 // DefaultBusinessConfig returns default values for business configuration.
 func DefaultBusinessConfig() BusinessConfig {
 	return BusinessConfig{
-		ContractDiffPercentageThreshold:   DefaultContractDiffPercentageThreshold,
-		DumpingPercentageThreshold:        DefaultDumpingPercentageThreshold,
-		MinimalDumpingPercentageThreshold: DefaultMinimalDumpingPercentageThreshold,
-		FrequentCobiddersThreshold:        DefaultFrequentCobiddersThreshold,
-		FetchContractsBatchSize:           DefaultFetchContractsBatchSize,
-		SaveContractsBatchSize:            DefaultSaveContractsBatchSize,
-		ContractSyncPipelineEnabled:       DefaultContractSyncPipelineEnabled,
-		ContractSyncChunkDays:             DefaultContractSyncChunkDays,
-		ContractSyncWorkerCount:           DefaultContractSyncWorkerCount,
-		ContractSyncTenderWorkerCount:     DefaultContractSyncTenderWorkerCount,
-		CustomerSupplierPairsThreshold:    DefaultCustomerSupplierPairsThreshold,
-		CustomerSupplierPairsMinCount:     DefaultCustomerSupplierPairsMinCount,
-		ProblematicContractsPaymentDays:   DefaultProblematicContractsPaymentDays,
-		AnomalousPricePercentageThreshold: DefaultAnomalousPricePercentageThreshold,
-		AnomalousPriceMinPrice:            DefaultAnomalousPriceMinPrice,
-		IndicatorSumThreshold:             DefaultIndicatorSumThreshold,
-		ContractFragmentationMinSum:       DefaultContractFragmentationMinSum,
-		ContractFragmentationMaxSum:       DefaultContractFragmentationMaxSum,
-		ContractFragmentationMonthRange:   DefaultContractFragmentationMonthRange,
-		ParallelWorkersEnabled:            DefaultParallelWorkersEnabled,
+		ContractDiffPercentageThreshold:       DefaultContractDiffPercentageThreshold,
+		DumpingPercentageThreshold:            DefaultDumpingPercentageThreshold,
+		MinimalDumpingPercentageThreshold:     DefaultMinimalDumpingPercentageThreshold,
+		FrequentCobiddersThreshold:            DefaultFrequentCobiddersThreshold,
+		FetchContractsBatchSize:               DefaultFetchContractsBatchSize,
+		SaveContractsBatchSize:                DefaultSaveContractsBatchSize,
+		ContractSyncPipelineEnabled:           DefaultContractSyncPipelineEnabled,
+		ContractSyncChunkDays:                 DefaultContractSyncChunkDays,
+		ContractSyncWorkerCount:               DefaultContractSyncWorkerCount,
+		ContractSyncTenderWorkerCount:         DefaultContractSyncTenderWorkerCount,
+		ContractSyncIndicatorRecomputeEnabled: DefaultContractSyncIndicatorRecomputeEnabled,
+		ContractSyncAnalyticsRefreshEnabled:   DefaultContractSyncAnalyticsRefreshEnabled,
+		CustomerSupplierPairsThreshold:        DefaultCustomerSupplierPairsThreshold,
+		CustomerSupplierPairsMinCount:         DefaultCustomerSupplierPairsMinCount,
+		ProblematicContractsPaymentDays:       DefaultProblematicContractsPaymentDays,
+		AnomalousPricePercentageThreshold:     DefaultAnomalousPricePercentageThreshold,
+		AnomalousPriceMinPrice:                DefaultAnomalousPriceMinPrice,
+		IndicatorSumThreshold:                 DefaultIndicatorSumThreshold,
+		ContractFragmentationMinSum:           DefaultContractFragmentationMinSum,
+		ContractFragmentationMaxSum:           DefaultContractFragmentationMaxSum,
+		ContractFragmentationMonthRange:       DefaultContractFragmentationMonthRange,
+		ParallelWorkersEnabled:                DefaultParallelWorkersEnabled,
 	}
 }
 
@@ -257,6 +265,14 @@ func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 		ContractSyncTenderWorkerCount: m.GetInt(
 			KeyContractSyncTenderWorkerCount,
 			defaults.ContractSyncTenderWorkerCount,
+		),
+		ContractSyncIndicatorRecomputeEnabled: m.GetBool(
+			KeyContractSyncIndicatorRecomputeEnabled,
+			defaults.ContractSyncIndicatorRecomputeEnabled,
+		),
+		ContractSyncAnalyticsRefreshEnabled: m.GetBool(
+			KeyContractSyncAnalyticsRefreshEnabled,
+			defaults.ContractSyncAnalyticsRefreshEnabled,
 		),
 		CustomerSupplierPairsThreshold: m.GetFloat(
 			KeyCustomerSupplierPairsThreshold,

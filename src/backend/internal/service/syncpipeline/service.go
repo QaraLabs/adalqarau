@@ -329,6 +329,9 @@ func (s *Service) ProcessIndicatorRecomputeTasksOnce(
 	if !businessCfg.ContractSyncPipelineEnabled {
 		return 0, nil
 	}
+	if !businessCfg.ContractSyncIndicatorRecomputeEnabled {
+		return 0, nil
+	}
 
 	limit := businessCfg.ContractSyncWorkerCount
 	if limit <= 0 {
