@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.19](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.18...backend-v1.42.19) (2026-06-27)
+
+
+### Miscellaneous Chores
+
+* **ci:** fix lint and test checks ([f7f108c](https://github.com/QaraLabs/adalqarau/commit/f7f108cc0fadc1c17d27df963da96dfb7c97051d))
+
 ## [1.42.18](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.17...backend-v1.42.18) (2026-06-27)
 
 
