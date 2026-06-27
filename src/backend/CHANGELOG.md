@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.16](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.15...backend-v1.42.16) (2026-06-27)
+
+
+### Bug Fixes
+
+* **backend:** return joint bidder contracts ([08e50c7](https://github.com/QaraLabs/adalqarau/commit/08e50c7c5e7bf6c5669bb78515a6de460f52a908))
+
 ## [1.42.15](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.14...backend-v1.42.15) (2026-06-27)
 
 
