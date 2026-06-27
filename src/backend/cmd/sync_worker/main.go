@@ -89,6 +89,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	analyticsProcessor := newAnalyticsRealtimeProcessor(
 		analyticsservice.NewService(queries, pool),
 		configRepository,
+		queries,
 	)
 	analyticsProcessor.Start(ctx)
 	defer func() {

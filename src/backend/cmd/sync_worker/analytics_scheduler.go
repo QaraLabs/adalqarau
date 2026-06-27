@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	serviceconfigmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	analyticsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
@@ -15,6 +16,7 @@ import (
 type analyticsRealtimeProcessor struct {
 	analyticsService *analyticsservice.Service
 	configService    *serviceconfigsvc.Service
+	queries          *db.Queries
 	triggerCh        chan struct{}
 	doneCh           chan struct{}
 	once             sync.Once
@@ -23,10 +25,12 @@ type analyticsRealtimeProcessor struct {
 func newAnalyticsRealtimeProcessor(
 	analyticsService *analyticsservice.Service,
 	configService *serviceconfigsvc.Service,
+	queries *db.Queries,
 ) *analyticsRealtimeProcessor {
 	return &analyticsRealtimeProcessor{
 		analyticsService: analyticsService,
 		configService:    configService,
+		queries:          queries,
 		triggerCh:        make(chan struct{}, 1),
 		doneCh:           make(chan struct{}),
 	}
@@ -122,6 +126,17 @@ func (p *analyticsRealtimeProcessor) refreshOnce(ctx context.Context) error {
 	if !businessCfg.ContractSyncAnalyticsRefreshEnabled {
 		logger.Info(ctx, "Analytics refresh skipped: disabled by service config")
 		return nil
+	}
+
+	if p.queries != nil {
+		hasActiveBackfill, checkErr := p.queries.HasActiveContractBackfill(ctx)
+		if checkErr != nil {
+			return fmt.Errorf("check active contract backfill: %w", checkErr)
+		}
+		if hasActiveBackfill {
+			logger.Info(ctx, "Analytics refresh deferred: contract backfill is running")
+			return nil
+		}
 	}
 
 	if refreshErr := p.analyticsService.RefreshAll(ctx, businessCfg); refreshErr != nil {

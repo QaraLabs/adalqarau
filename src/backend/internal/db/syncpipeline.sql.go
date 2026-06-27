@@ -778,6 +778,28 @@ func (q *Queries) FailTenderParticipantSyncJob(ctx context.Context, arg FailTend
 	return err
 }
 
+const hasActiveContractBackfill = `-- name: HasActiveContractBackfill :one
+SELECT EXISTS (
+    SELECT 1
+    FROM contract_sync_runs r
+    WHERE r.mode = 'backfill'
+        AND r.status IN ('pending', 'running')
+        AND EXISTS (
+            SELECT 1
+            FROM contract_sync_chunks c
+            WHERE c.run_id = r.id
+                AND c.status <> 'completed'
+        )
+)::bool
+`
+
+func (q *Queries) HasActiveContractBackfill(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasActiveContractBackfill)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const listAdminContractSyncRuns = `-- name: ListAdminContractSyncRuns :many
 SELECT
     r.id,

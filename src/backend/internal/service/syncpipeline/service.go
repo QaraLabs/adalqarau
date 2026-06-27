@@ -333,6 +333,15 @@ func (s *Service) ProcessIndicatorRecomputeTasksOnce(
 		return 0, nil
 	}
 
+	hasActiveBackfill, err := s.queries.HasActiveContractBackfill(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("%s: check active contract backfill: %w", op, err)
+	}
+	if hasActiveBackfill {
+		logger.Info(ctx, "Indicator recompute deferred: contract backfill is running")
+		return 0, nil
+	}
+
 	limit := businessCfg.ContractSyncWorkerCount
 	if limit <= 0 {
 		limit = 1
