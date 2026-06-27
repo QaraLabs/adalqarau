@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.27.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.3...frontend-v5.27.4) (2026-06-27)
+
+
+### Bug Fixes
+
+* **frontend:** show company indicators by selected year ([1057a89](https://github.com/QaraLabs/adalqarau/commit/1057a89210c14ad001cc5a120eb62844e6b8b005))
+
 ## [5.27.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.2...frontend-v5.27.3) (2026-06-26)
 
 
