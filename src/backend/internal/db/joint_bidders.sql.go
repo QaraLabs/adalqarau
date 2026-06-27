@@ -22,10 +22,11 @@ WITH joint_tenders AS (
 SELECT COUNT(*)
 FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
-    AND c.id = c.root_id
-    AND c.parent_id = 0
     AND ($1::integer = 0 OR c.fin_year = $1::integer)
-    AND c.region_id = ANY($2::integer[])
+    AND (
+        cardinality($2::integer[]) = 0
+        OR c.region_id = ANY($2::integer[])
+    )
 `
 
 type CountJointBidderContractsParams struct {
@@ -938,10 +939,11 @@ SELECT
     c.fakt_trade_name
 FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
-    AND c.id = c.root_id
-    AND c.parent_id = 0
     AND ($1::integer = 0 OR c.fin_year = $1::integer)
-    AND c.region_id = ANY($2::integer[])
+    AND (
+        cardinality($2::integer[]) = 0
+        OR c.region_id = ANY($2::integer[])
+    )
 ORDER BY c.crdate DESC NULLS LAST, c.id DESC
 LIMIT $4
 OFFSET $3

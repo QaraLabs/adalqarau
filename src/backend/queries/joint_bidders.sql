@@ -515,10 +515,11 @@ SELECT
     c.fakt_trade_name
 FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
-    AND c.id = c.root_id
-    AND c.parent_id = 0
     AND (sqlc.arg('year')::integer = 0 OR c.fin_year = sqlc.arg('year')::integer)
-    AND c.region_id = ANY(sqlc.arg('region_ids')::integer[])
+    AND (
+        cardinality(sqlc.arg('region_ids')::integer[]) = 0
+        OR c.region_id = ANY(sqlc.arg('region_ids')::integer[])
+    )
 ORDER BY c.crdate DESC NULLS LAST, c.id DESC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
@@ -534,10 +535,11 @@ WITH joint_tenders AS (
 SELECT COUNT(*)
 FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
-    AND c.id = c.root_id
-    AND c.parent_id = 0
     AND (sqlc.arg('year')::integer = 0 OR c.fin_year = sqlc.arg('year')::integer)
-    AND c.region_id = ANY(sqlc.arg('region_ids')::integer[]);
+    AND (
+        cardinality(sqlc.arg('region_ids')::integer[]) = 0
+        OR c.region_id = ANY(sqlc.arg('region_ids')::integer[])
+    );
 
 -- name: ProcessJointBiddersPairsByYear :one
 WITH input AS (
