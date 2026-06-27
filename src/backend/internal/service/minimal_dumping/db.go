@@ -209,6 +209,14 @@ func (s *Service) updateMinimalDumpingContract(
 }
 
 func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	analyticsUpdatedAt, err := s.queries.GetIndicatorAnalyticsLastUpdatedAt(ctx, "MINIMAL_DUMPING")
+	if err != nil {
+		return nil, fmt.Errorf("get minimal dumping analytics last updated at: %w", err)
+	}
+	if analyticsUpdatedAt != nil {
+		return analyticsUpdatedAt, nil
+	}
+
 	updatedAt, err := s.queries.GetMinimalDumpingLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("get minimal dumping last updated at: %w", err)

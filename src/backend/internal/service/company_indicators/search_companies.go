@@ -72,6 +72,7 @@ func (s *Service) SearchCompanies(
 	// Build response
 	companies := make([]*pb.CompanyWithIndicators, 0, len(result.Companies))
 	for _, c := range result.Companies {
+		s.cacheCompanyInfo(c)
 		companies = append(companies, &pb.CompanyWithIndicators{
 			Company: &pb.CompanyInfo{
 				Bin:        c.BIN,
@@ -103,6 +104,7 @@ func (s *Service) SearchCompanies(
 	}
 
 	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
+	s.cacheLastUpdated(lastUpdated)
 
 	resp := &pb.SearchCompaniesResponse{
 		Companies: companies,

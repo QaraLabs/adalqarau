@@ -138,50 +138,35 @@ func (s *Service) enrichAnomalousPrices(
 		return prices, nil
 	}
 
-	// Collect unique BINs
-	supplierBINs := make(map[string]struct{})
-	customerBINs := make(map[string]struct{})
+	binSet := make(map[string]struct{})
 	for _, p := range prices {
 		if p.SupplierBin != "" {
-			supplierBINs[p.SupplierBin] = struct{}{}
+			binSet[p.SupplierBin] = struct{}{}
 		}
 		if p.CustomerBin != "" {
-			customerBINs[p.CustomerBin] = struct{}{}
+			binSet[p.CustomerBin] = struct{}{}
 		}
 	}
 
-	supplierBINList := make([]string, 0, len(supplierBINs))
-	for bin := range supplierBINs {
-		supplierBINList = append(supplierBINList, bin)
+	bins := make([]string, 0, len(binSet))
+	for bin := range binSet {
+		bins = append(bins, bin)
 	}
 
-	customerBINList := make([]string, 0, len(customerBINs))
-	for bin := range customerBINs {
-		customerBINList = append(customerBINList, bin)
-	}
-
-	var suppliers map[string]*company.Company
-	var err error
-	if len(supplierBINList) > 0 {
-		suppliers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-	}
-
-	var customers map[string]*company.Company
-	if len(customerBINList) > 0 {
-		customers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
+	companies := map[string]*company.Company{}
+	if len(bins) > 0 {
+		var err error
+		companies, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, bins)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
 	for i, p := range prices {
-		if supplier, exists := suppliers[p.SupplierBin]; exists {
+		if supplier, exists := companies[p.SupplierBin]; exists {
 			prices[i].Supplier = supplier
 		}
-		if customer, exists := customers[p.CustomerBin]; exists {
+		if customer, exists := companies[p.CustomerBin]; exists {
 			prices[i].Customer = customer
 		}
 	}

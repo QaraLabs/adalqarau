@@ -2,6 +2,7 @@ package companyindicators
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
@@ -55,7 +56,22 @@ type Service struct {
 	reportStorage        ReportStorage
 	reportCacheRepo      ReportCacheRepository
 	reportNotifier       CompanyReportNotifier
+	summaryCacheMu       sync.RWMutex
+	companyByBINCache    map[string]cachedCompanyInfo
+	lastUpdatedCache     cachedLastUpdated
 }
+
+type cachedCompanyInfo struct {
+	company   *company.Company
+	expiresAt time.Time
+}
+
+type cachedLastUpdated struct {
+	value     *time.Time
+	expiresAt time.Time
+}
+
+const summarySupportCacheTTL = 2 * time.Minute
 
 //go:generate minimock -i ReportStorage -o ./mocks -s "_mock.go"
 type ReportStorage interface {
@@ -118,10 +134,63 @@ func NewCompanyIndicatorsService(
 		customerSupplierRepo: customerSupplierRepo,
 		reportStorage:        storage,
 		reportCacheRepo:      cacheRepo,
+		companyByBINCache:    make(map[string]cachedCompanyInfo),
 	}
 }
 
 func (s *Service) WithCompanyReportNotifier(notifier CompanyReportNotifier) *Service {
 	s.reportNotifier = notifier
 	return s
+}
+
+func (s *Service) cacheCompanyInfo(item company_indicators.CompanyWithIndicatorCounts) {
+	if item.BIN == "" {
+		return
+	}
+
+	s.summaryCacheMu.Lock()
+	if s.companyByBINCache == nil {
+		s.companyByBINCache = make(map[string]cachedCompanyInfo)
+	}
+	s.companyByBINCache[item.BIN] = cachedCompanyInfo{
+		company: &company.Company{
+			PID:        item.PID,
+			BIN:        item.BIN,
+			NameRu:     item.NameRu,
+			FullNameRu: item.FullNameRu,
+			NameKk:     item.NameKk,
+			FullNameKk: item.FullNameKk,
+		},
+		expiresAt: time.Now().Add(summarySupportCacheTTL),
+	}
+	s.summaryCacheMu.Unlock()
+}
+
+func (s *Service) cachedCompanyInfo(bin string) (*company.Company, bool) {
+	s.summaryCacheMu.RLock()
+	cached, ok := s.companyByBINCache[bin]
+	s.summaryCacheMu.RUnlock()
+	if !ok || time.Now().After(cached.expiresAt) {
+		return nil, false
+	}
+	return cached.company, true
+}
+
+func (s *Service) cacheLastUpdated(value *time.Time) {
+	s.summaryCacheMu.Lock()
+	s.lastUpdatedCache = cachedLastUpdated{
+		value:     value,
+		expiresAt: time.Now().Add(summarySupportCacheTTL),
+	}
+	s.summaryCacheMu.Unlock()
+}
+
+func (s *Service) cachedLastUpdated() (*time.Time, bool) {
+	s.summaryCacheMu.RLock()
+	cached := s.lastUpdatedCache
+	s.summaryCacheMu.RUnlock()
+	if time.Now().After(cached.expiresAt) {
+		return nil, false
+	}
+	return cached.value, true
 }

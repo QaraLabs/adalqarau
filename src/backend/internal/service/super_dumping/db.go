@@ -172,6 +172,14 @@ func (s *Service) updateDumpingContract(
 }
 
 func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	analyticsUpdatedAt, err := s.queries.GetIndicatorAnalyticsLastUpdatedAt(ctx, "SUPER_DUMPING")
+	if err != nil {
+		return nil, fmt.Errorf("get super dumping analytics last updated at: %w", err)
+	}
+	if analyticsUpdatedAt != nil {
+		return analyticsUpdatedAt, nil
+	}
+
 	updatedAt, err := s.queries.GetSuperDumpingLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("get super dumping last updated at: %w", err)

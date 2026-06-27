@@ -121,6 +121,19 @@ func (r *Repository) SearchCompanies(
 func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error {
 	const op = "company_indicators.Repository.ensureCompanyRiskViewsPopulated"
 
+	r.riskViewsCheckMu.RLock()
+	if r.riskViewsKnownPopulated {
+		r.riskViewsCheckMu.RUnlock()
+		return nil
+	}
+	r.riskViewsCheckMu.RUnlock()
+
+	r.riskViewsCheckMu.Lock()
+	defer r.riskViewsCheckMu.Unlock()
+	if r.riskViewsKnownPopulated {
+		return nil
+	}
+
 	viewsToCheck := []string{matViewCompanyRisk, matViewCompanyRiskTrend}
 
 	rows, err := r.pool.Query(ctx, `
@@ -159,6 +172,7 @@ func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error 
 	}
 
 	if len(unpopulatedViews) == 0 {
+		r.riskViewsKnownPopulated = true
 		return nil
 	}
 
@@ -172,6 +186,7 @@ func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error 
 		}
 	}
 
+	r.riskViewsKnownPopulated = true
 	return nil
 }
 

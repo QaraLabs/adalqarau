@@ -27,10 +27,13 @@ func (s *Service) GetCompanyIndicators(
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
-	// Get company info
-	companyInfo, err := s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
-	if err != nil {
-		return nil, human_error.NotFound(err, "Не удалось получить информацию о компании")
+	companyInfo, ok := s.cachedCompanyInfo(req.GetBin())
+	if !ok {
+		var err error
+		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
+		if err != nil {
+			return nil, human_error.NotFound(err, "Не удалось получить информацию о компании")
+		}
 	}
 
 	// Set pagination defaults
@@ -96,7 +99,10 @@ func (s *Service) GetCompanyIndicators(
 		CurrentLimit: limit,
 	}
 
-	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
+	lastUpdated, ok := s.cachedLastUpdated()
+	if !ok {
+		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
+	}
 
 	return &pb.GetCompanyIndicatorsResponse{
 		Company: &pb.CompanyInfo{

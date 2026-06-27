@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -62,7 +63,9 @@ func normalizeContractVerdict(raw string) suspicious_contracts.ContractVerdict {
 }
 
 type Repository struct {
-	pool *pgxpool.Pool
+	pool                 *pgxpool.Pool
+	indicatorWeightsMu   sync.RWMutex
+	indicatorWeightsDone bool
 }
 
 func NewRepository(pool *pgxpool.Pool) *Repository {

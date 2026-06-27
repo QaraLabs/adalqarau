@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -32,6 +33,11 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	year int32,
 ) (*company_indicators.IndicatorSummary, error) {
 	const op = "company_indicators.Repository.GetCompanyIndicatorsSummary"
+
+	cacheKey := companyIndicatorsSummaryCacheKey(bin, year)
+	if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
+		return summary, nil
+	}
 
 	allTime, err := r.getCompanyIndicatorAllTimeCounts(ctx, bin)
 	if err != nil {
@@ -63,7 +69,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		legacyYearly = sumCompanyIndicatorRows(yearly)
 	}
 
-	return &company_indicators.IndicatorSummary{
+	summary := &company_indicators.IndicatorSummary{
 		TotalCount:                          counts.TotalCount,
 		SelectedYearCount:                   selected.TotalCount,
 		DumpingContractsCount:               counts.SuperDumping,
@@ -80,7 +86,42 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		FrequentCobiddersPairsYearlyCount:   legacyYearly.JointBiddersPairs,
 		FrequentCobiddersTriplesYearlyCount: legacyYearly.JointBiddersTriples,
 		IndicatorStats:                      buildIndicatorSummaryStats(allTime, selected, yearly),
-	}, nil
+	}
+	r.setCompanyIndicatorsSummaryCache(cacheKey, summary)
+
+	return summary, nil
+}
+
+func companyIndicatorsSummaryCacheKey(bin string, year int32) string {
+	return fmt.Sprintf("%s:%d", bin, year)
+}
+
+func (r *Repository) cachedCompanyIndicatorsSummary(
+	key string,
+) *company_indicators.IndicatorSummary {
+	r.summaryCacheMu.RLock()
+	cached, ok := r.summaryCache[key]
+	r.summaryCacheMu.RUnlock()
+	if !ok || time.Now().After(cached.expiresAt) {
+		return nil
+	}
+
+	return cached.summary
+}
+
+func (r *Repository) setCompanyIndicatorsSummaryCache(
+	key string,
+	summary *company_indicators.IndicatorSummary,
+) {
+	r.summaryCacheMu.Lock()
+	if r.summaryCache == nil {
+		r.summaryCache = make(map[string]cachedIndicatorSummary)
+	}
+	r.summaryCache[key] = cachedIndicatorSummary{
+		summary:   summary,
+		expiresAt: time.Now().Add(indicatorSummaryCacheTTL),
+	}
+	r.summaryCacheMu.Unlock()
 }
 
 func (r *Repository) getCompanyIndicatorAllTimeCounts(

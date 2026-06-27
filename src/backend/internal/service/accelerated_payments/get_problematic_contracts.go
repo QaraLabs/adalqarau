@@ -3,6 +3,7 @@ package acceleratedpayments
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -105,44 +106,38 @@ func (s *Service) EnrichProblematicContracts(
 ) ([]analysis.ProblematicContract, error) {
 	const op = "accelerated_payments.Service.EnrichProblematicContracts"
 
-	supplierBINs := make(map[string]struct{})
-	customerBINs := make(map[string]struct{})
+	bins := make(map[string]struct{})
 	for _, contract := range contracts {
 		if contract.SupplierBIN != "" {
-			supplierBINs[contract.SupplierBIN] = struct{}{}
+			bins[contract.SupplierBIN] = struct{}{}
 		}
 		if contract.CustomerBIN != "" {
-			customerBINs[contract.CustomerBIN] = struct{}{}
+			bins[contract.CustomerBIN] = struct{}{}
 		}
 	}
 
-	supplierBINList := make([]string, 0, len(supplierBINs))
-	for bin := range supplierBINs {
-		supplierBINList = append(supplierBINList, bin)
+	binList := make([]string, 0, len(bins))
+	for bin := range bins {
+		binList = append(binList, bin)
 	}
+	sort.Strings(binList)
 
-	customerBINList := make([]string, 0, len(customerBINs))
-	for bin := range customerBINs {
-		customerBINList = append(customerBINList, bin)
-	}
-
-	suppliers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	customers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+	companies := map[string]*company.Company{}
+	if len(binList) > 0 {
+		var err error
+		companies, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, binList)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
 	}
 
 	for i, pair := range contracts {
-		if supplier, exists := suppliers[pair.SupplierBIN]; exists {
+		if supplier, exists := companies[pair.SupplierBIN]; exists {
 			contracts[i].Supplier = *supplier
 		} else if pair.SupplierBIN != "" {
 			contracts[i].Supplier = company.Company{BIN: pair.SupplierBIN}
 		}
-		if customer, exists := customers[pair.CustomerBIN]; exists {
+		if customer, exists := companies[pair.CustomerBIN]; exists {
 			contracts[i].Customer = *customer
 		} else if pair.CustomerBIN != "" {
 			contracts[i].Customer = company.Company{BIN: pair.CustomerBIN}

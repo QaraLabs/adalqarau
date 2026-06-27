@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	authula "github.com/Authula/authula"
@@ -15,10 +16,18 @@ import (
 )
 
 const authulaSessionCookieName = "adalqarau.authula"
+const authulaSessionCacheTTL = 2 * time.Minute
+
+type cachedAuthulaSession struct {
+	user      appauth.User
+	expiresAt time.Time
+}
 
 type AuthulaSessionValidator struct {
-	auth    *authula.Auth
-	authSvc *authsvc.Service
+	auth       *authula.Auth
+	authSvc    *authsvc.Service
+	cacheMu    sync.RWMutex
+	userByHash map[string]cachedAuthulaSession
 }
 
 func NewAuthulaSessionValidator(
@@ -26,8 +35,9 @@ func NewAuthulaSessionValidator(
 	authSvc *authsvc.Service,
 ) *AuthulaSessionValidator {
 	return &AuthulaSessionValidator{
-		auth:    auth,
-		authSvc: authSvc,
+		auth:       auth,
+		authSvc:    authSvc,
+		userByHash: make(map[string]cachedAuthulaSession),
 	}
 }
 
@@ -44,6 +54,11 @@ func (v *AuthulaSessionValidator) ValidateCookieHeader(
 
 	core := v.auth.CoreServices()
 	hashedToken := core.TokenService.Hash(cookieValue)
+	now := time.Now()
+	if user, ok := v.cachedUser(hashedToken, now); ok {
+		return user, nil
+	}
+
 	session, err := core.SessionService.GetByToken(ctx, hashedToken)
 	if err != nil {
 		return appauth.User{}, human_error.Unauthorized(
@@ -57,7 +72,7 @@ func (v *AuthulaSessionValidator) ValidateCookieHeader(
 			human_error.MsgInvalidOrExpiredToken,
 		)
 	}
-	if time.Now().After(session.ExpiresAt) {
+	if now.After(session.ExpiresAt) {
 		_ = core.SessionService.Delete(ctx, session.ID)
 		return appauth.User{}, human_error.Unauthorized(
 			fmt.Errorf("%s: session expired", op),
@@ -89,7 +104,45 @@ func (v *AuthulaSessionValidator) ValidateCookieHeader(
 		return appauth.User{}, fmt.Errorf("%s: sync app user: %w", op, err)
 	}
 
+	cacheExpiresAt := now.Add(authulaSessionCacheTTL)
+	if session.ExpiresAt.Before(cacheExpiresAt) {
+		cacheExpiresAt = session.ExpiresAt
+	}
+	v.setCachedUser(hashedToken, user, cacheExpiresAt)
+
 	return user, nil
+}
+
+func (v *AuthulaSessionValidator) cachedUser(
+	hashedToken string,
+	now time.Time,
+) (appauth.User, bool) {
+	v.cacheMu.RLock()
+	cached, ok := v.userByHash[hashedToken]
+	v.cacheMu.RUnlock()
+	if !ok || now.After(cached.expiresAt) {
+		if ok {
+			v.cacheMu.Lock()
+			delete(v.userByHash, hashedToken)
+			v.cacheMu.Unlock()
+		}
+		return appauth.User{}, false
+	}
+
+	return cached.user, true
+}
+
+func (v *AuthulaSessionValidator) setCachedUser(
+	hashedToken string,
+	user appauth.User,
+	expiresAt time.Time,
+) {
+	v.cacheMu.Lock()
+	v.userByHash[hashedToken] = cachedAuthulaSession{
+		user:      user,
+		expiresAt: expiresAt,
+	}
+	v.cacheMu.Unlock()
 }
 
 func authulaSessionCookieValue(cookieHeader string) (string, error) {

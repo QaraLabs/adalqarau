@@ -15,7 +15,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
@@ -218,14 +217,9 @@ func (r *Repository) GetIndicatorsSummary(
 
 	tables := getIndicatorTables()
 
-	countsMap, err := r.batchGetStatusCounts(ctx, tables, regions, year)
+	countsMap, lastUpdatedMap, err := r.batchGetSummaryData(ctx, tables, regions, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	lastUpdatedMap, err := r.batchGetLastUpdated(ctx, tables)
-	if err != nil {
-		lastUpdatedMap = map[string]*time.Time{}
 	}
 
 	results := make([]IndicatorSummary, 0, len(tables))
@@ -242,12 +236,55 @@ func (r *Repository) GetIndicatorsSummary(
 	return results, nil
 }
 
-func (r *Repository) batchGetStatusCounts(
+func (r *Repository) batchGetSummaryData(
 	ctx context.Context,
 	tables []indicatorTable,
 	regions region.Regions,
 	year int32,
-) (map[string]IndicatorStatusCounts, error) {
+) (map[string]IndicatorStatusCounts, map[string]*time.Time, error) {
+	statusSQL, statusArgs := buildStatusCountsQuery(tables, regions, year)
+	indicators, jobByIndicator := lastUpdatedIndicatorMap(tables)
+
+	batch := &pgx.Batch{}
+	batch.Queue(statusSQL, statusArgs...)
+	batch.Queue(`
+		SELECT indicator, MAX(updated_at)::timestamptz
+		FROM analytics_indicators_by_year
+		WHERE indicator = ANY($1)
+		GROUP BY indicator
+	`, indicators)
+
+	results := r.pool.SendBatch(ctx, batch)
+	defer results.Close()
+
+	statusRows, err := results.Query()
+	if err != nil {
+		return nil, nil, err
+	}
+	counts, err := scanStatusCounts(statusRows, len(tables))
+	statusRows.Close()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	lastUpdatedRows, err := results.Query()
+	if err != nil {
+		return nil, nil, err
+	}
+	lastUpdated, err := scanLastUpdated(lastUpdatedRows, len(tables), jobByIndicator)
+	lastUpdatedRows.Close()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return counts, lastUpdated, nil
+}
+
+func buildStatusCountsQuery(
+	tables []indicatorTable,
+	regions region.Regions,
+	year int32,
+) (string, []any) {
 	var args []any
 	var arms []string
 
@@ -284,13 +321,11 @@ func (r *Repository) batchGetStatusCounts(
 
 	sql := strings.Join(arms, " UNION ALL ")
 
-	rows, err := r.pool.Query(ctx, sql, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+	return sql, args
+}
 
-	result := make(map[string]IndicatorStatusCounts, len(tables))
+func scanStatusCounts(rows pgx.Rows, capacity int) (map[string]IndicatorStatusCounts, error) {
+	result := make(map[string]IndicatorStatusCounts, capacity)
 	for rows.Next() {
 		var indicator string
 		var counts IndicatorStatusCounts
@@ -305,63 +340,43 @@ func (r *Repository) batchGetStatusCounts(
 		}
 		result[indicator] = counts
 	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, rowsErr
+	}
 
 	return result, nil
 }
 
-func (r *Repository) batchGetLastUpdated(
-	ctx context.Context,
-	tables []indicatorTable,
-) (map[string]*time.Time, error) {
-	result := make(map[string]*time.Time, len(tables))
-	cache := make(map[string]*time.Time, len(tables))
-
+func lastUpdatedIndicatorMap(tables []indicatorTable) ([]string, map[string]string) {
+	indicators := make([]string, 0, len(tables))
+	jobByIndicator := make(map[string]string, len(tables))
 	for _, table := range tables {
-		if _, exists := cache[table.JobName]; !exists {
-			updatedAt, err := r.getIndicatorLastUpdated(ctx, table.JobName)
-			if err != nil {
-				return result, err
-			}
-			cache[table.JobName] = updatedAt
-		}
-		result[table.JobName] = cache[table.JobName]
+		indicators = append(indicators, table.Indicator)
+		jobByIndicator[table.Indicator] = table.JobName
 	}
-
-	return result, nil
+	return indicators, jobByIndicator
 }
 
-func (r *Repository) getIndicatorLastUpdated(
-	ctx context.Context,
-	jobName string,
-) (*time.Time, error) {
-	switch jobName {
-	case "contract_sum_increase":
-		updatedAt, err := r.queries.GetContractSumIncreaseLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	case "super_dumping":
-		updatedAt, err := r.queries.GetSuperDumpingLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	case "minimal_dumping":
-		updatedAt, err := r.queries.GetMinimalDumpingLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	case "accelerated_payments":
-		updatedAt, err := r.queries.GetAcceleratedPaymentsLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	case "anomalous_prices":
-		updatedAt, err := r.queries.GetAnomalousPricesLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	case "contract_fragmentation":
-		updatedAt, err := r.queries.GetContractFragmentationLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	case "partnership_intensity":
-		updatedAt, err := r.queries.GetPartnershipIntensityLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	case "joint_bidders":
-		updatedAt, err := r.queries.GetJointBiddersLastUpdatedAt(ctx)
-		return sqlcutil.TimestamptzPtr(updatedAt), err
-	default:
-		return nil, nil
+func scanLastUpdated(
+	rows pgx.Rows,
+	capacity int,
+	jobByIndicator map[string]string,
+) (map[string]*time.Time, error) {
+	result := make(map[string]*time.Time, capacity)
+	for rows.Next() {
+		var indicator string
+		var updatedAt *time.Time
+		if scanErr := rows.Scan(&indicator, &updatedAt); scanErr != nil {
+			return result, scanErr
+		}
+		if jobName, ok := jobByIndicator[indicator]; ok {
+			result[jobName] = updatedAt
+		}
 	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return result, rowsErr
+	}
+	return result, nil
 }
 
 // GetMyTasks returns tasks in progress assigned to a specific user.
@@ -375,106 +390,74 @@ func (r *Repository) GetMyTasks(
 	const op = "home.Repository.GetMyTasks"
 
 	tables := getAllIndicatorTables()
-	var allTasks []MyTask
-	var total int64
-
-	for _, table := range tables {
-		tasks, count, err := r.getTasksFromTable(ctx, table, username, regions, limit)
-		if err != nil {
-			return nil, 0, fmt.Errorf("%s: %w", op, err)
-		}
-		allTasks = append(allTasks, tasks...)
-		total += count
-	}
-
-	if len(allTasks) > int(limit) {
-		allTasks = allTasks[:limit]
-	}
-
-	return allTasks, total, nil
-}
-
-func (r *Repository) getTasksFromTable(
-	ctx context.Context,
-	table indicatorTable,
-	username string,
-	regions region.Regions,
-	limit int32,
-) ([]MyTask, int64, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-
-	query := psql.Select(
-		"id",
-		table.DescColumn,
-		table.MainValColumn,
-		fmt.Sprintf("%s as assigned_at", table.AssignedAtExpr),
-		"region_id",
-	).
-		From(table.TableName).
-		Where(sq.Eq{"status": StatusInProgress}).
-		Where(sq.Eq{"assigned_to": username}).
-		OrderBy("assigned_at DESC").
-		Limit(uint64(limit))
-
+	args := []any{username}
+	regionClause := ""
+	limitParam := 2
 	if len(regions) > 0 {
-		query = query.Where(sq.Eq{"region_id": regions.ToInt32s()})
+		args = append(args, regions.ToInt32s())
+		regionClause = " AND region_id = ANY($2)"
+		limitParam = 3
+	}
+	args = append(args, int(limit)+1)
+
+	arms := make([]string, 0, len(tables))
+	for _, table := range tables {
+		arms = append(arms, fmt.Sprintf(
+			`SELECT '%s' AS indicator, id::bigint AS entity_id, %s::text AS description,`+
+				` %s::double precision AS main_value, %s AS assigned_at, region_id::integer AS region_id`+
+				` FROM %s WHERE hidden = false AND status = %d AND assigned_to = $1%s`,
+			table.Indicator,
+			table.DescColumn,
+			table.MainValColumn,
+			table.AssignedAtExpr,
+			table.TableName,
+			StatusInProgress,
+			regionClause,
+		))
 	}
 
-	sql, args, err := query.ToSql()
-	if err != nil {
-		return nil, 0, err
-	}
+	sql := fmt.Sprintf(
+		`SELECT indicator, entity_id, description, main_value, assigned_at, region_id`+
+			` FROM (%s) tasks ORDER BY assigned_at DESC LIMIT $%d`,
+		strings.Join(arms, " UNION ALL "),
+		limitParam,
+	)
 
 	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
-	var tasks []MyTask
+	tasks := make([]MyTask, 0, limit)
 	for rows.Next() {
 		var task MyTask
-		var desc string
 		var mainVal float64
 
 		if scanErr := rows.Scan(
+			&task.Indicator,
 			&task.EntityID,
-			&desc,
+			&task.Description,
 			&mainVal,
 			&task.AssignedAt,
 			&task.RegionID,
 		); scanErr != nil {
-			return nil, 0, scanErr
+			return nil, 0, fmt.Errorf("%s: %w", op, scanErr)
 		}
 
-		task.Indicator = table.Indicator
-		task.Description = desc
-		task.MainValue = formatMainValue(mainVal, table.Indicator)
+		task.MainValue = formatMainValue(mainVal, task.Indicator)
 
 		tasks = append(tasks, task)
 	}
-
-	countQuery := psql.Select("COUNT(*)").
-		From(table.TableName).
-		Where(sq.Eq{"status": StatusInProgress}).
-		Where(sq.Eq{"assigned_to": username})
-
-	if len(regions) > 0 {
-		countQuery = countQuery.Where(sq.Eq{"region_id": regions.ToInt32s()})
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, rowsErr)
 	}
 
-	countSQL, countArgs, err := countQuery.ToSql()
-	if err != nil {
-		return nil, 0, err
+	if len(tasks) > int(limit) {
+		tasks = tasks[:limit]
 	}
 
-	var count int64
-	err = r.pool.QueryRow(ctx, countSQL, countArgs...).Scan(&count)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return tasks, count, nil
+	return tasks, int64(len(tasks)), nil
 }
 
 // GetMyActivity returns activity history for a specific user.

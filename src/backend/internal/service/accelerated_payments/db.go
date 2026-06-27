@@ -182,6 +182,17 @@ func (s *Service) updateProblematicContract(
 }
 
 func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	analyticsUpdatedAt, err := s.queries.GetIndicatorAnalyticsLastUpdatedAt(
+		ctx,
+		"ACCELERATED_PAYMENTS",
+	)
+	if err != nil {
+		return nil, fmt.Errorf("get accelerated payments analytics last updated at: %w", err)
+	}
+	if analyticsUpdatedAt != nil {
+		return analyticsUpdatedAt, nil
+	}
+
 	updatedAt, err := s.queries.GetAcceleratedPaymentsLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("get accelerated payments last updated at: %w", err)

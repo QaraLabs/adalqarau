@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
@@ -104,42 +105,35 @@ func (s *Service) EnrichMinimalDumpingContracts(
 ) ([]analysis.MinimalDumpingContract, error) {
 	const op = "minimal_dumping.Service.EnrichMinimalDumpingContracts"
 
-	supplierBINs := make(map[string]struct{})
-	customerBINs := make(map[string]struct{})
+	binSet := make(map[string]struct{})
 	for _, contract := range contracts {
 		if contract.SupplierBIN != "" {
-			supplierBINs[contract.SupplierBIN] = struct{}{}
+			binSet[contract.SupplierBIN] = struct{}{}
 		}
 		if contract.CustomerBIN != "" {
-			customerBINs[contract.CustomerBIN] = struct{}{}
+			binSet[contract.CustomerBIN] = struct{}{}
 		}
 	}
 
-	supplierBINList := make([]string, 0, len(supplierBINs))
-	for bin := range supplierBINs {
-		supplierBINList = append(supplierBINList, bin)
+	bins := make([]string, 0, len(binSet))
+	for bin := range binSet {
+		bins = append(bins, bin)
 	}
 
-	customerBINList := make([]string, 0, len(customerBINs))
-	for bin := range customerBINs {
-		customerBINList = append(customerBINList, bin)
-	}
-
-	suppliers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	customers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+	companies := map[string]*company.Company{}
+	if len(bins) > 0 {
+		var err error
+		companies, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, bins)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
 	}
 
 	for i, pair := range contracts {
-		if supplier, exists := suppliers[pair.SupplierBIN]; exists {
+		if supplier, exists := companies[pair.SupplierBIN]; exists {
 			contracts[i].Supplier = *supplier
 		}
-		if customer, exists := customers[pair.CustomerBIN]; exists {
+		if customer, exists := companies[pair.CustomerBIN]; exists {
 			contracts[i].Customer = *customer
 		}
 	}

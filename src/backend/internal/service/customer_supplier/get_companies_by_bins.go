@@ -3,9 +3,9 @@ package customersupplier
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/samber/lo"
 )
 
 func (r *Service) GetCompaniesByBINs(
@@ -18,22 +18,46 @@ func (r *Service) GetCompaniesByBINs(
 		return make(map[string]*company.Company), nil
 	}
 
-	filteredBINs := lo.Filter(bins, func(bin string, _ int) bool { return bin != "" })
+	uniqueBINs := make([]string, 0, len(bins))
+	seen := make(map[string]struct{}, len(bins))
+	for _, bin := range bins {
+		if bin == "" {
+			continue
+		}
+		if _, ok := seen[bin]; ok {
+			continue
+		}
+		seen[bin] = struct{}{}
+		uniqueBINs = append(uniqueBINs, bin)
+	}
 
-	if len(filteredBINs) == 0 {
+	if len(uniqueBINs) == 0 {
 		return make(map[string]*company.Company), nil
 	}
 
 	const maxBatchSize = 1000
-	companies := make(map[string]*company.Company)
+	companies := make(map[string]*company.Company, len(uniqueBINs))
+	missingBINs := make([]string, 0, len(uniqueBINs))
+	now := time.Now()
 
-	for i := 0; i < len(filteredBINs); i += maxBatchSize {
+	r.companyCacheMu.RLock()
+	for _, bin := range uniqueBINs {
+		cached, ok := r.companyByBINCache[bin]
+		if ok && now.Before(cached.expiresAt) {
+			companies[bin] = cached.company
+			continue
+		}
+		missingBINs = append(missingBINs, bin)
+	}
+	r.companyCacheMu.RUnlock()
+
+	for i := 0; i < len(missingBINs); i += maxBatchSize {
 		end := i + maxBatchSize
-		if end > len(filteredBINs) {
-			end = len(filteredBINs)
+		if end > len(missingBINs) {
+			end = len(missingBINs)
 		}
 
-		batch := filteredBINs[i:end]
+		batch := missingBINs[i:end]
 		batchResult, err := r.getCompaniesBatch(ctx, batch)
 		if err != nil {
 			return nil, fmt.Errorf(
@@ -48,6 +72,15 @@ func (r *Service) GetCompaniesByBINs(
 		for bin, c := range batchResult {
 			companies[bin] = c
 		}
+
+		r.companyCacheMu.Lock()
+		for bin, c := range batchResult {
+			r.companyByBINCache[bin] = cachedCompany{
+				company:   c,
+				expiresAt: now.Add(companyByBINCacheTTL),
+			}
+		}
+		r.companyCacheMu.Unlock()
 	}
 
 	return companies, nil

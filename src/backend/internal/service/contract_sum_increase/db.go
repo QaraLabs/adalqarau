@@ -221,6 +221,17 @@ func (s *Service) getAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_sum_increase.getLastUpdatedAt"
 
+	analyticsUpdatedAt, err := s.queries.GetIndicatorAnalyticsLastUpdatedAt(
+		ctx,
+		"CONTRACT_SUM_INCREASE",
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: analytics last updated: %w", op, err)
+	}
+	if analyticsUpdatedAt != nil {
+		return analyticsUpdatedAt, nil
+	}
+
 	updatedAt, err := s.queries.GetContractSumIncreaseLastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)

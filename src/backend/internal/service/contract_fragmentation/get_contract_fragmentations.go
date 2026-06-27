@@ -17,6 +17,18 @@ func (s *Service) GetContractFragmentations(
 ) ([]analysis.ContractFragmentation, int, error) {
 	const op = "contract_fragmentation.Service.GetContractFragmentations"
 
+	if isDefaultContractFragmentationList(filter) {
+		items, total, err := s.getDefaultContractFragmentations(ctx, filter)
+		if err != nil {
+			return nil, 0, fmt.Errorf("%s: %w", op, err)
+		}
+		items, err = s.EnrichContractFragmentations(ctx, items)
+		if err != nil {
+			return nil, 0, fmt.Errorf("%s: %w", op, err)
+		}
+		return items, total, nil
+	}
+
 	items, err := s.getContractFragmentations(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
@@ -32,21 +44,6 @@ func (s *Service) GetContractFragmentations(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	cfg := serviceconfig.DefaultBusinessConfig()
-	if s.configRepo != nil {
-		resolvedCfg, cfgErr := s.configRepo.GetBusinessConfig(ctx)
-		if cfgErr == nil {
-			cfg = resolvedCfg
-		}
-	}
-
-	if cfg.ContractFragmentationMinSum == 0 {
-		cfg.ContractFragmentationMinSum = serviceconfig.DefaultContractFragmentationMinSum
-	}
-	if cfg.ContractFragmentationMaxSum == 0 {
-		cfg.ContractFragmentationMaxSum = serviceconfig.DefaultContractFragmentationMaxSum
-	}
-
 	if len(items) > 0 {
 		ids := make([]int64, 0, len(items))
 		for _, item := range items {
@@ -56,8 +53,8 @@ func (s *Service) GetContractFragmentations(
 		contractsByID, contractsErr := s.getContractFragmentationContracts(
 			ctx,
 			ids,
-			cfg.ContractFragmentationMinSum,
-			cfg.ContractFragmentationMaxSum,
+			serviceconfig.DefaultContractFragmentationMinSum,
+			serviceconfig.DefaultContractFragmentationMaxSum,
 		)
 		if contractsErr != nil {
 			return nil, 0, fmt.Errorf("%s: %w", op, contractsErr)
@@ -117,51 +114,37 @@ func (s *Service) EnrichContractFragmentations(
 		return items, nil
 	}
 
-	supplierBINs := make(map[string]struct{})
-	customerBINs := make(map[string]struct{})
+	binSet := make(map[string]struct{})
 	for _, item := range items {
 		if item.SupplierBIN != "" {
-			supplierBINs[item.SupplierBIN] = struct{}{}
+			binSet[item.SupplierBIN] = struct{}{}
 		}
 		if item.CustomerBIN != "" {
-			customerBINs[item.CustomerBIN] = struct{}{}
+			binSet[item.CustomerBIN] = struct{}{}
 		}
 	}
 
-	supplierBINList := make([]string, 0, len(supplierBINs))
-	for bin := range supplierBINs {
-		supplierBINList = append(supplierBINList, bin)
+	bins := make([]string, 0, len(binSet))
+	for bin := range binSet {
+		bins = append(bins, bin)
 	}
 
-	customerBINList := make([]string, 0, len(customerBINs))
-	for bin := range customerBINs {
-		customerBINList = append(customerBINList, bin)
-	}
-
-	var suppliers map[string]*company.Company
-	var err error
-	if len(supplierBINList) > 0 {
-		suppliers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-	}
-
-	var customers map[string]*company.Company
-	if len(customerBINList) > 0 {
-		customers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
+	companies := map[string]*company.Company{}
+	if len(bins) > 0 {
+		var err error
+		companies, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, bins)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
 	for i, item := range items {
-		if supplier, exists := suppliers[item.SupplierBIN]; exists {
+		if supplier, exists := companies[item.SupplierBIN]; exists {
 			items[i].Supplier = *supplier
 		} else if item.SupplierBIN != "" {
 			items[i].Supplier = company.Company{BIN: item.SupplierBIN}
 		}
-		if customer, exists := customers[item.CustomerBIN]; exists {
+		if customer, exists := companies[item.CustomerBIN]; exists {
 			items[i].Customer = *customer
 		} else if item.CustomerBIN != "" {
 			items[i].Customer = company.Company{BIN: item.CustomerBIN}

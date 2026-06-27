@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
@@ -20,6 +22,15 @@ func (s *Service) GetCustomerSupplierPairs(
 	filter export.GetIndicatorFilter,
 ) ([]analysis.CustomerSupplierPair, int, error) {
 	const op = "service.Service.GetCustomerSupplierPairs"
+
+	cacheKey := cache.GenerateKey("partnership_intensity:get", filter)
+	var cached struct {
+		Pairs []analysis.CustomerSupplierPair
+		Count int
+	}
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached.Pairs, cached.Count, nil
+	}
 
 	queryParams := buildPartnershipIntensityParams(filter)
 	totalCount, err := s.queries.CountPartnershipIntensities(
@@ -64,6 +75,14 @@ func (s *Service) GetCustomerSupplierPairs(
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
+
+	_ = s.cache.Set(ctx, cacheKey, struct {
+		Pairs []analysis.CustomerSupplierPair
+		Count int
+	}{
+		Pairs: customerSupplierPairs,
+		Count: int(totalCount),
+	})
 
 	return customerSupplierPairs, int(totalCount), nil
 }
@@ -239,52 +258,38 @@ func (s *Service) EnrichCustomerSupplierPairs(
 		return pairs, nil
 	}
 
-	supplierBINs := make(map[string]struct{})
-	customerBINs := make(map[string]struct{})
+	bins := make(map[string]struct{})
 	for _, pair := range pairs {
 		if pair.SupplierBIN != "" {
-			supplierBINs[pair.SupplierBIN] = struct{}{}
+			bins[pair.SupplierBIN] = struct{}{}
 		}
 		if pair.CustomerBIN != "" {
-			customerBINs[pair.CustomerBIN] = struct{}{}
+			bins[pair.CustomerBIN] = struct{}{}
 		}
 	}
 
-	supplierBINList := make([]string, 0, len(supplierBINs))
-	for bin := range supplierBINs {
-		supplierBINList = append(supplierBINList, bin)
+	binList := make([]string, 0, len(bins))
+	for bin := range bins {
+		binList = append(binList, bin)
 	}
+	sort.Strings(binList)
 
-	customerBINList := make([]string, 0, len(customerBINs))
-	for bin := range customerBINs {
-		customerBINList = append(customerBINList, bin)
-	}
-
-	suppliers := make(map[string]*company.Company)
-	if len(supplierBINList) > 0 {
+	companies := make(map[string]*company.Company)
+	if len(binList) > 0 {
 		var err error
-		suppliers, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-	}
-
-	customers := make(map[string]*company.Company)
-	if len(customerBINList) > 0 {
-		var err error
-		customers, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
+		companies, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, binList)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
 	for i, pair := range pairs {
-		if supplier, exists := suppliers[pair.SupplierBIN]; exists {
+		if supplier, exists := companies[pair.SupplierBIN]; exists {
 			pairs[i].Supplier = *supplier
 		} else if pair.SupplierBIN != "" {
 			pairs[i].Supplier = company.Company{BIN: pair.SupplierBIN}
 		}
-		if customer, exists := customers[pair.CustomerBIN]; exists {
+		if customer, exists := companies[pair.CustomerBIN]; exists {
 			pairs[i].Customer = *customer
 		} else if pair.CustomerBIN != "" {
 			pairs[i].Customer = company.Company{BIN: pair.CustomerBIN}
@@ -300,6 +305,17 @@ func (s *Service) EnrichCustomerSupplierPairs(
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "service.Service.GetLastUpdatedAt"
+
+	analyticsUpdatedAt, err := s.queries.GetIndicatorAnalyticsLastUpdatedAt(
+		ctx,
+		"PARTNERSHIP_INTENSITY",
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: analytics last updated: %w", op, err)
+	}
+	if analyticsUpdatedAt != nil {
+		return analyticsUpdatedAt, nil
+	}
 
 	lastUpdatedAt, err := s.queries.GetPartnershipIntensityLastUpdatedAt(ctx)
 	if err != nil {

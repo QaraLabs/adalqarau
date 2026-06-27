@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
 
@@ -34,24 +35,9 @@ func (s *Service) getAnomalousPrices(
 
 	queryParams := buildQueryParams(params)
 
-	total, err := s.queries.CountAnomalousPrices(ctx, db.CountAnomalousPricesParams{
-		Status:         queryParams.Status,
-		Year:           queryParams.Year,
-		RegionIds:      queryParams.RegionIds,
-		DeviationType:  queryParams.DeviationType,
-		CustomerSearch: queryParams.CustomerSearch,
-		SupplierSearch: queryParams.SupplierSearch,
-		IDSearchID:     queryParams.IDSearchID,
-		IDSearchText:   queryParams.IDSearchText,
-		TruCode:        queryParams.TruCode,
-	})
+	rows, total, err := s.getAnomalousPricesRows(ctx, queryParams)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: count anomalous prices: %w", op, err)
-	}
-
-	rows, err := s.queries.GetAnomalousPrices(ctx, queryParams)
-	if err != nil {
-		return nil, 0, fmt.Errorf("%s: get anomalous prices: %w", op, err)
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	results := make([]AnomalousPrice, 0, len(rows))
@@ -64,6 +50,170 @@ func (s *Service) getAnomalousPrices(
 	}
 
 	return results, int(total), nil
+}
+
+func (s *Service) getAnomalousPricesRows(
+	ctx context.Context,
+	queryParams db.GetAnomalousPricesParams,
+) ([]db.GetAnomalousPricesRow, int64, error) {
+	if isDefaultAnomalousPricesList(queryParams) {
+		rows, total, err := s.getDefaultAnomalousPricesRows(ctx, queryParams)
+		if err == nil {
+			return rows, total, nil
+		}
+		return nil, 0, err
+	}
+
+	total, err := s.queries.CountAnomalousPrices(ctx, db.CountAnomalousPricesParams{
+		Status:         queryParams.Status,
+		Year:           queryParams.Year,
+		RegionIds:      queryParams.RegionIds,
+		DeviationType:  queryParams.DeviationType,
+		CustomerSearch: queryParams.CustomerSearch,
+		SupplierSearch: queryParams.SupplierSearch,
+		IDSearchID:     queryParams.IDSearchID,
+		IDSearchText:   queryParams.IDSearchText,
+		TruCode:        queryParams.TruCode,
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("count anomalous prices: %w", err)
+	}
+
+	rows, err := s.queries.GetAnomalousPrices(ctx, queryParams)
+	if err != nil {
+		return nil, 0, fmt.Errorf("get anomalous prices: %w", err)
+	}
+
+	return rows, total, nil
+}
+
+func isDefaultAnomalousPricesList(params db.GetAnomalousPricesParams) bool {
+	return params.Status != nil &&
+		params.Year != nil &&
+		(params.DeviationType == nil || *params.DeviationType == 0) &&
+		params.CustomerSearch == nil &&
+		params.SupplierSearch == nil &&
+		params.IDSearchID == nil &&
+		params.IDSearchText == nil &&
+		params.TruCode == nil &&
+		params.SortField == defaultDeviationSortField &&
+		!params.SortAsc
+}
+
+func (s *Service) getDefaultAnomalousPricesRows(
+	ctx context.Context,
+	params db.GetAnomalousPricesParams,
+) ([]db.GetAnomalousPricesRow, int64, error) {
+	countSQL := `
+		SELECT COUNT(*)
+		FROM indicators.anomalous_prices
+		WHERE hidden = false
+			AND status = $1
+			AND year = $2
+			AND (cardinality($3::int[]) = 0 OR region_id = ANY($3::int[]))
+	`
+	listSQL := `
+		SELECT
+			ap.id,
+			ap.contract_id,
+			ap.contract_plan_id,
+			ap.ref_enstru_code,
+			ap.ref_enstru_name,
+			ap.ref_units_code,
+			ap.actual_price,
+			ap.compared_price,
+			ap.enstru_median_price,
+			ap.enstru_deviation_pct,
+			ap.goszakup_median_price,
+			ap.goszakup_deviation_pct,
+			ap.compared_unit_code,
+			ap.compared_to_source,
+			ap.compared_to,
+			ap.customer_bin,
+			ap.supplier_bin,
+			ap.region_id,
+			ap.year,
+			ap.status,
+			ap.reason,
+			ap.assigned_to,
+			u.name AS assigned_to_name
+		FROM indicators.anomalous_prices ap
+		LEFT JOIN users u ON ap.assigned_to = u.username
+		WHERE ap.hidden = false
+			AND ap.status = $1
+			AND ap.year = $2
+			AND (cardinality($3::int[]) = 0 OR ap.region_id = ANY($3::int[]))
+		ORDER BY
+			CASE ap.compared_to_source
+				WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+				WHEN 'enstru' THEN ap.enstru_deviation_pct
+				ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+			END DESC NULLS LAST
+		LIMIT $4
+		OFFSET $5
+	`
+
+	batch := &pgx.Batch{}
+	batch.Queue(countSQL, *params.Status, *params.Year, params.RegionIds)
+	batch.Queue(
+		listSQL,
+		*params.Status,
+		*params.Year,
+		params.RegionIds,
+		params.LimitCount,
+		params.OffsetCount,
+	)
+	results := s.pool.SendBatch(ctx, batch)
+	defer results.Close()
+
+	var total int64
+	if err := results.QueryRow().Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count default anomalous prices: %w", err)
+	}
+
+	rows, err := results.Query()
+	if err != nil {
+		return nil, 0, fmt.Errorf("get default anomalous prices: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]db.GetAnomalousPricesRow, 0, params.LimitCount)
+	for rows.Next() {
+		var item db.GetAnomalousPricesRow
+		if err = rows.Scan(
+			&item.ID,
+			&item.ContractID,
+			&item.ContractPlanID,
+			&item.RefEnstruCode,
+			&item.RefEnstruName,
+			&item.RefUnitsCode,
+			&item.ActualPrice,
+			&item.ComparedPrice,
+			&item.EnstruMedianPrice,
+			&item.EnstruDeviationPct,
+			&item.GoszakupMedianPrice,
+			&item.GoszakupDeviationPct,
+			&item.ComparedUnitCode,
+			&item.ComparedToSource,
+			&item.ComparedTo,
+			&item.CustomerBin,
+			&item.SupplierBin,
+			&item.RegionID,
+			&item.Year,
+			&item.Status,
+			&item.Reason,
+			&item.AssignedTo,
+			&item.AssignedToName,
+		); err != nil {
+			return nil, 0, fmt.Errorf("scan default anomalous price: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate default anomalous prices: %w", err)
+	}
+
+	return items, total, nil
 }
 
 func (s *Service) updateStatus(
@@ -158,6 +308,18 @@ func (s *Service) ListAnomalousPricesYears(ctx context.Context) ([]int, error) {
 
 func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "anomalous_prices.getLastUpdatedAt"
+
+	var analyticsUpdatedAt *time.Time
+	if err := s.pool.QueryRow(ctx, `
+		SELECT MAX(updated_at)::timestamptz
+		FROM analytics_indicators_by_year
+		WHERE indicator = 'ANOMALOUS_PRICES'
+	`).Scan(&analyticsUpdatedAt); err != nil {
+		return nil, fmt.Errorf("%s: analytics last updated: %w", op, err)
+	}
+	if analyticsUpdatedAt != nil {
+		return analyticsUpdatedAt, nil
+	}
 
 	updatedAt, err := s.queries.GetAnomalousPricesLastUpdatedAt(ctx)
 	if err != nil {

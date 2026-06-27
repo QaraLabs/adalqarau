@@ -116,51 +116,37 @@ func (s *Service) EnrichContractDiffs(
 		return contractDiffs, nil
 	}
 
-	supplierBINs := make(map[string]struct{})
-	customerBINs := make(map[string]struct{})
+	binSet := make(map[string]struct{})
 	for _, diff := range contractDiffs {
 		if diff.SupplierBIN != "" {
-			supplierBINs[diff.SupplierBIN] = struct{}{}
+			binSet[diff.SupplierBIN] = struct{}{}
 		}
 		if diff.CustomerBIN != "" {
-			customerBINs[diff.CustomerBIN] = struct{}{}
+			binSet[diff.CustomerBIN] = struct{}{}
 		}
 	}
 
-	supplierBINList := make([]string, 0, len(supplierBINs))
-	for bin := range supplierBINs {
-		supplierBINList = append(supplierBINList, bin)
+	bins := make([]string, 0, len(binSet))
+	for bin := range binSet {
+		bins = append(bins, bin)
 	}
 
-	customerBINList := make([]string, 0, len(customerBINs))
-	for bin := range customerBINs {
-		customerBINList = append(customerBINList, bin)
-	}
-
-	var suppliers map[string]*company.Company
-	var err error
-	if len(supplierBINList) > 0 {
-		suppliers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-	}
-
-	var customers map[string]*company.Company
-	if len(customerBINList) > 0 {
-		customers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
+	companies := map[string]*company.Company{}
+	if len(bins) > 0 {
+		var err error
+		companies, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, bins)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
 	for i, diff := range contractDiffs {
-		if supplier, exists := suppliers[diff.SupplierBIN]; exists {
+		if supplier, exists := companies[diff.SupplierBIN]; exists {
 			contractDiffs[i].Supplier = *supplier
 		} else if diff.SupplierBIN != "" {
 			contractDiffs[i].Supplier = company.Company{BIN: diff.SupplierBIN}
 		}
-		if customer, exists := customers[diff.CustomerBIN]; exists {
+		if customer, exists := companies[diff.CustomerBIN]; exists {
 			contractDiffs[i].Customer = *customer
 		} else if diff.CustomerBIN != "" {
 			contractDiffs[i].Customer = company.Company{BIN: diff.CustomerBIN}

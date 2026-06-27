@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/samber/lo"
@@ -17,6 +18,8 @@ const (
 	MaxTasksLimit     = 100
 	MaxDecisionsLimit = 50
 	MaxActivityLimit  = 200
+
+	indicatorsSummaryCacheTTL = 2 * time.Minute
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -109,13 +112,24 @@ type Repository interface {
 
 // Service provides business logic for home/dashboard functionality.
 type Service struct {
-	repo  Repository
-	cache *cache.Cache
+	repo                   Repository
+	cache                  *cache.Cache
+	indicatorsSummaryCache map[string]cachedIndicatorsSummary
+	indicatorsSummaryMu    sync.RWMutex
+}
+
+type cachedIndicatorsSummary struct {
+	result    *GetIndicatorsSummaryResult
+	expiresAt time.Time
 }
 
 // NewService creates a new home service instance.
 func NewService(repo Repository, cache *cache.Cache) *Service {
-	return &Service{repo: repo, cache: cache}
+	return &Service{
+		repo:                   repo,
+		cache:                  cache,
+		indicatorsSummaryCache: make(map[string]cachedIndicatorsSummary),
+	}
 }
 
 func (s *Service) GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error) {
@@ -202,13 +216,39 @@ func (s *Service) GetIndicatorsSummary(
 ) (*GetIndicatorsSummaryResult, error) {
 	const op = "home.Service.GetIndicatorsSummary"
 
-	summaries, err := s.repo.GetIndicatorsSummary(ctx, regions, year)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+	cacheKey := indicatorsSummaryCacheKey(regions, year)
+	if result := s.getCachedIndicatorsSummary(cacheKey); result != nil {
+		return result, nil
+	}
+	if result := s.getPersistentIndicatorsSummary(ctx, cacheKey); result != nil {
+		s.setCachedIndicatorsSummary(cacheKey, result)
+		return result, nil
 	}
 
-	years, err := s.repo.GetAvailableYears(ctx)
-	if err != nil {
+	var (
+		summaries  []homerepo.IndicatorSummary
+		years      []int32
+		summaryErr error
+		yearsErr   error
+		wg         sync.WaitGroup
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		summaries, summaryErr = s.repo.GetIndicatorsSummary(ctx, regions, year)
+	}()
+	go func() {
+		defer wg.Done()
+		years, yearsErr = s.repo.GetAvailableYears(ctx)
+	}()
+	wg.Wait()
+
+	if summaryErr != nil {
+		return nil, fmt.Errorf("%s: %w", op, summaryErr)
+	}
+
+	if yearsErr != nil {
 		years = []int32{}
 	}
 
@@ -230,8 +270,51 @@ func (s *Service) GetIndicatorsSummary(
 		),
 		AvailableYears: years,
 	}
+	s.setCachedIndicatorsSummary(cacheKey, result)
+	_ = s.cache.Set(ctx, cacheKey, result)
 
 	return result, nil
+}
+
+func indicatorsSummaryCacheKey(regions region.Regions, year int32) string {
+	return cache.GenerateKey("home:indicators_summary", struct {
+		Year    int32
+		Regions []int32
+	}{
+		Year:    year,
+		Regions: regions.ToInt32s(),
+	})
+}
+
+func (s *Service) getCachedIndicatorsSummary(key string) *GetIndicatorsSummaryResult {
+	s.indicatorsSummaryMu.RLock()
+	cached, ok := s.indicatorsSummaryCache[key]
+	s.indicatorsSummaryMu.RUnlock()
+	if !ok || time.Now().After(cached.expiresAt) {
+		return nil
+	}
+
+	return cached.result
+}
+
+func (s *Service) getPersistentIndicatorsSummary(
+	ctx context.Context,
+	key string,
+) *GetIndicatorsSummaryResult {
+	var result GetIndicatorsSummaryResult
+	if found, _ := s.cache.Get(ctx, key, &result); found {
+		return &result
+	}
+	return nil
+}
+
+func (s *Service) setCachedIndicatorsSummary(key string, result *GetIndicatorsSummaryResult) {
+	s.indicatorsSummaryMu.Lock()
+	s.indicatorsSummaryCache[key] = cachedIndicatorsSummary{
+		result:    result,
+		expiresAt: time.Now().Add(indicatorsSummaryCacheTTL),
+	}
+	s.indicatorsSummaryMu.Unlock()
 }
 
 type GetMyTasksResult struct {
@@ -560,6 +643,12 @@ func (s *Service) GetIndicatorsByRegion(
 ) ([]RegionIndicatorData, error) {
 	const op = "home.Service.GetIndicatorsByRegion"
 
+	cacheKey := cache.GenerateKey("visualization:indicators_by_region", year)
+	var cached []RegionIndicatorData
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached, nil
+	}
+
 	data, err := s.repo.GetIndicatorsByRegion(ctx, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -587,6 +676,7 @@ func (s *Service) GetIndicatorsByRegion(
 		}
 	})
 
+	_ = s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 

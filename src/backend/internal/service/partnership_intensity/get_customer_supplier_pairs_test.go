@@ -28,12 +28,9 @@ func TestService_EnrichCustomerSupplierPairs(t *testing.T) {
 			CustomerPercentage: 0.25,
 		},
 	}
-	custRepo.GetCompaniesByBINsMock.When(t.Context(), []string{"123456789012"}).
+	custRepo.GetCompaniesByBINsMock.When(t.Context(), []string{"123456789012", "987654321098"}).
 		Then(map[string]*company.Company{
 			"123456789012": {BIN: "123456789012", NameRu: "Supplier Inc"},
-		}, nil)
-	custRepo.GetCompaniesByBINsMock.When(t.Context(), []string{"987654321098"}).
-		Then(map[string]*company.Company{
 			"987654321098": {BIN: "987654321098", NameRu: "Customer Corp"},
 		}, nil)
 

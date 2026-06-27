@@ -96,6 +96,128 @@ func (s *Service) getContractFragmentationsDefaultSort(
 	return mapContractFragmentationsDefaultSort(rows)
 }
 
+func (s *Service) getDefaultContractFragmentations(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.ContractFragmentation, int, error) {
+	const op = "contract_fragmentation.Service.getDefaultContractFragmentations"
+
+	rows, err := s.pool.Query(ctx, `
+		SELECT
+			cf.id,
+			cf.customer_bin,
+			cf.supplier_bin,
+			cf.ref_enstru_code,
+			cf.ref_enstru_name,
+			cf.ref_enstru_desc,
+			cf.ref_enstru_extra_desc,
+			cf.fakt_trade_name,
+			cf.region_id,
+			cf.year,
+			cf.month_start,
+			cf.month_end,
+			cf.total_sum,
+			cf.avg_month_sum,
+			cf.months_count,
+			cf.contract_count,
+			cf.month_sums,
+			cf.status,
+			cf.reason,
+			cf.assigned_to,
+			cf.assigned_at,
+			u.name AS assigned_to_name,
+			COALESCE(cf.contracts, '[]'::jsonb) AS contracts,
+			COUNT(*) OVER()::bigint AS total_count
+		FROM indicators.contract_fragmentation cf
+		LEFT JOIN users u ON cf.assigned_to = u.username
+		WHERE cf.hidden = false
+			AND cf.status = $1
+			AND cf.year = $2
+			AND (cardinality($3::int[]) = 0 OR cf.region_id = ANY($3::int[]))
+		ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC
+		LIMIT $4
+		OFFSET $5
+	`, filter.Status, filter.Year, filter.Regions.ToInt32s(), filter.Limit, filter.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: query default contract fragmentations: %w", op, err)
+	}
+	defer rows.Close()
+
+	items := make([]analysis.ContractFragmentation, 0, filter.Limit)
+	var total int64
+	for rows.Next() {
+		var (
+			row           db.GetContractFragmentationsDefaultSortRow
+			contractsJSON []byte
+		)
+		if scanErr := rows.Scan(
+			&row.ID,
+			&row.CustomerBin,
+			&row.SupplierBin,
+			&row.RefEnstruCode,
+			&row.RefEnstruName,
+			&row.RefEnstruDesc,
+			&row.RefEnstruExtraDesc,
+			&row.FaktTradeName,
+			&row.RegionID,
+			&row.Year,
+			&row.MonthStart,
+			&row.MonthEnd,
+			&row.TotalSum,
+			&row.AvgMonthSum,
+			&row.MonthsCount,
+			&row.ContractCount,
+			&row.MonthSums,
+			&row.Status,
+			&row.Reason,
+			&row.AssignedTo,
+			&row.AssignedAt,
+			&row.AssignedToName,
+			&contractsJSON,
+			&total,
+		); scanErr != nil {
+			return nil, 0, fmt.Errorf("%s: scan default contract fragmentation: %w", op, scanErr)
+		}
+
+		item, mapErr := mapContractFragmentation(
+			row.ID,
+			row.CustomerBin,
+			row.SupplierBin,
+			row.RefEnstruCode,
+			row.RefEnstruName,
+			row.RefEnstruDesc,
+			row.RefEnstruExtraDesc,
+			row.FaktTradeName,
+			row.RegionID,
+			row.Year,
+			row.MonthStart,
+			row.MonthEnd,
+			row.TotalSum,
+			row.AvgMonthSum,
+			row.MonthsCount,
+			row.ContractCount,
+			row.MonthSums,
+			row.Status,
+			row.Reason,
+			row.AssignedTo,
+			row.AssignedAt,
+			row.AssignedToName,
+		)
+		if mapErr != nil {
+			return nil, 0, fmt.Errorf("%s: map default contract fragmentation: %w", op, mapErr)
+		}
+		if unmarshalErr := json.Unmarshal(contractsJSON, &item.Contracts); unmarshalErr != nil {
+			return nil, 0, fmt.Errorf("%s: unmarshal contract list: %w", op, unmarshalErr)
+		}
+		items = append(items, item)
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, 0, fmt.Errorf("%s: iterate default contract fragmentations: %w", op, rowsErr)
+	}
+
+	return items, int(total), nil
+}
+
 func (s *Service) getTotalContractFragmentationsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -191,6 +313,20 @@ func (s *Service) getAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_fragmentation.Service.getLastUpdatedAt"
+
+	if s.pool != nil {
+		var analyticsUpdatedAt *time.Time
+		if err := s.pool.QueryRow(ctx, `
+			SELECT MAX(updated_at)::timestamptz
+			FROM analytics_indicators_by_year
+			WHERE indicator = 'CONTRACT_FRAGMENTATION'
+		`).Scan(&analyticsUpdatedAt); err != nil {
+			return nil, fmt.Errorf("%s: analytics last updated: %w", op, err)
+		}
+		if analyticsUpdatedAt != nil {
+			return analyticsUpdatedAt, nil
+		}
+	}
 
 	updatedAt, err := s.queries.GetContractFragmentationLastUpdatedAt(ctx)
 	if err != nil {
@@ -394,6 +530,16 @@ func isContractFragmentationDefaultSort(criteria []string) bool {
 	}
 	return strings.Contains(criteria[0], "cf.has_invalid_bins") &&
 		strings.Contains(criteria[1], "cf.total_sum")
+}
+
+func isDefaultContractFragmentationList(filter export.GetIndicatorFilter) bool {
+	return !filter.IsFetchAll &&
+		filter.Status != 0 &&
+		filter.Year != 0 &&
+		filter.FaktTradeMethod == "" &&
+		filter.TruCode == "" &&
+		filter.SearchText.IsEmpty() &&
+		isContractFragmentationDefaultSort(filter.SortCriteria)
 }
 
 func mapContractFragmentations(

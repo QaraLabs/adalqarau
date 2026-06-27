@@ -365,23 +365,53 @@ func (r *Repository) ensureIndicatorWeights(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
 ) error {
-	for indicatorID, weight := range defaultIndicatorWeights(cfg) {
-		if _, err := r.pool.Exec(ctx, `
-			INSERT INTO indicator_weights (
-				indicator_id,
-				base_weight,
-				learned_weight,
-				previous_learned_weight,
-				feedback_count,
-				precision,
-				phase,
-				updated_at
-			) VALUES ($1, $2, $2, $2, 0, 0, $3, NOW())
-			ON CONFLICT (indicator_id) DO NOTHING
-		`, indicatorID, weight, string(model.IndicatorLearningPhasePrecision)); err != nil {
-			return fmt.Errorf("failed ensuring indicator weight %s: %w", indicatorID, err)
-		}
+	r.indicatorWeightsMu.RLock()
+	done := r.indicatorWeightsDone
+	r.indicatorWeightsMu.RUnlock()
+	if done {
+		return nil
 	}
+
+	r.indicatorWeightsMu.Lock()
+	defer r.indicatorWeightsMu.Unlock()
+	if r.indicatorWeightsDone {
+		return nil
+	}
+
+	defaults := defaultIndicatorWeights(cfg)
+	indicatorIDs := make([]string, 0, len(defaults))
+	weights := make([]float64, 0, len(defaults))
+	for indicatorID, weight := range defaults {
+		indicatorIDs = append(indicatorIDs, indicatorID)
+		weights = append(weights, weight)
+	}
+
+	if _, err := r.pool.Exec(ctx, `
+		INSERT INTO indicator_weights (
+			indicator_id,
+			base_weight,
+			learned_weight,
+			previous_learned_weight,
+			feedback_count,
+			precision,
+			phase,
+			updated_at
+		)
+		SELECT
+			item.indicator_id,
+			item.base_weight,
+			item.base_weight,
+			item.base_weight,
+			0,
+			0,
+			$3,
+			NOW()
+		FROM unnest($1::text[], $2::double precision[]) AS item(indicator_id, base_weight)
+		ON CONFLICT (indicator_id) DO NOTHING
+	`, indicatorIDs, weights, string(model.IndicatorLearningPhasePrecision)); err != nil {
+		return fmt.Errorf("failed ensuring indicator weights: %w", err)
+	}
+	r.indicatorWeightsDone = true
 	return nil
 }
 

@@ -29,6 +29,7 @@ type ConfigRepository interface {
 }
 
 type Service struct {
+	pool                       *pgxpool.Pool
 	queries                    *db.Queries
 	customerSupplierRepository CustomerSupplierRepository
 	configRepo                 ConfigRepository
@@ -49,6 +50,7 @@ func NewContractFragmentationService(
 	}
 
 	return &Service{
+		pool:                       pool,
 		queries:                    queries,
 		customerSupplierRepository: customerSupplierRepo,
 		configRepo:                 configRepo,

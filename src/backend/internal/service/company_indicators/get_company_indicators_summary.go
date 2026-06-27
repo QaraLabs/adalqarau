@@ -21,22 +21,24 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
-	// Get company info
-	companyInfo, err := s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
-	if err != nil {
-		return nil, fmt.Errorf(
-			"%s: %w",
-			op,
-			human_error.NotFound(err, "Не удалось получить информацию о компании"),
-		)
-	}
-
 	year := int32(0)
 	if req.Year != nil {
 		year = req.GetYear()
 	}
 
-	// Get summary
+	companyInfo, ok := s.cachedCompanyInfo(req.GetBin())
+	if !ok {
+		var err error
+		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
+		if err != nil {
+			return nil, fmt.Errorf(
+				"%s: %w",
+				op,
+				human_error.NotFound(err, "Не удалось получить информацию о компании"),
+			)
+		}
+	}
+
 	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, req.GetBin(), year)
 	if err != nil {
 		return nil, fmt.Errorf(
@@ -55,7 +57,10 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		)
 	}
 
-	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
+	lastUpdated, ok := s.cachedLastUpdated()
+	if !ok {
+		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
+	}
 
 	return &pb.GetCompanyIndicatorsSummaryResponse{
 		Company: &pb.CompanyInfo{
