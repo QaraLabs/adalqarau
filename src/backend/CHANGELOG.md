@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.43.0...backend-v1.44.0) (2026-06-29)
+
+
+### Features
+
+* **frontend:** explain extreme anomalous prices ([71da704](https://github.com/QaraLabs/adalqarau/commit/71da70446a0c45de4df056a32a735021755da4fc))
+
 ## [1.43.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.20...backend-v1.43.0) (2026-06-29)
 
 
