@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.29.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.28.0...frontend-v5.29.0) (2026-06-29)
+
+
+### Features
+
+* **frontend:** explain extreme anomalous prices ([71da704](https://github.com/QaraLabs/adalqarau/commit/71da70446a0c45de4df056a32a735021755da4fc))
+
 ## [5.28.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.5...frontend-v5.28.0) (2026-06-29)
 
 
