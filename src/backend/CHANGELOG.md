@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.20...backend-v1.43.0) (2026-06-29)
+
+
+### Features
+
+* **backend:** remove realtime indicator recompute ([ced9409](https://github.com/QaraLabs/adalqarau/commit/ced9409ab4732bb383c3982c76958bd52747a2f2))
+
 ## [1.42.20](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.19...backend-v1.42.20) (2026-06-27)
 
 
