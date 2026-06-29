@@ -222,10 +222,29 @@ frontend-dev:
 frontend-dev-prod:
     #!/usr/bin/env bash
     set -euo pipefail
-    if ! curl -fsS --max-time 2 http://127.0.0.1:7000/health >/dev/null; then
-    echo "Production API tunnel is not available at http://127.0.0.1:7000"
-    echo "Start it first: ssh -L 7000:localhost:7000 aq"
+    health() {
+    curl -fs --max-time 2 http://127.0.0.1:7000/health >/dev/null 2>&1
+    }
+    if ! health; then
+    echo "Starting production API tunnel: ssh -N -L 7000:localhost:7000 aq"
+    ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -N -L 7000:localhost:7000 aq &
+    tunnel_pid=$!
+    trap 'kill "$tunnel_pid" 2>/dev/null || true' EXIT INT TERM
+    for _ in {1..20}; do
+    if health; then
+    break
+    fi
+    if ! kill -0 "$tunnel_pid" 2>/dev/null; then
+    wait "$tunnel_pid" || true
+    echo "Production API tunnel exited before becoming ready"
     exit 1
+    fi
+    sleep 0.5
+    done
+    if ! health; then
+    echo "Production API tunnel did not become ready at http://127.0.0.1:7000"
+    exit 1
+    fi
     fi
     cd "{{FRONTEND_DIR}}"
     VITE_API_BASE_URL=http://127.0.0.1:7000 pnpm dev
