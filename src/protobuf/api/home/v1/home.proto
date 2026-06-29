@@ -55,8 +55,8 @@ service HomeService {
 // === Requests ===
 
 message GetIndicatorsSummaryRequest {
-  // Filter by financial year. Defaults to current year if not specified.
-  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year for the indicator summary.
+  optional int32 year = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetMyTasksRequest {

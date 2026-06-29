@@ -60,12 +60,17 @@ func (s *Service) GenerateCompanyReport(
 	}
 
 	selectedIndicators := normalizeRequestedIndicators(nil)
+	year := int32(0)
 	if req.GetBody() != nil {
 		selectedIndicators = normalizeRequestedIndicators(req.GetBody().GetIndicators())
+		year = req.GetBody().GetYear()
+	}
+	if year <= 0 {
+		return nil, human_error.BadRequest(nil, "Необходимо указать год")
 	}
 
 	author, regionsScope := reportRequestContext(ctx)
-	indicatorsScope := indicatorsScopeKey(selectedIndicators)
+	indicatorsScope := fmt.Sprintf("%d:%s", year, indicatorsScopeKey(selectedIndicators))
 	reportDate := currentUTCDate()
 	defaultBucket := s.reportStorage.GetBucket()
 
@@ -87,13 +92,13 @@ func (s *Service) GenerateCompanyReport(
 
 	summaryResp, err := s.GetCompanyIndicatorsSummary(
 		ctx,
-		&pb.GetCompanyIndicatorsSummaryRequest{Bin: bin},
+		&pb.GetCompanyIndicatorsSummaryRequest{Bin: bin, Year: &year},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	appearances, err := s.getAllAppearancesForReport(ctx, bin, selectedIndicators)
+	appearances, err := s.getAllAppearancesForReport(ctx, bin, year, selectedIndicators)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -372,6 +377,7 @@ func currentUTCDate() time.Time {
 func (s *Service) getAllAppearancesForReport(
 	ctx context.Context,
 	bin string,
+	year int32,
 	indicators []pbshared.SortIndicator,
 ) ([]*pb.IndicatorAppearance, error) {
 	all := make([]*pb.IndicatorAppearance, 0, reportPageLimit)
@@ -382,6 +388,7 @@ func (s *Service) getAllAppearancesForReport(
 				ctx,
 				&pb.GetCompanyIndicatorsRequest{
 					Bin:           bin,
+					Year:          &year,
 					IndicatorType: &indicator,
 					Pagination: &pbshared.PaginationRequest{
 						Page:  page,

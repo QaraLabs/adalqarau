@@ -7,13 +7,14 @@
 package homev1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -25,7 +26,7 @@ const (
 
 type GetIndicatorsSummaryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Filter by financial year. Defaults to current year if not specified.
+	// Financial year for the indicator summary.
 	Year          *int32 `protobuf:"varint,1,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1289,7 +1290,7 @@ const file_home_v1_home_proto_rawDesc = "" +
 	"\n" +
 	"\x12home/v1/home.proto\x12\ahome.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"D\n" +
 	"\x1bGetIndicatorsSummaryRequest\x12\x1c\n" +
-	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01B\a\n" +
+	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01B\a\n" +
 	"\x05_year\".\n" +
 	"\x11GetMyTasksRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05B\x03\xe0A\x01R\x05limit\"1\n" +

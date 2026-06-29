@@ -30,6 +30,9 @@ func (impl *Implementation) GetIndicatorsSummary(
 	}
 
 	year := req.Msg.GetYear()
+	if year <= 0 {
+		return nil, human_error.BadRequest(nil, "Необходимо указать год")
+	}
 
 	result, err := impl.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
 	if err != nil {

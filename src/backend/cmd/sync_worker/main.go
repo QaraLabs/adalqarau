@@ -12,19 +12,8 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	acceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
-	analyticsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
-	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
-	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
-	contractsumincrease "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
-	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
-	jointbidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
-	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
-	partnershipintensity "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
-	superdumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
-	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
@@ -42,12 +31,6 @@ const (
 	workerLoopInterval     = 5 * time.Second
 	unloadLoopInterval     = 5 * time.Second
 )
-
-type indicatorProcessorFunc func(context.Context) error
-
-func (f indicatorProcessorFunc) Process(ctx context.Context) error {
-	return f(ctx)
-}
 
 type unloadRequestsProcessor interface {
 	ProcessUnloadRequestsOnce(context.Context) (int, error)
@@ -86,18 +69,6 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 
 	queries := db.New(pool)
 	configRepository := serviceconfigsvc.NewService(pool)
-	analyticsProcessor := newAnalyticsRealtimeProcessor(
-		analyticsservice.NewService(queries, pool),
-		configRepository,
-		queries,
-	)
-	analyticsProcessor.Start(ctx)
-	defer func() {
-		if waitErr := analyticsProcessor.Wait(context.WithoutCancel(ctx)); waitErr != nil {
-			logger.Error(ctx, "Wait for analytics processor failed", logger.WithError(waitErr))
-		}
-	}()
-
 	svc := newSyncPipelineService(pool, cfg, configRepository, queries)
 	unloadSvc, err := unloadexcelwiring.BuildService(ctx, cfg, pool)
 	if err != nil {
@@ -114,7 +85,6 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 		func(ctx context.Context) (int, error) {
 			return svc.ProcessContractChunksOnce(ctx, *cfg, workerID)
 		},
-		analyticsProcessor,
 	)
 	go runSyncPipelineLoop(
 		ctx,
@@ -123,7 +93,6 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 		func(ctx context.Context) (int, error) {
 			return svc.ProcessArchivalContractSyncTasksOnce(ctx, *cfg, workerID)
 		},
-		analyticsProcessor,
 	)
 	go runSyncPipelineLoop(
 		ctx,
@@ -132,16 +101,6 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 		func(ctx context.Context) (int, error) {
 			return svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
 		},
-		analyticsProcessor,
-	)
-	go runSyncPipelineLoop(
-		ctx,
-		workerLoopInterval,
-		"indicator_tasks",
-		func(ctx context.Context) (int, error) {
-			return svc.ProcessIndicatorRecomputeTasksOnce(ctx, workerID)
-		},
-		analyticsProcessor,
 	)
 
 	<-ctx.Done()
@@ -153,7 +112,6 @@ func runSyncPipelineLoop(
 	interval time.Duration,
 	name string,
 	process func(context.Context) (int, error),
-	analyticsProcessor *analyticsRealtimeProcessor,
 ) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -169,8 +127,7 @@ func runSyncPipelineLoop(
 				continue
 			}
 
-			if processedCount > 0 && analyticsProcessor != nil {
-				analyticsProcessor.Trigger()
+			if processedCount > 0 {
 				logger.Info(ctx, "Sync pipeline loop completed",
 					slog.String("loop", name),
 					slog.Int("processed", processedCount),
@@ -220,7 +177,7 @@ func runUnloadRequestsLoop(
 
 func newSyncPipelineService(
 	pool *pgxpool.Pool,
-	cfg *config.Config,
+	_ *config.Config,
 	configRepository *serviceconfigsvc.Service,
 	queries *db.Queries,
 ) *syncpipelineservice.Service {
@@ -233,105 +190,13 @@ func newSyncPipelineService(
 	}
 
 	contractService := contractservice.NewContractService(pool, configRepository)
-	customerSupplierService := customersuppliersvc.NewService(pool)
-	indicatorProcessors := newIndicatorProcessors(
-		pool,
-		cfg,
-		queries,
-		configRepository,
-		customerSupplierService,
-	)
-
 	return syncpipelineservice.NewService(
 		configRepository,
 		contractService,
 		pool,
 		queries,
 		contractService,
-		indicatorProcessors,
 	)
-}
-
-func newIndicatorProcessors(
-	pool *pgxpool.Pool,
-	cfg *config.Config,
-	queries *db.Queries,
-	configRepository *serviceconfigsvc.Service,
-	customerSupplierService *customersuppliersvc.Service,
-) []syncpipelineservice.IndicatorProcessor {
-	contractDiffService := contractsumincrease.NewContractDiffService(
-		queries,
-		customerSupplierService,
-		configRepository,
-		nil,
-		nil,
-	)
-	problematicService := acceleratedpayments.NewProblematicContractService(
-		queries,
-		customerSupplierService,
-		configRepository,
-		nil,
-		nil,
-	)
-	dumpingService := superdumping.NewDumpingContractsService(
-		queries,
-		customerSupplierService,
-		configRepository,
-		nil,
-		nil,
-	)
-	minimalDumpingService := minimaldumping.NewMinimalDumpingContractsService(
-		queries,
-		customerSupplierService,
-		configRepository,
-		nil,
-		nil,
-	)
-	anomalousPricesService := anomalousprices.NewService(
-		pool,
-		configRepository,
-		customerSupplierService,
-		nil,
-		nil,
-	)
-	contractFragmentationService := contractfragmentation.NewContractFragmentationService(
-		pool,
-		customerSupplierService,
-		configRepository,
-		nil,
-		nil,
-	)
-	partnershipService := partnershipintensity.NewCustomerSupplierPairService(
-		queries,
-		customerSupplierService,
-		configRepository,
-		nil,
-		nil,
-	)
-	jointBiddersService := jointbidders.NewService(
-		queries,
-		customerSupplierService,
-		configRepository,
-		nil,
-		nil,
-	)
-	suspiciousContractsService := suspiciouscontracts.NewRealtimeService(
-		pool,
-		cfg.SuspiciousContracts,
-	)
-
-	return []syncpipelineservice.IndicatorProcessor{
-		indicatorProcessorFunc(contractDiffService.ProcessContractDiffs),
-		indicatorProcessorFunc(problematicService.ProcessProblematicContracts),
-		indicatorProcessorFunc(dumpingService.ProcessDumpingContracts),
-		indicatorProcessorFunc(minimalDumpingService.ProcessMinimalDumpingContracts),
-		indicatorProcessorFunc(suspiciousContractsService.RecalculateScores),
-		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders),
-		indicatorProcessorFunc(jointBiddersService.ProcessFrequentCobidders3),
-		indicatorProcessorFunc(anomalousPricesService.ProcessAnomalousPrices),
-		indicatorProcessorFunc(contractFragmentationService.ProcessContractFragmentations),
-		indicatorProcessorFunc(partnershipService.ProcessContractsForPairs),
-	}
 }
 
 func setupDatabase(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {

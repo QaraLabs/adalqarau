@@ -17,14 +17,7 @@ LEFT JOIN users u ON csp.assigned_to = u.username
 WHERE (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
     AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
     AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
-    AND (
-        (sqlc.arg('year_filter_mode')::int = 1 AND csp.year = 0)
-        OR (sqlc.arg('year_filter_mode')::int = 2 AND csp.year > 0)
-        OR (
-            sqlc.arg('year_filter_mode')::int = 0
-            AND (sqlc.arg('year')::int = 0 OR csp.year = sqlc.arg('year'))
-        )
-    )
+    AND csp.year = sqlc.arg('year')::int
     AND (sqlc.narg('customer_search')::text IS NULL
         OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL
@@ -77,14 +70,7 @@ LEFT JOIN users u ON csp.assigned_to = u.username
 WHERE (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
     AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
     AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
-    AND (
-        (sqlc.arg('year_filter_mode')::int = 1 AND csp.year = 0)
-        OR (sqlc.arg('year_filter_mode')::int = 2 AND csp.year > 0)
-        OR (
-            sqlc.arg('year_filter_mode')::int = 0
-            AND (sqlc.arg('year')::int = 0 OR csp.year = sqlc.arg('year'))
-        )
-    )
+    AND csp.year = sqlc.arg('year')::int
     AND (sqlc.narg('customer_search')::text IS NULL
         OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL
@@ -122,14 +108,7 @@ FROM partnerships.partnership_intensity_years csp
 WHERE (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
     AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
     AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
-    AND (
-        (sqlc.arg('year_filter_mode')::int = 1 AND csp.year = 0)
-        OR (sqlc.arg('year_filter_mode')::int = 2 AND csp.year > 0)
-        OR (
-            sqlc.arg('year_filter_mode')::int = 0
-            AND (sqlc.arg('year')::int = 0 OR csp.year = sqlc.arg('year'))
-        )
-    )
+    AND csp.year = sqlc.arg('year')::int
     AND (sqlc.narg('customer_search')::text IS NULL
         OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL
@@ -156,7 +135,7 @@ WHERE customer_bin = sqlc.arg('customer_bin')::text
     AND supplier_bin = sqlc.arg('supplier_bin')::text
     AND id = root_id
     AND parent_id = 0
-    AND (sqlc.arg('year')::int = 0 OR fin_year = sqlc.arg('year'))
+    AND fin_year = sqlc.arg('year')::int
     AND region_id = ANY(sqlc.arg('region_ids')::int[])
 ORDER BY crdate DESC NULLS LAST, id DESC
 LIMIT sqlc.arg('limit_count')
@@ -169,7 +148,7 @@ WHERE customer_bin = sqlc.arg('customer_bin')::text
     AND supplier_bin = sqlc.arg('supplier_bin')::text
     AND id = root_id
     AND parent_id = 0
-    AND (sqlc.arg('year')::int = 0 OR fin_year = sqlc.arg('year'))
+    AND fin_year = sqlc.arg('year')::int
     AND region_id = ANY(sqlc.arg('region_ids')::int[]);
 
 -- name: UpdatePartnershipIntensityStatus :exec
@@ -275,54 +254,3 @@ SET hidden = (
     OR (supplier_percentage < sqlc.arg('threshold') AND customer_percentage < sqlc.arg('threshold'))
 )
 WHERE year > 0;
-
--- name: ProcessPartnershipIntensityAllTime :exec
-INSERT INTO partnerships.partnership_intensity_years (
-    customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
-)
-SELECT
-    customer_bin,
-    supplier_bin,
-    SUM(count),
-    0,
-    0,
-    false,
-    MODE() WITHIN GROUP (ORDER BY region_id),
-    0,
-    1
-FROM partnerships.partnership_intensity_years
-WHERE year > 0
-GROUP BY customer_bin, supplier_bin
-ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
-    count = EXCLUDED.count,
-    region_id = EXCLUDED.region_id;
-
--- name: UpdatePartnershipIntensityPercentagesAllTime :exec
-WITH supplier_totals AS (
-    SELECT supplier_bin, SUM(count) AS total
-    FROM partnerships.partnership_intensity_years
-    WHERE year = 0
-    GROUP BY supplier_bin
-),
-customer_totals AS (
-    SELECT customer_bin, SUM(count) AS total
-    FROM partnerships.partnership_intensity_years
-    WHERE year = 0
-    GROUP BY customer_bin
-)
-UPDATE partnerships.partnership_intensity_years csp
-SET
-    supplier_percentage = csp.count * 1.0 / st.total,
-    customer_percentage = csp.count * 1.0 / ct.total
-FROM supplier_totals st, customer_totals ct
-WHERE csp.supplier_bin = st.supplier_bin
-    AND csp.customer_bin = ct.customer_bin
-    AND csp.year = 0;
-
--- name: UpdatePartnershipIntensityHiddenAllTime :exec
-UPDATE partnerships.partnership_intensity_years
-SET hidden = (
-    count < sqlc.arg('min_count')::integer
-    OR (supplier_percentage < sqlc.arg('threshold') AND customer_percentage < sqlc.arg('threshold'))
-)
-WHERE year = 0;

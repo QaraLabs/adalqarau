@@ -75,6 +75,10 @@ import type {
 } from "@/lib/api/visualization";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import type { Locale } from "@/lib/locale";
 import { getLocale } from "@/paraglide/runtime.js";
 
@@ -719,6 +723,9 @@ function VisualizationPage() {
   const [selectedRegionId, setSelectedRegionId] = useState<string>();
   const [selectedRegionIndicatorType, setSelectedRegionIndicatorType] =
     useState<IndicatorType>("main");
+  const [selectedRegionYear, setSelectedRegionYear] = useState<
+    number | undefined
+  >();
   const [selectedTrendsIndicatorType, setSelectedTrendsIndicatorType] =
     useState<IndicatorType>("main");
   const [showNormalizedRegions, setShowNormalizedRegions] = useState(false);
@@ -746,8 +753,18 @@ function VisualizationPage() {
     data: tenderDistCompetitive,
     isLoading: tenderDistCompetitiveLoading,
   } = useTenderDistribution(true);
-  const { data: byRegion, isLoading: regionLoading } = useIndicatorsByRegion();
   const { data: byYear, isLoading: yearLoading } = useIndicatorsByYear();
+  const indicatorYears = getSortedYearsDesc(
+    byYear?.indicators.flatMap((indicator) =>
+      indicator.years
+        .filter((item) => Number(item.count) > 0)
+        .map((item) => item.year),
+    ),
+  );
+  const effectiveRegionYear =
+    selectedRegionYear ?? getLatestAvailableYear(indicatorYears);
+  const { data: byRegion, isLoading: regionLoading } =
+    useIndicatorsByRegion(effectiveRegionYear);
   const { data: tradeMethod, isLoading: tradeLoading } =
     useProcurementByTradeMethod();
   const numericRegionId = selectedRegionId
@@ -763,6 +780,13 @@ function VisualizationPage() {
       setSelectedRegionId(String(byRegion.regions[0]?.regionId));
     }
   }, [byRegion, selectedRegionId]);
+
+  useEffect(() => {
+    const latestYear = getLatestAvailableYear(indicatorYears);
+    if (latestYear != null && selectedRegionYear == null) {
+      setSelectedRegionYear(latestYear);
+    }
+  }, [indicatorYears, selectedRegionYear]);
 
   useEffect(() => {
     if (!tradeMethod?.tradeMethods.length || initializedMethodSelection) return;

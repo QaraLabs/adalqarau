@@ -288,7 +288,6 @@ function SuperDumpingPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.SUPER_DUMPING}
-      allowAllYears={false}
       filters={
         <MethodPicker
           value={faktTradeMethod}

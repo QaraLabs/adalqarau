@@ -203,7 +203,6 @@ function PublicContractSumIncreaseSection({
       onPageChange={setPage}
       isLoading={isLoading}
       isFetching={isFetching}
-      allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
@@ -329,7 +328,6 @@ function PublicContractFragmentationSection({
       onPageChange={setPage}
       isLoading={isLoading}
       isFetching={isFetching}
-      allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       filters={
@@ -519,7 +517,6 @@ function PublicDumpingSection({
       onPageChange={setPage}
       isLoading={query.isLoading}
       isFetching={query.isFetching}
-      allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       filters={
@@ -669,7 +666,6 @@ function PublicAcceleratedPaymentsSection({
       onPageChange={setPage}
       isLoading={isLoading}
       isFetching={isFetching}
-      allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
@@ -809,7 +805,6 @@ function PublicAnomalousPricesSection({
       onPageChange={setPage}
       isLoading={isLoading}
       isFetching={isFetching}
-      allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
       filters={
@@ -1016,7 +1011,6 @@ function PublicPartnershipIntensitySection({
       onPageChange={setPage}
       isLoading={isLoading}
       isFetching={isFetching}
-      allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >
@@ -1233,7 +1227,6 @@ function PublicJointBiddersSection({ initialYear }: { initialYear: number }) {
       onPageChange={setPage}
       isLoading={isLoading}
       isFetching={isFetching}
-      allowAllYears={false}
       className="pt-4"
       contentClassName="overflow-hidden rounded-lg border border-border/60 bg-background/75"
     >

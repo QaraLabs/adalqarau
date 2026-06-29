@@ -33,12 +33,15 @@ func IsAuthenticatedRequest(ctx context.Context) bool {
 func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
 	const op = "handlers.ResolveHistoricalYear"
 
-	if IsAuthenticatedRequest(ctx) {
-		return year, nil
+	if year <= 0 {
+		return 0, human_error.BadRequest(
+			fmt.Errorf("%s: year is required", op),
+			"Необходимо указать год",
+		)
 	}
 
-	if year == 0 {
-		return 0, nil
+	if IsAuthenticatedRequest(ctx) {
+		return year, nil
 	}
 
 	currentYear := publicHistoricalToYear()

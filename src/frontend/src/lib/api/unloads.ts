@@ -22,12 +22,12 @@ export type UnloadRequestInput = {
   isFetchAll?: boolean;
   searchText?: UnloadSearchText;
   sortCriteria?: SortCriteriaInput[];
-  year?: number;
+  year: number;
 };
 export type CreateUnloadParams = {
   indicator: Indicator;
   author: string;
-  request?: UnloadRequestInput;
+  request: UnloadRequestInput;
 };
 
 export const getUnloadListFn = createServerFn({ method: "POST" })
@@ -62,7 +62,6 @@ export const createUnloadFn = createServerFn({ method: "POST" })
     const client = createGoClient(UnloadExcelService);
     return client.createUnload({
       ...data,
-      request: data.request ?? { isFetchAll: true },
     });
   });
 

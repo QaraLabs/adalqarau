@@ -708,7 +708,6 @@ function AnomalousPricesPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.ANOMALOUS_PRICES}
-      allowAllYears={false}
     >
       <DataTable
         columns={columns}

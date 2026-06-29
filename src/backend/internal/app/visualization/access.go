@@ -53,23 +53,22 @@ func resolveVisualizationOptionalYear(
 	hasYear bool,
 	year int32,
 ) (*int32, error) {
-	if isAuthenticatedVisualizationRequest(ctx) {
-		if !hasYear {
-			return nil, nil
-		}
-		return &year, nil
+	if !hasYear || year <= 0 {
+		return nil, human_error.BadRequest(
+			fmt.Errorf("visualization year is required"),
+			"Необходимо указать год",
+		)
 	}
 
 	currentYear := publicVisualizationToYear()
-	resolvedYear := currentYear
-	if hasYear {
-		resolvedYear = year
+	if isAuthenticatedVisualizationRequest(ctx) {
+		return &year, nil
 	}
-	if resolvedYear < publicVisualizationFromYear || resolvedYear > currentYear {
-		return nil, forbiddenVisualizationYearError(resolvedYear)
+	if year < publicVisualizationFromYear || year > currentYear {
+		return nil, forbiddenVisualizationYearError(year)
 	}
 
-	return &resolvedYear, nil
+	return &year, nil
 }
 
 func publicVisualizationToYear() int32 {

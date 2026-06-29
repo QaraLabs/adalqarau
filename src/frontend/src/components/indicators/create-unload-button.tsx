@@ -73,6 +73,7 @@ interface CreateUnloadButtonProps {
   indicator: number;
   disabled?: boolean;
   page: number;
+  year?: number;
   searchText?: string;
   searchVariant?: "id" | "customer" | "supplier";
 }
@@ -81,6 +82,7 @@ export function CreateUnloadButton({
   indicator,
   disabled,
   page,
+  year,
   searchText,
   searchVariant,
 }: CreateUnloadButtonProps) {
@@ -97,7 +99,7 @@ export function CreateUnloadButton({
   if (isViewer) return null;
 
   const handleSubmit = () => {
-    if (!user) return;
+    if (!user || year == null) return;
     const isCurrentPage = tab === "current";
     mutation.mutate(
       {
@@ -109,6 +111,7 @@ export function CreateUnloadButton({
             ? PAGE_SIZE
             : Math.min(selectedPages, MAX_PAGES) * PAGE_SIZE,
           isFetchAll: false,
+          year,
           searchText: searchText
             ? {
                 id: searchVariant === "id" ? searchText : undefined,
@@ -129,7 +132,7 @@ export function CreateUnloadButton({
       <Button
         size="sm"
         variant="outline"
-        disabled={disabled}
+        disabled={disabled || year == null}
         onClick={() => setOpen(true)}
       >
         <Download data-icon="inline-start" />

@@ -103,7 +103,21 @@ func (s *Service) ProcessAnomalousPricesForYear(ctx context.Context, year *int) 
 		return fmt.Errorf("process anomalous prices: %w", processErr)
 	}
 
+	s.invalidateIndicatorResponseCache(ctx)
+
 	return nil
+}
+
+func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
+	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
+		ctx,
+		"anomalous_prices",
+	); err != nil {
+		logger.Warn(ctx, "Failed to invalidate indicator response cache",
+			slog.String("indicator", "anomalous_prices"),
+			logger.WithError(err),
+		)
+	}
 }
 
 func (s *Service) GetAnomalousPrices(

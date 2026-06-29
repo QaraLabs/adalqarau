@@ -48,7 +48,11 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GraphType } from "@/gen/visualization/v1/visualization_pb";
-import { useCompanyGraph } from "@/lib/api/visualization";
+import { useCompanyGraph, useIndicatorsByYear } from "@/lib/api/visualization";
+import {
+  getLatestAvailableYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import { m } from "@/paraglide/messages.js";
 
 interface NodeDatum extends SimulationNodeDatum {
@@ -136,11 +140,18 @@ function getNodeRadius(value: number) {
 
 export function CompanyGraphSection() {
   const copy = useCompanyGraphCopy();
-  const currentYear = new Date().getFullYear();
-  const defaultYear = currentYear - 1;
+  const { data: indicatorsByYear } = useIndicatorsByYear();
+  const years = getSortedYearsDesc(
+    indicatorsByYear?.indicators.flatMap((indicator) =>
+      indicator.years
+        .filter((item) => Number(item.count) > 0)
+        .map((item) => item.year),
+    ),
+  );
+  const defaultYear = getLatestAvailableYear(years);
 
   const [graphType, setGraphType] = useState(GraphType.PARTNERSHIP);
-  const [year, setYear] = useState(defaultYear);
+  const [year, setYear] = useState<number | undefined>();
   const [focusBinInput, setFocusBinInput] = useState("");
   const [focusBin, setFocusBin] = useState<string>();
   const [searchQuery, setSearchQuery] = useState("");
@@ -158,10 +169,11 @@ export function CompanyGraphSection() {
   const meta = data?.metadata;
   const isTruncated = meta?.truncated === true;
 
-  const years = Array.from(
-    { length: currentYear - 2015 },
-    (_, index) => currentYear - index,
-  );
+  useEffect(() => {
+    if (defaultYear != null && year == null) {
+      setYear(defaultYear);
+    }
+  }, [defaultYear, year]);
 
   const searchResults =
     searchQuery.trim().length < 3
@@ -244,8 +256,9 @@ export function CompanyGraphSection() {
             <div className="space-y-2">
               <Label className="text-xs">{copy.year}</Label>
               <Select
-                value={String(year)}
+                value={year != null ? String(year) : undefined}
                 onValueChange={(value) => setYear(Number(value))}
+                disabled={years.length === 0}
               >
                 <SelectTrigger>
                   <SelectValue />

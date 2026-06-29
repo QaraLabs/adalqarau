@@ -44,7 +44,21 @@ func (s *Service) ProcessProblematicContracts(ctx context.Context) error {
 		return fmt.Errorf("process problematic contracts: %w", processErr)
 	}
 
+	s.invalidateIndicatorResponseCache(ctx)
+
 	return nil
+}
+
+func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
+	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
+		ctx,
+		"accelerated_payments",
+	); err != nil {
+		logger.Warn(ctx, "Failed to invalidate indicator response cache",
+			slog.String("indicator", "accelerated_payments"),
+			logger.WithError(err),
+		)
+	}
 }
 
 func (s *Service) processProblematicContracts(

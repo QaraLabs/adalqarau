@@ -312,6 +312,8 @@ export const Route = createFileRoute("/_auth/suspicious-contracts")({
   component: SuspiciousContractsPage,
 });
 
+const DEFAULT_UNLOAD_YEAR = new Date().getFullYear() - 1;
+
 const riskKeys: Record<string, keyof SuspiciousContractsCopy["risks"]> = {
   high: "high",
   medium: "medium",
@@ -1312,6 +1314,10 @@ function SuspiciousContractsPage() {
                     exportMutation.mutate({
                       indicator: Indicator.SUSPICIOUS_CONTRACTS,
                       author: user?.username ?? "",
+                      request: {
+                        isFetchAll: true,
+                        year: DEFAULT_UNLOAD_YEAR,
+                      },
                     })
                   }
                 >

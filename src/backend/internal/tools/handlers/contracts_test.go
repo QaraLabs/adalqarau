@@ -278,6 +278,7 @@ func TestProcessGetContracts_MissingContextInfo(t *testing.T) {
 	req := GetContractsRequest{
 		Page:  1,
 		Limit: 10,
+		Year:  2023,
 	}
 
 	getContractsFunc := func(_ context.Context, _ export.GetIndicatorFilter) ([]testContract, int, error) {
@@ -318,6 +319,7 @@ func TestProcessGetContracts_GetContractsError(t *testing.T) {
 	req := GetContractsRequest{
 		Page:  1,
 		Limit: 10,
+		Year:  2023,
 	}
 
 	expectedErr := errors.New("database error")
@@ -359,6 +361,7 @@ func TestProcessGetContracts_EmptyResult(t *testing.T) {
 	req := GetContractsRequest{
 		Page:  1,
 		Limit: 10,
+		Year:  2023,
 	}
 
 	getContractsFunc := func(_ context.Context, _ export.GetIndicatorFilter) ([]testContract, int, error) {
@@ -406,6 +409,7 @@ func TestProcessGetContracts_InvalidSortCriteria(t *testing.T) {
 	req := GetContractsRequest{
 		Page:  1,
 		Limit: 10,
+		Year:  2023,
 		SortCriteria: []*pbshared.SortCriteria{
 			{SortField: "", SortOrder: pbshared.SortOrder_SORT_ORDER_ASC}, // Empty field
 		},
@@ -498,6 +502,7 @@ func TestProcessGetContracts_ZeroTotalCount(t *testing.T) {
 	req := GetContractsRequest{
 		Page:  1,
 		Limit: 10,
+		Year:  2023,
 	}
 
 	// Return contracts but with total count 0 - edge case that should still return data

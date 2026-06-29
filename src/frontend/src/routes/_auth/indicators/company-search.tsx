@@ -73,10 +73,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
 import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getLatestAvailableYear } from "@/lib/indicator-filters";
 import type { Locale } from "@/lib/locale";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
@@ -687,7 +684,11 @@ function CompanySearchTab({
                         disabled={!bin || reportMutation.isPending}
                         onClick={(event) => {
                           event.stopPropagation();
-                          if (bin) reportMutation.mutate({ bin });
+                          if (bin)
+                            reportMutation.mutate({
+                              bin,
+                              year: DEFAULT_COMPANY_YEAR,
+                            });
                         }}
                       >
                         {isReportCreating ? (
@@ -1076,17 +1077,8 @@ const INDICATOR_ROUTE_MAP: Record<
   },
 };
 
-const YEARS = Array.from({ length: 8 }, (_, i) => new Date().getFullYear() - i);
-
-function getAvailableCompanyYears(summary?: {
-  indicatorStats: IndicatorSummaryStat[];
-}) {
-  const years = summary?.indicatorStats.flatMap((stat) =>
-    stat.yearlyCounts.filter((item) => item.count > 0).map((item) => item.year),
-  );
-
-  return getSortedYearsDesc(years);
-}
+const DEFAULT_COMPANY_YEAR = new Date().getFullYear() - 1;
+const YEARS = Array.from({ length: 8 }, (_, i) => DEFAULT_COMPANY_YEAR - i);
 
 function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const { isViewer } = useAuth();
@@ -1096,7 +1088,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const sortIndicatorLabels = useSortIndicatorLabels();
   const [bin, setBin] = useState(initialBin);
   const [page, setPage] = useState(1);
-  const [year, setYear] = useState<number | undefined>();
+  const [year, setYear] = useState(DEFAULT_COMPANY_YEAR);
   const [selectedCardKey, setSelectedCardKey] = useState<string | null>(null);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1126,18 +1118,8 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     ? CARD_KEY_TO_SORT_INDICATOR[selectedCardKey]
     : undefined;
 
-  const bootstrapSummaryReq =
-    isBinValid && year == null ? { bin: debouncedBin } : null;
-  const { data: bootstrapSummaryData, isPending: bootstrapSummaryPending } =
-    useCompanyIndicatorsSummary(bootstrapSummaryReq);
-  const availableYears = useMemo(
-    () => getAvailableCompanyYears(bootstrapSummaryData?.summary),
-    [bootstrapSummaryData?.summary],
-  );
   const selectedYear =
-    year ??
-    getLatestAvailableYear(availableYears) ??
-    (bootstrapSummaryReq && !bootstrapSummaryPending ? YEARS[0] : undefined);
+    year ?? getLatestAvailableYear(YEARS) ?? DEFAULT_COMPANY_YEAR;
 
   const req =
     isBinValid && selectedYear
@@ -1156,7 +1138,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const { data, isFetching, isPending } = useCompanyIndicators(req);
   const { data: summaryData, isPending: summaryPending } =
     useCompanyIndicatorsSummary(summaryReq);
-  const summaryLoading = bootstrapSummaryPending || summaryPending;
+  const summaryLoading = summaryPending;
   const indicatorsLoading = summaryLoading || isPending;
 
   // Suspicious contracts
@@ -1398,7 +1380,10 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        reportMutation.mutate({ bin: debouncedBin })
+                        reportMutation.mutate({
+                          bin: debouncedBin,
+                          year: selectedYear,
+                        })
                       }
                       disabled={reportMutation.isPending}
                     >
@@ -1531,7 +1516,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
             <SelectValue placeholder={copy.yearPlaceholder} />
           </SelectTrigger>
           <SelectContent>
-            {(availableYears.length > 0 ? availableYears : YEARS).map((y) => (
+            {YEARS.map((y) => (
               <SelectItem key={y} value={String(y)}>
                 {y}
               </SelectItem>

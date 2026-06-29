@@ -18,7 +18,7 @@ WHERE customer_bin = $1::text
     AND supplier_bin = $2::text
     AND id = root_id
     AND parent_id = 0
-    AND ($3::int = 0 OR fin_year = $3)
+    AND fin_year = $3::int
     AND region_id = ANY($4::int[])
 `
 
@@ -47,28 +47,20 @@ FROM partnerships.partnership_intensity_years csp
 WHERE ($1::int IS NULL OR csp.status = $1)
     AND ($2::bool OR csp.hidden = false)
     AND ($3::int[] IS NULL OR csp.region_id = ANY($3))
-    AND (
-        ($4::int = 1 AND csp.year = 0)
-        OR ($4::int = 2 AND csp.year > 0)
-        OR (
-            $4::int = 0
-            AND ($5::int = 0 OR csp.year = $5)
-        )
-    )
+    AND csp.year = $4::int
+    AND ($5::text IS NULL
+        OR csp.customer_bin ILIKE $5 || '%')
     AND ($6::text IS NULL
-        OR csp.customer_bin ILIKE $6 || '%')
-    AND ($7::text IS NULL
-        OR csp.supplier_bin ILIKE $7 || '%')
-    AND ($8::bigint IS NULL OR csp.id = $8)
-    AND ($9::text IS NULL
-        OR CAST(csp.id AS TEXT) ILIKE $9 || '%')
+        OR csp.supplier_bin ILIKE $6 || '%')
+    AND ($7::bigint IS NULL OR csp.id = $7)
+    AND ($8::text IS NULL
+        OR CAST(csp.id AS TEXT) ILIKE $8 || '%')
 `
 
 type CountPartnershipIntensitiesParams struct {
 	Status         *int32
 	IncludeHidden  bool
 	RegionIds      []int32
-	YearFilterMode int32
 	Year           int32
 	CustomerSearch *string
 	SupplierSearch *string
@@ -81,7 +73,6 @@ func (q *Queries) CountPartnershipIntensities(ctx context.Context, arg CountPart
 		arg.Status,
 		arg.IncludeHidden,
 		arg.RegionIds,
-		arg.YearFilterMode,
 		arg.Year,
 		arg.CustomerSearch,
 		arg.SupplierSearch,
@@ -111,7 +102,7 @@ WHERE customer_bin = $1::text
     AND supplier_bin = $2::text
     AND id = root_id
     AND parent_id = 0
-    AND ($3::int = 0 OR fin_year = $3)
+    AND fin_year = $3::int
     AND region_id = ANY($4::int[])
 ORDER BY crdate DESC NULLS LAST, id DESC
 LIMIT $6
@@ -199,53 +190,45 @@ LEFT JOIN users u ON csp.assigned_to = u.username
 WHERE ($1::int IS NULL OR csp.status = $1)
     AND ($2::bool OR csp.hidden = false)
     AND ($3::int[] IS NULL OR csp.region_id = ANY($3))
-    AND (
-        ($4::int = 1 AND csp.year = 0)
-        OR ($4::int = 2 AND csp.year > 0)
-        OR (
-            $4::int = 0
-            AND ($5::int = 0 OR csp.year = $5)
-        )
-    )
+    AND csp.year = $4::int
+    AND ($5::text IS NULL
+        OR csp.customer_bin ILIKE $5 || '%')
     AND ($6::text IS NULL
-        OR csp.customer_bin ILIKE $6 || '%')
-    AND ($7::text IS NULL
-        OR csp.supplier_bin ILIKE $7 || '%')
-    AND ($8::bigint IS NULL OR csp.id = $8)
-    AND ($9::text IS NULL
-        OR CAST(csp.id AS TEXT) ILIKE $9 || '%')
+        OR csp.supplier_bin ILIKE $6 || '%')
+    AND ($7::bigint IS NULL OR csp.id = $7)
+    AND ($8::text IS NULL
+        OR CAST(csp.id AS TEXT) ILIKE $8 || '%')
 ORDER BY
-    CASE WHEN $10::text = 'missing_bins' AND $11::bool IS TRUE
+    CASE WHEN $9::text = 'missing_bins' AND $10::bool IS TRUE
         THEN CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
             OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END
     END ASC NULLS LAST,
-    CASE WHEN $10::text = 'id' AND $11::bool IS TRUE THEN csp.id END ASC NULLS LAST,
-    CASE WHEN $10::text = 'id' AND $11::bool IS FALSE THEN csp.id END DESC NULLS LAST,
-    CASE WHEN $10::text = 'customer_bin' AND $11::bool IS TRUE THEN csp.customer_bin END ASC NULLS LAST,
-    CASE WHEN $10::text = 'customer_bin' AND $11::bool IS FALSE THEN csp.customer_bin END DESC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_bin' AND $11::bool IS TRUE THEN csp.supplier_bin END ASC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_bin' AND $11::bool IS FALSE THEN csp.supplier_bin END DESC NULLS LAST,
-    CASE WHEN $10::text = 'count' AND $11::bool IS TRUE THEN csp.count END ASC NULLS LAST,
-    CASE WHEN $10::text = 'count' AND $11::bool IS FALSE THEN csp.count END DESC NULLS LAST,
-    CASE WHEN $10::text = 'customer_percentage' AND $11::bool IS TRUE THEN csp.customer_percentage END ASC NULLS LAST,
-    CASE WHEN $10::text = 'customer_percentage' AND $11::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_percentage' AND $11::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_percentage' AND $11::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
-    CASE WHEN $10::text = 'status' AND $11::bool IS TRUE THEN csp.status END ASC NULLS LAST,
-    CASE WHEN $10::text = 'status' AND $11::bool IS FALSE THEN csp.status END DESC NULLS LAST,
+    CASE WHEN $9::text = 'id' AND $10::bool IS TRUE THEN csp.id END ASC NULLS LAST,
+    CASE WHEN $9::text = 'id' AND $10::bool IS FALSE THEN csp.id END DESC NULLS LAST,
+    CASE WHEN $9::text = 'customer_bin' AND $10::bool IS TRUE THEN csp.customer_bin END ASC NULLS LAST,
+    CASE WHEN $9::text = 'customer_bin' AND $10::bool IS FALSE THEN csp.customer_bin END DESC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_bin' AND $10::bool IS TRUE THEN csp.supplier_bin END ASC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_bin' AND $10::bool IS FALSE THEN csp.supplier_bin END DESC NULLS LAST,
+    CASE WHEN $9::text = 'count' AND $10::bool IS TRUE THEN csp.count END ASC NULLS LAST,
+    CASE WHEN $9::text = 'count' AND $10::bool IS FALSE THEN csp.count END DESC NULLS LAST,
+    CASE WHEN $9::text = 'customer_percentage' AND $10::bool IS TRUE THEN csp.customer_percentage END ASC NULLS LAST,
+    CASE WHEN $9::text = 'customer_percentage' AND $10::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_percentage' AND $10::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_percentage' AND $10::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
+    CASE WHEN $9::text = 'status' AND $10::bool IS TRUE THEN csp.status END ASC NULLS LAST,
+    CASE WHEN $9::text = 'status' AND $10::bool IS FALSE THEN csp.status END DESC NULLS LAST,
     CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
         OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
     csp.id ASC
-LIMIT $13
-OFFSET $12
+LIMIT $12
+OFFSET $11
 `
 
 type ListPartnershipIntensitiesParams struct {
 	Status         *int32
 	IncludeHidden  bool
 	RegionIds      []int32
-	YearFilterMode int32
 	Year           int32
 	CustomerSearch *string
 	SupplierSearch *string
@@ -277,7 +260,6 @@ func (q *Queries) ListPartnershipIntensities(ctx context.Context, arg ListPartne
 		arg.Status,
 		arg.IncludeHidden,
 		arg.RegionIds,
-		arg.YearFilterMode,
 		arg.Year,
 		arg.CustomerSearch,
 		arg.SupplierSearch,
@@ -338,40 +320,33 @@ LEFT JOIN users u ON csp.assigned_to = u.username
 WHERE ($1::int IS NULL OR csp.status = $1)
     AND ($2::bool OR csp.hidden = false)
     AND ($3::int[] IS NULL OR csp.region_id = ANY($3))
-    AND (
-        ($4::int = 1 AND csp.year = 0)
-        OR ($4::int = 2 AND csp.year > 0)
-        OR (
-            $4::int = 0
-            AND ($5::int = 0 OR csp.year = $5)
-        )
-    )
+    AND csp.year = $4::int
+    AND ($5::text IS NULL
+        OR csp.customer_bin ILIKE $5 || '%')
     AND ($6::text IS NULL
-        OR csp.customer_bin ILIKE $6 || '%')
-    AND ($7::text IS NULL
-        OR csp.supplier_bin ILIKE $7 || '%')
-    AND ($8::bigint IS NULL OR csp.id = $8)
-    AND ($9::text IS NULL
-        OR CAST(csp.id AS TEXT) ILIKE $9 || '%')
+        OR csp.supplier_bin ILIKE $6 || '%')
+    AND ($7::bigint IS NULL OR csp.id = $7)
+    AND ($8::text IS NULL
+        OR CAST(csp.id AS TEXT) ILIKE $8 || '%')
 ORDER BY
-    CASE WHEN $10::text = 'missing_bins' AND $11::bool IS TRUE
+    CASE WHEN $9::text = 'missing_bins' AND $10::bool IS TRUE
         THEN CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
             OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END
     END ASC NULLS LAST,
-    CASE WHEN $10::text = 'id' AND $11::bool IS TRUE THEN csp.id END ASC NULLS LAST,
-    CASE WHEN $10::text = 'id' AND $11::bool IS FALSE THEN csp.id END DESC NULLS LAST,
-    CASE WHEN $10::text = 'customer_bin' AND $11::bool IS TRUE THEN csp.customer_bin END ASC NULLS LAST,
-    CASE WHEN $10::text = 'customer_bin' AND $11::bool IS FALSE THEN csp.customer_bin END DESC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_bin' AND $11::bool IS TRUE THEN csp.supplier_bin END ASC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_bin' AND $11::bool IS FALSE THEN csp.supplier_bin END DESC NULLS LAST,
-    CASE WHEN $10::text = 'count' AND $11::bool IS TRUE THEN csp.count END ASC NULLS LAST,
-    CASE WHEN $10::text = 'count' AND $11::bool IS FALSE THEN csp.count END DESC NULLS LAST,
-    CASE WHEN $10::text = 'customer_percentage' AND $11::bool IS TRUE THEN csp.customer_percentage END ASC NULLS LAST,
-    CASE WHEN $10::text = 'customer_percentage' AND $11::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_percentage' AND $11::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
-    CASE WHEN $10::text = 'supplier_percentage' AND $11::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
-    CASE WHEN $10::text = 'status' AND $11::bool IS TRUE THEN csp.status END ASC NULLS LAST,
-    CASE WHEN $10::text = 'status' AND $11::bool IS FALSE THEN csp.status END DESC NULLS LAST,
+    CASE WHEN $9::text = 'id' AND $10::bool IS TRUE THEN csp.id END ASC NULLS LAST,
+    CASE WHEN $9::text = 'id' AND $10::bool IS FALSE THEN csp.id END DESC NULLS LAST,
+    CASE WHEN $9::text = 'customer_bin' AND $10::bool IS TRUE THEN csp.customer_bin END ASC NULLS LAST,
+    CASE WHEN $9::text = 'customer_bin' AND $10::bool IS FALSE THEN csp.customer_bin END DESC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_bin' AND $10::bool IS TRUE THEN csp.supplier_bin END ASC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_bin' AND $10::bool IS FALSE THEN csp.supplier_bin END DESC NULLS LAST,
+    CASE WHEN $9::text = 'count' AND $10::bool IS TRUE THEN csp.count END ASC NULLS LAST,
+    CASE WHEN $9::text = 'count' AND $10::bool IS FALSE THEN csp.count END DESC NULLS LAST,
+    CASE WHEN $9::text = 'customer_percentage' AND $10::bool IS TRUE THEN csp.customer_percentage END ASC NULLS LAST,
+    CASE WHEN $9::text = 'customer_percentage' AND $10::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_percentage' AND $10::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
+    CASE WHEN $9::text = 'supplier_percentage' AND $10::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
+    CASE WHEN $9::text = 'status' AND $10::bool IS TRUE THEN csp.status END ASC NULLS LAST,
+    CASE WHEN $9::text = 'status' AND $10::bool IS FALSE THEN csp.status END DESC NULLS LAST,
     CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
         OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
@@ -382,7 +357,6 @@ type ListPartnershipIntensitiesAllParams struct {
 	Status         *int32
 	IncludeHidden  bool
 	RegionIds      []int32
-	YearFilterMode int32
 	Year           int32
 	CustomerSearch *string
 	SupplierSearch *string
@@ -412,7 +386,6 @@ func (q *Queries) ListPartnershipIntensitiesAll(ctx context.Context, arg ListPar
 		arg.Status,
 		arg.IncludeHidden,
 		arg.RegionIds,
-		arg.YearFilterMode,
 		arg.Year,
 		arg.CustomerSearch,
 		arg.SupplierSearch,
@@ -450,33 +423,6 @@ func (q *Queries) ListPartnershipIntensitiesAll(ctx context.Context, arg ListPar
 		return nil, err
 	}
 	return items, nil
-}
-
-const processPartnershipIntensityAllTime = `-- name: ProcessPartnershipIntensityAllTime :exec
-INSERT INTO partnerships.partnership_intensity_years (
-    customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
-)
-SELECT
-    customer_bin,
-    supplier_bin,
-    SUM(count),
-    0,
-    0,
-    false,
-    MODE() WITHIN GROUP (ORDER BY region_id),
-    0,
-    1
-FROM partnerships.partnership_intensity_years
-WHERE year > 0
-GROUP BY customer_bin, supplier_bin
-ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
-    count = EXCLUDED.count,
-    region_id = EXCLUDED.region_id
-`
-
-func (q *Queries) ProcessPartnershipIntensityAllTime(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, processPartnershipIntensityAllTime)
-	return err
 }
 
 const processPartnershipIntensityBasePairsByYear = `-- name: ProcessPartnershipIntensityBasePairsByYear :exec
@@ -532,25 +478,6 @@ func (q *Queries) UpdatePartnershipIntensityCustomerPercentageByYear(ctx context
 	return err
 }
 
-const updatePartnershipIntensityHiddenAllTime = `-- name: UpdatePartnershipIntensityHiddenAllTime :exec
-UPDATE partnerships.partnership_intensity_years
-SET hidden = (
-    count < $1::integer
-    OR (supplier_percentage < $2 AND customer_percentage < $2)
-)
-WHERE year = 0
-`
-
-type UpdatePartnershipIntensityHiddenAllTimeParams struct {
-	MinCount  int32
-	Threshold pgtype.Numeric
-}
-
-func (q *Queries) UpdatePartnershipIntensityHiddenAllTime(ctx context.Context, arg UpdatePartnershipIntensityHiddenAllTimeParams) error {
-	_, err := q.db.Exec(ctx, updatePartnershipIntensityHiddenAllTime, arg.MinCount, arg.Threshold)
-	return err
-}
-
 const updatePartnershipIntensityHiddenByYear = `-- name: UpdatePartnershipIntensityHiddenByYear :exec
 UPDATE partnerships.partnership_intensity_years
 SET hidden = (
@@ -567,34 +494,6 @@ type UpdatePartnershipIntensityHiddenByYearParams struct {
 
 func (q *Queries) UpdatePartnershipIntensityHiddenByYear(ctx context.Context, arg UpdatePartnershipIntensityHiddenByYearParams) error {
 	_, err := q.db.Exec(ctx, updatePartnershipIntensityHiddenByYear, arg.MinCount, arg.Threshold)
-	return err
-}
-
-const updatePartnershipIntensityPercentagesAllTime = `-- name: UpdatePartnershipIntensityPercentagesAllTime :exec
-WITH supplier_totals AS (
-    SELECT supplier_bin, SUM(count) AS total
-    FROM partnerships.partnership_intensity_years
-    WHERE year = 0
-    GROUP BY supplier_bin
-),
-customer_totals AS (
-    SELECT customer_bin, SUM(count) AS total
-    FROM partnerships.partnership_intensity_years
-    WHERE year = 0
-    GROUP BY customer_bin
-)
-UPDATE partnerships.partnership_intensity_years csp
-SET
-    supplier_percentage = csp.count * 1.0 / st.total,
-    customer_percentage = csp.count * 1.0 / ct.total
-FROM supplier_totals st, customer_totals ct
-WHERE csp.supplier_bin = st.supplier_bin
-    AND csp.customer_bin = ct.customer_bin
-    AND csp.year = 0
-`
-
-func (q *Queries) UpdatePartnershipIntensityPercentagesAllTime(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, updatePartnershipIntensityPercentagesAllTime)
 	return err
 }
 

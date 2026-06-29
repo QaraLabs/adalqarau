@@ -3,6 +3,7 @@ package jointbidders
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
@@ -26,6 +27,8 @@ func (s *Service) ProcessFrequentCobidders(ctx context.Context) error {
 		return fmt.Errorf("%s: process frequent cobidders: %w", op, processErr)
 	}
 
+	s.invalidateIndicatorResponseCache(ctx)
+
 	return nil
 }
 
@@ -45,7 +48,18 @@ func (s *Service) ProcessFrequentCobidders3(ctx context.Context) error {
 		return fmt.Errorf("%s: process frequent cobidders triples: %w", op, processErr)
 	}
 
+	s.invalidateIndicatorResponseCache(ctx)
+
 	return nil
+}
+
+func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
+	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "joint_bidders"); err != nil {
+		logger.Warn(ctx, "Failed to invalidate indicator response cache",
+			slog.String("indicator", "joint_bidders"),
+			logger.WithError(err),
+		)
+	}
 }
 
 func (s *Service) processFrequentCobidders(ctx context.Context, threshold float64) error {
@@ -63,19 +77,6 @@ func (s *Service) processFrequentCobidders(ctx context.Context, threshold float6
 		"threshold", threshold,
 		"start_year", contract.MinFinYear,
 		"duration_ms", time.Since(start).Milliseconds(),
-	)
-
-	startAllTime := time.Now()
-	allTime, err := s.queries.ProcessJointBiddersPairsAllTime(ctx, threshold)
-	if err != nil {
-		return fmt.Errorf("%s: process pairs all time: %w", op, err)
-	}
-
-	logger.Info(ctx, "Processed frequent cobidders pairs all time",
-		"hidden", allTime.HiddenCount,
-		"upserted", allTime.UpsertedCount,
-		"threshold", threshold,
-		"duration_ms", time.Since(startAllTime).Milliseconds(),
 	)
 
 	return nil
@@ -108,19 +109,6 @@ func (s *Service) processFrequentCobidders3(ctx context.Context, threshold float
 			"duration_ms", time.Since(stepStart).Milliseconds(),
 		)
 	}
-
-	startAllTime := time.Now()
-	allTime, err := s.queries.ProcessJointBiddersTriplesAllTime(ctx, threshold)
-	if err != nil {
-		return fmt.Errorf("%s: process triples all time: %w", op, err)
-	}
-
-	logger.Info(ctx, "Processed frequent cobidders triples all time",
-		"hidden", allTime.HiddenCount,
-		"upserted", allTime.UpsertedCount,
-		"threshold", threshold,
-		"duration_ms", time.Since(startAllTime).Milliseconds(),
-	)
 
 	logger.Info(ctx, "ProcessFrequentCobidders3 completed",
 		"op", op,

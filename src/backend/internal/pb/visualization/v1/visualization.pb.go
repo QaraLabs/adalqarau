@@ -7,13 +7,14 @@
 package visualizationv1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -497,7 +498,7 @@ func (x *TenderCompetitionYearStats) GetTotalTenders() int64 {
 
 type GetTenderDistributionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Filter by specific year. If not set, returns all-time.
+	// Financial year for the distribution.
 	Year *int32 `protobuf:"varint,1,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	// Maximum participant count bucket. Default: 10.
 	MaxParticipants int32 `protobuf:"varint,2,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
@@ -685,7 +686,7 @@ func (x *ParticipantCountBucket) GetLabel() string {
 
 type GetIndicatorsByRegionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Filter by specific year. If not set, returns all-time data.
+	// Financial year for the regional indicator counts.
 	Year          *int32 `protobuf:"varint,1,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1735,7 +1736,7 @@ func (x *HighRiskYearStats) GetPairCount() int64 {
 
 type GetIndicatorStatusDistributionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Filter by specific year. If not set, returns all-time.
+	// Financial year for the status distribution.
 	Year          *int32 `protobuf:"varint,1,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1961,7 +1962,7 @@ type GetCompanyGraphRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Type of graph to generate.
 	GraphType GraphType `protobuf:"varint,1,opt,name=graph_type,json=graphType,proto3,enum=visualization.v1.GraphType" json:"graph_type,omitempty"`
-	// Filter by specific year. If not set, aggregates all years.
+	// Financial year for the graph.
 	Year *int32 `protobuf:"varint,2,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	// Company BIN to focus on. If set, only shows its immediate connections.
 	FocusBin      string `protobuf:"bytes,8,opt,name=focus_bin,json=focusBin,proto3" json:"focus_bin,omitempty"`
@@ -2531,7 +2532,7 @@ const file_visualization_v1_visualization_proto_rawDesc = "" +
 	"\x10avg_participants\x18\x02 \x01(\x01R\x0favgParticipants\x12#\n" +
 	"\rtotal_tenders\x18\x03 \x01(\x03R\ftotalTenders\"\xb8\x01\n" +
 	"\x1cGetTenderDistributionRequest\x12\x1c\n" +
-	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01\x12.\n" +
+	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01\x12.\n" +
 	"\x10max_participants\x18\x02 \x01(\x05B\x03\xe0A\x01R\x0fmaxParticipants\x12A\n" +
 	"\x1aexclude_direct_procurement\x18\x03 \x01(\bB\x03\xe0A\x01R\x18excludeDirectProcurementB\a\n" +
 	"\x05_year\"\xc7\x01\n" +
@@ -2544,7 +2545,7 @@ const file_visualization_v1_visualization_proto_rawDesc = "" +
 	"\ftender_count\x18\x02 \x01(\x03R\vtenderCount\x12\x14\n" +
 	"\x05label\x18\x03 \x01(\tR\x05label\"E\n" +
 	"\x1cGetIndicatorsByRegionRequest\x12\x1c\n" +
-	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01B\a\n" +
+	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01B\a\n" +
 	"\x05_year\"\x9f\x01\n" +
 	"\x1dGetIndicatorsByRegionResponse\x12?\n" +
 	"\aregions\x18\x01 \x03(\v2%.visualization.v1.RegionIndicatorDataR\aregions\x12=\n" +
@@ -2623,7 +2624,7 @@ const file_visualization_v1_visualization_proto_rawDesc = "" +
 	"\n" +
 	"pair_count\x18\x02 \x01(\x03R\tpairCount\"N\n" +
 	"%GetIndicatorStatusDistributionRequest\x12\x1c\n" +
-	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01B\a\n" +
+	"\x04year\x18\x01 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01B\a\n" +
 	"\x05_year\"\xa8\x02\n" +
 	"&GetIndicatorStatusDistributionResponse\x12\x18\n" +
 	"\apending\x18\x01 \x01(\x03R\apending\x12\x1f\n" +
@@ -2644,7 +2645,7 @@ const file_visualization_v1_visualization_proto_rawDesc = "" +
 	"\x16GetCompanyGraphRequest\x12?\n" +
 	"\n" +
 	"graph_type\x18\x01 \x01(\x0e2\x1b.visualization.v1.GraphTypeB\x03\xe0A\x02R\tgraphType\x12\x1c\n" +
-	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01\x12 \n" +
+	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01\x12 \n" +
 	"\tfocus_bin\x18\b \x01(\tB\x03\xe0A\x01R\bfocusBinB\a\n" +
 	"\x05_yearJ\x04\b\x03\x10\bR\x0fmin_edge_weightR\x0emin_percentageR\x11participant_countR\tmax_edgesR\n" +
 	"focus_bins\"\xfb\x01\n" +

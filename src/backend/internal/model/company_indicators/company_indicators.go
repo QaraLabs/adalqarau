@@ -83,7 +83,7 @@ type IndicatorSummary struct {
 	AnomalousPricesCount         int32
 	// Yearly count for partnership intensity.
 	CustomerSupplierPairYearlyCount int32
-	// Breakdown by group size (all-time).
+	// Breakdown by group size for the requested year.
 	FrequentCobiddersPairsCount   int32
 	FrequentCobiddersTriplesCount int32
 	// Breakdown by group size (yearly).

@@ -14,7 +14,7 @@ LEFT JOIN contracts c ON dc.id = c.id
 WHERE dc.status = sqlc.arg(status)::int
 	AND dc.hidden = false
 	AND (dc.customer_bin = sqlc.arg(bin)::text OR dc.supplier_bin = sqlc.arg(bin)::text)
-	AND (sqlc.arg(year)::int = 0 OR dc.year = sqlc.arg(year)::int)
+	AND dc.year = sqlc.arg(year)::int
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -34,7 +34,7 @@ LEFT JOIN contracts c ON mdc.id = c.id
 WHERE mdc.status = sqlc.arg(status)::int
 	AND mdc.hidden = false
 	AND (mdc.customer_bin = sqlc.arg(bin)::text OR mdc.supplier_bin = sqlc.arg(bin)::text)
-	AND (sqlc.arg(year)::int = 0 OR mdc.year = sqlc.arg(year)::int)
+	AND mdc.year = sqlc.arg(year)::int
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -53,7 +53,7 @@ LEFT JOIN contracts c ON cd.id = c.id
 WHERE cd.status = sqlc.arg(status)::int
 	AND cd.hidden = false
 	AND (cd.customer_bin = sqlc.arg(bin)::text OR cd.supplier_bin = sqlc.arg(bin)::text)
-	AND (sqlc.arg(year)::int = 0 OR cd.year = sqlc.arg(year)::int)
+	AND cd.year = sqlc.arg(year)::int
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -76,7 +76,7 @@ FROM indicators.contract_fragmentation cf
 WHERE cf.status = sqlc.arg(status)::int
 	AND cf.hidden = false
 	AND (cf.customer_bin = sqlc.arg(bin)::text OR cf.supplier_bin = sqlc.arg(bin)::text)
-	AND (sqlc.arg(year)::int = 0 OR cf.year = sqlc.arg(year)::int)
+	AND cf.year = sqlc.arg(year)::int
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -115,7 +115,7 @@ FROM indicators.accelerated_payments pc
 WHERE pc.status = sqlc.arg(status)::int
 	AND pc.hidden = false
 	AND (pc.customer_bin = sqlc.arg(bin)::text OR pc.supplier_bin = sqlc.arg(bin)::text)
-	AND (sqlc.arg(year)::int = 0 OR pc.year = sqlc.arg(year)::int)
+	AND pc.year = sqlc.arg(year)::int
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -184,11 +184,11 @@ FROM indicators.anomalous_prices ap
 WHERE ap.status = sqlc.arg(status)::int
 	AND ap.hidden = false
 	AND (ap.customer_bin = sqlc.arg(bin)::text OR ap.supplier_bin = sqlc.arg(bin)::text)
-	AND (sqlc.arg(year)::int = 0 OR ap.year = sqlc.arg(year)::int)
+	AND ap.year = sqlc.arg(year)::int
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
--- name: GetCompanyIndicatorAllTimeCounts :one
+-- name: GetCompanyIndicatorAggregateCounts :one
 SELECT
 	contract_sum_increase,
 	partnership_intensity,
@@ -301,7 +301,7 @@ WITH relevant_contracts AS (
 	FROM suspicious_contract_scores scs
 	INNER JOIN contracts c ON c.id = scs.contract_id
 	WHERE (c.customer_bin = sqlc.arg(bin)::text OR c.supplier_bin = sqlc.arg(bin)::text)
-		AND (sqlc.arg(year)::int = 0 OR c.fin_year = sqlc.arg(year)::int)
+		AND c.fin_year = sqlc.arg(year)::int
 )
 SELECT
 	COALESCE(
@@ -325,7 +325,7 @@ SELECT
 FROM suspicious_contract_score_history sch
 INNER JOIN contracts c ON c.id = sch.contract_id
 WHERE (c.customer_bin = sqlc.arg(bin)::text OR c.supplier_bin = sqlc.arg(bin)::text)
-	AND (sqlc.arg(year)::int = 0 OR c.fin_year = sqlc.arg(year)::int)
+	AND c.fin_year = sqlc.arg(year)::int
 	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - INTERVAL '5 months'
 GROUP BY DATE_TRUNC('month', sch.calculated_at)
 ORDER BY DATE_TRUNC('month', sch.calculated_at);

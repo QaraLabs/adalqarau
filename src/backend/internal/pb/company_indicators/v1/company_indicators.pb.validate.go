@@ -195,6 +195,10 @@ func (m *GenerateCompanyReportBody) validate(all bool) error {
 
 	var errors []error
 
+	if m.Year != nil {
+		// no validation rules for Year
+	}
+
 	if len(errors) > 0 {
 		return GenerateCompanyReportBodyMultiError(errors)
 	}

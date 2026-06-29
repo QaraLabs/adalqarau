@@ -60,7 +60,7 @@ FROM indicators.accelerated_payments pc
 WHERE pc.status = $1::int
 	AND pc.hidden = false
 	AND (pc.customer_bin = $2::text OR pc.supplier_bin = $2::text)
-	AND ($3::int = 0 OR pc.year = $3::int)
+	AND pc.year = $3::int
 LIMIT NULLIF($5::bigint, 0)
 OFFSET $4::bigint
 `
@@ -125,7 +125,7 @@ func (q *Queries) GetCompanyIndicatorAcceleratedPaymentsAppearances(ctx context.
 	return items, nil
 }
 
-const getCompanyIndicatorAllTimeCounts = `-- name: GetCompanyIndicatorAllTimeCounts :one
+const getCompanyIndicatorAggregateCounts = `-- name: GetCompanyIndicatorAggregateCounts :one
 SELECT
 	contract_sum_increase,
 	partnership_intensity,
@@ -142,7 +142,7 @@ FROM analytics_company_indicator_counts
 WHERE bin = $1::text
 `
 
-type GetCompanyIndicatorAllTimeCountsRow struct {
+type GetCompanyIndicatorAggregateCountsRow struct {
 	ContractSumIncrease   int32
 	PartnershipIntensity  int32
 	AcceleratedPayments   int32
@@ -156,9 +156,9 @@ type GetCompanyIndicatorAllTimeCountsRow struct {
 	TotalCount            int32
 }
 
-func (q *Queries) GetCompanyIndicatorAllTimeCounts(ctx context.Context, bin string) (GetCompanyIndicatorAllTimeCountsRow, error) {
-	row := q.db.QueryRow(ctx, getCompanyIndicatorAllTimeCounts, bin)
-	var i GetCompanyIndicatorAllTimeCountsRow
+func (q *Queries) GetCompanyIndicatorAggregateCounts(ctx context.Context, bin string) (GetCompanyIndicatorAggregateCountsRow, error) {
+	row := q.db.QueryRow(ctx, getCompanyIndicatorAggregateCounts, bin)
+	var i GetCompanyIndicatorAggregateCountsRow
 	err := row.Scan(
 		&i.ContractSumIncrease,
 		&i.PartnershipIntensity,
@@ -191,7 +191,7 @@ FROM indicators.anomalous_prices ap
 WHERE ap.status = $1::int
 	AND ap.hidden = false
 	AND (ap.customer_bin = $2::text OR ap.supplier_bin = $2::text)
-	AND ($3::int = 0 OR ap.year = $3::int)
+	AND ap.year = $3::int
 LIMIT NULLIF($5::bigint, 0)
 OFFSET $4::bigint
 `
@@ -269,7 +269,7 @@ LEFT JOIN contracts c ON cd.id = c.id
 WHERE cd.status = $1::int
 	AND cd.hidden = false
 	AND (cd.customer_bin = $2::text OR cd.supplier_bin = $2::text)
-	AND ($3::int = 0 OR cd.year = $3::int)
+	AND cd.year = $3::int
 LIMIT NULLIF($5::bigint, 0)
 OFFSET $4::bigint
 `
@@ -347,7 +347,7 @@ FROM indicators.contract_fragmentation cf
 WHERE cf.status = $1::int
 	AND cf.hidden = false
 	AND (cf.customer_bin = $2::text OR cf.supplier_bin = $2::text)
-	AND ($3::int = 0 OR cf.year = $3::int)
+	AND cf.year = $3::int
 LIMIT NULLIF($5::bigint, 0)
 OFFSET $4::bigint
 `
@@ -609,7 +609,7 @@ LEFT JOIN contracts c ON mdc.id = c.id
 WHERE mdc.status = $1::int
 	AND mdc.hidden = false
 	AND (mdc.customer_bin = $2::text OR mdc.supplier_bin = $2::text)
-	AND ($3::int = 0 OR mdc.year = $3::int)
+	AND mdc.year = $3::int
 LIMIT NULLIF($5::bigint, 0)
 OFFSET $4::bigint
 `
@@ -759,7 +759,7 @@ LEFT JOIN contracts c ON dc.id = c.id
 WHERE dc.status = $1::int
 	AND dc.hidden = false
 	AND (dc.customer_bin = $2::text OR dc.supplier_bin = $2::text)
-	AND ($3::int = 0 OR dc.year = $3::int)
+	AND dc.year = $3::int
 LIMIT NULLIF($5::bigint, 0)
 OFFSET $4::bigint
 `
@@ -877,7 +877,7 @@ WITH relevant_contracts AS (
 	FROM suspicious_contract_scores scs
 	INNER JOIN contracts c ON c.id = scs.contract_id
 	WHERE (c.customer_bin = $1::text OR c.supplier_bin = $1::text)
-		AND ($2::int = 0 OR c.fin_year = $2::int)
+		AND c.fin_year = $2::int
 )
 SELECT
 	COALESCE(
@@ -1028,7 +1028,7 @@ SELECT
 FROM suspicious_contract_score_history sch
 INNER JOIN contracts c ON c.id = sch.contract_id
 WHERE (c.customer_bin = $1::text OR c.supplier_bin = $1::text)
-	AND ($2::int = 0 OR c.fin_year = $2::int)
+	AND c.fin_year = $2::int
 	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - INTERVAL '5 months'
 GROUP BY DATE_TRUNC('month', sch.calculated_at)
 ORDER BY DATE_TRUNC('month', sch.calculated_at)

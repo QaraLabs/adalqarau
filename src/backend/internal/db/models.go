@@ -320,17 +320,16 @@ type IndicatorFeedback struct {
 	CreatedBy        int64
 }
 
-type IndicatorRecomputeTask struct {
-	RootContractID int64
-	ContractIds    []int64
-	Status         string
-	Attempts       int32
-	LeaseOwner     *string
-	LeasedUntil    pgtype.Timestamptz
-	LastError      *string
-	CreatedAt      pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
-	CompletedAt    pgtype.Timestamptz
+type IndicatorResponseCache struct {
+	CacheKey    string
+	Indicator   string
+	Endpoint    string
+	RequestHash string
+	Request     []byte
+	Response    []byte
+	ExpiresAt   pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
 }
 
 type IndicatorWeight struct {

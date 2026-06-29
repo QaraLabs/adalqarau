@@ -103,19 +103,6 @@ CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
     completed_at TIMESTAMPTZ
 );
 
-CREATE TABLE IF NOT EXISTS indicator_recompute_tasks (
-    root_contract_id BIGINT PRIMARY KEY,
-    contract_ids BIGINT[] NOT NULL DEFAULT ARRAY[]::BIGINT[],
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
-    attempts INT NOT NULL DEFAULT 0,
-    lease_owner TEXT,
-    leased_until TIMESTAMPTZ,
-    last_error TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    completed_at TIMESTAMPTZ
-);
-
 CREATE TABLE IF NOT EXISTS tender_participants (
     id BIGINT PRIMARY KEY,
     trd_buy_id BIGINT NOT NULL,
@@ -752,3 +739,22 @@ CREATE UNLOGGED TABLE IF NOT EXISTS cache (
 );
 
 CREATE INDEX IF NOT EXISTS idx_cache_expires_at ON cache (expires_at);
+
+CREATE TABLE IF NOT EXISTS indicator_response_cache (
+    cache_key TEXT PRIMARY KEY,
+    indicator TEXT NOT NULL,
+    endpoint TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    request JSONB NOT NULL,
+    response JSONB NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_indicator_response_cache_indicator
+    ON indicator_response_cache (indicator);
+CREATE INDEX IF NOT EXISTS idx_indicator_response_cache_expires_at
+    ON indicator_response_cache (expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_indicator_response_cache_indicator_endpoint_request_hash
+    ON indicator_response_cache (indicator, endpoint, request_hash);

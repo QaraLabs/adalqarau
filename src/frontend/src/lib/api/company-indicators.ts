@@ -68,7 +68,7 @@ export function useSearchCompanies(req: {
 type CompanyIndicatorsInput = {
   bin: string;
   page?: number;
-  year?: number;
+  year: number;
   indicatorType?: number;
 };
 
@@ -88,7 +88,7 @@ export function useCompanyIndicators(
   req: {
     bin: string;
     page?: number;
-    year?: number;
+    year: number;
     indicatorType?: number;
   } | null,
 ) {
@@ -103,14 +103,14 @@ export function useCompanyIndicators(
 }
 
 export const getCompanyIndicatorsSummaryFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { bin: string; year?: number }) => data)
+  .inputValidator((data: { bin: string; year: number }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.getCompanyIndicatorsSummary(data);
   });
 
 export function useCompanyIndicatorsSummary(
-  req: { bin: string; year?: number } | null,
+  req: { bin: string; year: number } | null,
 ) {
   const getCompanyIndicatorsSummary = useServerFn(
     getCompanyIndicatorsSummaryFn,
@@ -148,12 +148,14 @@ export function useListMyCompanyReports(
 }
 
 export const generateCompanyReportFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { bin: string; indicators?: number[] }) => data)
+  .inputValidator(
+    (data: { bin: string; year: number; indicators?: number[] }) => data,
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.generateCompanyReport({
       bin: data.bin,
-      body: { indicators: data.indicators ?? [] },
+      body: { indicators: data.indicators ?? [], year: data.year },
     });
   });
 
@@ -162,7 +164,7 @@ export function useGenerateCompanyReport() {
   const navigate = useNavigate();
   const generateCompanyReport = useServerFn(generateCompanyReportFn);
   return useMutation({
-    mutationFn: (req: { bin: string; indicators?: number[] }) =>
+    mutationFn: (req: { bin: string; year: number; indicators?: number[] }) =>
       generateCompanyReport({ data: req }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("my-company-reports") });

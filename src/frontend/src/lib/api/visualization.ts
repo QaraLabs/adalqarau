@@ -185,7 +185,7 @@ export function usePublicTenderCompetition(excludeDirectProcurement = false) {
 }
 
 export const getIndicatorsByRegionFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { year?: number; public?: boolean }) => data)
+  .inputValidator((data: { year: number; public?: boolean }) => data)
   .handler(async ({ data }) => {
     const regions = await createGoClient(VisualizationService, {
       private: !data.public,
@@ -200,26 +200,28 @@ export const getIndicatorsByRegionFn = createServerFn({ method: "POST" })
     return regions;
   });
 
-export function useIndicatorsByRegion() {
+export function useIndicatorsByRegion(year: number | undefined) {
   const getIndicatorsByRegion = useServerFn(getIndicatorsByRegionFn);
   return useQuery({
-    queryKey: privateKey("viz", "indicators-by-region"),
+    queryKey: privateKey("viz", "indicators-by-region", year),
     queryFn: () =>
       getIndicatorsByRegion({
-        data: {},
+        data: { year: year! },
       }) as Promise<GetIndicatorsByRegionResponse>,
+    enabled: year != null,
     staleTime: STALE,
   });
 }
 
-export function usePublicIndicatorsByRegion(year?: number) {
+export function usePublicIndicatorsByRegion(year: number | undefined) {
   const getIndicatorsByRegion = useServerFn(getIndicatorsByRegionFn);
   return useQuery({
     queryKey: publicKey("viz", "indicators-by-region", year),
     queryFn: () =>
       getIndicatorsByRegion({
-        data: { year, public: true },
+        data: { year: year!, public: true },
       }) as Promise<PublicIndicatorsByRegion>,
+    enabled: year != null,
     staleTime: STALE,
   });
 }
@@ -389,32 +391,34 @@ export function useHighRiskCobidders() {
 export const getIndicatorStatusDistributionFn = createServerFn({
   method: "POST",
 })
-  .inputValidator((data: { year?: number; public?: boolean }) => data)
+  .inputValidator((data: { year: number; public?: boolean }) => data)
   .handler(async ({ data }) =>
     createGoClient(VisualizationService, {
       private: !data.public,
     }).getIndicatorStatusDistribution({ year: data.year }),
   );
 
-export function useIndicatorStatusDistribution() {
+export function useIndicatorStatusDistribution(year: number | undefined) {
   const getIndicatorStatusDistribution = useServerFn(
     getIndicatorStatusDistributionFn,
   );
   return useQuery({
-    queryKey: privateKey("viz", "indicator-status-distribution"),
-    queryFn: () => getIndicatorStatusDistribution({ data: {} }),
+    queryKey: privateKey("viz", "indicator-status-distribution", year),
+    queryFn: () => getIndicatorStatusDistribution({ data: { year: year! } }),
+    enabled: year != null,
     staleTime: STALE,
   });
 }
 
-export function usePublicIndicatorStatusDistribution(year?: number) {
+export function usePublicIndicatorStatusDistribution(year: number | undefined) {
   const getIndicatorStatusDistribution = useServerFn(
     getIndicatorStatusDistributionFn,
   );
   return useQuery({
     queryKey: publicKey("viz", "indicator-status-distribution", year),
     queryFn: () =>
-      getIndicatorStatusDistribution({ data: { year, public: true } }),
+      getIndicatorStatusDistribution({ data: { year: year!, public: true } }),
+    enabled: year != null,
     staleTime: STALE,
   });
 }
@@ -446,7 +450,7 @@ function toPublicMarketStats(stats: GetMarketStatsResponse): PublicMarketStats {
 
 type CompanyGraphInput = {
   graphType?: GraphType;
-  year?: number;
+  year: number;
   focusBin?: string;
 };
 
@@ -462,13 +466,14 @@ export const getCompanyGraphFn = createServerFn({ method: "POST" })
 
 export function useCompanyGraph(params: {
   graphType?: GraphType;
-  year?: number;
+  year: number | undefined;
   focusBin?: string;
 }) {
   const getCompanyGraph = useServerFn(getCompanyGraphFn);
   return useQuery({
     queryKey: privateKey("viz", "company-graph", params),
-    queryFn: () => getCompanyGraph({ data: params }),
+    queryFn: () => getCompanyGraph({ data: { ...params, year: params.year! } }),
+    enabled: params.year != null,
     staleTime: STALE,
   });
 }

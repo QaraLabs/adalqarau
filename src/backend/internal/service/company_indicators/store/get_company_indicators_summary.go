@@ -39,9 +39,9 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		return summary, nil
 	}
 
-	allTime, err := r.getCompanyIndicatorAllTimeCounts(ctx, bin)
+	aggregate, err := r.getCompanyIndicatorAggregateCounts(ctx, bin)
 	if err != nil {
-		return nil, fmt.Errorf("%s: all-time cache: %w", op, err)
+		return nil, fmt.Errorf("%s: aggregate cache: %w", op, err)
 	}
 
 	yearly, err := r.getCompanyIndicatorYearlyCounts(ctx, bin)
@@ -59,7 +59,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		}
 	}
 
-	counts := allTime
+	counts := aggregate
 	if year != 0 {
 		counts = selected
 	}
@@ -85,7 +85,11 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		FrequentCobiddersTriplesCount:       counts.JointBiddersTriples,
 		FrequentCobiddersPairsYearlyCount:   legacyYearly.JointBiddersPairs,
 		FrequentCobiddersTriplesYearlyCount: legacyYearly.JointBiddersTriples,
-		IndicatorStats:                      buildIndicatorSummaryStats(allTime, selected, yearly),
+		IndicatorStats: buildIndicatorSummaryStats(
+			aggregate,
+			selected,
+			yearly,
+		),
 	}
 	r.setCompanyIndicatorsSummaryCache(cacheKey, summary)
 
@@ -124,11 +128,11 @@ func (r *Repository) setCompanyIndicatorsSummaryCache(
 	r.summaryCacheMu.Unlock()
 }
 
-func (r *Repository) getCompanyIndicatorAllTimeCounts(
+func (r *Repository) getCompanyIndicatorAggregateCounts(
 	ctx context.Context,
 	bin string,
 ) (companyIndicatorCountsRow, error) {
-	row, err := r.queries.GetCompanyIndicatorAllTimeCounts(ctx, bin)
+	row, err := r.queries.GetCompanyIndicatorAggregateCounts(ctx, bin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return companyIndicatorCountsRow{}, nil
 	}
@@ -136,7 +140,7 @@ func (r *Repository) getCompanyIndicatorAllTimeCounts(
 		return companyIndicatorCountsRow{}, err
 	}
 
-	return companyIndicatorCountsRowFromAllTime(row), nil
+	return companyIndicatorCountsRowFromAggregate(row), nil
 }
 
 func (r *Repository) getCompanyIndicatorYearlyCounts(
@@ -156,8 +160,8 @@ func (r *Repository) getCompanyIndicatorYearlyCounts(
 	return counts, nil
 }
 
-func companyIndicatorCountsRowFromAllTime(
-	row db.GetCompanyIndicatorAllTimeCountsRow,
+func companyIndicatorCountsRowFromAggregate(
+	row db.GetCompanyIndicatorAggregateCountsRow,
 ) companyIndicatorCountsRow {
 	return companyIndicatorCountsRow{
 		ContractSumIncrease:   row.ContractSumIncrease,
@@ -212,14 +216,14 @@ func sumCompanyIndicatorRows(rows []companyIndicatorCountsRow) companyIndicatorC
 }
 
 func buildIndicatorSummaryStats(
-	allTime companyIndicatorCountsRow,
+	aggregate companyIndicatorCountsRow,
 	selected companyIndicatorCountsRow,
 	yearly []companyIndicatorCountsRow,
 ) []company_indicators.IndicatorSummaryStat {
 	return []company_indicators.IndicatorSummaryStat{
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-			allTime.ContractSumIncrease,
+			aggregate.ContractSumIncrease,
 			selected.ContractSumIncrease,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.ContractSumIncrease },
@@ -227,7 +231,7 @@ func buildIndicatorSummaryStats(
 		),
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-			allTime.PartnershipIntensity,
+			aggregate.PartnershipIntensity,
 			selected.PartnershipIntensity,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.PartnershipIntensity },
@@ -235,7 +239,7 @@ func buildIndicatorSummaryStats(
 		),
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-			allTime.AcceleratedPayments,
+			aggregate.AcceleratedPayments,
 			selected.AcceleratedPayments,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.AcceleratedPayments },
@@ -243,7 +247,7 @@ func buildIndicatorSummaryStats(
 		),
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			allTime.SuperDumping,
+			aggregate.SuperDumping,
 			selected.SuperDumping,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.SuperDumping },
@@ -251,7 +255,7 @@ func buildIndicatorSummaryStats(
 		),
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
-			allTime.MinimalDumping,
+			aggregate.MinimalDumping,
 			selected.MinimalDumping,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.MinimalDumping },
@@ -259,7 +263,7 @@ func buildIndicatorSummaryStats(
 		),
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-			allTime.JointBidders,
+			aggregate.JointBidders,
 			selected.JointBidders,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.JointBidders },
@@ -267,7 +271,7 @@ func buildIndicatorSummaryStats(
 				buildIndicatorSummaryBreakdown(
 					"pairs",
 					"Пары",
-					allTime.JointBiddersPairs,
+					aggregate.JointBiddersPairs,
 					selected.JointBiddersPairs,
 					yearly,
 					func(row companyIndicatorCountsRow) int32 { return row.JointBiddersPairs },
@@ -275,7 +279,7 @@ func buildIndicatorSummaryStats(
 				buildIndicatorSummaryBreakdown(
 					"triples",
 					"Тройки",
-					allTime.JointBiddersTriples,
+					aggregate.JointBiddersTriples,
 					selected.JointBiddersTriples,
 					yearly,
 					func(row companyIndicatorCountsRow) int32 { return row.JointBiddersTriples },
@@ -284,7 +288,7 @@ func buildIndicatorSummaryStats(
 		),
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-			allTime.AnomalousPrices,
+			aggregate.AnomalousPrices,
 			selected.AnomalousPrices,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.AnomalousPrices },
@@ -292,7 +296,7 @@ func buildIndicatorSummaryStats(
 		),
 		buildIndicatorSummaryStat(
 			pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-			allTime.ContractFragmentation,
+			aggregate.ContractFragmentation,
 			selected.ContractFragmentation,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.ContractFragmentation },

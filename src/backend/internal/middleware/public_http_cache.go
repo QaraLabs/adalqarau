@@ -3,56 +3,100 @@ package middleware
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const _publicHTTPCacheTTL = 12 * time.Hour
+const _indicatorResponseCacheTTL = 48 * time.Hour
 
-var _publicCacheableHTTPPaths = map[string]bool{
-	"/v1/accelerated_payments":                                                   true,
-	"/v1/accelerated_payments/fakt_trade_methods":                                true,
-	"/v1/accelerated_payments/years":                                             true,
-	"/v1/contract_sum_increase":                                                  true,
-	"/v1/contract_sum_increase/fakt_trade_methods":                               true,
-	"/v1/contract_sum_increase/years":                                            true,
-	"/v1/minimal_dumping":                                                        true,
-	"/v1/minimal_dumping/fakt_trade_methods":                                     true,
-	"/v1/minimal_dumping/years":                                                  true,
-	"/v1/super_dumping":                                                          true,
-	"/v1/super_dumping/fakt_trade_methods":                                       true,
-	"/v1/super_dumping/years":                                                    true,
-	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments": true,
-	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":  true,
-	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":             true,
-	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases":                true,
-	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseFaktTradeMethods": true,
-	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseYears":            true,
-	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts":                        true,
-	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingFaktTradeMethods":                 true,
-	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingYears":                            true,
-	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts":                              true,
-	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingFaktTradeMethods":                       true,
-	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingYears":                                  true,
+var _publicCacheableHTTPPaths = map[string]string{
+	"/v1/accelerated_payments":                                                   "accelerated_payments",
+	"/v1/accelerated_payments/fakt_trade_methods":                                "accelerated_payments",
+	"/v1/accelerated_payments/years":                                             "accelerated_payments",
+	"/v1/contract_sum_increase":                                                  "contract_sum_increase",
+	"/v1/contract_sum_increase/fakt_trade_methods":                               "contract_sum_increase",
+	"/v1/contract_sum_increase/years":                                            "contract_sum_increase",
+	"/v1/minimal_dumping":                                                        "minimal_dumping",
+	"/v1/minimal_dumping/fakt_trade_methods":                                     "minimal_dumping",
+	"/v1/minimal_dumping/years":                                                  "minimal_dumping",
+	"/v1/super_dumping":                                                          "super_dumping",
+	"/v1/super_dumping/fakt_trade_methods":                                       "super_dumping",
+	"/v1/super_dumping/years":                                                    "super_dumping",
+	"/v1/anomalous_prices":                                                       "anomalous_prices",
+	"/v1/anomalous_prices/comparison":                                            "anomalous_prices",
+	"/v1/anomalous_prices/years":                                                 "anomalous_prices",
+	"/v1/contract_fragmentation":                                                 "contract_fragmentation",
+	"/v1/contract_fragmentation/fakt_trade_methods":                              "contract_fragmentation",
+	"/v1/contract_fragmentation/years":                                           "contract_fragmentation",
+	"/v1/partnership_intensity":                                                  "partnership_intensity",
+	"/v1/partnership_intensity/contracts":                                        "partnership_intensity",
+	"/v1/joint_bidders":                                                          "joint_bidders",
+	"/v1/joint_bidders/contracts":                                                "joint_bidders",
+	"/v1/joint_bidders/years":                                                    "joint_bidders",
+	"/v1/visualization/market-stats":                                             "visualization",
+	"/v1/visualization/tender-competition":                                       "visualization",
+	"/v1/visualization/tender-distribution":                                      "visualization",
+	"/v1/visualization/indicators-by-region":                                     "visualization",
+	"/v1/visualization/indicators-by-year":                                       "visualization",
+	"/v1/visualization/regional-trends":                                          "visualization",
+	"/v1/visualization/procurement-by-trade-method":                              "visualization",
+	"/v1/visualization/high-risk-cobidders":                                      "visualization",
+	"/v1/visualization/indicator-status-distribution":                            "visualization",
+	"/v1/visualization/company-graph":                                            "visualization",
+	"/v1/home/indicators-summary":                                                "home",
+	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments": "accelerated_payments",
+	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       "accelerated_payments",
+	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  "accelerated_payments",
+	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases":                     "contract_sum_increase",
+	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseFaktTradeMethods":      "contract_sum_increase",
+	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseYears":                 "contract_sum_increase",
+	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts":                             "minimal_dumping",
+	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingFaktTradeMethods":                      "minimal_dumping",
+	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingYears":                                 "minimal_dumping",
+	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts":                                   "super_dumping",
+	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingFaktTradeMethods":                            "super_dumping",
+	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingYears":                                       "super_dumping",
+	"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices":                                   "anomalous_prices",
+	"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPriceComparison":                          "anomalous_prices",
+	"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears":                              "anomalous_prices",
+	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations":                "contract_fragmentation",
+	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationFaktTradeMethods": "contract_fragmentation",
+	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationYears":            "contract_fragmentation",
+	"/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities":                  "partnership_intensity",
+	"/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipContracts":                    "partnership_intensity",
+	"/joint_bidders.v1.JointBiddersService/GetJointBidders":                                            "joint_bidders",
+	"/joint_bidders.v1.JointBiddersService/GetJointBidderContracts":                                    "joint_bidders",
+	"/joint_bidders.v1.JointBiddersService/GetAvailableYears":                                          "joint_bidders",
+	"/visualization.v1.VisualizationService/GetMarketStats":                                            "visualization",
+	"/visualization.v1.VisualizationService/GetTenderCompetition":                                      "visualization",
+	"/visualization.v1.VisualizationService/GetTenderDistribution":                                     "visualization",
+	"/visualization.v1.VisualizationService/GetIndicatorsByRegion":                                     "visualization",
+	"/visualization.v1.VisualizationService/GetIndicatorsByYear":                                       "visualization",
+	"/visualization.v1.VisualizationService/GetRegionalTrends":                                         "visualization",
+	"/visualization.v1.VisualizationService/GetProcurementByTradeMethod":                               "visualization",
+	"/visualization.v1.VisualizationService/GetHighRiskCobidders":                                      "visualization",
+	"/visualization.v1.VisualizationService/GetIndicatorStatusDistribution":                            "visualization",
+	"/visualization.v1.VisualizationService/GetCompanyGraph":                                           "visualization",
+	"/home.v1.HomeService/GetIndicatorsSummary":                                                        "home",
 }
 
 type publicHTTPCacheEntry struct {
 	statusCode int
 	header     http.Header
 	body       []byte
-	expiresAt  time.Time
-}
-
-type publicHTTPCache struct {
-	mu    sync.RWMutex
-	items map[string]publicHTTPCacheEntry
 }
 
 type publicHTTPRecorder struct {
@@ -61,52 +105,22 @@ type publicHTTPRecorder struct {
 	statusCode int
 }
 
-func newPublicHTTPCache() *publicHTTPCache {
-	return &publicHTTPCache{items: make(map[string]publicHTTPCacheEntry)}
+type cachedHTTPResponse struct {
+	StatusCode int                 `json:"statusCode"`
+	Header     map[string][]string `json:"header"`
+	Body       string              `json:"body"`
 }
 
-func (c *publicHTTPCache) get(key string) (publicHTTPCacheEntry, bool) {
-	now := time.Now()
-
-	c.mu.RLock()
-	entry, ok := c.items[key]
-	c.mu.RUnlock()
-	if !ok {
-		return publicHTTPCacheEntry{}, false
-	}
-
-	if now.After(entry.expiresAt) {
-		c.mu.Lock()
-		delete(c.items, key)
-		c.mu.Unlock()
-		return publicHTTPCacheEntry{}, false
-	}
-
-	entry.body = bytes.Clone(entry.body)
-	entry.header = cloneHTTPHeader(entry.header)
-	return entry, true
-}
-
-func (c *publicHTTPCache) set(key string, entry publicHTTPCacheEntry) {
-	entry.body = bytes.Clone(entry.body)
-	entry.header = cloneHTTPHeader(entry.header)
-	entry.expiresAt = time.Now().Add(_publicHTTPCacheTTL)
-
-	c.mu.Lock()
-	c.items[key] = entry
-	c.mu.Unlock()
-}
-
-func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
+func PublicHTTPCacheMiddleware(queries *db.Queries) func(http.Handler) http.Handler {
 	const op = "middleware.PublicHTTPCacheMiddleware"
-
-	cache := newPublicHTTPCache()
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			indicator, cacheable := _publicCacheableHTTPPaths[r.URL.Path]
 			if (r.Method != http.MethodGet && r.Method != http.MethodPost) ||
 				r.Header.Get("Authorization") != "" ||
-				!_publicCacheableHTTPPaths[r.URL.Path] {
+				!cacheable ||
+				queries == nil {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -118,15 +132,35 @@ func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
 			}
 			r.Body = io.NopCloser(bytes.NewReader(bodyBytes))
 
-			cacheKey := buildPublicHTTPCacheKey(r, bodyBytes)
-			if entry, found := cache.get(cacheKey); found {
-				logger.Debug(r.Context(), "Public HTTP cache hit",
+			requestJSON := canonicalPublicHTTPRequest(r, bodyBytes)
+			requestHash := sha256.Sum256(requestJSON)
+			requestHashText := hex.EncodeToString(requestHash[:])
+			endpoint := r.URL.Path
+			cacheKey := indicator + ":" + endpoint + ":" + requestHashText
+			cached, err := queries.GetIndicatorResponseCache(r.Context(), cacheKey)
+			if err == nil {
+				entry, decodeErr := decodeCachedHTTPResponse(cached.Response)
+				if decodeErr != nil {
+					logger.Warn(r.Context(), "Public HTTP cache decode failed",
+						slog.String("operation", op),
+						slog.String("path", r.URL.Path),
+						logger.WithError(decodeErr),
+					)
+				} else {
+					logger.Debug(r.Context(), "Public HTTP cache hit",
+						slog.String("operation", op),
+						slog.String("path", r.URL.Path),
+						slog.String("cache_key", cacheKey),
+					)
+					writeCachedHTTPResponse(w, entry)
+					return
+				}
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				logger.Warn(r.Context(), "Public HTTP cache lookup failed",
 					slog.String("operation", op),
 					slog.String("path", r.URL.Path),
-					slog.String("cache_key", cacheKey),
+					logger.WithError(err),
 				)
-				writeCachedHTTPResponse(w, entry)
-				return
 			}
 
 			recorder := &publicHTTPRecorder{header: make(http.Header)}
@@ -134,11 +168,36 @@ func PublicHTTPCacheMiddleware() func(http.Handler) http.Handler {
 
 			if recorder.statusCode >= http.StatusOK &&
 				recorder.statusCode < http.StatusMultipleChoices {
-				cache.set(cacheKey, publicHTTPCacheEntry{
+				responseJSON, encodeErr := encodeCachedHTTPResponse(publicHTTPCacheEntry{
 					statusCode: recorder.statusCode,
 					header:     recorder.header,
 					body:       recorder.body.Bytes(),
 				})
+				if encodeErr == nil {
+					expiresAt := time.Now().UTC().Add(_indicatorResponseCacheTTL)
+					setErr := queries.UpsertIndicatorResponseCache(
+						r.Context(),
+						db.UpsertIndicatorResponseCacheParams{
+							CacheKey:    cacheKey,
+							Indicator:   indicator,
+							Endpoint:    endpoint,
+							RequestHash: requestHashText,
+							Request:     requestJSON,
+							Response:    responseJSON,
+							ExpiresAt: pgtype.Timestamptz{
+								Time:  expiresAt,
+								Valid: true,
+							},
+						},
+					)
+					if setErr != nil {
+						logger.Warn(r.Context(), "Public HTTP cache set failed",
+							slog.String("operation", op),
+							slog.String("path", r.URL.Path),
+							logger.WithError(setErr),
+						)
+					}
+				}
 				logger.Debug(r.Context(), "Public HTTP cache set",
 					slog.String("operation", op),
 					slog.String("path", r.URL.Path),
@@ -173,24 +232,6 @@ func (r *publicHTTPRecorder) Write(data []byte) (int, error) {
 	return r.body.Write(data)
 }
 
-func buildPublicHTTPCacheKey(r *http.Request, body []byte) string {
-	hash := sha256.New()
-	hash.Write([]byte(r.Method))
-	hash.Write([]byte("\n"))
-	hash.Write([]byte(r.URL.Path))
-	hash.Write([]byte("\n"))
-	hash.Write([]byte(r.URL.RawQuery))
-	hash.Write([]byte("\n"))
-	hash.Write([]byte(r.Header.Get("Content-Type")))
-	hash.Write([]byte("\n"))
-	hash.Write([]byte(r.Header.Get("Accept")))
-	hash.Write([]byte("\n"))
-	hash.Write([]byte(r.Header.Get("Connect-Protocol-Version")))
-	hash.Write([]byte("\n"))
-	hash.Write(body)
-	return "public-http:" + hex.EncodeToString(hash.Sum(nil))
-}
-
 func writeCachedHTTPResponse(w http.ResponseWriter, entry publicHTTPCacheEntry) {
 	for key, values := range entry.header {
 		if strings.EqualFold(key, "Content-Length") {
@@ -216,4 +257,72 @@ func cloneHTTPHeader(src http.Header) http.Header {
 		dst[key] = append([]string(nil), values...)
 	}
 	return dst
+}
+
+func canonicalPublicHTTPRequest(r *http.Request, body []byte) []byte {
+	payload := struct {
+		Method                 string              `json:"method"`
+		Path                   string              `json:"path"`
+		Query                  map[string][]string `json:"query"`
+		ContentType            string              `json:"contentType"`
+		Accept                 string              `json:"accept"`
+		ConnectProtocolVersion string              `json:"connectProtocolVersion"`
+		Body                   any                 `json:"body"`
+	}{
+		Method:                 r.Method,
+		Path:                   r.URL.Path,
+		Query:                  canonicalQuery(r.URL.Query()),
+		ContentType:            r.Header.Get("Content-Type"),
+		Accept:                 r.Header.Get("Accept"),
+		ConnectProtocolVersion: r.Header.Get("Connect-Protocol-Version"),
+		Body:                   canonicalBody(body),
+	}
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return body
+	}
+	return data
+}
+
+func canonicalQuery(values url.Values) map[string][]string {
+	query := make(map[string][]string, len(values))
+	for key, value := range values {
+		query[key] = append([]string(nil), value...)
+	}
+	return query
+}
+
+func canonicalBody(body []byte) any {
+	if len(body) == 0 {
+		return nil
+	}
+	var decoded any
+	if err := json.Unmarshal(body, &decoded); err == nil {
+		return decoded
+	}
+	return base64.StdEncoding.EncodeToString(body)
+}
+
+func encodeCachedHTTPResponse(entry publicHTTPCacheEntry) ([]byte, error) {
+	return json.Marshal(cachedHTTPResponse{
+		StatusCode: entry.statusCode,
+		Header:     map[string][]string(cloneHTTPHeader(entry.header)),
+		Body:       base64.StdEncoding.EncodeToString(entry.body),
+	})
+}
+
+func decodeCachedHTTPResponse(data []byte) (publicHTTPCacheEntry, error) {
+	var cached cachedHTTPResponse
+	if err := json.Unmarshal(data, &cached); err != nil {
+		return publicHTTPCacheEntry{}, err
+	}
+	body, err := base64.StdEncoding.DecodeString(cached.Body)
+	if err != nil {
+		return publicHTTPCacheEntry{}, err
+	}
+	return publicHTTPCacheEntry{
+		statusCode: cached.StatusCode,
+		header:     http.Header(cached.Header),
+		body:       body,
+	}, nil
 }

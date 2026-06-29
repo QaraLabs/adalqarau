@@ -19,10 +19,9 @@ func (impl *Implementation) GetTenderDistribution(
 ) (*connect.Response[pb.GetTenderDistributionResponse], error) {
 	const op = "visualization.Implementation.GetTenderDistribution"
 
-	var year *int32
-	if req.Msg.Year != nil {
-		y := req.Msg.GetYear()
-		year = &y
+	year, err := resolveVisualizationOptionalYear(ctx, req.Msg.Year != nil, req.Msg.GetYear())
+	if err != nil {
+		return nil, err
 	}
 
 	maxParticipants := req.Msg.GetMaxParticipants()

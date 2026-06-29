@@ -22,7 +22,6 @@ const (
 	syncBufferDays          = 3
 	maxArchivalPagesPerCall = 3
 	defaultLease            = 15 * time.Minute
-	indicatorRecomputeLease = 3 * time.Hour
 
 	modeIncremental = "incremental"
 	modeBackfill    = "backfill"
@@ -40,10 +39,6 @@ type ContractRepository interface {
 
 type ConfigRepository interface {
 	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
-}
-
-type IndicatorProcessor interface {
-	Process(ctx context.Context) error
 }
 
 type run struct {
@@ -71,7 +66,6 @@ type Service struct {
 	pool         *pgxpool.Pool
 	queries      *db.Queries
 	contractSvc  *contractservice.Service
-	processors   []IndicatorProcessor
 }
 
 func NewService(
@@ -80,7 +74,6 @@ func NewService(
 	pool *pgxpool.Pool,
 	queries *db.Queries,
 	contractSvc *contractservice.Service,
-	processors []IndicatorProcessor,
 ) *Service {
 	if queries == nil && pool != nil {
 		queries = db.New(pool)
@@ -91,7 +84,6 @@ func NewService(
 		pool:         pool,
 		queries:      queries,
 		contractSvc:  contractSvc,
-		processors:   append([]IndicatorProcessor(nil), processors...),
 	}
 }
 
@@ -312,117 +304,6 @@ func (s *Service) ProcessTenderParticipantsOnce(
 	return processed, nil
 }
 
-func (s *Service) ProcessIndicatorRecomputeTasksOnce(
-	ctx context.Context,
-	workerID string,
-) (int, error) {
-	const op = "syncpipeline.Service.ProcessIndicatorRecomputeTasksOnce"
-
-	if s.queries == nil {
-		return 0, nil
-	}
-
-	businessCfg, err := s.BusinessConfig(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
-	}
-	if !businessCfg.ContractSyncPipelineEnabled {
-		return 0, nil
-	}
-	if !businessCfg.ContractSyncIndicatorRecomputeEnabled {
-		return 0, nil
-	}
-
-	hasActiveBackfill, err := s.queries.HasActiveContractBackfill(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("%s: check active contract backfill: %w", op, err)
-	}
-	if hasActiveBackfill {
-		logger.Info(ctx, "Indicator recompute deferred: contract backfill is running")
-		return 0, nil
-	}
-
-	limit := businessCfg.ContractSyncWorkerCount
-	if limit <= 0 {
-		limit = 1
-	}
-
-	tasks, err := s.queries.ClaimIndicatorRecomputeTasks(
-		ctx,
-		db.ClaimIndicatorRecomputeTasksParams{
-			RunningStatus: statusRunning,
-			LeaseOwner:    &workerID,
-			LeaseSeconds:  int32(indicatorRecomputeLease.Seconds()),
-			PendingStatus: statusPending,
-			ErrorStatus:   statusError,
-			Limit:         int32(limit),
-		},
-	)
-	if err != nil {
-		return 0, fmt.Errorf("%s: claim tasks: %w", op, err)
-	}
-	if len(tasks) == 0 {
-		return 0, nil
-	}
-
-	rootContractIDs := make([]int64, 0, len(tasks))
-	contractCount := 0
-	for _, task := range tasks {
-		rootContractIDs = append(rootContractIDs, task.RootContractID)
-		contractCount += len(task.ContractIds)
-	}
-
-	if err = s.processIndicatorFallback(ctx); err != nil {
-		errText := err.Error()
-		logger.Error(ctx, "Indicator recompute batch failed",
-			slog.Int("tasks", len(tasks)),
-			slog.Int("contracts", contractCount),
-			logger.WithError(err))
-		failErr := s.queries.FailIndicatorRecomputeTasks(
-			ctx,
-			db.FailIndicatorRecomputeTasksParams{
-				RootContractIds: rootContractIDs,
-				Status:          statusError,
-				LastError:       &errText,
-				LeaseOwner:      &workerID,
-				RunningStatus:   statusRunning,
-			},
-		)
-		if failErr != nil {
-			return 0, fmt.Errorf("%s: fail tasks: %w", op, failErr)
-		}
-		return 0, fmt.Errorf("%s: process indicators: %w", op, err)
-	}
-
-	if _, err = s.queries.CompleteIndicatorRecomputeTasks(
-		ctx,
-		db.CompleteIndicatorRecomputeTasksParams{
-			RootContractIds: rootContractIDs,
-			Status:          statusCompleted,
-			LeaseOwner:      &workerID,
-			RunningStatus:   statusRunning,
-		},
-	); err != nil {
-		return 0, fmt.Errorf("%s: complete tasks: %w", op, err)
-	}
-	if err = s.queries.ReleasePendingIndicatorRecomputeTaskLeases(
-		ctx,
-		db.ReleasePendingIndicatorRecomputeTaskLeasesParams{
-			RootContractIds: rootContractIDs,
-			PendingStatus:   statusPending,
-			LeaseOwner:      &workerID,
-		},
-	); err != nil {
-		return 0, fmt.Errorf("%s: release pending task leases: %w", op, err)
-	}
-
-	logger.Info(ctx, "Indicator recompute batch completed",
-		slog.Int("tasks", len(tasks)),
-		slog.Int("contracts", contractCount))
-
-	return len(tasks), nil
-}
-
 func (s *Service) enqueueRange(
 	ctx context.Context,
 	mode string,
@@ -450,20 +331,6 @@ func (s *Service) enqueueRange(
 		slog.String("to", syncTo.UTC().Format(time.RFC3339)))
 
 	return chunks, nil
-}
-
-func (s *Service) processIndicatorFallback(ctx context.Context) error {
-	const op = "syncpipeline.Service.processIndicatorFallback"
-
-	for _, processor := range s.processors {
-		if processor == nil {
-			continue
-		}
-		if err := processor.Process(ctx); err != nil {
-			return fmt.Errorf("%s: %w", op, err)
-		}
-	}
-	return nil
 }
 
 func (s *Service) processChunk(

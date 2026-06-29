@@ -45,6 +45,12 @@ func (impl *Implementation) CreateUnload(
 	if req.Msg.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
 		return nil, human_error.BadRequest(nil, "недопустимый индикатор")
 	}
+	if req.Msg.GetRequest() == nil {
+		return nil, human_error.BadRequest(nil, "Не указаны параметры выгрузки")
+	}
+	if req.Msg.GetRequest().GetYear() <= 0 {
+		return nil, human_error.BadRequest(nil, "Необходимо указать год выгрузки")
+	}
 
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
@@ -67,7 +73,7 @@ func (impl *Implementation) CreateUnload(
 	}
 
 	searchText := export.SortOption{}
-	if req.Msg.GetRequest() != nil && req.Msg.GetRequest().GetSearchText() != nil {
+	if req.Msg.GetRequest().GetSearchText() != nil {
 		searchText = export.SortOption{
 			Customer: req.Msg.GetRequest().GetSearchText().GetCustomer(),
 			Supplier: req.Msg.GetRequest().GetSearchText().GetSupplier(),

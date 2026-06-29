@@ -45,13 +45,11 @@ func (r *Repository) GetPartnershipGraphEdges(
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
-	var edges []CompanyGraphEdge
-	var err error
-	if filter.Year != nil {
-		edges, err = r.getPartnershipGraphEdgesByYear(ctx, psql, filter)
-	} else {
-		edges, err = r.getPartnershipGraphEdgesAllYears(ctx, psql, filter)
+	if filter.Year == nil {
+		return nil, fmt.Errorf("%s: year is required", op)
 	}
+
+	edges, err := r.getPartnershipGraphEdgesByYear(ctx, psql, filter)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -99,44 +97,6 @@ func (r *Repository) getPartnershipGraphEdgesByYear(
 	return r.scanGraphEdges(ctx, query)
 }
 
-// getPartnershipGraphEdgesAllYears aggregates across all years.
-func (r *Repository) getPartnershipGraphEdgesAllYears(
-	ctx context.Context,
-	psql sq.StatementBuilderType,
-	filter CompanyGraphFilter,
-) ([]CompanyGraphEdge, error) {
-	query := psql.Select(
-		"customer_bin", "supplier_bin",
-		"SUM(count) as total_count",
-		"AVG(COALESCE(customer_percentage, 0)) as avg_customer_percentage",
-		"AVG(COALESCE(supplier_percentage, 0)) as avg_supplier_percentage",
-		"MAX(region_id) as region_id",
-		"COALESCE(MAX(status), 0) as status",
-		"MIN(id) as id",
-	).
-		From("partnerships.partnership_intensity_years").
-		Where(sq.Eq{"hidden": false}).
-		GroupBy("customer_bin", "supplier_bin").
-		Having(sq.GtOrEq{"SUM(count)": filter.MinEdgeWeight}).
-		OrderBy("total_count DESC")
-
-	if filter.MinPercentage > 0 {
-		query = query.Having(
-			"GREATEST(AVG(COALESCE(customer_percentage, 0)), AVG(COALESCE(supplier_percentage, 0))) >= ?",
-			filter.MinPercentage/percentageDivisor,
-		)
-	}
-
-	query = applyGraphRegionFilter(query, filter.Regions)
-	query = applyGraphFocusBINFilter(query, filter.FocusBIN, "customer_bin", "supplier_bin")
-
-	if filter.MaxEdges > 0 {
-		query = query.Limit(uint64(filter.MaxEdges))
-	}
-
-	return r.scanGraphEdges(ctx, query)
-}
-
 // GetJointBiddersGraphEdges returns joint bidders edges for graph visualization.
 func (r *Repository) GetJointBiddersGraphEdges(
 	ctx context.Context,
@@ -148,16 +108,11 @@ func (r *Repository) GetJointBiddersGraphEdges(
 
 	tableName := "partnerships.joint_bidders_2_years"
 
-	if filter.Year != nil {
-		edges, err := r.getJointBiddersGraphEdgesByYear(ctx, psql, tableName, filter)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-
-		return edges, nil
+	if filter.Year == nil {
+		return nil, fmt.Errorf("%s: year is required", op)
 	}
 
-	edges, err := r.getJointBiddersGraphEdgesAllYears(ctx, psql, tableName, filter)
+	edges, err := r.getJointBiddersGraphEdgesByYear(ctx, psql, tableName, filter)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -187,47 +142,6 @@ func (r *Repository) getJointBiddersGraphEdgesByYear(
 
 	if filter.MinPercentage > 0 {
 		query = query.Where(sq.GtOrEq{"max_percentage": filter.MinPercentage})
-	}
-
-	query = applyGraphRegionFilter(query, filter.Regions)
-	query = applyGraphFocusBINFilter(
-		query,
-		filter.FocusBIN,
-		"participant_bin_1",
-		"participant_bin_2",
-	)
-
-	if filter.MaxEdges > 0 {
-		query = query.Limit(uint64(filter.MaxEdges))
-	}
-
-	return r.scanGraphEdges(ctx, query)
-}
-
-// getJointBiddersGraphEdgesAllYears aggregates across all years.
-func (r *Repository) getJointBiddersGraphEdgesAllYears(
-	ctx context.Context,
-	psql sq.StatementBuilderType,
-	tableName string,
-	filter CompanyGraphFilter,
-) ([]CompanyGraphEdge, error) {
-	query := psql.Select(
-		"participant_bin_1", "participant_bin_2",
-		"SUM(joint_tender_count) as total_count",
-		"AVG(COALESCE(max_percentage, 0)) as avg_max_percentage",
-		"AVG(COALESCE(max_percentage, 0)) as avg_max_percentage2",
-		"MAX(region_id) as region_id",
-		"0 as status",
-		"MIN(id) as id",
-	).
-		From(tableName).
-		Where(sq.Eq{"hidden": false}).
-		GroupBy("participant_bin_1", "participant_bin_2").
-		Having(sq.GtOrEq{"SUM(joint_tender_count)": filter.MinEdgeWeight}).
-		OrderBy("total_count DESC")
-
-	if filter.MinPercentage > 0 {
-		query = query.Having(sq.GtOrEq{"AVG(max_percentage)": filter.MinPercentage})
 	}
 
 	query = applyGraphRegionFilter(query, filter.Regions)

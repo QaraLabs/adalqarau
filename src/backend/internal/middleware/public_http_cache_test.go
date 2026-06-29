@@ -13,11 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestPublicHTTPCacheMiddleware_CachesPublicGETRequests(t *testing.T) {
+func TestPublicHTTPCacheMiddleware_SkipsWhenStoreIsMissing(t *testing.T) {
 	t.Parallel()
 
 	var calls atomic.Int32
-	handler := middleware.PublicHTTPCacheMiddleware()(
+	handler := middleware.PublicHTTPCacheMiddleware(nil)(
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			count := calls.Add(1)
 			w.Header().Set("Content-Type", "application/json")
@@ -36,8 +36,8 @@ func TestPublicHTTPCacheMiddleware_CachesPublicGETRequests(t *testing.T) {
 		httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase?year=2019&page=1", nil),
 	)
 
-	require.Equal(t, int32(1), calls.Load())
-	assert.Equal(t, first.Body.String(), second.Body.String())
+	require.Equal(t, int32(2), calls.Load())
+	assert.NotEqual(t, first.Body.String(), second.Body.String())
 	assert.Equal(t, http.StatusOK, second.Code)
 }
 
@@ -45,7 +45,7 @@ func TestPublicHTTPCacheMiddleware_SeparatesQueryAndBody(t *testing.T) {
 	t.Parallel()
 
 	var getCalls atomic.Int32
-	getHandler := middleware.PublicHTTPCacheMiddleware()(
+	getHandler := middleware.PublicHTTPCacheMiddleware(nil)(
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			count := getCalls.Add(1)
 			_, _ = w.Write([]byte{byte('0' + count)})
@@ -63,7 +63,7 @@ func TestPublicHTTPCacheMiddleware_SeparatesQueryAndBody(t *testing.T) {
 	require.Equal(t, int32(2), getCalls.Load())
 
 	var postCalls atomic.Int32
-	postHandler := middleware.PublicHTTPCacheMiddleware()(
+	postHandler := middleware.PublicHTTPCacheMiddleware(nil)(
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			count := postCalls.Add(1)
 			_, _ = w.Write([]byte{byte('0' + count)})
@@ -92,7 +92,7 @@ func TestPublicHTTPCacheMiddleware_SkipsAuthorizedRequests(t *testing.T) {
 	t.Parallel()
 
 	var calls atomic.Int32
-	handler := middleware.PublicHTTPCacheMiddleware()(
+	handler := middleware.PublicHTTPCacheMiddleware(nil)(
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			count := calls.Add(1)
 			_, _ = w.Write([]byte{byte('0' + count)})
@@ -114,7 +114,7 @@ func TestPublicHTTPCacheMiddleware_SkipsAnomalousPricesList(t *testing.T) {
 	t.Parallel()
 
 	var calls atomic.Int32
-	handler := middleware.PublicHTTPCacheMiddleware()(
+	handler := middleware.PublicHTTPCacheMiddleware(nil)(
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			count := calls.Add(1)
 			_, _ = w.Write([]byte{byte('0' + count)})
@@ -208,7 +208,7 @@ func TestPublicHTTPCacheMiddleware_SkipsRealtimeAnalyticsPaths(t *testing.T) {
 			t.Parallel()
 
 			var calls atomic.Int32
-			handler := middleware.PublicHTTPCacheMiddleware()(
+			handler := middleware.PublicHTTPCacheMiddleware(nil)(
 				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 					count := calls.Add(1)
 					_, _ = w.Write([]byte{byte('0' + count)})

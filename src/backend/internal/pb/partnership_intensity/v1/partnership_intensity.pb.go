@@ -7,14 +7,15 @@
 package partnership_intensityv1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -249,7 +250,7 @@ type PartnershipIntensity struct {
 	AssignedTo *string `protobuf:"bytes,9,opt,name=assigned_to,json=assignedTo,proto3,oneof" json:"assigned_to,omitempty"`
 	// Display name of assigned user.
 	AssignedToName *string `protobuf:"bytes,10,opt,name=assigned_to_name,json=assignedToName,proto3,oneof" json:"assigned_to_name,omitempty"`
-	// Analysis year. Year 0 means all-time aggregate.
+	// Analysis year.
 	Year          int32 `protobuf:"varint,11,opt,name=year,proto3" json:"year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -629,7 +630,7 @@ const file_partnership_intensity_v1_partnership_intensity_proto_rawDesc = "" +
 	"\x1eGetPartnershipContractsRequest\x12&\n" +
 	"\fcustomer_bin\x18\x01 \x01(\tB\x03\xe0A\x02R\vcustomerBin\x12&\n" +
 	"\fsupplier_bin\x18\x02 \x01(\tB\x03\xe0A\x02R\vsupplierBin\x12\x17\n" +
-	"\x04year\x18\x03 \x01(\x05B\x03\xe0A\x01R\x04year\x12A\n" +
+	"\x04year\x18\x03 \x01(\x05B\x03\xe0A\x02R\x04year\x12A\n" +
 	"\n" +
 	"pagination\x18\x04 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
 	"pagination\"\x8d\x01\n" +

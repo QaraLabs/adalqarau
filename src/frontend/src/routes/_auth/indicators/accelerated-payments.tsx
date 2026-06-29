@@ -308,7 +308,6 @@ function AcceleratedPaymentsPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.ACCELERATED_PAYMENTS}
-      allowAllYears={false}
     >
       <DataTable
         columns={columns}

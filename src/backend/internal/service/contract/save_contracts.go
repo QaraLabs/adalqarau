@@ -110,10 +110,6 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 			return fmt.Errorf("insert companies: %w", err)
 		}
 
-		if err := enqueueIndicatorRecomputeTasks(ctx, queries, contractBatch); err != nil {
-			return fmt.Errorf("enqueue indicator recompute tasks: %w", err)
-		}
-
 		return nil
 	})
 }
@@ -557,74 +553,6 @@ func upsertContractPlansJSON(
 		return fmt.Errorf("marshal plans: %w", err)
 	}
 	return queries.UpsertContractPlansFromJSON(ctx, string(payload))
-}
-
-func enqueueIndicatorRecomputeTasks(
-	ctx context.Context,
-	queries *db.Queries,
-	contracts []contract.Contract,
-) error {
-	contractIDs, rootContractIDs := collectAffectedContractIDs(contracts)
-	if len(contractIDs) == 0 {
-		return nil
-	}
-
-	return queries.EnqueueIndicatorRecomputeTasks(ctx, db.EnqueueIndicatorRecomputeTasksParams{
-		RootContractIds: rootContractIDs,
-		ContractIds:     contractIDs,
-		PendingStatus:   syncStatusPending,
-	})
-}
-
-func collectAffectedContractIDs(contracts []contract.Contract) ([]int64, []int64) {
-	if len(contracts) == 0 {
-		return nil, nil
-	}
-
-	type affectedContract struct {
-		contractID int64
-		rootID     int64
-	}
-
-	seen := make(map[affectedContract]struct{}, len(contracts))
-	affected := make([]affectedContract, 0, len(contracts))
-	for _, contractEl := range contracts {
-		if contractEl.ID <= 0 {
-			continue
-		}
-		rootID := contractEl.RootID
-		if rootID <= 0 {
-			rootID = contractEl.ID
-		}
-		item := affectedContract{
-			contractID: contractEl.ID,
-			rootID:     rootID,
-		}
-		if _, ok := seen[item]; ok {
-			continue
-		}
-
-		seen[item] = struct{}{}
-		affected = append(affected, item)
-	}
-	if len(affected) == 0 {
-		return nil, nil
-	}
-
-	sort.Slice(affected, func(i, j int) bool {
-		if affected[i].rootID == affected[j].rootID {
-			return affected[i].contractID < affected[j].contractID
-		}
-		return affected[i].rootID < affected[j].rootID
-	})
-
-	contractIDs := make([]int64, 0, len(affected))
-	rootContractIDs := make([]int64, 0, len(affected))
-	for _, item := range affected {
-		contractIDs = append(contractIDs, item.contractID)
-		rootContractIDs = append(rootContractIDs, item.rootID)
-	}
-	return contractIDs, rootContractIDs
 }
 
 func uniqueCompaniesByPID(companies []company.Company) []company.Company {

@@ -76,6 +76,9 @@ func (s *Service) RefreshAll(ctx context.Context, cfg serviceconfig.BusinessConf
 		if err = refresher.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
 			return err
 		}
+		if err = refresher.invalidateResponseCache(ctx); err != nil {
+			return err
+		}
 
 		if err = tx.Commit(ctx); err != nil {
 			return fmt.Errorf("commit analytics refresh: %w", err)
@@ -85,7 +88,20 @@ func (s *Service) RefreshAll(ctx context.Context, cfg serviceconfig.BusinessConf
 		return nil
 	}
 
-	return refresher.refreshAll(ctx, minYear, maxYear, cfg)
+	if err := refresher.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
+		return err
+	}
+	return refresher.invalidateResponseCache(ctx)
+}
+
+func (s *Service) invalidateResponseCache(ctx context.Context) error {
+	if err := s.queries.DeleteIndicatorResponseCacheByIndicators(
+		ctx,
+		[]string{"analytics", "home", "visualization"},
+	); err != nil {
+		return fmt.Errorf("invalidate analytics response cache: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) refreshAll(

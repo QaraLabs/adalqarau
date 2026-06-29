@@ -21,10 +21,10 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
-	year := int32(0)
-	if req.Year != nil {
-		year = req.GetYear()
+	if req.Year == nil || req.GetYear() <= 0 {
+		return nil, human_error.BadRequest(nil, "Необходимо указать год")
 	}
+	year := req.GetYear()
 
 	companyInfo, ok := s.cachedCompanyInfo(req.GetBin())
 	if !ok {

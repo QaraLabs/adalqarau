@@ -38,7 +38,7 @@ func TestService_RefreshAll_AllAggregatesWithinOneTransaction(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	require.Len(t, tx.execStatements, 18)
+	require.Len(t, tx.execStatements, 19)
 	assert.Len(t, pool.begun, 1)
 	assert.True(t, tx.commitCalled)
 	assert.False(t, tx.rollbackCalled)
@@ -58,6 +58,7 @@ func TestService_RefreshAll_AllAggregatesWithinOneTransaction(t *testing.T) {
 		assert.Equal(t, 0, countSQL(tx.execStatements, "TRUNCATE TABLE "+table))
 		assert.Equal(t, 1, countSQL(tx.execStatements, "INSERT INTO "+table))
 	}
+	assert.Equal(t, 1, countSQL(tx.execStatements, "DELETE FROM indicator_response_cache"))
 }
 
 func TestService_RefreshAll_Rollbacks_OnRefresherError(t *testing.T) {

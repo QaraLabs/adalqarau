@@ -425,12 +425,12 @@ indicator_counts AS (
 	UNION ALL
 	SELECT t.region_id, 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства', COUNT(*)::bigint
 	FROM partnerships.partnership_intensity_years t
-	WHERE t.status = 1 AND t.hidden = false AND t.year = 0
+	WHERE t.status = 1 AND t.hidden = false AND t.year > 0
 	GROUP BY t.region_id
 	UNION ALL
 	SELECT t.region_id, 'JOINT_BIDDERS', 'Частые совместные участники', COUNT(*)::bigint
 	FROM partnerships.joint_bidders_2_years t
-	WHERE t.status = 1 AND t.hidden = false AND t.year = 0
+	WHERE t.status = 1 AND t.hidden = false AND t.year > 0
 	GROUP BY t.region_id
 ),
 base_regions AS (
@@ -564,10 +564,10 @@ FROM (
 	FROM indicators.contract_sum_increase WHERE status = 1 AND hidden = false
 	UNION ALL
 	SELECT customer_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year = 0
+	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year = 0
+	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
 	FROM indicators.accelerated_payments WHERE status = 1 AND hidden = false
@@ -588,19 +588,19 @@ FROM (
 	FROM indicators.minimal_dumping WHERE status = 1 AND hidden = false
 	UNION ALL
 	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year = 0
+	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year = 0
+	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year = 0
+	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year = 0
+	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_3, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year = 0
+	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
 	FROM indicators.anomalous_prices WHERE status = 1 AND hidden = false

@@ -66,6 +66,8 @@ message GenerateCompanyReportBody {
   // Optional indicator filter for report content.
   // If empty (or contains SORT_INDICATOR_ALL), all indicators are included.
   repeated shared.v1.SortIndicator indicators = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year for report content.
+  optional int32 year = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GenerateCompanyReportResponse {
@@ -76,8 +78,8 @@ message GenerateCompanyReportResponse {
 message GetCompanyIndicatorsRequest {
   // Business Identification Number (BIN) of the company.
   string bin = 1 [(google.api.field_behavior) = REQUIRED];
-  // Filter by financial year (e.g., 2023, 2024).
-  optional int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year (e.g., 2023, 2024).
+  optional int32 year = 2 [(google.api.field_behavior) = REQUIRED];
   // Pagination parameters (page and limit).
   shared.v1.PaginationRequest pagination = 3 [(google.api.field_behavior) = OPTIONAL];
   // Filter by specific indicator type.
@@ -97,8 +99,8 @@ message GetCompanyIndicatorsResponse {
 message GetCompanyIndicatorsSummaryRequest {
   // Business Identification Number (BIN) of the company.
   string bin = 1 [(google.api.field_behavior) = REQUIRED];
-  // Filter by financial year (e.g., 2023, 2024).
-  optional int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year (e.g., 2023, 2024).
+  optional int32 year = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetCompanyIndicatorsSummaryResponse {
@@ -181,7 +183,7 @@ message IndicatorSummary {
   int32 minimal_dumping_contracts_count = 3 [(google.api.field_behavior) = REQUIRED];
   // Count in contract differences indicator.
   int32 contract_diff_count = 4 [(google.api.field_behavior) = REQUIRED];
-  // Count in customer-supplier pairs indicator (all-time total).
+  // Count in customer-supplier pairs indicator for the requested year.
   int32 customer_supplier_pair_count = 5 [(google.api.field_behavior) = REQUIRED];
   // Count in problematic contracts indicator.
   int32 problematic_contracts_count = 6 [(google.api.field_behavior) = REQUIRED];
@@ -191,7 +193,7 @@ message IndicatorSummary {
   int32 anomalous_prices_count = 8 [(google.api.field_behavior) = REQUIRED];
   // Yearly customer-supplier pairs count (partnership_intensity_years).
   int32 customer_supplier_pair_yearly_count = 9 [(google.api.field_behavior) = REQUIRED];
-  // Breakdown of frequent co-bidders by group size (all-time).
+  // Breakdown of frequent co-bidders by group size for the requested year.
   int32 frequent_cobidders_pairs_count = 10 [(google.api.field_behavior) = REQUIRED];
   int32 frequent_cobidders_triples_count = 11 [(google.api.field_behavior) = REQUIRED];
   // Breakdown of frequent co-bidders by group size (yearly).

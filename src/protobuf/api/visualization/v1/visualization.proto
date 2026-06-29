@@ -135,8 +135,8 @@ message TenderCompetitionYearStats {
 // === Tender Distribution ===
 
 message GetTenderDistributionRequest {
-  // Filter by specific year. If not set, returns all-time.
-  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year for the distribution.
+  optional int32 year = 1 [(google.api.field_behavior) = REQUIRED];
   // Maximum participant count bucket. Default: 10.
   int32 max_participants = 2 [(google.api.field_behavior) = OPTIONAL];
   // If true, excludes direct procurement methods.
@@ -163,8 +163,8 @@ message ParticipantCountBucket {
 // === Indicators by Region ===
 
 message GetIndicatorsByRegionRequest {
-  // Filter by specific year. If not set, returns all-time data.
-  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year for the regional indicator counts.
+  optional int32 year = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetIndicatorsByRegionResponse {
@@ -324,8 +324,8 @@ message HighRiskYearStats {
 // === Indicator Status Distribution ===
 
 message GetIndicatorStatusDistributionRequest {
-  // Filter by specific year. If not set, returns all-time.
-  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year for the status distribution.
+  optional int32 year = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetIndicatorStatusDistributionResponse {
@@ -369,8 +369,8 @@ enum GraphType {
 message GetCompanyGraphRequest {
   // Type of graph to generate.
   GraphType graph_type = 1 [(google.api.field_behavior) = REQUIRED];
-  // Filter by specific year. If not set, aggregates all years.
-  optional int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Financial year for the graph.
+  optional int32 year = 2 [(google.api.field_behavior) = REQUIRED];
   reserved 3 to 7;
   reserved "min_edge_weight", "min_percentage", "participant_count", "max_edges", "focus_bins";
   // Company BIN to focus on. If set, only shows its immediate connections.

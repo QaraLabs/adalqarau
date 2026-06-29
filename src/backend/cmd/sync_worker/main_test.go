@@ -62,8 +62,6 @@ func TestRunSyncPipelineLoop(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	results := []int{0, 1, 2}
 	var processCalls atomic.Int64
-	triggerCh := make(chan struct{}, 1)
-	processor := &analyticsRealtimeProcessor{triggerCh: triggerCh, doneCh: make(chan struct{})}
 
 	loopDone := make(chan struct{})
 	go func() {
@@ -78,16 +76,17 @@ func TestRunSyncPipelineLoop(t *testing.T) {
 				}
 				return results[call], nil
 			},
-			processor,
 		)
 		close(loopDone)
 	}()
 
-	select {
-	case <-triggerCh:
-	case <-time.After(500 * time.Millisecond):
-		cancel()
-		t.Fatal("expected analytics trigger after non-zero processed work")
+	deadline := time.Now().Add(500 * time.Millisecond)
+	for processCalls.Load() < 3 {
+		if time.Now().After(deadline) {
+			cancel()
+			t.Fatalf("expected at least 3 loop iterations, got %d", processCalls.Load())
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 
 	cancel()
@@ -122,7 +121,6 @@ func TestRunSyncPipelineLoopStopsOnError(t *testing.T) {
 				}
 				return 0, nil
 			},
-			nil,
 		)
 		close(loopDone)
 	}()

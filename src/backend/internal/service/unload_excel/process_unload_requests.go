@@ -291,52 +291,14 @@ func (s *Service) handleCustomerSupplierPairs(
 	baseRequest := unload.Request
 	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	var reader *io.PipeReader
-	var err error
+	pairs, _, pairsErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, baseRequest)
+	if pairsErr != nil {
+		return nil, "", fmt.Errorf("get customer supplier pairs: %w", pairsErr)
+	}
 
-	// If Year=0 (all-time export), create 2 sheets: all-time and yearly
-	if baseRequest.Year == 0 {
-		// Fetch all-time data (year=0 in DB)
-		allTimeRequest := baseRequest
-		allTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		allTimePairs, _, allTimeErr := s.customerSupplierPair.GetCustomerSupplierPairs(
-			ctx,
-			allTimeRequest,
-		)
-		if allTimeErr != nil {
-			return nil, "", fmt.Errorf("get all-time pairs: %w", allTimeErr)
-		}
-
-		// Fetch yearly data (year>0 in DB)
-		yearlyRequest := baseRequest
-		yearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		yearlyPairs, _, yearlyErr := s.customerSupplierPair.GetCustomerSupplierPairs(
-			ctx,
-			yearlyRequest,
-		)
-		if yearlyErr != nil {
-			return nil, "", fmt.Errorf("get yearly pairs: %w", yearlyErr)
-		}
-
-		reader, err = excel.GenerateCustomerSupplierPairsMultiSheetExcelStream(
-			ctx,
-			allTimePairs,
-			yearlyPairs,
-		)
-		if err != nil {
-			return nil, "", fmt.Errorf("generate multi-sheet Excel for pairs: %w", err)
-		}
-	} else {
-		// Single year export - use original behavior
-		pairs, _, pairsErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, baseRequest)
-		if pairsErr != nil {
-			return nil, "", fmt.Errorf("get customer supplier pairs: %w", pairsErr)
-		}
-
-		reader, err = excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
-		if err != nil {
-			return nil, "", fmt.Errorf("generate Excel for pairs: %w", err)
-		}
+	reader, err := excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
+	if err != nil {
+		return nil, "", fmt.Errorf("generate Excel for pairs: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
@@ -522,89 +484,18 @@ func (s *Service) handleFrequentCobidders(
 	baseRequest := unload.Request
 	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	var reader *io.PipeReader
-	var err error
+	cobidders, _, cobiddersErr := s.frequentCobidders.GetFrequentCobidders(ctx, baseRequest)
+	if cobiddersErr != nil {
+		return nil, "", fmt.Errorf("get frequent cobidders: %w", cobiddersErr)
+	}
 
-	// If Year=0 (all-time export), create 4 sheets: pairs/triples all-time and yearly
-	if baseRequest.Year == 0 {
-		// Fetch pairs all-time (participantCount=2, year=0)
-		pairsAllTimeRequest := baseRequest
-		pairsAllTimeRequest.ParticipantCount = 2
-		pairsAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		pairsAllTime, _, pairsAllTimeErr := s.frequentCobidders.GetFrequentCobidders(
-			ctx,
-			pairsAllTimeRequest,
-		)
-		if pairsAllTimeErr != nil {
-			return nil, "", fmt.Errorf("get pairs all-time: %w", pairsAllTimeErr)
-		}
-
-		// Fetch triples all-time (participantCount=3, year=0)
-		triplesAllTimeRequest := baseRequest
-		triplesAllTimeRequest.ParticipantCount = 3
-		triplesAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		triplesAllTime, _, triplesAllTimeErr := s.frequentCobidders.GetFrequentCobidders(
-			ctx,
-			triplesAllTimeRequest,
-		)
-		if triplesAllTimeErr != nil {
-			return nil, "", fmt.Errorf("get triples all-time: %w", triplesAllTimeErr)
-		}
-
-		// Fetch pairs yearly (participantCount=2, year>0)
-		pairsYearlyRequest := baseRequest
-		pairsYearlyRequest.ParticipantCount = 2
-		pairsYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		pairsYearly, _, pairsYearlyErr := s.frequentCobidders.GetFrequentCobidders(
-			ctx,
-			pairsYearlyRequest,
-		)
-		if pairsYearlyErr != nil {
-			return nil, "", fmt.Errorf("get pairs yearly: %w", pairsYearlyErr)
-		}
-
-		// Fetch triples yearly (participantCount=3, year>0)
-		triplesYearlyRequest := baseRequest
-		triplesYearlyRequest.ParticipantCount = 3
-		triplesYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		triplesYearly, _, triplesYearlyErr := s.frequentCobidders.GetFrequentCobidders(
-			ctx,
-			triplesYearlyRequest,
-		)
-		if triplesYearlyErr != nil {
-			return nil, "", fmt.Errorf("get triples yearly: %w", triplesYearlyErr)
-		}
-
-		data := excel.FrequentCobiddersMultiSheetData{
-			PairsAllTime:   pairsAllTime,
-			TriplesAllTime: triplesAllTime,
-			PairsYearly:    pairsYearly,
-			TriplesYearly:  triplesYearly,
-		}
-
-		reader, err = excel.GenerateFrequentCobiddersMultiSheetExcelStream(ctx, data)
-		if err != nil {
-			return nil, "", fmt.Errorf(
-				"generate multi-sheet Excel for cobidders: %w",
-				err,
-			)
-		}
-	} else {
-		// Single year export - use original behavior
-		cobidders, _, cobiddersErr := s.frequentCobidders.GetFrequentCobidders(ctx, baseRequest)
-		if cobiddersErr != nil {
-			return nil, "", fmt.Errorf("get frequent cobidders: %w", cobiddersErr)
-		}
-
-		// Default to 2 participants if not specified
-		participantCount := baseRequest.ParticipantCount
-		if participantCount == 0 {
-			participantCount = 2
-		}
-		reader, err = excel.GenerateFrequentCobiddersExcelStream(ctx, cobidders, participantCount)
-		if err != nil {
-			return nil, "", fmt.Errorf("generate Excel for frequent cobidders: %w", err)
-		}
+	participantCount := baseRequest.ParticipantCount
+	if participantCount == 0 {
+		participantCount = 2
+	}
+	reader, err := excel.GenerateFrequentCobiddersExcelStream(ctx, cobidders, participantCount)
+	if err != nil {
+		return nil, "", fmt.Errorf("generate Excel for frequent cobidders: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)

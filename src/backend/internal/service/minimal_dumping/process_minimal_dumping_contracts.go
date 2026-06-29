@@ -44,7 +44,21 @@ func (s *Service) ProcessMinimalDumpingContracts(ctx context.Context) error {
 		return fmt.Errorf("process minimal dumping contracts: %w", processErr)
 	}
 
+	s.invalidateIndicatorResponseCache(ctx)
+
 	return nil
+}
+
+func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
+	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
+		ctx,
+		"minimal_dumping",
+	); err != nil {
+		logger.Warn(ctx, "Failed to invalidate indicator response cache",
+			slog.String("indicator", "minimal_dumping"),
+			logger.WithError(err),
+		)
+	}
 }
 
 func (s *Service) processMinimalDumpingContracts(

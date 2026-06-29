@@ -44,7 +44,21 @@ func (s *Service) ProcessContractsForPairs(ctx context.Context) error {
 		return fmt.Errorf("process customer supplier pairs: %w", processErr)
 	}
 
+	s.invalidateIndicatorResponseCache(ctx)
+
 	return nil
+}
+
+func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
+	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
+		ctx,
+		"partnership_intensity",
+	); err != nil {
+		logger.Warn(ctx, "Failed to invalidate indicator response cache",
+			slog.String("indicator", "partnership_intensity"),
+			logger.WithError(err),
+		)
+	}
 }
 
 func (s *Service) processContractsForPairs(
@@ -102,47 +116,6 @@ func (s *Service) processContractsForPairs(
 		"threshold", threshold,
 		"min_count", minCount,
 		"duration_ms", time.Since(start).Milliseconds(),
-	)
-
-	startAllTime := time.Now()
-	if err = s.queries.ProcessPartnershipIntensityAllTime(ctx); err != nil {
-		return fmt.Errorf("%s: insert all-time data: %w", op, err)
-	}
-	logger.Info(ctx, "Inserted all-time pair data",
-		"op", op,
-		"duration_ms", time.Since(startAllTime).Milliseconds(),
-	)
-
-	stepStart = time.Now()
-	if err = s.queries.UpdatePartnershipIntensityPercentagesAllTime(ctx); err != nil {
-		return fmt.Errorf("%s: update all-time percentages: %w", op, err)
-	}
-	logger.Info(ctx, "Updated all-time percentages",
-		"op", op,
-		"duration_ms", time.Since(stepStart).Milliseconds(),
-	)
-
-	stepStart = time.Now()
-	err = s.queries.UpdatePartnershipIntensityHiddenAllTime(
-		ctx,
-		db.UpdatePartnershipIntensityHiddenAllTimeParams{
-			MinCount:  int32(minCount),
-			Threshold: numeric(threshold),
-		},
-	)
-	if err != nil {
-		return fmt.Errorf("%s: update all-time hidden flag: %w", op, err)
-	}
-	logger.Info(ctx, "Updated all-time hidden flags",
-		"op", op,
-		"duration_ms", time.Since(stepStart).Milliseconds(),
-	)
-
-	logger.Info(ctx, "Processed customer supplier pairs all time",
-		"op", op,
-		"threshold", threshold,
-		"min_count", minCount,
-		"duration_ms", time.Since(startAllTime).Milliseconds(),
 	)
 
 	logger.Info(ctx, "Completed customer supplier pairs processing",

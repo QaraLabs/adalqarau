@@ -136,7 +136,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		middleware.SecurityHeadersMiddleware(
 			middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())(
 				middleware.RequestIDHTTPMiddleware(
-					middleware.PublicHTTPCacheMiddleware()(mux),
+					middleware.PublicHTTPCacheMiddleware(deps.Queries)(mux),
 				),
 			),
 		),

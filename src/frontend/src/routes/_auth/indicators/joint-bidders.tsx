@@ -468,7 +468,6 @@ function JointBiddersPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.JOINT_BIDDERS}
-      allowAllYears={false}
     >
       <DataTable
         columns={columns}

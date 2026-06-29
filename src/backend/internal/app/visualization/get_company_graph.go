@@ -15,11 +15,9 @@ import (
 )
 
 const (
-	defaultCompanyGraphMinEdgeWeightYear     int32   = 15
-	defaultCompanyGraphMinEdgeWeightAllYears int32   = 20
-	defaultCompanyGraphMinPercentage         float64 = 70
-	defaultCompanyGraphMaxEdgesYear          int32   = 1000
-	defaultCompanyGraphMaxEdgesAllYears      int32   = 5000
+	defaultCompanyGraphMinEdgeWeight int32   = 15
+	defaultCompanyGraphMinPercentage float64 = 70
+	defaultCompanyGraphMaxEdges      int32   = 1000
 )
 
 func (impl *Implementation) GetCompanyGraph(
@@ -44,26 +42,18 @@ func (impl *Implementation) GetCompanyGraph(
 		graphType = "joint_bidders"
 	}
 
-	var year *int32
-	if req.Msg.Year != nil {
-		y := req.Msg.GetYear()
-		year = &y
+	if req.Msg.Year == nil || req.Msg.GetYear() <= 0 {
+		return nil, human_error.BadRequest(nil, "Необходимо указать год")
 	}
-
-	minEdgeWeight := defaultCompanyGraphMinEdgeWeightAllYears
-	maxEdges := defaultCompanyGraphMaxEdgesAllYears
-	if year != nil {
-		minEdgeWeight = defaultCompanyGraphMinEdgeWeightYear
-		maxEdges = defaultCompanyGraphMaxEdgesYear
-	}
+	year := req.Msg.GetYear()
 
 	params := homesvc.CompanyGraphParams{
 		GraphType:     graphType,
-		Year:          year,
+		Year:          &year,
 		Regions:       ctxInfo.Regions,
-		MinEdgeWeight: minEdgeWeight,
+		MinEdgeWeight: defaultCompanyGraphMinEdgeWeight,
 		MinPercentage: defaultCompanyGraphMinPercentage,
-		MaxEdges:      maxEdges,
+		MaxEdges:      defaultCompanyGraphMaxEdges,
 		FocusBIN:      req.Msg.GetFocusBin(),
 		UserRegionIDs: ctxInfo.Regions.ToInt32s(),
 	}

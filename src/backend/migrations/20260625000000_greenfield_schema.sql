@@ -122,19 +122,6 @@ CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
     completed_at TIMESTAMPTZ
 );
 
-CREATE TABLE IF NOT EXISTS indicator_recompute_tasks (
-    root_contract_id BIGINT PRIMARY KEY,
-    contract_ids BIGINT[] NOT NULL DEFAULT ARRAY[]::BIGINT[],
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
-    attempts INT NOT NULL DEFAULT 0,
-    lease_owner TEXT,
-    leased_until TIMESTAMPTZ,
-    last_error TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    completed_at TIMESTAMPTZ
-);
-
 CREATE TABLE IF NOT EXISTS tender_participants (
     id BIGINT PRIMARY KEY,
     trd_buy_id BIGINT NOT NULL,
@@ -699,16 +686,6 @@ CREATE TABLE IF NOT EXISTS analytics_partnership_by_trade_method (
     UNIQUE (trade_method, fin_year)
 );
 
-CREATE TABLE IF NOT EXISTS analytics_refresh_log (
-    id SERIAL PRIMARY KEY,
-    table_name TEXT NOT NULL,
-    started_at TIMESTAMPTZ NOT NULL,
-    completed_at TIMESTAMPTZ,
-    rows_affected BIGINT,
-    status TEXT NOT NULL DEFAULT 'running',
-    error_message TEXT
-);
-
 CREATE TABLE IF NOT EXISTS analytics_regional_trends (
     region_id INT NOT NULL,
     fin_year INT NOT NULL,
@@ -1023,13 +1000,25 @@ CREATE INDEX IF NOT EXISTS idx_contract_sync_runs_status ON contract_sync_runs (
 CREATE INDEX IF NOT EXISTS idx_contract_sync_chunks_claim ON contract_sync_chunks (status, leased_until, id) WHERE status IN ('pending', 'error', 'running');
 CREATE INDEX IF NOT EXISTS idx_contract_sync_chunks_run_status ON contract_sync_chunks (run_id, status);
 CREATE INDEX IF NOT EXISTS idx_tender_participant_sync_queue_claim ON tender_participant_sync_queue (status, leased_until, trd_buy_id) WHERE status IN ('pending', 'error', 'running');
-CREATE INDEX IF NOT EXISTS idx_indicator_recompute_tasks_claim ON indicator_recompute_tasks (status, leased_until, updated_at, root_contract_id) WHERE status IN ('pending', 'error', 'running');
-
 CREATE INDEX IF NOT EXISTS idx_job_failures_dead_lettered ON job_failures (dead_lettered) WHERE dead_lettered = true;
 CREATE INDEX IF NOT EXISTS idx_job_failures_last_failure_at ON job_failures (last_failure_at);
 CREATE INDEX IF NOT EXISTS idx_unload_requests_queue ON unload_requests (status, locked_at, created_at);
 CREATE INDEX IF NOT EXISTS idx_app_kv_store_expires_at ON app_kv_store (expires_at);
 CREATE INDEX IF NOT EXISTS idx_cache_expires_at ON cache (expires_at);
+CREATE TABLE IF NOT EXISTS indicator_response_cache (
+    cache_key TEXT PRIMARY KEY,
+    indicator TEXT NOT NULL,
+    endpoint TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    request JSONB NOT NULL,
+    response JSONB NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_indicator_response_cache_indicator ON indicator_response_cache (indicator);
+CREATE INDEX IF NOT EXISTS idx_indicator_response_cache_expires_at ON indicator_response_cache (expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_indicator_response_cache_indicator_endpoint_request_hash ON indicator_response_cache (indicator, endpoint, request_hash);
 CREATE INDEX IF NOT EXISTS idx_company_bin ON company (bin);
 CREATE INDEX IF NOT EXISTS idx_company_year ON company (year);
 CREATE INDEX IF NOT EXISTS idx_enstru_price_data_lookup ON enstru_price_data (ref_enstru_code, ref_units_code, year);
@@ -1066,7 +1055,6 @@ CREATE INDEX IF NOT EXISTS idx_joint_bidders_4_years_year_status ON partnerships
 CREATE INDEX IF NOT EXISTS idx_analytics_company_indicator_total ON analytics_company_indicator_counts (total_count DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_company_indicator_yearly_bin ON analytics_company_indicator_yearly_counts (bin, year DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_company_indicator_yearly_total ON analytics_company_indicator_yearly_counts (year, total_count DESC);
-CREATE INDEX IF NOT EXISTS idx_analytics_refresh_log_table ON analytics_refresh_log (table_name, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_regional_trends_region ON analytics_regional_trends (region_id);
 
 CREATE INDEX IF NOT EXISTS idx_suspicious_scores_score ON suspicious_contract_scores (score DESC);
@@ -1171,7 +1159,6 @@ DROP TABLE IF EXISTS indicator_feedback;
 DROP TABLE IF EXISTS suspicious_contract_verdict_history;
 DROP TABLE IF EXISTS suspicious_contract_verdicts;
 DROP TABLE IF EXISTS analytics_regional_trends;
-DROP TABLE IF EXISTS analytics_refresh_log;
 DROP TABLE IF EXISTS analytics_partnership_by_trade_method;
 DROP TABLE IF EXISTS analytics_high_risk_cobidders;
 DROP TABLE IF EXISTS analytics_indicators_by_region;
@@ -1208,9 +1195,9 @@ DROP TABLE IF EXISTS analytics_company_indicator_counts;
 DROP TABLE IF EXISTS company_reports;
 DROP TABLE IF EXISTS unload_requests;
 DROP TABLE IF EXISTS job_failures;
+DROP TABLE IF EXISTS indicator_response_cache;
 DROP TABLE IF EXISTS app_kv_store;
 DROP TABLE IF EXISTS tender_participants;
-DROP TABLE IF EXISTS indicator_recompute_tasks;
 DROP TABLE IF EXISTS tender_participant_sync_queue;
 DROP TABLE IF EXISTS contract_sync_chunks;
 DROP TABLE IF EXISTS archival_contract_sync_tasks;

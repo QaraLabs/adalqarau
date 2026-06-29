@@ -292,7 +292,6 @@ function ContractSumIncreasePage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_SUM_INCREASE}
-      allowAllYears={false}
       filters={
         <MethodPicker
           value={faktTradeMethod}

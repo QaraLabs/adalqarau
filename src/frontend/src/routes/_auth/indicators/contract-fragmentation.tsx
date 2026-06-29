@@ -344,7 +344,6 @@ function ContractFragmentationPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
-      allowAllYears={false}
       filters={
         <div className="flex flex-wrap items-end gap-3">
           <MethodPicker

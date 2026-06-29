@@ -7,14 +7,15 @@
 package company_indicatorsv1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -240,7 +241,9 @@ type GenerateCompanyReportBody struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Optional indicator filter for report content.
 	// If empty (or contains SORT_INDICATOR_ALL), all indicators are included.
-	Indicators    []v1.SortIndicator `protobuf:"varint,1,rep,packed,name=indicators,proto3,enum=shared.v1.SortIndicator" json:"indicators,omitempty"`
+	Indicators []v1.SortIndicator `protobuf:"varint,1,rep,packed,name=indicators,proto3,enum=shared.v1.SortIndicator" json:"indicators,omitempty"`
+	// Financial year for report content.
+	Year          *int32 `protobuf:"varint,2,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -280,6 +283,13 @@ func (x *GenerateCompanyReportBody) GetIndicators() []v1.SortIndicator {
 		return x.Indicators
 	}
 	return nil
+}
+
+func (x *GenerateCompanyReportBody) GetYear() int32 {
+	if x != nil && x.Year != nil {
+		return *x.Year
+	}
+	return 0
 }
 
 type GenerateCompanyReportResponse struct {
@@ -331,7 +341,7 @@ type GetCompanyIndicatorsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Business Identification Number (BIN) of the company.
 	Bin string `protobuf:"bytes,1,opt,name=bin,proto3" json:"bin,omitempty"`
-	// Filter by financial year (e.g., 2023, 2024).
+	// Financial year (e.g., 2023, 2024).
 	Year *int32 `protobuf:"varint,2,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	// Pagination parameters (page and limit).
 	Pagination *v1.PaginationRequest `protobuf:"bytes,3,opt,name=pagination,proto3" json:"pagination,omitempty"`
@@ -474,7 +484,7 @@ type GetCompanyIndicatorsSummaryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Business Identification Number (BIN) of the company.
 	Bin string `protobuf:"bytes,1,opt,name=bin,proto3" json:"bin,omitempty"`
-	// Filter by financial year (e.g., 2023, 2024).
+	// Financial year (e.g., 2023, 2024).
 	Year          *int32 `protobuf:"varint,2,opt,name=year,proto3,oneof" json:"year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -973,7 +983,7 @@ type IndicatorSummary struct {
 	MinimalDumpingContractsCount int32 `protobuf:"varint,3,opt,name=minimal_dumping_contracts_count,json=minimalDumpingContractsCount,proto3" json:"minimal_dumping_contracts_count,omitempty"`
 	// Count in contract differences indicator.
 	ContractDiffCount int32 `protobuf:"varint,4,opt,name=contract_diff_count,json=contractDiffCount,proto3" json:"contract_diff_count,omitempty"`
-	// Count in customer-supplier pairs indicator (all-time total).
+	// Count in customer-supplier pairs indicator for the requested year.
 	CustomerSupplierPairCount int32 `protobuf:"varint,5,opt,name=customer_supplier_pair_count,json=customerSupplierPairCount,proto3" json:"customer_supplier_pair_count,omitempty"`
 	// Count in problematic contracts indicator.
 	ProblematicContractsCount int32 `protobuf:"varint,6,opt,name=problematic_contracts_count,json=problematicContractsCount,proto3" json:"problematic_contracts_count,omitempty"`
@@ -983,7 +993,7 @@ type IndicatorSummary struct {
 	AnomalousPricesCount int32 `protobuf:"varint,8,opt,name=anomalous_prices_count,json=anomalousPricesCount,proto3" json:"anomalous_prices_count,omitempty"`
 	// Yearly customer-supplier pairs count (partnership_intensity_years).
 	CustomerSupplierPairYearlyCount int32 `protobuf:"varint,9,opt,name=customer_supplier_pair_yearly_count,json=customerSupplierPairYearlyCount,proto3" json:"customer_supplier_pair_yearly_count,omitempty"`
-	// Breakdown of frequent co-bidders by group size (all-time).
+	// Breakdown of frequent co-bidders by group size for the requested year.
 	FrequentCobiddersPairsCount   int32 `protobuf:"varint,10,opt,name=frequent_cobidders_pairs_count,json=frequentCobiddersPairsCount,proto3" json:"frequent_cobidders_pairs_count,omitempty"`
 	FrequentCobiddersTriplesCount int32 `protobuf:"varint,11,opt,name=frequent_cobidders_triples_count,json=frequentCobiddersTriplesCount,proto3" json:"frequent_cobidders_triples_count,omitempty"`
 	// Breakdown of frequent co-bidders by group size (yearly).
@@ -2591,16 +2601,18 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	".company_indicators/v1/company_indicators.proto\x12\x15company_indicators.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16shared/v1/shared.proto\"\x80\x01\n" +
 	"\x1cGenerateCompanyReportRequest\x12\x15\n" +
 	"\x03bin\x18\x01 \x01(\tB\x03\xe0A\x02R\x03bin\x12I\n" +
-	"\x04body\x18\x02 \x01(\v20.company_indicators.v1.GenerateCompanyReportBodyB\x03\xe0A\x01R\x04body\"Z\n" +
+	"\x04body\x18\x02 \x01(\v20.company_indicators.v1.GenerateCompanyReportBodyB\x03\xe0A\x01R\x04body\"\x81\x01\n" +
 	"\x19GenerateCompanyReportBody\x12=\n" +
 	"\n" +
 	"indicators\x18\x01 \x03(\x0e2\x18.shared.v1.SortIndicatorB\x03\xe0A\x01R\n" +
-	"indicators\"6\n" +
+	"indicators\x12\x1c\n" +
+	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01B\a\n" +
+	"\x05_year\"6\n" +
 	"\x1dGenerateCompanyReportResponse\x12\x15\n" +
 	"\x03url\x18\x01 \x01(\tB\x03\xe0A\x02R\x03url\"\xfc\x01\n" +
 	"\x1bGetCompanyIndicatorsRequest\x12\x15\n" +
 	"\x03bin\x18\x01 \x01(\tB\x03\xe0A\x02R\x03bin\x12\x1c\n" +
-	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01\x12A\n" +
+	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01\x12A\n" +
 	"\n" +
 	"pagination\x18\x03 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
 	"pagination\x12I\n" +
@@ -2614,7 +2626,7 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	"\flast_updated\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"b\n" +
 	"\"GetCompanyIndicatorsSummaryRequest\x12\x15\n" +
 	"\x03bin\x18\x01 \x01(\tB\x03\xe0A\x02R\x03bin\x12\x1c\n" +
-	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x01H\x00R\x04year\x88\x01\x01B\a\n" +
+	"\x04year\x18\x02 \x01(\x05B\x03\xe0A\x02H\x00R\x04year\x88\x01\x01B\a\n" +
 	"\x05_year\"\xae\x02\n" +
 	"#GetCompanyIndicatorsSummaryResponse\x12A\n" +
 	"\acompany\x18\x01 \x01(\v2\".company_indicators.v1.CompanyInfoB\x03\xe0A\x02R\acompany\x12F\n" +
@@ -2940,6 +2952,7 @@ func file_company_indicators_v1_company_indicators_proto_init() {
 	if File_company_indicators_v1_company_indicators_proto != nil {
 		return
 	}
+	file_company_indicators_v1_company_indicators_proto_msgTypes[1].OneofWrappers = []any{}
 	file_company_indicators_v1_company_indicators_proto_msgTypes[3].OneofWrappers = []any{}
 	file_company_indicators_v1_company_indicators_proto_msgTypes[5].OneofWrappers = []any{}
 	file_company_indicators_v1_company_indicators_proto_msgTypes[16].OneofWrappers = []any{}

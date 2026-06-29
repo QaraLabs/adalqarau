@@ -101,7 +101,6 @@ type indicatorTable struct {
 	DescColumn     string // Column for description
 	MainValColumn  string // Column for main value (percentage, etc.)
 	AssignedAtExpr string // SQL expression for task ordering (with timestamp fallback)
-	IsAggregated   bool   // True for aggregated tables that use year=0 filter
 }
 
 // getIndicatorTables returns indicator tables for dashboard summary.
@@ -172,8 +171,7 @@ func getIndicatorTables() []indicatorTable {
 	}
 }
 
-// getAggregatedIndicatorTables returns aggregated indicator tables
-// that are analyzed over all time periods (uses _years tables with year=0).
+// getAggregatedIndicatorTables returns indicator tables backed by yearly aggregate tables.
 func getAggregatedIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
@@ -185,7 +183,6 @@ func getAggregatedIndicatorTables() []indicatorTable {
 			DescColumn:     "supplier_bin",
 			MainValColumn:  "count",
 			AssignedAtExpr: "COALESCE(updated_at, created_at, NOW())",
-			IsAggregated:   true,
 		},
 		{
 			TableName:      "partnerships.joint_bidders_2_years",
@@ -196,7 +193,6 @@ func getAggregatedIndicatorTables() []indicatorTable {
 			DescColumn:     "participant_bin_1",
 			MainValColumn:  "max_percentage",
 			AssignedAtExpr: "COALESCE(updated_at, created_at, NOW())",
-			IsAggregated:   true,
 		},
 	}
 }
@@ -290,11 +286,6 @@ func buildStatusCountsQuery(
 
 	paramIdx := 1
 	for _, table := range tables {
-		yearVal := year
-		if table.IsAggregated {
-			yearVal = 0
-		}
-
 		arm := fmt.Sprintf(
 			`SELECT '%s' AS indicator,`+
 				` COALESCE(SUM(CASE WHEN status = %d THEN 1 ELSE 0 END), 0) AS pending,`+
@@ -307,7 +298,7 @@ func buildStatusCountsQuery(
 			table.TableName,
 			paramIdx,
 		)
-		args = append(args, yearVal)
+		args = append(args, year)
 		paramIdx++
 
 		if len(regions) > 0 {
@@ -1137,10 +1128,7 @@ func (r *Repository) getRegionCountForTable(
 		Where(sq.Eq{"region_id": regionID}).
 		Where(sq.Eq{"hidden": false})
 
-	// year=0 in DB means all-time; year>0 is a specific year.
-	if table.IsAggregated {
-		query = query.Where(sq.Eq{"year": 0})
-	} else if year != nil && *year > 0 {
+	if year != nil && *year > 0 {
 		query = query.Where(sq.Eq{"year": *year})
 	}
 

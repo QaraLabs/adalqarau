@@ -8,6 +8,9 @@ import (
 	context "context"
 	binary "encoding/binary"
 	fmt "fmt"
+	io "io"
+	math "math"
+
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	timestamppb "github.com/planetscale/vtprotobuf/types/known/timestamppb"
@@ -17,8 +20,6 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb1 "google.golang.org/protobuf/types/known/timestamppb"
-	io "io"
-	math "math"
 )
 
 const (
@@ -379,6 +380,11 @@ func (m *GenerateCompanyReportBody) MarshalToSizedBufferVT(dAtA []byte) (int, er
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if m.Year != nil {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.Year))
+		i--
+		dAtA[i] = 0x10
 	}
 	if len(m.Indicators) > 0 {
 		var pksize2 int
@@ -2416,6 +2422,9 @@ func (m *GenerateCompanyReportBody) SizeVT() (n int) {
 		}
 		n += 1 + protohelpers.SizeOfVarint(uint64(l)) + l
 	}
+	if m.Year != nil {
+		n += 1 + protohelpers.SizeOfVarint(uint64(*m.Year))
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -3456,6 +3465,26 @@ func (m *GenerateCompanyReportBody) UnmarshalVT(dAtA []byte) error {
 			} else {
 				return fmt.Errorf("proto: wrong wireType = %d for field Indicators", wireType)
 			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Year", wireType)
+			}
+			var v int32
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Year = &v
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

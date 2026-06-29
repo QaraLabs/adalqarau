@@ -300,7 +300,6 @@ function MinimalDumpingPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.MINIMAL_DUMPING}
-      allowAllYears={false}
       filters={
         <MethodPicker
           value={faktTradeMethod}

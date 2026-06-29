@@ -13,8 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const syncStatusPending = "pending"
-
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type ConfigRepository interface {
 	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)

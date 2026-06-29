@@ -56,7 +56,11 @@ test("does not render for viewer users", async () => {
   mocks.auth.user = createTestUser(UserRole.VIEWER);
 
   const screen = await render(
-    <CreateUnloadButton indicator={Indicator.CONTRACT_SUM_INCREASE} page={3} />,
+    <CreateUnloadButton
+      indicator={Indicator.CONTRACT_SUM_INCREASE}
+      page={3}
+      year={2025}
+    />,
   );
 
   expect(screen.container.textContent).toBe("");
@@ -67,6 +71,7 @@ test("submits the current page export payload", async () => {
     <CreateUnloadButton
       indicator={Indicator.CONTRACT_SUM_INCREASE}
       page={3}
+      year={2025}
       searchText="Acme"
       searchVariant="supplier"
     />,
@@ -84,6 +89,7 @@ test("submits the current page export payload", async () => {
         page: 3,
         limit: 20,
         isFetchAll: false,
+        year: 2025,
         searchText: {
           id: undefined,
           customer: undefined,
@@ -99,7 +105,11 @@ test("submits the current page export payload", async () => {
 
 test("submits an extended export payload and clamps page count", async () => {
   const screen = await render(
-    <CreateUnloadButton indicator={Indicator.CONTRACT_SUM_INCREASE} page={7} />,
+    <CreateUnloadButton
+      indicator={Indicator.CONTRACT_SUM_INCREASE}
+      page={7}
+      year={2025}
+    />,
   );
 
   await screen.getByRole("button", { name: "Export" }).click();
@@ -115,6 +125,7 @@ test("submits an extended export payload and clamps page count", async () => {
         page: 1,
         limit: 4000,
         isFetchAll: false,
+        year: 2025,
         searchText: undefined,
       },
     },

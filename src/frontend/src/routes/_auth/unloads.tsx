@@ -74,6 +74,8 @@ const CREATE_UNLOAD_INDICATORS = [
   Indicator.SUSPICIOUS_CONTRACTS,
 ] as const;
 
+const DEFAULT_UNLOAD_YEAR = new Date().getFullYear() - 1;
+
 const copyByLocale = {
   ru: {
     statuses: {
@@ -634,7 +636,17 @@ function UnloadsPage() {
                   createMutation.mutate({
                     indicator: unload.indicator,
                     author: user?.username ?? "",
-                    request: unload.request,
+                    request: {
+                      page: unload.request?.page,
+                      limit: unload.request?.limit,
+                      isFetchAll: unload.request?.isFetchAll ?? true,
+                      searchText: unload.request?.searchText,
+                      sortCriteria: unload.request?.sortCriteria,
+                      year:
+                        unload.request?.year && unload.request.year > 0
+                          ? unload.request.year
+                          : DEFAULT_UNLOAD_YEAR,
+                    },
                   })
                 }
                 disabled={createMutation.isPending}
@@ -795,6 +807,10 @@ function UnloadsPage() {
                 createMutation.mutate({
                   indicator: Number(selectedIndicator),
                   author: user?.username ?? "",
+                  request: {
+                    isFetchAll: true,
+                    year: DEFAULT_UNLOAD_YEAR,
+                  },
                 })
               }
               disabled={createMutation.isPending}

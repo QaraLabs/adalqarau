@@ -105,6 +105,7 @@ type Dependencies struct {
 	Cancel          context.CancelFunc
 	ShutdownManager *GracefulShutdownManager
 	Pool            *pgxpool.Pool
+	Queries         *db.Queries
 	HealthChecker   *health.Checker
 	HealthHandler   *health.Handler
 }
@@ -239,6 +240,7 @@ func SetupDependencies(
 		Cancel:          cancel,
 		ShutdownManager: shutdownManager,
 		Pool:            pool,
+		Queries:         db.New(pool),
 		HealthChecker:   healthChecker,
 		HealthHandler:   healthHandler,
 	}, nil

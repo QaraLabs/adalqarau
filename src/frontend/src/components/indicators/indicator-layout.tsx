@@ -44,7 +44,6 @@ interface IndicatorLayoutProps {
   filters?: ReactNode;
   filterRows?: ReactNode;
   unloadIndicator?: number;
-  allowAllYears?: boolean;
   className?: string;
   contentClassName?: string;
   children: ReactNode;
@@ -73,7 +72,6 @@ interface IndicatorYearFilterProps {
   years?: number[];
   year?: number;
   onYearChange?: (v: number | undefined) => void;
-  allowAllYears?: boolean;
   isLoading?: boolean;
   onPageReset?: () => void;
 }
@@ -193,7 +191,6 @@ function IndicatorYearFilter({
   years,
   year,
   onYearChange,
-  allowAllYears = true,
   isLoading = false,
   onPageReset,
 }: IndicatorYearFilterProps) {
@@ -209,12 +206,10 @@ function IndicatorYearFilter({
       className="min-w-32 flex-1 md:max-w-36"
     >
       <Select
-        value={
-          year?.toString() ?? (allowAllYears ? "all" : `${defaultYear ?? ""}`)
-        }
+        value={year?.toString() ?? `${defaultYear ?? ""}`}
         disabled={isLoading}
         onValueChange={(value) => {
-          onYearChange(value === "all" ? undefined : parseInt(value));
+          onYearChange(parseInt(value));
           onPageReset?.();
         }}
       >
@@ -222,11 +217,6 @@ function IndicatorYearFilter({
           <SelectValue placeholder={m.indicator_layout_year()} />
         </SelectTrigger>
         <SelectContent>
-          {allowAllYears ? (
-            <SelectItem value="all">
-              {m.indicator_layout_all_years()}
-            </SelectItem>
-          ) : null}
           {(years ?? []).map((currentYear) => (
             <SelectItem key={currentYear} value={currentYear.toString()}>
               {currentYear}
@@ -377,7 +367,6 @@ export function IndicatorLayout({
   filters,
   filterRows,
   unloadIndicator,
-  allowAllYears = false,
   className,
   contentClassName,
   children,
@@ -395,6 +384,7 @@ export function IndicatorLayout({
               indicator={unloadIndicator}
               disabled={isLoading}
               page={page}
+              year={year ?? getLatestAvailableYear(years)}
               searchText={
                 searchVariant !== "customer"
                   ? searchText
@@ -419,7 +409,6 @@ export function IndicatorLayout({
             years={years}
             year={year}
             onYearChange={onYearChange}
-            allowAllYears={allowAllYears}
             isLoading={isLoading}
             onPageReset={resetPage}
           />

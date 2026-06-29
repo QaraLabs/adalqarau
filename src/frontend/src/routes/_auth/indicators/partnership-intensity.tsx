@@ -343,7 +343,6 @@ function PartnershipIntensityPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.PARTNERSHIP_INTENSITY}
-      allowAllYears={false}
     >
       <DataTable
         columns={columns}
