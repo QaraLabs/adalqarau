@@ -78,9 +78,10 @@ func (impl *Implementation) GetAnomalousPrices(
 func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 	defaultStatus := int(pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW)
 	params := anomalousprices.GetParams{
-		Page:   1,
-		Limit:  defaultLimit,
-		Status: &defaultStatus,
+		Page:                  1,
+		Limit:                 defaultLimit,
+		Status:                &defaultStatus,
+		HideExtremeDeviations: req.GetHideExtremeDeviations(),
 	}
 
 	if pagination := req.GetPagination(); pagination != nil {

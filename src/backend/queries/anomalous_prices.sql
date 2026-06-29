@@ -74,6 +74,17 @@ WHERE ap.hidden = false
         OR CAST(ap.contract_id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%'
     )
     AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
+    AND (
+        sqlc.arg('hide_extreme_deviations')::bool IS FALSE
+        OR COALESCE(
+            CASE ap.compared_to_source
+                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+            END,
+            0
+        ) <= 10000
+    )
 ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'DEVIATION_PERCENTAGE' AND sqlc.arg('sort_asc')::bool IS TRUE
         THEN CASE ap.compared_to_source
@@ -155,7 +166,18 @@ WHERE ap.hidden = false
         OR CAST(ap.id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%'
         OR CAST(ap.contract_id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%'
     )
-    AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%');
+    AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
+    AND (
+        sqlc.arg('hide_extreme_deviations')::bool IS FALSE
+        OR COALESCE(
+            CASE ap.compared_to_source
+                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+            END,
+            0
+        ) <= 10000
+    );
 
 -- name: ListAnomalousPricesYears :many
 SELECT DISTINCT fin_year

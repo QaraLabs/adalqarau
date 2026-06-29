@@ -161,6 +161,8 @@ func (m *GetAnomalousPricesRequest) validate(all bool) error {
 
 	// no validation rules for TruCode
 
+	// no validation rules for HideExtremeDeviations
+
 	if len(errors) > 0 {
 		return GetAnomalousPricesRequestMultiError(errors)
 	}

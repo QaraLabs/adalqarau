@@ -63,18 +63,30 @@ WHERE ap.hidden = false
         OR CAST(ap.contract_id AS TEXT) ILIKE '%' || $8 || '%'
     )
     AND ($9::text IS NULL OR ap.ref_enstru_code ILIKE $9 || '%')
+    AND (
+        $10::bool IS FALSE
+        OR COALESCE(
+            CASE ap.compared_to_source
+                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+            END,
+            0
+        ) <= 10000
+    )
 `
 
 type CountAnomalousPricesParams struct {
-	Status         *int32
-	Year           *int32
-	RegionIds      []int32
-	DeviationType  *int32
-	CustomerSearch *string
-	SupplierSearch *string
-	IDSearchID     *int64
-	IDSearchText   *string
-	TruCode        *string
+	Status                *int32
+	Year                  *int32
+	RegionIds             []int32
+	DeviationType         *int32
+	CustomerSearch        *string
+	SupplierSearch        *string
+	IDSearchID            *int64
+	IDSearchText          *string
+	TruCode               *string
+	HideExtremeDeviations bool
 }
 
 func (q *Queries) CountAnomalousPrices(ctx context.Context, arg CountAnomalousPricesParams) (int64, error) {
@@ -88,6 +100,7 @@ func (q *Queries) CountAnomalousPrices(ctx context.Context, arg CountAnomalousPr
 		arg.IDSearchID,
 		arg.IDSearchText,
 		arg.TruCode,
+		arg.HideExtremeDeviations,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -371,51 +384,63 @@ WHERE ap.hidden = false
         OR CAST(ap.contract_id AS TEXT) ILIKE '%' || $8 || '%'
     )
     AND ($9::text IS NULL OR ap.ref_enstru_code ILIKE $9 || '%')
+    AND (
+        $10::bool IS FALSE
+        OR COALESCE(
+            CASE ap.compared_to_source
+                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+            END,
+            0
+        ) <= 10000
+    )
 ORDER BY
-    CASE WHEN $10::text = 'DEVIATION_PERCENTAGE' AND $11::bool IS TRUE
+    CASE WHEN $11::text = 'DEVIATION_PERCENTAGE' AND $12::bool IS TRUE
         THEN CASE ap.compared_to_source
             WHEN 'goszakup' THEN ap.goszakup_deviation_pct
             WHEN 'enstru' THEN ap.enstru_deviation_pct
             ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
         END
     END ASC NULLS LAST,
-    CASE WHEN $10::text = 'DEVIATION_PERCENTAGE' AND $11::bool IS FALSE
+    CASE WHEN $11::text = 'DEVIATION_PERCENTAGE' AND $12::bool IS FALSE
         THEN CASE ap.compared_to_source
             WHEN 'goszakup' THEN ap.goszakup_deviation_pct
             WHEN 'enstru' THEN ap.enstru_deviation_pct
             ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
         END
     END DESC NULLS LAST,
-    CASE WHEN $10::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $11::bool IS TRUE THEN ap.enstru_deviation_pct END ASC NULLS LAST,
-    CASE WHEN $10::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $11::bool IS FALSE THEN ap.enstru_deviation_pct END DESC NULLS LAST,
-    CASE WHEN $10::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $11::bool IS TRUE THEN ap.goszakup_deviation_pct END ASC NULLS LAST,
-    CASE WHEN $10::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $11::bool IS FALSE THEN ap.goszakup_deviation_pct END DESC NULLS LAST,
-    CASE WHEN $10::text = 'ACTUAL_PRICE' AND $11::bool IS TRUE THEN ap.actual_price END ASC NULLS LAST,
-    CASE WHEN $10::text = 'ACTUAL_PRICE' AND $11::bool IS FALSE THEN ap.actual_price END DESC NULLS LAST,
-    CASE WHEN $10::text = 'ENSTRU_MEDIAN_PRICE' AND $11::bool IS TRUE THEN ap.enstru_median_price END ASC NULLS LAST,
-    CASE WHEN $10::text = 'ENSTRU_MEDIAN_PRICE' AND $11::bool IS FALSE THEN ap.enstru_median_price END DESC NULLS LAST,
-    CASE WHEN $10::text = 'GOSZAKUP_MEDIAN_PRICE' AND $11::bool IS TRUE THEN ap.goszakup_median_price END ASC NULLS LAST,
-    CASE WHEN $10::text = 'GOSZAKUP_MEDIAN_PRICE' AND $11::bool IS FALSE THEN ap.goszakup_median_price END DESC NULLS LAST,
-    CASE WHEN $10::text = 'ID' AND $11::bool IS TRUE THEN ap.contract_id END ASC NULLS LAST,
-    CASE WHEN $10::text = 'ID' AND $11::bool IS FALSE THEN ap.contract_id END DESC NULLS LAST
-LIMIT $13
-OFFSET $12
+    CASE WHEN $11::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $12::bool IS TRUE THEN ap.enstru_deviation_pct END ASC NULLS LAST,
+    CASE WHEN $11::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $12::bool IS FALSE THEN ap.enstru_deviation_pct END DESC NULLS LAST,
+    CASE WHEN $11::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $12::bool IS TRUE THEN ap.goszakup_deviation_pct END ASC NULLS LAST,
+    CASE WHEN $11::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $12::bool IS FALSE THEN ap.goszakup_deviation_pct END DESC NULLS LAST,
+    CASE WHEN $11::text = 'ACTUAL_PRICE' AND $12::bool IS TRUE THEN ap.actual_price END ASC NULLS LAST,
+    CASE WHEN $11::text = 'ACTUAL_PRICE' AND $12::bool IS FALSE THEN ap.actual_price END DESC NULLS LAST,
+    CASE WHEN $11::text = 'ENSTRU_MEDIAN_PRICE' AND $12::bool IS TRUE THEN ap.enstru_median_price END ASC NULLS LAST,
+    CASE WHEN $11::text = 'ENSTRU_MEDIAN_PRICE' AND $12::bool IS FALSE THEN ap.enstru_median_price END DESC NULLS LAST,
+    CASE WHEN $11::text = 'GOSZAKUP_MEDIAN_PRICE' AND $12::bool IS TRUE THEN ap.goszakup_median_price END ASC NULLS LAST,
+    CASE WHEN $11::text = 'GOSZAKUP_MEDIAN_PRICE' AND $12::bool IS FALSE THEN ap.goszakup_median_price END DESC NULLS LAST,
+    CASE WHEN $11::text = 'ID' AND $12::bool IS TRUE THEN ap.contract_id END ASC NULLS LAST,
+    CASE WHEN $11::text = 'ID' AND $12::bool IS FALSE THEN ap.contract_id END DESC NULLS LAST
+LIMIT $14
+OFFSET $13
 `
 
 type GetAnomalousPricesParams struct {
-	Status         *int32
-	Year           *int32
-	RegionIds      []int32
-	DeviationType  *int32
-	CustomerSearch *string
-	SupplierSearch *string
-	IDSearchID     *int64
-	IDSearchText   *string
-	TruCode        *string
-	SortField      string
-	SortAsc        bool
-	OffsetCount    int32
-	LimitCount     int32
+	Status                *int32
+	Year                  *int32
+	RegionIds             []int32
+	DeviationType         *int32
+	CustomerSearch        *string
+	SupplierSearch        *string
+	IDSearchID            *int64
+	IDSearchText          *string
+	TruCode               *string
+	HideExtremeDeviations bool
+	SortField             string
+	SortAsc               bool
+	OffsetCount           int32
+	LimitCount            int32
 }
 
 type GetAnomalousPricesRow struct {
@@ -455,6 +480,7 @@ func (q *Queries) GetAnomalousPrices(ctx context.Context, arg GetAnomalousPrices
 		arg.IDSearchID,
 		arg.IDSearchText,
 		arg.TruCode,
+		arg.HideExtremeDeviations,
 		arg.SortField,
 		arg.SortAsc,
 		arg.OffsetCount,

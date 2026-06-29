@@ -40,3 +40,15 @@ func TestBuildParamsKeepsExplicitStatus(t *testing.T) {
 		t.Fatalf("status = %d, want %d", got, want)
 	}
 }
+
+func TestBuildParamsKeepsHideExtremeDeviations(t *testing.T) {
+	t.Parallel()
+
+	params := buildParams(&pb.GetAnomalousPricesRequest{
+		HideExtremeDeviations: true,
+	})
+
+	if !params.HideExtremeDeviations {
+		t.Fatal("expected hide extreme deviations")
+	}
+}

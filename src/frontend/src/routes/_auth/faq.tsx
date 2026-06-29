@@ -50,6 +50,26 @@ const copyByLocale = {
     supportChat: "Чат поддержки",
     newsChannel: "Канал новостей",
     telegramBot: "Telegram-бот",
+    methodologyTitle: "Методология",
+    methodologySubtitle:
+      "Индикаторы AdalQarau — это проверяемые правила для отбора аномалий, а не автоматическое обвинение.",
+    methodologyItems: [
+      {
+        title: "Как считается аномальная цена",
+        description:
+          "Система сравнивает цену позиции с медианной ценой по сопоставимым данным и считает отклонение по формуле |цена − медиана| / медиана × 100%. В индикатор попадают значения от 15% и выше.",
+      },
+      {
+        title: "Почему бывают значения выше 10 000%",
+        description:
+          "Сверхвысокое отклонение часто появляется, когда в договоре ошибочно указано количество или единица измерения: цена выглядит выше медианы в десятки или сотни раз. Это не делает строку мусором, потому что ошибка количества в договоре тоже является нарушением и требует проверки.",
+      },
+      {
+        title: "Ограничение сравнения по ТРУ",
+        description:
+          "ТРУ помогает группировать позиции, но один код не всегда означает полностью одинаковый товар. Поэтому в аномальных ценах и других индикаторах иногда сравниваются разные товары с одним кодом ТРУ; аналитик должен смотреть описание закупки, единицу измерения и контекст договора.",
+      },
+    ],
     videoLessons: [
       {
         title: "Визуализация закупок",
@@ -94,7 +114,7 @@ const copyByLocale = {
       {
         title: "Аномальные цены",
         description:
-          "Сравнение цен с рынком и поиск статистических отклонений.",
+          "Сравнение цен с рынком и поиск статистических отклонений, включая сверхвысокие значения выше 10 000%.",
       },
       {
         title: "Интенсивность партнёрства",
@@ -147,7 +167,7 @@ const copyByLocale = {
       {
         question: "Что означает каждый индикатор?",
         answer:
-          "• Изменение суммы контракта — анализ подозрительных изменений в сумме контрактов через допсоглашения\n• Дробление контракта — выявление закупок, намеренно разбитых на мелкие части для обхода конкурса\n• Супер/мин. демпинг — выявление нереально низких цен, ведущих к некачественному исполнению\n• Ускоренные платежи — выявление подозрительно быстрых выплат по контрактам\n• Аномальные цены — статистически отклоняющиеся цены (завышенные или заниженные)\n• Интенсивность партнёрства — выявление устойчивых пар заказчик-поставщик\n• Совместные участники — выявление компаний, систематически подающих заявки вместе",
+          "• Изменение суммы контракта — анализ подозрительных изменений в сумме контрактов через допсоглашения\n• Дробление контракта — выявление закупок, намеренно разбитых на мелкие части для обхода конкурса\n• Супер/мин. демпинг — выявление нереально низких цен, ведущих к некачественному исполнению\n• Ускоренные платежи — выявление подозрительно быстрых выплат по контрактам\n• Аномальные цены — статистически отклоняющиеся цены (завышенные или заниженные). Значения выше 10 000% часто указывают на ошибку количества в договоре; это тоже нарушение. ТРУ не всегда означает полностью одинаковый товар, поэтому в сравнение иногда попадают разные позиции с одним кодом ТРУ\n• Интенсивность партнёрства — выявление устойчивых пар заказчик-поставщик\n• Совместные участники — выявление компаний, систематически подающих заявки вместе",
       },
       {
         question: "Как связаться с нами?",
@@ -172,6 +192,26 @@ const copyByLocale = {
     supportChat: "Support chat",
     newsChannel: "News channel",
     telegramBot: "Telegram bot",
+    methodologyTitle: "Methodology",
+    methodologySubtitle:
+      "AdalQarau indicators are auditable screening rules for anomalies, not automatic accusations.",
+    methodologyItems: [
+      {
+        title: "How anomalous price is calculated",
+        description:
+          "The system compares an item price with a median price from comparable data and calculates deviation as |price − median| / median × 100%. Values from 15% and above are included in the indicator.",
+      },
+      {
+        title: "Why values above 10,000% appear",
+        description:
+          "An extreme deviation often appears when the contract quantity or unit is entered incorrectly: the price looks tens or hundreds of times higher than the median. The row is not just noise, because a quantity error in a contract is also a violation that requires review.",
+      },
+      {
+        title: "TRU comparison limitation",
+        description:
+          "TRU helps group procurement items, but one code does not always mean fully identical goods. Therefore anomalous prices and other indicators can sometimes compare different items with the same TRU code; analysts should check the procurement description, unit, and contract context.",
+      },
+    ],
     videoLessons: [
       {
         title: "Procurement visualization",
@@ -216,7 +256,7 @@ const copyByLocale = {
       {
         title: "Anomalous prices",
         description:
-          "Comparing prices against the market and finding statistical deviations.",
+          "Comparing prices against the market and finding statistical deviations, including extreme values above 10,000%.",
       },
       {
         title: "Partnership intensity",
@@ -268,7 +308,7 @@ const copyByLocale = {
       {
         question: "What does each indicator mean?",
         answer:
-          "• Contract sum increase — detects suspicious contract amount changes through amendments\n• Contract fragmentation — detects procurements intentionally split into small parts to bypass competition\n• Super/min dumping — detects unrealistically low prices that can lead to poor delivery\n• Accelerated payments — detects suspiciously fast contract payments\n• Anomalous prices — statistically unusual prices, either inflated or understated\n• Partnership intensity — detects stable customer-supplier pairs\n• Joint bidders — detects companies that systematically submit bids together",
+          "• Contract sum increase — detects suspicious contract amount changes through amendments\n• Contract fragmentation — detects procurements intentionally split into small parts to bypass competition\n• Super/min dumping — detects unrealistically low prices that can lead to poor delivery\n• Accelerated payments — detects suspiciously fast contract payments\n• Anomalous prices — statistically unusual prices, either inflated or understated. Values above 10,000% often point to a quantity error in the contract; this is still a violation. A TRU code does not always mean fully identical goods, so comparisons can sometimes include different items with the same TRU code\n• Partnership intensity — detects stable customer-supplier pairs\n• Joint bidders — detects companies that systematically submit bids together",
       },
       {
         question: "How can I contact you?",
@@ -293,6 +333,26 @@ const copyByLocale = {
     supportChat: "Қолдау чаты",
     newsChannel: "Жаңалықтар арнасы",
     telegramBot: "Telegram-бот",
+    methodologyTitle: "Әдістеме",
+    methodologySubtitle:
+      "AdalQarau индикаторлары — автоматты айыптау емес, аномалияларды іріктеуге арналған тексерілетін ережелер.",
+    methodologyItems: [
+      {
+        title: "Аномалды баға қалай есептеледі",
+        description:
+          "Жүйе позиция бағасын салыстырмалы деректерден алынған медианалық бағамен салыстырып, ауытқуды |баға − медиана| / медиана × 100% формуласы бойынша есептейді. Индикаторға 15% және одан жоғары мәндер кіреді.",
+      },
+      {
+        title: "Неліктен 10 000%-дан жоғары мәндер болады",
+        description:
+          "Сверхжоғары ауытқу көбіне шарттағы сан немесе өлшем бірлігі қате енгізілгенде пайда болады: баға медианадан ондаған немесе жүздеген есе жоғары көрінеді. Мұндай жазба жай ғана шу емес, өйткені шарттағы сан қатесі де тексеруді қажет ететін бұзушылық.",
+      },
+      {
+        title: "ТРУ бойынша салыстыру шектеуі",
+        description:
+          "ТРУ позицияларды топтастыруға көмектеседі, бірақ бір код әрдайым толық бірдей тауарды білдірмейді. Сондықтан аномалды бағаларда және басқа индикаторларда бір ТРУ коды бар әртүрлі позициялар салыстырылуы мүмкін; аналитик сатып алу сипаттамасын, өлшем бірлігін және шарт контекстін қарауы керек.",
+      },
+    ],
     videoLessons: [
       {
         title: "Сатып алуларды визуализациялау",
@@ -337,7 +397,7 @@ const copyByLocale = {
       {
         title: "Аномалды бағалар",
         description:
-          "Бағаларды нарықпен салыстыру және статистикалық ауытқуларды табу.",
+          "Бағаларды нарықпен салыстыру және 10 000%-дан жоғары сверхжоғары мәндерді қоса алғанда статистикалық ауытқуларды табу.",
       },
       {
         title: "Серіктестік қарқындылығы",
@@ -390,7 +450,7 @@ const copyByLocale = {
       {
         question: "Әр индикатор нені білдіреді?",
         answer:
-          "• Шарт сомасының өзгеруі — қосымша келісімдер арқылы шарт сомасының күдікті өзгерістерін талдау\n• Шартты бөлшектеу — конкурсты айналып өту үшін сатып алуды әдейі ұсақ бөліктерге бөлу\n• Супер/мин. демпинг — сапасыз орындауға әкелуі мүмкін шынайы емес төмен бағаларды анықтау\n• Жедел төлемдер — шарттар бойынша күдікті жылдам төлемдерді анықтау\n• Аномалды бағалар — статистикалық ауытқыған бағалар (жоғары немесе төмен)\n• Серіктестік қарқындылығы — тұрақты тапсырыс беруші-жеткізуші жұптарын анықтау\n• Бірлескен қатысушылар — өтінімдерді жүйелі түрде бірге беретін компанияларды анықтау",
+          "• Шарт сомасының өзгеруі — қосымша келісімдер арқылы шарт сомасының күдікті өзгерістерін талдау\n• Шартты бөлшектеу — конкурсты айналып өту үшін сатып алуды әдейі ұсақ бөліктерге бөлу\n• Супер/мин. демпинг — сапасыз орындауға әкелуі мүмкін шынайы емес төмен бағаларды анықтау\n• Жедел төлемдер — шарттар бойынша күдікті жылдам төлемдерді анықтау\n• Аномалды бағалар — статистикалық ауытқыған бағалар (жоғары немесе төмен). 10 000%-дан жоғары мәндер көбіне шарттағы сан қатесін көрсетеді; бұл да бұзушылық. ТРУ коды әрдайым толық бірдей тауарды білдірмейді, сондықтан салыстыруға бір ТРУ коды бар әртүрлі позициялар түсуі мүмкін\n• Серіктестік қарқындылығы — тұрақты тапсырыс беруші-жеткізуші жұптарын анықтау\n• Бірлескен қатысушылар — өтінімдерді жүйелі түрде бірге беретін компанияларды анықтау",
       },
       {
         question: "Бізбен қалай байланысуға болады?",
@@ -541,6 +601,27 @@ function FaqPage() {
             </AccordionPrimitive.Content>
           </AccordionPrimitive.Item>
         </AccordionPrimitive.Root>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-xl">{copy.methodologyTitle}</CardTitle>
+          <p className="text-sm leading-6 text-muted-foreground">
+            {copy.methodologySubtitle}
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3 md:grid-cols-3">
+            {copy.methodologyItems.map((item) => (
+              <div key={item.title} className="rounded-lg border p-4 text-sm">
+                <h3 className="font-medium">{item.title}</h3>
+                <p className="mt-2 leading-6 text-muted-foreground">
+                  {item.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_320px]">

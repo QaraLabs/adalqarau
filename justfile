@@ -217,6 +217,19 @@ frontend-install:
 frontend-dev:
     cd "{{FRONTEND_DIR}}" && pnpm dev
 
+# Start frontend dev server against production API
+[group('frontend')]
+frontend-dev-prod:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! curl -fsS --max-time 2 http://127.0.0.1:7000/health >/dev/null; then
+    echo "Production API tunnel is not available at http://127.0.0.1:7000"
+    echo "Start it first: ssh -L 7000:localhost:7000 aq"
+    exit 1
+    fi
+    cd "{{FRONTEND_DIR}}"
+    VITE_API_BASE_URL=http://127.0.0.1:7000 pnpm dev
+
 # Build frontend
 [group('frontend')]
 frontend-build:

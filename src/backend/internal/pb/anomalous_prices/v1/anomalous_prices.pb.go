@@ -96,9 +96,11 @@ type GetAnomalousPricesRequest struct {
 	TruCode string `protobuf:"bytes,7,opt,name=tru_code,json=truCode,proto3" json:"tru_code,omitempty"`
 	// Filter by region IDs. If not set, uses user's allowed regions.
 	// User can only filter by regions they have access to.
-	Regions       []int32 `protobuf:"varint,8,rep,packed,name=regions,proto3" json:"regions,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Regions []int32 `protobuf:"varint,8,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	// If true, excludes rows whose selected deviation is above 10,000%.
+	HideExtremeDeviations bool `protobuf:"varint,9,opt,name=hide_extreme_deviations,json=hideExtremeDeviations,proto3" json:"hide_extreme_deviations,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetAnomalousPricesRequest) Reset() {
@@ -185,6 +187,13 @@ func (x *GetAnomalousPricesRequest) GetRegions() []int32 {
 		return x.Regions
 	}
 	return nil
+}
+
+func (x *GetAnomalousPricesRequest) GetHideExtremeDeviations() bool {
+	if x != nil {
+		return x.HideExtremeDeviations
+	}
+	return false
 }
 
 type GetAnomalousPricesResponse struct {
@@ -957,7 +966,7 @@ var File_anomalous_prices_v1_anomalous_prices_proto protoreflect.FileDescriptor
 
 const file_anomalous_prices_v1_anomalous_prices_proto_rawDesc = "" +
 	"\n" +
-	"*anomalous_prices/v1/anomalous_prices.proto\x12\x13anomalous_prices.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16shared/v1/shared.proto\"\xc0\x03\n" +
+	"*anomalous_prices/v1/anomalous_prices.proto\x12\x13anomalous_prices.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16shared/v1/shared.proto\"\xfd\x03\n" +
 	"\x19GetAnomalousPricesRequest\x12<\n" +
 	"\vsearch_text\x18\x01 \x01(\v2\x16.shared.v1.SortOptionsB\x03\xe0A\x01R\n" +
 	"searchText\x12\x17\n" +
@@ -969,7 +978,8 @@ const file_anomalous_prices_v1_anomalous_prices_proto_rawDesc = "" +
 	"\x06status\x18\x05 \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x01R\x06status\x12N\n" +
 	"\x0edeviation_type\x18\x06 \x01(\x0e2\".anomalous_prices.v1.DeviationTypeB\x03\xe0A\x01R\rdeviationType\x12\x1e\n" +
 	"\btru_code\x18\a \x01(\tB\x03\xe0A\x01R\atruCode\x12\x1d\n" +
-	"\aregions\x18\b \x03(\x05B\x03\xe0A\x01R\aregions\"\xe4\x01\n" +
+	"\aregions\x18\b \x03(\x05B\x03\xe0A\x01R\aregions\x12;\n" +
+	"\x17hide_extreme_deviations\x18\t \x01(\bB\x03\xe0A\x01R\x15hideExtremeDeviations\"\xe4\x01\n" +
 	"\x1aGetAnomalousPricesResponse\x12S\n" +
 	"\x10anomalous_prices\x18\x01 \x03(\v2#.anomalous_prices.v1.AnomalousPriceB\x03\xe0A\x02R\x0fanomalousPrices\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\x12=\n" +

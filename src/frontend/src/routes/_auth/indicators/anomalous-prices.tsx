@@ -1,6 +1,13 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FileText, Files, LoaderCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  FileText,
+  Files,
+  LoaderCircle,
+} from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
@@ -117,6 +124,10 @@ function isOverpricedPrice(actualPrice: number, medianPrice: number) {
   return actualPrice >= medianPrice;
 }
 
+function searchBoolean(value: unknown) {
+  return value === true || value === "true" ? true : undefined;
+}
+
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
   validateSearch: z.object({
     page: z.number().optional().catch(undefined),
@@ -127,11 +138,13 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
     sort: z.string().optional(),
     truCode: z.string().optional(),
     deviationType: z.number().optional().catch(undefined),
+    hideExtreme: z.preprocess(searchBoolean, z.boolean().optional()),
   }),
   component: AnomalousPricesPage,
 });
 
 const PAGE_SIZE = 20;
+const EXTREME_DEVIATION_PERCENT = "10 000%";
 
 const comparisonCopyByLocale = {
   ru: {
@@ -151,6 +164,8 @@ const comparisonCopyByLocale = {
     supplier: "Поставщик",
     loading: "Загрузка...",
     emptyMedian: "Медианный договор не найден для этого источника",
+    quantityHint:
+      "У сверхвысоких значений количество часто видно в описании закупки, но не всегда. Сверьте его с единицей измерения и ценой договора.",
   },
   en: {
     button: "Compare",
@@ -168,6 +183,8 @@ const comparisonCopyByLocale = {
     supplier: "Supplier",
     loading: "Loading...",
     emptyMedian: "No median contract found for this source",
+    quantityHint:
+      "For extreme values, quantity is often visible in the procurement description, but not always. Check it against the unit and contract price.",
   },
   kk: {
     button: "Салыстыру",
@@ -185,6 +202,29 @@ const comparisonCopyByLocale = {
     supplier: "Жеткізуші",
     loading: "Жүктелуде...",
     emptyMedian: "Бұл дереккөз үшін медианалық шарт табылмады",
+    quantityHint:
+      "Сверхжоғары мәндерде сан жиі сатып алу сипаттамасында көрінеді, бірақ әрдайым емес. Оны өлшем бірлігімен және шарт бағасымен салыстырыңыз.",
+  },
+} as const;
+
+const extremeCopyByLocale = {
+  ru: {
+    title: "Сверхвысокие отклонения",
+    description: `Отклонение выше ${EXTREME_DEVIATION_PERCENT} часто указывает не на рыночную цену, а на ошибку количества в договоре. Это тоже нарушение, поэтому такие строки остаются в индикаторе, но их можно временно скрыть.`,
+    hide: "Скрыть сверхвысокие",
+    show: "Показать сверхвысокие",
+  },
+  en: {
+    title: "Extreme deviations",
+    description: `A deviation above ${EXTREME_DEVIATION_PERCENT} often points to a quantity error in the contract rather than a market price. That is still a violation, so the rows remain in the indicator but can be temporarily hidden.`,
+    hide: "Hide extreme",
+    show: "Show extreme",
+  },
+  kk: {
+    title: "Сверхжоғары ауытқулар",
+    description: `${EXTREME_DEVIATION_PERCENT}-дан жоғары ауытқу көбіне нарықтық бағадан емес, шарттағы сан қатесінен пайда болады. Бұл да бұзушылық, сондықтан жазбалар индикаторда қалады, бірақ оларды уақытша жасыруға болады.`,
+    hide: "Сверхжоғарыны жасыру",
+    show: "Сверхжоғарыны көрсету",
   },
 } as const;
 
@@ -350,6 +390,9 @@ function AnomalousPriceComparisonDialog({
                   </span>
                 </p>
               </div>
+              <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100">
+                {copy.quantityHint}
+              </div>
               <div className="grid gap-4 md:grid-cols-2">
                 {renderContract(copy.actual, data.actual)}
                 {renderContract(copy.median, data.median)}
@@ -366,6 +409,7 @@ function AnomalousPricesPage() {
   const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
+  const extremeCopy = extremeCopyByLocale[locale];
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -376,6 +420,7 @@ function AnomalousPricesPage() {
     sort = "",
     truCode = "",
     deviationType = DeviationType.UNSPECIFIED,
+    hideExtreme,
   } = Route.useSearch();
   const [truCodeInput, setTruCodeInput] = useState(truCode);
 
@@ -411,6 +456,7 @@ function AnomalousPricesPage() {
           status: selectedStatus,
           truCode: truCode || undefined,
           deviationType: deviationType || undefined,
+          hideExtremeDeviations: hideExtreme || undefined,
           sortCriteria: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
         }
       : null,
@@ -700,6 +746,23 @@ function AnomalousPricesPage() {
             </SelectContent>
           </Select>
           {truFilter}
+          <Button
+            type="button"
+            variant={hideExtreme ? "secondary" : "outline"}
+            className="h-9 gap-2"
+            onClick={() =>
+              update({
+                hideExtreme: hideExtreme ? undefined : true,
+              })
+            }
+          >
+            {hideExtreme ? (
+              <Eye className="h-4 w-4" />
+            ) : (
+              <EyeOff className="h-4 w-4" />
+            )}
+            {hideExtreme ? extremeCopy.show : extremeCopy.hide}
+          </Button>
         </div>
       }
       page={page}
@@ -709,12 +772,23 @@ function AnomalousPricesPage() {
       isFetching={isFetching}
       unloadIndicator={Indicator.ANOMALOUS_PRICES}
     >
-      <DataTable
-        columns={columns}
-        data={items}
-        getRowId={(item) => String(item.id)}
-        emptyMessage={copy.noData}
-      />
+      <div className="space-y-3">
+        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100">
+          <div className="flex gap-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="space-y-1">
+              <p className="font-medium">{extremeCopy.title}</p>
+              <p className="leading-5">{extremeCopy.description}</p>
+            </div>
+          </div>
+        </div>
+        <DataTable
+          columns={columns}
+          data={items}
+          getRowId={(item) => String(item.id)}
+          emptyMessage={copy.noData}
+        />
+      </div>
     </IndicatorLayout>
   );
 }

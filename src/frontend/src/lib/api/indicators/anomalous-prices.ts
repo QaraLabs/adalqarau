@@ -25,6 +25,7 @@ export type AnomalousPricesFilters = {
   status?: number;
   truCode?: string;
   deviationType?: number;
+  hideExtremeDeviations?: boolean;
   sortCriteria?: SortCriteriaInput[];
 };
 

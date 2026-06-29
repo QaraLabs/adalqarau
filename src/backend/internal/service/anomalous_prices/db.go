@@ -65,15 +65,16 @@ func (s *Service) getAnomalousPricesRows(
 	}
 
 	total, err := s.queries.CountAnomalousPrices(ctx, db.CountAnomalousPricesParams{
-		Status:         queryParams.Status,
-		Year:           queryParams.Year,
-		RegionIds:      queryParams.RegionIds,
-		DeviationType:  queryParams.DeviationType,
-		CustomerSearch: queryParams.CustomerSearch,
-		SupplierSearch: queryParams.SupplierSearch,
-		IDSearchID:     queryParams.IDSearchID,
-		IDSearchText:   queryParams.IDSearchText,
-		TruCode:        queryParams.TruCode,
+		Status:                queryParams.Status,
+		Year:                  queryParams.Year,
+		RegionIds:             queryParams.RegionIds,
+		DeviationType:         queryParams.DeviationType,
+		CustomerSearch:        queryParams.CustomerSearch,
+		SupplierSearch:        queryParams.SupplierSearch,
+		IDSearchID:            queryParams.IDSearchID,
+		IDSearchText:          queryParams.IDSearchText,
+		TruCode:               queryParams.TruCode,
+		HideExtremeDeviations: queryParams.HideExtremeDeviations,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count anomalous prices: %w", err)
@@ -111,6 +112,14 @@ func (s *Service) getDefaultAnomalousPricesRows(
 			AND status = $1
 			AND year = $2
 			AND (cardinality($3::int[]) = 0 OR region_id = ANY($3::int[]))
+			AND ($4::bool IS FALSE OR COALESCE(
+				CASE compared_to_source
+					WHEN 'goszakup' THEN goszakup_deviation_pct
+					WHEN 'enstru' THEN enstru_deviation_pct
+					ELSE COALESCE(goszakup_deviation_pct, enstru_deviation_pct)
+				END,
+				0
+			) <= 10000)
 	`
 	listSQL := `
 		SELECT
@@ -143,6 +152,14 @@ func (s *Service) getDefaultAnomalousPricesRows(
 			AND ap.status = $1
 			AND ap.year = $2
 			AND (cardinality($3::int[]) = 0 OR ap.region_id = ANY($3::int[]))
+			AND ($6::bool IS FALSE OR COALESCE(
+				CASE ap.compared_to_source
+					WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+					WHEN 'enstru' THEN ap.enstru_deviation_pct
+					ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+				END,
+				0
+			) <= 10000)
 		ORDER BY
 			CASE ap.compared_to_source
 				WHEN 'goszakup' THEN ap.goszakup_deviation_pct
@@ -154,7 +171,13 @@ func (s *Service) getDefaultAnomalousPricesRows(
 	`
 
 	batch := &pgx.Batch{}
-	batch.Queue(countSQL, *params.Status, *params.Year, params.RegionIds)
+	batch.Queue(
+		countSQL,
+		*params.Status,
+		*params.Year,
+		params.RegionIds,
+		params.HideExtremeDeviations,
+	)
 	batch.Queue(
 		listSQL,
 		*params.Status,
@@ -162,6 +185,7 @@ func (s *Service) getDefaultAnomalousPricesRows(
 		params.RegionIds,
 		params.LimitCount,
 		params.OffsetCount,
+		params.HideExtremeDeviations,
 	)
 	results := s.pool.SendBatch(ctx, batch)
 	defer results.Close()
@@ -385,19 +409,20 @@ func buildQueryParams(params GetParams) db.GetAnomalousPricesParams {
 	limit := max(params.Limit, 1)
 
 	queryParams := db.GetAnomalousPricesParams{
-		Status:         intPtrToInt32Ptr(params.Status),
-		Year:           intPtrToInt32Ptr(params.Year),
-		RegionIds:      intSliceToInt32Slice(params.Regions),
-		DeviationType:  intPtrToInt32Ptr(params.DeviationType),
-		TruCode:        lo.EmptyableToPtr(lo.FromPtr(params.TruCode)),
-		SortField:      normalizeSortField(params.SortField),
-		SortAsc:        params.SortOrder != nil && *params.SortOrder == "ASC",
-		LimitCount:     int32(limit),
-		OffsetCount:    int32((page - 1) * limit),
-		CustomerSearch: nil,
-		SupplierSearch: nil,
-		IDSearchID:     nil,
-		IDSearchText:   nil,
+		Status:                intPtrToInt32Ptr(params.Status),
+		Year:                  intPtrToInt32Ptr(params.Year),
+		RegionIds:             intSliceToInt32Slice(params.Regions),
+		DeviationType:         intPtrToInt32Ptr(params.DeviationType),
+		TruCode:               lo.EmptyableToPtr(lo.FromPtr(params.TruCode)),
+		SortField:             normalizeSortField(params.SortField),
+		SortAsc:               params.SortOrder != nil && *params.SortOrder == "ASC",
+		HideExtremeDeviations: params.HideExtremeDeviations,
+		LimitCount:            int32(limit),
+		OffsetCount:           int32((page - 1) * limit),
+		CustomerSearch:        nil,
+		SupplierSearch:        nil,
+		IDSearchID:            nil,
+		IDSearchText:          nil,
 	}
 
 	search := strings.TrimSpace(lo.FromPtr(params.Search))
