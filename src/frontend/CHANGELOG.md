@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.30.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.29.0...frontend-v5.30.0) (2026-06-29)
+
+
+### Features
+
+* **frontend:** expand help methodology ([37e71d7](https://github.com/QaraLabs/adalqarau/commit/37e71d7ea813859d90a985638e7b524725221112))
+
 ## [5.29.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.28.0...frontend-v5.29.0) (2026-06-29)
 
 
