@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { createFileRoute } from "@tanstack/react-router";
+import katex from "katex";
 import {
   ChevronDown,
   ChevronLeft,
@@ -7,7 +9,8 @@ import {
   LifeBuoy,
   Send,
 } from "lucide-react";
-import { useState } from "react";
+import "katex/dist/katex.min.css";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -55,19 +58,106 @@ const copyByLocale = {
       "Индикаторы AdalQarau — это проверяемые правила для отбора аномалий, а не автоматическое обвинение.",
     methodologyItems: [
       {
-        title: "Как считается аномальная цена",
+        title: "Общие правила",
         description:
-          "Система сравнивает цену позиции с медианной ценой по сопоставимым данным и считает отклонение по формуле |цена − медиана| / медиана × 100%. В индикатор попадают значения от 15% и выше.",
+          "Индикатор — это фильтр для первичного отбора. Он показывает, что договор похож на рискованный паттерн и требует проверки человеком.",
+        constants: [
+          "Для большинства договорных индикаторов берём договоры от 10 000 000 ₸.",
+          "Статусы индикаторов хранят решение аналитика: на рассмотрении, в работе, решено или отклонено.",
+        ],
       },
       {
-        title: "Почему бывают значения выше 10 000%",
+        title: "Увеличение суммы договора",
         description:
-          "Сверхвысокое отклонение часто появляется, когда в договоре ошибочно указано количество или единица измерения: цена выглядит выше медианы в десятки или сотни раз. Это не делает строку мусором, потому что ошибка количества в договоре тоже является нарушением и требует проверки.",
+          "Сравниваем начальную сумму корневого договора и последнюю версию после дополнительных соглашений.",
+        formula: String.raw`\Delta V=\frac{V_2-V_1}{V_1}\times100\%`,
+        constants: [
+          "Обозначения: V₁ — первая сумма договора, V₂ — последняя сумма договора, ΔV — процент роста.",
+          "Порог роста: больше 15%.",
+          "Минимальная сумма: 10 000 000 ₸.",
+        ],
       },
       {
-        title: "Ограничение сравнения по ТРУ",
+        title: "Сверхдемпинг и минимальный демпинг",
         description:
-          "ТРУ помогает группировать позиции, но один код не всегда означает полностью одинаковый товар. Поэтому в аномальных ценах и других индикаторах иногда сравниваются разные товары с одним кодом ТРУ; аналитик должен смотреть описание закупки, единицу измерения и контекст договора.",
+          "Считаем, насколько итоговая сумма договора ниже плановой суммы по позициям закупки.",
+        formula: String.raw`D=\frac{P-C}{P}\times100\%`,
+        constants: [
+          "Обозначения: P — плановая сумма, C — сумма договора, D — процент скидки.",
+          "Сверхдемпинг: скидка 30% и выше.",
+          "Минимальный демпинг: скидка больше 0%, но меньше 5%.",
+          "Минимальная сумма: 10 000 000 ₸.",
+        ],
+      },
+      {
+        title: "Ускоренные платежи",
+        description:
+          "Ищем договоры, где первый платёж прошёл слишком быстро после даты создания договора.",
+        formula: String.raw`t=d_{pay}-d_{contract}`,
+        constants: [
+          "Обозначения: d_pay — дата первого платежа, d_contract — дата договора, t — число дней между ними.",
+          "Порог: меньше 5 дней.",
+          "Минимальная сумма: 10 000 000 ₸.",
+        ],
+      },
+      {
+        title: "Аномальные цены",
+        description:
+          "Сравниваем цену позиции с медианной ценой по тому же коду ТРУ, единице измерения и году. Если возможно, используем медиану GosZakup; иначе — справочник ENSTRU.",
+        formula: String.raw`\varepsilon=\frac{|p-m|}{m}\times100\%`,
+        constants: [
+          "Обозначения: p — цена позиции, m — медианная цена, ε — процент отклонения.",
+          "Порог отклонения: 15% и выше.",
+          "Минимальная цена позиции: 100 000 ₸.",
+          "Для медианы нужно минимум 3 сопоставимых значения.",
+          "Значения выше 10 000% не удаляются: часто это ошибка количества или единицы измерения в договоре, которую тоже нужно проверить.",
+        ],
+      },
+      {
+        title: "Фрагментация договоров",
+        description:
+          "Ищем несколько небольших договоров между тем же заказчиком и поставщиком по одному ТРУ в коротком периоде. Это может указывать на дробление закупки.",
+        formula: String.raw`S=\sum_{i=1}^{n} pay_i`,
+        constants: [
+          "Обозначения: payᵢ — платёж по i-му похожему договору, n — число договоров, S — общая сумма.",
+          "Размер одного договора: до 3 000 000 ₸.",
+          "Период группировки: 3 месяца.",
+          "Минимум договоров в группе: 2.",
+        ],
+      },
+      {
+        title: "Интенсивность партнёрства",
+        description:
+          "Смотрим, какую долю договоров заказчик и поставщик заключают друг с другом за год.",
+        formula: String.raw`I=\frac{n_{pair}}{N_{participant}}`,
+        constants: [
+          "Обозначения: n_pair — договоры пары, N_participant — все договоры участника, I — доля партнёрства.",
+          "Порог видимости: 70% для заказчика или поставщика.",
+          "Минимум совместных договоров: 5.",
+        ],
+      },
+      {
+        title: "Частые совместные участники",
+        description:
+          "Находим пары поставщиков, которые часто участвуют в одних и тех же тендерах в пределах года и месяца.",
+        formula: String.raw`J=\frac{T_{shared}}{T_{participant}}\times100\%`,
+        constants: [
+          "Обозначения: T_shared — общие тендеры пары, T_participant — все тендеры участника, J — совместная доля.",
+          "Минимум общих тендеров: 3.",
+          "Порог доли задаётся в настройках frequent_cobidders_threshold; резервное значение в коде — 70%, начальное значение в миграции — 50%.",
+        ],
+      },
+      {
+        title: "Счёт подозрительных договоров",
+        description:
+          "Для незавершённых договоров считаем понятный скоринг 0–100 из пяти факторов: низкая конкуренция, отклонение цены, риск фрагментации, концентрация связи и история прошлых индикаторов.",
+        formula: String.raw`R=\sum w_i x_i`,
+        constants: [
+          "Обозначения: wᵢ — вес фактора, xᵢ — значение фактора, R — итоговый счёт риска.",
+          "Базовые веса: конкуренция 25%, цена 20%, фрагментация 20%, концентрация 20%, история 15%.",
+          "Средний риск: от 60 баллов; высокий риск: от 80 баллов.",
+          "Веса могут обучаться по обратной связи аналитиков, но остаются ограниченными от 0.1 до 2.0.",
+        ],
       },
     ],
     videoLessons: [
@@ -197,19 +287,106 @@ const copyByLocale = {
       "AdalQarau indicators are auditable screening rules for anomalies, not automatic accusations.",
     methodologyItems: [
       {
-        title: "How anomalous price is calculated",
+        title: "General rules",
         description:
-          "The system compares an item price with a median price from comparable data and calculates deviation as |price − median| / median × 100%. Values from 15% and above are included in the indicator.",
+          "An indicator is a screening filter. It means a contract matches a risky pattern and should be reviewed by an analyst.",
+        constants: [
+          "Most contract indicators use contracts from 10,000,000 KZT.",
+          "Indicator statuses record the analyst decision: in review, in progress, resolved, or rejected.",
+        ],
       },
       {
-        title: "Why values above 10,000% appear",
+        title: "Contract sum increase",
         description:
-          "An extreme deviation often appears when the contract quantity or unit is entered incorrectly: the price looks tens or hundreds of times higher than the median. The row is not just noise, because a quantity error in a contract is also a violation that requires review.",
+          "We compare the initial root contract amount with the latest version after amendments.",
+        formula: String.raw`\Delta V=\frac{V_2-V_1}{V_1}\times100\%`,
+        constants: [
+          "Symbols: V₁ is the first contract amount, V₂ is the latest contract amount, ΔV is the increase percentage.",
+          "Increase threshold: above 15%.",
+          "Minimum amount: 10,000,000 KZT.",
+        ],
       },
       {
-        title: "TRU comparison limitation",
+        title: "Super dumping and minimal dumping",
         description:
-          "TRU helps group procurement items, but one code does not always mean fully identical goods. Therefore anomalous prices and other indicators can sometimes compare different items with the same TRU code; analysts should check the procurement description, unit, and contract context.",
+          "We calculate how much the final contract amount is below the planned procurement amount.",
+        formula: String.raw`D=\frac{P-C}{P}\times100\%`,
+        constants: [
+          "Symbols: P is the planned amount, C is the contract amount, D is the discount percentage.",
+          "Super dumping: discount of 30% or more.",
+          "Minimal dumping: discount above 0% but below 5%.",
+          "Minimum amount: 10,000,000 KZT.",
+        ],
+      },
+      {
+        title: "Accelerated payments",
+        description:
+          "We find contracts where the first payment was made too soon after contract creation.",
+        formula: String.raw`t=d_{pay}-d_{contract}`,
+        constants: [
+          "Symbols: d_pay is the first payment date, d_contract is the contract date, t is the number of days between them.",
+          "Threshold: less than 5 days.",
+          "Minimum amount: 10,000,000 KZT.",
+        ],
+      },
+      {
+        title: "Anomalous prices",
+        description:
+          "We compare an item price with the median price for the same TRU code, unit, and year. When possible, GosZakup median is used; otherwise ENSTRU reference data is used.",
+        formula: String.raw`\varepsilon=\frac{|p-m|}{m}\times100\%`,
+        constants: [
+          "Symbols: p is the item price, m is the median price, ε is the deviation percentage.",
+          "Deviation threshold: 15% or more.",
+          "Minimum item price: 100,000 KZT.",
+          "At least 3 comparable values are required for the median.",
+          "Values above 10,000% are not removed: they often indicate a quantity or unit error in the contract, which should also be checked.",
+        ],
+      },
+      {
+        title: "Contract fragmentation",
+        description:
+          "We look for several small contracts between the same buyer and supplier for the same TRU in a short period. This can indicate procurement splitting.",
+        formula: String.raw`S=\sum_{i=1}^{n} pay_i`,
+        constants: [
+          "Symbols: payᵢ is a payment for the i-th similar contract, n is the number of contracts, S is the total amount.",
+          "Single contract size: up to 3,000,000 KZT.",
+          "Grouping period: 3 months.",
+          "Minimum contracts in a group: 2.",
+        ],
+      },
+      {
+        title: "Partnership intensity",
+        description:
+          "We measure what share of yearly contracts a buyer and supplier conclude with each other.",
+        formula: String.raw`I=\frac{n_{pair}}{N_{participant}}`,
+        constants: [
+          "Symbols: n_pair is contracts in the pair, N_participant is all participant contracts, I is the partnership share.",
+          "Visibility threshold: 70% for the buyer or the supplier.",
+          "Minimum joint contracts: 5.",
+        ],
+      },
+      {
+        title: "Frequent joint bidders",
+        description:
+          "We find supplier pairs that often participate in the same tenders within the same year and month.",
+        formula: String.raw`J=\frac{T_{shared}}{T_{participant}}\times100\%`,
+        constants: [
+          "Symbols: T_shared is shared tenders, T_participant is all participant tenders, J is the joint share.",
+          "Minimum shared tenders: 3.",
+          "The share threshold comes from frequent_cobidders_threshold; code fallback is 70%, initial migration value is 50%.",
+        ],
+      },
+      {
+        title: "Suspicious contract score",
+        description:
+          "For non-final contracts we calculate an explainable 0–100 score from five factors: low competition, price deviation, fragmentation risk, link concentration, and previous indicator history.",
+        formula: String.raw`R=\sum w_i x_i`,
+        constants: [
+          "Symbols: wᵢ is a factor weight, xᵢ is a factor value, R is the final risk score.",
+          "Base weights: competition 25%, price 20%, fragmentation 20%, concentration 20%, history 15%.",
+          "Medium risk: from 60 points; high risk: from 80 points.",
+          "Weights can learn from analyst feedback, but stay limited from 0.1 to 2.0.",
+        ],
       },
     ],
     videoLessons: [
@@ -338,19 +515,106 @@ const copyByLocale = {
       "AdalQarau индикаторлары — автоматты айыптау емес, аномалияларды іріктеуге арналған тексерілетін ережелер.",
     methodologyItems: [
       {
-        title: "Аномалды баға қалай есептеледі",
+        title: "Жалпы ережелер",
         description:
-          "Жүйе позиция бағасын салыстырмалы деректерден алынған медианалық бағамен салыстырып, ауытқуды |баға − медиана| / медиана × 100% формуласы бойынша есептейді. Индикаторға 15% және одан жоғары мәндер кіреді.",
+          "Индикатор — бастапқы іріктеу сүзгісі. Ол шарт тәуекелді үлгіге ұқсайтынын және аналитик тексеруі керек екенін көрсетеді.",
+        constants: [
+          "Көпшілік шарттық индикаторлар 10 000 000 ₸ және одан жоғары шарттарды қарайды.",
+          "Индикатор мәртебелері аналитик шешімін сақтайды: қарауда, жұмыста, шешілді немесе қабылданбады.",
+        ],
       },
       {
-        title: "Неліктен 10 000%-дан жоғары мәндер болады",
+        title: "Шарт сомасының ұлғаюы",
         description:
-          "Сверхжоғары ауытқу көбіне шарттағы сан немесе өлшем бірлігі қате енгізілгенде пайда болады: баға медианадан ондаған немесе жүздеген есе жоғары көрінеді. Мұндай жазба жай ғана шу емес, өйткені шарттағы сан қатесі де тексеруді қажет ететін бұзушылық.",
+          "Бастапқы негізгі шарт сомасын қосымша келісімдерден кейінгі соңғы нұсқамен салыстырамыз.",
+        formula: String.raw`\Delta V=\frac{V_2-V_1}{V_1}\times100\%`,
+        constants: [
+          "Белгілер: V₁ — шарттың бірінші сомасы, V₂ — шарттың соңғы сомасы, ΔV — өсім пайызы.",
+          "Өсім шегі: 15%-дан жоғары.",
+          "Ең төмен сома: 10 000 000 ₸.",
+        ],
       },
       {
-        title: "ТРУ бойынша салыстыру шектеуі",
+        title: "Сверхдемпинг және минималды демпинг",
         description:
-          "ТРУ позицияларды топтастыруға көмектеседі, бірақ бір код әрдайым толық бірдей тауарды білдірмейді. Сондықтан аномалды бағаларда және басқа индикаторларда бір ТРУ коды бар әртүрлі позициялар салыстырылуы мүмкін; аналитик сатып алу сипаттамасын, өлшем бірлігін және шарт контекстін қарауы керек.",
+          "Қорытынды шарт сомасы жоспарланған сатып алу сомасынан қаншалықты төмен екенін есептейміз.",
+        formula: String.raw`D=\frac{P-C}{P}\times100\%`,
+        constants: [
+          "Белгілер: P — жоспарлы сома, C — шарт сомасы, D — жеңілдік пайызы.",
+          "Сверхдемпинг: жеңілдік 30% және одан жоғары.",
+          "Минималды демпинг: жеңілдік 0%-дан жоғары, бірақ 5%-дан төмен.",
+          "Ең төмен сома: 10 000 000 ₸.",
+        ],
+      },
+      {
+        title: "Жедел төлемдер",
+        description:
+          "Шарт жасалғаннан кейін алғашқы төлем тым тез өткен жағдайларды іздейміз.",
+        formula: String.raw`t=d_{pay}-d_{contract}`,
+        constants: [
+          "Белгілер: d_pay — алғашқы төлем күні, d_contract — шарт күні, t — олардың арасындағы күн саны.",
+          "Шек: 5 күннен аз.",
+          "Ең төмен сома: 10 000 000 ₸.",
+        ],
+      },
+      {
+        title: "Аномалды бағалар",
+        description:
+          "Позиция бағасын сол ТРУ коды, өлшем бірлігі және жыл бойынша медианамен салыстырамыз. Мүмкін болса GosZakup медианасы, әйтпесе ENSTRU дерегі қолданылады.",
+        formula: String.raw`\varepsilon=\frac{|p-m|}{m}\times100\%`,
+        constants: [
+          "Белгілер: p — позиция бағасы, m — медианалық баға, ε — ауытқу пайызы.",
+          "Ауытқу шегі: 15% және одан жоғары.",
+          "Позицияның ең төмен бағасы: 100 000 ₸.",
+          "Медиана үшін кемінде 3 салыстырмалы мән керек.",
+          "10 000%-дан жоғары мәндер жойылмайды: олар көбіне шарттағы сан немесе өлшем бірлігі қатесін көрсетеді, оны да тексеру қажет.",
+        ],
+      },
+      {
+        title: "Шарттарды фрагментациялау",
+        description:
+          "Бір тапсырыс беруші мен жеткізуші арасында бір ТРУ бойынша қысқа мерзімде жасалған бірнеше шағын шартты іздейміз. Бұл сатып алуды бөлшектеуді көрсетуі мүмкін.",
+        formula: String.raw`S=\sum_{i=1}^{n} pay_i`,
+        constants: [
+          "Белгілер: payᵢ — i-ші ұқсас шарт бойынша төлем, n — шарт саны, S — жалпы сома.",
+          "Бір шарт көлемі: 3 000 000 ₸ дейін.",
+          "Топтастыру кезеңі: 3 ай.",
+          "Топтағы ең аз шарт саны: 2.",
+        ],
+      },
+      {
+        title: "Серіктестік қарқындылығы",
+        description:
+          "Тапсырыс беруші мен жеткізушінің жылдық шарттарының қандай үлесін бір-бірімен жасайтынын қараймыз.",
+        formula: String.raw`I=\frac{n_{pair}}{N_{participant}}`,
+        constants: [
+          "Белгілер: n_pair — жұптың шарттары, N_participant — қатысушының барлық шарттары, I — серіктестік үлесі.",
+          "Көріну шегі: тапсырыс беруші немесе жеткізуші үшін 70%.",
+          "Бірлескен шарттардың ең азы: 5.",
+        ],
+      },
+      {
+        title: "Жиі бірлескен қатысушылар",
+        description:
+          "Бір жыл мен ай ішінде бір тендерлерге жиі бірге қатысатын жеткізуші жұптарын табамыз.",
+        formula: String.raw`J=\frac{T_{shared}}{T_{participant}}\times100\%`,
+        constants: [
+          "Белгілер: T_shared — ортақ тендерлер, T_participant — қатысушының барлық тендерлері, J — бірлескен үлес.",
+          "Ортақ тендерлердің ең азы: 3.",
+          "Үлес шегі frequent_cobidders_threshold баптауынан алынады; кодтағы резервтік мән — 70%, бастапқы миграциядағы мән — 50%.",
+        ],
+      },
+      {
+        title: "Күдікті шарт ұпайы",
+        description:
+          "Аяқталмаған шарттар үшін 0–100 аралығында түсінікті ұпай есептеледі: төмен бәсеке, баға ауытқуы, фрагментация тәуекелі, байланыс шоғырлануы және бұрынғы индикаторлар тарихы.",
+        formula: String.raw`R=\sum w_i x_i`,
+        constants: [
+          "Белгілер: wᵢ — фактор салмағы, xᵢ — фактор мәні, R — қорытынды тәуекел ұпайы.",
+          "Базалық салмақтар: бәсеке 25%, баға 20%, фрагментация 20%, шоғырлану 20%, тарих 15%.",
+          "Орташа тәуекел: 60 ұпайдан; жоғары тәуекел: 80 ұпайдан.",
+          "Салмақтар аналитиктердің кері байланысы бойынша үйренуі мүмкін, бірақ 0.1–2.0 аралығында шектеледі.",
+        ],
       },
     ],
     videoLessons: [
@@ -460,6 +724,43 @@ const copyByLocale = {
     ],
   },
 };
+
+function MathFormula({ value }: { value: string }) {
+  const html = useMemo(
+    () =>
+      katex.renderToString(value, {
+        displayMode: true,
+        throwOnError: false,
+        strict: false,
+      }),
+    [value],
+  );
+
+  return (
+    <div
+      className="flex min-w-0 justify-center [&_.katex]:text-[1rem] [&_.katex-display]:my-0 [&_.katex-display]:max-w-full"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
+function SupportButton({
+  children,
+  href,
+}: {
+  children: ReactNode;
+  href: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="block w-full rounded-lg border p-3 text-left transition-colors hover:bg-muted/50"
+      onClick={() => window.open(href, "_blank", "noopener,noreferrer")}
+    >
+      {children}
+    </button>
+  );
+}
 
 function FaqPage() {
   const locale = getLocale();
@@ -603,25 +904,58 @@ function FaqPage() {
         </AccordionPrimitive.Root>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">{copy.methodologyTitle}</CardTitle>
-          <p className="text-sm leading-6 text-muted-foreground">
-            {copy.methodologySubtitle}
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3 md:grid-cols-3">
-            {copy.methodologyItems.map((item) => (
-              <div key={item.title} className="rounded-lg border p-4 text-sm">
-                <h3 className="font-medium">{item.title}</h3>
-                <p className="mt-2 leading-6 text-muted-foreground">
-                  {item.description}
-                </p>
+      <Card className="p-0">
+        <AccordionPrimitive.Root
+          type="single"
+          defaultValue="methodology"
+          collapsible
+        >
+          <AccordionPrimitive.Item value="methodology">
+            <AccordionPrimitive.Header>
+              <AccordionPrimitive.Trigger className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/40 [&[data-state=open]>svg]:rotate-180">
+                <div className="min-w-0 space-y-1">
+                  <h2 className="text-xl font-semibold">
+                    {copy.methodologyTitle}
+                  </h2>
+                  <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+                    {copy.methodologySubtitle}
+                  </p>
+                </div>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+              </AccordionPrimitive.Trigger>
+            </AccordionPrimitive.Header>
+            <AccordionPrimitive.Content className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
+              <div className="border-t p-4">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,36rem),1fr))] gap-4">
+                  {copy.methodologyItems.map((item) => (
+                    <div
+                      key={item.title}
+                      className={cn(
+                        "rounded-lg border bg-card p-5 text-base",
+                        item.constants.length >= 4 && "min-[1500px]:col-span-2",
+                      )}
+                    >
+                      <h3 className="text-lg font-medium">{item.title}</h3>
+                      <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                        {item.description}
+                      </p>
+                      {item.formula ? (
+                        <div className="mt-4 rounded-md bg-muted px-4 py-3 text-foreground">
+                          <MathFormula value={item.formula} />
+                        </div>
+                      ) : null}
+                      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+                        {item.constants.map((constant) => (
+                          <li key={constant}>{constant}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-        </CardContent>
+            </AccordionPrimitive.Content>
+          </AccordionPrimitive.Item>
+        </AccordionPrimitive.Root>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_320px]">
@@ -664,33 +998,18 @@ function FaqPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <a
-                href="https://t.me/daca_news_chat"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-lg border p-3 transition-colors hover:bg-muted/50"
-              >
+              <SupportButton href="https://t.me/daca_news_chat">
                 {copy.supportChat}
-              </a>
-              <a
-                href="https://t.me/daca_news"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-lg border p-3 transition-colors hover:bg-muted/50"
-              >
+              </SupportButton>
+              <SupportButton href="https://t.me/daca_news">
                 {copy.newsChannel}
-              </a>
-              <a
-                href="https://t.me/daca_info_bot"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-lg border p-3 transition-colors hover:bg-muted/50"
-              >
+              </SupportButton>
+              <SupportButton href="https://t.me/daca_info_bot">
                 <span className="flex items-center gap-2">
                   <Send className="h-4 w-4 text-primary" />
                   {copy.telegramBot}
                 </span>
-              </a>
+              </SupportButton>
             </CardContent>
           </Card>
         </div>

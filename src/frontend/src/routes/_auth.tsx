@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 import {
   createFileRoute,
-  Link,
   Outlet,
   redirect,
+  useNavigate,
 } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
@@ -27,7 +27,10 @@ export const Route = createFileRoute("/_auth")({
       revalidateIfStale: true,
     });
 
-    if (!session.user) {
+    if (
+      !session.user &&
+      !(import.meta.env.DEV && location.pathname === "/faq")
+    ) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
   },
@@ -65,46 +68,65 @@ function AuthLayout() {
 }
 
 function AppFooter() {
+  const navigate = useNavigate();
+  const linkClassName =
+    "flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+
   return (
     <footer className="mt-auto border-t border-border px-4 py-3 lg:px-6">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
         <nav className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/faq"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          <button
+            type="button"
+            className={linkClassName}
+            onClick={() => navigate({ to: "/faq" })}
           >
             <BookOpen className="h-4 w-4" />
             <span>{m.common_help()}</span>
-          </Link>
-          <a
+          </button>
+          <FooterLinkButton
             href="https://t.me/daca_news"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className={linkClassName}
           >
             <Newspaper className="h-4 w-4" />
             <span>{m.common_news()}</span>
-          </a>
-          <a
+          </FooterLinkButton>
+          <FooterLinkButton
             href="https://t.me/daca_news_chat"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className={linkClassName}
           >
             <span>{m.common_support()}</span>
-          </a>
-          <a
+          </FooterLinkButton>
+          <FooterLinkButton
             href="https://t.me/daca_info_bot"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className={linkClassName}
           >
             <Send className="h-4 w-4" />
             <span>Telegram</span>
-          </a>
+          </FooterLinkButton>
         </nav>
         <p className="text-xs text-muted-foreground">{m.footer_tagline()}</p>
       </div>
     </footer>
+  );
+}
+
+function FooterLinkButton({
+  children,
+  className,
+  href,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  href: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => window.open(href, "_blank", "noopener,noreferrer")}
+    >
+      {children}
+    </button>
   );
 }
