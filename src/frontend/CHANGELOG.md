@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.28.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.5...frontend-v5.28.0) (2026-06-29)
+
+
+### Features
+
+* **backend:** remove realtime indicator recompute ([ced9409](https://github.com/QaraLabs/adalqarau/commit/ced9409ab4732bb383c3982c76958bd52747a2f2))
+
 ## [5.27.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.27.4...frontend-v5.27.5) (2026-06-27)
 
 
