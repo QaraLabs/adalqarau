@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.2...backend-v1.45.3) (2026-06-30)
+
+
+### Bug Fixes
+
+* **backend:** preserve flusher in public cache middleware ([833eb3a](https://github.com/QaraLabs/adalqarau/commit/833eb3a121ef48832522977938f4c681a4868c14))
+
 ## [1.45.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.1...backend-v1.45.2) (2026-06-30)
 
 
