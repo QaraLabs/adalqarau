@@ -39,6 +39,7 @@ import { getLocale } from "@/paraglide/runtime.js";
 
 const FIRST_PUBLIC_YEAR = PUBLIC_VISUALIZATION_RANGE.fromYear;
 const CURRENT_YEAR = new Date().getFullYear();
+const LATEST_COMPLETED_YEAR = Math.max(FIRST_PUBLIC_YEAR, CURRENT_YEAR - 1);
 const YEARS = Array.from(
   { length: CURRENT_YEAR - FIRST_PUBLIC_YEAR + 1 },
   (_, index) => FIRST_PUBLIC_YEAR + index,
@@ -142,7 +143,9 @@ export function PublicAnalyticsSection() {
     tooltipLog: m.landing_analytics_tooltip_log(),
     tooltipValue: m.landing_analytics_tooltip_value(),
   };
-  const [selectedYear, setSelectedYear] = useState<number>(CURRENT_YEAR);
+  const [selectedYear, setSelectedYear] = useState<number>(
+    LATEST_COMPLETED_YEAR,
+  );
   const chartScaleMode: ChartScaleMode = "raw";
 
   const { data: marketStats, isLoading: marketLoading } =
@@ -374,7 +377,6 @@ export function PublicAnalyticsSection() {
             <LegendAwareChart
               option={buildRegionOption(
                 indicatorsByRegion?.regions ?? [],
-                "log",
                 locale,
                 copy,
               )}
@@ -862,12 +864,7 @@ function buildNormalizedTooltip(
   copy: PublicAnalyticsCopy,
   suffix = "",
 ) {
-  const labelForMode =
-    mode === "normalized"
-      ? copy.tooltipNormalized
-      : mode === "log"
-        ? copy.tooltipLog
-        : copy.tooltipValue;
+  const labelForMode = mode === "normalized" ? copy.tooltipNormalized : "";
   return {
     ...buildBaseOption().tooltip,
     trigger: "axis",
@@ -879,10 +876,11 @@ function buildNormalizedTooltip(
         const raw = labelsBySeries[item.seriesName]?.[item.dataIndex];
         const rawLabel = raw != null ? formatFull(raw, locale) : "—";
         const valueLabel =
-          mode === "normalized"
-            ? `${item.value}%`
-            : `${formatFull(Number(item.value), locale)}${suffix}`;
-        return `${item.marker}${item.seriesName}: ${valueLabel} (${labelForMode}: ${rawLabel}${suffix})`;
+          mode === "normalized" ? `${item.value}%` : `${rawLabel}${suffix}`;
+        if (mode === "normalized") {
+          return `${item.marker}${item.seriesName}: ${valueLabel} (${labelForMode}: ${rawLabel}${suffix})`;
+        }
+        return `${item.marker}${item.seriesName}: ${valueLabel}`;
       });
       return [axisLabel, ...rows].join("<br/>");
     },
@@ -1023,7 +1021,6 @@ function buildRegionOption(
     regionId: number;
     indicators: Array<{ label: string; count: CountValue; indicator: string }>;
   }>,
-  mode: ChartScaleMode,
   locale: Locale,
   copy: PublicAnalyticsCopy,
 ) {
@@ -1036,52 +1033,112 @@ function buildRegionOption(
   const labels = uniqueIndicatorLabels(visible).map((label) =>
     localizeIndicatorLabel(label),
   );
-  const rawBySeries = Object.fromEntries(
-    labels.map((label) => [
-      label,
-      visible.map((region) => {
-        const match = region.indicators.find(
-          (indicator) => localizeIndicatorLabel(indicator.label) === label,
-        );
-        return Number(match?.count ?? 0);
-      }),
-    ]),
+  const regionNames = visible.map(
+    (region) =>
+      localizeRegionName(region.regionName, region.regionId) ||
+      copy.regionFallback(region.regionId),
+  );
+  const values = visible.flatMap((region, regionIndex) =>
+    labels.map((label, indicatorIndex) => {
+      const match = region.indicators.find(
+        (indicator) => localizeIndicatorLabel(indicator.label) === label,
+      );
+      const raw = Number(match?.count ?? 0);
+      return {
+        value: [
+          indicatorIndex,
+          regionIndex,
+          raw <= 0 ? 0 : Math.log10(raw + 1),
+        ],
+        raw,
+        indicator: label,
+        region: regionNames[regionIndex],
+      };
+    }),
+  );
+  const maxValue = Math.max(
+    ...values.map((item) => Number(item.value[2] ?? 0)),
+    1,
   );
 
   return {
     ...buildBaseOption(),
     tooltip: {
-      ...buildNormalizedTooltip(rawBySeries, mode, locale, copy),
-      axisPointer: { type: "shadow" },
+      ...buildBaseOption().tooltip,
+      trigger: "item",
+      confine: true,
+      formatter: (params: any) => {
+        const data = params.data as
+          | { raw?: number; indicator?: string; region?: string }
+          | undefined;
+        if (!data) {
+          return "";
+        }
+        return [
+          data.region ?? "",
+          `${params.marker}${data.indicator ?? ""}: ${formatFull(data.raw ?? 0, locale)}`,
+        ].join("<br/>");
+      },
     },
-    legend: { ...buildBaseOption().legend, data: labels },
+    legend: { show: false },
     grid: {
       ...buildBaseOption().grid,
-      top: 116,
-      bottom: 64,
-      left: "4%",
+      top: 96,
+      right: 48,
+      bottom: 112,
+      left: 156,
     },
-    xAxis: scaleAxis(mode, locale) as unknown as echarts.XAXisComponentOption,
+    xAxis: {
+      type: "category",
+      data: labels,
+      axisLine: { lineStyle: { color: "#cbd5e1" } },
+      axisTick: { show: false },
+      axisLabel: {
+        color: "#64748b",
+        fontSize: 11,
+        interval: 0,
+        rotate: 28,
+        width: 120,
+        overflow: "truncate",
+      },
+    },
     yAxis: {
       type: "category",
-      data: visible.map(
-        (region) =>
-          localizeRegionName(region.regionName, region.regionId) ||
-          copy.regionFallback(region.regionId),
-      ),
+      data: regionNames,
       axisLine: { lineStyle: { color: "#cbd5e1" } },
       axisTick: { show: false },
       axisLabel: { color: "#64748b", fontSize: 11 },
     },
-    series: labels.map((label) => ({
-      name: label,
-      type: "bar",
-      stack: "indicators",
-      itemStyle: { color: indicatorColorByLabel(visible, label) },
-      data: scaleSeries(rawBySeries[label] ?? [], mode).map((value) =>
-        mode === "log" && value <= 0 ? 1 : value,
-      ),
-    })),
+    visualMap: {
+      min: 0,
+      max: maxValue,
+      show: false,
+      inRange: {
+        color: ["#0f172a", "#164e63", "#0891b2", "#f59e0b", "#dc2626"],
+      },
+    },
+    series: [
+      {
+        name: copy.regionIndicatorsTitle,
+        type: "heatmap",
+        data: values,
+        label: {
+          show: true,
+          color: "#f8fafc",
+          fontSize: 10,
+          formatter: (params: any) => {
+            const raw = Number(params.data?.raw ?? 0);
+            return raw > 0 ? formatCompact(raw, locale) : "";
+          },
+        },
+        emphasis: {
+          itemStyle: {
+            borderColor: "#f8fafc",
+            borderWidth: 1,
+          },
+        },
+      },
+    ],
   } as echarts.EChartsOption;
 }
 
@@ -1264,16 +1321,6 @@ function uniqueIndicatorLabels(
       ),
     ),
   ];
-}
-
-function indicatorColorByLabel(
-  regions: Array<{ indicators: Array<{ label: string; indicator: string }> }>,
-  label: string,
-) {
-  const match = regions
-    .flatMap((region) => region.indicators)
-    .find((indicator) => localizeIndicatorLabel(indicator.label) === label);
-  return INDICATOR_COLORS[match?.indicator ?? ""] ?? COLORS.slate;
 }
 
 function totalYearCount(years: Array<{ count: CountValue }>) {

@@ -16,6 +16,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -129,6 +130,7 @@ const NODE_COLORS: Record<string, string> = {
   supplier: "#6ee7b7",
   both: "#60a5fa",
 };
+const MIN_COMPANY_GRAPH_EDGE_COUNT = 10;
 
 function getNodeColor(nodeType: string) {
   return NODE_COLORS[nodeType] ?? "#94a3b8";
@@ -138,19 +140,38 @@ function getNodeRadius(value: number) {
   return Math.min(Math.max(Math.sqrt(value + 1) * 0.18, 2.5), 9);
 }
 
+function getCompanyGraphYears(
+  indicators:
+    | Array<{
+        indicator: string;
+        years: Array<{ year: number; count: bigint | number | string }>;
+      }>
+    | undefined,
+  graphType: GraphType,
+) {
+  const indicatorKey =
+    graphType === GraphType.JOINT_BIDDERS
+      ? "JOINT_BIDDERS"
+      : "PARTNERSHIP_INTENSITY";
+
+  const indicator = indicators?.find((item) => item.indicator === indicatorKey);
+  return getSortedYearsDesc(
+    indicator?.years
+      .filter((item) => Number(item.count) > MIN_COMPANY_GRAPH_EDGE_COUNT)
+      .map((item) => item.year),
+  );
+}
+
 export function CompanyGraphSection() {
   const copy = useCompanyGraphCopy();
   const { data: indicatorsByYear } = useIndicatorsByYear();
-  const years = getSortedYearsDesc(
-    indicatorsByYear?.indicators.flatMap((indicator) =>
-      indicator.years
-        .filter((item) => Number(item.count) > 0)
-        .map((item) => item.year),
-    ),
-  );
-  const defaultYear = getLatestAvailableYear(years);
 
   const [graphType, setGraphType] = useState(GraphType.PARTNERSHIP);
+  const years = useMemo(
+    () => getCompanyGraphYears(indicatorsByYear?.indicators, graphType),
+    [graphType, indicatorsByYear?.indicators],
+  );
+  const defaultYear = getLatestAvailableYear(years);
   const [year, setYear] = useState<number | undefined>();
   const [focusBinInput, setFocusBinInput] = useState("");
   const [focusBin, setFocusBin] = useState<string>();
@@ -174,6 +195,12 @@ export function CompanyGraphSection() {
       setYear(defaultYear);
     }
   }, [defaultYear, year]);
+
+  useEffect(() => {
+    if (year != null && years.length > 0 && !years.includes(year)) {
+      setYear(defaultYear);
+    }
+  }, [defaultYear, year, years]);
 
   const searchResults =
     searchQuery.trim().length < 3
