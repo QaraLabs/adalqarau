@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.4...backend-v1.45.5) (2026-06-30)
+
+
+### Bug Fixes
+
+* **backend:** scope regional indicator analytics by year ([0593419](https://github.com/QaraLabs/adalqarau/commit/05934198fd05e61825a298258d85a8e408c28b5e))
+
 ## [1.45.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.3...backend-v1.45.4) (2026-06-30)
 
 
