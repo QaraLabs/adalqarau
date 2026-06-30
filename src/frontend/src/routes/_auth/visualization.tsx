@@ -11,7 +11,7 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import {
   applyLegendSelection,
@@ -714,7 +714,7 @@ function VisualizationPage() {
   const { tab } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const activePageTab = tab ?? "overview";
-  const [showCurrentYear, setShowCurrentYear] = useState(true);
+  const [showCurrentYear, setShowCurrentYear] = useState(false);
   const [selectedIndicatorType, setSelectedIndicatorType] =
     useState<IndicatorType>("main");
   const [showNormalizedIndicators, setShowNormalizedIndicators] =
@@ -748,20 +748,43 @@ function VisualizationPage() {
     isLoading: competitionCompetitiveLoading,
   } = useTenderCompetition(true);
   const { data: byYear, isLoading: yearLoading } = useIndicatorsByYear();
-  const indicatorYears = getSortedYearsDesc(
-    byYear?.indicators.flatMap((indicator) =>
-      indicator.years
-        .filter((item) => Number(item.count) > 0)
-        .map((item) => item.year),
-    ),
+  const indicatorYears = useMemo(
+    () =>
+      getSortedYearsDesc(
+        byYear?.indicators.flatMap((indicator) =>
+          indicator.years
+            .filter((item) => Number(item.count) > 0)
+            .map((item) => item.year),
+        ),
+      ),
+    [byYear],
   );
-  const latestIndicatorYear = getLatestAvailableYear(indicatorYears);
+  const visibleIndicatorYears = useMemo(
+    () =>
+      indicatorYears.filter((item) => showCurrentYear || item !== currentYear),
+    [currentYear, indicatorYears, showCurrentYear],
+  );
+  const latestIndicatorYear = getLatestAvailableYear(visibleIndicatorYears);
+  const tenderDistributionYears = useMemo(
+    () =>
+      getSortedYearsDesc([
+        ...(competitionAll?.years ?? [])
+          .filter((item) => Number(item.totalTenders) > 0)
+          .map((item) => item.year),
+        ...(competitionCompetitive?.years ?? [])
+          .filter((item) => Number(item.totalTenders) > 0)
+          .map((item) => item.year),
+      ]).filter((item) => showCurrentYear || item !== currentYear),
+    [competitionAll, competitionCompetitive, currentYear, showCurrentYear],
+  );
+  const latestTenderDistributionYear =
+    getLatestAvailableYear(tenderDistributionYears) ?? latestIndicatorYear;
   const { data: tenderDistAll, isLoading: tenderDistAllLoading } =
-    useTenderDistribution(latestIndicatorYear, false);
+    useTenderDistribution(latestTenderDistributionYear, false);
   const {
     data: tenderDistCompetitive,
     isLoading: tenderDistCompetitiveLoading,
-  } = useTenderDistribution(latestIndicatorYear, true);
+  } = useTenderDistribution(latestTenderDistributionYear, true);
   const effectiveRegionYear = selectedRegionYear ?? latestIndicatorYear;
   const { data: byRegion, isLoading: regionLoading } =
     useIndicatorsByRegion(effectiveRegionYear);
@@ -782,11 +805,15 @@ function VisualizationPage() {
   }, [byRegion, selectedRegionId]);
 
   useEffect(() => {
-    const latestYear = getLatestAvailableYear(indicatorYears);
-    if (latestYear != null && selectedRegionYear == null) {
+    const latestYear = getLatestAvailableYear(visibleIndicatorYears);
+    if (
+      latestYear != null &&
+      (selectedRegionYear == null ||
+        (!showCurrentYear && selectedRegionYear === currentYear))
+    ) {
       setSelectedRegionYear(latestYear);
     }
-  }, [indicatorYears, selectedRegionYear]);
+  }, [currentYear, selectedRegionYear, showCurrentYear, visibleIndicatorYears]);
 
   useEffect(() => {
     if (!tradeMethod?.tradeMethods.length || initializedMethodSelection) return;

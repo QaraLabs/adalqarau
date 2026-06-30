@@ -422,15 +422,17 @@ function AnomalousPricesPage() {
     sort = "",
     truCode = "",
     deviationType = DeviationType.UNSPECIFIED,
-    extremeThreshold = DEFAULT_EXTREME_DEVIATION_THRESHOLD,
+    extremeThreshold,
   } = Route.useSearch();
   const [truCodeInput, setTruCodeInput] = useState(truCode);
   const [extremeThresholdInput, setExtremeThresholdInput] = useState(
-    extremeThreshold.toString(),
+    (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
   );
 
   useEffect(() => {
-    setExtremeThresholdInput(extremeThreshold.toString());
+    setExtremeThresholdInput(
+      (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
+    );
   }, [extremeThreshold]);
 
   function update(updates: Record<string, unknown>, resetPage = true) {
