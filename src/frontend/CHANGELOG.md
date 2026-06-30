@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.31.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.1...frontend-v5.31.2) (2026-06-30)
+
+
+### Bug Fixes
+
+* **frontend:** hide misleading analytics charts ([a9e959e](https://github.com/QaraLabs/adalqarau/commit/a9e959e9ba364f98e9dd2ff740458f7906e4a0e8))
+
 ## [5.31.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.0...frontend-v5.31.1) (2026-06-30)
 
 
