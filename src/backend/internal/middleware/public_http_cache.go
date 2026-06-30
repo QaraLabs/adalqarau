@@ -232,6 +232,8 @@ func (r *publicHTTPRecorder) Write(data []byte) (int, error) {
 	return r.body.Write(data)
 }
 
+func (r *publicHTTPRecorder) Flush() {}
+
 func writeCachedHTTPResponse(w http.ResponseWriter, entry publicHTTPCacheEntry) {
 	for key, values := range entry.header {
 		if strings.EqualFold(key, "Content-Length") {
