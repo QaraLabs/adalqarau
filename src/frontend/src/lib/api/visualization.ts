@@ -18,6 +18,7 @@ import type {
   GetProcurementByTradeMethodResponse,
   GetRegionalTrendsResponse,
   GetTenderCompetitionResponse,
+  GetTenderDistributionResponse,
   HighRiskYearStats,
   IndicatorStatusCounts,
   IndicatorYearData,
@@ -311,21 +312,30 @@ export function usePublicProcurementByTradeMethod() {
 }
 
 export const getTenderDistributionFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { excludeDirectProcurement: boolean }) => data)
+  .inputValidator(
+    (data: { year: number; excludeDirectProcurement: boolean }) => data,
+  )
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getTenderDistribution(data),
   );
 
-export function useTenderDistribution(excludeDirectProcurement = false) {
+export function useTenderDistribution(
+  year: number | undefined,
+  excludeDirectProcurement = false,
+) {
   const getTenderDistribution = useServerFn(getTenderDistributionFn);
   return useQuery({
     queryKey: privateKey(
       "viz",
       "tender-distribution",
+      year,
       excludeDirectProcurement,
     ),
     queryFn: () =>
-      getTenderDistribution({ data: { excludeDirectProcurement } }),
+      getTenderDistribution({
+        data: { year: year!, excludeDirectProcurement },
+      }) as Promise<GetTenderDistributionResponse>,
+    enabled: year != null,
     staleTime: STALE,
   });
 }

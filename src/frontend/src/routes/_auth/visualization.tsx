@@ -747,12 +747,6 @@ function VisualizationPage() {
     data: competitionCompetitive,
     isLoading: competitionCompetitiveLoading,
   } = useTenderCompetition(true);
-  const { data: tenderDistAll, isLoading: tenderDistAllLoading } =
-    useTenderDistribution(false);
-  const {
-    data: tenderDistCompetitive,
-    isLoading: tenderDistCompetitiveLoading,
-  } = useTenderDistribution(true);
   const { data: byYear, isLoading: yearLoading } = useIndicatorsByYear();
   const indicatorYears = getSortedYearsDesc(
     byYear?.indicators.flatMap((indicator) =>
@@ -761,8 +755,14 @@ function VisualizationPage() {
         .map((item) => item.year),
     ),
   );
-  const effectiveRegionYear =
-    selectedRegionYear ?? getLatestAvailableYear(indicatorYears);
+  const latestIndicatorYear = getLatestAvailableYear(indicatorYears);
+  const { data: tenderDistAll, isLoading: tenderDistAllLoading } =
+    useTenderDistribution(latestIndicatorYear, false);
+  const {
+    data: tenderDistCompetitive,
+    isLoading: tenderDistCompetitiveLoading,
+  } = useTenderDistribution(latestIndicatorYear, true);
+  const effectiveRegionYear = selectedRegionYear ?? latestIndicatorYear;
   const { data: byRegion, isLoading: regionLoading } =
     useIndicatorsByRegion(effectiveRegionYear);
   const { data: tradeMethod, isLoading: tradeLoading } =

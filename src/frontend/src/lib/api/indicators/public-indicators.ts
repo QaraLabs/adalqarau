@@ -66,7 +66,7 @@ export type PublicAnomalousPricesFilters = {
   status?: number;
   truCode?: string;
   deviationType?: number;
-  hideExtremeDeviations?: boolean;
+  extremeDeviationThreshold?: number;
   sortCriteria?: SortCriteriaInput[];
 };
 

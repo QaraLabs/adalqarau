@@ -1,14 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  Eye,
-  EyeOff,
-  FileText,
-  Files,
-  LoaderCircle,
-} from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, FileText, Files, LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
@@ -128,6 +121,14 @@ function searchBoolean(value: unknown) {
   return value === true || value === "true" ? true : undefined;
 }
 
+function normalizeExtremeThreshold(value: unknown) {
+  const parsed = z.coerce.number().safeParse(value);
+  if (!parsed.success || !Number.isFinite(parsed.data) || parsed.data <= 0) {
+    return undefined;
+  }
+  return parsed.data;
+}
+
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
   validateSearch: z.object({
     page: z.number().optional().catch(undefined),
@@ -139,12 +140,16 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
     truCode: z.string().optional(),
     deviationType: z.number().optional().catch(undefined),
     hideExtreme: z.preprocess(searchBoolean, z.boolean().optional()),
+    extremeThreshold: z.preprocess(
+      normalizeExtremeThreshold,
+      z.number().optional(),
+    ),
   }),
   component: AnomalousPricesPage,
 });
 
 const PAGE_SIZE = 20;
-const EXTREME_DEVIATION_PERCENT = "10 000%";
+const DEFAULT_EXTREME_DEVIATION_THRESHOLD = 10000;
 
 const comparisonCopyByLocale = {
   ru: {
@@ -209,22 +214,19 @@ const comparisonCopyByLocale = {
 
 const extremeCopyByLocale = {
   ru: {
-    title: "Сверхвысокие отклонения",
-    description: `Отклонение выше ${EXTREME_DEVIATION_PERCENT} часто указывает не на рыночную цену, а на ошибку количества в договоре. Это тоже нарушение, поэтому такие строки остаются в индикаторе, но их можно временно скрыть.`,
-    hide: "Скрыть сверхвысокие",
-    show: "Показать сверхвысокие",
+    description:
+      "Сверхвысокие отклонения часто указывает не на рыночную цену, а на ошибку количества товаров/услуг в договоре. Это тоже нарушение, поэтому такие строки остаются в индикаторе, но их можно временно скрыть.",
+    threshold: "Скрыть выше, %",
   },
   en: {
-    title: "Extreme deviations",
-    description: `A deviation above ${EXTREME_DEVIATION_PERCENT} often points to a quantity error in the contract rather than a market price. That is still a violation, so the rows remain in the indicator but can be temporarily hidden.`,
-    hide: "Hide extreme",
-    show: "Show extreme",
+    description:
+      "Extreme deviations often point to a quantity error in the contract rather than a market price. That is still a violation, so the rows remain in the indicator but can be temporarily hidden.",
+    threshold: "Hide above, %",
   },
   kk: {
-    title: "Сверхжоғары ауытқулар",
-    description: `${EXTREME_DEVIATION_PERCENT}-дан жоғары ауытқу көбіне нарықтық бағадан емес, шарттағы сан қатесінен пайда болады. Бұл да бұзушылық, сондықтан жазбалар индикаторда қалады, бірақ оларды уақытша жасыруға болады.`,
-    hide: "Сверхжоғарыны жасыру",
-    show: "Сверхжоғарыны көрсету",
+    description:
+      "Сверхжоғары ауытқулар көбіне нарықтық бағадан емес, шарттағы тауарлар/қызметтер санының қатесінен пайда болады. Бұл да бұзушылық, сондықтан жазбалар индикаторда қалады, бірақ оларды уақытша жасыруға болады.",
+    threshold: "Жоғарысын жасыру, %",
   },
 } as const;
 
@@ -420,9 +422,16 @@ function AnomalousPricesPage() {
     sort = "",
     truCode = "",
     deviationType = DeviationType.UNSPECIFIED,
-    hideExtreme,
+    extremeThreshold = DEFAULT_EXTREME_DEVIATION_THRESHOLD,
   } = Route.useSearch();
   const [truCodeInput, setTruCodeInput] = useState(truCode);
+  const [extremeThresholdInput, setExtremeThresholdInput] = useState(
+    extremeThreshold.toString(),
+  );
+
+  useEffect(() => {
+    setExtremeThresholdInput(extremeThreshold.toString());
+  }, [extremeThreshold]);
 
   function update(updates: Record<string, unknown>, resetPage = true) {
     void navigate({
@@ -456,7 +465,7 @@ function AnomalousPricesPage() {
           status: selectedStatus,
           truCode: truCode || undefined,
           deviationType: deviationType || undefined,
-          hideExtremeDeviations: hideExtreme || undefined,
+          extremeDeviationThreshold: extremeThreshold,
           sortCriteria: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
         }
       : null,
@@ -746,23 +755,39 @@ function AnomalousPricesPage() {
             </SelectContent>
           </Select>
           {truFilter}
-          <Button
-            type="button"
-            variant={hideExtreme ? "secondary" : "outline"}
-            className="h-9 gap-2"
-            onClick={() =>
-              update({
-                hideExtreme: hideExtreme ? undefined : true,
-              })
-            }
-          >
-            {hideExtreme ? (
-              <Eye className="h-4 w-4" />
-            ) : (
-              <EyeOff className="h-4 w-4" />
-            )}
-            {hideExtreme ? extremeCopy.show : extremeCopy.hide}
-          </Button>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              {extremeCopy.threshold}
+            </label>
+            <Input
+              className="h-9 w-36"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              type="number"
+              value={extremeThresholdInput}
+              onChange={(e) => setExtremeThresholdInput(e.target.value)}
+              onBlur={() => {
+                const value = normalizeExtremeThreshold(extremeThresholdInput);
+                const next =
+                  value == null ? DEFAULT_EXTREME_DEVIATION_THRESHOLD : value;
+                setExtremeThresholdInput(next.toString());
+                update({
+                  extremeThreshold:
+                    next === DEFAULT_EXTREME_DEVIATION_THRESHOLD
+                      ? undefined
+                      : next,
+                  hideExtreme: undefined,
+                });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+            />
+          </div>
         </div>
       }
       page={page}
@@ -776,8 +801,7 @@ function AnomalousPricesPage() {
         <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100">
           <div className="flex gap-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <div className="space-y-1">
-              <p className="font-medium">{extremeCopy.title}</p>
+            <div>
               <p className="leading-5">{extremeCopy.description}</p>
             </div>
           </div>
