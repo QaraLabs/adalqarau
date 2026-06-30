@@ -1361,14 +1361,13 @@ func (r *Repository) GetTenderParticipantDistribution(
 		maxParticipants = 10
 	}
 	_ = maxParticipants
+	_ = year
 
-	if year == nil {
-		if result := r.tryParticipantDistributionFromCache(
-			ctx,
-			excludeDirectProcurement,
-		); result != nil {
-			return result, nil
-		}
+	if result := r.tryParticipantDistributionFromCache(
+		ctx,
+		excludeDirectProcurement,
+	); result != nil {
+		return result, nil
 	}
 
 	return &TenderParticipantDistributionResult{
