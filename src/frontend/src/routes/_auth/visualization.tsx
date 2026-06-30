@@ -55,20 +55,15 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyGraphSection } from "@/components/visualization/company-graph";
 import {
-  useHighRiskCobidders,
   useIndicatorsByRegion,
   useIndicatorsByYear,
   useMarketStats,
   useProcurementByTradeMethod,
   useRegionalTrends,
-  useTenderCompetition,
-  useTenderDistribution,
 } from "@/lib/api/visualization";
 import type {
-  HighRiskYearStats,
   IndicatorYearData,
   MarketYearStats,
-  ParticipantCountBucket,
   RegionIndicatorData,
   TradeMethodData,
   YearCount,
@@ -85,7 +80,6 @@ import { getLocale } from "@/paraglide/runtime.js";
 type IndicatorType = "main" | "partnership" | "all";
 const VISUALIZATION_PAGE_TABS = [
   "overview",
-  "competition",
   "risk",
   "regions",
   "methods",
@@ -131,8 +125,6 @@ const SEMANTIC_COLORS = {
   contracts: CHART_COLORS.blue,
   suppliers: CHART_COLORS.green,
   customers: CHART_COLORS.amber,
-  allTenders: CHART_COLORS.blue,
-  competitiveTenders: CHART_COLORS.green,
 };
 
 const CATEGORICAL_COLORS = [
@@ -190,7 +182,6 @@ const copyByLocale = {
     description: "Статистика госзакупок и коррупционных рисков",
     pageTabs: {
       overview: "Обзор",
-      competition: "Конкуренция",
       risk: "Индикаторы риска",
       regions: "Регионы",
       methods: "Способы закупки",
@@ -227,18 +218,7 @@ const copyByLocale = {
     signalsTitle: "Сигналы к обработке",
     signalsDescription: "Открыть договоры с повышенной оценкой риска",
     signalsMeta: "Фильтр можно уточнить по региону, БИН и способу закупки",
-    competitionSection: "Конкуренция в тендерах",
-    avgParticipantsTitle: "Среднее количество участников по годам",
-    avgParticipantsDescription:
-      "Сравнение всех тендеров и тендеров без прямых закупок",
-    participantDistributionTitle: "Распределение по числу участников",
-    allTenders: "Все тендеры",
-    competitiveDistributionTitle: "Распределение (без прямых закупок)",
-    competitiveTenders: "Тендеры с конкурентными процедурами",
-    withoutDirectProcurement: "Без прямых закупок",
-    participantShort: "участн.",
     cumulativeSuffix: "накопл.",
-    distribution: "Распределение",
     indicatorTrendsSection: "Тренды индикаторов",
     indicatorsByYearTitle: "Количество индикаторов по годам",
     indicatorsByYearDescription: "Динамика выявленных индикаторов риска",
@@ -288,13 +268,9 @@ const copyByLocale = {
       "Перейти к списку пар и групп с частыми совместными участиями",
     jointBiddersMeta:
       "Используйте годовой фильтр в индикаторе для сверки с графиком",
-    highRiskCobiddersSection: "Совместные участники высокого риска",
-    groupsByYearTitle: "Группы по годам",
-    groupsByYearDescription: "Число групп совместных участников",
     groupDetailsTitle: "Детализация групп",
     groupDetailsDescription:
       "Перейти от годового графика к строкам индикатора совместных участников",
-    yearMeta: (year: number) => `Год: ${year}`,
     yearManualMeta: "Год будет выбран в списке вручную",
     indicatorStatDescription: (label: string, count: string, year: number) =>
       `${label}: ${count} сигналов за ${year} год`,
@@ -324,7 +300,6 @@ const copyByLocale = {
     description: "Public procurement and corruption risk statistics",
     pageTabs: {
       overview: "Overview",
-      competition: "Competition",
       risk: "Risk indicators",
       regions: "Regions",
       methods: "Procurement methods",
@@ -361,18 +336,7 @@ const copyByLocale = {
     signalsTitle: "Signals to process",
     signalsDescription: "Open contracts with elevated risk score",
     signalsMeta: "Filter by region, BIN, and procurement method",
-    competitionSection: "Tender competition",
-    avgParticipantsTitle: "Average participants by year",
-    avgParticipantsDescription:
-      "Comparison of all tenders and tenders excluding direct awards",
-    participantDistributionTitle: "Distribution by participant count",
-    allTenders: "All tenders",
-    competitiveDistributionTitle: "Distribution excluding direct awards",
-    competitiveTenders: "Tenders with competitive procedures",
-    withoutDirectProcurement: "Excluding direct awards",
-    participantShort: "participants",
     cumulativeSuffix: "cumulative",
-    distribution: "Distribution",
     indicatorTrendsSection: "Indicator trends",
     indicatorsByYearTitle: "Indicators by year",
     indicatorsByYearDescription: "Detected risk indicator dynamics",
@@ -420,13 +384,9 @@ const copyByLocale = {
     jointBiddersDescription:
       "Open pairs and groups with frequent joint participation",
     jointBiddersMeta: "Use the indicator year filter to compare with the chart",
-    highRiskCobiddersSection: "High-risk joint bidders",
-    groupsByYearTitle: "Groups by year",
-    groupsByYearDescription: "Number of joint bidder groups",
     groupDetailsTitle: "Group details",
     groupDetailsDescription:
       "Open rows for the joint bidders indicator from the yearly chart",
-    yearMeta: (year: number) => `Year: ${year}`,
     yearManualMeta: "The year will be selected manually in the list",
     indicatorStatDescription: (label: string, count: string, year: number) =>
       `${label}: ${count} signals in ${year}`,
@@ -457,7 +417,6 @@ const copyByLocale = {
       "Мемлекеттік сатып алу және сыбайлас жемқорлық тәуекелдерінің статистикасы",
     pageTabs: {
       overview: "Шолу",
-      competition: "Бәсеке",
       risk: "Тәуекел индикаторлары",
       regions: "Өңірлер",
       methods: "Сатып алу тәсілдері",
@@ -496,18 +455,7 @@ const copyByLocale = {
     signalsDescription: "Тәуекел бағасы жоғары шарттарды ашу",
     signalsMeta:
       "Сүзгіні өңір, БСН және сатып алу тәсілі бойынша нақтылауға болады",
-    competitionSection: "Тендердегі бәсеке",
-    avgParticipantsTitle: "Жылдар бойынша қатысушылардың орташа саны",
-    avgParticipantsDescription:
-      "Барлық тендерлер мен тікелей сатып алуларсыз тендерлерді салыстыру",
-    participantDistributionTitle: "Қатысушылар саны бойынша үлестіру",
-    allTenders: "Барлық тендерлер",
-    competitiveDistributionTitle: "Үлестіру (тікелей сатып алуларсыз)",
-    competitiveTenders: "Бәсекелі рәсімдері бар тендерлер",
-    withoutDirectProcurement: "Тікелей сатып алуларсыз",
-    participantShort: "қатысушы",
     cumulativeSuffix: "жинақталған",
-    distribution: "Үлестіру",
     indicatorTrendsSection: "Индикатор трендтері",
     indicatorsByYearTitle: "Жылдар бойынша индикаторлар саны",
     indicatorsByYearDescription:
@@ -559,13 +507,9 @@ const copyByLocale = {
       "Жиі бірге қатысатын жұптар мен топтар тізіміне өту",
     jointBiddersMeta:
       "Графикпен салыстыру үшін индикатордағы жыл сүзгісін қолданыңыз",
-    highRiskCobiddersSection: "Тәуекелі жоғары бірлескен қатысушылар",
-    groupsByYearTitle: "Жылдар бойынша топтар",
-    groupsByYearDescription: "Бірлескен қатысушылар топтарының саны",
     groupDetailsTitle: "Топтар детализациясы",
     groupDetailsDescription:
       "Жылдық графиктен бірлескен қатысушылар индикаторының жолдарына өту",
-    yearMeta: (year: number) => `Жыл: ${year}`,
     yearManualMeta: "Жыл тізімде қолмен таңдалады",
     indicatorStatDescription: (label: string, count: string, year: number) =>
       `${label}: ${year} жылы ${count} сигнал`,
@@ -626,17 +570,7 @@ type VisualizationCopy = {
   signalsTitle: string;
   signalsDescription: string;
   signalsMeta: string;
-  competitionSection: string;
-  avgParticipantsTitle: string;
-  avgParticipantsDescription: string;
-  participantDistributionTitle: string;
-  allTenders: string;
-  competitiveDistributionTitle: string;
-  competitiveTenders: string;
-  withoutDirectProcurement: string;
-  participantShort: string;
   cumulativeSuffix: string;
-  distribution: string;
   indicatorTrendsSection: string;
   indicatorsByYearTitle: string;
   indicatorsByYearDescription: string;
@@ -680,12 +614,8 @@ type VisualizationCopy = {
   jointBiddersTitle: string;
   jointBiddersDescription: string;
   jointBiddersMeta: string;
-  highRiskCobiddersSection: string;
-  groupsByYearTitle: string;
-  groupsByYearDescription: string;
   groupDetailsTitle: string;
   groupDetailsDescription: string;
-  yearMeta: (year: number) => string;
   yearManualMeta: string;
   indicatorStatDescription: (
     label: string,
@@ -741,12 +671,6 @@ function VisualizationPage() {
     useState(false);
 
   const { data: marketStats, isLoading: marketLoading } = useMarketStats();
-  const { data: competitionAll, isLoading: competitionAllLoading } =
-    useTenderCompetition(false);
-  const {
-    data: competitionCompetitive,
-    isLoading: competitionCompetitiveLoading,
-  } = useTenderCompetition(true);
   const { data: byYear, isLoading: yearLoading } = useIndicatorsByYear();
   const indicatorYears = useMemo(
     () =>
@@ -765,26 +689,6 @@ function VisualizationPage() {
     [currentYear, indicatorYears, showCurrentYear],
   );
   const latestIndicatorYear = getLatestAvailableYear(visibleIndicatorYears);
-  const tenderDistributionYears = useMemo(
-    () =>
-      getSortedYearsDesc([
-        ...(competitionAll?.years ?? [])
-          .filter((item) => Number(item.totalTenders) > 0)
-          .map((item) => item.year),
-        ...(competitionCompetitive?.years ?? [])
-          .filter((item) => Number(item.totalTenders) > 0)
-          .map((item) => item.year),
-      ]).filter((item) => showCurrentYear || item !== currentYear),
-    [competitionAll, competitionCompetitive, currentYear, showCurrentYear],
-  );
-  const latestTenderDistributionYear =
-    getLatestAvailableYear(tenderDistributionYears) ?? latestIndicatorYear;
-  const { data: tenderDistAll, isLoading: tenderDistAllLoading } =
-    useTenderDistribution(latestTenderDistributionYear, false);
-  const {
-    data: tenderDistCompetitive,
-    isLoading: tenderDistCompetitiveLoading,
-  } = useTenderDistribution(latestTenderDistributionYear, true);
   const effectiveRegionYear = selectedRegionYear ?? latestIndicatorYear;
   const { data: byRegion, isLoading: regionLoading } =
     useIndicatorsByRegion(effectiveRegionYear);
@@ -795,8 +699,6 @@ function VisualizationPage() {
     : undefined;
   const { data: regionalTrends, isLoading: regionalTrendsLoading } =
     useRegionalTrends(numericRegionId);
-  const { data: cobidders, isLoading: cobiddersLoading } =
-    useHighRiskCobidders();
 
   useEffect(() => {
     if (byRegion?.regions.length && !selectedRegionId) {
@@ -947,12 +849,6 @@ function VisualizationPage() {
     currentYear,
     locale,
   );
-  const cobiddersActionYear = getLatestCobiddersYear(
-    cobidders?.years ?? [],
-    showCurrentYear,
-    currentYear,
-  );
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -1123,45 +1019,6 @@ function VisualizationPage() {
                   </Link>
                 </Button>
               }
-            />
-          </div>
-        </TabsContent>
-
-        <TabsContent value="competition" className="mt-4 space-y-4">
-          <SectionTitle icon={Users} title={copy.competitionSection} />
-          <ChartCard
-            title={copy.avgParticipantsTitle}
-            description={copy.avgParticipantsDescription}
-            option={buildCompetitionTrendChart(
-              competitionAll?.years ?? [],
-              competitionCompetitive?.years ?? [],
-              showCurrentYear,
-              currentYear,
-              copy,
-            )}
-            height="420px"
-            loading={competitionAllLoading || competitionCompetitiveLoading}
-          />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <ChartCard
-              title={copy.participantDistributionTitle}
-              description={copy.allTenders}
-              option={buildTenderDistributionPieChart(
-                tenderDistAll?.buckets ?? [],
-                copy,
-              )}
-              height="420px"
-              loading={tenderDistAllLoading}
-            />
-            <ChartCard
-              title={copy.competitiveDistributionTitle}
-              description={copy.competitiveTenders}
-              option={buildTenderDistributionBarChart(
-                tenderDistCompetitive?.buckets ?? [],
-                copy,
-              )}
-              height="420px"
-              loading={tenderDistCompetitiveLoading}
             />
           </div>
         </TabsContent>
@@ -1555,12 +1412,7 @@ function VisualizationPage() {
               meta={copy.jointBiddersMeta}
               action={
                 <Button asChild size="sm" variant="outline">
-                  <Link
-                    to="/indicators/joint-bidders"
-                    search={
-                      cobiddersActionYear ? { year: cobiddersActionYear } : {}
-                    }
-                  >
+                  <Link to="/indicators/joint-bidders" search={{}}>
                     {copy.open}
                     <ArrowRight data-icon="inline-end" />
                   </Link>
@@ -1574,37 +1426,14 @@ function VisualizationPage() {
           <SectionTitle icon={Users} title={copy.pageTabs.networks} />
 
           <div className="space-y-4">
-            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {copy.highRiskCobiddersSection}
-            </h3>
-            <ChartCard
-              title={copy.groupsByYearTitle}
-              description={copy.groupsByYearDescription}
-              option={buildCobiddersChart(
-                cobidders?.years ?? [],
-                showCurrentYear,
-                currentYear,
-              )}
-              height="320px"
-              loading={cobiddersLoading}
-            />
             <ActionSummaryCard
               icon={Users}
               title={copy.groupDetailsTitle}
               description={copy.groupDetailsDescription}
-              meta={
-                cobiddersActionYear
-                  ? copy.yearMeta(cobiddersActionYear)
-                  : copy.yearManualMeta
-              }
+              meta={copy.yearManualMeta}
               action={
                 <Button asChild size="sm" variant="outline">
-                  <Link
-                    to="/indicators/joint-bidders"
-                    search={
-                      cobiddersActionYear ? { year: cobiddersActionYear } : {}
-                    }
-                  >
+                  <Link to="/indicators/joint-bidders" search={{}}>
                     {copy.openGroups}
                     <ArrowRight data-icon="inline-end" />
                   </Link>
@@ -2190,145 +2019,6 @@ function buildCumulativeMarketChart(
   };
 }
 
-function buildCompetitionTrendChart(
-  allYears: { year: number; avgParticipants: number }[],
-  competitiveYears: { year: number; avgParticipants: number }[],
-  showCurrentYear: boolean,
-  currentYear: number,
-  copy: VisualizationCopy,
-): echarts.EChartsOption {
-  const allSeries = filterYearSeries(allYears, showCurrentYear, currentYear);
-  const competitiveSeries = filterYearSeries(
-    competitiveYears,
-    showCurrentYear,
-    currentYear,
-  );
-
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "axis",
-    },
-    legend: {
-      ...getChartBaseOption().legend,
-      data: [copy.allTenders, copy.withoutDirectProcurement],
-      bottom: 0,
-    },
-    grid: { ...getChartBaseOption().grid, top: 24, bottom: "14%" },
-    xAxis: categoryAxis(
-      allSeries.map((item) => item.year),
-      {
-        boundaryGap: false,
-      },
-    ),
-    yAxis: valueAxis(),
-    series: [
-      {
-        name: copy.allTenders,
-        type: "line",
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 9,
-        lineStyle: { width: 3, color: SEMANTIC_COLORS.allTenders },
-        itemStyle: { color: SEMANTIC_COLORS.allTenders },
-        data: allSeries.map((item) => Number(item.avgParticipants.toFixed(2))),
-      },
-      {
-        name: copy.withoutDirectProcurement,
-        type: "line",
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 9,
-        lineStyle: { width: 3, color: SEMANTIC_COLORS.competitiveTenders },
-        itemStyle: { color: SEMANTIC_COLORS.competitiveTenders },
-        data: competitiveSeries.map((item) =>
-          Number(item.avgParticipants.toFixed(2)),
-        ),
-      },
-    ],
-  };
-}
-
-function buildTenderDistributionPieChart(
-  buckets: ParticipantCountBucket[],
-  copy: VisualizationCopy,
-): echarts.EChartsOption {
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "item",
-      formatter: "{b}: {c} ({d}%)",
-    },
-    legend: {
-      ...getChartBaseOption().legend,
-      bottom: 0,
-      type: "scroll",
-    },
-    series: [
-      {
-        name: copy.distribution,
-        type: "pie",
-        radius: ["40%", "68%"],
-        center: ["50%", "45%"],
-        avoidLabelOverlap: false,
-        label: { show: false },
-        labelLine: { show: false },
-        itemStyle: {
-          borderRadius: 4,
-          borderColor: "#fff",
-          borderWidth: 2,
-        },
-        data: buckets.map((bucket, index) => ({
-          name: `${bucket.label || bucket.participantCount} ${copy.participantShort}`,
-          value: Number(bucket.tenderCount),
-          itemStyle: {
-            color: CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length],
-          },
-        })),
-      },
-    ],
-  };
-}
-
-function buildTenderDistributionBarChart(
-  buckets: ParticipantCountBucket[],
-  copy: VisualizationCopy,
-): echarts.EChartsOption {
-  const labels = buckets.map(
-    (bucket) =>
-      `${bucket.label || bucket.participantCount} ${copy.participantShort}`,
-  );
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-    },
-    grid: { ...getChartBaseOption().grid, bottom: "8%" },
-    xAxis: categoryAxis(labels, {
-      axisLabel: { color: AXIS_COLOR, interval: 1 },
-    }),
-    yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
-    }),
-    series: [
-      {
-        type: "bar",
-        barMaxWidth: 56,
-        data: buckets.map((bucket, index) => ({
-          value: Number(bucket.tenderCount),
-          itemStyle: {
-            color: CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length],
-          },
-        })),
-      },
-    ],
-  };
-}
-
 function buildIndicatorYearChart(
   indicators: IndicatorYearData[],
   marketYears: MarketYearStats[],
@@ -2692,36 +2382,6 @@ function buildTradeMethodAreaChart(
   };
 }
 
-function buildCobiddersChart(
-  years: HighRiskYearStats[],
-  showCurrentYear: boolean,
-  currentYear: number,
-): echarts.EChartsOption {
-  const filtered = filterYearSeries(years, showCurrentYear, currentYear).sort(
-    (a, b) => a.year - b.year,
-  );
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-    },
-    xAxis: categoryAxis(filtered.map((item) => item.year)),
-    yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
-    }),
-    series: [
-      {
-        type: "bar",
-        barMaxWidth: 56,
-        itemStyle: { color: CHART_COLORS.gray },
-        data: filtered.map((item) => Number(item.pairCount)),
-      },
-    ],
-  };
-}
-
 type TopIndicatorYearStat = {
   indicator: string;
   label: string;
@@ -2825,16 +2485,6 @@ function getTopTradeMethod(
     )
     .filter((item) => item.tradeMethod && item.count > 0)
     .sort((left, right) => right.count - left.count)[0];
-}
-
-function getLatestCobiddersYear(
-  years: HighRiskYearStats[],
-  showCurrentYear: boolean,
-  currentYear: number,
-) {
-  return filterYearSeries(years, showCurrentYear, currentYear)
-    .filter((year) => Number(year.pairCount ?? 0) > 0)
-    .sort((left, right) => right.year - left.year)[0]?.year;
 }
 
 function getRegionName(

@@ -975,10 +975,10 @@ func (r *Repository) GetIndicatorsByRegion(
 ) ([]RegionIndicatorData, error) {
 	const op = "home.Repository.GetIndicatorsByRegion"
 
+	if result := r.tryIndicatorsByRegionFromCache(ctx); result != nil {
+		return result, nil
+	}
 	if year == nil {
-		if result := r.tryIndicatorsByRegionFromCache(ctx); result != nil {
-			return result, nil
-		}
 		return nil, nil
 	}
 
