@@ -28,8 +28,8 @@ VALUES (
     sqlc.arg('indicator'),
     sqlc.arg('endpoint'),
     sqlc.arg('request_hash'),
-    sqlc.arg('request'),
-    sqlc.arg('response'),
+    convert_from(sqlc.arg('request')::bytea, 'UTF8')::jsonb,
+    convert_from(sqlc.arg('response')::bytea, 'UTF8')::jsonb,
     sqlc.arg('expires_at')
 )
 ON CONFLICT (indicator, endpoint, request_hash) DO UPDATE

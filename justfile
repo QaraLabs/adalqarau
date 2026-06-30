@@ -120,6 +120,8 @@ backend-build:
     mkdir -p bin
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-api ./cmd/api
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-runtime ./cmd/adalqarau_runtime
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-cron-scheduler ./cmd/cron_scheduler
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-cron-runner ./cmd/cron_runner
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-sync-worker ./cmd/sync_worker
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-telegram-bot ./cmd/telegram_bot
     echo "✓ Backend build complete (version: {{GIT_VERSION}}, commit: {{GIT_COMMIT}})"

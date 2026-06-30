@@ -105,6 +105,15 @@ func childSpecs() []childSpec {
 			Required: true,
 		},
 		{
+			Name:    "cron-scheduler",
+			Command: "./adalqarau-cron-scheduler",
+			Env: map[string]string{
+				"DB_HOST":      envOrDefault("CRON_DB_HOST", "db"),
+				"DB_MAX_CONNS": envOrDefault("CRON_DB_MAX_CONNS", "2"),
+			},
+			Required: true,
+		},
+		{
 			Name:    "telegram-bot",
 			Command: "./adalqarau-telegram-bot",
 			Env: map[string]string{

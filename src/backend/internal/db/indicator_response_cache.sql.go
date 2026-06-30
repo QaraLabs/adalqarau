@@ -89,8 +89,8 @@ VALUES (
     $2,
     $3,
     $4,
-    $5,
-    $6,
+    convert_from($5::bytea, 'UTF8')::jsonb,
+    convert_from($6::bytea, 'UTF8')::jsonb,
     $7
 )
 ON CONFLICT (indicator, endpoint, request_hash) DO UPDATE
