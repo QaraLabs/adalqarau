@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.3...backend-v1.45.4) (2026-06-30)
+
+
+### Bug Fixes
+
+* **frontend:** hide misleading analytics charts ([a9e959e](https://github.com/QaraLabs/adalqarau/commit/a9e959e9ba364f98e9dd2ff740458f7906e4a0e8))
+
 ## [1.45.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.2...backend-v1.45.3) (2026-06-30)
 
 
