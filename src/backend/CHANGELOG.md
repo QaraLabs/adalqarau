@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.0...backend-v1.45.1) (2026-06-30)
+
+
+### Bug Fixes
+
+* **backend:** call anomalous price processor without column alias ([05a6488](https://github.com/QaraLabs/adalqarau/commit/05a64883fd05bb51992f6f11721e98e18454960e))
+
 ## [1.45.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.44.0...backend-v1.45.0) (2026-06-30)
 
 
