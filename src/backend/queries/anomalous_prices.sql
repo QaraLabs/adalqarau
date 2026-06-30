@@ -200,7 +200,7 @@ FROM indicators.process_anomalous_prices(
     sqlc.narg('year')::integer,
     sqlc.arg('min_price')::numeric,
     sqlc.arg('threshold')::numeric
-) AS result(hidden_count bigint, upserted_count bigint);
+);
 
 -- name: GetAnomalousPriceComparison :one
 WITH target AS (

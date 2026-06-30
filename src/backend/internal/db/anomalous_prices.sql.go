@@ -588,7 +588,7 @@ FROM indicators.process_anomalous_prices(
     $1::integer,
     $2::numeric,
     $3::numeric
-) AS result(hidden_count bigint, upserted_count bigint)
+)
 `
 
 type ProcessAnomalousPricesParams struct {
