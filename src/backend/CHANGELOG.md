@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.1...backend-v1.45.2) (2026-06-30)
+
+
+### Bug Fixes
+
+* **backend:** return participant distribution for explicit year ([f7ac139](https://github.com/QaraLabs/adalqarau/commit/f7ac139a8616d5db373ecd39323eb124ddcf4a35))
+
 ## [1.45.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.0...backend-v1.45.1) (2026-06-30)
 
 
