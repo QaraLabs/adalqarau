@@ -656,6 +656,7 @@ CREATE TABLE IF NOT EXISTS analytics_indicators_by_region (
     region_name TEXT NOT NULL,
     indicator TEXT NOT NULL,
     label TEXT NOT NULL,
+    fin_year INT NOT NULL,
     pending_count BIGINT NOT NULL DEFAULT 0,
     total_contracts BIGINT NOT NULL DEFAULT 0,
     contracts_10m_count BIGINT NOT NULL DEFAULT 0,
@@ -663,7 +664,7 @@ CREATE TABLE IF NOT EXISTS analytics_indicators_by_region (
     items_100k_count BIGINT NOT NULL DEFAULT 0,
     unique_pairs_count BIGINT NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE (region_id, indicator)
+    UNIQUE (region_id, indicator, fin_year)
 );
 
 CREATE TABLE IF NOT EXISTS analytics_high_risk_cobidders (

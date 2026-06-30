@@ -975,7 +975,7 @@ func (r *Repository) GetIndicatorsByRegion(
 ) ([]RegionIndicatorData, error) {
 	const op = "home.Repository.GetIndicatorsByRegion"
 
-	if result := r.tryIndicatorsByRegionFromCache(ctx); result != nil {
+	if result := r.tryIndicatorsByRegionFromCache(ctx, year); result != nil {
 		return result, nil
 	}
 	if year == nil {
@@ -1021,16 +1021,24 @@ func (r *Repository) GetIndicatorsByRegion(
 	return results, nil
 }
 
-func (r *Repository) tryIndicatorsByRegionFromCache(ctx context.Context) []RegionIndicatorData {
+func (r *Repository) tryIndicatorsByRegionFromCache(
+	ctx context.Context,
+	year *int32,
+) []RegionIndicatorData {
+	if year == nil || *year <= 0 {
+		return nil
+	}
+
 	query := `
 		SELECT region_id, region_name, indicator, label, pending_count, total_contracts,
 			   COALESCE(contracts_10m_count, 0), COALESCE(direct_contracts_count, 0),
 			   COALESCE(items_100k_count, 0), COALESCE(unique_pairs_count, 0)
 		FROM analytics_indicators_by_region
+		WHERE fin_year = $1
 		ORDER BY region_id, indicator
 	`
 
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.pool.Query(ctx, query, *year)
 	if err != nil {
 		return nil
 	}

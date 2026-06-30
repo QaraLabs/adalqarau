@@ -220,62 +220,8 @@ func (q *Queries) RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx context.Conte
 }
 
 const refreshAnalyticsIndicatorsByRegion = `-- name: RefreshAnalyticsIndicatorsByRegion :exec
-WITH region_totals AS (
-	SELECT
-		r.region_id,
-		COALESCE(SUM(rt.contracts_count), 0) AS total_contracts,
-		COALESCE(SUM(rt.contracts_10m_count), 0) AS contracts_10m_count,
-		COALESCE(SUM(rt.direct_contracts_count), 0) AS direct_contracts_count,
-	COALESCE(SUM(rt.items_100k_count), 0) AS items_100k_count,
-	COALESCE(SUM(rt.unique_pairs_count), 0) AS unique_pairs_count
-	FROM (
-		SELECT region_id, COALESCE(values[1], 'Unknown') AS region_name
-		FROM regions
-		WHERE region_id > 0 AND cardinality(values) > 0
-	) r
-	LEFT JOIN analytics_regional_trends rt ON rt.region_id = r.region_id
-	GROUP BY r.region_id
-),
-indicator_counts AS (
-	SELECT t.region_id, 'CONTRACT_SUM_INCREASE'::text AS indicator, 'Увеличение суммы договора'::text AS label, COUNT(*)::bigint AS pending_count
-	FROM indicators.contract_sum_increase t
-	WHERE t.status = 1 AND t.hidden = false
-	GROUP BY t.region_id
-	UNION ALL
-	SELECT t.region_id, 'SUPER_DUMPING', 'Сверх демпинговые договора', COUNT(*)::bigint
-	FROM indicators.super_dumping t
-	WHERE t.status = 1 AND t.hidden = false
-	GROUP BY t.region_id
-	UNION ALL
-	SELECT t.region_id, 'MINIMAL_DUMPING', 'Минимальные демпинговые договора', COUNT(*)::bigint
-	FROM indicators.minimal_dumping t
-	WHERE t.status = 1 AND t.hidden = false
-	GROUP BY t.region_id
-	UNION ALL
-	SELECT t.region_id, 'ACCELERATED_PAYMENTS', 'Ускоренное согласование оплаты', COUNT(*)::bigint
-	FROM indicators.accelerated_payments t
-	WHERE t.status = 1 AND t.hidden = false
-	GROUP BY t.region_id
-	UNION ALL
-	SELECT t.region_id, 'ANOMALOUS_PRICES', 'Аномальные цены', COUNT(*)::bigint
-	FROM indicators.anomalous_prices t
-	WHERE t.status = 1 AND t.hidden = false
-	GROUP BY t.region_id
-	UNION ALL
-	SELECT t.region_id, 'CONTRACT_FRAGMENTATION', 'Фрагментация договора', COUNT(*)::bigint
-	FROM indicators.contract_fragmentation t
-	WHERE t.status = 1 AND t.hidden = false
-	GROUP BY t.region_id
-	UNION ALL
-	SELECT t.region_id, 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства', COUNT(*)::bigint
-	FROM partnerships.partnership_intensity_years t
-	WHERE t.status = 1 AND t.hidden = false AND t.year > 0
-	GROUP BY t.region_id
-	UNION ALL
-	SELECT t.region_id, 'JOINT_BIDDERS', 'Частые совместные участники', COUNT(*)::bigint
-	FROM partnerships.joint_bidders_2_years t
-	WHERE t.status = 1 AND t.hidden = false AND t.year > 0
-	GROUP BY t.region_id
+WITH years AS (
+	SELECT generate_series($1::int, $2::int)::int AS fin_year
 ),
 base_regions AS (
 	SELECT region_id, COALESCE(values[1], 'Unknown') AS region_name
@@ -298,12 +244,62 @@ indicator_labels AS (
 	SELECT 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства'
 	UNION ALL
 	SELECT 'JOINT_BIDDERS', 'Частые совместные участники'
+),
+indicator_counts AS (
+	SELECT t.region_id, t.year AS fin_year, 'CONTRACT_SUM_INCREASE'::text AS indicator, COUNT(*)::bigint AS pending_count
+	FROM indicators.contract_sum_increase t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'SUPER_DUMPING', COUNT(*)::bigint
+	FROM indicators.super_dumping t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'MINIMAL_DUMPING', COUNT(*)::bigint
+	FROM indicators.minimal_dumping t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'ACCELERATED_PAYMENTS', COUNT(*)::bigint
+	FROM indicators.accelerated_payments t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'ANOMALOUS_PRICES', COUNT(*)::bigint
+	FROM indicators.anomalous_prices t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'CONTRACT_FRAGMENTATION', COUNT(*)::bigint
+	FROM indicators.contract_fragmentation t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'PARTNERSHIP_INTENSITY', COUNT(*)::bigint
+	FROM partnerships.partnership_intensity_years t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'JOINT_BIDDERS', COUNT(*)::bigint
+	FROM partnerships.joint_bidders_2_years t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year
 )
 INSERT INTO analytics_indicators_by_region (
 	region_id,
 	region_name,
 	indicator,
 	label,
+	fin_year,
 	pending_count,
 	total_contracts,
 	contracts_10m_count,
@@ -317,24 +313,43 @@ SELECT
 	r.region_name,
 	il.indicator,
 	il.label,
+	y.fin_year,
 	COALESCE(ic.pending_count, 0),
-	COALESCE(rt.total_contracts, 0),
+	COALESCE(rt.contracts_count, 0),
 	COALESCE(rt.contracts_10m_count, 0),
 	COALESCE(rt.direct_contracts_count, 0),
 	COALESCE(rt.items_100k_count, 0),
 	COALESCE(rt.unique_pairs_count, 0),
 	NOW()
 FROM base_regions r
+CROSS JOIN years y
 CROSS JOIN indicator_labels il
 LEFT JOIN indicator_counts ic
 	ON ic.region_id = r.region_id
+	AND ic.fin_year = y.fin_year
 	AND ic.indicator = il.indicator
-LEFT JOIN region_totals rt
+LEFT JOIN analytics_regional_trends rt
 	ON rt.region_id = r.region_id
+	AND rt.fin_year = y.fin_year
+ON CONFLICT (region_id, indicator, fin_year) DO UPDATE SET
+	region_name = EXCLUDED.region_name,
+	label = EXCLUDED.label,
+	pending_count = EXCLUDED.pending_count,
+	total_contracts = EXCLUDED.total_contracts,
+	contracts_10m_count = EXCLUDED.contracts_10m_count,
+	direct_contracts_count = EXCLUDED.direct_contracts_count,
+	items_100k_count = EXCLUDED.items_100k_count,
+	unique_pairs_count = EXCLUDED.unique_pairs_count,
+	updated_at = NOW()
 `
 
-func (q *Queries) RefreshAnalyticsIndicatorsByRegion(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, refreshAnalyticsIndicatorsByRegion)
+type RefreshAnalyticsIndicatorsByRegionParams struct {
+	MinYear int32
+	MaxYear int32
+}
+
+func (q *Queries) RefreshAnalyticsIndicatorsByRegion(ctx context.Context, arg RefreshAnalyticsIndicatorsByRegionParams) error {
+	_, err := q.db.Exec(ctx, refreshAnalyticsIndicatorsByRegion, arg.MinYear, arg.MaxYear)
 	return err
 }
 

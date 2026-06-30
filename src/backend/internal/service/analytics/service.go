@@ -252,13 +252,22 @@ func (s *Service) makeIndicatorsByYearRefresher(
 	}
 }
 
-func (s *Service) makeIndicatorsByRegionRefresher(_ int32, _ int32) func(context.Context) error {
+func (s *Service) makeIndicatorsByRegionRefresher(
+	minYear int32,
+	maxYear int32,
+) func(context.Context) error {
 	return func(ctx context.Context) error {
 		if err := s.queries.TruncateAnalyticsIndicatorsByRegion(ctx); err != nil {
 			return fmt.Errorf("truncate indicators by region: %w", err)
 		}
 
-		if err := s.queries.RefreshAnalyticsIndicatorsByRegion(ctx); err != nil {
+		if err := s.queries.RefreshAnalyticsIndicatorsByRegion(
+			ctx,
+			db.RefreshAnalyticsIndicatorsByRegionParams{
+				MinYear: minYear,
+				MaxYear: maxYear,
+			},
+		); err != nil {
 			return fmt.Errorf("refresh indicators by region: %w", err)
 		}
 

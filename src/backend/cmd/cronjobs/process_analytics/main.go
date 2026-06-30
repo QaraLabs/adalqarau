@@ -567,20 +567,17 @@ func refreshIndicatorsByRegion(
 	pool *pgxpool.Pool,
 	_ serviceconfig.BusinessConfig,
 ) error {
-	// Get regions
 	regions, err := getRegions(ctx, pool)
 	if err != nil {
 		return err
 	}
 
-	// Pre-compute normalization bases for all regions in bulk
 	normBases, err := getAllRegionNormBases(ctx, pool)
 	if err != nil {
 		return err
 	}
 
 	tables := getAllIndicatorTables()
-
 	for _, table := range tables {
 		counts, countErr := fetchIndicatorCountsByRegion(ctx, pool, table)
 		if countErr != nil {
@@ -617,22 +614,34 @@ func fetchIndicatorCountsByRegion(
 	ctx context.Context,
 	pool *pgxpool.Pool,
 	table indicatorTable,
-) (map[int32]int64, error) {
+) (map[int32]map[int32]int64, error) {
 	query := buildIndicatorCountsQuery(table)
-	rows, err := pool.Query(ctx, query, statusPending)
+	rows, err := pool.Query(
+		ctx,
+		query,
+		statusPending,
+		contract.MinFinYear,
+		time.Now().Year(),
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	counts := make(map[int32]int64)
+	counts := make(map[int32]map[int32]int64)
 	for rows.Next() {
 		var regionID int32
+		var finYear int32
 		var pendingCount int64
-		if scanErr := rows.Scan(&regionID, &pendingCount); scanErr != nil {
+		if scanErr := rows.Scan(&regionID, &finYear, &pendingCount); scanErr != nil {
 			return nil, scanErr
 		}
-		counts[regionID] = pendingCount
+		yearCounts := counts[finYear]
+		if yearCounts == nil {
+			yearCounts = make(map[int32]int64)
+			counts[finYear] = yearCounts
+		}
+		yearCounts[regionID] = pendingCount
 	}
 	if rowsErr := rows.Err(); rowsErr != nil {
 		return nil, rowsErr
@@ -641,17 +650,13 @@ func fetchIndicatorCountsByRegion(
 }
 
 func buildIndicatorCountsQuery(table indicatorTable) string {
-	if table.IsAggregated {
-		return fmt.Sprintf(`
-			SELECT region_id, COUNT(*) FROM %s
-			WHERE status = $1 AND year > 0 AND hidden = false
-			GROUP BY region_id
-		`, table.TableName)
-	}
 	return fmt.Sprintf(`
-		SELECT region_id, COUNT(*) FROM %s
-		WHERE status = $1 AND hidden = false
-		GROUP BY region_id
+		SELECT region_id, year, COUNT(*) FROM %s
+		WHERE status = $1
+			AND year >= $2
+			AND year <= $3
+			AND hidden = false
+		GROUP BY region_id, year
 	`, table.TableName)
 }
 
@@ -660,8 +665,8 @@ func upsertIndicatorsByRegionTable(
 	pool *pgxpool.Pool,
 	table indicatorTable,
 	regions []regionInfo,
-	normBases map[int32]*regionNormBases,
-	counts map[int32]int64,
+	normBases map[int32]map[int32]*regionNormBases,
+	counts map[int32]map[int32]int64,
 ) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
 	if err != nil {
@@ -671,38 +676,49 @@ func upsertIndicatorsByRegionTable(
 		_ = tx.Rollback(ctx)
 	}()
 
-	for _, reg := range regions {
-		bases := normBases[reg.id]
-		if bases == nil {
-			bases = &regionNormBases{}
-		}
+	currentYear := time.Now().Year()
+	for year := contract.MinFinYear; year <= currentYear; year++ {
+		finYear := int32(year)
+		yearBases := normBases[finYear]
+		yearCounts := counts[finYear]
 
-		pendingCount := counts[reg.id]
+		for _, reg := range regions {
+			bases := yearBases[reg.id]
+			if bases == nil {
+				bases = &regionNormBases{}
+			}
 
-		_, err = tx.Exec(ctx, `
-			INSERT INTO analytics_indicators_by_region
-				(region_id, region_name, indicator, label, pending_count, total_contracts,
-				 contracts_10m_count, direct_contracts_count, items_100k_count, unique_pairs_count, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
-			ON CONFLICT (region_id, indicator) DO UPDATE SET
-				region_name = EXCLUDED.region_name,
-				label = EXCLUDED.label,
-				pending_count = EXCLUDED.pending_count,
-				total_contracts = EXCLUDED.total_contracts,
-				contracts_10m_count = EXCLUDED.contracts_10m_count,
-				direct_contracts_count = EXCLUDED.direct_contracts_count,
-				items_100k_count = EXCLUDED.items_100k_count,
-				unique_pairs_count = EXCLUDED.unique_pairs_count,
-				updated_at = NOW()
-		`, reg.id, reg.name, table.Indicator, table.Label, pendingCount, bases.totalContracts,
-			bases.contracts10M, bases.directContracts, bases.items100K, bases.uniquePairs)
-		if err != nil {
-			return fmt.Errorf(
-				"insert indicator by region cache for %s/%d: %w",
-				table.Indicator,
-				reg.id,
-				err,
-			)
+			var pendingCount int64
+			if yearCounts != nil {
+				pendingCount = yearCounts[reg.id]
+			}
+
+			_, err = tx.Exec(ctx, `
+				INSERT INTO analytics_indicators_by_region
+					(region_id, region_name, indicator, label, fin_year, pending_count, total_contracts,
+					 contracts_10m_count, direct_contracts_count, items_100k_count, unique_pairs_count, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
+				ON CONFLICT (region_id, indicator, fin_year) DO UPDATE SET
+					region_name = EXCLUDED.region_name,
+					label = EXCLUDED.label,
+					pending_count = EXCLUDED.pending_count,
+					total_contracts = EXCLUDED.total_contracts,
+					contracts_10m_count = EXCLUDED.contracts_10m_count,
+					direct_contracts_count = EXCLUDED.direct_contracts_count,
+					items_100k_count = EXCLUDED.items_100k_count,
+					unique_pairs_count = EXCLUDED.unique_pairs_count,
+					updated_at = NOW()
+			`, reg.id, reg.name, table.Indicator, table.Label, finYear, pendingCount, bases.totalContracts,
+				bases.contracts10M, bases.directContracts, bases.items100K, bases.uniquePairs)
+			if err != nil {
+				return fmt.Errorf(
+					"insert indicator by region cache for %s/%d/%d: %w",
+					table.Indicator,
+					reg.id,
+					finYear,
+					err,
+				)
+			}
 		}
 	}
 
@@ -723,19 +739,19 @@ type regionNormBases struct {
 func getAllRegionNormBases(
 	ctx context.Context,
 	pool *pgxpool.Pool,
-) (map[int32]*regionNormBases, error) {
-	bases := make(map[int32]*regionNormBases)
+) (map[int32]map[int32]*regionNormBases, error) {
+	bases := make(map[int32]map[int32]*regionNormBases)
 
 	query := `
 		SELECT
 			region_id,
-			COALESCE(SUM(contracts_count), 0) AS total_contracts,
-			COALESCE(SUM(contracts_10m_count), 0) AS contracts_10m,
-			COALESCE(SUM(direct_contracts_count), 0) AS direct_contracts,
-			COALESCE(SUM(items_100k_count), 0) AS items_100k,
-			COALESCE(SUM(unique_pairs_count), 0) AS unique_pairs
+			fin_year,
+			COALESCE(contracts_count, 0) AS total_contracts,
+			COALESCE(contracts_10m_count, 0) AS contracts_10m,
+			COALESCE(direct_contracts_count, 0) AS direct_contracts,
+			COALESCE(items_100k_count, 0) AS items_100k,
+			COALESCE(unique_pairs_count, 0) AS unique_pairs
 		FROM analytics_regional_trends
-		GROUP BY region_id
 	`
 
 	rows, err := pool.Query(ctx, query)
@@ -744,9 +760,11 @@ func getAllRegionNormBases(
 	}
 	for rows.Next() {
 		var regionID int32
+		var finYear int32
 		var base regionNormBases
 		if scanErr := rows.Scan(
 			&regionID,
+			&finYear,
 			&base.totalContracts,
 			&base.contracts10M,
 			&base.directContracts,
@@ -756,7 +774,12 @@ func getAllRegionNormBases(
 			rows.Close()
 			return nil, scanErr
 		}
-		bases[regionID] = &base
+		yearBases := bases[finYear]
+		if yearBases == nil {
+			yearBases = make(map[int32]*regionNormBases)
+			bases[finYear] = yearBases
+		}
+		yearBases[regionID] = &base
 	}
 	if rowsErr := rows.Err(); rowsErr != nil {
 		rows.Close()

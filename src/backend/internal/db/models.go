@@ -52,6 +52,7 @@ type AnalyticsIndicatorsByRegion struct {
 	RegionName           string
 	Indicator            string
 	Label                string
+	FinYear              int32
 	PendingCount         int64
 	TotalContracts       int64
 	Contracts10mCount    int64
