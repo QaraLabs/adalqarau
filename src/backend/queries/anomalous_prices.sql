@@ -75,7 +75,7 @@ WHERE ap.hidden = false
     )
     AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (
-        sqlc.arg('hide_extreme_deviations')::bool IS FALSE
+        sqlc.narg('extreme_deviation_threshold')::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
                 WHEN 'goszakup' THEN ap.goszakup_deviation_pct
@@ -83,7 +83,7 @@ WHERE ap.hidden = false
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
-        ) <= 10000
+        ) <= sqlc.narg('extreme_deviation_threshold')::numeric
     )
 ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'DEVIATION_PERCENTAGE' AND sqlc.arg('sort_asc')::bool IS TRUE
@@ -168,7 +168,7 @@ WHERE ap.hidden = false
     )
     AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (
-        sqlc.arg('hide_extreme_deviations')::bool IS FALSE
+        sqlc.narg('extreme_deviation_threshold')::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
                 WHEN 'goszakup' THEN ap.goszakup_deviation_pct
@@ -176,7 +176,7 @@ WHERE ap.hidden = false
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
-        ) <= 10000
+        ) <= sqlc.narg('extreme_deviation_threshold')::numeric
     );
 
 -- name: ListAnomalousPricesYears :many

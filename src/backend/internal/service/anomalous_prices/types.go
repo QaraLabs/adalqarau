@@ -55,16 +55,16 @@ type PriceComparison struct {
 }
 
 type GetParams struct {
-	Page                  int
-	Limit                 int
-	Year                  *int
-	Search                *string
-	SearchVariant         *string
-	DeviationType         *int
-	SortField             *string
-	SortOrder             *string
-	Status                *int
-	TruCode               *string
-	Regions               []int
-	HideExtremeDeviations bool
+	Page                      int
+	Limit                     int
+	Year                      *int
+	Search                    *string
+	SearchVariant             *string
+	DeviationType             *int
+	SortField                 *string
+	SortOrder                 *string
+	Status                    *int
+	TruCode                   *string
+	Regions                   []int
+	ExtremeDeviationThreshold *float64
 }

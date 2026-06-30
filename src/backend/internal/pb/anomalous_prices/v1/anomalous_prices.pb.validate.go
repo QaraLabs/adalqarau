@@ -163,6 +163,10 @@ func (m *GetAnomalousPricesRequest) validate(all bool) error {
 
 	// no validation rules for HideExtremeDeviations
 
+	if m.ExtremeDeviationThreshold != nil {
+		// no validation rules for ExtremeDeviationThreshold
+	}
+
 	if len(errors) > 0 {
 		return GetAnomalousPricesRequestMultiError(errors)
 	}

@@ -41,14 +41,35 @@ func TestBuildParamsKeepsExplicitStatus(t *testing.T) {
 	}
 }
 
-func TestBuildParamsKeepsHideExtremeDeviations(t *testing.T) {
+func TestBuildParamsKeepsExtremeDeviationThreshold(t *testing.T) {
+	t.Parallel()
+
+	threshold := 1234.0
+	params := buildParams(&pb.GetAnomalousPricesRequest{
+		ExtremeDeviationThreshold: &threshold,
+	})
+
+	if params.ExtremeDeviationThreshold == nil {
+		t.Fatal("expected extreme deviation threshold")
+	}
+
+	if got := *params.ExtremeDeviationThreshold; got != threshold {
+		t.Fatalf("threshold = %v, want %v", got, threshold)
+	}
+}
+
+func TestBuildParamsMapsLegacyHideExtremeDeviations(t *testing.T) {
 	t.Parallel()
 
 	params := buildParams(&pb.GetAnomalousPricesRequest{
 		HideExtremeDeviations: true,
 	})
 
-	if !params.HideExtremeDeviations {
-		t.Fatal("expected hide extreme deviations")
+	if params.ExtremeDeviationThreshold == nil {
+		t.Fatal("expected legacy extreme deviation threshold")
+	}
+
+	if got := *params.ExtremeDeviationThreshold; got != legacyExtremeDeviationThreshold {
+		t.Fatalf("threshold = %v, want %v", got, float64(legacyExtremeDeviationThreshold))
 	}
 }

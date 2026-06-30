@@ -15,6 +15,7 @@ import (
 )
 
 const defaultLimit = 20
+const legacyExtremeDeviationThreshold = 10000
 
 func (impl *Implementation) GetAnomalousPrices(
 	ctx context.Context,
@@ -78,10 +79,18 @@ func (impl *Implementation) GetAnomalousPrices(
 func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 	defaultStatus := int(pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW)
 	params := anomalousprices.GetParams{
-		Page:                  1,
-		Limit:                 defaultLimit,
-		Status:                &defaultStatus,
-		HideExtremeDeviations: req.GetHideExtremeDeviations(),
+		Page:   1,
+		Limit:  defaultLimit,
+		Status: &defaultStatus,
+	}
+	if req.ExtremeDeviationThreshold != nil {
+		threshold := req.GetExtremeDeviationThreshold()
+		if threshold > 0 {
+			params.ExtremeDeviationThreshold = &threshold
+		}
+	} else if req.GetHideExtremeDeviations() {
+		threshold := float64(legacyExtremeDeviationThreshold)
+		params.ExtremeDeviationThreshold = &threshold
 	}
 
 	if pagination := req.GetPagination(); pagination != nil {

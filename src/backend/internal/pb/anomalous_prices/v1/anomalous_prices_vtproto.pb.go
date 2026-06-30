@@ -277,6 +277,12 @@ func (m *GetAnomalousPricesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, er
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.ExtremeDeviationThreshold != nil {
+		i -= 8
+		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(*m.ExtremeDeviationThreshold))))
+		i--
+		dAtA[i] = 0x51
+	}
 	if m.HideExtremeDeviations {
 		i--
 		if m.HideExtremeDeviations {
@@ -1182,6 +1188,9 @@ func (m *GetAnomalousPricesRequest) SizeVT() (n int) {
 	if m.HideExtremeDeviations {
 		n += 2
 	}
+	if m.ExtremeDeviationThreshold != nil {
+		n += 9
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -1829,6 +1838,18 @@ func (m *GetAnomalousPricesRequest) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			m.HideExtremeDeviations = bool(v != 0)
+		case 10:
+			if wireType != 1 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ExtremeDeviationThreshold", wireType)
+			}
+			var v uint64
+			if (iNdEx + 8) > l {
+				return io.ErrUnexpectedEOF
+			}
+			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
+			iNdEx += 8
+			v2 := float64(math.Float64frombits(v))
+			m.ExtremeDeviationThreshold = &v2
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

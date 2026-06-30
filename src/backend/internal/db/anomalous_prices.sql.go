@@ -64,7 +64,7 @@ WHERE ap.hidden = false
     )
     AND ($9::text IS NULL OR ap.ref_enstru_code ILIKE $9 || '%')
     AND (
-        $10::bool IS FALSE
+        $10::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
                 WHEN 'goszakup' THEN ap.goszakup_deviation_pct
@@ -72,21 +72,21 @@ WHERE ap.hidden = false
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
-        ) <= 10000
+        ) <= $10::numeric
     )
 `
 
 type CountAnomalousPricesParams struct {
-	Status                *int32
-	Year                  *int32
-	RegionIds             []int32
-	DeviationType         *int32
-	CustomerSearch        *string
-	SupplierSearch        *string
-	IDSearchID            *int64
-	IDSearchText          *string
-	TruCode               *string
-	HideExtremeDeviations bool
+	Status                    *int32
+	Year                      *int32
+	RegionIds                 []int32
+	DeviationType             *int32
+	CustomerSearch            *string
+	SupplierSearch            *string
+	IDSearchID                *int64
+	IDSearchText              *string
+	TruCode                   *string
+	ExtremeDeviationThreshold pgtype.Numeric
 }
 
 func (q *Queries) CountAnomalousPrices(ctx context.Context, arg CountAnomalousPricesParams) (int64, error) {
@@ -100,7 +100,7 @@ func (q *Queries) CountAnomalousPrices(ctx context.Context, arg CountAnomalousPr
 		arg.IDSearchID,
 		arg.IDSearchText,
 		arg.TruCode,
-		arg.HideExtremeDeviations,
+		arg.ExtremeDeviationThreshold,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -385,7 +385,7 @@ WHERE ap.hidden = false
     )
     AND ($9::text IS NULL OR ap.ref_enstru_code ILIKE $9 || '%')
     AND (
-        $10::bool IS FALSE
+        $10::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
                 WHEN 'goszakup' THEN ap.goszakup_deviation_pct
@@ -393,7 +393,7 @@ WHERE ap.hidden = false
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
-        ) <= 10000
+        ) <= $10::numeric
     )
 ORDER BY
     CASE WHEN $11::text = 'DEVIATION_PERCENTAGE' AND $12::bool IS TRUE
@@ -427,20 +427,20 @@ OFFSET $13
 `
 
 type GetAnomalousPricesParams struct {
-	Status                *int32
-	Year                  *int32
-	RegionIds             []int32
-	DeviationType         *int32
-	CustomerSearch        *string
-	SupplierSearch        *string
-	IDSearchID            *int64
-	IDSearchText          *string
-	TruCode               *string
-	HideExtremeDeviations bool
-	SortField             string
-	SortAsc               bool
-	OffsetCount           int32
-	LimitCount            int32
+	Status                    *int32
+	Year                      *int32
+	RegionIds                 []int32
+	DeviationType             *int32
+	CustomerSearch            *string
+	SupplierSearch            *string
+	IDSearchID                *int64
+	IDSearchText              *string
+	TruCode                   *string
+	ExtremeDeviationThreshold pgtype.Numeric
+	SortField                 string
+	SortAsc                   bool
+	OffsetCount               int32
+	LimitCount                int32
 }
 
 type GetAnomalousPricesRow struct {
@@ -480,7 +480,7 @@ func (q *Queries) GetAnomalousPrices(ctx context.Context, arg GetAnomalousPrices
 		arg.IDSearchID,
 		arg.IDSearchText,
 		arg.TruCode,
-		arg.HideExtremeDeviations,
+		arg.ExtremeDeviationThreshold,
 		arg.SortField,
 		arg.SortAsc,
 		arg.OffsetCount,
