@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.31.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.30.0...frontend-v5.31.0) (2026-06-30)
+
+
+### Features
+
+* **frontend:** add anomalous price threshold control ([e93649d](https://github.com/QaraLabs/adalqarau/commit/e93649df56f7f679beb6d44232b84f1f90a34f0a))
+
 ## [5.30.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.29.0...frontend-v5.30.0) (2026-06-29)
 
 
