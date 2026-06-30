@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.31.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.3...frontend-v5.31.4) (2026-06-30)
+
+
+### Bug Fixes
+
+* **frontend:** clarify regional indicator chart ([3fec2b8](https://github.com/QaraLabs/adalqarau/commit/3fec2b8661a10b5eb2773a5eb646d6177a1167a4))
+
 ## [5.31.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.2...frontend-v5.31.3) (2026-06-30)
 
 
