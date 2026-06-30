@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.45.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.44.0...backend-v1.45.0) (2026-06-30)
+
+
+### Features
+
+* **backend:** support anomalous price thresholds ([f20b14d](https://github.com/QaraLabs/adalqarau/commit/f20b14dd336fac581c94e96e2fe03c18737de9a6))
+
+
+### Bug Fixes
+
+* **backend:** run cron jobs from runtime ([8267fe7](https://github.com/QaraLabs/adalqarau/commit/8267fe759fae9548e9d918a651de0757b25694f3))
+
 ## [1.44.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.43.0...backend-v1.44.0) (2026-06-29)
 
 
