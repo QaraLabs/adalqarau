@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.31.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.0...frontend-v5.31.1) (2026-06-30)
+
+
+### Bug Fixes
+
+* **frontend:** avoid empty visualization defaults ([64fc974](https://github.com/QaraLabs/adalqarau/commit/64fc9747bf8c5ba7be5072026c072833784c2a42))
+
 ## [5.31.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.30.0...frontend-v5.31.0) (2026-06-30)
 
 
