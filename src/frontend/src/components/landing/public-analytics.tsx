@@ -13,7 +13,6 @@ import {
   getLegendItems,
   WrappedChartLegend,
 } from "@/components/charts/wrapped-chart-legend";
-import { PublicIndicatorSections } from "@/components/landing/public-indicator-sections";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -29,7 +28,6 @@ import {
   usePublicMarketStats,
   usePublicProcurementByTradeMethod,
   usePublicRegionalTrends,
-  usePublicTenderCompetition,
 } from "@/lib/api/visualization";
 import {
   getLatestAvailableYear,
@@ -90,8 +88,6 @@ type PublicAnalyticsCopy = {
   logarithmic: string;
   marketTitle: string;
   marketDescription: string;
-  competitionTitle: string;
-  competitionDescription: string;
   riskByYearTitle: string;
   riskByYearDescription: string;
   regionDetail: string;
@@ -104,7 +100,6 @@ type PublicAnalyticsCopy = {
   regionIndicatorsDescription: string;
   tradeMethodTitle: string;
   tradeMethodDescription: string;
-  competition: string;
   tooltipNormalized: string;
   tooltipLog: string;
   tooltipValue: string;
@@ -130,8 +125,6 @@ export function PublicAnalyticsSection() {
     logarithmic: m.landing_analytics_logarithmic(),
     marketTitle: m.landing_analytics_market_title(),
     marketDescription: m.landing_analytics_market_description(),
-    competitionTitle: m.landing_analytics_competition_title(),
-    competitionDescription: m.landing_analytics_competition_description(),
     riskByYearTitle: m.landing_analytics_risk_by_year_title(),
     riskByYearDescription: m.landing_analytics_risk_by_year_description(),
     regionDetail: m.landing_analytics_region_detail(),
@@ -145,7 +138,6 @@ export function PublicAnalyticsSection() {
       m.landing_analytics_region_indicators_description(),
     tradeMethodTitle: m.landing_analytics_trade_method_title(),
     tradeMethodDescription: m.landing_analytics_trade_method_description(),
-    competition: m.landing_analytics_competition(),
     tooltipNormalized: m.landing_analytics_tooltip_normalized(),
     tooltipLog: m.landing_analytics_tooltip_log(),
     tooltipValue: m.landing_analytics_tooltip_value(),
@@ -175,8 +167,6 @@ export function PublicAnalyticsSection() {
     : (latestPublicIndicatorYear ?? selectedYear);
   const { data: indicatorsByRegion, isLoading: byRegionLoading } =
     usePublicIndicatorsByRegion(effectiveSelectedYear);
-  const { data: tenderCompetition, isLoading: competitionLoading } =
-    usePublicTenderCompetition(true);
   const { data: procurementByTradeMethod, isLoading: tradeLoading } =
     usePublicProcurementByTradeMethod();
 
@@ -243,35 +233,6 @@ export function PublicAnalyticsSection() {
             <LegendAwareChart
               option={buildMarketOption(
                 marketStats?.years ?? [],
-                chartScaleMode,
-                copy,
-                locale,
-              )}
-              className="w-full"
-              style={{ height: "420px" }}
-              getFallbackColor={colorByIndex}
-            />
-          </AnalyticsChart>
-        </AnalyticsBlock>
-      ),
-    },
-    {
-      id: "public-competition",
-      label: copy.competitionTitle,
-      content: (
-        <AnalyticsBlock id="public-competition" reverse>
-          <AnalyticsCopy>
-            <h3 className="text-xl font-semibold tracking-tight">
-              {copy.competitionTitle}
-            </h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {copy.competitionDescription}
-            </p>
-          </AnalyticsCopy>
-          <AnalyticsChart loading={competitionLoading} height="420px">
-            <LegendAwareChart
-              option={buildCompetitionOption(
-                tenderCompetition?.years ?? [],
                 chartScaleMode,
                 copy,
                 locale,
@@ -413,7 +374,7 @@ export function PublicAnalyticsSection() {
             <LegendAwareChart
               option={buildRegionOption(
                 indicatorsByRegion?.regions ?? [],
-                chartScaleMode,
+                "log",
                 locale,
                 copy,
               )}
@@ -459,16 +420,6 @@ export function PublicAnalyticsSection() {
   return (
     <section id="open-data" className="space-y-8">
       <HorizontalAnalyticsPanels panels={analyticsPanels} />
-
-      <div
-        id="public-indicators"
-        className="container mx-auto scroll-mt-24 px-4 sm:px-6 lg:px-8"
-      >
-        <PublicIndicatorSections
-          key={effectiveSelectedYear}
-          initialYear={effectiveSelectedYear}
-        />
-      </div>
     </section>
   );
 }
@@ -1001,42 +952,6 @@ function buildMarketOption(
         itemStyle: { color: COLORS.green },
         lineStyle: { width: 3, color: COLORS.green },
         data: scaleSeries(suppliers, mode).map((value) =>
-          mode === "log" && value <= 0 ? 1 : value,
-        ),
-      },
-    ],
-  } as echarts.EChartsOption;
-}
-
-function buildCompetitionOption(
-  years: Array<{ year: number; avgParticipants: number }>,
-  mode: ChartScaleMode,
-  copy: PublicAnalyticsCopy,
-  locale: Locale,
-) {
-  const sorted = [...years].sort((a, b) => a.year - b.year);
-  const values = sorted.map((item) => Number(item.avgParticipants.toFixed(2)));
-
-  return {
-    ...buildBaseOption(),
-    tooltip: buildNormalizedTooltip(
-      { [copy.competition]: values },
-      mode,
-      locale,
-      copy,
-    ),
-    legend: { ...buildBaseOption().legend, show: false },
-    xAxis: categoryAxis(sorted.map((item) => item.year)),
-    yAxis: scaleAxis(mode, locale),
-    series: [
-      {
-        name: copy.competition,
-        type: "line",
-        smooth: true,
-        areaStyle: { color: "rgba(8,145,178,0.14)" },
-        lineStyle: { width: 3, color: COLORS.cyan },
-        itemStyle: { color: COLORS.cyan },
-        data: scaleSeries(values, mode).map((value) =>
           mode === "log" && value <= 0 ? 1 : value,
         ),
       },
