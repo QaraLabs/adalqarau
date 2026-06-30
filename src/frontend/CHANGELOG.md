@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.31.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.4...frontend-v5.31.5) (2026-06-30)
+
+
+### Bug Fixes
+
+* **frontend:** hide joint bidders from public region chart ([b7976f5](https://github.com/QaraLabs/adalqarau/commit/b7976f5f964ee6ba06380542340edc00fe85ff2b))
+
 ## [5.31.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.3...frontend-v5.31.4) (2026-06-30)
 
 
