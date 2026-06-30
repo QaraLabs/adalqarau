@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.31.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.2...frontend-v5.31.3) (2026-06-30)
+
+
+### Bug Fixes
+
+* **frontend:** remove misleading public analytics panels ([c9c6e7a](https://github.com/QaraLabs/adalqarau/commit/c9c6e7a40330f49958ec840faa864d7680e7b295))
+
 ## [5.31.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.1...frontend-v5.31.2) (2026-06-30)
 
 
