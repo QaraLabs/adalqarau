@@ -68,6 +68,7 @@ const INDICATOR_COLORS: Record<string, string> = {
 
 const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены", "ANOMALOUS_PRICES"];
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
+const PUBLIC_REGION_EXCLUDED_INDICATORS = new Set(["JOINT_BIDDERS"]);
 
 type ChartScaleMode = "raw" | "normalized" | "log";
 type CountValue = bigint | number | string;
@@ -1024,7 +1025,13 @@ function buildRegionOption(
   locale: Locale,
   copy: PublicAnalyticsCopy,
 ) {
-  const visible = [...regions]
+  const publicRegions = regions.map((region) => ({
+    ...region,
+    indicators: region.indicators.filter(
+      (indicator) => !PUBLIC_REGION_EXCLUDED_INDICATORS.has(indicator.indicator),
+    ),
+  }));
+  const visible = publicRegions
     .sort(
       (left, right) => totalIndicatorCount(right) - totalIndicatorCount(left),
     )
