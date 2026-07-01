@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.5...backend-v1.45.6) (2026-07-01)
+
+
+### Bug Fixes
+
+* **backend:** stabilize cron scheduling and locks ([88950ed](https://github.com/QaraLabs/adalqarau/commit/88950ed870ef34220983cdd79a48676938c7bed7))
+
 ## [1.45.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.4...backend-v1.45.5) (2026-06-30)
 
 
