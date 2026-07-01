@@ -1,6 +1,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, FileText, Files, LoaderCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  EyeOff,
+  FileText,
+  Files,
+  LoaderCircle,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
@@ -216,16 +222,22 @@ const extremeCopyByLocale = {
   ru: {
     description:
       "Сверхвысокие отклонения часто указывает не на рыночную цену, а на ошибку количества товаров/услуг в договоре. Это тоже нарушение, поэтому такие строки остаются в индикаторе, но их можно временно скрыть.",
+    hideButton: "Скрыть сверхвысокие",
+    showButton: "Показать сверхвысокие",
     threshold: "Скрыть выше, %",
   },
   en: {
     description:
       "Extreme deviations often point to a quantity error in the contract rather than a market price. That is still a violation, so the rows remain in the indicator but can be temporarily hidden.",
+    hideButton: "Hide extreme",
+    showButton: "Show extreme",
     threshold: "Hide above, %",
   },
   kk: {
     description:
       "Сверхжоғары ауытқулар көбіне нарықтық бағадан емес, шарттағы тауарлар/қызметтер санының қатесінен пайда болады. Бұл да бұзушылық, сондықтан жазбалар индикаторда қалады, бірақ оларды уақытша жасыруға болады.",
+    hideButton: "Сверхжоғарыны жасыру",
+    showButton: "Сверхжоғарыны көрсету",
     threshold: "Жоғарысын жасыру, %",
   },
 } as const;
@@ -422,6 +434,7 @@ function AnomalousPricesPage() {
     sort = "",
     truCode = "",
     deviationType = DeviationType.UNSPECIFIED,
+    hideExtreme,
     extremeThreshold,
   } = Route.useSearch();
   const [truCodeInput, setTruCodeInput] = useState(truCode);
@@ -458,6 +471,9 @@ function AnomalousPricesPage() {
   const years = getSortedYearsDesc(yearsData?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
   const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
+  const activeExtremeThreshold = hideExtreme
+    ? (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD)
+    : undefined;
   const { data, isLoading, isFetching } = useAnomalousPrices(
     selectedYear
       ? {
@@ -467,7 +483,7 @@ function AnomalousPricesPage() {
           status: selectedStatus,
           truCode: truCode || undefined,
           deviationType: deviationType || undefined,
-          extremeDeviationThreshold: extremeThreshold,
+          extremeDeviationThreshold: activeExtremeThreshold,
           sortCriteria: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
         }
       : null,
@@ -757,39 +773,65 @@ function AnomalousPricesPage() {
             </SelectContent>
           </Select>
           {truFilter}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-muted-foreground">
-              {extremeCopy.threshold}
-            </label>
-            <Input
-              className="h-9 w-36"
-              inputMode="numeric"
-              min={1}
-              step={1}
-              type="number"
-              value={extremeThresholdInput}
-              onChange={(e) => setExtremeThresholdInput(e.target.value)}
-              onBlur={() => {
-                const value = normalizeExtremeThreshold(extremeThresholdInput);
-                const next =
-                  value == null ? DEFAULT_EXTREME_DEVIATION_THRESHOLD : value;
-                setExtremeThresholdInput(next.toString());
-                update({
-                  extremeThreshold:
-                    next === DEFAULT_EXTREME_DEVIATION_THRESHOLD
-                      ? undefined
-                      : next,
-                  hideExtreme: undefined,
-                });
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  e.currentTarget.blur();
-                }
-              }}
-            />
-          </div>
+          <Button
+            type="button"
+            variant={hideExtreme ? "secondary" : "outline"}
+            className="h-9 gap-2"
+            aria-pressed={hideExtreme ? "true" : "false"}
+            onClick={() => {
+              if (hideExtreme) {
+                update({ hideExtreme: undefined, extremeThreshold: undefined });
+                return;
+              }
+
+              setExtremeThresholdInput(
+                (
+                  extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD
+                ).toString(),
+              );
+              update({ hideExtreme: true });
+            }}
+          >
+            <EyeOff className="h-4 w-4" />
+            {hideExtreme ? extremeCopy.showButton : extremeCopy.hideButton}
+          </Button>
+          {hideExtreme && (
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                {extremeCopy.threshold}
+              </label>
+              <Input
+                className="h-9 w-36"
+                inputMode="numeric"
+                min={1}
+                step={1}
+                type="number"
+                value={extremeThresholdInput}
+                onChange={(e) => setExtremeThresholdInput(e.target.value)}
+                onBlur={() => {
+                  const value = normalizeExtremeThreshold(
+                    extremeThresholdInput,
+                  );
+                  const next =
+                    value == null ? DEFAULT_EXTREME_DEVIATION_THRESHOLD : value;
+                  setExtremeThresholdInput(next.toString());
+                  update({
+                    extremeThreshold:
+                      next === DEFAULT_EXTREME_DEVIATION_THRESHOLD
+                        ? undefined
+                        : next,
+                    hideExtreme: true,
+                  });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+            </div>
+          )}
         </div>
       }
       page={page}

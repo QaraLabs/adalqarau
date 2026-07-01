@@ -1028,7 +1028,8 @@ function buildRegionOption(
   const publicRegions = regions.map((region) => ({
     ...region,
     indicators: region.indicators.filter(
-      (indicator) => !PUBLIC_REGION_EXCLUDED_INDICATORS.has(indicator.indicator),
+      (indicator) =>
+        !PUBLIC_REGION_EXCLUDED_INDICATORS.has(indicator.indicator),
     ),
   }));
   const visible = publicRegions
