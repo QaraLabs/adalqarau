@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.6...backend-v1.45.7) (2026-07-01)
+
+
+### Bug Fixes
+
+* **backend:** keep cron advisory locks session scoped ([d7d90d3](https://github.com/QaraLabs/adalqarau/commit/d7d90d3a1b8eb9f5fb149b18b05b55f4b29bc19a))
+
 ## [1.45.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.5...backend-v1.45.6) (2026-07-01)
 
 
