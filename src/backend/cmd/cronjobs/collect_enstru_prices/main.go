@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	defaultBatchSize = 20
-	minRemainingTime = 2 * time.Minute
+	defaultBatchSize      = 10
+	minRemainingTime      = 10 * time.Minute
+	progressUpdateTimeout = 30 * time.Second
 )
 
 type syncProcessor struct {
@@ -121,33 +122,45 @@ func (p *syncProcessor) processNextBatch(
 
 	logger.Info(ctx, "Processing contract plans batch", "op", op, "batch_size", len(plans))
 
-	processedCount, newEnstruCount, maxPlanID := p.processBatch(ctx, plans, lastProcessedPlanID)
-	if updateErr := updateSyncProgress(
+	processedCount, newEnstruCount, maxPlanID, err := p.processBatch(
 		ctx,
 		repo,
-		maxPlanID,
+		plans,
 		lastProcessedPlanID,
-	); updateErr != nil {
-		return 0, 0, false, fmt.Errorf("%s: update sync progress: %w", op, updateErr)
+	)
+	if err != nil {
+		return 0, 0, false, fmt.Errorf("%s: %w", op, err)
+	}
+	if processedCount == 0 && maxPlanID == lastProcessedPlanID {
+		return 0, 0, false, nil
 	}
 
-	return processedCount, newEnstruCount, false, nil
+	return processedCount, newEnstruCount, maxPlanID == lastProcessedPlanID, nil
 }
 
 func (p *syncProcessor) processBatch(
 	ctx context.Context,
+	repo *enstru_price_data.Service,
 	plans []struct {
 		ID            int64
 		RefEnstruCode string
 		RefUnitsCode  string
 	},
 	lastProcessedPlanID int64,
-) (int, int, int64) {
+) (int, int, int64, error) {
 	processedCount := 0
 	newEnstruCount := 0
 	maxPlanID := lastProcessedPlanID
 
 	for _, plan := range plans {
+		if !hasEnoughTime(ctx) {
+			logger.Info(ctx, "Stopping ENSTRU batch before job timeout",
+				"last_processed_plan_id", maxPlanID,
+				"processed", processedCount,
+				"new_enstru_codes", newEnstruCount)
+			return processedCount, newEnstruCount, maxPlanID, nil
+		}
+
 		if plan.ID > maxPlanID {
 			maxPlanID = plan.ID
 		}
@@ -157,9 +170,19 @@ func (p *syncProcessor) processBatch(
 			newEnstruCount++
 		}
 		processedCount++
+
+		if updateErr := updateSyncProgress(
+			ctx,
+			repo,
+			maxPlanID,
+			lastProcessedPlanID,
+		); updateErr != nil {
+			return 0, 0, 0, fmt.Errorf("update sync progress: %w", updateErr)
+		}
+		lastProcessedPlanID = maxPlanID
 	}
 
-	return processedCount, newEnstruCount, maxPlanID
+	return processedCount, newEnstruCount, maxPlanID, nil
 }
 
 func (p *syncProcessor) processPlan(ctx context.Context, plan struct {
@@ -223,7 +246,10 @@ func updateSyncProgress(
 	maxID, lastID int64,
 ) error {
 	if maxID > lastID {
-		if err := repo.UpdateLastProcessedPlanID(ctx, maxID); err != nil {
+		updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), progressUpdateTimeout)
+		defer cancel()
+
+		if err := repo.UpdateLastProcessedPlanID(updateCtx, maxID); err != nil {
 			return err
 		}
 		logger.Info(ctx, "Updated last processed plan ID", "old_id", lastID, "new_id", maxID)

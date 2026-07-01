@@ -3,6 +3,7 @@ package registry
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sort"
 
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/collect_enstru_prices"
@@ -18,9 +19,11 @@ import (
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_unload_requests"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+const expiredCacheCleanupBatchSize = 5000
 
 type Handler func(context.Context, *config.Config, *pgxpool.Pool) error
 
@@ -126,12 +129,56 @@ func Names(cfg *config.Config) []string {
 }
 
 func cleanupExpiredCache(ctx context.Context, _ *config.Config, pool *pgxpool.Pool) error {
-	queries := db.New(pool)
-	if err := queries.CleanupExpiredCache(ctx); err != nil {
+	genericDeleted, err := cleanupExpiredRows(
+		ctx,
+		pool,
+		`DELETE FROM cache
+WHERE ctid IN (
+    SELECT ctid
+    FROM cache
+    WHERE expires_at < NOW()
+    ORDER BY expires_at
+    LIMIT $1
+)`,
+	)
+	if err != nil {
 		return fmt.Errorf("cleanup generic cache: %w", err)
 	}
-	if err := queries.CleanupExpiredIndicatorResponseCache(ctx); err != nil {
+
+	indicatorDeleted, err := cleanupExpiredRows(
+		ctx,
+		pool,
+		`DELETE FROM indicator_response_cache
+WHERE ctid IN (
+    SELECT ctid
+    FROM indicator_response_cache
+    WHERE expires_at < NOW()
+    ORDER BY expires_at
+    LIMIT $1
+)`,
+	)
+	if err != nil {
 		return fmt.Errorf("cleanup indicator response cache: %w", err)
 	}
+
+	logger.Info(ctx, "Expired cache cleanup completed",
+		slog.Int64("generic_deleted", genericDeleted),
+		slog.Int64("indicator_deleted", indicatorDeleted))
 	return nil
+}
+
+func cleanupExpiredRows(ctx context.Context, pool *pgxpool.Pool, query string) (int64, error) {
+	var totalDeleted int64
+	for {
+		tag, err := pool.Exec(ctx, query, expiredCacheCleanupBatchSize)
+		if err != nil {
+			return 0, err
+		}
+
+		deleted := tag.RowsAffected()
+		totalDeleted += deleted
+		if deleted < expiredCacheCleanupBatchSize {
+			return totalDeleted, nil
+		}
+	}
 }

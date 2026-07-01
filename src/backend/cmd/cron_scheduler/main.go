@@ -135,7 +135,7 @@ func runJob(
 	lockManager *cron.AdvisoryLockManager,
 	job cronjobs.Job,
 ) {
-	acquired, err := lockManager.TryAcquireLock(ctx, job.Name)
+	lock, acquired, err := lockManager.TryAcquireJobLock(ctx, job.Name)
 	if err != nil {
 		logger.Error(ctx, "Cron job lock acquisition failed",
 			slog.String("job", job.Name),
@@ -148,7 +148,7 @@ func runJob(
 		return
 	}
 	defer func() {
-		if releaseErr := lockManager.ReleaseLock(ctx, job.Name); releaseErr != nil {
+		if releaseErr := lock.Release(context.Background()); releaseErr != nil {
 			logger.Error(ctx, "Cron job lock release failed",
 				slog.String("job", job.Name),
 				logger.WithError(releaseErr))

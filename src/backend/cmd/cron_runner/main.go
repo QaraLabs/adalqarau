@@ -72,7 +72,7 @@ func run() error {
 	defer stop()
 
 	lockManager := cron.NewAdvisoryLockManager(pool)
-	acquired, err := lockManager.TryAcquireLock(runCtx, job.Name)
+	lock, acquired, err := lockManager.TryAcquireJobLock(runCtx, job.Name)
 	if err != nil {
 		return fmt.Errorf("acquire cron lock: %w", err)
 	}
@@ -80,10 +80,7 @@ func run() error {
 		return fmt.Errorf("cron job %q is already running", job.Name)
 	}
 	defer func() {
-		if releaseErr := lockManager.ReleaseLock(
-			context.Background(),
-			job.Name,
-		); releaseErr != nil {
+		if releaseErr := lock.Release(context.Background()); releaseErr != nil {
 			logger.Error(context.Background(), "Cron job lock release failed",
 				slog.String("job", job.Name),
 				logger.WithError(releaseErr))

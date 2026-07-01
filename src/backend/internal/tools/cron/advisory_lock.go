@@ -8,15 +8,93 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type AdvisoryLockManager struct {
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
+type AdvisoryLock struct {
+	conn    *pgxpool.Conn
+	tx      pgx.Tx
+	jobName string
+	lockKey int64
+}
+
 func NewAdvisoryLockManager(pool *pgxpool.Pool) *AdvisoryLockManager {
-	return &AdvisoryLockManager{queries: db.New(pool)}
+	return &AdvisoryLockManager{
+		pool:    pool,
+		queries: db.New(pool),
+	}
+}
+
+func (alm *AdvisoryLockManager) TryAcquireJobLock(
+	ctx context.Context,
+	jobName string,
+) (*AdvisoryLock, bool, error) {
+	const op = "cron.AdvisoryLockManager.TryAcquireJobLock"
+
+	lockKey := alm.hashJobName(jobName)
+	conn, err := alm.pool.Acquire(ctx)
+	if err != nil {
+		return nil, false, fmt.Errorf("%s: acquire connection for job %s: %w", op, jobName, err)
+	}
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		conn.Release()
+		return nil, false, fmt.Errorf("%s: begin lock transaction for job %s: %w", op, jobName, err)
+	}
+
+	var acquired bool
+	if err = tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock($1)", lockKey).
+		Scan(&acquired); err != nil {
+		_ = tx.Rollback(ctx)
+		conn.Release()
+		return nil, false, fmt.Errorf("%s: acquire advisory lock for job %s: %w", op, jobName, err)
+	}
+	if !acquired {
+		_ = tx.Rollback(ctx)
+		conn.Release()
+		logger.Debug(ctx, "Advisory lock not acquired (held by another process)",
+			slog.String("operation", op),
+			slog.String("job", jobName),
+			slog.Int64("lock_key", lockKey))
+		return nil, false, nil
+	}
+
+	logger.Debug(ctx, "Advisory lock acquired",
+		slog.String("operation", op),
+		slog.String("job", jobName),
+		slog.Int64("lock_key", lockKey))
+	return &AdvisoryLock{
+		conn:    conn,
+		tx:      tx,
+		jobName: jobName,
+		lockKey: lockKey,
+	}, true, nil
+}
+
+func (l *AdvisoryLock) Release(ctx context.Context) error {
+	const op = "cron.AdvisoryLock.Release"
+
+	if l == nil {
+		return nil
+	}
+	defer l.conn.Release()
+
+	if err := l.tx.Rollback(ctx); err != nil && err != pgx.ErrTxClosed {
+		return fmt.Errorf("%s: release advisory lock for job %s: %w", op, l.jobName, err)
+	}
+
+	logger.Debug(ctx, "Advisory lock released",
+		slog.String("operation", op),
+		slog.String("job", l.jobName),
+		slog.Int64("lock_key", l.lockKey))
+	return nil
 }
 
 func (alm *AdvisoryLockManager) TryAcquireLock(ctx context.Context, jobName string) (bool, error) {

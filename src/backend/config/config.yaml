@@ -18,71 +18,53 @@ api:
 
 cron:
   jobs:
-    # Contract diff (night window 01:00-04:00 UTC+5)
+    # Contract diff (23:05 UTC+5)
     process_contract_diff:
       enabled: true
-      schedule: "0 2 20 * * *"
+      schedule: "0 5 18 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Fragmentation (night window 01:00-04:00 UTC+5)
+    # Fragmentation (00:00 UTC+5)
     process_contract_fragmentation:
       enabled: true
-      schedule: "0 6 20 * * *"
+      schedule: "0 0 19 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
 
-    # Pairs (night window 01:00-04:00 UTC+5)
+    # Pairs (03:30 UTC+5)
     process_pairs:
       enabled: true
-      schedule: "0 10 20 * * *"
+      schedule: "0 30 22 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Cobidders pairs
+    # Cobidders pairs (07:30 UTC+5)
     process_frequent_cobidders_pairs:
       enabled: true
-      schedule: "0 30 21 * * *"
+      schedule: "0 30 2 * * *"
       retry_attempts: 1
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
 
-    # Cobidders triples
+    # Cobidders triples (09:00 UTC+5)
     process_frequent_cobidders_triples:
       enabled: true
-      schedule: "0 30 0 * * *"
+      schedule: "0 0 4 * * *"
       retry_attempts: 1
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
 
-    # Problematic contracts (night window 01:00-04:00 UTC+5)
+    # Problematic contracts (04:30 UTC+5)
     process_problematic_contracts:
-      enabled: true
-      schedule: "0 18 20 * * *"
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "2h"
-
-    # Dumping (night window 01:00-04:00 UTC+5)
-    process_dumping_contracts:
-      enabled: true
-      schedule: "0 22 20 * * *"
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "2h"
-
-    # Minimal dumping (night window 01:00-04:00 UTC+5)
-    process_minimal_dumping_contracts:
       enabled: true
       schedule: "0 30 23 * * *"
       retry_attempts: 3
@@ -90,19 +72,37 @@ cron:
       singleton: true
       timeout: "2h"
 
-    # Enstru prices (night window 01:00-04:00 UTC+5)
-    collect_enstru_prices:
+    # Dumping (05:30 UTC+5)
+    process_dumping_contracts:
       enabled: true
-      schedule: "0 0 20-23 * * *"
+      schedule: "0 30 0 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Anomalous prices (night window 01:00-04:00 UTC+5)
+    # Minimal dumping (06:30 UTC+5)
+    process_minimal_dumping_contracts:
+      enabled: true
+      schedule: "0 30 1 * * *"
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "2h"
+
+    # Enstru prices (17:00 UTC+5, separate from night indicators)
+    collect_enstru_prices:
+      enabled: true
+      schedule: "0 0 12 * * *"
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "3h"
+
+    # Anomalous prices (02:00 UTC+5)
     process_anomalous_prices:
       enabled: true
-      schedule: "0 30 20 * * *"
+      schedule: "0 0 21 * * *"
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -115,12 +115,12 @@ cron:
       retry_attempts: 5
       retry_delay: "10s"
       singleton: true
-      timeout: "1h"
+      timeout: "5m"
 
-    # Analytics processing (night window 01:00-04:00 UTC+5)
+    # Analytics processing (11:00 UTC+5, after night indicators)
     process_analytics:
       enabled: true
-      schedule: "0 0 1 * * *"
+      schedule: "0 0 6 * * *"
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -136,15 +136,15 @@ cron:
 
     cleanup_expired_cache:
       enabled: true
-      schedule: "0 */15 * * * *"
+      schedule: "0 */30 * * * *"
       retry_attempts: 2
       retry_delay: "30s"
       singleton: true
-      timeout: "5m"
+      timeout: "10m"
 
     sync_contracts:
       enabled: true
-      schedule: "0 0 * * * *"
+      schedule: "0 15 * * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
