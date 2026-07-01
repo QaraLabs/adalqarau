@@ -8,7 +8,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,7 +18,6 @@ type AdvisoryLockManager struct {
 
 type AdvisoryLock struct {
 	conn    *pgxpool.Conn
-	tx      pgx.Tx
 	jobName string
 	lockKey int64
 }
@@ -43,21 +41,13 @@ func (alm *AdvisoryLockManager) TryAcquireJobLock(
 		return nil, false, fmt.Errorf("%s: acquire connection for job %s: %w", op, jobName, err)
 	}
 
-	tx, err := conn.Begin(ctx)
-	if err != nil {
-		conn.Release()
-		return nil, false, fmt.Errorf("%s: begin lock transaction for job %s: %w", op, jobName, err)
-	}
-
 	var acquired bool
-	if err = tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock($1)", lockKey).
+	if err = conn.QueryRow(ctx, "SELECT pg_try_advisory_lock($1)", lockKey).
 		Scan(&acquired); err != nil {
-		_ = tx.Rollback(ctx)
 		conn.Release()
 		return nil, false, fmt.Errorf("%s: acquire advisory lock for job %s: %w", op, jobName, err)
 	}
 	if !acquired {
-		_ = tx.Rollback(ctx)
 		conn.Release()
 		logger.Debug(ctx, "Advisory lock not acquired (held by another process)",
 			slog.String("operation", op),
@@ -72,7 +62,6 @@ func (alm *AdvisoryLockManager) TryAcquireJobLock(
 		slog.Int64("lock_key", lockKey))
 	return &AdvisoryLock{
 		conn:    conn,
-		tx:      tx,
 		jobName: jobName,
 		lockKey: lockKey,
 	}, true, nil
@@ -86,8 +75,13 @@ func (l *AdvisoryLock) Release(ctx context.Context) error {
 	}
 	defer l.conn.Release()
 
-	if err := l.tx.Rollback(ctx); err != nil && err != pgx.ErrTxClosed {
+	var released bool
+	if err := l.conn.QueryRow(ctx, "SELECT pg_advisory_unlock($1)", l.lockKey).
+		Scan(&released); err != nil {
 		return fmt.Errorf("%s: release advisory lock for job %s: %w", op, l.jobName, err)
+	}
+	if !released {
+		return fmt.Errorf("%s: advisory lock was not held for job %s", op, l.jobName)
 	}
 
 	logger.Debug(ctx, "Advisory lock released",
