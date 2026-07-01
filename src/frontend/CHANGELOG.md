@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.31.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.5...frontend-v5.31.6) (2026-07-01)
+
+
+### Bug Fixes
+
+* **frontend:** gate extreme anomalous price filter ([25e7da8](https://github.com/QaraLabs/adalqarau/commit/25e7da85231d193a0cbfc92b2cb6efed45356cae))
+
 ## [5.31.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.4...frontend-v5.31.5) (2026-06-30)
 
 
