@@ -1,16 +1,3 @@
-import { toJson } from "@bufbuild/protobuf";
-import { useQuery } from "@tanstack/react-query";
-import { createServerFn, useServerFn } from "@tanstack/react-start";
-import {
-  GetMarketStatsResponseSchema,
-  GetIndicatorsByRegionResponseSchema,
-  GetIndicatorsByYearResponseSchema,
-  GetProcurementByTradeMethodResponseSchema,
-  GetRegionalTrendsResponseSchema,
-  GetTenderCompetitionResponseSchema,
-  GraphType,
-  VisualizationService,
-} from "@/gen/visualization/v1/visualization_pb";
 import type {
   GetMarketStatsResponse,
   GetIndicatorsByRegionResponse,
@@ -28,7 +15,20 @@ import type {
   TenderCompetitionYearStats,
   TradeMethodData,
   YearCount,
-} from "@/gen/visualization/v1/visualization_pb";
+} from "@proto/visualization/v1/visualization_pb";
+import { toJson } from "@bufbuild/protobuf";
+import {
+  GetMarketStatsResponseSchema,
+  GetIndicatorsByRegionResponseSchema,
+  GetIndicatorsByYearResponseSchema,
+  GetProcurementByTradeMethodResponseSchema,
+  GetRegionalTrendsResponseSchema,
+  GetTenderCompetitionResponseSchema,
+  GraphType,
+  VisualizationService,
+} from "@proto/visualization/v1/visualization_pb";
+import { useQuery } from "@tanstack/react-query";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { privateKey, publicKey } from "./query-keys";
 import { createGoClient } from "./transport";
 

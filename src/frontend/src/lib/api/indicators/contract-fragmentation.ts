@@ -1,7 +1,7 @@
+import { ContractFragmentationService } from "@proto/contract_fragmentation/v1/contract_fragmentation_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ContractFragmentationService } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

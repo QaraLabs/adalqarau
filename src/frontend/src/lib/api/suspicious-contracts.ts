@@ -1,18 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
+import type {
+  GetSuspiciousContractsRequest,
+  IndicatorWeightInfo,
+  SuspiciousContract,
+} from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import {
   SuspiciousContractsService,
   ContractVerdict as ContractVerdictEnum,
   IndicatorLearningPhase as IndicatorLearningPhaseEnum,
   IndicatorVerdict as IndicatorVerdictEnum,
   IndicatorWeightTrend as IndicatorWeightTrendEnum,
-} from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
-import type {
-  GetSuspiciousContractsRequest,
-  IndicatorWeightInfo,
-  SuspiciousContract,
-} from "@/gen/suspicious_contracts/v1/suspicious_contracts_pb";
+} from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";

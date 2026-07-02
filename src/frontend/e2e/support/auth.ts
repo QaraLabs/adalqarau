@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test as playwrightTest } from "@playwright/test";
-import { UserRole } from "@/gen/shared/v1/shared_pb";
+import { UserRole } from "@proto/shared/v1/shared_pb";
 import { readE2EEnv } from "./env";
 
 export const AUTHULA_SESSION_COOKIE = "adalqarau.authula";

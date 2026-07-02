@@ -21,7 +21,7 @@
   "ignorePatterns": [
     ".agents/**",
     "src/shared/i18n/**",
-    "src/gen/*",
+    "proto/*",
     "project.inlang/**",
     "*.gen.ts",
     "CHANGELOG.md"

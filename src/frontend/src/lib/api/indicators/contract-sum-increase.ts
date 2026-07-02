@@ -1,7 +1,7 @@
+import { ContractSumIncreaseService } from "@proto/contract_sum_increase/v1/contract_sum_increase_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ContractSumIncreaseService } from "@/gen/contract_sum_increase/v1/contract_sum_increase_pb";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

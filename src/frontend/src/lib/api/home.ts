@@ -1,6 +1,6 @@
+import { HomeService } from "@proto/home/v1/home_pb";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { HomeService } from "@/gen/home/v1/home_pb";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
 

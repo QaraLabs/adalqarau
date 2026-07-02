@@ -1,13 +1,13 @@
+import type { Region } from "@proto/shared/v1/shared_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { AuthService } from "@proto/auth/v1/auth_pb";
+import { UserRole } from "@proto/shared/v1/shared_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { redirect, useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { toast } from "sonner";
 import { env } from "@/env";
-import { AuthService } from "@/gen/auth/v1/auth_pb";
-import { UserRole } from "@/gen/shared/v1/shared_pb";
-import type { Region } from "@/gen/shared/v1/shared_pb";
 import { m } from "@/paraglide/messages.js";
 import type { User } from "./proto";
 import { getErrorMessage } from "./errors";

@@ -1,16 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { AcceleratedPaymentsService } from "@/gen/accelerated_payments/v1/accelerated_payments_pb";
+import { AcceleratedPaymentsService } from "@proto/accelerated_payments/v1/accelerated_payments_pb";
 import {
   AnomalousPricesService,
   DeviationType,
-} from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
-import { ContractFragmentationService } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
-import { ContractSumIncreaseService } from "@/gen/contract_sum_increase/v1/contract_sum_increase_pb";
-import { JointBiddersService } from "@/gen/joint_bidders/v1/joint_bidders_pb";
-import { MinimalDumpingService } from "@/gen/minimal_dumping/v1/minimal_dumping_pb";
-import { PartnershipIntensityService } from "@/gen/partnership_intensity/v1/partnership_intensity_pb";
-import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
+} from "@proto/anomalous_prices/v1/anomalous_prices_pb";
+import { ContractFragmentationService } from "@proto/contract_fragmentation/v1/contract_fragmentation_pb";
+import { ContractSumIncreaseService } from "@proto/contract_sum_increase/v1/contract_sum_increase_pb";
+import { JointBiddersService } from "@proto/joint_bidders/v1/joint_bidders_pb";
+import { MinimalDumpingService } from "@proto/minimal_dumping/v1/minimal_dumping_pb";
+import { PartnershipIntensityService } from "@proto/partnership_intensity/v1/partnership_intensity_pb";
+import { SuperDumpingService } from "@proto/super_dumping/v1/super_dumping_pb";
+import { useQuery } from "@tanstack/react-query";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {
   PaginationInput,
   SortCriteriaInput,

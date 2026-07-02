@@ -1,3 +1,4 @@
+import type { CompanyWithIndicators } from "@proto/company_indicators/v1/company_indicators_pb";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -52,7 +53,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { CompanyWithIndicators } from "@/gen/company_indicators/v1/company_indicators_pb";
 import {
   CompanySearchSort,
   CompanyRole,

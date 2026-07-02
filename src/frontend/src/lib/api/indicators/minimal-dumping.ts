@@ -1,7 +1,7 @@
+import { MinimalDumpingService } from "@proto/minimal_dumping/v1/minimal_dumping_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { MinimalDumpingService } from "@/gen/minimal_dumping/v1/minimal_dumping_pb";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

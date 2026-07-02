@@ -1,7 +1,7 @@
+import { SuperDumpingService } from "@proto/super_dumping/v1/super_dumping_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

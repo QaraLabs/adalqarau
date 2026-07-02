@@ -1,7 +1,7 @@
+import { JointBiddersService } from "@proto/joint_bidders/v1/joint_bidders_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { JointBiddersService } from "@/gen/joint_bidders/v1/joint_bidders_pb";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

@@ -3,22 +3,22 @@ import { Code, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { expect, test } from "@playwright/test";
 import type { AuthSession } from "./support/auth";
-import { AcceleratedPaymentsService } from "../src/gen/accelerated_payments/v1/accelerated_payments_pb";
+import { AcceleratedPaymentsService } from "../proto/accelerated_payments/v1/accelerated_payments_pb";
 import {
   DeviationType,
   AnomalousPricesService,
-} from "../src/gen/anomalous_prices/v1/anomalous_prices_pb";
-import { CompanyIndicatorsService } from "../src/gen/company_indicators/v1/company_indicators_pb";
-import { ContractFragmentationService } from "../src/gen/contract_fragmentation/v1/contract_fragmentation_pb";
-import { ContractSumIncreaseService } from "../src/gen/contract_sum_increase/v1/contract_sum_increase_pb";
-import { HomeService } from "../src/gen/home/v1/home_pb";
-import { JointBiddersService } from "../src/gen/joint_bidders/v1/joint_bidders_pb";
-import { MinimalDumpingService } from "../src/gen/minimal_dumping/v1/minimal_dumping_pb";
-import { PartnershipIntensityService } from "../src/gen/partnership_intensity/v1/partnership_intensity_pb";
-import { IndicatorStatus } from "../src/gen/shared/v1/shared_pb";
-import { SuperDumpingService } from "../src/gen/super_dumping/v1/super_dumping_pb";
-import { SuspiciousContractsService } from "../src/gen/suspicious_contracts/v1/suspicious_contracts_pb";
-import { VisualizationService } from "../src/gen/visualization/v1/visualization_pb";
+} from "../proto/anomalous_prices/v1/anomalous_prices_pb";
+import { CompanyIndicatorsService } from "../proto/company_indicators/v1/company_indicators_pb";
+import { ContractFragmentationService } from "../proto/contract_fragmentation/v1/contract_fragmentation_pb";
+import { ContractSumIncreaseService } from "../proto/contract_sum_increase/v1/contract_sum_increase_pb";
+import { HomeService } from "../proto/home/v1/home_pb";
+import { JointBiddersService } from "../proto/joint_bidders/v1/joint_bidders_pb";
+import { MinimalDumpingService } from "../proto/minimal_dumping/v1/minimal_dumping_pb";
+import { PartnershipIntensityService } from "../proto/partnership_intensity/v1/partnership_intensity_pb";
+import { IndicatorStatus } from "../proto/shared/v1/shared_pb";
+import { SuperDumpingService } from "../proto/super_dumping/v1/super_dumping_pb";
+import { SuspiciousContractsService } from "../proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import { VisualizationService } from "../proto/visualization/v1/visualization_pb";
 import {
   AUTHULA_SESSION_COOKIE,
   isViewerOnly,

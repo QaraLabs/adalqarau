@@ -1,7 +1,7 @@
+import { AcceleratedPaymentsService } from "@proto/accelerated_payments/v1/accelerated_payments_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AcceleratedPaymentsService } from "@/gen/accelerated_payments/v1/accelerated_payments_pb";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

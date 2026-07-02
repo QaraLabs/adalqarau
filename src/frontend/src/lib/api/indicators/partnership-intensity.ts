@@ -1,7 +1,7 @@
+import { PartnershipIntensityService } from "@proto/partnership_intensity/v1/partnership_intensity_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { PartnershipIntensityService } from "@/gen/partnership_intensity/v1/partnership_intensity_pb";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

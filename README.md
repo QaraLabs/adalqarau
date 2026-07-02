@@ -184,9 +184,9 @@ src/frontend/
 ├── e2e/                     # Playwright end-to-end tests
 ├── messages/                # Paraglide/inlang source messages
 ├── project.inlang/          # Localization project configuration
+├── proto/                   # Generated protobuf/Connect TypeScript
 ├── src/
 │   ├── components/          # UI primitives and domain components
-│   ├── gen/                 # Generated protobuf/Connect TypeScript
 │   ├── integrations/        # Framework integrations
 │   ├── lib/                 # Shared frontend utilities and hooks
 │   ├── paraglide/           # Generated localization runtime
@@ -200,7 +200,7 @@ src/frontend/
 └── wrangler.jsonc
 ```
 
-Generated directories such as `src/gen` and `src/paraglide` are produced by the
+Generated directories such as `proto` and `src/paraglide` are produced by the
 frontend generation commands and should not be edited by hand.
 
 ### Frontend Commands
@@ -219,7 +219,7 @@ pnpm build
 
 Shared API contracts live under `src/protobuf/api`. Backend generation writes
 Go code to `src/backend/internal/pb`; frontend generation writes TypeScript code
-to `src/frontend/src/gen`.
+to `src/frontend/proto`.
 
 ```text
 src/protobuf/

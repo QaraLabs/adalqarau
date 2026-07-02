@@ -1,7 +1,7 @@
+import { TelegramService } from "@proto/telegram/v1/telegram_pb";
 import { useMutation } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { TelegramService } from "@/gen/telegram/v1/telegram_pb";
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { createGoClient } from "./transport";

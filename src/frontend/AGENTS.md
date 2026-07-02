@@ -5,7 +5,7 @@ Guidance for agents working in `src/frontend/`.
 ## Scope
 
 This is the React frontend for AdalQarau. Treat `src/frontend/` as the only
-frontend workspace. Do not hand-edit generated files in `src/gen/` or
+frontend workspace. Do not hand-edit generated files in `proto/` or
 `src/paraglide/`.
 
 ## Stack And Layout

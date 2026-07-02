@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { UserRole } from "@/gen/shared/v1/shared_pb";
+import { UserRole } from "@proto/shared/v1/shared_pb";
 import { authenticatePage } from "./support/auth";
 import { readE2EEnv } from "./support/env";
 

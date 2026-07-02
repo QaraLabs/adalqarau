@@ -1,10 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
 import {
   AnomalousPricesService,
   DeviationType,
-} from "@/gen/anomalous_prices/v1/anomalous_prices_pb";
+} from "@proto/anomalous_prices/v1/anomalous_prices_pb";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
 import type {
   PaginationInput,

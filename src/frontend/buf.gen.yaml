@@ -4,6 +4,6 @@ inputs:
   - module: buf.build/googleapis/googleapis
 plugins:
   - local: protoc-gen-es
-    out: src/gen
+    out: proto
     include_imports: true
     opt: target=ts

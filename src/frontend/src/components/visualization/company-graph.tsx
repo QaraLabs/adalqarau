@@ -3,6 +3,7 @@ import type {
   SimulationLinkDatum,
   SimulationNodeDatum,
 } from "d3-force";
+import { GraphType } from "@proto/visualization/v1/visualization_pb";
 import { Link } from "@tanstack/react-router";
 import {
   forceCenter,
@@ -48,7 +49,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { GraphType } from "@/gen/visualization/v1/visualization_pb";
 import { useCompanyGraph, useIndicatorsByYear } from "@/lib/api/visualization";
 import {
   getLatestAvailableYear,

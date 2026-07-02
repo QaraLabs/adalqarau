@@ -1,12 +1,12 @@
+import type { Request as UnloadRequest } from "@proto/unload_excel/v1/unload_excel_pb";
+import {
+  Indicator,
+  UnloadExcelService,
+} from "@proto/unload_excel/v1/unload_excel_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import {
-  Indicator,
-  UnloadExcelService,
-} from "@/gen/unload_excel/v1/unload_excel_pb";
-import type { Request as UnloadRequest } from "@/gen/unload_excel/v1/unload_excel_pb";
 import { m } from "@/paraglide/messages.js";
 import type { SortCriteriaInput, SortOptionsInput } from "./proto";
 import { getErrorMessage } from "./errors";

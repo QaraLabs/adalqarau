@@ -142,6 +142,10 @@ const contractVerdictByIndicatorStatus: Partial<
   [IndicatorStatus.CANCELLED]: ContractVerdict.CANCELLED,
 };
 
+function getContractVerdictForIndicatorStatus(status: IndicatorStatus) {
+  return contractVerdictByIndicatorStatus[status];
+}
+
 function getSuspiciousContractsCopy() {
   return {
     title: m.suspicious_contracts_title(),
@@ -674,7 +678,10 @@ function SuspiciousContractsPage() {
       status === IndicatorStatus.DONE ||
       status === IndicatorStatus.CANCELLED
     ) {
-      openVerdictDialog(contract, contractVerdictByIndicatorStatus[status]!);
+      const verdict = getContractVerdictForIndicatorStatus(status);
+      if (verdict === undefined) return;
+
+      openVerdictDialog(contract, verdict);
       return;
     }
 

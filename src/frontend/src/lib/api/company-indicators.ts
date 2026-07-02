@@ -1,20 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import {
-  CompanySearchSort,
-  CompanyIndicatorsService,
-  CompanyRole,
-  RiskLevel,
-} from "@/gen/company_indicators/v1/company_indicators_pb";
 import type {
   CompanyRiskSummary,
   IndicatorCounts,
   IndicatorDetails,
   IndicatorSummaryStat,
   MyCompanyReport,
-} from "@/gen/company_indicators/v1/company_indicators_pb";
+} from "@proto/company_indicators/v1/company_indicators_pb";
+import {
+  CompanySearchSort,
+  CompanyIndicatorsService,
+  CompanyRole,
+  RiskLevel,
+} from "@proto/company_indicators/v1/company_indicators_pb";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";

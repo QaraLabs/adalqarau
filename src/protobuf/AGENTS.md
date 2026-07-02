@@ -17,7 +17,7 @@ edited by hand.
 - Backend generation is configured by `src/backend/buf.gen.yaml` and writes to
   `src/backend/internal/pb`.
 - Frontend generation is configured by `src/frontend/buf.gen.yaml` and writes to
-  `src/frontend/src/gen`.
+  `src/frontend/proto`.
 
 ## Minimal Commands
 
