@@ -1,16 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AdalQarau">
   <defs>
-    <linearGradient id="aq-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="aq-stroke" x1="18" y1="14" x2="46" y2="50" gradientUnits="userSpaceOnUse">
       <stop stop-color="#18181b"/>
       <stop offset="1" stop-color="#09090b"/>
     </linearGradient>
-    <linearGradient id="aq-stroke" x1="18" y1="14" x2="46" y2="50" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fafafa"/>
-      <stop offset="1" stop-color="#d4d4d8"/>
-    </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#aq-bg)"/>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#eab308"/>
   <path d="M32 15.5 45 20v9.4c0 9-5.2 16.7-13 19.1-7.8-2.4-13-10.1-13-19.1V20l13-4.5Z" fill="none" stroke="url(#aq-stroke)" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M32 24v11" stroke="#fafafa" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="32" cy="40.25" r="2.45" fill="#fafafa"/>
+  <path d="M32 24v11" stroke="#18181b" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="40.25" r="2.45" fill="#18181b"/>
 </svg>

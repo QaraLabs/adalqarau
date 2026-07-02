@@ -26,65 +26,20 @@ import {
 } from "@/components/ui/tooltip";
 import { IndicatorStatus } from "@/lib/api/proto";
 import { useIndicatorStatusLabels } from "@/lib/bindings";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 
-const copyByLocale = {
-  ru: {
-    assignedLabels: {
-      [IndicatorStatus.IN_PROGRESS]: "Взял в работу",
-      [IndicatorStatus.DONE]: "Решил",
-      [IndicatorStatus.CANCELLED]: "Отклонил",
-    },
-    actions: "Действия",
-    inProgress: "В работу",
-    done: "Решено",
-    cancelStatus: "Отменить",
-    inReview: "На рассмотрение",
-    reasonTitle: "Укажите причину",
-    reasonDescription:
-      "Опишите почему вы решили изменить статус данного индикатора",
-    reason: "Причина",
-    reasonPlaceholder: "Укажите причину...",
-    cancel: "Отмена",
-    save: "Сохранить",
-  },
-  en: {
-    assignedLabels: {
-      [IndicatorStatus.IN_PROGRESS]: "Picked up",
-      [IndicatorStatus.DONE]: "Resolved",
-      [IndicatorStatus.CANCELLED]: "Rejected",
-    },
-    actions: "Actions",
-    inProgress: "Take to work",
-    done: "Resolved",
-    cancelStatus: "Reject",
-    inReview: "Back to review",
-    reasonTitle: "Provide a reason",
-    reasonDescription: "Describe why you changed this indicator status",
-    reason: "Reason",
-    reasonPlaceholder: "Enter a reason...",
-    cancel: "Cancel",
-    save: "Save",
-  },
-  kk: {
-    assignedLabels: {
-      [IndicatorStatus.IN_PROGRESS]: "Жұмысқа алды",
-      [IndicatorStatus.DONE]: "Шешті",
-      [IndicatorStatus.CANCELLED]: "Қабылдамады",
-    },
-    actions: "Әрекеттер",
-    inProgress: "Жұмысқа алу",
-    done: "Шешілді",
-    cancelStatus: "Қабылдамау",
-    inReview: "Қарауға қайтару",
-    reasonTitle: "Себебін көрсетіңіз",
-    reasonDescription: "Бұл индикатор мәртебесін неге өзгерткеніңізді жазыңыз",
-    reason: "Себеп",
-    reasonPlaceholder: "Себебін енгізіңіз...",
-    cancel: "Бас тарту",
-    save: "Сақтау",
-  },
-} as const;
+function getAssignedStatusLabel(status: number) {
+  switch (status) {
+    case IndicatorStatus.IN_PROGRESS:
+      return m.status_actions_assigned_in_progress();
+    case IndicatorStatus.DONE:
+      return m.status_actions_assigned_done();
+    case IndicatorStatus.CANCELLED:
+      return m.status_actions_assigned_cancelled();
+    default:
+      return undefined;
+  }
+}
 
 interface StatusBadgeProps {
   status: number;
@@ -97,9 +52,7 @@ export function StatusBadge({
   reason,
   assignedToName,
 }: StatusBadgeProps) {
-  const locale = getLocale();
   const statusLabels = useIndicatorStatusLabels();
-  const copy = copyByLocale[locale];
   const badge = (
     <Badge
       variant={
@@ -109,8 +62,7 @@ export function StatusBadge({
       {statusLabels[status] ?? String(status)}
     </Badge>
   );
-  const assignedLabels: Partial<Record<number, string>> = copy.assignedLabels;
-  const assignedLabel = assignedLabels[status];
+  const assignedLabel = getAssignedStatusLabel(status);
   const hasTooltip = (assignedLabel && assignedToName) || reason;
   if (!hasTooltip) return badge;
   return (
@@ -143,8 +95,6 @@ export function StatusActions({
   onStatusChange,
   disabled,
 }: StatusActionsProps) {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
   const [pendingStatus, setPendingStatus] = useState<number | null>(null);
   const [reason, setReason] = useState("");
 
@@ -170,7 +120,7 @@ export function StatusActions({
             size="icon-sm"
             variant="secondary"
             disabled={disabled}
-            aria-label={copy.actions}
+            aria-label={m.status_actions_actions()}
           >
             <MoreHorizontal data-icon="inline-start" />
           </Button>
@@ -180,19 +130,19 @@ export function StatusActions({
             <DropdownMenuItem
               onClick={() => onStatusChange(IndicatorStatus.IN_PROGRESS)}
             >
-              {copy.inProgress}
+              {m.status_actions_in_progress()}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
             onClick={() => setPendingStatus(IndicatorStatus.DONE)}
           >
-            {copy.done}
+            {m.status_done()}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
             onClick={() => setPendingStatus(IndicatorStatus.CANCELLED)}
           >
-            {copy.cancelStatus}
+            {m.status_actions_cancel_status()}
           </DropdownMenuItem>
           {canReturnToReview && (
             <>
@@ -200,7 +150,7 @@ export function StatusActions({
               <DropdownMenuItem
                 onClick={() => onStatusChange(IndicatorStatus.IN_REVIEW)}
               >
-                {copy.inReview}
+                {m.status_actions_in_review()}
               </DropdownMenuItem>
             </>
           )}
@@ -215,13 +165,15 @@ export function StatusActions({
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>{copy.reasonTitle}</DialogTitle>
-            <DialogDescription>{copy.reasonDescription}</DialogDescription>
+            <DialogTitle>{m.status_actions_reason_title()}</DialogTitle>
+            <DialogDescription>
+              {m.status_actions_reason_description()}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-1">
-            <p className="text-sm font-medium">{copy.reason}</p>
+            <p className="text-sm font-medium">{m.status_actions_reason()}</p>
             <Input
-              placeholder={copy.reasonPlaceholder}
+              placeholder={m.status_actions_reason_placeholder()}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               autoFocus
@@ -229,7 +181,7 @@ export function StatusActions({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={handleCancel}>
-              {copy.cancel}
+              {m.common_cancel()}
             </Button>
             <Button
               onClick={handleConfirm}
@@ -239,7 +191,7 @@ export function StatusActions({
                   : "default"
               }
             >
-              {copy.save}
+              {m.common_save()}
             </Button>
           </DialogFooter>
         </DialogContent>

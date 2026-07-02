@@ -26,7 +26,7 @@ import {
   timestampToDate,
 } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 
 type IndicatorPath =
   | "/indicators/contract-sum-increase"
@@ -61,168 +61,62 @@ export const Route = createFileRoute("/_auth/home")({
   component: HomePage,
 });
 
-const copyByLocale = {
-  ru: {
+function getHomeCopy() {
+  return {
     greeting: {
-      morning: "Доброе утро",
-      afternoon: "Добрый день",
-      evening: "Добрый вечер",
+      morning: m.home_greeting_morning(),
+      afternoon: m.home_greeting_afternoon(),
+      evening: m.home_greeting_evening(),
     },
     cards: {
       tasks: {
-        label: "Задачи в работе",
-        description: "Закреплённые сигналы без решения.",
+        label: m.home_card_tasks_label(),
+        description: m.home_card_tasks_description(),
       },
       today: {
-        label: "Приоритет сегодня",
-        description: "Новые, стареющие и застрявшие задачи.",
+        label: m.home_card_today_label(),
+        description: m.home_card_today_description(),
       },
       attention: {
-        label: "Требуют внимания",
+        label: m.home_card_attention_label(),
         description: (stuck: number, aging: number) =>
-          `${stuck} застряли, ${aging} стареют.`,
+          m.home_card_attention_description({ stuck, aging }),
       },
       decisions: {
-        label: "Решения команды",
-        description: "Последние резолюции по индикаторам.",
+        label: m.home_card_decisions_label(),
+        description: m.home_card_decisions_description(),
       },
     },
-    todayQueue:
-      "Очередь на сегодня собрана из новых, стареющих и застрявших задач.",
-    noUrgentTasks: "Нет срочных задач",
-    noUrgentDescription:
-      "Закреплённые задачи сейчас укладываются в рабочий SLA.",
-    teamDecisions: "Командные решения по индикаторам",
-    teamFeed: "Лента команды",
-    noDecisions: "Нет решений",
-    myTasks: "Мои задачи",
-    tasksSorted: "Отсортировано по возрасту и статусу SLA",
-    noTasks: "Нет задач в работе",
-    myActivity: "Моя активность",
-    recentActions: "Последние действия",
-    noActivity: "Нет активности",
-    noDate: "нет даты",
-    inProgress: (value: string) => `В работе ${value}`,
-    assigned: (value: string) => `Назначено ${value}`,
+    todayQueue: m.home_today_queue(),
+    noUrgentTasks: m.home_no_urgent_tasks(),
+    noUrgentDescription: m.home_no_urgent_description(),
+    teamDecisions: m.home_team_decisions(),
+    teamFeed: m.home_team_feed(),
+    noDecisions: m.home_no_decisions(),
+    myTasks: m.home_my_tasks(),
+    tasksSorted: m.home_tasks_sorted(),
+    noTasks: m.home_no_tasks(),
+    myActivity: m.home_my_activity(),
+    recentActions: m.home_recent_actions(),
+    noActivity: m.home_no_activity(),
+    noDate: m.home_no_date(),
+    inProgress: (value: string) => m.home_in_progress({ value }),
+    assigned: (value: string) => m.home_assigned({ value }),
     sla: {
-      stuck: "Застряла 72ч+",
-      aging: "Стареет 24ч+",
-      unknown: "Нет SLA",
-      normal: "В SLA",
+      stuck: m.home_sla_stuck(),
+      aging: m.home_sla_aging(),
+      unknown: m.home_sla_unknown(),
+      normal: m.home_sla_normal(),
     },
     decision: {
-      done: "Решено",
-      rejected: "Отклонено",
+      done: m.status_done(),
+      rejected: m.status_cancelled(),
     },
-  },
-  en: {
-    greeting: {
-      morning: "Good morning",
-      afternoon: "Good afternoon",
-      evening: "Good evening",
-    },
-    cards: {
-      tasks: {
-        label: "Tasks in progress",
-        description: "Assigned signals without a decision.",
-      },
-      today: {
-        label: "Priority today",
-        description: "New, aging, and stuck tasks.",
-      },
-      attention: {
-        label: "Need attention",
-        description: (stuck: number, aging: number) =>
-          `${stuck} stuck, ${aging} aging.`,
-      },
-      decisions: {
-        label: "Team decisions",
-        description: "Latest indicator resolutions.",
-      },
-    },
-    todayQueue: "Today's queue is built from new, aging, and stuck tasks.",
-    noUrgentTasks: "No urgent tasks",
-    noUrgentDescription: "Assigned tasks are currently within the working SLA.",
-    teamDecisions: "Team decisions by indicator",
-    teamFeed: "Team feed",
-    noDecisions: "No decisions",
-    myTasks: "My tasks",
-    tasksSorted: "Sorted by age and SLA status",
-    noTasks: "No tasks in progress",
-    myActivity: "My activity",
-    recentActions: "Recent actions",
-    noActivity: "No activity",
-    noDate: "no date",
-    inProgress: (value: string) => `In progress ${value}`,
-    assigned: (value: string) => `Assigned ${value}`,
-    sla: {
-      stuck: "Stuck 72h+",
-      aging: "Aging 24h+",
-      unknown: "No SLA",
-      normal: "In SLA",
-    },
-    decision: {
-      done: "Resolved",
-      rejected: "Rejected",
-    },
-  },
-  kk: {
-    greeting: {
-      morning: "Қайырлы таң",
-      afternoon: "Қайырлы күн",
-      evening: "Қайырлы кеш",
-    },
-    cards: {
-      tasks: {
-        label: "Жұмыстағы тапсырмалар",
-        description: "Шешімі жоқ бекітілген сигналдар.",
-      },
-      today: {
-        label: "Бүгінгі басымдық",
-        description: "Жаңа, ескіріп жатқан және тұрып қалған тапсырмалар.",
-      },
-      attention: {
-        label: "Назар қажет",
-        description: (stuck: number, aging: number) =>
-          `${stuck} тұрып қалды, ${aging} ескіріп жатыр.`,
-      },
-      decisions: {
-        label: "Команда шешімдері",
-        description: "Индикаторлар бойынша соңғы шешімдер.",
-      },
-    },
-    todayQueue:
-      "Бүгінгі кезек жаңа, ескіріп жатқан және тұрып қалған тапсырмалардан құралды.",
-    noUrgentTasks: "Шұғыл тапсырмалар жоқ",
-    noUrgentDescription: "Бекітілген тапсырмалар қазір жұмыс SLA шегінде.",
-    teamDecisions: "Индикаторлар бойынша команда шешімдері",
-    teamFeed: "Команда лентасы",
-    noDecisions: "Шешімдер жоқ",
-    myTasks: "Менің тапсырмаларым",
-    tasksSorted: "Жасы және SLA мәртебесі бойынша сұрыпталған",
-    noTasks: "Жұмыста тапсырмалар жоқ",
-    myActivity: "Менің белсенділігім",
-    recentActions: "Соңғы әрекеттер",
-    noActivity: "Белсенділік жоқ",
-    noDate: "күні жоқ",
-    inProgress: (value: string) => `Жұмыста ${value}`,
-    assigned: (value: string) => `Тағайындалды ${value}`,
-    sla: {
-      stuck: "72 сағ+ тұрып қалды",
-      aging: "24 сағ+ ескіріп жатыр",
-      unknown: "SLA жоқ",
-      normal: "SLA ішінде",
-    },
-    decision: {
-      done: "Шешілді",
-      rejected: "Қабылданбады",
-    },
-  },
-};
+  };
+}
 
 function HomePage() {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
+  const copy = getHomeCopy();
   const indicatorLabels = useIndicatorLabels();
 
   const { data: tasksData, isLoading: tasksLoading } = useMyTasks(10);
@@ -447,7 +341,7 @@ function HomePage() {
 }
 
 type TaskView = ReturnType<typeof toTaskView>;
-type HomeCopy = (typeof copyByLocale)["ru"];
+type HomeCopy = ReturnType<typeof getHomeCopy>;
 type TaskRow = {
   assignedAt?: { seconds?: bigint; nanos?: number } | null;
   indicator: string;

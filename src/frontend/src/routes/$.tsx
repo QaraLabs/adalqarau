@@ -9,34 +9,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/$")({
   component: NotFoundPage,
 });
 
-const copyByLocale = {
-  ru: {
-    title: "Страница не найдена",
-    description: "Запрошенная страница не существует",
-    backHome: "Вернуться на главную",
-  },
-  en: {
-    title: "Page not found",
-    description: "The requested page does not exist",
-    backHome: "Back to home",
-  },
-  kk: {
-    title: "Бет табылмады",
-    description: "Сұралған бет жоқ",
-    backHome: "Басты бетке оралу",
-  },
-} as const;
-
 function NotFoundPage() {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
-
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-6">
       <Empty className="max-w-md border border-border bg-card">
@@ -45,14 +24,14 @@ function NotFoundPage() {
         </EmptyMedia>
         <EmptyHeader>
           <p className="text-5xl font-semibold text-muted-foreground/30">404</p>
-          <EmptyTitle>{copy.title}</EmptyTitle>
-          <EmptyDescription>{copy.description}</EmptyDescription>
+          <EmptyTitle>{m.not_found_title()}</EmptyTitle>
+          <EmptyDescription>{m.not_found_description()}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button asChild>
             <Link to="/home">
               <ArrowLeft data-icon="inline-start" />
-              {copy.backHome}
+              {m.common_back_home()}
             </Link>
           </Button>
         </EmptyContent>

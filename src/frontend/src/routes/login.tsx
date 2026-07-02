@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowLeft, Network, ShieldAlert, Workflow } from "lucide-react";
+import { ArrowLeft, Network, Workflow } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
@@ -51,9 +51,6 @@ function LoginPage() {
         <section className="surface-glass flex flex-col justify-between rounded-[2rem] p-6 sm:p-8 lg:p-10">
           <div className="flex items-center justify-between gap-4">
             <Link to="/" className="flex items-center gap-3">
-              <div className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                <ShieldAlert />
-              </div>
               <div>
                 <span className="text-lg font-semibold tracking-tight">
                   AdalQarau

@@ -59,6 +59,7 @@ import {
 } from "@/lib/indicator-filters";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 
 type AnomalousPriceComparison = {
@@ -157,90 +158,33 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
 const PAGE_SIZE = 20;
 const DEFAULT_EXTREME_DEVIATION_THRESHOLD = 10000;
 
-const comparisonCopyByLocale = {
-  ru: {
-    button: "Сравнение",
-    title: "Сравнение цены",
-    description:
-      "Фактический договор и договор, цена которого ближе всего к медиане",
-    actual: "Фактический договор",
-    median: "Медианный договор",
-    referenceMedian: "Медианная цена",
-    source: "Источник",
-    deviation: "Отклонение",
-    price: "Цена",
-    comparedPrice: "Цена для сравнения",
-    unit: "Ед. изм.",
-    customer: "Заказчик",
-    supplier: "Поставщик",
-    loading: "Загрузка...",
-    emptyMedian: "Медианный договор не найден для этого источника",
-    quantityHint:
-      "У сверхвысоких значений количество часто видно в описании закупки, но не всегда. Сверьте его с единицей измерения и ценой договора.",
-  },
-  en: {
-    button: "Compare",
-    title: "Price comparison",
-    description: "Actual contract and the contract closest to the median",
-    actual: "Actual contract",
-    median: "Median contract",
-    referenceMedian: "Median price",
-    source: "Source",
-    deviation: "Deviation",
-    price: "Price",
-    comparedPrice: "Compared price",
-    unit: "Unit",
-    customer: "Customer",
-    supplier: "Supplier",
-    loading: "Loading...",
-    emptyMedian: "No median contract found for this source",
-    quantityHint:
-      "For extreme values, quantity is often visible in the procurement description, but not always. Check it against the unit and contract price.",
-  },
-  kk: {
-    button: "Салыстыру",
-    title: "Бағаны салыстыру",
-    description: "Нақты шарт және медианаға ең жақын шарт",
-    actual: "Нақты шарт",
-    median: "Медианалық шарт",
-    referenceMedian: "Медианалық баға",
-    source: "Дереккөз",
-    deviation: "Ауытқу",
-    price: "Баға",
-    comparedPrice: "Салыстыру бағасы",
-    unit: "Өлш. бірл.",
-    customer: "Тапсырыс беруші",
-    supplier: "Жеткізуші",
-    loading: "Жүктелуде...",
-    emptyMedian: "Бұл дереккөз үшін медианалық шарт табылмады",
-    quantityHint:
-      "Сверхжоғары мәндерде сан жиі сатып алу сипаттамасында көрінеді, бірақ әрдайым емес. Оны өлшем бірлігімен және шарт бағасымен салыстырыңыз.",
-  },
-} as const;
+function getComparisonCopy() {
+  return {
+    button: m.anomalous_comparison_button(),
+    title: m.anomalous_comparison_title(),
+    description: m.anomalous_comparison_description(),
+    actual: m.anomalous_comparison_actual(),
+    median: m.anomalous_comparison_median(),
+    referenceMedian: m.anomalous_comparison_reference_median(),
+    source: m.anomalous_comparison_source(),
+    deviation: m.indicator_copy_deviation(),
+    comparedPrice: m.anomalous_comparison_compared_price(),
+    unit: m.anomalous_comparison_unit(),
+    customer: m.public_indicators_customer(),
+    supplier: m.public_indicators_supplier(),
+    emptyMedian: m.anomalous_comparison_empty_median(),
+    quantityHint: m.anomalous_comparison_quantity_hint(),
+  };
+}
 
-const extremeCopyByLocale = {
-  ru: {
-    description:
-      "Сверхвысокие отклонения часто указывает не на рыночную цену, а на ошибку количества товаров/услуг в договоре. Это тоже нарушение, поэтому такие строки остаются в индикаторе, но их можно временно скрыть.",
-    hideButton: "Скрыть сверхвысокие",
-    showButton: "Показать сверхвысокие",
-    threshold: "Скрыть выше, %",
-  },
-  en: {
-    description:
-      "Extreme deviations often point to a quantity error in the contract rather than a market price. That is still a violation, so the rows remain in the indicator but can be temporarily hidden.",
-    hideButton: "Hide extreme",
-    showButton: "Show extreme",
-    threshold: "Hide above, %",
-  },
-  kk: {
-    description:
-      "Сверхжоғары ауытқулар көбіне нарықтық бағадан емес, шарттағы тауарлар/қызметтер санының қатесінен пайда болады. Бұл да бұзушылық, сондықтан жазбалар индикаторда қалады, бірақ оларды уақытша жасыруға болады.",
-    hideButton: "Сверхжоғарыны жасыру",
-    showButton: "Сверхжоғарыны көрсету",
-    threshold: "Жоғарысын жасыру, %",
-  },
-} as const;
+function getExtremeCopy() {
+  return {
+    description: m.anomalous_extreme_description(),
+    hideButton: m.anomalous_extreme_hide_button(),
+    showButton: m.anomalous_extreme_show_button(),
+    threshold: m.anomalous_extreme_threshold(),
+  };
+}
 
 function toBigInt(value: bigint | number | string) {
   return typeof value === "bigint" ? value : BigInt(value);
@@ -295,8 +239,7 @@ function AnomalousPriceComparisonDialog({
 }: {
   id: bigint | number | string;
 }) {
-  const locale = getLocale();
-  const copy = comparisonCopyByLocale[locale];
+  const copy = getComparisonCopy();
   const [open, setOpen] = useState(false);
   const { data, isLoading } = useAnomalousPriceComparison(toBigInt(id), open);
 
@@ -378,7 +321,7 @@ function AnomalousPriceComparisonDialog({
           {isLoading ? (
             <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
               <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-              {copy.loading}
+              {m.common_loading()}
             </div>
           ) : data ? (
             <div className="space-y-4">
@@ -423,7 +366,7 @@ function AnomalousPricesPage() {
   const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
-  const extremeCopy = extremeCopyByLocale[locale];
+  const extremeCopy = getExtremeCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,

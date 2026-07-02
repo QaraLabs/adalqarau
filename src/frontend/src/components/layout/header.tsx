@@ -19,7 +19,7 @@ export function AppHeader({ title }: { title?: string }) {
     <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
       <div className="flex w-full min-w-0 items-center gap-1 px-3 sm:px-4 lg:gap-2 lg:pr-3 lg:pl-6">
         <SidebarTrigger className="-ml-1 shrink-0" />
-        <h1 className="hidden min-w-0 flex-1 truncate text-sm font-medium min-[420px]:block sm:text-base">
+        <h1 className="ml-4 hidden min-w-0 flex-1 truncate text-sm font-medium min-[420px]:block sm:text-base lg:ml-6">
           {pageTitle}
         </h1>
 
@@ -71,7 +71,6 @@ function getPageTitle(
   if (pathname.startsWith("/unloads")) return m.common_unloads();
   if (pathname.startsWith("/account")) return m.common_account();
   if (pathname.startsWith("/admin")) return m.common_admin();
-  if (pathname.startsWith("/faq")) return m.common_help();
 
   return m.app_name();
 }

@@ -85,7 +85,7 @@ import {
   useUnloadIndicatorTokenLabels,
 } from "@/lib/bindings";
 import { formatDateTime, formatTimestamp } from "@/lib/formatters";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/admin")({
   beforeLoad: async () => {
@@ -105,311 +105,107 @@ const UNLOAD_STATUS_COLORS: Record<number, string> = {
   5: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400",
 };
 
-const copyByLocale = {
-  ru: {
+function getAdminCopy() {
+  return {
     common: {
-      cancel: "Отмена",
-      save: "Сохранить",
-      saving: "Сохранение...",
-      create: "Создать",
-      creating: "Создание...",
-      delete: "Удалить",
-      deleting: "Удаление...",
-      optional: "(необязательно)",
-      noData: "Нет данных",
-      notFound: "Ничего не найдено",
-      connected: "✓ Подключён",
+      cancel: m.common_cancel(),
+      save: m.common_save(),
+      saving: m.common_saving(),
+      create: m.unloads_create(),
+      creating: m.create_unload_button_creating(),
+      delete: m.common_delete(),
+      deleting: m.admin_deleting(),
+      optional: m.admin_optional(),
+      noData: m.admin_no_data(),
+      notFound: m.common_no_results(),
+      connected: m.admin_connected(),
     },
     unloadStatuses: {
-      1: "Ожидание",
-      2: "Обработка",
-      3: "Готово",
-      4: "Ошибка",
-      5: "Отменено",
+      1: m.unloads_status_pending(),
+      2: m.unloads_status_processing(),
+      3: m.unloads_status_ready(),
+      4: m.unloads_status_error(),
+      5: m.unloads_status_cancelled(),
     },
     editUser: {
-      title: (username: string) => `Редактировать: @${username}`,
-      name: "Имя",
-      namePlaceholder: "Иванов Иван",
-      roles: "Роли",
-      regions: "Регионы",
+      title: (username: string) => m.admin_edit_user_title({ username }),
+      name: m.admin_edit_user_name(),
+      namePlaceholder: m.admin_edit_user_name_placeholder(),
+      roles: m.account_roles(),
+      regions: m.account_regions(),
     },
     weights: {
-      title: "Обучаемые веса индикаторов",
-      description:
-        "Базовые веса, текущая автокоррекция и качество обратной связи.",
-      empty: "Обратная связь по индикаторам ещё не накоплена.",
-      indicator: "Индикатор",
-      base: "База",
-      current: "Текущий",
-      feedback: "Фидбэк",
-      precision: "Точность",
-      phase: "Фаза",
-      trend: "Тренд",
-      updated: "Обновлено",
-      reset: "Сбросить",
-      phaseUnspecified: "Не задана",
-      trendUp: "Растёт",
-      trendDown: "Падает",
-      trendStable: "Стабилен",
+      title: m.admin_weights_title(),
+      description: m.admin_weights_description(),
+      empty: m.admin_weights_empty(),
+      indicator: m.unloads_indicator(),
+      base: m.admin_weights_base(),
+      current: m.admin_weights_current(),
+      feedback: m.admin_weights_feedback(),
+      precision: m.admin_weights_precision(),
+      phase: m.admin_weights_phase(),
+      trend: m.admin_weights_trend(),
+      updated: m.suspicious_contracts_updated(),
+      reset: m.suspicious_contracts_reset(),
+      phaseUnspecified: m.admin_weights_phase_unspecified(),
+      trendUp: m.admin_weights_trend_up(),
+      trendDown: m.admin_weights_trend_down(),
+      trendStable: m.admin_weights_trend_stable(),
     },
     page: {
-      title: "Администрация",
-      users: "Пользователи",
-      activity: "Активность",
-      weights: "Веса индикаторов",
-      exports: "Экспорты",
+      title: m.common_admin(),
+      users: m.admin_users(),
+      activity: m.admin_activity(),
+      weights: m.admin_page_weights(),
+      exports: m.common_unloads(),
     },
     users: {
-      searchPlaceholder: "Поиск по имени или логину...",
-      add: "Добавить",
-      user: "Пользователь",
-      roles: "Роли",
-      regions: "Регионы",
+      searchPlaceholder: m.admin_users_search_placeholder(),
+      add: m.admin_users_add(),
+      user: m.admin_user(),
+      roles: m.account_roles(),
+      regions: m.account_regions(),
     },
     activity: {
-      searchPlaceholder: "Поиск по логину...",
-      user: "Пользователь",
-      indicator: "Индикатор",
-      status: "Статус",
-      reason: "Причина",
-      time: "Время",
-      changeStatus: "Изменить статус",
+      searchPlaceholder: m.admin_activity_search_placeholder(),
+      user: m.admin_user(),
+      indicator: m.unloads_indicator(),
+      status: m.indicator_layout_status(),
+      reason: m.status_actions_reason(),
+      time: m.admin_activity_time(),
+      changeStatus: m.admin_activity_change_status(),
       pageInfo: (page: number, totalPages: number, totalCount: number) =>
-        `Стр. ${page} из ${totalPages} (всего ${totalCount})`,
+        m.admin_activity_page_info({ page, totalPages, totalCount }),
     },
     exports: {
-      description: "Управление выгрузками и отчётами всех пользователей",
-      clearConfirm:
-        "Удалить ВСЕ выгрузки и отчёты? Это действие нельзя отменить.",
-      clearAll: "Очистить всё",
-      unloads: "Выгрузки",
-      unloadsDescription: "Все запросы на экспорт данных",
-      noUnloads: "Выгрузок нет",
-      reports: "Отчёты по компаниям",
-      reportsDescription: "Сгенерированные отчёты",
-      noReports: "Отчётов нет",
-      bin: "БИН",
-      created: "Создано",
-      createdBy: "Создал",
+      description: m.admin_exports_description(),
+      clearConfirm: m.admin_exports_clear_confirm(),
+      clearAll: m.admin_exports_clear_all(),
+      unloads: m.unloads_data_unloads(),
+      unloadsDescription: m.admin_exports_unloads_description(),
+      noUnloads: m.unloads_no_data_unloads(),
+      reports: m.unloads_company_reports(),
+      reportsDescription: m.admin_exports_reports_description(),
+      noReports: m.unloads_no_company_reports(),
+      bin: m.common_bin(),
+      created: m.unloads_created(),
+      createdBy: m.admin_exports_created_by(),
     },
     deleteUser: {
-      title: "Удалить пользователя?",
+      title: m.admin_delete_user_title(),
       description: (username: string) =>
-        `Пользователь @${username} будет удалён без возможности восстановления.`,
+        m.admin_delete_user_description({ username }),
     },
     statusDialog: {
-      title: "Изменить статус",
-      newStatus: "Новый статус",
-      assignTo: "Назначить на",
-      unassigned: "Не назначено",
-      reason: "Причина",
-      reasonPlaceholder: "Введите причину...",
+      title: m.admin_status_dialog_title(),
+      newStatus: m.admin_status_dialog_new_status(),
+      assignTo: m.admin_status_dialog_assign_to(),
+      unassigned: m.admin_status_dialog_unassigned(),
+      reason: m.status_actions_reason(),
+      reasonPlaceholder: m.status_actions_reason_placeholder(),
     },
-  },
-  en: {
-    common: {
-      cancel: "Cancel",
-      save: "Save",
-      saving: "Saving...",
-      create: "Create",
-      creating: "Creating...",
-      delete: "Delete",
-      deleting: "Deleting...",
-      optional: "(optional)",
-      noData: "No data",
-      notFound: "Nothing found",
-      connected: "✓ Connected",
-    },
-    unloadStatuses: {
-      1: "Pending",
-      2: "Processing",
-      3: "Ready",
-      4: "Error",
-      5: "Cancelled",
-    },
-    editUser: {
-      title: (username: string) => `Edit: @${username}`,
-      name: "Name",
-      namePlaceholder: "John Smith",
-      roles: "Roles",
-      regions: "Regions",
-    },
-    weights: {
-      title: "Trainable indicator weights",
-      description:
-        "Base weights, current auto-adjustment, and feedback quality.",
-      empty: "No indicator feedback has been collected yet.",
-      indicator: "Indicator",
-      base: "Base",
-      current: "Current",
-      feedback: "Feedback",
-      precision: "Precision",
-      phase: "Phase",
-      trend: "Trend",
-      updated: "Updated",
-      reset: "Reset",
-      phaseUnspecified: "Not set",
-      trendUp: "Rising",
-      trendDown: "Falling",
-      trendStable: "Stable",
-    },
-    page: {
-      title: "Administration",
-      users: "Users",
-      activity: "Activity",
-      weights: "Indicator weights",
-      exports: "Exports",
-    },
-    users: {
-      searchPlaceholder: "Search by name or username...",
-      add: "Add",
-      user: "User",
-      roles: "Roles",
-      regions: "Regions",
-    },
-    activity: {
-      searchPlaceholder: "Search by username...",
-      user: "User",
-      indicator: "Indicator",
-      status: "Status",
-      reason: "Reason",
-      time: "Time",
-      changeStatus: "Change status",
-      pageInfo: (page: number, totalPages: number, totalCount: number) =>
-        `Page ${page} of ${totalPages} (${totalCount} total)`,
-    },
-    exports: {
-      description: "Manage all users' exports and reports",
-      clearConfirm:
-        "Delete ALL exports and reports? This action cannot be undone.",
-      clearAll: "Clear all",
-      unloads: "Exports",
-      unloadsDescription: "All data export requests",
-      noUnloads: "No exports",
-      reports: "Company reports",
-      reportsDescription: "Generated reports",
-      noReports: "No reports",
-      bin: "BIN",
-      created: "Created",
-      createdBy: "Created by",
-    },
-    deleteUser: {
-      title: "Delete user?",
-      description: (username: string) =>
-        `User @${username} will be permanently deleted.`,
-    },
-    statusDialog: {
-      title: "Change status",
-      newStatus: "New status",
-      assignTo: "Assign to",
-      unassigned: "Unassigned",
-      reason: "Reason",
-      reasonPlaceholder: "Enter reason...",
-    },
-  },
-  kk: {
-    common: {
-      cancel: "Болдырмау",
-      save: "Сақтау",
-      saving: "Сақталуда...",
-      create: "Жасау",
-      creating: "Жасалуда...",
-      delete: "Жою",
-      deleting: "Жойылуда...",
-      optional: "(міндетті емес)",
-      noData: "Дерек жоқ",
-      notFound: "Ештеңе табылмады",
-      connected: "✓ Қосылған",
-    },
-    unloadStatuses: {
-      1: "Күтуде",
-      2: "Өңделуде",
-      3: "Дайын",
-      4: "Қате",
-      5: "Болдырылмады",
-    },
-    editUser: {
-      title: (username: string) => `Өңдеу: @${username}`,
-      name: "Аты-жөні",
-      namePlaceholder: "Иванов Иван",
-      roles: "Рөлдер",
-      regions: "Өңірлер",
-    },
-    weights: {
-      title: "Индикаторлардың оқытылатын салмақтары",
-      description:
-        "Базалық салмақтар, ағымдағы автотүзету және кері байланыс сапасы.",
-      empty: "Индикаторлар бойынша кері байланыс әлі жиналған жоқ.",
-      indicator: "Индикатор",
-      base: "База",
-      current: "Ағымдағы",
-      feedback: "Фидбек",
-      precision: "Дәлдік",
-      phase: "Фаза",
-      trend: "Тренд",
-      updated: "Жаңартылды",
-      reset: "Тастау",
-      phaseUnspecified: "Берілмеген",
-      trendUp: "Өсуде",
-      trendDown: "Төмендеуде",
-      trendStable: "Тұрақты",
-    },
-    page: {
-      title: "Әкімшілік",
-      users: "Пайдаланушылар",
-      activity: "Белсенділік",
-      weights: "Индикатор салмақтары",
-      exports: "Экспорттар",
-    },
-    users: {
-      searchPlaceholder: "Аты немесе логині бойынша іздеу...",
-      add: "Қосу",
-      user: "Пайдаланушы",
-      roles: "Рөлдер",
-      regions: "Өңірлер",
-    },
-    activity: {
-      searchPlaceholder: "Логин бойынша іздеу...",
-      user: "Пайдаланушы",
-      indicator: "Индикатор",
-      status: "Мәртебе",
-      reason: "Себеп",
-      time: "Уақыт",
-      changeStatus: "Мәртебені өзгерту",
-      pageInfo: (page: number, totalPages: number, totalCount: number) =>
-        `${page}-бет / ${totalPages} (барлығы ${totalCount})`,
-    },
-    exports: {
-      description: "Барлық пайдаланушылардың экспорттары мен есептерін басқару",
-      clearConfirm:
-        "БАРЛЫҚ экспорттар мен есептер жойылсын ба? Бұл әрекетті қайтару мүмкін емес.",
-      clearAll: "Барлығын тазалау",
-      unloads: "Экспорттар",
-      unloadsDescription: "Деректерді экспорттау сұраулары",
-      noUnloads: "Экспорт жоқ",
-      reports: "Компаниялар бойынша есептер",
-      reportsDescription: "Жасалған есептер",
-      noReports: "Есеп жоқ",
-      bin: "БСН",
-      created: "Жасалды",
-      createdBy: "Жасаған",
-    },
-    deleteUser: {
-      title: "Пайдаланушы жойылсын ба?",
-      description: (username: string) =>
-        `@${username} пайдаланушысы қалпына келтіру мүмкіндігінсіз жойылады.`,
-    },
-    statusDialog: {
-      title: "Мәртебені өзгерту",
-      newStatus: "Жаңа мәртебе",
-      assignTo: "Тағайындау",
-      unassigned: "Тағайындалмаған",
-      reason: "Себеп",
-      reasonPlaceholder: "Себебін енгізіңіз...",
-    },
-  },
-};
+  };
+}
 
 type UserInfo = {
   username: string;
@@ -425,8 +221,7 @@ function EditUserDialog({
   user: UserInfo;
   onClose: () => void;
 }) {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
+  const copy = getAdminCopy();
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();
   const [name, setName] = useState(user.name);
@@ -552,8 +347,7 @@ function WeightTrendIcon({ trend }: { trend: IndicatorWeightTrend }) {
 }
 
 function IndicatorWeightsTab() {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
+  const copy = getAdminCopy();
   const { data, isLoading } = useIndicatorWeights();
   const resetMutation = useResetIndicatorWeight();
   const phaseLabels: Record<IndicatorLearningPhase, string> = {
@@ -690,8 +484,7 @@ function IndicatorWeightsTab() {
 }
 
 function AdminPageContent() {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
+  const copy = getAdminCopy();
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();
   const indicatorStatusLabels = useIndicatorStatusLabels();

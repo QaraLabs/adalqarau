@@ -12,34 +12,7 @@ import {
 import { useContractSumIncreaseHistory } from "@/lib/api/indicators/contract-sum-increase";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
-import { getLocale } from "@/paraglide/runtime.js";
-
-const copyByLocale = {
-  ru: {
-    ariaLabel: "История договора",
-    contract: "Договор",
-    description: "История изменений договора",
-    loading: "Загрузка...",
-    error: "Ошибка загрузки данных",
-    contractSum: "Сумма договора",
-  },
-  en: {
-    ariaLabel: "Contract history",
-    contract: "Contract",
-    description: "Contract change history",
-    loading: "Loading...",
-    error: "Failed to load data",
-    contractSum: "Contract amount",
-  },
-  kk: {
-    ariaLabel: "Шарт тарихы",
-    contract: "Шарт",
-    description: "Шарт өзгерістерінің тарихы",
-    loading: "Жүктелуде...",
-    error: "Деректерді жүктеу қатесі",
-    contractSum: "Шарт сомасы",
-  },
-} as const;
+import { m } from "@/paraglide/messages.js";
 
 function getDelta(current: number, previous?: number) {
   if (previous == null || previous === 0) return null;
@@ -52,8 +25,6 @@ export function ContractSumIncreaseHistoryDialog({
   rootContractId: bigint;
 }) {
   const [open, setOpen] = useState(false);
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
   const { data, isLoading, isError } = useContractSumIncreaseHistory(
     rootContractId,
     open,
@@ -66,26 +37,32 @@ export function ContractSumIncreaseHistoryDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary" size="icon-sm" aria-label={copy.ariaLabel}>
+        <Button
+          variant="secondary"
+          size="icon-sm"
+          aria-label={m.contract_history_aria_label()}
+        >
           <FileClock className="h-4 w-4" />
         </Button>
       </DialogTrigger>
       <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[520px]">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle>
-            {copy.contract} #{rootContractId.toString()}
+            {m.indicator_copy_contract()} #{rootContractId.toString()}
           </DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+          <DialogDescription>
+            {m.contract_history_description()}
+          </DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto px-6 py-4">
           {isLoading ? (
             <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
               <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-              {copy.loading}
+              {m.common_loading()}
             </div>
           ) : isError ? (
             <div className="min-h-24 text-sm text-destructive">
-              {copy.error}
+              {m.contract_history_error()}
             </div>
           ) : (
             <div className="space-y-6">
@@ -113,7 +90,7 @@ export function ContractSumIncreaseHistoryDialog({
                     </div>
                     <div className="rounded-lg border p-4 text-sm">
                       <div className="text-muted-foreground">
-                        {copy.contractSum}
+                        {m.suspicious_contracts_contract_sum()}
                       </div>
                       <div className="mt-1 flex items-center gap-2">
                         <span className="font-mono font-medium tabular-nums">

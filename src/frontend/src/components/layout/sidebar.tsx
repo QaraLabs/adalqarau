@@ -4,7 +4,6 @@ import {
   BarChart3,
   Download,
   Eye,
-  HelpCircle,
   LayoutDashboard,
   Search,
   Users,
@@ -25,6 +24,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
@@ -48,22 +48,21 @@ export function AppSidebar() {
     return pathname.startsWith(to);
   };
 
+  const isRiskIndicatorActive =
+    pathname.startsWith("/indicators/") &&
+    pathname !== "/indicators/company-search";
+
   return (
-    <Sidebar collapsible="offcanvas">
-      <SidebarHeader className="pb-1">
+    <Sidebar collapsible="offcanvas" className="border-sidebar-border/80">
+      <SidebarHeader className="border-b border-sidebar-border/80 px-3 pt-3 pb-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              className="data-[slot=sidebar-menu-button]:h-auto data-[slot=sidebar-menu-button]:p-1.5"
-            >
+            <SidebarMenuButton asChild className="h-11 rounded-lg px-2 py-1.5">
               <Link to="/">
-                <div className="flex size-9 shrink-0 items-center justify-center">
-                  <img src={logoUrl} alt="" className="size-8" />
-                </div>
+                <img src={logoUrl} alt="" className="size-8 shrink-0" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">AdalQarau</p>
-                  <p className="truncate text-xs text-sidebar-foreground/60">
+                  <p className="truncate text-xs leading-4 text-sidebar-foreground/55">
                     {appVersion}
                   </p>
                 </div>
@@ -73,11 +72,13 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="gap-0 pb-4">
-        <SidebarGroup className="py-1">
-          <SidebarGroupLabel>{m.common_overview()}</SidebarGroupLabel>
+      <SidebarContent className="gap-0 px-2 py-3">
+        <SidebarGroup className="px-0 py-0">
+          <SidebarGroupLabel className="h-7 px-2 text-[13px]">
+            {m.common_overview()}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {!isViewer ? (
                 <NavLink
                   to="/home"
@@ -114,28 +115,34 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup className="py-1">
+        <SidebarSeparator className="my-3" />
+
+        <SidebarGroup className="px-0 py-0">
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={false}
+                  isActive={isRiskIndicatorActive}
                   tooltip={m.common_risk_indicators()}
+                  className="h-9 rounded-lg px-2.5 font-medium"
                 >
                   <Link to="/indicators/contract-sum-increase">
                     <AlertTriangle />
                     <span>{m.common_risk_indicators()}</span>
                   </Link>
                 </SidebarMenuButton>
-                <SidebarMenuBadge>{indicatorNav.length}</SidebarMenuBadge>
-                <SidebarMenuSub>
+                <SidebarMenuBadge className="top-2 right-2 h-5 min-w-5 rounded-md bg-sidebar-accent px-1.5 text-[11px] text-sidebar-foreground/70">
+                  {indicatorNav.length}
+                </SidebarMenuBadge>
+                <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
                   {indicatorNav.map((item) => (
                     <SidebarMenuSubItem key={item.to}>
                       <SidebarMenuSubButton
                         asChild
                         isActive={pathname === item.to}
                         size="sm"
+                        className="h-7 rounded-md px-2 text-[13px]"
                       >
                         <Link to={item.to}>
                           <span>{item.label}</span>
@@ -149,16 +156,14 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup className="py-1">
-          <SidebarGroupLabel>{m.common_system()}</SidebarGroupLabel>
+        <SidebarSeparator className="my-3" />
+
+        <SidebarGroup className="px-0 py-0">
+          <SidebarGroupLabel className="h-7 px-2 text-[13px]">
+            {m.common_system()}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
-              <NavLink
-                to="/faq"
-                icon={<HelpCircle />}
-                label={m.common_help()}
-                active={isActive("/faq")}
-              />
+            <SidebarMenu className="gap-1">
               {isAdmin ? (
                 <NavLink
                   to="/admin"
@@ -172,18 +177,20 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="pb-4">
+      <SidebarFooter className="border-t border-sidebar-border/80 p-3">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
               size="default"
               tooltip={m.common_account_settings()}
-              className="h-auto px-2"
+              className="h-12 rounded-lg px-2"
             >
               <Link to="/account">
-                <Avatar>
-                  <AvatarFallback>{initials || "U"}</AvatarFallback>
+                <Avatar className="size-8">
+                  <AvatarFallback className="text-xs font-medium">
+                    {initials || "U"}
+                  </AvatarFallback>
                 </Avatar>
                 <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate text-sm font-medium">
@@ -215,7 +222,12 @@ function NavLink({
 }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip={label}
+        className="h-9 rounded-lg px-2.5 text-sm"
+      >
         <Link to={to}>
           {icon}
           <span>{label}</span>

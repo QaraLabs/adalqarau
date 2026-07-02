@@ -4,7 +4,7 @@ import { RefreshCw, Wrench } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { publicKey } from "@/lib/api/query-keys";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 import { API_HEALTH_URL } from "@/shared/config";
 
 export const Route = createFileRoute("/maintenance")({
@@ -17,34 +17,8 @@ async function getHealth({ signal }: { signal: AbortSignal }) {
   return res.json() as Promise<{ status?: string }>;
 }
 
-const copyByLocale = {
-  ru: {
-    title: "Ведутся технические работы",
-    description:
-      "Приносим извинения за временные неудобства. Наша команда работает над восстановлением сервиса. Страница автоматически обновится, когда система станет доступна.",
-    checking: "Проверка статуса...",
-    checkNow: "Проверить сейчас",
-  },
-  en: {
-    title: "Maintenance in progress",
-    description:
-      "Sorry for the temporary inconvenience. The team is restoring the service. This page will refresh automatically when the system is available.",
-    checking: "Checking status...",
-    checkNow: "Check now",
-  },
-  kk: {
-    title: "Техникалық жұмыстар жүріп жатыр",
-    description:
-      "Уақытша қолайсыздық үшін кешірім сұраймыз. Команда сервисті қалпына келтіріп жатыр. Жүйе қолжетімді болғанда бет автоматты түрде жаңарады.",
-    checking: "Мәртебе тексерілуде...",
-    checkNow: "Қазір тексеру",
-  },
-} as const;
-
 function MaintenancePage() {
   const router = useRouter();
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
   const health = useQuery({
     queryKey: publicKey("health"),
     queryFn: getHealth,
@@ -79,14 +53,20 @@ function MaintenancePage() {
         </div>
 
         <div className="flex flex-col items-center gap-4 text-center">
-          <h1 className="text-2xl font-semibold sm:text-3xl">{copy.title}</h1>
-          <p className="max-w-md text-muted-foreground">{copy.description}</p>
+          <h1 className="text-2xl font-semibold sm:text-3xl">
+            {m.maintenance_title()}
+          </h1>
+          <p className="max-w-md text-muted-foreground">
+            {m.maintenance_description()}
+          </p>
           <div className="mt-2 flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
             </span>
-            <span className="text-muted-foreground">{copy.checking}</span>
+            <span className="text-muted-foreground">
+              {m.maintenance_checking()}
+            </span>
           </div>
         </div>
 
@@ -100,7 +80,7 @@ function MaintenancePage() {
           <RefreshCw
             className={`h-4 w-4 ${health.isFetching ? "animate-spin" : ""}`}
           />
-          {copy.checkNow}
+          {m.maintenance_check_now()}
         </Button>
       </div>
 

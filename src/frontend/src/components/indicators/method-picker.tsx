@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useContractFragmentationFaktTradeMethods } from "@/lib/api/indicators/contract-fragmentation";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 
 interface MethodPickerProps {
   value: string | undefined;
@@ -16,21 +16,6 @@ interface MethodPickerProps {
   methods?: string[]; // when provided, skip internal fetch
   disableInternalFetch?: boolean;
 }
-
-const copyByLocale = {
-  ru: {
-    placeholder: "Метод закупки",
-    allMethods: "Все методы",
-  },
-  en: {
-    placeholder: "Procurement method",
-    allMethods: "All methods",
-  },
-  kk: {
-    placeholder: "Сатып алу тәсілі",
-    allMethods: "Барлық тәсілдер",
-  },
-} as const;
 
 export function MethodPicker({
   value,
@@ -46,8 +31,6 @@ export function MethodPicker({
   const methods = (externalMethods ?? data?.faktTradeMethods ?? []).filter(
     Boolean,
   );
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
 
   if (!methods.length) return null;
 
@@ -58,10 +41,10 @@ export function MethodPicker({
         onValueChange={(v) => onChange(v === "all" ? undefined : v)}
       >
         <SelectTrigger className="w-48">
-          <SelectValue placeholder={copy.placeholder} />
+          <SelectValue placeholder={m.public_indicators_procurement_method()} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">{copy.allMethods}</SelectItem>
+          <SelectItem value="all">{m.method_picker_all_methods()}</SelectItem>
           {methods.map((m) => (
             <SelectItem key={m} value={m}>
               {m}

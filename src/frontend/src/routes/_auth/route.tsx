@@ -1,13 +1,8 @@
 import type { CSSProperties } from "react";
-import {
-  createFileRoute,
-  Outlet,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
-import { BookOpen, Newspaper, Send } from "lucide-react";
+import { Newspaper, Send } from "lucide-react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -27,10 +22,7 @@ export const Route = createFileRoute("/_auth")({
       revalidateIfStale: true,
     });
 
-    if (
-      !session.user &&
-      !(import.meta.env.DEV && location.pathname === "/faq")
-    ) {
+    if (!session.user) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
   },
@@ -68,7 +60,6 @@ function AuthLayout() {
 }
 
 function AppFooter() {
-  const navigate = useNavigate();
   const linkClassName =
     "flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
 
@@ -76,14 +67,6 @@ function AppFooter() {
     <footer className="mt-auto border-t border-border px-4 py-3 lg:px-6">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
         <nav className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={linkClassName}
-            onClick={() => navigate({ to: "/faq" })}
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>{m.common_help()}</span>
-          </button>
           <FooterLinkButton
             href="https://t.me/daca_news"
             className={linkClassName}

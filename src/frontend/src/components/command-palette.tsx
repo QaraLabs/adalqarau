@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
   BarChart3,
-  HelpCircle,
   Home,
   Settings,
   ShieldAlert,
@@ -39,7 +38,6 @@ export function CommandPalette() {
     },
     { label: m.common_unloads(), to: "/unloads", icon: Frame },
     { label: m.common_account(), to: "/account", icon: User },
-    { label: m.common_help(), to: "/faq", icon: HelpCircle },
   ] as const;
 
   useEffect(() => {

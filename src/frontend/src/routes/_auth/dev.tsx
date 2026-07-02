@@ -15,7 +15,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useMyTasksProbe } from "@/lib/api/home";
 import { useAuth } from "@/lib/auth-context";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/dev")({
   beforeLoad: () => {
@@ -26,59 +26,7 @@ export const Route = createFileRoute("/_auth/dev")({
   component: DevDashboardPage,
 });
 
-const copyByLocale = {
-  ru: {
-    devOnly: "Только для разработки",
-    title: "Dev dashboard",
-    description: "Проверка приватного запроса через Authula cookie.",
-    privateSuccess: (count: number) =>
-      `Приватный запрос прошёл. Задач в ответе: ${count}`,
-    unknownError: "Неизвестная ошибка",
-    privateError: (message: string) =>
-      `Приватный запрос завершился ошибкой: ${message}`,
-    flowTitle: "Проверка cookie auth",
-    flowDescription:
-      "Кнопка ниже отправляет приватный запрос через обычный transport.",
-    running: "Выполняется...",
-    runPrivate: "Запустить приватный запрос",
-    currentUser: "Текущий пользователь",
-  },
-  en: {
-    devOnly: "Development only",
-    title: "Dev dashboard",
-    description: "Checks a private request through the Authula cookie.",
-    privateSuccess: (count: number) =>
-      `Private request succeeded. Tasks in response: ${count}`,
-    unknownError: "Unknown error",
-    privateError: (message: string) => `Private request failed: ${message}`,
-    flowTitle: "Cookie auth check",
-    flowDescription:
-      "The button below sends a private request through the standard transport.",
-    running: "Running...",
-    runPrivate: "Run private request",
-    currentUser: "Current user",
-  },
-  kk: {
-    devOnly: "Тек әзірлеу үшін",
-    title: "Dev dashboard",
-    description: "Authula cookie арқылы жеке сұрауды тексеру.",
-    privateSuccess: (count: number) =>
-      `Жеке сұрау сәтті өтті. Жауаптағы тапсырмалар: ${count}`,
-    unknownError: "Белгісіз қате",
-    privateError: (message: string) =>
-      `Жеке сұрау қатемен аяқталды: ${message}`,
-    flowTitle: "Cookie auth тексеруі",
-    flowDescription:
-      "Төмендегі батырма стандартты transport арқылы жеке сұрау жібереді.",
-    running: "Орындалуда...",
-    runPrivate: "Жеке сұрауды іске қосу",
-    currentUser: "Ағымдағы пайдаланушы",
-  },
-};
-
 function DevDashboardPage() {
-  const locale = getLocale();
-  const copy = copyByLocale[locale];
   const { user } = useAuth();
   const myTasksProbe = useMyTasksProbe();
   const [lastResult, setLastResult] = useState<string | null>(null);
@@ -87,7 +35,7 @@ function DevDashboardPage() {
     setLastResult(null);
     try {
       const response = await myTasksProbe.mutateAsync(5);
-      const message = copy.privateSuccess(response.tasks.length);
+      const message = m.dev_private_success({ count: response.tasks.length });
       setLastResult(message);
       toast.success(message);
     } catch (error) {
@@ -96,8 +44,8 @@ function DevDashboardPage() {
           ? error.message
           : error instanceof Error
             ? error.message
-            : copy.unknownError;
-      const fullMessage = copy.privateError(message);
+            : m.dev_unknown_error();
+      const fullMessage = m.dev_private_error({ message });
       setLastResult(fullMessage);
       toast.error(fullMessage);
     }
@@ -108,7 +56,7 @@ function DevDashboardPage() {
       <div className="flex items-center gap-2">
         <Badge variant="secondary" className="gap-1">
           <Bug className="h-3.5 w-3.5" />
-          {copy.devOnly}
+          {m.dev_only()}
         </Badge>
       </div>
 
@@ -116,13 +64,15 @@ function DevDashboardPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5" />
-            {copy.title}
+            {m.dev_title()}
           </CardTitle>
-          <CardDescription>{copy.description}</CardDescription>
+          <CardDescription>{m.dev_description()}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <p className="text-xs text-muted-foreground">{copy.currentUser}</p>
+            <p className="text-xs text-muted-foreground">
+              {m.dev_current_user()}
+            </p>
             <p className="text-sm font-medium">
               {user?.name || user?.username || "-"}
             </p>
@@ -131,12 +81,12 @@ function DevDashboardPage() {
           <Separator />
 
           <div className="space-y-2">
-            <h2 className="text-sm font-medium">{copy.flowTitle}</h2>
+            <h2 className="text-sm font-medium">{m.dev_flow_title()}</h2>
             <p className="text-sm text-muted-foreground">
-              {copy.flowDescription}
+              {m.dev_flow_description()}
             </p>
             <Button onClick={runPrivateProbe} disabled={myTasksProbe.isPending}>
-              {myTasksProbe.isPending ? copy.running : copy.runPrivate}
+              {myTasksProbe.isPending ? m.dev_running() : m.dev_run_private()}
             </Button>
           </div>
 
