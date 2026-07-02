@@ -468,6 +468,10 @@ function AnomalousPricesPage() {
     {
       id: "customer",
       header: copy.customer,
+      meta: {
+        headerClassName: "w-[280px]",
+        cellClassName: "w-[280px] max-w-[280px] whitespace-normal",
+      },
       cell: ({ row }) => {
         const name = localizedName(row.original.customer, locale);
         return (
@@ -485,6 +489,10 @@ function AnomalousPricesPage() {
     {
       id: "supplier",
       header: copy.supplier,
+      meta: {
+        headerClassName: "w-[240px]",
+        cellClassName: "w-[240px] max-w-[240px] whitespace-normal",
+      },
       cell: ({ row }) => {
         const name = localizedName(row.original.supplier, locale);
         return (

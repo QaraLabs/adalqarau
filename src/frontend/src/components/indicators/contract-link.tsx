@@ -17,7 +17,7 @@ export function ContractLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline",
+        "inline-flex items-center gap-1 font-mono text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300",
         className,
       )}
     >

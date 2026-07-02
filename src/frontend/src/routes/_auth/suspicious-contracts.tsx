@@ -696,11 +696,11 @@ function SuspiciousContractsPage() {
             href={createContractURL(contract.contractId)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
+            className="flex items-center gap-1 font-mono text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
             onClick={(event) => event.stopPropagation()}
           >
             <span
-              className="max-w-[160px] truncate"
+              className="max-w-[240px] break-words whitespace-normal"
               title={contract.contractNumber || String(contract.contractId)}
             >
               {contract.contractNumber || String(contract.contractId)}
@@ -715,7 +715,7 @@ function SuspiciousContractsPage() {
       header: copy.customer,
       meta: {
         headerClassName: "w-[260px]",
-        cellClassName: "w-[260px] max-w-[260px]",
+        cellClassName: "w-[260px] max-w-[260px] whitespace-normal",
       },
       cell: ({ row }) => {
         const contract = row.original;
@@ -724,7 +724,7 @@ function SuspiciousContractsPage() {
           <Link
             to="/indicators/company-search"
             search={{ bin: contract.customerBin }}
-            className="block text-sm leading-5 break-words text-primary underline-offset-4 hover:underline"
+            className="block text-sm leading-5 break-words text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
             title={localizedCustomerName || contract.customerBin}
             onClick={(event) => event.stopPropagation()}
           >
@@ -742,7 +742,7 @@ function SuspiciousContractsPage() {
       header: copy.supplier,
       meta: {
         headerClassName: "w-[240px]",
-        cellClassName: "w-[240px] max-w-[240px]",
+        cellClassName: "w-[240px] max-w-[240px] whitespace-normal",
       },
       cell: ({ row }) => {
         const contract = row.original;
@@ -751,7 +751,7 @@ function SuspiciousContractsPage() {
           <Link
             to="/indicators/company-search"
             search={{ bin: contract.supplierBin }}
-            className="block text-sm leading-5 break-words text-primary underline-offset-4 hover:underline"
+            className="block text-sm leading-5 break-words text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
             title={localizedSupplierName || contract.supplierBin}
             onClick={(event) => event.stopPropagation()}
           >
@@ -862,7 +862,7 @@ function SuspiciousContractsPage() {
       header: copy.mainRisks,
       meta: {
         headerClassName: "w-[260px]",
-        cellClassName: "w-[260px] max-w-[260px]",
+        cellClassName: "w-[260px] max-w-[260px] whitespace-normal",
       },
       cell: ({ row }) => {
         const contract = row.original;
@@ -875,10 +875,10 @@ function SuspiciousContractsPage() {
           <div className="space-y-1.5">
             {topFactor ? (
               <div className="flex items-center gap-2 text-xs">
-                <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
+                <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
                   {getFactorLabel(topFactor.factor, copy)}
                 </span>
-                <span className="text-muted-foreground">
+                <span className="font-medium text-amber-700 dark:text-amber-300">
                   {formatContribution(topFactor.contribution)}
                 </span>
               </div>
@@ -1409,7 +1409,7 @@ function SuspiciousContractsPage() {
                       href={createContractURL(selectedContract.contractId)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
+                      className="flex items-center gap-1 font-mono text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
                     >
                       {selectedContract.contractNumber ||
                         String(selectedContract.contractId)}
@@ -1433,7 +1433,7 @@ function SuspiciousContractsPage() {
                       <Link
                         to="/indicators/company-search"
                         search={{ bin: selectedContract.customerBin }}
-                        className="text-sm text-primary underline-offset-4 hover:underline"
+                        className="text-sm text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
                       >
                         {customerName(selectedContract, locale)
                           ? `${customerName(selectedContract, locale)} (${selectedContract.customerBin})`
@@ -1451,7 +1451,7 @@ function SuspiciousContractsPage() {
                       <Link
                         to="/indicators/company-search"
                         search={{ bin: selectedContract.supplierBin }}
-                        className="text-sm text-primary underline-offset-4 hover:underline"
+                        className="text-sm text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
                       >
                         {supplierName(selectedContract, locale)
                           ? `${supplierName(selectedContract, locale)} (${selectedContract.supplierBin})`

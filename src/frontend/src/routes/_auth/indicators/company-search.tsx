@@ -800,7 +800,7 @@ function CompanySearchTab({
                       className={cn(
                         "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition",
                         isEnabled
-                          ? "border-primary/30 bg-muted"
+                          ? "border-border bg-muted"
                           : "border-border bg-background opacity-60 hover:opacity-100",
                       )}
                       onClick={() => toggleIndicator(config.key)}
@@ -809,7 +809,7 @@ function CompanySearchTab({
                         className={cn(
                           "flex size-4 shrink-0 items-center justify-center rounded border",
                           isEnabled
-                            ? "border-primary bg-primary text-primary-foreground"
+                            ? "border-border bg-secondary text-secondary-foreground"
                             : "border-input bg-background",
                         )}
                       >
@@ -1609,7 +1609,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                                 }
                               : undefined
                           }
-                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
                           target="_blank"
                         >
                           {idStr}
@@ -1741,7 +1741,7 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                             href={createContractURL(entry.contract.contractId)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-primary hover:underline"
+                            className="inline-flex items-center gap-1 text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
                           >
                             {entry.contract.contractNumber ||
                               entry.contract.contractId}
@@ -1869,9 +1869,9 @@ function formatRiskPeriod(period: string, locale: Locale) {
 }
 
 function riskBarClass(level: RiskLevel) {
-  if (level === RiskLevel.HIGH) return "bg-primary";
-  if (level === RiskLevel.MEDIUM) return "bg-primary/70";
-  return "bg-primary/40";
+  if (level === RiskLevel.HIGH) return "bg-red-500";
+  if (level === RiskLevel.MEDIUM) return "bg-amber-500";
+  return "bg-emerald-500";
 }
 
 function toRiskLevel(score: number) {

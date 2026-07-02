@@ -3,7 +3,7 @@ import type { Client, Interceptor } from "@connectrpc/connect";
 import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { getCookie } from "@tanstack/react-start/server";
-import { API_BASE_URL } from "@/shared/config";
+import { env } from "@/env";
 import { AUTHULA_SESSION_COOKIE } from "./session";
 
 const workerSafeFetch: typeof fetch = (input, init) => {
@@ -47,7 +47,7 @@ export function createGoClient<T extends DescService>(
   return createClient(
     service,
     createConnectTransport({
-      baseUrl: API_BASE_URL,
+      baseUrl: env.API_BASE_URL,
       fetch: workerSafeFetch,
       interceptors: [authulaCookieInterceptor(isPrivate)],
     }),

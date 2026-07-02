@@ -1392,7 +1392,7 @@ function renderContractLink(id?: bigint) {
       href={createContractURL(id)}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-1 font-mono text-xs text-primary hover:underline"
+      className="flex items-center gap-1 font-mono text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
     >
       {String(id)}
       <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />

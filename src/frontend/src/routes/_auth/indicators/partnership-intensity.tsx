@@ -173,6 +173,10 @@ function PartnershipIntensityPage() {
     {
       id: "customer",
       header: copy.customer,
+      meta: {
+        headerClassName: "w-[320px]",
+        cellClassName: "w-[320px] max-w-[320px] whitespace-normal",
+      },
       cell: ({ row }) => (
         <div>
           <p className="text-sm leading-5 break-words">
@@ -191,6 +195,10 @@ function PartnershipIntensityPage() {
     {
       id: "supplier",
       header: copy.supplier,
+      meta: {
+        headerClassName: "w-[280px]",
+        cellClassName: "w-[280px] max-w-[280px] whitespace-normal",
+      },
       cell: ({ row }) => (
         <div>
           <p className="text-sm leading-5 break-words">

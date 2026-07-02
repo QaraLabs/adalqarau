@@ -1,22 +1,16 @@
+import type { CSSProperties } from "react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowLeft, Network, Workflow } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   getCurrentSessionFn,
   getGoogleAuthUrl,
   isViewerOnlyUser,
   useCompleteGoogleLogin,
 } from "@/lib/api/auth";
+import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/login")({
@@ -30,6 +24,51 @@ export const Route = createFileRoute("/login")({
   },
   component: LoginPage,
 });
+
+const loginCardGridStyle: CSSProperties = {
+  backgroundImage: `
+    linear-gradient(to right, color-mix(in srgb, var(--card-foreground) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--card-foreground) 8%, transparent) 1px, transparent 1px)
+  `,
+  backgroundSize: "20px 20px",
+  backgroundPosition: "0 0, 0 0",
+  maskImage: `
+    repeating-linear-gradient(
+      to right,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    radial-gradient(ellipse 70% 50% at 50% 0%, #000 60%, transparent 100%)
+  `,
+  WebkitMaskImage: `
+    repeating-linear-gradient(
+      to right,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    radial-gradient(ellipse 70% 50% at 50% 0%, #000 60%, transparent 100%)
+  `,
+  maskComposite: "intersect",
+  WebkitMaskComposite: "source-in",
+};
 
 function LoginPage() {
   const completeGoogleLogin = useCompleteGoogleLogin();
@@ -46,122 +85,90 @@ function LoginPage() {
   const isCompleting = completeGoogleLogin.isPending;
 
   return (
-    <main className="min-h-dvh bg-background">
-      <div className="mx-auto grid min-h-dvh max-w-[92rem] gap-6 px-5 py-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px]">
-        <section className="surface-glass flex flex-col justify-between rounded-[2rem] p-6 sm:p-8 lg:p-10">
-          <div className="flex items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-3">
-              <div>
-                <span className="text-lg font-semibold tracking-tight">
-                  AdalQarau
-                </span>
-                <p className="text-sm text-muted-foreground">
-                  {m.app_short_description()}
-                </p>
-              </div>
-            </Link>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <LanguageSwitcher />
-            </div>
+    <main className="relative flex min-h-svh items-center justify-center bg-muted/70 p-4">
+      <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+        <ThemeToggle />
+        <LanguageSwitcher />
+      </div>
+
+      <div className="relative w-full max-w-sm overflow-hidden rounded-xl border bg-card px-8 py-8 shadow-lg/5 dark:shadow-xl">
+        <div
+          className="absolute inset-0 -top-px -left-px z-0"
+          style={loginCardGridStyle}
+        />
+
+        <div className="relative isolate flex flex-col items-center">
+          <Link
+            to="/"
+            className="flex items-center gap-2 text-base font-medium"
+          >
+            <img src={logoUrl} alt="" className="size-9 rounded-lg" />
+            <span>AdalQarau</span>
+          </Link>
+
+          <p className="mt-4 text-xl font-medium">{m.login_card_title()}</p>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            {m.login_card_description()}
+          </p>
+
+          <Button
+            type="button"
+            className="mt-8 w-full gap-3 bg-white text-black shadow-sm ring-1 ring-black/10 hover:bg-white/90 dark:bg-white dark:text-black dark:hover:bg-white/90"
+            disabled={isCompleting}
+            onClick={() => {
+              window.location.assign(getGoogleAuthUrl());
+            }}
+          >
+            <GoogleLogo />
+            {isCompleting ? m.login_submitting() : "Google"}
+          </Button>
+
+          <div className="mt-5 w-full space-y-5">
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/">{m.login_back_home_button()}</Link>
+            </Button>
+            <p className="text-center text-sm text-muted-foreground">
+              {m.login_access_help()}
+            </p>
           </div>
-
-          <div className="flex max-w-2xl flex-col gap-6">
-            <div className="flex flex-col gap-4">
-              <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
-                {m.login_eyebrow()}
-              </p>
-              <h1 className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-                {m.login_hero_title()}
-              </h1>
-              <p className="max-w-xl text-base leading-8 text-muted-foreground">
-                {m.login_hero_description()}
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Card size="sm">
-                <CardContent className="flex flex-col gap-3 pt-1">
-                  <div className="flex size-10 items-center justify-center rounded-2xl bg-secondary text-foreground">
-                    <Workflow />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <p className="font-medium">{m.login_flow_title()}</p>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      {m.login_flow_description()}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card size="sm">
-                <CardContent className="flex flex-col gap-3 pt-1">
-                  <div className="flex size-10 items-center justify-center rounded-2xl bg-secondary text-foreground">
-                    <Network />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <p className="font-medium">{m.login_network_title()}</p>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      {m.login_network_description()}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-            <a
-              href="https://t.me/daca_news"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
-            >
-              Telegram
-            </a>
-            <a
-              href="https://t.me/daca_info_bot"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
-            >
-              {m.common_bot()}
-            </a>
-          </div>
-        </section>
-
-        <div className="flex items-center justify-center">
-          <Card className="w-full max-w-md">
-            <CardHeader className="gap-4">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <ArrowLeft />
-                {m.common_back_home()}
-              </Link>
-              <div className="flex flex-col gap-2">
-                <CardTitle className="text-2xl">
-                  {m.login_card_title()}
-                </CardTitle>
-                <CardDescription>{m.login_card_description()}</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-              <Button asChild className="w-full" disabled={isCompleting}>
-                <a href={getGoogleAuthUrl()}>
-                  {isCompleting ? m.login_submitting() : "Google"}
-                </a>
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/">{m.login_back_home_button()}</Link>
-              </Button>
-              <p className="text-center text-xs leading-6 text-muted-foreground">
-                {m.login_access_help()}
-              </p>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </main>
+  );
+}
+
+function GoogleLogo() {
+  return (
+    <svg
+      className="inline-block size-4 shrink-0"
+      fill="none"
+      viewBox="0 0 16 16"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <g clipPath="url(#google-logo-clip)">
+        <path
+          d="M15.6823 8.18368C15.6823 7.63986 15.6382 7.0931 15.5442 6.55811H7.99829V9.63876H12.3194C12.1401 10.6323 11.564 11.5113 10.7203 12.0698V14.0687H13.2983C14.8122 12.6753 15.6823 10.6176 15.6823 8.18368Z"
+          fill="#4285F4"
+        />
+        <path
+          d="M7.99812 16C10.1558 16 11.9753 15.2915 13.3011 14.0687L10.7231 12.0698C10.0058 12.5578 9.07988 12.8341 8.00106 12.8341C5.91398 12.8341 4.14436 11.426 3.50942 9.53296H0.849121V11.5936C2.2072 14.295 4.97332 16 7.99812 16Z"
+          fill="#34A853"
+        />
+        <path
+          d="M3.50665 9.53295C3.17154 8.53938 3.17154 7.4635 3.50665 6.46993V4.4093H0.849292C-0.285376 6.66982 -0.285376 9.33306 0.849292 11.5936L3.50665 9.53295Z"
+          fill="#FBBC04"
+        />
+        <path
+          d="M7.99812 3.16589C9.13867 3.14825 10.241 3.57743 11.067 4.36523L13.3511 2.0812C11.9048 0.723121 9.98526 -0.0235266 7.99812 -0.0000102057C4.97332 -0.0000102057 2.2072 1.70493 0.849121 4.40932L3.50648 6.46995C4.13848 4.57394 5.91104 3.16589 7.99812 3.16589Z"
+          fill="#EA4335"
+        />
+      </g>
+      <defs>
+        <clipPath id="google-logo-clip">
+          <rect fill="white" height="16" width="15.6825" />
+        </clipPath>
+      </defs>
+    </svg>
   );
 }

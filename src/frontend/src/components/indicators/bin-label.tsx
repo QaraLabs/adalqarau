@@ -55,7 +55,7 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
               <Link
                 to="/indicators/company-search"
                 search={{ bin, tab: "indicators" }}
-                className="mt-1 inline-block text-xs text-primary hover:underline"
+                className="mt-1 inline-block text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
                 onClick={() => setOpen(false)}
               >
                 {m.common_open_profile()} →

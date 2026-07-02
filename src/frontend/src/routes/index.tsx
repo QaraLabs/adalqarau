@@ -1,7 +1,8 @@
-import type { ComponentType } from "react";
+import type { ComponentType, CSSProperties, SVGProps } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   BadgeAlert,
   Building2,
@@ -9,12 +10,19 @@ import {
   FileSearch,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
+import { appVersion } from "@/lib/build-info";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/")({
@@ -107,9 +115,7 @@ function LandingPage() {
                 <h1 className="font-display text-4xl leading-[1.04] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl dark:[text-shadow:0_0_24px_rgb(255_255_255/0.2)]">
                   {m.landing_hero_title()}
                 </h1>
-                <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg lg:text-2xl">
-                  {m.landing_hero_description()}
-                </p>
+                <LandingHeroDescription />
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   {isAuthenticated ? (
@@ -122,7 +128,7 @@ function LandingPage() {
                   ) : (
                     <Button asChild size="lg">
                       <Link to="/login">
-                        {m.common_go_to_login()}
+                        {m.landing_hero_action()}
                         <ArrowRight data-icon="inline-end" />
                       </Link>
                     </Button>
@@ -136,15 +142,15 @@ function LandingPage() {
         </div>
       </div>
 
-      <div className="bg-background px-3 py-4 sm:px-4 lg:px-6">
-        <section className="mx-auto max-w-7xl overflow-hidden rounded-xl px-4 py-16 text-white shadow-2xl shadow-black/10 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
-          <div className="mx-auto flex max-w-4xl flex-col items-center gap-4 text-center">
-            <h2 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-              {m.landing_sections_description()}
+      <div className="bg-background">
+        <section className="mx-auto flex max-w-7xl flex-col px-6 py-20">
+          <div className="mx-auto max-w-4xl text-center">
+            <h2 className="text-4xl font-medium tracking-normal text-pretty sm:text-5xl">
+              {m.landing_sections_title()}
             </h2>
           </div>
 
-          <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-20 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {featureTiles.map((item) => (
               <FeatureTile key={item.title} item={item} />
             ))}
@@ -152,36 +158,142 @@ function LandingPage() {
         </section>
       </div>
 
+      <LandingFaq />
+
       <LandingCta
         authenticatedEntryPoint={authenticatedEntryPoint}
         isAuthenticated={isAuthenticated}
       />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <footer className="flex flex-col gap-3 border-t border-border py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-4">
+      <div className="px-4 sm:px-6 lg:px-8">
+        <footer className="mx-auto max-w-6xl py-12 sm:py-14">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <Link to="/" className="flex min-w-0 items-center gap-3">
+              <span className="block truncate text-xl font-semibold tracking-tight">
+                {m.app_name()}
+              </span>
+            </Link>
+
             <a
               href="https://t.me/daca_news"
               target="_blank"
               rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
+              aria-label={m.common_telegram()}
+              className="text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
             >
-              Telegram
+              <Telegram className="size-6 grayscale" />
             </a>
-            <a
-              href="https://t.me/daca_info_bot"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
-            >
-              {m.common_bot()}
-            </a>
-            <span>AdalQarau 2024-{currentYear}</span>
           </div>
-          <p>{m.landing_supported_by()}</p>
+
+          <div className="mt-10 border-t border-border pt-8">
+            <nav
+              aria-label={m.footer_product()}
+              className="grid max-w-4xl gap-3 text-base sm:grid-cols-3"
+            >
+              <div className="space-y-4">
+                <h2 className="font-medium text-foreground">
+                  {m.footer_product()}
+                </h2>
+                <a
+                  href="https://t.me/daca_info_bot"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {m.footer_telegram_bot()}
+                </a>
+              </div>
+            </nav>
+
+            <p className="mt-16 text-center text-sm text-muted-foreground">
+              {m.footer_copyright({
+                year: currentYear,
+                version: appVersion,
+              })}
+            </p>
+          </div>
         </footer>
       </div>
     </main>
+  );
+}
+
+function LandingFaq() {
+  const [openQuestion, setOpenQuestion] = useState<string>();
+  const items = [
+    {
+      question: m.landing_faq_what_question(),
+      answer: m.landing_faq_what_answer(),
+    },
+    {
+      question: m.landing_faq_indicators_question(),
+      answer: m.landing_faq_indicators_answer(),
+    },
+    {
+      question: m.landing_faq_proof_question(),
+      answer: m.landing_faq_proof_answer(),
+    },
+    {
+      question: m.landing_faq_score_question(),
+      answer: m.landing_faq_score_answer(),
+    },
+    {
+      question: m.landing_faq_source_question(),
+      answer: m.landing_faq_source_answer(),
+    },
+    {
+      question: m.landing_faq_public_question(),
+      answer: m.landing_faq_public_answer(),
+    },
+  ] as const;
+  const splitIndex = Math.ceil(items.length / 2);
+  const columns = [items.slice(0, splitIndex), items.slice(splitIndex)];
+
+  return (
+    <section className="bg-background px-6 py-20">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="max-w-3xl">
+          <h2 className="text-4xl font-medium tracking-normal text-balance sm:text-5xl">
+            {m.landing_faq_title()}
+          </h2>
+          <p className="mt-4 max-w-2xl text-lg leading-8 text-muted-foreground">
+            {m.landing_faq_description()}
+          </p>
+        </div>
+
+        <div className="mt-10 grid w-full gap-x-10 md:grid-cols-2">
+          {columns.map((column, columnIndex) => (
+            <Accordion
+              key={columnIndex}
+              className="w-full rounded-none border-0"
+              collapsible
+              onValueChange={setOpenQuestion}
+              type="single"
+              value={openQuestion}
+            >
+              {column.map((item, index) => {
+                const value = `question-${columnIndex}-${index}`;
+
+                return (
+                  <AccordionItem
+                    key={item.question}
+                    value={value}
+                    className="border-b border-border/80 data-open:bg-transparent"
+                  >
+                    <AccordionTrigger className="px-0 py-5 text-start text-base font-medium tracking-normal hover:no-underline sm:text-lg">
+                      {item.question}
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-5 text-base leading-7 whitespace-pre-line text-muted-foreground">
+                      {item.answer}
+                    </AccordionContent>
+                  </AccordionItem>
+                );
+              })}
+            </Accordion>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -193,28 +305,50 @@ function LandingCta({
   isAuthenticated: boolean;
 }) {
   return (
-    <section className="px-3 py-6 sm:px-4 lg:px-6">
-      <div className="mx-auto max-w-7xl overflow-hidden px-6 py-20 text-center text-white sm:px-10 sm:py-24 lg:py-28">
-        <div className="mx-auto flex max-w-3xl flex-col items-center">
-          <h2 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+    <section className="px-0 py-16 sm:px-6">
+      <div className="relative mx-auto flex max-w-5xl flex-col justify-between gap-0 overflow-hidden bg-card px-10 sm:rounded-xl md:flex-row md:gap-8">
+        <div className="pt-14 pb-14">
+          <h2 className="text-4xl font-medium tracking-normal lg:text-[2.75rem]">
             {m.login_flow_description()}
           </h2>
-          <p className="mt-6 max-w-2xl text-base leading-7 text-white/58 sm:text-xl sm:leading-8">
+          <p className="mt-4 max-w-md text-xl/normal tracking-normal text-muted-foreground lg:text-2xl/normal">
             {m.landing_analytics_public_research_note()}
           </p>
-          <div className="mt-10">
-            <Button asChild size="lg" className="rounded-lg">
-              <Link to={isAuthenticated ? authenticatedEntryPoint : "/login"}>
-                {isAuthenticated
-                  ? m.common_continue_work()
-                  : m.common_go_to_login()}
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
-          </div>
+          <Button
+            asChild
+            className="mt-10 bg-white text-black hover:bg-white/85 dark:bg-white dark:text-black dark:hover:bg-white/85"
+            size="lg"
+          >
+            <Link to={isAuthenticated ? authenticatedEntryPoint : "/login"}>
+              {isAuthenticated
+                ? m.common_continue_work()
+                : m.landing_cta_action()}
+              <ArrowUpRight data-icon="inline-end" />
+            </Link>
+          </Button>
         </div>
       </div>
     </section>
+  );
+}
+
+function LandingHeroDescription() {
+  const description = m.landing_hero_description();
+  const separatorIndex = description.indexOf(". ");
+
+  if (separatorIndex === -1) {
+    return (
+      <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg lg:text-2xl">
+        {description}
+      </p>
+    );
+  }
+
+  return (
+    <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg lg:text-2xl">
+      <span className="block">{description.slice(0, separatorIndex + 1)}</span>
+      <span className="block">{description.slice(separatorIndex + 2)}</span>
+    </p>
   );
 }
 
@@ -224,32 +358,72 @@ type FeatureTileItem = {
   icon: ComponentType<{ className?: string }>;
 } & ({ to: string; href?: never } | { href: string; to?: never });
 
+const featureTileGridStyle: CSSProperties = {
+  backgroundImage: `
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px)
+  `,
+  backgroundSize: "20px 20px",
+  backgroundPosition: "0 0, 0 0",
+  maskImage: `
+    repeating-linear-gradient(
+      to right,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    radial-gradient(ellipse 100% 80% at 100% 0%, #000 50%, transparent 100%)
+  `,
+  WebkitMaskImage: `
+    repeating-linear-gradient(
+      to right,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      black 0px,
+      black 3px,
+      transparent 3px,
+      transparent 8px
+    ),
+    radial-gradient(ellipse 80% 80% at 100% 0%, #000 50%, transparent 90%)
+  `,
+  maskComposite: "intersect",
+  WebkitMaskComposite: "source-in",
+};
+
 function FeatureTile({ item }: { item: FeatureTileItem }) {
   const content = (
     <>
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.055)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.045)_1px,transparent_1px)] bg-[size:28px_28px] opacity-70" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgb(255_255_255/0.13),transparent_18%),linear-gradient(to_bottom,transparent_0%,rgb(0_0_0/0.78)_92%)]" />
-      <div className="relative z-10 flex min-h-[260px] flex-col p-7 sm:min-h-[280px]">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-white/10 text-white ring-1 ring-white/10">
-            <item.icon className="size-5" />
-          </div>
-          <ArrowRight className="size-5 text-white/70" />
+      <div className="relative z-10">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground dark:bg-white/10 dark:text-white/80">
+          <item.icon className="size-5" />
         </div>
-        <div className="mt-16 min-w-0">
-          <h3 className="line-clamp-2 text-xl leading-7 font-semibold tracking-tight">
-            {item.title}
-          </h3>
-          <p className="mt-5 line-clamp-2 min-h-16 text-lg leading-8 text-white/55">
-            {item.description}
-          </p>
-        </div>
+        <h3 className="mt-5 text-lg font-medium tracking-normal">
+          {item.title}
+        </h3>
+        <p className="mt-2 text-foreground/80">{item.description}</p>
       </div>
+      <div
+        className="pointer-events-none absolute inset-0 -top-px z-0"
+        style={featureTileGridStyle}
+      />
     </>
   );
 
   const className =
-    "group relative min-w-0 overflow-hidden rounded-xl border border-white/10 bg-[#151515] text-left transition-colors hover:border-white/20 hover:bg-[#181818] focus-visible:ring-3 focus-visible:ring-white/20 focus-visible:outline-none";
+    "group relative min-w-0 overflow-hidden rounded-xl border bg-card p-6 text-left transition-colors hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-card-foreground/7";
 
   if ("href" in item) {
     return (
@@ -482,10 +656,10 @@ function YellowShaderBackground() {
     <div className="pointer-events-none absolute inset-0 -z-10 bg-background">
       <canvas
         ref={canvasRef}
-        className="absolute inset-0 h-full w-full"
+        className="absolute inset-0 h-full w-full opacity-0 dark:opacity-100"
         aria-hidden="true"
       />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--background)_0%,rgb(0_0_0/0.68)_28%,rgb(0_0_0/0.2)_64%,var(--background)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_68%_44%,rgb(234_179_8/0.24),transparent_34%),linear-gradient(90deg,var(--background)_0%,rgb(255_255_255/0.62)_34%,rgb(234_179_8/0.1)_70%,var(--background)_100%)] dark:bg-[linear-gradient(90deg,var(--background)_0%,rgb(0_0_0/0.68)_28%,rgb(0_0_0/0.2)_64%,var(--background)_100%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,var(--background)_0%,transparent_18%,transparent_78%,var(--background)_100%)]" />
     </div>
   );
@@ -493,16 +667,37 @@ function YellowShaderBackground() {
 
 function CompanySearchPreview() {
   return (
-    <div className="relative mt-10 overflow-hidden rounded-xl border border-white/12 bg-black/40 shadow-2xl shadow-black/25 sm:mt-12 sm:rounded-2xl">
+    <div className="relative mt-10 overflow-hidden rounded-xl border border-border bg-card sm:mt-12 sm:rounded-2xl dark:border-white/12 dark:bg-black/40">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_0%,rgb(234_179_8/0.16),transparent_32%)]" />
       <div className="relative overflow-hidden rounded-[inherit]">
         <img
           src="/landing-company-search.png"
           alt={m.common_company_search()}
-          className="block aspect-[2304/1524] w-full object-cover"
+          className="block aspect-[2160/1468] w-full object-cover"
           loading="eager"
         />
       </div>
     </div>
+  );
+}
+
+function Telegram(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} viewBox="0 0 256 256" preserveAspectRatio="xMidYMid">
+      <defs>
+        <linearGradient id="telegram__a" x1="50%" x2="50%" y1="0%" y2="100%">
+          <stop offset="0%" stopColor="#2AABEE" />
+          <stop offset="100%" stopColor="#229ED9" />
+        </linearGradient>
+      </defs>
+      <path
+        fill="url(#telegram__a)"
+        d="M128 0C94.06 0 61.48 13.494 37.5 37.49A128.038 128.038 0 0 0 0 128c0 33.934 13.5 66.514 37.5 90.51C61.48 242.506 94.06 256 128 256s66.52-13.494 90.5-37.49c24-23.996 37.5-56.576 37.5-90.51 0-33.934-13.5-66.514-37.5-90.51C194.52 13.494 161.94 0 128 0Z"
+      />
+      <path
+        fill="#FFF"
+        d="M57.94 126.648c37.32-16.256 62.2-26.974 74.64-32.152 35.56-14.786 42.94-17.354 47.76-17.441 1.06-.017 3.42.245 4.96 1.49 1.28 1.05 1.64 2.47 1.82 3.467.16.996.38 3.266.2 5.038-1.92 20.24-10.26 69.356-14.5 92.026-1.78 9.592-5.32 12.808-8.74 13.122-7.44.684-13.08-4.912-20.28-9.63-11.26-7.386-17.62-11.982-28.56-19.188-12.64-8.328-4.44-12.906 2.76-20.386 1.88-1.958 34.64-31.748 35.26-34.45.08-.338.16-1.598-.6-2.262-.74-.666-1.84-.438-2.64-.258-1.14.256-19.12 12.152-54 35.686-5.1 3.508-9.72 5.218-13.88 5.128-4.56-.098-13.36-2.584-19.9-4.708-8-2.606-14.38-3.984-13.82-8.41.28-2.304 3.46-4.662 9.52-7.072Z"
+      />
+    </svg>
   );
 }

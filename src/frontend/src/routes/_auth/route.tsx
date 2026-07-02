@@ -64,7 +64,7 @@ function AppFooter() {
     "flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
 
   return (
-    <footer className="mt-auto border-t border-border px-4 py-3 lg:px-6">
+    <footer className="mt-auto px-4 py-3 lg:px-6">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
         <nav className="flex flex-wrap items-center gap-2">
           <FooterLinkButton

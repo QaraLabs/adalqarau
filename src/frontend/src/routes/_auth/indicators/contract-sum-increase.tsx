@@ -167,6 +167,10 @@ function ContractSumIncreasePage() {
     {
       id: "customer",
       header: copy.customer,
+      meta: {
+        headerClassName: "w-[300px]",
+        cellClassName: "w-[300px] max-w-[300px] whitespace-normal",
+      },
       cell: ({ row }) => {
         const name = localizedName(row.original.customer, locale);
         return (
@@ -182,6 +186,10 @@ function ContractSumIncreasePage() {
     {
       id: "supplier",
       header: copy.supplier,
+      meta: {
+        headerClassName: "w-[260px]",
+        cellClassName: "w-[260px] max-w-[260px] whitespace-normal",
+      },
       cell: ({ row }) => {
         const name = localizedName(row.original.supplier, locale);
         return (
@@ -220,7 +228,9 @@ function ContractSumIncreasePage() {
       header: copy.procurementMethod,
       cell: ({ row }) => localizedTradeMethod(row.original, locale) || "—",
       meta: {
-        cellClassName: "text-xs leading-5 break-words text-muted-foreground",
+        headerClassName: "w-[220px]",
+        cellClassName:
+          "w-[220px] max-w-[220px] text-xs leading-5 break-words text-muted-foreground",
       },
     },
     ...(!isViewer

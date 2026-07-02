@@ -1,10 +1,18 @@
 import handler from "@tanstack/react-start/server-entry";
+import { env } from "@/env";
+import { AUTHULA_SESSION_COOKIE } from "@/lib/api/session";
 import { paraglideMiddleware } from "@/paraglide/server.js";
-import { API_BASE_URL } from "@/shared/config";
+
+const DEV_SESSION_PATH = "/api/dev-session";
+const DEV_SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24;
 
 export default {
   fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+    if (import.meta.env.DEV && url.pathname === DEV_SESSION_PATH) {
+      return handleDevSession(request);
+    }
+
     if (url.pathname.startsWith("/api/auth/")) {
       return proxyAuthula(request);
     }
@@ -13,11 +21,65 @@ export default {
   },
 };
 
+async function handleDevSession(request: Request) {
+  if (request.method === "POST") {
+    const payload = (await request.json()) as { value?: string };
+    const value = authulaCookieValue(payload.value ?? "");
+    if (!value) {
+      return Response.json(
+        { message: "missing cookie value" },
+        { status: 400 },
+      );
+    }
+
+    return Response.json(
+      { ok: true },
+      {
+        headers: {
+          "Set-Cookie": `${AUTHULA_SESSION_COOKIE}=${value}; Max-Age=${DEV_SESSION_COOKIE_MAX_AGE_SECONDS}; Path=/; HttpOnly; SameSite=Lax`,
+        },
+      },
+    );
+  }
+
+  if (request.method === "DELETE") {
+    return Response.json(
+      { ok: true },
+      {
+        headers: {
+          "Set-Cookie": `${AUTHULA_SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`,
+        },
+      },
+    );
+  }
+
+  return Response.json({ message: "method not allowed" }, { status: 405 });
+}
+
+function authulaCookieValue(input: string) {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  const cookiePrefix = `${AUTHULA_SESSION_COOKIE}=`;
+  const namedCookie = trimmed
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(cookiePrefix));
+
+  const value = namedCookie
+    ? namedCookie.slice(cookiePrefix.length).trim()
+    : trimmed;
+
+  return value.replace(/^"|"$/g, "");
+}
+
 async function proxyAuthula(request: Request) {
   const incomingURL = new URL(request.url);
   const targetURL = new URL(
     incomingURL.pathname + incomingURL.search,
-    API_BASE_URL,
+    env.API_BASE_URL,
   );
   const headers = new Headers(request.headers);
   headers.delete("host");

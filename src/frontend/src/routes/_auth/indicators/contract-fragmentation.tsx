@@ -139,6 +139,10 @@ function ContractFragmentationPage() {
     {
       id: "customer",
       header: copy.customer,
+      meta: {
+        headerClassName: "w-[300px]",
+        cellClassName: "w-[300px] max-w-[300px] whitespace-normal",
+      },
       cell: ({ row }) => (
         <div>
           <p className="text-sm leading-5 break-words">
@@ -157,6 +161,10 @@ function ContractFragmentationPage() {
     {
       id: "supplier",
       header: copy.supplier,
+      meta: {
+        headerClassName: "w-[260px]",
+        cellClassName: "w-[260px] max-w-[260px] whitespace-normal",
+      },
       cell: ({ row }) => (
         <div>
           <p className="text-sm leading-5 break-words">
@@ -203,7 +211,9 @@ function ContractFragmentationPage() {
       id: "procurementMethod",
       header: copy.procurementMethod,
       meta: {
-        cellClassName: "text-xs leading-5 break-words text-muted-foreground",
+        headerClassName: "w-[220px]",
+        cellClassName:
+          "w-[220px] max-w-[220px] text-xs leading-5 break-words text-muted-foreground",
       },
       cell: ({ row }) => localizedTradeMethod(row.original, locale) || "—",
     },

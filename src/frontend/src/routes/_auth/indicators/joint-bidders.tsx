@@ -251,6 +251,10 @@ function JointBiddersPage() {
     {
       id: "participant1",
       header: copy.participant(1),
+      meta: {
+        headerClassName: "w-[280px]",
+        cellClassName: "w-[280px] max-w-[280px] whitespace-normal",
+      },
       cell: ({ row }) =>
         participantCell(
           row.original.participant1,
@@ -260,6 +264,10 @@ function JointBiddersPage() {
     {
       id: "participant2",
       header: copy.participant(2),
+      meta: {
+        headerClassName: "w-[280px]",
+        cellClassName: "w-[280px] max-w-[280px] whitespace-normal",
+      },
       cell: ({ row }) =>
         participantCell(
           row.original.participant2,
@@ -271,6 +279,10 @@ function JointBiddersPage() {
           {
             id: "participant3",
             header: copy.participant(3),
+            meta: {
+              headerClassName: "w-[260px]",
+              cellClassName: "w-[260px] max-w-[260px] whitespace-normal",
+            },
             cell: ({ row }) =>
               participantCell(
                 row.original.participant3,
@@ -284,6 +296,10 @@ function JointBiddersPage() {
           {
             id: "participant4",
             header: copy.participant(4),
+            meta: {
+              headerClassName: "w-[260px]",
+              cellClassName: "w-[260px] max-w-[260px] whitespace-normal",
+            },
             cell: ({ row }) =>
               participantCell(
                 row.original.participant4,

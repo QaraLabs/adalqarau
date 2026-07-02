@@ -127,7 +127,7 @@ function MinimalDumpingPage() {
       header: copy.customer,
       meta: {
         headerClassName: "w-[300px]",
-        cellClassName: "w-[300px] max-w-[300px]",
+        cellClassName: "w-[300px] max-w-[300px] whitespace-normal",
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.customer, locale);
@@ -146,7 +146,7 @@ function MinimalDumpingPage() {
       header: copy.supplier,
       meta: {
         headerClassName: "w-[240px]",
-        cellClassName: "w-[240px] max-w-[240px]",
+        cellClassName: "w-[240px] max-w-[240px] whitespace-normal",
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.supplier, locale);

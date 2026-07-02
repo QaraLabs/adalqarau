@@ -18,7 +18,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -54,15 +53,17 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="offcanvas" className="border-sidebar-border/80">
-      <SidebarHeader className="border-b border-sidebar-border/80 px-3 pt-3 pb-2">
+      <SidebarHeader className="h-(--header-height) justify-center border-b border-sidebar-border/80 px-3 py-0">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="h-11 rounded-lg px-2 py-1.5">
+            <SidebarMenuButton asChild className="h-9 rounded-lg px-2 py-1">
               <Link to="/">
-                <img src={logoUrl} alt="" className="size-8 shrink-0" />
+                <img src={logoUrl} alt="" className="size-7 shrink-0" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">AdalQarau</p>
-                  <p className="truncate text-xs leading-4 text-sidebar-foreground/55">
+                  <p className="truncate text-[13px] leading-4 font-semibold">
+                    AdalQarau
+                  </p>
+                  <p className="truncate text-[11px] leading-3 text-sidebar-foreground/55">
                     {appVersion}
                   </p>
                 </div>
@@ -132,9 +133,6 @@ export function AppSidebar() {
                     <span>{m.common_risk_indicators()}</span>
                   </Link>
                 </SidebarMenuButton>
-                <SidebarMenuBadge className="top-2 right-2 h-5 min-w-5 rounded-md bg-sidebar-accent px-1.5 text-[11px] text-sidebar-foreground/70">
-                  {indicatorNav.length}
-                </SidebarMenuBadge>
                 <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
                   {indicatorNav.map((item) => (
                     <SidebarMenuSubItem key={item.to}>
