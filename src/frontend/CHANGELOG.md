@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.34.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.33.0...frontend-v5.34.0) (2026-07-02)
+
+
+### Features
+
+* update frontend ([54c4704](https://github.com/QaraLabs/adalqarau/commit/54c4704bd0f20ac8a28feb5826842443e4bb0de2))
+
 ## [5.33.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.32.0...frontend-v5.33.0) (2026-07-02)
 
 
