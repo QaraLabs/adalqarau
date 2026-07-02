@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.32.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.6...frontend-v5.32.0) (2026-07-02)
+
+
+### Features
+
+* update landing page ([4bb305f](https://github.com/QaraLabs/adalqarau/commit/4bb305f580b3b8abfb40aa9aac04e0d4f576a4ab))
+
 ## [5.31.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.31.5...frontend-v5.31.6) (2026-07-01)
 
 
