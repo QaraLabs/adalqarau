@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.7...backend-v1.46.0) (2026-07-02)
+
+
+### Features
+
+* update frontend ([54c4704](https://github.com/QaraLabs/adalqarau/commit/54c4704bd0f20ac8a28feb5826842443e4bb0de2))
+
 ## [1.45.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.6...backend-v1.45.7) (2026-07-01)
 
 
