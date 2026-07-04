@@ -72,16 +72,18 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 		)),
 	)
 	lockManager := cron.NewAdvisoryLockManager(pool)
+	semaphore := make(chan struct{}, maxConcurrentJobs(cfg))
 
 	for _, job := range cronjobs.All(cfg) {
-		if err = registerJob(ctx, cfg, pool, scheduler, registry, lockManager, job); err != nil {
+		if err = registerJob(ctx, cfg, pool, scheduler, registry, lockManager, semaphore, job); err != nil {
 			return err
 		}
 	}
 
 	logger.Info(ctx, "Starting cron scheduler",
 		slog.Int("registered_jobs", registry.GetJobsCount()),
-		slog.Int("enabled_jobs", registry.GetEnabledJobsCount()))
+		slog.Int("enabled_jobs", registry.GetEnabledJobsCount()),
+		slog.Int("max_concurrent_jobs", cap(semaphore)))
 
 	scheduler.Start()
 	defer scheduler.Stop()
@@ -104,6 +106,7 @@ func registerJob(
 	scheduler *robfigcron.Cron,
 	registry *cron.JobRegistry,
 	lockManager *cron.AdvisoryLockManager,
+	semaphore chan struct{},
 	job cronjobs.Job,
 ) error {
 	metadata, err := registry.RegisterJob(ctx, job.Name, nilHandler, job.Config)
@@ -115,7 +118,7 @@ func registerJob(
 	}
 
 	_, err = scheduler.AddFunc(metadata.Schedule.WithJitter, func() {
-		runJob(ctx, cfg, pool, lockManager, job)
+		runJob(ctx, cfg, pool, lockManager, semaphore, job)
 	})
 	if err != nil {
 		return fmt.Errorf("schedule cron job %s: %w", job.Name, err)
@@ -133,8 +136,21 @@ func runJob(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 	lockManager *cron.AdvisoryLockManager,
+	semaphore chan struct{},
 	job cronjobs.Job,
 ) {
+	select {
+	case semaphore <- struct{}{}:
+		defer func() {
+			<-semaphore
+		}()
+	default:
+		logger.Warn(ctx, "Cron job skipped because global concurrency limit is reached",
+			slog.String("job", job.Name),
+			slog.Int("max_concurrent_jobs", cap(semaphore)))
+		return
+	}
+
 	lock, acquired, err := lockManager.TryAcquireJobLock(ctx, job.Name)
 	if err != nil {
 		logger.Error(ctx, "Cron job lock acquisition failed",
@@ -190,6 +206,13 @@ func gracefulShutdownTimeout(cfg *config.Config) time.Duration {
 		return 30 * time.Second
 	}
 	return timeout
+}
+
+func maxConcurrentJobs(cfg *config.Config) int {
+	if cfg.Cron.Scheduler.MaxConcurrentJobs <= 0 {
+		return 1
+	}
+	return cfg.Cron.Scheduler.MaxConcurrentJobs
 }
 
 func setupDatabase(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {

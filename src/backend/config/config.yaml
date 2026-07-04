@@ -152,7 +152,7 @@ cron:
 
   scheduler:
     timezone: "UTC"
-    max_concurrent_jobs: 10
+    max_concurrent_jobs: 4
     graceful_shutdown_timeout: "30s"
     event_listeners: true
 

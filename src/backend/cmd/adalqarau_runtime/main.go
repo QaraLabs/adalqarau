@@ -109,7 +109,7 @@ func childSpecs() []childSpec {
 			Command: "./adalqarau-cron-scheduler",
 			Env: map[string]string{
 				"DB_HOST":      envOrDefault("CRON_DB_HOST", "db"),
-				"DB_MAX_CONNS": envOrDefault("CRON_DB_MAX_CONNS", "2"),
+				"DB_MAX_CONNS": envOrDefault("CRON_DB_MAX_CONNS", "8"),
 			},
 			Required: true,
 		},
