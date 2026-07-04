@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.46.0...backend-v1.46.1) (2026-07-04)
+
+
+### Bug Fixes
+
+* **backend:** prevent cron scheduler pool starvation ([2c12614](https://github.com/QaraLabs/adalqarau/commit/2c126147d42b00b0d90bd46edcb88fad509860f9))
+
 ## [1.46.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.7...backend-v1.46.0) (2026-07-02)
 
 
