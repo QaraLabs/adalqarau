@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -163,18 +164,9 @@ func (s *Service) ProcessContractChunksOnce(
 		return 0, fmt.Errorf("%s: claim chunks: %w", op, err)
 	}
 
-	processed := 0
-	for _, chunk := range chunks {
-		if err = s.processChunk(ctx, cfg, chunk); err != nil {
-			logger.Error(ctx, "Contract sync chunk failed",
-				slog.Int64("chunk_id", chunk.ID),
-				logger.WithError(err))
-			if failErr := s.failChunk(ctx, chunk.ID, err); failErr != nil {
-				return processed, fmt.Errorf("%s: fail chunk: %w", op, failErr)
-			}
-			continue
-		}
-		processed++
+	processed, err := s.processClaimedChunks(ctx, cfg, chunks)
+	if err != nil {
+		return processed, fmt.Errorf("%s: %w", op, err)
 	}
 
 	if err = s.advanceCompletedIncrementalRuns(ctx); err != nil {
@@ -226,33 +218,7 @@ func (s *Service) ProcessArchivalContractSyncTasksOnce(
 		return 0, nil
 	}
 
-	processed := 0
-	for _, task := range tasks {
-		processedPages, processErr := s.processArchivalContractTask(
-			ctx,
-			cfg,
-			task,
-			maxArchivalPagesPerCall,
-		)
-		if processErr != nil {
-			logger.Error(ctx, "Archival contract sync task failed",
-				slog.Int64("task_id", task.ID),
-				slog.Int64("fin_year", int64(task.FinYear)),
-				logger.WithError(processErr))
-			if failErr := s.failArchivalContractSyncTask(
-				ctx,
-				task.ID,
-				workerID,
-				processErr,
-			); failErr != nil {
-				return processed, fmt.Errorf("%s: fail task %d: %w", op, task.ID, failErr)
-			}
-			continue
-		}
-		processed += processedPages
-	}
-
-	return processed, nil
+	return s.processClaimedArchivalTasks(ctx, cfg, workerID, tasks)
 }
 
 func (s *Service) ProcessTenderParticipantsOnce(
@@ -281,26 +247,44 @@ func (s *Service) ProcessTenderParticipantsOnce(
 	}
 
 	processed := 0
-	for _, job := range jobs {
-		if err = s.contractSvc.FetchAndSaveTenderParticipantsByTrdBuyID(
-			ctx,
-			cfg,
-			job.TrdBuyID,
-		); err != nil {
-			logger.Warn(ctx, "Tender participant sync job failed",
-				slog.Int64("trd_buy_id", job.TrdBuyID),
-				logger.WithError(err))
-			if failErr := s.failTenderJob(ctx, job.TrdBuyID, err); failErr != nil {
-				return processed, fmt.Errorf("%s: fail tender job: %w", op, failErr)
-			}
-			continue
-		}
-		if err = s.completeTenderJob(ctx, job.TrdBuyID); err != nil {
-			return processed, fmt.Errorf("%s: complete tender job: %w", op, err)
-		}
-		processed++
+	if len(jobs) == 0 {
+		return processed, nil
 	}
 
+	var (
+		wg       sync.WaitGroup
+		mu       sync.Mutex
+		firstErr error
+	)
+	for _, job := range jobs {
+		job := job
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+
+			completed, processErr := s.processTenderJob(ctx, cfg, job.TrdBuyID)
+			if processErr != nil {
+				mu.Lock()
+				if firstErr == nil {
+					firstErr = processErr
+				}
+				mu.Unlock()
+				return
+			}
+			if !completed {
+				return
+			}
+
+			mu.Lock()
+			processed++
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+
+	if firstErr != nil {
+		return processed, fmt.Errorf("%s: %w", op, firstErr)
+	}
 	return processed, nil
 }
 
@@ -375,6 +359,51 @@ func (s *Service) processChunk(
 	}
 }
 
+func (s *Service) processClaimedChunks(
+	ctx context.Context,
+	cfg config.Config,
+	chunks []chunk,
+) (int, error) {
+	if len(chunks) == 0 {
+		return 0, nil
+	}
+
+	var (
+		wg        sync.WaitGroup
+		mu        sync.Mutex
+		processed int
+		firstErr  error
+	)
+	for _, claimedChunk := range chunks {
+		claimedChunk := claimedChunk
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+
+			if err := s.processChunk(ctx, cfg, claimedChunk); err != nil {
+				logger.Error(ctx, "Contract sync chunk failed",
+					slog.Int64("chunk_id", claimedChunk.ID),
+					logger.WithError(err))
+				if failErr := s.failChunk(ctx, claimedChunk.ID, err); failErr != nil {
+					mu.Lock()
+					if firstErr == nil {
+						firstErr = fmt.Errorf("fail chunk %d: %w", claimedChunk.ID, failErr)
+					}
+					mu.Unlock()
+				}
+				return
+			}
+
+			mu.Lock()
+			processed++
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+
+	return processed, firstErr
+}
+
 func (s *Service) processArchivalContractTask(
 	ctx context.Context,
 	cfg config.Config,
@@ -412,6 +441,90 @@ func (s *Service) processArchivalContractTask(
 	}
 
 	return processedPages, nil
+}
+
+func (s *Service) processClaimedArchivalTasks(
+	ctx context.Context,
+	cfg config.Config,
+	workerID string,
+	tasks []archivalTask,
+) (int, error) {
+	if len(tasks) == 0 {
+		return 0, nil
+	}
+
+	var (
+		wg        sync.WaitGroup
+		mu        sync.Mutex
+		processed int
+		firstErr  error
+	)
+	for _, task := range tasks {
+		task := task
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+
+			processedPages, err := s.processArchivalContractTask(
+				ctx,
+				cfg,
+				task,
+				maxArchivalPagesPerCall,
+			)
+			if err != nil {
+				logger.Error(ctx, "Archival contract sync task failed",
+					slog.Int64("task_id", task.ID),
+					slog.Int64("fin_year", int64(task.FinYear)),
+					logger.WithError(err))
+				if failErr := s.failArchivalContractSyncTask(
+					ctx,
+					task.ID,
+					workerID,
+					err,
+				); failErr != nil {
+					mu.Lock()
+					if firstErr == nil {
+						firstErr = fmt.Errorf("fail task %d: %w", task.ID, failErr)
+					}
+					mu.Unlock()
+				}
+				return
+			}
+
+			mu.Lock()
+			processed += processedPages
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+
+	return processed, firstErr
+}
+
+func (s *Service) processTenderJob(
+	ctx context.Context,
+	cfg config.Config,
+	trdBuyID int64,
+) (bool, error) {
+	const op = "syncpipeline.Service.processTenderJob"
+
+	if err := s.contractSvc.FetchAndSaveTenderParticipantsByTrdBuyID(
+		ctx,
+		cfg,
+		trdBuyID,
+	); err != nil {
+		logger.Warn(ctx, "Tender participant sync job failed",
+			slog.Int64("trd_buy_id", trdBuyID),
+			logger.WithError(err))
+		if failErr := s.failTenderJob(ctx, trdBuyID, err); failErr != nil {
+			return false, fmt.Errorf("%s: fail tender job: %w", op, failErr)
+		}
+		return false, nil
+	}
+	if err := s.completeTenderJob(ctx, trdBuyID); err != nil {
+		return false, fmt.Errorf("%s: complete tender job: %w", op, err)
+	}
+	return true, nil
 }
 
 func processArchivalContractTaskPages(

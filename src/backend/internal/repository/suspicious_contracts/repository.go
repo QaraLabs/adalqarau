@@ -72,9 +72,9 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
-func (r *Repository) hasCustomerSupplierPairsTable(ctx context.Context) (bool, error) {
+func (r *Repository) hasPartnershipIntensityTable(ctx context.Context) (bool, error) {
 	var regclass *string
-	err := r.pool.QueryRow(ctx, `SELECT to_regclass('public.customer_supplier_pairs')::text`).
+	err := r.pool.QueryRow(ctx, `SELECT to_regclass('partnerships.partnership_intensity_years')::text`).
 		Scan(&regclass)
 	if err != nil {
 		return false, err
@@ -109,9 +109,9 @@ func (r *Repository) RecalculateScores(
 		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION),
 	}
 
-	hasCustomerSupplierPairs, err := r.hasCustomerSupplierPairsTable(ctx)
+	hasPartnershipIntensity, err := r.hasPartnershipIntensityTable(ctx)
 	if err != nil {
-		return fmt.Errorf("%s: failed to detect customer_supplier_pairs table: %w", op, err)
+		return fmt.Errorf("%s: detect partnership_intensity_years table: %w", op, err)
 	}
 
 	weightRecords, err := r.loadIndicatorWeights(ctx, cfg)
@@ -121,16 +121,17 @@ func (r *Repository) RecalculateScores(
 
 	concentrationSelect := "0::float8"
 	customerSupplierJoin := ""
-	if hasCustomerSupplierPairs {
+	if hasPartnershipIntensity {
 		concentrationSelect = "COALESCE(GREATEST(csp.customer_percentage, csp.supplier_percentage), 0)::float8"
 		customerSupplierJoin = `
-		LEFT JOIN customer_supplier_pairs csp
+		LEFT JOIN partnerships.partnership_intensity_years csp
 			ON csp.customer_bin = cc.customer_bin
 			AND csp.supplier_bin = cc.supplier_bin
+			AND csp.year = cc.fin_year
 		`
 	} else {
 		logger.Warn(ctx,
-			"customer_supplier_pairs table is missing; link concentration factor will be zero",
+			"partnership_intensity_years table is missing; link concentration factor will be zero",
 			"op", op,
 		)
 	}

@@ -124,7 +124,7 @@ func (s *Service) getUpdates(ctx context.Context, offset int) ([]telegram.Update
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, s.sanitizeTelegramError(err)
 	}
 	defer resp.Body.Close()
 
@@ -147,6 +147,18 @@ func (s *Service) getUpdates(ctx context.Context, offset int) ([]telegram.Update
 	}
 
 	return response.Result, nil
+}
+
+func (s *Service) sanitizeTelegramError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	message := err.Error()
+	if s.token != "" {
+		message = strings.ReplaceAll(message, s.token, "<redacted>")
+	}
+	return errors.New(message)
 }
 
 func (s *Service) handleUpdate(ctx context.Context, update telegram.Update) {

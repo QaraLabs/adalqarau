@@ -19,6 +19,10 @@ import (
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_unload_requests"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
+	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -105,6 +109,11 @@ func All(cfg *config.Config) []Job {
 			Config:  cfg.Cron.Jobs.ProcessAnalytics,
 			Handler: processanalytics.RunProcessAnalyticsCron,
 		},
+		{
+			Name:    "sync_contracts",
+			Config:  cfg.Cron.Jobs.SyncContracts,
+			Handler: enqueueIncrementalContractSync,
+		},
 	}
 }
 
@@ -181,4 +190,28 @@ func cleanupExpiredRows(ctx context.Context, pool *pgxpool.Pool, query string) (
 			return totalDeleted, nil
 		}
 	}
+}
+
+func enqueueIncrementalContractSync(
+	ctx context.Context,
+	_ *config.Config,
+	pool *pgxpool.Pool,
+) error {
+	configRepository := serviceconfigsvc.NewService(pool)
+	contractService := contractservice.NewContractService(pool, configRepository)
+	svc := syncpipelineservice.NewService(
+		configRepository,
+		contractService,
+		pool,
+		db.New(pool),
+		contractService,
+	)
+
+	chunks, err := svc.EnqueueIncremental(ctx)
+	if err != nil {
+		return fmt.Errorf("enqueue incremental contract sync: %w", err)
+	}
+
+	logger.Info(ctx, "Incremental contract sync enqueued", slog.Int("chunks", chunks))
+	return nil
 }
