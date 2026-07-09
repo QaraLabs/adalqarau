@@ -26,6 +26,10 @@ const UNLOAD_LABELS: Record<Indicator, () => string> = {
   [Indicator.CONTRACT_FRAGMENTATION]:
     m.notification_unload_contract_fragmentation,
   [Indicator.SUSPICIOUS_CONTRACTS]: m.notification_unload_suspicious_contracts,
+  [Indicator.SEASONAL_YEAR_END_SPIKE]: () => "Seasonal year-end spike",
+  [Indicator.DUPLICATE_PLAN_COSTS]: () => "Duplicate plan costs",
+  [Indicator.UNIT_QUANTITY_ANOMALIES]: () => "Unit quantity anomalies",
+  [Indicator.PRE_PAYMENT_SUM_MULTIPLIER]: () => "Pre-payment sum multiplier",
 };
 
 function getReportLabel(report: MyCompanyReport) {

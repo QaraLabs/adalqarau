@@ -88,6 +88,21 @@ service AdminService {
       body: "*"
     };
   }
+
+  // ListIndicatorAccessFlags returns indicator visibility and role gates.
+  // Requires ADMIN role to access.
+  rpc ListIndicatorAccessFlags(ListIndicatorAccessFlagsRequest) returns (ListIndicatorAccessFlagsResponse) {
+    option (google.api.http) = {get: "/v1/admin/indicator-access-flags"};
+  }
+
+  // UpdateIndicatorAccessFlag updates one indicator access flag.
+  // Requires ADMIN role to access.
+  rpc UpdateIndicatorAccessFlag(UpdateIndicatorAccessFlagRequest) returns (UpdateIndicatorAccessFlagResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/indicator-access-flags/update"
+      body: "*"
+    };
+  }
 }
 
 // GetRecentUserActionsRequest is the request for getting recent user actions.
@@ -153,8 +168,7 @@ message DeleteUnloadResponse {
 }
 
 // ClearAllExportsRequest starts full cleanup of unloads and reports.
-message ClearAllExportsRequest {
-}
+message ClearAllExportsRequest {}
 
 // ClearAllExportsResponse contains cleanup summary.
 message ClearAllExportsResponse {
@@ -362,4 +376,41 @@ message SetSyncPipelinePausedRequest {
 message SetSyncPipelinePausedResponse {
   // Current paused state.
   bool paused = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListIndicatorAccessFlagsRequest requests all indicator access flags.
+message ListIndicatorAccessFlagsRequest {}
+
+// IndicatorAccessFlag describes access for a single indicator.
+message IndicatorAccessFlag {
+  // Indicator guarded by this flag.
+  shared.v1.SortIndicator indicator = 1 [(google.api.field_behavior) = REQUIRED];
+  // Whether the indicator is visible outside administration.
+  bool enabled = 2 [(google.api.field_behavior) = REQUIRED];
+  // Roles allowed to access this indicator when enabled.
+  repeated shared.v1.UserRole allowed_roles = 3 [(google.api.field_behavior) = REQUIRED];
+  // Last update timestamp, empty when never updated.
+  string updated_at = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListIndicatorAccessFlagsResponse contains all indicator access flags.
+message ListIndicatorAccessFlagsResponse {
+  // Indicator access flags.
+  repeated IndicatorAccessFlag flags = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateIndicatorAccessFlagRequest updates one indicator access flag.
+message UpdateIndicatorAccessFlagRequest {
+  // Indicator to update.
+  shared.v1.SortIndicator indicator = 1 [(google.api.field_behavior) = REQUIRED];
+  // Whether the indicator is visible outside administration.
+  bool enabled = 2 [(google.api.field_behavior) = REQUIRED];
+  // Roles allowed to access this indicator when enabled.
+  repeated shared.v1.UserRole allowed_roles = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateIndicatorAccessFlagResponse contains the updated flag.
+message UpdateIndicatorAccessFlagResponse {
+  // Updated indicator access flag.
+  IndicatorAccessFlag flag = 1 [(google.api.field_behavior) = REQUIRED];
 }

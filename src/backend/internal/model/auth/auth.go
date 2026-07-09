@@ -103,6 +103,16 @@ func (roles UserRoles) HasRole(role UserRole) bool {
 	return lo.Contains(roles, role)
 }
 
+func (roles UserRoles) Overlaps(allowed UserRoles) bool {
+	for _, role := range roles {
+		if allowed.HasRole(role) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // IsAdmin проверяет, есть ли у пользователя роль администратора.
 func (roles UserRoles) IsAdmin() bool {
 	return roles.HasRole(UserRoleAdmin)

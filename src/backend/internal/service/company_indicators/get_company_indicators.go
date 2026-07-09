@@ -264,6 +264,14 @@ func (s *Service) calculateTotalCount(
 		return summary.FrequentCobiddersCount
 	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
 		return summary.AnomalousPricesCount
+	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+		return summary.SeasonalYearEndSpikeCount
+	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+		return summary.DuplicatePlanCostsCount
+	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		return summary.UnitQuantityAnomaliesCount
+	case pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER:
+		return summary.PrePaymentSumMultiplierCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount

@@ -42,6 +42,16 @@ enum SortIndicator {
   SORT_INDICATOR_ANOMALOUS_PRICES = 7;
   // Sort by contract fragmentation.
   SORT_INDICATOR_CONTRACT_FRAGMENTATION = 8;
+  // Sort by seasonal year-end spending spike indicators.
+  SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE = 9;
+  // Sort by duplicate plan cost indicators.
+  SORT_INDICATOR_DUPLICATE_PLAN_COSTS = 10;
+  // Sort by unit quantity anomaly indicators.
+  SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES = 11;
+  // Sort by pre-payment sum multiplier indicators.
+  SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER = 12;
+  // Sort by payment-to-contract delta candidate indicators.
+  SORT_INDICATOR_PAYMENT_CONTRACT_DELTA = 13;
   // Sort by all indicators combined.
   SORT_INDICATOR_ALL = 99;
 }

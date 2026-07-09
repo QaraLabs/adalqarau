@@ -7,12 +7,13 @@
 package sharedv1
 
 import (
-	_ "google.golang.org/genproto/googleapis/api"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -97,6 +98,16 @@ const (
 	SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES SortIndicator = 7
 	// Sort by contract fragmentation.
 	SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION SortIndicator = 8
+	// Sort by seasonal year-end spending spike indicators.
+	SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE SortIndicator = 9
+	// Sort by duplicate plan cost indicators.
+	SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS SortIndicator = 10
+	// Sort by unit quantity anomaly indicators.
+	SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES SortIndicator = 11
+	// Sort by pre-payment sum multiplier indicators.
+	SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER SortIndicator = 12
+	// Sort by payment-to-contract delta candidate indicators.
+	SortIndicator_SORT_INDICATOR_PAYMENT_CONTRACT_DELTA SortIndicator = 13
 	// Sort by all indicators combined.
 	SortIndicator_SORT_INDICATOR_ALL SortIndicator = 99
 )
@@ -113,19 +124,29 @@ var (
 		6:  "SORT_INDICATOR_JOINT_BIDDERS",
 		7:  "SORT_INDICATOR_ANOMALOUS_PRICES",
 		8:  "SORT_INDICATOR_CONTRACT_FRAGMENTATION",
+		9:  "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
+		10: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
+		11: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
+		12: "SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER",
+		13: "SORT_INDICATOR_PAYMENT_CONTRACT_DELTA",
 		99: "SORT_INDICATOR_ALL",
 	}
 	SortIndicator_value = map[string]int32{
-		"SORT_INDICATOR_UNSPECIFIED":            0,
-		"SORT_INDICATOR_CONTRACT_SUM_INCREASE":  1,
-		"SORT_INDICATOR_PARTNERSHIP_INTENSITY":  2,
-		"SORT_INDICATOR_ACCELERATED_PAYMENTS":   3,
-		"SORT_INDICATOR_SUPER_DUMPING":          4,
-		"SORT_INDICATOR_MINIMAL_DUMPING":        5,
-		"SORT_INDICATOR_JOINT_BIDDERS":          6,
-		"SORT_INDICATOR_ANOMALOUS_PRICES":       7,
-		"SORT_INDICATOR_CONTRACT_FRAGMENTATION": 8,
-		"SORT_INDICATOR_ALL":                    99,
+		"SORT_INDICATOR_UNSPECIFIED":                0,
+		"SORT_INDICATOR_CONTRACT_SUM_INCREASE":      1,
+		"SORT_INDICATOR_PARTNERSHIP_INTENSITY":      2,
+		"SORT_INDICATOR_ACCELERATED_PAYMENTS":       3,
+		"SORT_INDICATOR_SUPER_DUMPING":              4,
+		"SORT_INDICATOR_MINIMAL_DUMPING":            5,
+		"SORT_INDICATOR_JOINT_BIDDERS":              6,
+		"SORT_INDICATOR_ANOMALOUS_PRICES":           7,
+		"SORT_INDICATOR_CONTRACT_FRAGMENTATION":     8,
+		"SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE":    9,
+		"SORT_INDICATOR_DUPLICATE_PLAN_COSTS":       10,
+		"SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES":    11,
+		"SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER": 12,
+		"SORT_INDICATOR_PAYMENT_CONTRACT_DELTA":     13,
+		"SORT_INDICATOR_ALL":                        99,
 	}
 )
 
@@ -1147,7 +1168,7 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"\tSortOrder\x12\x1a\n" +
 	"\x16SORT_ORDER_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSORT_ORDER_ASC\x10\x01\x12\x13\n" +
-	"\x0fSORT_ORDER_DESC\x10\x02*\xfc\x02\n" +
+	"\x0fSORT_ORDER_DESC\x10\x02*\xd7\x04\n" +
 	"\rSortIndicator\x12\x1e\n" +
 	"\x1aSORT_INDICATOR_UNSPECIFIED\x10\x00\x12(\n" +
 	"$SORT_INDICATOR_CONTRACT_SUM_INCREASE\x10\x01\x12(\n" +
@@ -1157,7 +1178,13 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"\x1eSORT_INDICATOR_MINIMAL_DUMPING\x10\x05\x12 \n" +
 	"\x1cSORT_INDICATOR_JOINT_BIDDERS\x10\x06\x12#\n" +
 	"\x1fSORT_INDICATOR_ANOMALOUS_PRICES\x10\a\x12)\n" +
-	"%SORT_INDICATOR_CONTRACT_FRAGMENTATION\x10\b\x12\x16\n" +
+	"%SORT_INDICATOR_CONTRACT_FRAGMENTATION\x10\b\x12*\n" +
+	"&SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE\x10\t\x12'\n" +
+	"#SORT_INDICATOR_DUPLICATE_PLAN_COSTS\x10\n" +
+	"\x12*\n" +
+	"&SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES\x10\v\x12-\n" +
+	")SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER\x10\f\x12)\n" +
+	"%SORT_INDICATOR_PAYMENT_CONTRACT_DELTA\x10\r\x12\x16\n" +
 	"\x12SORT_INDICATOR_ALL\x10c*d\n" +
 	"\bUserRole\x12\x19\n" +
 	"\x15USER_ROLE_UNSPECIFIED\x10\x00\x12\x12\n" +

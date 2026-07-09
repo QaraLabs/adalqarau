@@ -7,15 +7,16 @@
 package unload_excelv1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	v11 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -116,6 +117,14 @@ const (
 	Indicator_INDICATOR_CONTRACT_FRAGMENTATION Indicator = 9
 	// Export suspicious contracts (pre-winner) with risk scores.
 	Indicator_INDICATOR_SUSPICIOUS_CONTRACTS Indicator = 10
+	// Export seasonal year-end payment spike indicators.
+	Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE Indicator = 11
+	// Export duplicate procurement plan cost indicators.
+	Indicator_INDICATOR_DUPLICATE_PLAN_COSTS Indicator = 12
+	// Export unit quantity and unit price anomaly indicators.
+	Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES Indicator = 13
+	// Export pre-payment sum multiplier indicators.
+	Indicator_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER Indicator = 14
 )
 
 // Enum value maps for Indicator.
@@ -132,19 +141,27 @@ var (
 		8:  "INDICATOR_ANOMALOUS_PRICES",
 		9:  "INDICATOR_CONTRACT_FRAGMENTATION",
 		10: "INDICATOR_SUSPICIOUS_CONTRACTS",
+		11: "INDICATOR_SEASONAL_YEAR_END_SPIKE",
+		12: "INDICATOR_DUPLICATE_PLAN_COSTS",
+		13: "INDICATOR_UNIT_QUANTITY_ANOMALIES",
+		14: "INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER",
 	}
 	Indicator_value = map[string]int32{
-		"INDICATOR_UNSPECIFIED":            0,
-		"INDICATOR_CONTRACT_SUM_INCREASE":  1,
-		"INDICATOR_PARTNERSHIP_INTENSITY":  2,
-		"INDICATOR_ACCELERATED_PAYMENTS":   3,
-		"INDICATOR_ALL":                    4,
-		"INDICATOR_SUPER_DUMPING":          5,
-		"INDICATOR_MINIMAL_DUMPING":        6,
-		"INDICATOR_JOINT_BIDDERS":          7,
-		"INDICATOR_ANOMALOUS_PRICES":       8,
-		"INDICATOR_CONTRACT_FRAGMENTATION": 9,
-		"INDICATOR_SUSPICIOUS_CONTRACTS":   10,
+		"INDICATOR_UNSPECIFIED":                0,
+		"INDICATOR_CONTRACT_SUM_INCREASE":      1,
+		"INDICATOR_PARTNERSHIP_INTENSITY":      2,
+		"INDICATOR_ACCELERATED_PAYMENTS":       3,
+		"INDICATOR_ALL":                        4,
+		"INDICATOR_SUPER_DUMPING":              5,
+		"INDICATOR_MINIMAL_DUMPING":            6,
+		"INDICATOR_JOINT_BIDDERS":              7,
+		"INDICATOR_ANOMALOUS_PRICES":           8,
+		"INDICATOR_CONTRACT_FRAGMENTATION":     9,
+		"INDICATOR_SUSPICIOUS_CONTRACTS":       10,
+		"INDICATOR_SEASONAL_YEAR_END_SPIKE":    11,
+		"INDICATOR_DUPLICATE_PLAN_COSTS":       12,
+		"INDICATOR_UNIT_QUANTITY_ANOMALIES":    13,
+		"INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER": 14,
 	}
 )
 
@@ -887,7 +904,7 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x18UNLOAD_STATUS_PROCESSING\x10\x02\x12\x1b\n" +
 	"\x17UNLOAD_STATUS_COMPLETED\x10\x03\x12\x18\n" +
 	"\x14UNLOAD_STATUS_FAILED\x10\x04\x12\x1b\n" +
-	"\x17UNLOAD_STATUS_CANCELLED\x10\x05*\xea\x02\n" +
+	"\x17UNLOAD_STATUS_CANCELLED\x10\x05*\x86\x04\n" +
 	"\tIndicator\x12\x19\n" +
 	"\x15INDICATOR_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fINDICATOR_CONTRACT_SUM_INCREASE\x10\x01\x12#\n" +
@@ -900,7 +917,11 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x1aINDICATOR_ANOMALOUS_PRICES\x10\b\x12$\n" +
 	" INDICATOR_CONTRACT_FRAGMENTATION\x10\t\x12\"\n" +
 	"\x1eINDICATOR_SUSPICIOUS_CONTRACTS\x10\n" +
-	"2\x9a\x05\n" +
+	"\x12%\n" +
+	"!INDICATOR_SEASONAL_YEAR_END_SPIKE\x10\v\x12\"\n" +
+	"\x1eINDICATOR_DUPLICATE_PLAN_COSTS\x10\f\x12%\n" +
+	"!INDICATOR_UNIT_QUANTITY_ANOMALIES\x10\r\x12(\n" +
+	"$INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER\x10\x0e2\x9a\x05\n" +
 	"\x12UnloadExcelService\x12z\n" +
 	"\rGetUnloadList\x12%.unload_excel.v1.GetUnloadListRequest\x1a&.unload_excel.v1.GetUnloadListResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/unload/{login}\x12\x7f\n" +
 	"\x10GetAllUnloadList\x12(.unload_excel.v1.GetAllUnloadListRequest\x1a).unload_excel.v1.GetAllUnloadListResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/unload/all\x12r\n" +

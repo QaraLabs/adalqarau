@@ -5,12 +5,13 @@
 package adminv1connect
 
 import (
-	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
-	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
 	http "net/http"
 	strings "strings"
+
+	connect "connectrpc.com/connect"
+	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
 )
 
 // This is a compile-time assertion to ensure that this generated file and the connect package are
@@ -62,6 +63,12 @@ const (
 	// AdminServiceSetSyncPipelinePausedProcedure is the fully-qualified name of the AdminService's
 	// SetSyncPipelinePaused RPC.
 	AdminServiceSetSyncPipelinePausedProcedure = "/admin.v1.AdminService/SetSyncPipelinePaused"
+	// AdminServiceListIndicatorAccessFlagsProcedure is the fully-qualified name of the AdminService's
+	// ListIndicatorAccessFlags RPC.
+	AdminServiceListIndicatorAccessFlagsProcedure = "/admin.v1.AdminService/ListIndicatorAccessFlags"
+	// AdminServiceUpdateIndicatorAccessFlagProcedure is the fully-qualified name of the AdminService's
+	// UpdateIndicatorAccessFlag RPC.
+	AdminServiceUpdateIndicatorAccessFlagProcedure = "/admin.v1.AdminService/UpdateIndicatorAccessFlag"
 )
 
 // AdminServiceClient is a client for the admin.v1.AdminService service.
@@ -101,6 +108,12 @@ type AdminServiceClient interface {
 	// SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
 	// Requires ADMIN role to access.
 	SetSyncPipelinePaused(context.Context, *connect.Request[v1.SetSyncPipelinePausedRequest]) (*connect.Response[v1.SetSyncPipelinePausedResponse], error)
+	// ListIndicatorAccessFlags returns indicator visibility and role gates.
+	// Requires ADMIN role to access.
+	ListIndicatorAccessFlags(context.Context, *connect.Request[v1.ListIndicatorAccessFlagsRequest]) (*connect.Response[v1.ListIndicatorAccessFlagsResponse], error)
+	// UpdateIndicatorAccessFlag updates one indicator access flag.
+	// Requires ADMIN role to access.
+	UpdateIndicatorAccessFlag(context.Context, *connect.Request[v1.UpdateIndicatorAccessFlagRequest]) (*connect.Response[v1.UpdateIndicatorAccessFlagResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the admin.v1.AdminService service. By default, it
@@ -174,21 +187,35 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("SetSyncPipelinePaused")),
 			connect.WithClientOptions(opts...),
 		),
+		listIndicatorAccessFlags: connect.NewClient[v1.ListIndicatorAccessFlagsRequest, v1.ListIndicatorAccessFlagsResponse](
+			httpClient,
+			baseURL+AdminServiceListIndicatorAccessFlagsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListIndicatorAccessFlags")),
+			connect.WithClientOptions(opts...),
+		),
+		updateIndicatorAccessFlag: connect.NewClient[v1.UpdateIndicatorAccessFlagRequest, v1.UpdateIndicatorAccessFlagResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateIndicatorAccessFlagProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateIndicatorAccessFlag")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	getRecentUserActions     *connect.Client[v1.GetRecentUserActionsRequest, v1.GetRecentUserActionsResponse]
-	deleteCompanyReport      *connect.Client[v1.DeleteCompanyReportRequest, v1.DeleteCompanyReportResponse]
-	deleteUnload             *connect.Client[v1.DeleteUnloadRequest, v1.DeleteUnloadResponse]
-	clearAllExports          *connect.Client[v1.ClearAllExportsRequest, v1.ClearAllExportsResponse]
-	getCompanyReports        *connect.Client[v1.GetCompanyReportsRequest, v1.GetCompanyReportsResponse]
-	getUnloads               *connect.Client[v1.GetUnloadsRequest, v1.GetUnloadsResponse]
-	listSyncRuns             *connect.Client[v1.ListSyncRunsRequest, v1.ListSyncRunsResponse]
-	listSyncTasks            *connect.Client[v1.ListSyncTasksRequest, v1.ListSyncTasksResponse]
-	retryDeadLetterSyncTasks *connect.Client[v1.RetryDeadLetterSyncTasksRequest, v1.RetryDeadLetterSyncTasksResponse]
-	setSyncPipelinePaused    *connect.Client[v1.SetSyncPipelinePausedRequest, v1.SetSyncPipelinePausedResponse]
+	getRecentUserActions      *connect.Client[v1.GetRecentUserActionsRequest, v1.GetRecentUserActionsResponse]
+	deleteCompanyReport       *connect.Client[v1.DeleteCompanyReportRequest, v1.DeleteCompanyReportResponse]
+	deleteUnload              *connect.Client[v1.DeleteUnloadRequest, v1.DeleteUnloadResponse]
+	clearAllExports           *connect.Client[v1.ClearAllExportsRequest, v1.ClearAllExportsResponse]
+	getCompanyReports         *connect.Client[v1.GetCompanyReportsRequest, v1.GetCompanyReportsResponse]
+	getUnloads                *connect.Client[v1.GetUnloadsRequest, v1.GetUnloadsResponse]
+	listSyncRuns              *connect.Client[v1.ListSyncRunsRequest, v1.ListSyncRunsResponse]
+	listSyncTasks             *connect.Client[v1.ListSyncTasksRequest, v1.ListSyncTasksResponse]
+	retryDeadLetterSyncTasks  *connect.Client[v1.RetryDeadLetterSyncTasksRequest, v1.RetryDeadLetterSyncTasksResponse]
+	setSyncPipelinePaused     *connect.Client[v1.SetSyncPipelinePausedRequest, v1.SetSyncPipelinePausedResponse]
+	listIndicatorAccessFlags  *connect.Client[v1.ListIndicatorAccessFlagsRequest, v1.ListIndicatorAccessFlagsResponse]
+	updateIndicatorAccessFlag *connect.Client[v1.UpdateIndicatorAccessFlagRequest, v1.UpdateIndicatorAccessFlagResponse]
 }
 
 // GetRecentUserActions calls admin.v1.AdminService.GetRecentUserActions.
@@ -241,6 +268,16 @@ func (c *adminServiceClient) SetSyncPipelinePaused(ctx context.Context, req *con
 	return c.setSyncPipelinePaused.CallUnary(ctx, req)
 }
 
+// ListIndicatorAccessFlags calls admin.v1.AdminService.ListIndicatorAccessFlags.
+func (c *adminServiceClient) ListIndicatorAccessFlags(ctx context.Context, req *connect.Request[v1.ListIndicatorAccessFlagsRequest]) (*connect.Response[v1.ListIndicatorAccessFlagsResponse], error) {
+	return c.listIndicatorAccessFlags.CallUnary(ctx, req)
+}
+
+// UpdateIndicatorAccessFlag calls admin.v1.AdminService.UpdateIndicatorAccessFlag.
+func (c *adminServiceClient) UpdateIndicatorAccessFlag(ctx context.Context, req *connect.Request[v1.UpdateIndicatorAccessFlagRequest]) (*connect.Response[v1.UpdateIndicatorAccessFlagResponse], error) {
+	return c.updateIndicatorAccessFlag.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the admin.v1.AdminService service.
 type AdminServiceHandler interface {
 	// GetRecentUserActions returns recent user actions across all indicators.
@@ -278,6 +315,12 @@ type AdminServiceHandler interface {
 	// SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
 	// Requires ADMIN role to access.
 	SetSyncPipelinePaused(context.Context, *connect.Request[v1.SetSyncPipelinePausedRequest]) (*connect.Response[v1.SetSyncPipelinePausedResponse], error)
+	// ListIndicatorAccessFlags returns indicator visibility and role gates.
+	// Requires ADMIN role to access.
+	ListIndicatorAccessFlags(context.Context, *connect.Request[v1.ListIndicatorAccessFlagsRequest]) (*connect.Response[v1.ListIndicatorAccessFlagsResponse], error)
+	// UpdateIndicatorAccessFlag updates one indicator access flag.
+	// Requires ADMIN role to access.
+	UpdateIndicatorAccessFlag(context.Context, *connect.Request[v1.UpdateIndicatorAccessFlagRequest]) (*connect.Response[v1.UpdateIndicatorAccessFlagResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -347,6 +390,18 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("SetSyncPipelinePaused")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListIndicatorAccessFlagsHandler := connect.NewUnaryHandler(
+		AdminServiceListIndicatorAccessFlagsProcedure,
+		svc.ListIndicatorAccessFlags,
+		connect.WithSchema(adminServiceMethods.ByName("ListIndicatorAccessFlags")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateIndicatorAccessFlagHandler := connect.NewUnaryHandler(
+		AdminServiceUpdateIndicatorAccessFlagProcedure,
+		svc.UpdateIndicatorAccessFlag,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateIndicatorAccessFlag")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/admin.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceGetRecentUserActionsProcedure:
@@ -369,6 +424,10 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceRetryDeadLetterSyncTasksHandler.ServeHTTP(w, r)
 		case AdminServiceSetSyncPipelinePausedProcedure:
 			adminServiceSetSyncPipelinePausedHandler.ServeHTTP(w, r)
+		case AdminServiceListIndicatorAccessFlagsProcedure:
+			adminServiceListIndicatorAccessFlagsHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateIndicatorAccessFlagProcedure:
+			adminServiceUpdateIndicatorAccessFlagHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -416,4 +475,12 @@ func (UnimplementedAdminServiceHandler) RetryDeadLetterSyncTasks(context.Context
 
 func (UnimplementedAdminServiceHandler) SetSyncPipelinePaused(context.Context, *connect.Request[v1.SetSyncPipelinePausedRequest]) (*connect.Response[v1.SetSyncPipelinePausedResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.SetSyncPipelinePaused is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListIndicatorAccessFlags(context.Context, *connect.Request[v1.ListIndicatorAccessFlagsRequest]) (*connect.Response[v1.ListIndicatorAccessFlagsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.ListIndicatorAccessFlags is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateIndicatorAccessFlag(context.Context, *connect.Request[v1.UpdateIndicatorAccessFlagRequest]) (*connect.Response[v1.UpdateIndicatorAccessFlagResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.UpdateIndicatorAccessFlag is not implemented"))
 }

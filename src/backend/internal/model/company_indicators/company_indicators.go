@@ -81,6 +81,10 @@ type IndicatorSummary struct {
 	ProblematicContractsCount    int32
 	FrequentCobiddersCount       int32
 	AnomalousPricesCount         int32
+	SeasonalYearEndSpikeCount    int32
+	DuplicatePlanCostsCount      int32
+	UnitQuantityAnomaliesCount   int32
+	PrePaymentSumMultiplierCount int32
 	// Yearly count for partnership intensity.
 	CustomerSupplierPairYearlyCount int32
 	// Breakdown by group size for the requested year.
@@ -194,4 +198,8 @@ type CompanyWithIndicatorCounts struct {
 	JointBidders          int32
 	AnomalousPrices       int32
 	ContractFragmentation int32
+	SeasonalYearEndSpike  int32
+	DuplicatePlanCosts    int32
+	UnitQuantityAnomalies int32
+	PrePaymentMultiplier  int32
 }

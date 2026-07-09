@@ -22,6 +22,7 @@ import (
 	frequentcobiddersimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/joint_bidders"
 	minimaldumpingimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/minimal_dumping"
 	pairimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/partnership_intensity"
+	riskindicatorsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/risk_indicators"
 	dumpingimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/super_dumping"
 	suspiciouscontractsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/suspicious_contracts"
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
@@ -46,6 +47,7 @@ import (
 	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	pair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
@@ -128,6 +130,7 @@ type Services struct {
 	TelegramSvc           *telegram.Service
 	CompanyIndicators     *companyindicators.Service
 	SuspiciousContracts   *suspiciouscontracts.Service
+	RiskIndicators        *riskindicators.Service
 }
 
 type Servers struct {
@@ -147,6 +150,7 @@ type Servers struct {
 	Telegram              *telegramimpl.Service
 	CompanyIndicators     *companyindicatorsimpl.Implementation
 	Visualization         *visualizationimpl.Implementation
+	RiskIndicators        *riskindicatorsimpl.Implementation
 }
 
 func InitializeApp() (*config.Config, error) {
@@ -366,6 +370,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 		repos.SuspiciousContracts,
 		cfg.SuspiciousContracts,
 	)
+	riskIndicatorsSvc := riskindicators.NewService(queries, repos.ServiceConfig)
 
 	adminSvc := adminsvc.NewService(db.New(pool), s3)
 
@@ -412,6 +417,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 		TelegramSvc:           telegramSvc,
 		CompanyIndicators:     companyIndicatorsSvc,
 		SuspiciousContracts:   suspiciousContractsSvc,
+		RiskIndicators:        riskIndicatorsSvc,
 	}
 }
 
@@ -445,5 +451,8 @@ func setupServiceServers(services *Services) *Servers {
 			services.CompanyIndicators,
 		),
 		Visualization: visualizationimpl.NewVisualizationServiceServer(services.Home),
+		RiskIndicators: riskindicatorsimpl.NewRiskIndicatorsServiceServer(
+			services.RiskIndicators,
+		),
 	}
 }

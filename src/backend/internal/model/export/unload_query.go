@@ -86,6 +86,10 @@ const (
 	IndicatorAnomalousPrices
 	IndicatorContractFragmentation
 	IndicatorSuspiciousContracts
+	IndicatorSeasonalYearEndSpike
+	IndicatorDuplicatePlanCosts
+	IndicatorUnitQuantityAnomalies
+	IndicatorPrePaymentSumMultiplier
 )
 
 // GetIndicatorName returns the Russian name of the indicator.
@@ -109,6 +113,14 @@ func (i Indicator) GetIndicatorName() string {
 		return "Фрагментация договора"
 	case IndicatorSuspiciousContracts:
 		return "Подозрительные договоры"
+	case IndicatorSeasonalYearEndSpike:
+		return "Сезонный всплеск платежей в конце года"
+	case IndicatorDuplicatePlanCosts:
+		return "Дублирующиеся суммы планов"
+	case IndicatorUnitQuantityAnomalies:
+		return "Аномалии количества и цены за единицу"
+	case IndicatorPrePaymentSumMultiplier:
+		return "Мультипликатор суммы предоплаты"
 	case IndicatorAllIndicators:
 		return "Все индикаторы"
 	case IndicatorUnknown:

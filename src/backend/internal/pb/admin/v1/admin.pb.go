@@ -7,14 +7,15 @@
 package adminv1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	v1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	v11 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -1732,6 +1733,272 @@ func (x *SetSyncPipelinePausedResponse) GetPaused() bool {
 	return false
 }
 
+// ListIndicatorAccessFlagsRequest requests all indicator access flags.
+type ListIndicatorAccessFlagsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListIndicatorAccessFlagsRequest) Reset() {
+	*x = ListIndicatorAccessFlagsRequest{}
+	mi := &file_admin_v1_admin_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListIndicatorAccessFlagsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListIndicatorAccessFlagsRequest) ProtoMessage() {}
+
+func (x *ListIndicatorAccessFlagsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListIndicatorAccessFlagsRequest.ProtoReflect.Descriptor instead.
+func (*ListIndicatorAccessFlagsRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{25}
+}
+
+// IndicatorAccessFlag describes access for a single indicator.
+type IndicatorAccessFlag struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Indicator guarded by this flag.
+	Indicator v1.SortIndicator `protobuf:"varint,1,opt,name=indicator,proto3,enum=shared.v1.SortIndicator" json:"indicator,omitempty"`
+	// Whether the indicator is visible outside administration.
+	Enabled bool `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Roles allowed to access this indicator when enabled.
+	AllowedRoles []v1.UserRole `protobuf:"varint,3,rep,packed,name=allowed_roles,json=allowedRoles,proto3,enum=shared.v1.UserRole" json:"allowed_roles,omitempty"`
+	// Last update timestamp, empty when never updated.
+	UpdatedAt     string `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IndicatorAccessFlag) Reset() {
+	*x = IndicatorAccessFlag{}
+	mi := &file_admin_v1_admin_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IndicatorAccessFlag) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IndicatorAccessFlag) ProtoMessage() {}
+
+func (x *IndicatorAccessFlag) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IndicatorAccessFlag.ProtoReflect.Descriptor instead.
+func (*IndicatorAccessFlag) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *IndicatorAccessFlag) GetIndicator() v1.SortIndicator {
+	if x != nil {
+		return x.Indicator
+	}
+	return v1.SortIndicator(0)
+}
+
+func (x *IndicatorAccessFlag) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *IndicatorAccessFlag) GetAllowedRoles() []v1.UserRole {
+	if x != nil {
+		return x.AllowedRoles
+	}
+	return nil
+}
+
+func (x *IndicatorAccessFlag) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+// ListIndicatorAccessFlagsResponse contains all indicator access flags.
+type ListIndicatorAccessFlagsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Indicator access flags.
+	Flags         []*IndicatorAccessFlag `protobuf:"bytes,1,rep,name=flags,proto3" json:"flags,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListIndicatorAccessFlagsResponse) Reset() {
+	*x = ListIndicatorAccessFlagsResponse{}
+	mi := &file_admin_v1_admin_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListIndicatorAccessFlagsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListIndicatorAccessFlagsResponse) ProtoMessage() {}
+
+func (x *ListIndicatorAccessFlagsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListIndicatorAccessFlagsResponse.ProtoReflect.Descriptor instead.
+func (*ListIndicatorAccessFlagsResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ListIndicatorAccessFlagsResponse) GetFlags() []*IndicatorAccessFlag {
+	if x != nil {
+		return x.Flags
+	}
+	return nil
+}
+
+// UpdateIndicatorAccessFlagRequest updates one indicator access flag.
+type UpdateIndicatorAccessFlagRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Indicator to update.
+	Indicator v1.SortIndicator `protobuf:"varint,1,opt,name=indicator,proto3,enum=shared.v1.SortIndicator" json:"indicator,omitempty"`
+	// Whether the indicator is visible outside administration.
+	Enabled bool `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Roles allowed to access this indicator when enabled.
+	AllowedRoles  []v1.UserRole `protobuf:"varint,3,rep,packed,name=allowed_roles,json=allowedRoles,proto3,enum=shared.v1.UserRole" json:"allowed_roles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateIndicatorAccessFlagRequest) Reset() {
+	*x = UpdateIndicatorAccessFlagRequest{}
+	mi := &file_admin_v1_admin_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateIndicatorAccessFlagRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateIndicatorAccessFlagRequest) ProtoMessage() {}
+
+func (x *UpdateIndicatorAccessFlagRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateIndicatorAccessFlagRequest.ProtoReflect.Descriptor instead.
+func (*UpdateIndicatorAccessFlagRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *UpdateIndicatorAccessFlagRequest) GetIndicator() v1.SortIndicator {
+	if x != nil {
+		return x.Indicator
+	}
+	return v1.SortIndicator(0)
+}
+
+func (x *UpdateIndicatorAccessFlagRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *UpdateIndicatorAccessFlagRequest) GetAllowedRoles() []v1.UserRole {
+	if x != nil {
+		return x.AllowedRoles
+	}
+	return nil
+}
+
+// UpdateIndicatorAccessFlagResponse contains the updated flag.
+type UpdateIndicatorAccessFlagResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Updated indicator access flag.
+	Flag          *IndicatorAccessFlag `protobuf:"bytes,1,opt,name=flag,proto3" json:"flag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateIndicatorAccessFlagResponse) Reset() {
+	*x = UpdateIndicatorAccessFlagResponse{}
+	mi := &file_admin_v1_admin_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateIndicatorAccessFlagResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateIndicatorAccessFlagResponse) ProtoMessage() {}
+
+func (x *UpdateIndicatorAccessFlagResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_admin_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateIndicatorAccessFlagResponse.ProtoReflect.Descriptor instead.
+func (*UpdateIndicatorAccessFlagResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *UpdateIndicatorAccessFlagResponse) GetFlag() *IndicatorAccessFlag {
+	if x != nil {
+		return x.Flag
+	}
+	return nil
+}
+
 var File_admin_v1_admin_proto protoreflect.FileDescriptor
 
 const file_admin_v1_admin_proto_rawDesc = "" +
@@ -1882,8 +2149,22 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"\x1cSetSyncPipelinePausedRequest\x12\x1b\n" +
 	"\x06paused\x18\x01 \x01(\bB\x03\xe0A\x02R\x06paused\"<\n" +
 	"\x1dSetSyncPipelinePausedResponse\x12\x1b\n" +
-	"\x06paused\x18\x01 \x01(\bB\x03\xe0A\x02R\x06paused2\x8c\n" +
+	"\x06paused\x18\x01 \x01(\bB\x03\xe0A\x02R\x06paused\"!\n" +
+	"\x1fListIndicatorAccessFlagsRequest\"\xd4\x01\n" +
+	"\x13IndicatorAccessFlag\x12;\n" +
+	"\tindicator\x18\x01 \x01(\x0e2\x18.shared.v1.SortIndicatorB\x03\xe0A\x02R\tindicator\x12\x1d\n" +
+	"\aenabled\x18\x02 \x01(\bB\x03\xe0A\x02R\aenabled\x12=\n" +
+	"\rallowed_roles\x18\x03 \x03(\x0e2\x13.shared.v1.UserRoleB\x03\xe0A\x02R\fallowedRoles\x12\"\n" +
 	"\n" +
+	"updated_at\x18\x04 \x01(\tB\x03\xe0A\x01R\tupdatedAt\"\\\n" +
+	" ListIndicatorAccessFlagsResponse\x128\n" +
+	"\x05flags\x18\x01 \x03(\v2\x1d.admin.v1.IndicatorAccessFlagB\x03\xe0A\x02R\x05flags\"\xbd\x01\n" +
+	" UpdateIndicatorAccessFlagRequest\x12;\n" +
+	"\tindicator\x18\x01 \x01(\x0e2\x18.shared.v1.SortIndicatorB\x03\xe0A\x02R\tindicator\x12\x1d\n" +
+	"\aenabled\x18\x02 \x01(\bB\x03\xe0A\x02R\aenabled\x12=\n" +
+	"\rallowed_roles\x18\x03 \x03(\x0e2\x13.shared.v1.UserRoleB\x03\xe0A\x02R\fallowedRoles\"[\n" +
+	"!UpdateIndicatorAccessFlagResponse\x126\n" +
+	"\x04flag\x18\x01 \x01(\v2\x1d.admin.v1.IndicatorAccessFlagB\x03\xe0A\x02R\x04flag2\xd5\f\n" +
 	"\fAdminService\x12\x85\x01\n" +
 	"\x14GetRecentUserActions\x12%.admin.v1.GetRecentUserActionsRequest\x1a&.admin.v1.GetRecentUserActionsResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/admin/user-actions\x12\x8a\x01\n" +
 	"\x13DeleteCompanyReport\x12$.admin.v1.DeleteCompanyReportRequest\x1a%.admin.v1.DeleteCompanyReportResponse\"&\x82\xd3\xe4\x93\x02 *\x1e/v1/admin/company-reports/{id}\x12m\n" +
@@ -1895,7 +2176,9 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"\fListSyncRuns\x12\x1d.admin.v1.ListSyncRunsRequest\x1a\x1e.admin.v1.ListSyncRunsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/admin/sync/runs\x12n\n" +
 	"\rListSyncTasks\x12\x1e.admin.v1.ListSyncTasksRequest\x1a\x1f.admin.v1.ListSyncTasksResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/admin/sync/tasks\x12\xa4\x01\n" +
 	"\x18RetryDeadLetterSyncTasks\x12).admin.v1.RetryDeadLetterSyncTasksRequest\x1a*.admin.v1.RetryDeadLetterSyncTasksResponse\"1\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/admin/sync/tasks/retry-dead-letter\x12\x93\x01\n" +
-	"\x15SetSyncPipelinePaused\x12&.admin.v1.SetSyncPipelinePausedRequest\x1a'.admin.v1.SetSyncPipelinePausedResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/admin/sync/pipeline/pausedB\xa3\x01\n" +
+	"\x15SetSyncPipelinePaused\x12&.admin.v1.SetSyncPipelinePausedRequest\x1a'.admin.v1.SetSyncPipelinePausedResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/admin/sync/pipeline/paused\x12\x9b\x01\n" +
+	"\x18ListIndicatorAccessFlags\x12).admin.v1.ListIndicatorAccessFlagsRequest\x1a*.admin.v1.ListIndicatorAccessFlagsResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /v1/admin/indicator-access-flags\x12\xa8\x01\n" +
+	"\x19UpdateIndicatorAccessFlag\x12*.admin.v1.UpdateIndicatorAccessFlagRequest\x1a+.admin.v1.UpdateIndicatorAccessFlagResponse\"2\x82\xd3\xe4\x93\x02,:\x01*\"'/v1/admin/indicator-access-flags/updateB\xa3\x01\n" +
 	"\fcom.admin.v1B\n" +
 	"AdminProtoP\x01ZFgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1;adminv1\xa2\x02\x03AXX\xaa\x02\bAdmin.V1\xca\x02\bAdmin\\V1\xe2\x02\x14Admin\\V1\\GPBMetadata\xea\x02\tAdmin::V1b\x06proto3"
 
@@ -1911,85 +2194,101 @@ func file_admin_v1_admin_proto_rawDescGZIP() []byte {
 	return file_admin_v1_admin_proto_rawDescData
 }
 
-var file_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_admin_v1_admin_proto_goTypes = []any{
-	(*GetRecentUserActionsRequest)(nil),      // 0: admin.v1.GetRecentUserActionsRequest
-	(*UserAction)(nil),                       // 1: admin.v1.UserAction
-	(*GetRecentUserActionsResponse)(nil),     // 2: admin.v1.GetRecentUserActionsResponse
-	(*DeleteCompanyReportRequest)(nil),       // 3: admin.v1.DeleteCompanyReportRequest
-	(*DeleteCompanyReportResponse)(nil),      // 4: admin.v1.DeleteCompanyReportResponse
-	(*DeleteUnloadRequest)(nil),              // 5: admin.v1.DeleteUnloadRequest
-	(*DeleteUnloadResponse)(nil),             // 6: admin.v1.DeleteUnloadResponse
-	(*ClearAllExportsRequest)(nil),           // 7: admin.v1.ClearAllExportsRequest
-	(*ClearAllExportsResponse)(nil),          // 8: admin.v1.ClearAllExportsResponse
-	(*GetCompanyReportsRequest)(nil),         // 9: admin.v1.GetCompanyReportsRequest
-	(*CompanyReport)(nil),                    // 10: admin.v1.CompanyReport
-	(*GetCompanyReportsResponse)(nil),        // 11: admin.v1.GetCompanyReportsResponse
-	(*GetUnloadsRequest)(nil),                // 12: admin.v1.GetUnloadsRequest
-	(*AdminUnload)(nil),                      // 13: admin.v1.AdminUnload
-	(*GetUnloadsResponse)(nil),               // 14: admin.v1.GetUnloadsResponse
-	(*ListSyncRunsRequest)(nil),              // 15: admin.v1.ListSyncRunsRequest
-	(*SyncRun)(nil),                          // 16: admin.v1.SyncRun
-	(*ListSyncRunsResponse)(nil),             // 17: admin.v1.ListSyncRunsResponse
-	(*ListSyncTasksRequest)(nil),             // 18: admin.v1.ListSyncTasksRequest
-	(*SyncTask)(nil),                         // 19: admin.v1.SyncTask
-	(*ListSyncTasksResponse)(nil),            // 20: admin.v1.ListSyncTasksResponse
-	(*RetryDeadLetterSyncTasksRequest)(nil),  // 21: admin.v1.RetryDeadLetterSyncTasksRequest
-	(*RetryDeadLetterSyncTasksResponse)(nil), // 22: admin.v1.RetryDeadLetterSyncTasksResponse
-	(*SetSyncPipelinePausedRequest)(nil),     // 23: admin.v1.SetSyncPipelinePausedRequest
-	(*SetSyncPipelinePausedResponse)(nil),    // 24: admin.v1.SetSyncPipelinePausedResponse
-	(*v1.PaginationRequest)(nil),             // 25: shared.v1.PaginationRequest
-	(v1.SortIndicator)(0),                    // 26: shared.v1.SortIndicator
-	(v1.IndicatorStatus)(0),                  // 27: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),                // 28: shared.v1.PageDescriptor
-	(v11.UnloadStatus)(0),                    // 29: unload_excel.v1.UnloadStatus
-	(v11.Indicator)(0),                       // 30: unload_excel.v1.Indicator
+	(*GetRecentUserActionsRequest)(nil),       // 0: admin.v1.GetRecentUserActionsRequest
+	(*UserAction)(nil),                        // 1: admin.v1.UserAction
+	(*GetRecentUserActionsResponse)(nil),      // 2: admin.v1.GetRecentUserActionsResponse
+	(*DeleteCompanyReportRequest)(nil),        // 3: admin.v1.DeleteCompanyReportRequest
+	(*DeleteCompanyReportResponse)(nil),       // 4: admin.v1.DeleteCompanyReportResponse
+	(*DeleteUnloadRequest)(nil),               // 5: admin.v1.DeleteUnloadRequest
+	(*DeleteUnloadResponse)(nil),              // 6: admin.v1.DeleteUnloadResponse
+	(*ClearAllExportsRequest)(nil),            // 7: admin.v1.ClearAllExportsRequest
+	(*ClearAllExportsResponse)(nil),           // 8: admin.v1.ClearAllExportsResponse
+	(*GetCompanyReportsRequest)(nil),          // 9: admin.v1.GetCompanyReportsRequest
+	(*CompanyReport)(nil),                     // 10: admin.v1.CompanyReport
+	(*GetCompanyReportsResponse)(nil),         // 11: admin.v1.GetCompanyReportsResponse
+	(*GetUnloadsRequest)(nil),                 // 12: admin.v1.GetUnloadsRequest
+	(*AdminUnload)(nil),                       // 13: admin.v1.AdminUnload
+	(*GetUnloadsResponse)(nil),                // 14: admin.v1.GetUnloadsResponse
+	(*ListSyncRunsRequest)(nil),               // 15: admin.v1.ListSyncRunsRequest
+	(*SyncRun)(nil),                           // 16: admin.v1.SyncRun
+	(*ListSyncRunsResponse)(nil),              // 17: admin.v1.ListSyncRunsResponse
+	(*ListSyncTasksRequest)(nil),              // 18: admin.v1.ListSyncTasksRequest
+	(*SyncTask)(nil),                          // 19: admin.v1.SyncTask
+	(*ListSyncTasksResponse)(nil),             // 20: admin.v1.ListSyncTasksResponse
+	(*RetryDeadLetterSyncTasksRequest)(nil),   // 21: admin.v1.RetryDeadLetterSyncTasksRequest
+	(*RetryDeadLetterSyncTasksResponse)(nil),  // 22: admin.v1.RetryDeadLetterSyncTasksResponse
+	(*SetSyncPipelinePausedRequest)(nil),      // 23: admin.v1.SetSyncPipelinePausedRequest
+	(*SetSyncPipelinePausedResponse)(nil),     // 24: admin.v1.SetSyncPipelinePausedResponse
+	(*ListIndicatorAccessFlagsRequest)(nil),   // 25: admin.v1.ListIndicatorAccessFlagsRequest
+	(*IndicatorAccessFlag)(nil),               // 26: admin.v1.IndicatorAccessFlag
+	(*ListIndicatorAccessFlagsResponse)(nil),  // 27: admin.v1.ListIndicatorAccessFlagsResponse
+	(*UpdateIndicatorAccessFlagRequest)(nil),  // 28: admin.v1.UpdateIndicatorAccessFlagRequest
+	(*UpdateIndicatorAccessFlagResponse)(nil), // 29: admin.v1.UpdateIndicatorAccessFlagResponse
+	(*v1.PaginationRequest)(nil),              // 30: shared.v1.PaginationRequest
+	(v1.SortIndicator)(0),                     // 31: shared.v1.SortIndicator
+	(v1.IndicatorStatus)(0),                   // 32: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),                 // 33: shared.v1.PageDescriptor
+	(v11.UnloadStatus)(0),                     // 34: unload_excel.v1.UnloadStatus
+	(v11.Indicator)(0),                        // 35: unload_excel.v1.Indicator
+	(v1.UserRole)(0),                          // 36: shared.v1.UserRole
 }
 var file_admin_v1_admin_proto_depIdxs = []int32{
-	25, // 0: admin.v1.GetRecentUserActionsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	26, // 1: admin.v1.UserAction.indicator:type_name -> shared.v1.SortIndicator
-	27, // 2: admin.v1.UserAction.status:type_name -> shared.v1.IndicatorStatus
+	30, // 0: admin.v1.GetRecentUserActionsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	31, // 1: admin.v1.UserAction.indicator:type_name -> shared.v1.SortIndicator
+	32, // 2: admin.v1.UserAction.status:type_name -> shared.v1.IndicatorStatus
 	1,  // 3: admin.v1.GetRecentUserActionsResponse.actions:type_name -> admin.v1.UserAction
-	28, // 4: admin.v1.GetRecentUserActionsResponse.page:type_name -> shared.v1.PageDescriptor
-	25, // 5: admin.v1.GetCompanyReportsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	33, // 4: admin.v1.GetRecentUserActionsResponse.page:type_name -> shared.v1.PageDescriptor
+	30, // 5: admin.v1.GetCompanyReportsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	10, // 6: admin.v1.GetCompanyReportsResponse.reports:type_name -> admin.v1.CompanyReport
-	28, // 7: admin.v1.GetCompanyReportsResponse.page:type_name -> shared.v1.PageDescriptor
-	25, // 8: admin.v1.GetUnloadsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	29, // 9: admin.v1.AdminUnload.status:type_name -> unload_excel.v1.UnloadStatus
-	30, // 10: admin.v1.AdminUnload.indicator:type_name -> unload_excel.v1.Indicator
+	33, // 7: admin.v1.GetCompanyReportsResponse.page:type_name -> shared.v1.PageDescriptor
+	30, // 8: admin.v1.GetUnloadsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	34, // 9: admin.v1.AdminUnload.status:type_name -> unload_excel.v1.UnloadStatus
+	35, // 10: admin.v1.AdminUnload.indicator:type_name -> unload_excel.v1.Indicator
 	13, // 11: admin.v1.GetUnloadsResponse.unloads:type_name -> admin.v1.AdminUnload
-	28, // 12: admin.v1.GetUnloadsResponse.page:type_name -> shared.v1.PageDescriptor
-	25, // 13: admin.v1.ListSyncRunsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	33, // 12: admin.v1.GetUnloadsResponse.page:type_name -> shared.v1.PageDescriptor
+	30, // 13: admin.v1.ListSyncRunsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	16, // 14: admin.v1.ListSyncRunsResponse.runs:type_name -> admin.v1.SyncRun
-	28, // 15: admin.v1.ListSyncRunsResponse.page:type_name -> shared.v1.PageDescriptor
-	25, // 16: admin.v1.ListSyncTasksRequest.pagination:type_name -> shared.v1.PaginationRequest
+	33, // 15: admin.v1.ListSyncRunsResponse.page:type_name -> shared.v1.PageDescriptor
+	30, // 16: admin.v1.ListSyncTasksRequest.pagination:type_name -> shared.v1.PaginationRequest
 	19, // 17: admin.v1.ListSyncTasksResponse.tasks:type_name -> admin.v1.SyncTask
-	28, // 18: admin.v1.ListSyncTasksResponse.page:type_name -> shared.v1.PageDescriptor
-	0,  // 19: admin.v1.AdminService.GetRecentUserActions:input_type -> admin.v1.GetRecentUserActionsRequest
-	3,  // 20: admin.v1.AdminService.DeleteCompanyReport:input_type -> admin.v1.DeleteCompanyReportRequest
-	5,  // 21: admin.v1.AdminService.DeleteUnload:input_type -> admin.v1.DeleteUnloadRequest
-	7,  // 22: admin.v1.AdminService.ClearAllExports:input_type -> admin.v1.ClearAllExportsRequest
-	9,  // 23: admin.v1.AdminService.GetCompanyReports:input_type -> admin.v1.GetCompanyReportsRequest
-	12, // 24: admin.v1.AdminService.GetUnloads:input_type -> admin.v1.GetUnloadsRequest
-	15, // 25: admin.v1.AdminService.ListSyncRuns:input_type -> admin.v1.ListSyncRunsRequest
-	18, // 26: admin.v1.AdminService.ListSyncTasks:input_type -> admin.v1.ListSyncTasksRequest
-	21, // 27: admin.v1.AdminService.RetryDeadLetterSyncTasks:input_type -> admin.v1.RetryDeadLetterSyncTasksRequest
-	23, // 28: admin.v1.AdminService.SetSyncPipelinePaused:input_type -> admin.v1.SetSyncPipelinePausedRequest
-	2,  // 29: admin.v1.AdminService.GetRecentUserActions:output_type -> admin.v1.GetRecentUserActionsResponse
-	4,  // 30: admin.v1.AdminService.DeleteCompanyReport:output_type -> admin.v1.DeleteCompanyReportResponse
-	6,  // 31: admin.v1.AdminService.DeleteUnload:output_type -> admin.v1.DeleteUnloadResponse
-	8,  // 32: admin.v1.AdminService.ClearAllExports:output_type -> admin.v1.ClearAllExportsResponse
-	11, // 33: admin.v1.AdminService.GetCompanyReports:output_type -> admin.v1.GetCompanyReportsResponse
-	14, // 34: admin.v1.AdminService.GetUnloads:output_type -> admin.v1.GetUnloadsResponse
-	17, // 35: admin.v1.AdminService.ListSyncRuns:output_type -> admin.v1.ListSyncRunsResponse
-	20, // 36: admin.v1.AdminService.ListSyncTasks:output_type -> admin.v1.ListSyncTasksResponse
-	22, // 37: admin.v1.AdminService.RetryDeadLetterSyncTasks:output_type -> admin.v1.RetryDeadLetterSyncTasksResponse
-	24, // 38: admin.v1.AdminService.SetSyncPipelinePaused:output_type -> admin.v1.SetSyncPipelinePausedResponse
-	29, // [29:39] is the sub-list for method output_type
-	19, // [19:29] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	33, // 18: admin.v1.ListSyncTasksResponse.page:type_name -> shared.v1.PageDescriptor
+	31, // 19: admin.v1.IndicatorAccessFlag.indicator:type_name -> shared.v1.SortIndicator
+	36, // 20: admin.v1.IndicatorAccessFlag.allowed_roles:type_name -> shared.v1.UserRole
+	26, // 21: admin.v1.ListIndicatorAccessFlagsResponse.flags:type_name -> admin.v1.IndicatorAccessFlag
+	31, // 22: admin.v1.UpdateIndicatorAccessFlagRequest.indicator:type_name -> shared.v1.SortIndicator
+	36, // 23: admin.v1.UpdateIndicatorAccessFlagRequest.allowed_roles:type_name -> shared.v1.UserRole
+	26, // 24: admin.v1.UpdateIndicatorAccessFlagResponse.flag:type_name -> admin.v1.IndicatorAccessFlag
+	0,  // 25: admin.v1.AdminService.GetRecentUserActions:input_type -> admin.v1.GetRecentUserActionsRequest
+	3,  // 26: admin.v1.AdminService.DeleteCompanyReport:input_type -> admin.v1.DeleteCompanyReportRequest
+	5,  // 27: admin.v1.AdminService.DeleteUnload:input_type -> admin.v1.DeleteUnloadRequest
+	7,  // 28: admin.v1.AdminService.ClearAllExports:input_type -> admin.v1.ClearAllExportsRequest
+	9,  // 29: admin.v1.AdminService.GetCompanyReports:input_type -> admin.v1.GetCompanyReportsRequest
+	12, // 30: admin.v1.AdminService.GetUnloads:input_type -> admin.v1.GetUnloadsRequest
+	15, // 31: admin.v1.AdminService.ListSyncRuns:input_type -> admin.v1.ListSyncRunsRequest
+	18, // 32: admin.v1.AdminService.ListSyncTasks:input_type -> admin.v1.ListSyncTasksRequest
+	21, // 33: admin.v1.AdminService.RetryDeadLetterSyncTasks:input_type -> admin.v1.RetryDeadLetterSyncTasksRequest
+	23, // 34: admin.v1.AdminService.SetSyncPipelinePaused:input_type -> admin.v1.SetSyncPipelinePausedRequest
+	25, // 35: admin.v1.AdminService.ListIndicatorAccessFlags:input_type -> admin.v1.ListIndicatorAccessFlagsRequest
+	28, // 36: admin.v1.AdminService.UpdateIndicatorAccessFlag:input_type -> admin.v1.UpdateIndicatorAccessFlagRequest
+	2,  // 37: admin.v1.AdminService.GetRecentUserActions:output_type -> admin.v1.GetRecentUserActionsResponse
+	4,  // 38: admin.v1.AdminService.DeleteCompanyReport:output_type -> admin.v1.DeleteCompanyReportResponse
+	6,  // 39: admin.v1.AdminService.DeleteUnload:output_type -> admin.v1.DeleteUnloadResponse
+	8,  // 40: admin.v1.AdminService.ClearAllExports:output_type -> admin.v1.ClearAllExportsResponse
+	11, // 41: admin.v1.AdminService.GetCompanyReports:output_type -> admin.v1.GetCompanyReportsResponse
+	14, // 42: admin.v1.AdminService.GetUnloads:output_type -> admin.v1.GetUnloadsResponse
+	17, // 43: admin.v1.AdminService.ListSyncRuns:output_type -> admin.v1.ListSyncRunsResponse
+	20, // 44: admin.v1.AdminService.ListSyncTasks:output_type -> admin.v1.ListSyncTasksResponse
+	22, // 45: admin.v1.AdminService.RetryDeadLetterSyncTasks:output_type -> admin.v1.RetryDeadLetterSyncTasksResponse
+	24, // 46: admin.v1.AdminService.SetSyncPipelinePaused:output_type -> admin.v1.SetSyncPipelinePausedResponse
+	27, // 47: admin.v1.AdminService.ListIndicatorAccessFlags:output_type -> admin.v1.ListIndicatorAccessFlagsResponse
+	29, // 48: admin.v1.AdminService.UpdateIndicatorAccessFlag:output_type -> admin.v1.UpdateIndicatorAccessFlagResponse
+	37, // [37:49] is the sub-list for method output_type
+	25, // [25:37] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_admin_v1_admin_proto_init() }
@@ -2005,7 +2304,7 @@ func file_admin_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_v1_admin_proto_rawDesc), len(file_admin_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

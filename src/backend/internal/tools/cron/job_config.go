@@ -26,6 +26,8 @@ func JobTimeout(jobConfig config.JobConfig) string {
 		return c.Timeout
 	case config.ConfigCronJobsProcessProblematicContracts:
 		return c.Timeout
+	case config.ConfigCronJobsProcessRiskIndicators:
+		return c.Timeout
 	case config.ConfigCronJobsProcessUnloadRequests:
 		return c.Timeout
 	case config.ConfigCronJobsProcessAnalytics:

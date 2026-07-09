@@ -196,4 +196,12 @@ enum Indicator {
   INDICATOR_CONTRACT_FRAGMENTATION = 9;
   // Export suspicious contracts (pre-winner) with risk scores.
   INDICATOR_SUSPICIOUS_CONTRACTS = 10;
+  // Export seasonal year-end payment spike indicators.
+  INDICATOR_SEASONAL_YEAR_END_SPIKE = 11;
+  // Export duplicate procurement plan cost indicators.
+  INDICATOR_DUPLICATE_PLAN_COSTS = 12;
+  // Export unit quantity and unit price anomaly indicators.
+  INDICATOR_UNIT_QUANTITY_ANOMALIES = 13;
+  // Export pre-payment sum multiplier indicators.
+  INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER = 14;
 }

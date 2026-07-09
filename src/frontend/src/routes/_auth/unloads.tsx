@@ -162,6 +162,10 @@ function buildUnloadIndicatorLabels(
     [Indicator.ANOMALOUS_PRICES]: indicatorLabels.anomalous_prices,
     [Indicator.CONTRACT_FRAGMENTATION]: indicatorLabels.contract_fragmentation,
     [Indicator.SUSPICIOUS_CONTRACTS]: copy.suspiciousContracts,
+    [Indicator.SEASONAL_YEAR_END_SPIKE]: "Seasonal year-end spike",
+    [Indicator.DUPLICATE_PLAN_COSTS]: "Duplicate plan costs",
+    [Indicator.UNIT_QUANTITY_ANOMALIES]: "Unit quantity anomalies",
+    [Indicator.PRE_PAYMENT_SUM_MULTIPLIER]: "Pre-payment sum multiplier",
   };
 }
 

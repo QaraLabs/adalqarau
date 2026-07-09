@@ -25,6 +25,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1/joint_biddersv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1/minimal_dumpingv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1/partnership_intensityv1connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/risk_indicators/v1/risk_indicatorsv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1/super_dumpingv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1/suspicious_contractsv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
@@ -92,6 +93,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		visualizationv1connect.VisualizationServiceName,
 		homev1connect.HomeServiceName,
 		unload_excelv1connect.UnloadExcelServiceName,
+		risk_indicatorsv1connect.RiskIndicatorsServiceName,
 	)
 	healthPath, healthHandler := grpchealth.NewHandler(checker)
 	mux.Handle(healthPath, healthHandler)
@@ -114,6 +116,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		visualizationv1connect.VisualizationServiceName,
 		homev1connect.HomeServiceName,
 		unload_excelv1connect.UnloadExcelServiceName,
+		risk_indicatorsv1connect.RiskIndicatorsServiceName,
 	)
 	reflectV1Path, reflectV1Handler := grpcreflect.NewHandlerV1(reflector)
 	mux.Handle(reflectV1Path, reflectV1Handler)
@@ -250,6 +253,12 @@ func createVanguardServices(servers *Servers, opts ...connect.HandlerOption) []*
 		// Unload excel service
 		vanguard.NewService(
 			unload_excelv1connect.NewUnloadExcelServiceHandler(servers.UnloadExcel, opts...),
+		),
+		vanguard.NewService(
+			risk_indicatorsv1connect.NewRiskIndicatorsServiceHandler(
+				servers.RiskIndicators,
+				opts...,
+			),
 		),
 	}
 }

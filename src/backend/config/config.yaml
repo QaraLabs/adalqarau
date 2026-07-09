@@ -134,6 +134,15 @@ cron:
       singleton: true
       timeout: "2h"
 
+    # Active risk indicators (10:00 UTC+5)
+    process_risk_indicators:
+      enabled: true
+      schedule: "0 0 5 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "3h"
+
     cleanup_expired_cache:
       enabled: true
       schedule: "0 */30 * * * *"

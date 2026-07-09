@@ -3192,3 +3192,596 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = SetSyncPipelinePausedResponseValidationError{}
+
+// Validate checks the field values on ListIndicatorAccessFlagsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListIndicatorAccessFlagsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListIndicatorAccessFlagsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// ListIndicatorAccessFlagsRequestMultiError, or nil if none found.
+func (m *ListIndicatorAccessFlagsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListIndicatorAccessFlagsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return ListIndicatorAccessFlagsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListIndicatorAccessFlagsRequestMultiError is an error wrapping multiple
+// validation errors returned by ListIndicatorAccessFlagsRequest.ValidateAll()
+// if the designated constraints aren't met.
+type ListIndicatorAccessFlagsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListIndicatorAccessFlagsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListIndicatorAccessFlagsRequestMultiError) AllErrors() []error { return m }
+
+// ListIndicatorAccessFlagsRequestValidationError is the validation error
+// returned by ListIndicatorAccessFlagsRequest.Validate if the designated
+// constraints aren't met.
+type ListIndicatorAccessFlagsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListIndicatorAccessFlagsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListIndicatorAccessFlagsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListIndicatorAccessFlagsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListIndicatorAccessFlagsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListIndicatorAccessFlagsRequestValidationError) ErrorName() string {
+	return "ListIndicatorAccessFlagsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListIndicatorAccessFlagsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListIndicatorAccessFlagsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListIndicatorAccessFlagsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListIndicatorAccessFlagsRequestValidationError{}
+
+// Validate checks the field values on IndicatorAccessFlag with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *IndicatorAccessFlag) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorAccessFlag with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// IndicatorAccessFlagMultiError, or nil if none found.
+func (m *IndicatorAccessFlag) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorAccessFlag) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Indicator
+
+	// no validation rules for Enabled
+
+	// no validation rules for UpdatedAt
+
+	if len(errors) > 0 {
+		return IndicatorAccessFlagMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorAccessFlagMultiError is an error wrapping multiple validation
+// errors returned by IndicatorAccessFlag.ValidateAll() if the designated
+// constraints aren't met.
+type IndicatorAccessFlagMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorAccessFlagMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorAccessFlagMultiError) AllErrors() []error { return m }
+
+// IndicatorAccessFlagValidationError is the validation error returned by
+// IndicatorAccessFlag.Validate if the designated constraints aren't met.
+type IndicatorAccessFlagValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorAccessFlagValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorAccessFlagValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorAccessFlagValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorAccessFlagValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorAccessFlagValidationError) ErrorName() string {
+	return "IndicatorAccessFlagValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e IndicatorAccessFlagValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorAccessFlag.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorAccessFlagValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorAccessFlagValidationError{}
+
+// Validate checks the field values on ListIndicatorAccessFlagsResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *ListIndicatorAccessFlagsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListIndicatorAccessFlagsResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// ListIndicatorAccessFlagsResponseMultiError, or nil if none found.
+func (m *ListIndicatorAccessFlagsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListIndicatorAccessFlagsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetFlags() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListIndicatorAccessFlagsResponseValidationError{
+						field:  fmt.Sprintf("Flags[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListIndicatorAccessFlagsResponseValidationError{
+						field:  fmt.Sprintf("Flags[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListIndicatorAccessFlagsResponseValidationError{
+					field:  fmt.Sprintf("Flags[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListIndicatorAccessFlagsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListIndicatorAccessFlagsResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// ListIndicatorAccessFlagsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListIndicatorAccessFlagsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListIndicatorAccessFlagsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListIndicatorAccessFlagsResponseMultiError) AllErrors() []error { return m }
+
+// ListIndicatorAccessFlagsResponseValidationError is the validation error
+// returned by ListIndicatorAccessFlagsResponse.Validate if the designated
+// constraints aren't met.
+type ListIndicatorAccessFlagsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListIndicatorAccessFlagsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListIndicatorAccessFlagsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListIndicatorAccessFlagsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListIndicatorAccessFlagsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListIndicatorAccessFlagsResponseValidationError) ErrorName() string {
+	return "ListIndicatorAccessFlagsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListIndicatorAccessFlagsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListIndicatorAccessFlagsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListIndicatorAccessFlagsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListIndicatorAccessFlagsResponseValidationError{}
+
+// Validate checks the field values on UpdateIndicatorAccessFlagRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *UpdateIndicatorAccessFlagRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UpdateIndicatorAccessFlagRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// UpdateIndicatorAccessFlagRequestMultiError, or nil if none found.
+func (m *UpdateIndicatorAccessFlagRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpdateIndicatorAccessFlagRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Indicator
+
+	// no validation rules for Enabled
+
+	if len(errors) > 0 {
+		return UpdateIndicatorAccessFlagRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpdateIndicatorAccessFlagRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// UpdateIndicatorAccessFlagRequest.ValidateAll() if the designated
+// constraints aren't met.
+type UpdateIndicatorAccessFlagRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpdateIndicatorAccessFlagRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpdateIndicatorAccessFlagRequestMultiError) AllErrors() []error { return m }
+
+// UpdateIndicatorAccessFlagRequestValidationError is the validation error
+// returned by UpdateIndicatorAccessFlagRequest.Validate if the designated
+// constraints aren't met.
+type UpdateIndicatorAccessFlagRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateIndicatorAccessFlagRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateIndicatorAccessFlagRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateIndicatorAccessFlagRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateIndicatorAccessFlagRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateIndicatorAccessFlagRequestValidationError) ErrorName() string {
+	return "UpdateIndicatorAccessFlagRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateIndicatorAccessFlagRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateIndicatorAccessFlagRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateIndicatorAccessFlagRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateIndicatorAccessFlagRequestValidationError{}
+
+// Validate checks the field values on UpdateIndicatorAccessFlagResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *UpdateIndicatorAccessFlagResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UpdateIndicatorAccessFlagResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// UpdateIndicatorAccessFlagResponseMultiError, or nil if none found.
+func (m *UpdateIndicatorAccessFlagResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpdateIndicatorAccessFlagResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetFlag()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, UpdateIndicatorAccessFlagResponseValidationError{
+					field:  "Flag",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, UpdateIndicatorAccessFlagResponseValidationError{
+					field:  "Flag",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetFlag()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateIndicatorAccessFlagResponseValidationError{
+				field:  "Flag",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return UpdateIndicatorAccessFlagResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpdateIndicatorAccessFlagResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// UpdateIndicatorAccessFlagResponse.ValidateAll() if the designated
+// constraints aren't met.
+type UpdateIndicatorAccessFlagResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpdateIndicatorAccessFlagResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpdateIndicatorAccessFlagResponseMultiError) AllErrors() []error { return m }
+
+// UpdateIndicatorAccessFlagResponseValidationError is the validation error
+// returned by UpdateIndicatorAccessFlagResponse.Validate if the designated
+// constraints aren't met.
+type UpdateIndicatorAccessFlagResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateIndicatorAccessFlagResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateIndicatorAccessFlagResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateIndicatorAccessFlagResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateIndicatorAccessFlagResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateIndicatorAccessFlagResponseValidationError) ErrorName() string {
+	return "UpdateIndicatorAccessFlagResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateIndicatorAccessFlagResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateIndicatorAccessFlagResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateIndicatorAccessFlagResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateIndicatorAccessFlagResponseValidationError{}

@@ -105,6 +105,26 @@ func (r *Repository) indicatorFetchers() []indicatorFetcher {
 			label:     "anomalous prices",
 			fetch:     r.getAnomalousPricesAppearances,
 		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+			label:     "seasonal year-end spike",
+			fetch:     r.getSeasonalYearEndSpikeAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+			label:     "duplicate plan costs",
+			fetch:     r.getDuplicatePlanCostsAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+			label:     "unit quantity anomalies",
+			fetch:     r.getUnitQuantityAnomaliesAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER,
+			label:     "pre-payment sum multiplier",
+			fetch:     r.getPrePaymentSumMultiplierAppearances,
+		},
 	}
 }
 
@@ -207,6 +227,14 @@ func indicatorCountFromSummary(
 		return summary.FrequentCobiddersCount
 	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
 		return summary.AnomalousPricesCount
+	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+		return summary.SeasonalYearEndSpikeCount
+	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+		return summary.DuplicatePlanCostsCount
+	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		return summary.UnitQuantityAnomaliesCount
+	case pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER:
+		return summary.PrePaymentSumMultiplierCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount

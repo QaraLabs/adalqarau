@@ -122,6 +122,15 @@ type ConfigCronJobsProcessProblematicContracts struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsProcessRiskIndicators struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsProcessSuspiciousContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -162,6 +171,7 @@ type ConfigCronJobs struct {
 	ProcessMinimalDumpingContracts  ConfigCronJobsProcessMinimalDumpingContracts  `yaml:"process_minimal_dumping_contracts"`
 	ProcessPairs                    ConfigCronJobsProcessPairs                    `yaml:"process_pairs"`
 	ProcessProblematicContracts     ConfigCronJobsProcessProblematicContracts     `yaml:"process_problematic_contracts"`
+	ProcessRiskIndicators           ConfigCronJobsProcessRiskIndicators           `yaml:"process_risk_indicators"`
 	ProcessSuspiciousContracts      ConfigCronJobsProcessSuspiciousContracts      `yaml:"process_suspicious_contracts"`
 	ProcessUnloadRequests           ConfigCronJobsProcessUnloadRequests           `yaml:"process_unload_requests"`
 	SyncContracts                   ConfigCronJobsSyncContracts                   `yaml:"sync_contracts"`
@@ -280,6 +290,7 @@ func (c ConfigCronJobsProcessFrequentCobiddersTriples) IsEnabled() bool { return
 func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool  { return c.Enabled }
 func (c ConfigCronJobsProcessPairs) IsEnabled() bool                    { return c.Enabled }
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool     { return c.Enabled }
+func (c ConfigCronJobsProcessRiskIndicators) IsEnabled() bool           { return c.Enabled }
 func (c ConfigCronJobsProcessSuspiciousContracts) IsEnabled() bool      { return c.Enabled }
 func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool           { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                   { return c.Enabled }

@@ -15,8 +15,8 @@ import (
 
 const (
 	expectedIndicatorSummaryRowQueryCount  = 1
-	expectedIndicatorSummaryRowsQueryCount = 1
-	expectedIndicatorListQueryCount        = 9
+	expectedIndicatorSummaryRowsQueryCount = 2
+	expectedIndicatorListQueryCount        = 13
 )
 
 type statusFilterRowStub struct{}
@@ -159,6 +159,13 @@ func assertUsesCompanyIndicatorCountsCache(t *testing.T, pool *statusFilterPoolS
 	yearlyCall := pool.queryCalls[0]
 	assert.Contains(t, yearlyCall.query, "analytics_company_indicator_yearly_counts")
 	assert.Equal(t, []any{bin}, yearlyCall.args)
+
+	activeStandaloneCall := pool.queryCalls[1]
+	assert.Contains(t, activeStandaloneCall.query, "seasonal_year_end_spike")
+	assert.Contains(t, activeStandaloneCall.query, "duplicate_plan_costs")
+	assert.Contains(t, activeStandaloneCall.query, "unit_quantity_anomalies")
+	assert.Contains(t, activeStandaloneCall.query, "pre_payment_sum_multiplier")
+	assert.Equal(t, []any{int32(inReviewStatus), bin}, activeStandaloneCall.args)
 }
 
 func TestRepository_GetCompanyIndicatorsSummary_UsesCachedIndicatorCounts(t *testing.T) {

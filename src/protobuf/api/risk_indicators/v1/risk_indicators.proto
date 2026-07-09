@@ -1,0 +1,430 @@
+syntax = "proto3";
+
+package risk_indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
+  "risk_indicators/v1";
+
+// RiskIndicatorsService provides standalone procurement risk indicators.
+service RiskIndicatorsService {
+  // ListIndicatorAccessFlags returns indicator access metadata for the current viewer.
+  rpc ListIndicatorAccessFlags(ListIndicatorAccessFlagsRequest) returns (ListIndicatorAccessFlagsResponse) {
+    option (google.api.http) = {get: "/v1/risk_indicators/access-flags"};
+  }
+
+  // ListSeasonalYearEndSpikes returns seasonal year-end spending spikes.
+  rpc ListSeasonalYearEndSpikes(ListSeasonalYearEndSpikesRequest) returns (ListSeasonalYearEndSpikesResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/seasonal_year_end_spikes"
+      body: "*"
+    };
+  }
+
+  // ListSeasonalYearEndSpikeYears returns years with seasonal spike data.
+  rpc ListSeasonalYearEndSpikeYears(ListSeasonalYearEndSpikeYearsRequest) returns (ListSeasonalYearEndSpikeYearsResponse) {
+    option (google.api.http) = {get: "/v1/risk_indicators/seasonal_year_end_spikes/years"};
+  }
+
+  // ProcessSeasonalYearEndSpikes starts seasonal spike processing.
+  rpc ProcessSeasonalYearEndSpikes(ProcessSeasonalYearEndSpikesRequest) returns (ProcessSeasonalYearEndSpikesResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/seasonal_year_end_spikes/process"
+      body: "*"
+    };
+  }
+
+  // UpdateSeasonalYearEndSpike updates one seasonal spike status.
+  rpc UpdateSeasonalYearEndSpike(UpdateSeasonalYearEndSpikeRequest) returns (UpdateSeasonalYearEndSpikeResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/seasonal_year_end_spikes/update"
+      body: "*"
+    };
+  }
+
+  // ListDuplicatePlanCosts returns duplicate plan cost indicators.
+  rpc ListDuplicatePlanCosts(ListDuplicatePlanCostsRequest) returns (ListDuplicatePlanCostsResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/duplicate_plan_costs"
+      body: "*"
+    };
+  }
+
+  // ListDuplicatePlanCostYears returns years with duplicate cost data.
+  rpc ListDuplicatePlanCostYears(ListDuplicatePlanCostYearsRequest) returns (ListDuplicatePlanCostYearsResponse) {
+    option (google.api.http) = {get: "/v1/risk_indicators/duplicate_plan_costs/years"};
+  }
+
+  // ProcessDuplicatePlanCosts starts duplicate plan cost processing.
+  rpc ProcessDuplicatePlanCosts(ProcessDuplicatePlanCostsRequest) returns (ProcessDuplicatePlanCostsResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/duplicate_plan_costs/process"
+      body: "*"
+    };
+  }
+
+  // UpdateDuplicatePlanCost updates one duplicate plan cost status.
+  rpc UpdateDuplicatePlanCost(UpdateDuplicatePlanCostRequest) returns (UpdateDuplicatePlanCostResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/duplicate_plan_costs/update"
+      body: "*"
+    };
+  }
+
+  // ListUnitQuantityAnomalies returns unit quantity anomaly indicators.
+  rpc ListUnitQuantityAnomalies(ListUnitQuantityAnomaliesRequest) returns (ListUnitQuantityAnomaliesResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/unit_quantity_anomalies"
+      body: "*"
+    };
+  }
+
+  // ListUnitQuantityAnomalyYears returns years with quantity anomaly data.
+  rpc ListUnitQuantityAnomalyYears(ListUnitQuantityAnomalyYearsRequest) returns (ListUnitQuantityAnomalyYearsResponse) {
+    option (google.api.http) = {get: "/v1/risk_indicators/unit_quantity_anomalies/years"};
+  }
+
+  // ProcessUnitQuantityAnomalies starts unit quantity anomaly processing.
+  rpc ProcessUnitQuantityAnomalies(ProcessUnitQuantityAnomaliesRequest) returns (ProcessUnitQuantityAnomaliesResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/unit_quantity_anomalies/process"
+      body: "*"
+    };
+  }
+
+  // UpdateUnitQuantityAnomaly updates one quantity anomaly status.
+  rpc UpdateUnitQuantityAnomaly(UpdateUnitQuantityAnomalyRequest) returns (UpdateUnitQuantityAnomalyResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/unit_quantity_anomalies/update"
+      body: "*"
+    };
+  }
+
+  // ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
+  rpc ListPrePaymentSumMultipliers(ListPrePaymentSumMultipliersRequest) returns (ListPrePaymentSumMultipliersResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/pre_payment_sum_multipliers"
+      body: "*"
+    };
+  }
+
+  // ListPrePaymentSumMultiplierYears returns years with pre-payment data.
+  rpc ListPrePaymentSumMultiplierYears(ListPrePaymentSumMultiplierYearsRequest) returns (ListPrePaymentSumMultiplierYearsResponse) {
+    option (google.api.http) = {get: "/v1/risk_indicators/pre_payment_sum_multipliers/years"};
+  }
+
+  // ProcessPrePaymentSumMultipliers starts pre-payment multiplier processing.
+  rpc ProcessPrePaymentSumMultipliers(ProcessPrePaymentSumMultipliersRequest) returns (ProcessPrePaymentSumMultipliersResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/pre_payment_sum_multipliers/process"
+      body: "*"
+    };
+  }
+
+  // UpdatePrePaymentSumMultiplier updates one pre-payment multiplier status.
+  rpc UpdatePrePaymentSumMultiplier(UpdatePrePaymentSumMultiplierRequest) returns (UpdatePrePaymentSumMultiplierResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/pre_payment_sum_multipliers/update"
+      body: "*"
+    };
+  }
+}
+
+message ListIndicatorAccessFlagsRequest {}
+
+message IndicatorAccessFlag {
+  shared.v1.SortIndicator indicator = 1 [(google.api.field_behavior) = REQUIRED];
+  bool enabled = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated shared.v1.UserRole allowed_roles = 3 [(google.api.field_behavior) = REQUIRED];
+  bool accessible = 4 [(google.api.field_behavior) = REQUIRED];
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message ListIndicatorAccessFlagsResponse {
+  repeated IndicatorAccessFlag flags = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListSeasonalYearEndSpikesRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Search filters for customers, suppliers, and IDs.
+  shared.v1.SortOptions search_text = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year.
+  int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
+  repeated shared.v1.SortCriteria sort_criteria = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status.
+  shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListSeasonalYearEndSpikesResponse {
+  repeated SeasonalYearEndSpike seasonal_year_end_spikes = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message SeasonalYearEndSpike {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  int32 spike_month = 6 [(google.api.field_behavior) = REQUIRED];
+  double spike_month_sum = 7 [(google.api.field_behavior) = REQUIRED];
+  double average_month_sum = 8 [(google.api.field_behavior) = REQUIRED];
+  double spike_ratio = 9 [(google.api.field_behavior) = REQUIRED];
+  double year_total_sum = 10 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_count = 11 [(google.api.field_behavior) = REQUIRED];
+  repeated RiskIndicatorPlanEvidence plan_evidence = 12 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 13 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 14 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 15 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to_name = 16 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListSeasonalYearEndSpikeYearsRequest {}
+
+message ListSeasonalYearEndSpikeYearsResponse {
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProcessSeasonalYearEndSpikesRequest {
+  // Optional financial year to process. Empty processes the default range.
+  int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ProcessSeasonalYearEndSpikesResponse {
+  int32 processed_count = 1 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 2;
+}
+
+message UpdateSeasonalYearEndSpikeRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message UpdateSeasonalYearEndSpikeResponse {}
+
+message ListDuplicatePlanCostsRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Search filters for customers, suppliers, and IDs.
+  shared.v1.SortOptions search_text = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year.
+  int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
+  repeated shared.v1.SortCriteria sort_criteria = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status.
+  shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListDuplicatePlanCostsResponse {
+  repeated DuplicatePlanCost duplicate_plan_costs = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message DuplicatePlanCost {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 6 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 7 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 8 [(google.api.field_behavior) = REQUIRED];
+  double duplicate_price = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 duplicate_count = 10 [(google.api.field_behavior) = REQUIRED];
+  double duplicate_sum = 11 [(google.api.field_behavior) = REQUIRED];
+  repeated RiskIndicatorPlanEvidence plan_evidence = 12 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 13 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 14 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 15 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to_name = 16 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListDuplicatePlanCostYearsRequest {}
+
+message ListDuplicatePlanCostYearsResponse {
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProcessDuplicatePlanCostsRequest {
+  // Optional financial year to process. Empty processes the default range.
+  int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ProcessDuplicatePlanCostsResponse {
+  int32 processed_count = 1 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 2;
+}
+
+message UpdateDuplicatePlanCostRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message UpdateDuplicatePlanCostResponse {}
+
+message ListUnitQuantityAnomaliesRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Search filters for customers, suppliers, and IDs.
+  shared.v1.SortOptions search_text = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year.
+  int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
+  repeated shared.v1.SortCriteria sort_criteria = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status.
+  shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListUnitQuantityAnomaliesResponse {
+  repeated UnitQuantityAnomaly unit_quantity_anomalies = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message UnitQuantityAnomaly {
+  reserved 9 to 12;
+  reserved "median_quantity", "plan_quantity", "plan_sum", "quantity_multiplier";
+
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 6 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 7 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 8 [(google.api.field_behavior) = REQUIRED];
+  // Evidence contract plan that triggered the unit price anomaly.
+  RiskIndicatorPlanEvidence plan_evidence = 13 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 14 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 15 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 16 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to_name = 17 [(google.api.field_behavior) = OPTIONAL];
+  // Actual purchased quantity from the flagged plan row.
+  double quantity = 18 [(google.api.field_behavior) = REQUIRED];
+  // Actual amount for the flagged plan row.
+  double amount = 19 [(google.api.field_behavior) = REQUIRED];
+  // Calculated unit price for the flagged plan row.
+  double unit_price = 20 [(google.api.field_behavior) = REQUIRED];
+  // Average unit price for the comparable group.
+  double group_avg_unit_price = 21 [(google.api.field_behavior) = REQUIRED];
+  // Standard deviation of unit prices in the comparable group.
+  double group_stddev_unit_price = 22 [(google.api.field_behavior) = REQUIRED];
+  // Z-score of the flagged unit price against the comparable group.
+  double zscore = 23 [(google.api.field_behavior) = REQUIRED];
+  // Number of rows in the comparable group.
+  int32 group_size = 24 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListUnitQuantityAnomalyYearsRequest {}
+
+message ListUnitQuantityAnomalyYearsResponse {
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProcessUnitQuantityAnomaliesRequest {
+  // Optional financial year to process. Empty processes the default range.
+  int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ProcessUnitQuantityAnomaliesResponse {
+  int32 processed_count = 1 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 2;
+}
+
+message UpdateUnitQuantityAnomalyRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message UpdateUnitQuantityAnomalyResponse {}
+
+message ListPrePaymentSumMultipliersRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Search filters for customers, suppliers, and IDs.
+  shared.v1.SortOptions search_text = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year.
+  int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
+  repeated shared.v1.SortCriteria sort_criteria = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status.
+  shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListPrePaymentSumMultipliersResponse {
+  repeated PrePaymentSumMultiplier pre_payment_sum_multipliers = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message PrePaymentSumMultiplier {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  double prepayment_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  double plan_sum = 7 [(google.api.field_behavior) = REQUIRED];
+  double prepayment_multiplier = 8 [(google.api.field_behavior) = REQUIRED];
+  double prepayment_percentage = 9 [(google.api.field_behavior) = REQUIRED];
+  RiskIndicatorPlanEvidence plan_evidence = 10 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 11 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 12 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 13 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to_name = 14 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListPrePaymentSumMultiplierYearsRequest {}
+
+message ListPrePaymentSumMultiplierYearsResponse {
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProcessPrePaymentSumMultipliersRequest {
+  // Optional financial year to process. Empty processes the default range.
+  int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ProcessPrePaymentSumMultipliersResponse {
+  int32 processed_count = 1 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 2;
+}
+
+message UpdatePrePaymentSumMultiplierRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message UpdatePrePaymentSumMultiplierResponse {}
+
+// RiskIndicatorPlanEvidence carries source contract plan evidence.
+message RiskIndicatorPlanEvidence {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_plan_id = 2 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 3 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 4 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 5 [(google.api.field_behavior) = REQUIRED];
+  double plan_quantity = 6 [(google.api.field_behavior) = REQUIRED];
+  double plan_price = 7 [(google.api.field_behavior) = REQUIRED];
+  double plan_sum = 8 [(google.api.field_behavior) = REQUIRED];
+  optional double prepayment = 9 [(google.api.field_behavior) = OPTIONAL];
+  string plan_created_at = 10 [(google.api.field_behavior) = OPTIONAL];
+}

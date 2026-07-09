@@ -158,6 +158,56 @@ func TestUserRoles_HasRole(t *testing.T) {
 	}
 }
 
+func TestUserRoles_Overlaps(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		roles   auth.UserRoles
+		allowed auth.UserRoles
+		want    bool
+	}{
+		{
+			name:    "same role overlaps",
+			roles:   auth.UserRoles{auth.UserRoleUser},
+			allowed: auth.UserRoles{auth.UserRoleUser},
+			want:    true,
+		},
+		{
+			name:    "one of multiple roles overlaps",
+			roles:   auth.UserRoles{auth.UserRoleViewer, auth.UserRoleUser},
+			allowed: auth.UserRoles{auth.UserRoleAdmin, auth.UserRoleUser},
+			want:    true,
+		},
+		{
+			name:    "different roles do not overlap",
+			roles:   auth.UserRoles{auth.UserRoleViewer},
+			allowed: auth.UserRoles{auth.UserRoleAdmin},
+			want:    false,
+		},
+		{
+			name:    "empty user roles do not overlap",
+			roles:   auth.UserRoles{},
+			allowed: auth.UserRoles{auth.UserRoleUser},
+			want:    false,
+		},
+		{
+			name:    "empty allowed roles do not overlap",
+			roles:   auth.UserRoles{auth.UserRoleUser},
+			allowed: auth.UserRoles{},
+			want:    false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := tt.roles.Overlaps(tt.allowed); got != tt.want {
+				t.Errorf("UserRoles.Overlaps() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestUserRoles_IsAdmin(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

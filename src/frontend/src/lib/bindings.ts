@@ -1,3 +1,4 @@
+import { useIndicatorAccessFlags } from "@/lib/api/indicators/risk-indicators";
 import {
   IndicatorStatus,
   Region,
@@ -7,6 +8,24 @@ import {
 import { m } from "@/paraglide/messages.js";
 
 type MessageFn = () => string;
+type IndicatorAccessKey =
+  | "SORT_INDICATOR_CONTRACT_SUM_INCREASE"
+  | "SORT_INDICATOR_PARTNERSHIP_INTENSITY"
+  | "SORT_INDICATOR_ACCELERATED_PAYMENTS"
+  | "SORT_INDICATOR_SUPER_DUMPING"
+  | "SORT_INDICATOR_MINIMAL_DUMPING"
+  | "SORT_INDICATOR_JOINT_BIDDERS"
+  | "SORT_INDICATOR_ANOMALOUS_PRICES"
+  | "SORT_INDICATOR_CONTRACT_FRAGMENTATION"
+  | "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE"
+  | "SORT_INDICATOR_DUPLICATE_PLAN_COSTS"
+  | "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES"
+  | "SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER";
+
+export type IndicatorAccessFlagLike = {
+  indicator?: number | string;
+  accessible?: boolean;
+};
 
 const REGION_MESSAGES: Record<number, MessageFn> = {
   [Region.UNSPECIFIED]: m.region_unspecified,
@@ -68,6 +87,13 @@ const SORT_INDICATOR_MESSAGES: Record<number, MessageFn> = {
   [SortIndicator.JOINT_BIDDERS]: m.indicator_joint_bidders,
 };
 
+const NEW_INDICATOR_MESSAGES = {
+  seasonalYearEndSpike: () => "Seasonal year-end spike",
+  duplicatePlanCosts: () => "Duplicate plan costs",
+  unitQuantityAnomalies: () => "Unit quantity anomalies",
+  prePaymentSumMultiplier: () => "Pre-payment sum multiplier",
+} as const satisfies Record<string, MessageFn>;
+
 const UNLOAD_INDICATOR_TOKEN_MESSAGES: Record<string, MessageFn> = {
   "1": m.indicator_contract_sum_increase,
   "2": m.indicator_partnership_intensity,
@@ -79,45 +105,131 @@ const UNLOAD_INDICATOR_TOKEN_MESSAGES: Record<string, MessageFn> = {
   "8": m.indicator_anomalous_prices,
   "9": m.indicator_contract_fragmentation,
   "10": m.common_suspicious_contracts,
+  "11": NEW_INDICATOR_MESSAGES.seasonalYearEndSpike,
+  "12": NEW_INDICATOR_MESSAGES.duplicatePlanCosts,
+  "13": NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
+  "14": NEW_INDICATOR_MESSAGES.prePaymentSumMultiplier,
 };
 
 const INDICATOR_NAV_CONFIG = [
   {
     message: m.indicator_contract_sum_increase,
     to: "/indicators/contract-sum-increase",
+    accessKey: "SORT_INDICATOR_CONTRACT_SUM_INCREASE",
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: m.indicator_contract_fragmentation,
     to: "/indicators/contract-fragmentation",
+    accessKey: "SORT_INDICATOR_CONTRACT_FRAGMENTATION",
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: m.indicator_super_dumping,
     to: "/indicators/super-dumping",
+    accessKey: "SORT_INDICATOR_SUPER_DUMPING",
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: m.indicator_minimal_dumping,
     to: "/indicators/minimal-dumping",
+    accessKey: "SORT_INDICATOR_MINIMAL_DUMPING",
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: m.indicator_accelerated_payments,
     to: "/indicators/accelerated-payments",
+    accessKey: "SORT_INDICATOR_ACCELERATED_PAYMENTS",
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: m.indicator_anomalous_prices,
     to: "/indicators/anomalous-prices",
+    accessKey: "SORT_INDICATOR_ANOMALOUS_PRICES",
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: m.indicator_partnership_intensity,
     to: "/indicators/partnership-intensity",
+    accessKey: "SORT_INDICATOR_PARTNERSHIP_INTENSITY",
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: m.indicator_joint_bidders,
     to: "/indicators/joint-bidders",
+    accessKey: "SORT_INDICATOR_JOINT_BIDDERS",
+    legacyVisibleWithoutMetadata: true,
+  },
+  {
+    message: NEW_INDICATOR_MESSAGES.seasonalYearEndSpike,
+    to: "/indicators/seasonal-year-end-spike",
+    accessKey: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
+    legacyVisibleWithoutMetadata: false,
+  },
+  {
+    message: NEW_INDICATOR_MESSAGES.duplicatePlanCosts,
+    to: "/indicators/duplicate-plan-costs",
+    accessKey: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
+    legacyVisibleWithoutMetadata: false,
+  },
+  {
+    message: NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
+    to: "/indicators/unit-quantity-anomalies",
+    accessKey: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
+    legacyVisibleWithoutMetadata: false,
+  },
+  {
+    message: NEW_INDICATOR_MESSAGES.prePaymentSumMultiplier,
+    to: "/indicators/pre-payment-sum-multiplier",
+    accessKey: "SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER",
+    legacyVisibleWithoutMetadata: false,
   },
 ] as const satisfies ReadonlyArray<{
   message: MessageFn;
   to: string;
+  accessKey: IndicatorAccessKey;
+  legacyVisibleWithoutMetadata: boolean;
 }>;
+
+const SORT_INDICATOR_ACCESS_VALUES = {
+  SORT_INDICATOR_CONTRACT_SUM_INCREASE: 1,
+  SORT_INDICATOR_PARTNERSHIP_INTENSITY: 2,
+  SORT_INDICATOR_ACCELERATED_PAYMENTS: 3,
+  SORT_INDICATOR_SUPER_DUMPING: 4,
+  SORT_INDICATOR_MINIMAL_DUMPING: 5,
+  SORT_INDICATOR_JOINT_BIDDERS: 6,
+  SORT_INDICATOR_ANOMALOUS_PRICES: 7,
+  SORT_INDICATOR_CONTRACT_FRAGMENTATION: 8,
+  SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE: 9,
+  SORT_INDICATOR_DUPLICATE_PLAN_COSTS: 10,
+  SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES: 11,
+  SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER: 12,
+} as const satisfies Record<IndicatorAccessKey, number>;
+
+function flagMatchesIndicator(
+  flag: IndicatorAccessFlagLike,
+  accessKey: IndicatorAccessKey,
+) {
+  return (
+    flag.indicator === accessKey ||
+    flag.indicator === SORT_INDICATOR_ACCESS_VALUES[accessKey]
+  );
+}
+
+function isIndicatorAccessible(
+  item: (typeof INDICATOR_NAV_CONFIG)[number],
+  flags?: readonly IndicatorAccessFlagLike[],
+) {
+  const flag = flags?.find((candidate) =>
+    flagMatchesIndicator(candidate, item.accessKey),
+  );
+
+  if (!flag) {
+    return item.legacyVisibleWithoutMetadata;
+  }
+
+  return flag.accessible === true;
+}
 
 function translateRecord<T extends string | number>(
   source: Record<T, MessageFn>,
@@ -154,11 +266,33 @@ export function getUnloadIndicatorTokenLabels() {
   return translateRecord(UNLOAD_INDICATOR_TOKEN_MESSAGES);
 }
 
-export function getIndicatorNav() {
-  return INDICATOR_NAV_CONFIG.map((item) => ({
+export function getIndicatorNav(flags?: readonly IndicatorAccessFlagLike[]) {
+  return INDICATOR_NAV_CONFIG.filter((item) =>
+    isIndicatorAccessible(item, flags),
+  ).map((item) => ({
+    accessKey: item.accessKey,
     label: item.message(),
     to: item.to,
   }));
+}
+
+export function getIndicatorRouteAccess(
+  pathname: string,
+  flags?: readonly IndicatorAccessFlagLike[],
+) {
+  const item = INDICATOR_NAV_CONFIG.find(
+    (candidate) => candidate.to === pathname,
+  );
+
+  if (!item) {
+    return { isIndicatorRoute: false, accessible: true };
+  }
+
+  return {
+    isIndicatorRoute: true,
+    accessible: isIndicatorAccessible(item, flags),
+    label: item.message(),
+  };
 }
 
 export function useRegionLabels() {
@@ -185,8 +319,9 @@ export function useUnloadIndicatorTokenLabels() {
   return getUnloadIndicatorTokenLabels();
 }
 
-export function useIndicatorNav() {
-  return getIndicatorNav();
+export function useIndicatorNav(flags?: readonly IndicatorAccessFlagLike[]) {
+  const { data } = useIndicatorAccessFlags();
+  return getIndicatorNav(flags ?? data?.flags);
 }
 
 export const REGION_LABELS = getRegionLabels();

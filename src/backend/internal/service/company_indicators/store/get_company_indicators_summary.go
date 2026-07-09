@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
@@ -24,6 +25,10 @@ type companyIndicatorCountsRow struct {
 	JointBiddersTriples   int32
 	AnomalousPrices       int32
 	ContractFragmentation int32
+	SeasonalYearEndSpike  int32
+	DuplicatePlanCosts    int32
+	UnitQuantityAnomalies int32
+	PrePaymentMultiplier  int32
 	TotalCount            int32
 }
 
@@ -48,6 +53,13 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	if err != nil {
 		return nil, fmt.Errorf("%s: yearly cache: %w", op, err)
 	}
+
+	activeAggregate, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin)
+	if err != nil {
+		return nil, fmt.Errorf("%s: active standalone counts: %w", op, err)
+	}
+	aggregate.addActiveStandalone(activeAggregate)
+	yearly = mergeActiveStandaloneYearlyCounts(yearly, activeYearly)
 
 	selected := companyIndicatorCountsRow{}
 	if year != 0 {
@@ -80,6 +92,10 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		ProblematicContractsCount:           counts.AcceleratedPayments,
 		FrequentCobiddersCount:              counts.JointBidders,
 		AnomalousPricesCount:                counts.AnomalousPrices,
+		SeasonalYearEndSpikeCount:           counts.SeasonalYearEndSpike,
+		DuplicatePlanCostsCount:             counts.DuplicatePlanCosts,
+		UnitQuantityAnomaliesCount:          counts.UnitQuantityAnomalies,
+		PrePaymentSumMultiplierCount:        counts.PrePaymentMultiplier,
 		CustomerSupplierPairYearlyCount:     legacyYearly.PartnershipIntensity,
 		FrequentCobiddersPairsCount:         counts.JointBiddersPairs,
 		FrequentCobiddersTriplesCount:       counts.JointBiddersTriples,
@@ -210,6 +226,10 @@ func sumCompanyIndicatorRows(rows []companyIndicatorCountsRow) companyIndicatorC
 		total.JointBiddersTriples += row.JointBiddersTriples
 		total.AnomalousPrices += row.AnomalousPrices
 		total.ContractFragmentation += row.ContractFragmentation
+		total.SeasonalYearEndSpike += row.SeasonalYearEndSpike
+		total.DuplicatePlanCosts += row.DuplicatePlanCosts
+		total.UnitQuantityAnomalies += row.UnitQuantityAnomalies
+		total.PrePaymentMultiplier += row.PrePaymentMultiplier
 		total.TotalCount += row.TotalCount
 	}
 	return total
@@ -302,7 +322,74 @@ func buildIndicatorSummaryStats(
 			func(row companyIndicatorCountsRow) int32 { return row.ContractFragmentation },
 			nil,
 		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+			aggregate.SeasonalYearEndSpike,
+			selected.SeasonalYearEndSpike,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.SeasonalYearEndSpike },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+			aggregate.DuplicatePlanCosts,
+			selected.DuplicatePlanCosts,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.DuplicatePlanCosts },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+			aggregate.UnitQuantityAnomalies,
+			selected.UnitQuantityAnomalies,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.UnitQuantityAnomalies },
+			nil,
+		),
+		buildIndicatorSummaryStat(
+			pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER,
+			aggregate.PrePaymentMultiplier,
+			selected.PrePaymentMultiplier,
+			yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.PrePaymentMultiplier },
+			nil,
+		),
 	}
+}
+
+func (r *companyIndicatorCountsRow) addActiveStandalone(
+	active companyIndicatorCountsRow,
+) {
+	r.SeasonalYearEndSpike += active.SeasonalYearEndSpike
+	r.DuplicatePlanCosts += active.DuplicatePlanCosts
+	r.UnitQuantityAnomalies += active.UnitQuantityAnomalies
+	r.PrePaymentMultiplier += active.PrePaymentMultiplier
+	r.TotalCount += active.TotalCount
+}
+
+func mergeActiveStandaloneYearlyCounts(
+	yearly []companyIndicatorCountsRow,
+	activeYearly map[int32]companyIndicatorCountsRow,
+) []companyIndicatorCountsRow {
+	for year, active := range activeYearly {
+		found := false
+		for idx := range yearly {
+			if yearly[idx].Year != year {
+				continue
+			}
+			yearly[idx].addActiveStandalone(active)
+			found = true
+			break
+		}
+		if !found {
+			yearly = append(yearly, companyIndicatorCountsRow{Year: year})
+			yearly[len(yearly)-1].addActiveStandalone(active)
+		}
+	}
+	sort.Slice(yearly, func(i, j int) bool {
+		return yearly[i].Year > yearly[j].Year
+	})
+	return yearly
 }
 
 func buildIndicatorSummaryStat(

@@ -15,6 +15,7 @@ import (
 	processjointbidders "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_joint_bidders"
 	processminimaldumping "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_minimal_dumping"
 	processpartnershipintensity "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_partnership_intensity"
+	processriskindicators "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_risk_indicators"
 	processsuperdumping "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_super_dumping"
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_unload_requests"
@@ -98,6 +99,11 @@ func All(cfg *config.Config) []Job {
 			Name:    "process_suspicious_contracts",
 			Config:  cfg.Cron.Jobs.ProcessSuspiciousContracts,
 			Handler: processsuspiciouscontracts.RunProcessSuspiciousContractsCron,
+		},
+		{
+			Name:    "process_risk_indicators",
+			Config:  cfg.Cron.Jobs.ProcessRiskIndicators,
+			Handler: processriskindicators.RunProcessRiskIndicatorsCron,
 		},
 		{
 			Name:    "process_unload_requests",

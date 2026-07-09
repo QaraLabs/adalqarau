@@ -1,12 +1,20 @@
 import type { CSSProperties } from "react";
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  useRouterState,
+} from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { Newspaper, Send } from "lucide-react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
+import { Page } from "@/components/page-shell";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
+import { useIndicatorAccessFlags } from "@/lib/api/indicators/risk-indicators";
+import { getIndicatorRouteAccess } from "@/lib/bindings";
 import { m } from "@/paraglide/messages.js";
 
 const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
@@ -51,11 +59,38 @@ function AuthLayout() {
       <SidebarInset className="min-w-0 overflow-x-hidden pb-4">
         <AppHeader />
         <div className="flex max-w-full min-w-0 flex-1 flex-col overflow-x-hidden px-4 py-4 lg:px-6 lg:py-6">
-          <Outlet />
+          <IndicatorAccessBoundary>
+            <Outlet />
+          </IndicatorAccessBoundary>
         </div>
         <AppFooter />
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+function IndicatorAccessBoundary({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+  const flagsQuery = useIndicatorAccessFlags();
+  const access = getIndicatorRouteAccess(pathname, flagsQuery.data?.flags);
+
+  if (access.accessible) {
+    return children;
+  }
+
+  return (
+    <Page>
+      <Page.Header>
+        <Page.Heading>{access.label}</Page.Heading>
+        <Page.Description>
+          {flagsQuery.isPending
+            ? m.common_loading()
+            : "Indicator access metadata is required before this page can be shown."}
+        </Page.Description>
+      </Page.Header>
+    </Page>
   );
 }
 
