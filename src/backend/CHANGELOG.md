@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.47.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.46.1...backend-v1.47.0) (2026-07-09)
+
+
+### Features
+
+* add admin-gated risk indicators ([1ee3945](https://github.com/QaraLabs/adalqarau/commit/1ee39451bf1b9fbda022feea19bce4c6e4e81605))
+
+
+### Bug Fixes
+
+* **backend:** restore contract sync pipeline ([0245fb7](https://github.com/QaraLabs/adalqarau/commit/0245fb7d3fbf73ef208c13f8e3522651e0a79218))
+
 ## [1.46.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.46.0...backend-v1.46.1) (2026-07-04)
 
 
