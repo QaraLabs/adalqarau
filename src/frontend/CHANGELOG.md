@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.35.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.34.0...frontend-v5.35.0) (2026-07-09)
+
+
+### Features
+
+* add admin-gated risk indicators ([1ee3945](https://github.com/QaraLabs/adalqarau/commit/1ee39451bf1b9fbda022feea19bce4c6e4e81605))
+
 ## [5.34.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.33.0...frontend-v5.34.0) (2026-07-02)
 
 
