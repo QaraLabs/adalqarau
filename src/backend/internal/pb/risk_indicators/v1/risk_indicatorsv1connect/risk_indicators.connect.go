@@ -116,12 +116,20 @@ type RiskIndicatorsServiceClient interface {
 	// UpdateUnitQuantityAnomaly updates one quantity anomaly status.
 	UpdateUnitQuantityAnomaly(context.Context, *connect.Request[v1.UpdateUnitQuantityAnomalyRequest]) (*connect.Response[v1.UpdateUnitQuantityAnomalyResponse], error)
 	// ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
+	//
+	// Deprecated: do not use.
 	ListPrePaymentSumMultipliers(context.Context, *connect.Request[v1.ListPrePaymentSumMultipliersRequest]) (*connect.Response[v1.ListPrePaymentSumMultipliersResponse], error)
 	// ListPrePaymentSumMultiplierYears returns years with pre-payment data.
+	//
+	// Deprecated: do not use.
 	ListPrePaymentSumMultiplierYears(context.Context, *connect.Request[v1.ListPrePaymentSumMultiplierYearsRequest]) (*connect.Response[v1.ListPrePaymentSumMultiplierYearsResponse], error)
 	// ProcessPrePaymentSumMultipliers starts pre-payment multiplier processing.
+	//
+	// Deprecated: do not use.
 	ProcessPrePaymentSumMultipliers(context.Context, *connect.Request[v1.ProcessPrePaymentSumMultipliersRequest]) (*connect.Response[v1.ProcessPrePaymentSumMultipliersResponse], error)
 	// UpdatePrePaymentSumMultiplier updates one pre-payment multiplier status.
+	//
+	// Deprecated: do not use.
 	UpdatePrePaymentSumMultiplier(context.Context, *connect.Request[v1.UpdatePrePaymentSumMultiplierRequest]) (*connect.Response[v1.UpdatePrePaymentSumMultiplierResponse], error)
 }
 
@@ -339,24 +347,32 @@ func (c *riskIndicatorsServiceClient) UpdateUnitQuantityAnomaly(ctx context.Cont
 
 // ListPrePaymentSumMultipliers calls
 // risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultipliers.
+//
+// Deprecated: do not use.
 func (c *riskIndicatorsServiceClient) ListPrePaymentSumMultipliers(ctx context.Context, req *connect.Request[v1.ListPrePaymentSumMultipliersRequest]) (*connect.Response[v1.ListPrePaymentSumMultipliersResponse], error) {
 	return c.listPrePaymentSumMultipliers.CallUnary(ctx, req)
 }
 
 // ListPrePaymentSumMultiplierYears calls
 // risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultiplierYears.
+//
+// Deprecated: do not use.
 func (c *riskIndicatorsServiceClient) ListPrePaymentSumMultiplierYears(ctx context.Context, req *connect.Request[v1.ListPrePaymentSumMultiplierYearsRequest]) (*connect.Response[v1.ListPrePaymentSumMultiplierYearsResponse], error) {
 	return c.listPrePaymentSumMultiplierYears.CallUnary(ctx, req)
 }
 
 // ProcessPrePaymentSumMultipliers calls
 // risk_indicators.v1.RiskIndicatorsService.ProcessPrePaymentSumMultipliers.
+//
+// Deprecated: do not use.
 func (c *riskIndicatorsServiceClient) ProcessPrePaymentSumMultipliers(ctx context.Context, req *connect.Request[v1.ProcessPrePaymentSumMultipliersRequest]) (*connect.Response[v1.ProcessPrePaymentSumMultipliersResponse], error) {
 	return c.processPrePaymentSumMultipliers.CallUnary(ctx, req)
 }
 
 // UpdatePrePaymentSumMultiplier calls
 // risk_indicators.v1.RiskIndicatorsService.UpdatePrePaymentSumMultiplier.
+//
+// Deprecated: do not use.
 func (c *riskIndicatorsServiceClient) UpdatePrePaymentSumMultiplier(ctx context.Context, req *connect.Request[v1.UpdatePrePaymentSumMultiplierRequest]) (*connect.Response[v1.UpdatePrePaymentSumMultiplierResponse], error) {
 	return c.updatePrePaymentSumMultiplier.CallUnary(ctx, req)
 }
@@ -391,12 +407,20 @@ type RiskIndicatorsServiceHandler interface {
 	// UpdateUnitQuantityAnomaly updates one quantity anomaly status.
 	UpdateUnitQuantityAnomaly(context.Context, *connect.Request[v1.UpdateUnitQuantityAnomalyRequest]) (*connect.Response[v1.UpdateUnitQuantityAnomalyResponse], error)
 	// ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
+	//
+	// Deprecated: do not use.
 	ListPrePaymentSumMultipliers(context.Context, *connect.Request[v1.ListPrePaymentSumMultipliersRequest]) (*connect.Response[v1.ListPrePaymentSumMultipliersResponse], error)
 	// ListPrePaymentSumMultiplierYears returns years with pre-payment data.
+	//
+	// Deprecated: do not use.
 	ListPrePaymentSumMultiplierYears(context.Context, *connect.Request[v1.ListPrePaymentSumMultiplierYearsRequest]) (*connect.Response[v1.ListPrePaymentSumMultiplierYearsResponse], error)
 	// ProcessPrePaymentSumMultipliers starts pre-payment multiplier processing.
+	//
+	// Deprecated: do not use.
 	ProcessPrePaymentSumMultipliers(context.Context, *connect.Request[v1.ProcessPrePaymentSumMultipliersRequest]) (*connect.Response[v1.ProcessPrePaymentSumMultipliersResponse], error)
 	// UpdatePrePaymentSumMultiplier updates one pre-payment multiplier status.
+	//
+	// Deprecated: do not use.
 	UpdatePrePaymentSumMultiplier(context.Context, *connect.Request[v1.UpdatePrePaymentSumMultiplierRequest]) (*connect.Response[v1.UpdatePrePaymentSumMultiplierResponse], error)
 }
 

@@ -11,7 +11,7 @@ import { getLocale } from "@/paraglide/runtime.js";
 const READY_STATUSES = new Set([3]);
 const PENDING_STATUSES = new Set([1, 2]);
 
-const UNLOAD_LABELS: Record<Indicator, () => string> = {
+const UNLOAD_LABELS: Partial<Record<Indicator, () => string>> = {
   [Indicator.UNSPECIFIED]: m.notification_unload_default,
   [Indicator.CONTRACT_SUM_INCREASE]:
     m.notification_unload_contract_sum_increase,
@@ -26,10 +26,9 @@ const UNLOAD_LABELS: Record<Indicator, () => string> = {
   [Indicator.CONTRACT_FRAGMENTATION]:
     m.notification_unload_contract_fragmentation,
   [Indicator.SUSPICIOUS_CONTRACTS]: m.notification_unload_suspicious_contracts,
-  [Indicator.SEASONAL_YEAR_END_SPIKE]: () => "Seasonal year-end spike",
-  [Indicator.DUPLICATE_PLAN_COSTS]: () => "Duplicate plan costs",
-  [Indicator.UNIT_QUANTITY_ANOMALIES]: () => "Unit quantity anomalies",
-  [Indicator.PRE_PAYMENT_SUM_MULTIPLIER]: () => "Pre-payment sum multiplier",
+  [Indicator.SEASONAL_YEAR_END_SPIKE]: m.indicator_seasonal_year_end_spike,
+  [Indicator.DUPLICATE_PLAN_COSTS]: m.indicator_duplicate_plan_costs,
+  [Indicator.UNIT_QUANTITY_ANOMALIES]: m.indicator_unit_quantity_anomalies,
 };
 
 function getReportLabel(report: MyCompanyReport) {

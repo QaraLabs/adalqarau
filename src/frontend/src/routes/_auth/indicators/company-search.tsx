@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowDownUp,
   Building2,
+  CalendarClock,
   Check,
   ChevronRight,
   CircleDollarSign,
@@ -16,6 +17,7 @@ import {
   Scissors,
   ShieldAlert,
   Loader2,
+  Ruler,
   TrendingDown,
   UserCheck,
   Users,
@@ -25,6 +27,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { IndicatorDetailsCell } from "@/components/company-search/indicator-details-cell";
 import { RiskScore } from "@/components/risk-score";
+import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -70,7 +73,11 @@ import { SortIndicator } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
 import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
 import { useAuth } from "@/lib/auth-context";
-import { useIndicatorLabels, useSortIndicatorLabels } from "@/lib/bindings";
+import {
+  isTestingSortIndicator,
+  useIndicatorLabels,
+  useSortIndicatorLabels,
+} from "@/lib/bindings";
 import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import { getLatestAvailableYear } from "@/lib/indicator-filters";
@@ -979,6 +986,9 @@ const CARD_KEY_TO_SORT_INDICATOR: Record<string, number> = {
   frequent_cobidders: SortIndicator.JOINT_BIDDERS,
   anomalous_prices: SortIndicator.ANOMALOUS_PRICES,
   contract_fragmentation: SortIndicator.CONTRACT_FRAGMENTATION,
+  seasonal_year_end_spike: SortIndicator.SEASONAL_YEAR_END_SPIKE,
+  duplicate_plan_costs: SortIndicator.DUPLICATE_PLAN_COSTS,
+  unit_quantity_anomalies: SortIndicator.UNIT_QUANTITY_ANOMALIES,
 };
 
 type SummaryCard = {
@@ -986,7 +996,8 @@ type SummaryCard = {
   label: string;
   count: number;
   breakdown: IndicatorSummaryStat["breakdown"];
-  icon: (typeof INDICATOR_CONFIG)[number]["icon"];
+  icon: typeof ArrowDownUp;
+  testing?: boolean;
 };
 
 const SUMMARY_CARD_TO_SORT_INDICATOR: Record<string, SortIndicator> = {
@@ -998,6 +1009,9 @@ const SUMMARY_CARD_TO_SORT_INDICATOR: Record<string, SortIndicator> = {
   frequent_cobidders: SortIndicator.JOINT_BIDDERS,
   anomalous_prices: SortIndicator.ANOMALOUS_PRICES,
   contract_fragmentation: SortIndicator.CONTRACT_FRAGMENTATION,
+  seasonal_year_end_spike: SortIndicator.SEASONAL_YEAR_END_SPIKE,
+  duplicate_plan_costs: SortIndicator.DUPLICATE_PLAN_COSTS,
+  unit_quantity_anomalies: SortIndicator.UNIT_QUANTITY_ANOMALIES,
 };
 
 function findSummaryStat(
@@ -1026,6 +1040,7 @@ function buildSummaryCard(params: {
     count: params.year ? selectedYearCount : totalCount,
     breakdown: params.stat?.breakdown ?? [],
     icon: params.icon,
+    testing: isTestingSortIndicator(params.stat?.indicatorType ?? 0),
   };
 }
 
@@ -1037,7 +1052,10 @@ type IndicatorRoutePath =
   | "/indicators/joint-bidders"
   | "/indicators/minimal-dumping"
   | "/indicators/partnership-intensity"
-  | "/indicators/super-dumping";
+  | "/indicators/super-dumping"
+  | "/indicators/seasonal-year-end-spike"
+  | "/indicators/duplicate-plan-costs"
+  | "/indicators/unit-quantity-anomalies";
 
 const INDICATOR_ROUTE_MAP: Record<
   number,
@@ -1073,6 +1091,18 @@ const INDICATOR_ROUTE_MAP: Record<
   },
   [SortIndicator.CONTRACT_FRAGMENTATION]: {
     to: "/indicators/contract-fragmentation",
+    supportsSearchLink: true,
+  },
+  [SortIndicator.SEASONAL_YEAR_END_SPIKE]: {
+    to: "/indicators/seasonal-year-end-spike",
+    supportsSearchLink: true,
+  },
+  [SortIndicator.DUPLICATE_PLAN_COSTS]: {
+    to: "/indicators/duplicate-plan-costs",
+    supportsSearchLink: true,
+  },
+  [SortIndicator.UNIT_QUANTITY_ANOMALIES]: {
+    to: "/indicators/unit-quantity-anomalies",
     supportsSearchLink: true,
   },
 };
@@ -1291,6 +1321,39 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         icon: Scissors,
         year: selectedYear,
       }),
+      buildSummaryCard({
+        key: "seasonal_year_end_spike",
+        label: indicatorLabels.seasonal_year_end_spike,
+        fallbackCount: 0,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.seasonal_year_end_spike,
+        ),
+        icon: CalendarClock,
+        year: selectedYear,
+      }),
+      buildSummaryCard({
+        key: "duplicate_plan_costs",
+        label: indicatorLabels.duplicate_plan_costs,
+        fallbackCount: 0,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.duplicate_plan_costs,
+        ),
+        icon: Copy,
+        year: selectedYear,
+      }),
+      buildSummaryCard({
+        key: "unit_quantity_anomalies",
+        label: indicatorLabels.unit_quantity_anomalies,
+        fallbackCount: 0,
+        stat: findSummaryStat(
+          stats,
+          SUMMARY_CARD_TO_SORT_INDICATOR.unit_quantity_anomalies,
+        ),
+        icon: Ruler,
+        year: selectedYear,
+      }),
     ].filter((c) => c.count > 0);
   }, [indicatorLabels, selectedYear, summary]);
 
@@ -1467,8 +1530,9 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       <div className="text-xs text-muted-foreground">
                         {copy.selectedYear}
                       </div>
-                      <div className="mt-2 text-xs font-medium">
-                        {card.label}
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium">
+                        <span>{card.label}</span>
+                        {card.testing ? <TestingFeatureBadge compact /> : null}
                       </div>
                       {card.breakdown.length > 0 && (
                         <div className="mt-2 space-y-1 border-t pt-2 text-xs text-muted-foreground">
@@ -1620,8 +1684,15 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
                       )}
                     </TableCell>
                     <TableCell>
-                      {sortIndicatorLabels[a.indicatorType] ??
-                        String(a.indicatorType)}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>
+                          {sortIndicatorLabels[a.indicatorType] ??
+                            String(a.indicatorType)}
+                        </span>
+                        {isTestingSortIndicator(a.indicatorType) ? (
+                          <TestingFeatureBadge compact />
+                        ) : null}
+                      </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       {ROLE_LABEL[locale][a.role] ?? String(a.role)}

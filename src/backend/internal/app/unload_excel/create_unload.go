@@ -45,6 +45,12 @@ func (impl *Implementation) CreateUnload(
 	if req.Msg.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
 		return nil, human_error.BadRequest(nil, "недопустимый индикатор")
 	}
+	if isUnsupportedRiskIndicatorExport(req.Msg.GetIndicator()) {
+		return nil, human_error.BadRequest(
+			nil,
+			"Выгрузка для этого индикатора пока не поддерживается",
+		)
+	}
 	if req.Msg.GetRequest() == nil {
 		return nil, human_error.BadRequest(nil, "Не указаны параметры выгрузки")
 	}
@@ -124,4 +130,19 @@ func (impl *Implementation) CreateUnload(
 	return connect.NewResponse(&pb.CreateUnloadResponse{
 		UnloadId: unloadID,
 	}), nil
+}
+
+func isUnsupportedRiskIndicatorExport(indicator pb.Indicator) bool {
+	if int32(indicator) == 14 {
+		return true
+	}
+
+	switch indicator {
+	case pb.Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pb.Indicator_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pb.Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		return true
+	default:
+		return false
+	}
 }

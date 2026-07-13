@@ -4,10 +4,12 @@ import {
   BarChart3,
   Download,
   Eye,
+  HelpCircle,
   LayoutDashboard,
   Search,
   Users,
 } from "lucide-react";
+import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
@@ -143,7 +145,12 @@ export function AppSidebar() {
                         className="h-7 rounded-md px-2 text-[13px]"
                       >
                         <Link to={item.to}>
-                          <span>{item.label}</span>
+                          <span className="min-w-0 flex-1 truncate">
+                            {item.label}
+                          </span>
+                          {item.testing ? (
+                            <TestingFeatureBadge compact className="ml-auto" />
+                          ) : null}
                         </Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
@@ -162,6 +169,12 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
+              <NavLink
+                to="/faq"
+                icon={<HelpCircle />}
+                label={m.common_help()}
+                active={isActive("/faq")}
+              />
               {isAdmin ? (
                 <NavLink
                   to="/admin"

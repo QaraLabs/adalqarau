@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
   BarChart3,
+  HelpCircle,
   Home,
   Settings,
   ShieldAlert,
@@ -9,6 +10,7 @@ import {
   Frame,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import {
   CommandDialog,
   CommandEmpty,
@@ -38,6 +40,7 @@ export function CommandPalette() {
     },
     { label: m.common_unloads(), to: "/unloads", icon: Frame },
     { label: m.common_account(), to: "/account", icon: User },
+    { label: m.common_help(), to: "/faq", icon: HelpCircle },
   ] as const;
 
   useEffect(() => {
@@ -94,7 +97,8 @@ export function CommandPalette() {
               onSelect={() => go(item.to)}
             >
               <SquareTerminal />
-              {item.label}
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {item.testing ? <TestingFeatureBadge compact /> : null}
             </CommandItem>
           ))}
         </CommandGroup>

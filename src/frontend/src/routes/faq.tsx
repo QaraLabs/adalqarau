@@ -13,9 +13,11 @@ import {
 import "katex/dist/katex.min.css";
 import { useMemo, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
@@ -124,7 +126,61 @@ function SupportButton({
   );
 }
 
+function TestingIndicatorsHelp() {
+  const indicators = [
+    {
+      title: m.indicator_seasonal_year_end_spike(),
+      description: m.faq_seasonal_year_end_spike_description(),
+    },
+    {
+      title: m.indicator_duplicate_plan_costs(),
+      description: m.faq_duplicate_plan_costs_description(),
+    },
+    {
+      title: m.indicator_unit_quantity_anomalies(),
+      description: m.faq_unit_quantity_anomalies_description(),
+    },
+  ];
+
+  return (
+    <section className="space-y-4" data-testid="admin-testing-indicators-help">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-xl font-semibold">
+            {m.faq_testing_indicators_title()}
+          </h2>
+          <TestingFeatureBadge />
+        </div>
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+          {m.faq_testing_indicators_subtitle()}
+        </p>
+        <div className="flex max-w-3xl items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-sm leading-6 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100">
+          <TestingFeatureBadge compact className="mt-0.5" />
+          <p>{m.testing_feature_explanation()}</p>
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {indicators.map((indicator) => (
+          <article
+            key={indicator.title}
+            className="rounded-lg border bg-card p-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h3 className="font-medium">{indicator.title}</h3>
+              <TestingFeatureBadge compact />
+            </div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {indicator.description}
+            </p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function FaqPage() {
+  const { isAdmin } = useAuth();
   const copy = getFaqCopy();
   const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const lessons = copy.videoLessons.map((lesson, index) => ({
@@ -309,6 +365,8 @@ function FaqPage() {
             </AccordionPrimitive.Item>
           </AccordionPrimitive.Root>
         </Card>
+
+        {isAdmin ? <TestingIndicatorsHelp /> : null}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_320px]">
           <Card>

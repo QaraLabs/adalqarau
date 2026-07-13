@@ -8,6 +8,7 @@ import {
   StatusActions,
   StatusBadge,
 } from "@/components/indicators/status-actions";
+import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
 import { IndicatorStatus } from "@/lib/api/proto";
@@ -197,7 +198,12 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   return (
     <IndicatorLayout
       label={label}
-      title={null}
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          {label}
+          <TestingFeatureBadge />
+        </span>
+      }
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

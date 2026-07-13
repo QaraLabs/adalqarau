@@ -24,15 +24,13 @@ import (
 )
 
 const (
-	IndicatorSeasonalYearEndSpike    = "seasonal_year_end_spike"
-	IndicatorDuplicatePlanCosts      = "duplicate_plan_costs"
-	IndicatorUnitQuantityAnomalies   = "unit_quantity_anomalies"
-	IndicatorPrePaymentSumMultiplier = "pre_payment_sum_multiplier"
+	IndicatorSeasonalYearEndSpike  = "seasonal_year_end_spike"
+	IndicatorDuplicatePlanCosts    = "duplicate_plan_costs"
+	IndicatorUnitQuantityAnomalies = "unit_quantity_anomalies"
 
-	indicatorEventSeasonalYearEndSpike    int32 = 11
-	indicatorEventDuplicatePlanCosts      int32 = 12
-	indicatorEventUnitQuantityAnomalies   int32 = 13
-	indicatorEventPrePaymentSumMultiplier int32 = 14
+	indicatorEventSeasonalYearEndSpike  int32 = 11
+	indicatorEventDuplicatePlanCosts    int32 = 12
+	indicatorEventUnitQuantityAnomalies int32 = 13
 )
 
 var errMissingQueries = errors.New("risk_indicators.Service: database queries are not configured")
@@ -47,9 +45,9 @@ type Service struct {
 }
 
 type ProcessResult struct {
-	Indicator     string
-	UpsertedCount int32
-	LastUpdated   *timestamppb.Timestamp
+	Indicator      string
+	ProcessedCount int32
+	LastUpdated    *timestamppb.Timestamp
 }
 
 func NewService(queries *db.Queries, configRepo ConfigRepository) *Service {
@@ -110,13 +108,6 @@ func (s *Service) ListUnitQuantityAnomalyYears(ctx context.Context) ([]int32, er
 		return nil, err
 	}
 	return s.queries.ListUnitQuantityAnomalyYears(ctx)
-}
-
-func (s *Service) ListPrePaymentSumMultiplierYears(ctx context.Context) ([]int32, error) {
-	if err := s.ensureIndicatorAccess(ctx, IndicatorPrePaymentSumMultiplier); err != nil {
-		return nil, err
-	}
-	return s.queries.ListPrePaymentSumMultiplierYears(ctx)
 }
 
 func (s *Service) ListSeasonalYearEndSpikes(
@@ -279,63 +270,6 @@ func (s *Service) ListUnitQuantityAnomalies(
 	return items, int(count), timeToProto(lastUpdated), nil
 }
 
-func (s *Service) ListPrePaymentSumMultipliers(
-	ctx context.Context,
-	filter ListFilter,
-) ([]*pb.PrePaymentSumMultiplier, int, *timestamppb.Timestamp, error) {
-	const op = "risk_indicators.Service.ListPrePaymentSumMultipliers"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorPrePaymentSumMultiplier); err != nil {
-		return nil, 0, nil, err
-	}
-
-	idSearchID := parseIDSearch(filter.IDSearch)
-	rows, err := s.queries.ListPrePaymentSumMultipliers(ctx, db.ListPrePaymentSumMultipliersParams{
-		Status:          statusPtr(filter.Status),
-		Year:            yearPtr(filter.Year),
-		RegionIds:       filter.RegionIDs,
-		TradeMethodName: nil,
-		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-		IDSearchID:      idSearchID,
-		IDSearchText:    lo.EmptyableToPtr(filter.IDSearch),
-		OffsetCount:     filter.Offset(),
-		LimitCount:      filter.Limit,
-	})
-	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: list: %w", op, err)
-	}
-
-	count, err := s.queries.CountPrePaymentSumMultipliers(
-		ctx,
-		db.CountPrePaymentSumMultipliersParams{
-			Status:          statusPtr(filter.Status),
-			Year:            yearPtr(filter.Year),
-			RegionIds:       filter.RegionIDs,
-			TradeMethodName: nil,
-			CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-			SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-			IDSearchID:      idSearchID,
-			IDSearchText:    lo.EmptyableToPtr(filter.IDSearch),
-		},
-	)
-	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: count: %w", op, err)
-	}
-
-	items := make([]*pb.PrePaymentSumMultiplier, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, prePaymentSumMultiplierToProto(row))
-	}
-
-	lastUpdated, err := s.GetPrePaymentSumMultipliersLastUpdated(ctx)
-	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
-	}
-
-	return items, int(count), timeToProto(lastUpdated), nil
-}
-
 func (s *Service) ProcessSeasonalYearEndSpikes(
 	ctx context.Context,
 ) (int32, *timestamppb.Timestamp, error) {
@@ -384,22 +318,6 @@ func (s *Service) ProcessUnitQuantityAnomalies(
 	return count, lastUpdated, nil
 }
 
-func (s *Service) ProcessPrePaymentSumMultipliers(
-	ctx context.Context,
-) (int32, *timestamppb.Timestamp, error) {
-	const op = "risk_indicators.Service.ProcessPrePaymentSumMultipliers"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorPrePaymentSumMultiplier); err != nil {
-		return 0, nil, err
-	}
-
-	count, lastUpdated, err := s.processPrePaymentSumMultipliers(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
-	}
-	return count, lastUpdated, nil
-}
-
 func (s *Service) ProcessActiveIndicators(ctx context.Context) ([]ProcessResult, error) {
 	const op = "risk_indicators.Service.ProcessActiveIndicators"
 
@@ -423,10 +341,6 @@ func (s *Service) ProcessActiveIndicators(ctx context.Context) ([]ProcessResult,
 			indicator: IndicatorUnitQuantityAnomalies,
 			process:   s.processUnitQuantityAnomalies,
 		},
-		{
-			indicator: IndicatorPrePaymentSumMultiplier,
-			process:   s.processPrePaymentSumMultipliers,
-		},
 	}
 
 	results := make([]ProcessResult, 0, len(processors))
@@ -436,9 +350,9 @@ func (s *Service) ProcessActiveIndicators(ctx context.Context) ([]ProcessResult,
 			return nil, fmt.Errorf("%s: process %s: %w", op, processor.indicator, err)
 		}
 		results = append(results, ProcessResult{
-			Indicator:     processor.indicator,
-			UpsertedCount: count,
-			LastUpdated:   lastUpdated,
+			Indicator:      processor.indicator,
+			ProcessedCount: count,
+			LastUpdated:    lastUpdated,
 		})
 	}
 
@@ -476,7 +390,7 @@ func (s *Service) processSeasonalYearEndSpikes(
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
-	return int32(row.UpsertedCount), timeToProto(lastUpdated), nil
+	return int32(row.ProcessedCount), timeToProto(lastUpdated), nil
 }
 
 func (s *Service) processDuplicatePlanCosts(
@@ -501,7 +415,7 @@ func (s *Service) processDuplicatePlanCosts(
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
-	return int32(row.UpsertedCount), timeToProto(lastUpdated), nil
+	return int32(row.ProcessedCount), timeToProto(lastUpdated), nil
 }
 
 func (s *Service) processUnitQuantityAnomalies(
@@ -530,39 +444,7 @@ func (s *Service) processUnitQuantityAnomalies(
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
-	return int32(row.UpsertedCount), timeToProto(lastUpdated), nil
-}
-
-func (s *Service) processPrePaymentSumMultipliers(
-	ctx context.Context,
-) (int32, *timestamppb.Timestamp, error) {
-	const op = "risk_indicators.Service.processPrePaymentSumMultipliers"
-
-	row, err := s.queries.ProcessPrePaymentSumMultipliers(
-		ctx,
-		db.ProcessPrePaymentSumMultipliersParams{
-			PaymentDays: int32(
-				s.configInt(
-					ctx,
-					modelconfig.KeyPrePaymentSumMultiplierPaymentDays,
-					modelconfig.DefaultPrePaymentSumMultiplierPaymentDays,
-				),
-			),
-			GrowthThreshold: s.configFloat(
-				ctx,
-				modelconfig.KeyPrePaymentSumMultiplierGrowthThreshold,
-				modelconfig.DefaultPrePaymentSumMultiplierGrowthThreshold,
-			),
-		},
-	)
-	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
-	}
-	lastUpdated, err := s.GetPrePaymentSumMultipliersLastUpdated(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
-	}
-	return int32(row.UpsertedCount), timeToProto(lastUpdated), nil
+	return int32(row.ProcessedCount), timeToProto(lastUpdated), nil
 }
 
 func (s *Service) UpdateSeasonalYearEndSpike(ctx context.Context, req UpdateRequest) error {
@@ -577,18 +459,21 @@ func (s *Service) UpdateSeasonalYearEndSpike(ctx context.Context, req UpdateRequ
 		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
 	}
 
-	updateErr := s.queries.UpdateSeasonalYearEndSpikeStatus(ctx, db.UpdateSeasonalYearEndSpikeStatusParams{
-		Indicator:   indicatorEventSeasonalYearEndSpike,
-		EventStatus: req.Status,
-		Login:       ctxInfo.Username,
-		CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
-		Reason:      req.Reason,
-		Status:      req.Status,
-		InProgress:  int32(common.InProgress),
-		AssignedTo:  req.AssignedTo,
-		InReview:    int32(common.InReview),
-		ID:          req.ID,
-	})
+	updateErr := s.queries.UpdateSeasonalYearEndSpikeStatus(
+		ctx,
+		db.UpdateSeasonalYearEndSpikeStatusParams{
+			Indicator:   indicatorEventSeasonalYearEndSpike,
+			EventStatus: req.Status,
+			Login:       ctxInfo.Username,
+			CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
+			Reason:      req.Reason,
+			Status:      req.Status,
+			InProgress:  int32(common.InProgress),
+			AssignedTo:  req.AssignedTo,
+			InReview:    int32(common.InReview),
+			ID:          req.ID,
+		},
+	)
 	if updateErr != nil {
 		return fmt.Errorf("%s: %w", op, updateErr)
 	}
@@ -608,18 +493,21 @@ func (s *Service) UpdateDuplicatePlanCost(ctx context.Context, req UpdateRequest
 		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
 	}
 
-	updateErr := s.queries.UpdateDuplicatePlanCostStatus(ctx, db.UpdateDuplicatePlanCostStatusParams{
-		Indicator:   indicatorEventDuplicatePlanCosts,
-		EventStatus: req.Status,
-		Login:       ctxInfo.Username,
-		CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
-		Reason:      req.Reason,
-		Status:      req.Status,
-		InProgress:  int32(common.InProgress),
-		AssignedTo:  req.AssignedTo,
-		InReview:    int32(common.InReview),
-		ID:          req.ID,
-	})
+	updateErr := s.queries.UpdateDuplicatePlanCostStatus(
+		ctx,
+		db.UpdateDuplicatePlanCostStatusParams{
+			Indicator:   indicatorEventDuplicatePlanCosts,
+			EventStatus: req.Status,
+			Login:       ctxInfo.Username,
+			CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
+			Reason:      req.Reason,
+			Status:      req.Status,
+			InProgress:  int32(common.InProgress),
+			AssignedTo:  req.AssignedTo,
+			InReview:    int32(common.InReview),
+			ID:          req.ID,
+		},
+	)
 	if updateErr != nil {
 		return fmt.Errorf("%s: %w", op, updateErr)
 	}
@@ -639,49 +527,21 @@ func (s *Service) UpdateUnitQuantityAnomaly(ctx context.Context, req UpdateReque
 		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
 	}
 
-	updateErr := s.queries.UpdateUnitQuantityAnomalyStatus(ctx, db.UpdateUnitQuantityAnomalyStatusParams{
-		Indicator:   indicatorEventUnitQuantityAnomalies,
-		EventStatus: req.Status,
-		Login:       ctxInfo.Username,
-		CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
-		Reason:      req.Reason,
-		Status:      req.Status,
-		InProgress:  int32(common.InProgress),
-		AssignedTo:  req.AssignedTo,
-		InReview:    int32(common.InReview),
-		ID:          req.ID,
-	})
-	if updateErr != nil {
-		return fmt.Errorf("%s: %w", op, updateErr)
-	}
-
-	return nil
-}
-
-func (s *Service) UpdatePrePaymentSumMultiplier(ctx context.Context, req UpdateRequest) error {
-	const op = "risk_indicators.Service.UpdatePrePaymentSumMultiplier"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorPrePaymentSumMultiplier); err != nil {
-		return err
-	}
-
-	ctxInfo, err := context_info.GetContextInfo(ctx)
-	if err != nil {
-		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
-	}
-
-	updateErr := s.queries.UpdatePrePaymentSumMultiplierStatus(ctx, db.UpdatePrePaymentSumMultiplierStatusParams{
-		Indicator:   indicatorEventPrePaymentSumMultiplier,
-		EventStatus: req.Status,
-		Login:       ctxInfo.Username,
-		CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
-		Reason:      req.Reason,
-		Status:      req.Status,
-		InProgress:  int32(common.InProgress),
-		AssignedTo:  req.AssignedTo,
-		InReview:    int32(common.InReview),
-		ID:          req.ID,
-	})
+	updateErr := s.queries.UpdateUnitQuantityAnomalyStatus(
+		ctx,
+		db.UpdateUnitQuantityAnomalyStatusParams{
+			Indicator:   indicatorEventUnitQuantityAnomalies,
+			EventStatus: req.Status,
+			Login:       ctxInfo.Username,
+			CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
+			Reason:      req.Reason,
+			Status:      req.Status,
+			InProgress:  int32(common.InProgress),
+			AssignedTo:  req.AssignedTo,
+			InReview:    int32(common.InReview),
+			ID:          req.ID,
+		},
+	)
 	if updateErr != nil {
 		return fmt.Errorf("%s: %w", op, updateErr)
 	}
@@ -701,20 +561,22 @@ func (s *Service) GetUnitQuantityAnomaliesLastUpdated(ctx context.Context) (*tim
 	return s.getLastUpdated(ctx, s.queries.GetUnitQuantityAnomaliesLastUpdated)
 }
 
-func (s *Service) GetPrePaymentSumMultipliersLastUpdated(ctx context.Context) (*time.Time, error) {
-	return s.getLastUpdated(ctx, s.queries.GetPrePaymentSumMultipliersLastUpdated)
-}
-
 func (s *Service) ensureIndicatorAccess(ctx context.Context, indicator string) error {
 	const op = "risk_indicators.Service.ensureIndicatorAccess"
-
-	if s.queries == nil {
-		return errMissingQueries
-	}
 
 	roles, err := rolesFromContext(ctx)
 	if err != nil {
 		return err
+	}
+	if !roles.IsAdmin() {
+		return human_error.AccessDenied(
+			fmt.Errorf("%s: indicator %s requires admin role", op, indicator),
+			human_error.MsgAccessDeniedAdminRequired,
+		)
+	}
+
+	if s.queries == nil {
+		return errMissingQueries
 	}
 
 	allowed, err := s.queries.CanAccessIndicator(ctx, db.CanAccessIndicatorParams{
@@ -882,8 +744,6 @@ func indicatorToProto(indicator string) pbshared.SortIndicator {
 		return pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS
 	case IndicatorUnitQuantityAnomalies:
 		return pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES
-	case IndicatorPrePaymentSumMultiplier:
-		return pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER
 	default:
 		return pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED
 	}
@@ -961,27 +821,6 @@ func unitQuantityAnomalyToProto(row db.ListUnitQuantityAnomaliesRow) *pb.UnitQua
 		GroupStddevUnitPrice: row.GroupStddevUnitPrice,
 		Zscore:               row.Zscore,
 		GroupSize:            row.GroupSize,
-	}
-}
-
-func prePaymentSumMultiplierToProto(
-	row db.ListPrePaymentSumMultipliersRow,
-) *pb.PrePaymentSumMultiplier {
-	return &pb.PrePaymentSumMultiplier{
-		Id:                   row.ID,
-		Customer:             customer(row.CustomerBin),
-		Supplier:             supplier(row.SupplierBin),
-		RegionId:             row.RegionID,
-		Year:                 row.Year,
-		PrepaymentSum:        row.EarlyPaymentSum,
-		PlanSum:              row.ContractSum,
-		PrepaymentMultiplier: row.PaymentMultiplier,
-		PrepaymentPercentage: percentage(row.EarlyPaymentSum, row.ContractSum),
-		PlanEvidence:         firstEvidence(row.Evidence),
-		Status:               pbshared.IndicatorStatus(row.Status),
-		Reason:               row.Reason,
-		AssignedTo:           row.AssignedTo,
-		AssignedToName:       row.AssignedToName,
 	}
 }
 
@@ -1065,13 +904,6 @@ func duplicatePrice(sum float64, count int32) float64 {
 		return 0
 	}
 	return sum / float64(count)
-}
-
-func percentage(numerator, denominator float64) float64 {
-	if denominator == 0 {
-		return 0
-	}
-	return numerator / denominator
 }
 
 func timeToProto(value *time.Time) *timestamppb.Timestamp {

@@ -8,6 +8,7 @@ import (
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
@@ -63,8 +64,8 @@ func (r *Repository) GetCompanyIndicators(
 	return appearances, nil
 }
 
-func (r *Repository) indicatorFetchers() []indicatorFetcher {
-	return []indicatorFetcher{
+func (r *Repository) indicatorFetchers(ctx context.Context) ([]indicatorFetcher, error) {
+	fetchers := []indicatorFetcher{
 		{
 			indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			label:     "dumping contracts",
@@ -120,11 +121,100 @@ func (r *Repository) indicatorFetchers() []indicatorFetcher {
 			label:     "unit quantity anomalies",
 			fetch:     r.getUnitQuantityAnomaliesAppearances,
 		},
-		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER,
-			label:     "pre-payment sum multiplier",
-			fetch:     r.getPrePaymentSumMultiplierAppearances,
-		},
+	}
+
+	accessible, err := r.accessibleAdminGatedIndicators(ctx)
+	if err != nil {
+		return nil, err
+	}
+	filtered := fetchers[:len(fetchers)-3]
+	for _, fetcher := range fetchers[len(fetchers)-3:] {
+		if accessible[adminGatedIndicatorKey(fetcher.indicator)] {
+			filtered = append(filtered, fetcher)
+		}
+	}
+	return filtered, nil
+}
+
+func (r *Repository) AccessibleAdminGatedIndicators(
+	ctx context.Context,
+) (map[pbshared.SortIndicator]bool, error) {
+	accessibleKeys, err := r.accessibleAdminGatedIndicators(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	accessible := make(map[pbshared.SortIndicator]bool, len(accessibleKeys))
+	for _, indicator := range reportAdminGatedIndicators() {
+		if accessibleKeys[adminGatedIndicatorKey(indicator)] {
+			accessible[indicator] = true
+		}
+	}
+	return accessible, nil
+}
+
+func (r *Repository) accessibleAdminGatedIndicators(ctx context.Context) (map[string]bool, error) {
+	roles, ok := context_info.GetRoles(ctx)
+	if !ok || !roles.IsAdmin() {
+		return map[string]bool{}, nil
+	}
+	roleIDs := make([]int32, 0, len(roles))
+	for _, role := range roles {
+		roleIDs = append(roleIDs, int32(role))
+	}
+	rows, err := r.pool.Query(ctx, `
+SELECT indicator
+FROM indicator_access_flags
+WHERE indicator = ANY($1::text[])
+	AND enabled
+	AND (CARDINALITY(allowed_role_ids) = 0 OR allowed_role_ids && $2::integer[])
+`, adminGatedIndicatorKeys(), roleIDs)
+	if err != nil {
+		return nil, fmt.Errorf("query indicator access flags: %w", err)
+	}
+	defer rows.Close()
+
+	accessible := make(map[string]bool)
+	for rows.Next() {
+		var indicator string
+		if err = rows.Scan(&indicator); err != nil {
+			return nil, fmt.Errorf("scan indicator access flag: %w", err)
+		}
+		accessible[indicator] = true
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("read indicator access flags: %w", err)
+	}
+	return accessible, nil
+}
+
+func reportAdminGatedIndicators() []pbshared.SortIndicator {
+	return []pbshared.SortIndicator{
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+	}
+}
+
+func adminGatedIndicatorKeys() []string {
+	indicators := reportAdminGatedIndicators()
+	keys := make([]string, 0, len(indicators))
+	for _, indicator := range indicators {
+		keys = append(keys, adminGatedIndicatorKey(indicator))
+	}
+	return keys
+}
+
+func adminGatedIndicatorKey(indicator pbshared.SortIndicator) string {
+	switch indicator {
+	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+		return "seasonal_year_end_spike"
+	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+		return "duplicate_plan_costs"
+	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		return "unit_quantity_anomalies"
+	default:
+		return ""
 	}
 }
 
@@ -137,13 +227,17 @@ func (r *Repository) getCompanyIndicatorsByType(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getCompanyIndicatorsByType"
 
-	for _, fetcher := range r.indicatorFetchers() {
+	fetchers, err := r.indicatorFetchers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: indicator access: %w", op, err)
+	}
+	for _, fetcher := range fetchers {
 		if fetcher.indicator != indicatorType {
 			continue
 		}
-		appearances, err := fetcher.fetch(ctx, bin, year, limit, offset)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, err)
+		appearances, fetchErr := fetcher.fetch(ctx, bin, year, limit, offset)
+		if fetchErr != nil {
+			return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, fetchErr)
 		}
 		return appearances, nil
 	}
@@ -158,12 +252,16 @@ func (r *Repository) getCompanyIndicatorsAll(
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getCompanyIndicatorsAll"
+	fetchers, err := r.indicatorFetchers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: indicator access: %w", op, err)
+	}
 	if limit == 0 {
 		var appearances []company_indicators.IndicatorAppearance
-		for _, fetcher := range r.indicatorFetchers() {
-			apps, err := fetcher.fetch(ctx, bin, year, 0, 0)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, err)
+		for _, fetcher := range fetchers {
+			apps, fetchErr := fetcher.fetch(ctx, bin, year, 0, 0)
+			if fetchErr != nil {
+				return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, fetchErr)
 			}
 			appearances = append(appearances, apps...)
 		}
@@ -178,7 +276,7 @@ func (r *Repository) getCompanyIndicatorsAll(
 	var appearances []company_indicators.IndicatorAppearance
 	remainingOffset := offset
 	remainingLimit := limit
-	for _, fetcher := range r.indicatorFetchers() {
+	for _, fetcher := range fetchers {
 		count := uint64(indicatorCountFromSummary(summary, fetcher.indicator))
 		if remainingOffset >= count {
 			remainingOffset -= count
@@ -233,8 +331,6 @@ func indicatorCountFromSummary(
 		return summary.DuplicatePlanCostsCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return summary.UnitQuantityAnomaliesCount
-	case pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER:
-		return summary.PrePaymentSumMultiplierCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount

@@ -49,7 +49,7 @@ enum SortIndicator {
   // Sort by unit quantity anomaly indicators.
   SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES = 11;
   // Sort by pre-payment sum multiplier indicators.
-  SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER = 12;
+  SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER = 12 [deprecated = true];
   // Sort by payment-to-contract delta candidate indicators.
   SORT_INDICATOR_PAYMENT_CONTRACT_DELTA = 13;
   // Sort by all indicators combined.

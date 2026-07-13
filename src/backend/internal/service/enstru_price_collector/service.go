@@ -2,12 +2,12 @@ package enstrupricecollector
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
 
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
-	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -19,9 +19,15 @@ const (
 )
 
 type Service struct {
-	repo      *enstru_price_data.Service
+	repo      PriceDataRepository
 	client    PriceReportClient
 	batchSize int
+}
+
+type PriceDataRepository interface {
+	GetDistinctEnstruCodes(ctx context.Context, limit, offset int) ([]model.EnstruWithUnit, error)
+	GetExistingYears(ctx context.Context, enstru, unit string) ([]int, error)
+	SavePriceReport(ctx context.Context, report *model.PriceReport) error
 }
 
 type PriceReportClient interface {
@@ -32,7 +38,7 @@ type PriceReportClient interface {
 	) (*model.PriceReport, error)
 }
 
-func NewService(repo *enstru_price_data.Service, client PriceReportClient) *Service {
+func NewService(repo PriceDataRepository, client PriceReportClient) *Service {
 	return &Service{
 		repo:      repo,
 		client:    client,
@@ -94,10 +100,11 @@ func (s *Service) CollectPrices(ctx context.Context, offset int) (int, error) {
 	return len(enstruCodes), nil
 }
 
-func (s *Service) collectForEnstru(ctx context.Context, enstru struct {
-	RefEnstruCode string
-	RefUnitsCode  string
-}, currentYear int) error {
+func (s *Service) collectForEnstru(
+	ctx context.Context,
+	enstru model.EnstruWithUnit,
+	currentYear int,
+) error {
 	// Get existing years
 	existingYears, err := s.repo.GetExistingYears(ctx, enstru.RefEnstruCode, enstru.RefUnitsCode)
 	if err != nil {
@@ -110,35 +117,13 @@ func (s *Service) collectForEnstru(ctx context.Context, enstru struct {
 		existingYearsMap[year] = true
 	}
 
-	// Collect data for missing years
-	for year := minYear; year <= currentYear; year++ {
-		if existingYearsMap[year] {
-			logger.Debug(ctx, "Skipping existing year",
-				"enstru", enstru.RefEnstruCode,
-				"unit", enstru.RefUnitsCode,
-				"year", year,
-			)
-			continue
-		}
-
-		if fetchErr := s.fetchAndSaveYear(
-			ctx,
-			enstru.RefEnstruCode,
-			enstru.RefUnitsCode,
-			year,
-		); fetchErr != nil {
-			logger.Error(ctx, "Failed to fetch year",
-				"enstru", enstru.RefEnstruCode,
-				"unit", enstru.RefUnitsCode,
-				"year", year,
-				logger.WithError(fetchErr),
-			)
-			// Continue with next year instead of failing
-			continue
-		}
-	}
-
-	return nil
+	return s.collectMissingYears(
+		ctx,
+		enstru.RefEnstruCode,
+		enstru.RefUnitsCode,
+		existingYearsMap,
+		currentYear,
+	)
 }
 
 func (s *Service) fetchAndSaveYear(
@@ -160,6 +145,7 @@ func (s *Service) fetchAndSaveYear(
 	if err != nil {
 		return fmt.Errorf("fetch price report: %w", err)
 	}
+	report.UnitCode = unitCode
 
 	if len(report.Records) == 0 {
 		logger.Warn(ctx, "No records found",
@@ -213,8 +199,6 @@ func (s *Service) getUnitName(unitCode string) string {
 // CollectForSingleEnstru collects price data for a single ENSTRU and unit pair.
 // It determines which years are missing and fetches data for those years.
 func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCode string) error {
-	const op = "enstru_price_collector.Service.CollectForSingleEnstru"
-
 	currentYear := time.Now().Year()
 
 	// Get existing years
@@ -229,11 +213,20 @@ func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCo
 		existingYearsMap[year] = true
 	}
 
-	// Collect data for missing years
+	return s.collectMissingYears(ctx, enstruCode, unitCode, existingYearsMap, currentYear)
+}
+
+func (s *Service) collectMissingYears(
+	ctx context.Context,
+	enstruCode, unitCode string,
+	existingYears map[int]bool,
+	currentYear int,
+) error {
+	var fetchErrors []error
+
 	for year := minYear; year <= currentYear; year++ {
-		if existingYearsMap[year] {
+		if existingYears[year] {
 			logger.Debug(ctx, "Skipping existing year",
-				slog.String("operation", op),
 				"enstru", enstruCode,
 				"unit", unitCode,
 				"year", year,
@@ -241,18 +234,13 @@ func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCo
 			continue
 		}
 
-		if fetchErr := s.fetchAndSaveYear(ctx, enstruCode, unitCode, year); fetchErr != nil {
-			logger.Error(ctx, "Failed to fetch year",
-				slog.String("operation", op),
-				"enstru", enstruCode,
-				"unit", unitCode,
-				"year", year,
-				logger.WithError(fetchErr),
-			)
-			// Continue with next year instead of failing
-			continue
+		if err := s.fetchAndSaveYear(ctx, enstruCode, unitCode, year); err != nil {
+			fetchErrors = append(fetchErrors, fmt.Errorf("year %d: %w", year, err))
+			if ctx.Err() != nil {
+				break
+			}
 		}
 	}
 
-	return nil
+	return errors.Join(fetchErrors...)
 }

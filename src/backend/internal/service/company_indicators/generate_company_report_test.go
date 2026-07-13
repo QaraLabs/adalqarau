@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -167,7 +168,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	assert.Equal(t, "1,2,3", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
-		"2024:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:non_admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 		}),
@@ -268,7 +269,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Equal(t, "1,2", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
-		"2024:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:non_admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 		}),
 		cache.capturedIndicatorsScope,
@@ -286,6 +287,93 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Equal(t, "tester", notifier.username)
 	assert.Equal(t, "971240017311", notifier.bin)
 	assert.Equal(t, resp.GetUrl(), notifier.url)
+}
+
+func TestGenerateCompanyReport_CacheIsSegmentedByEffectiveAccess(t *testing.T) {
+	t.Parallel()
+
+	enabled := true
+	repo := &stubRepository{
+		accessibleAdminGatedIndicators: func(
+			_ context.Context,
+		) (map[pbshared.SortIndicator]bool, error) {
+			accessible := map[pbshared.SortIndicator]bool{}
+			if enabled {
+				accessible[pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE] = true
+			}
+			return accessible, nil
+		},
+	}
+	cache := &stubReportCacheRepo{
+		getDailyCompanyReport: func(
+			_ context.Context,
+			_ string,
+			_ time.Time,
+			_ string,
+			indicatorsScope string,
+		) (string, string, time.Time, error) {
+			return "reports-bucket", indicatorsScope + ".docx", time.Unix(1_770_000_000, 0), nil
+		},
+	}
+	service := &Service{
+		repo:            repo,
+		reportStorage:   &stubReportStorage{bucket: "reports-bucket"},
+		reportCacheRepo: cache,
+	}
+	request := &pb.GenerateCompanyReportRequest{
+		Bin: "971240017311",
+		Body: &pb.GenerateCompanyReportBody{
+			Year: int32Ptr(2024),
+			Indicators: []pbshared.SortIndicator{
+				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+				pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+			},
+		},
+	}
+
+	adminCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "admin", Regions: region.Regions{1},
+		Roles: auth.UserRoles{auth.UserRoleAdmin},
+	})
+	adminEnabled, err := service.GenerateCompanyReport(adminCtx, request)
+	require.NoError(t, err)
+
+	enabled = false
+	adminDisabled, err := service.GenerateCompanyReport(adminCtx, request)
+	require.NoError(t, err)
+
+	userCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 2, Username: "user", Regions: region.Regions{1},
+		Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+	userReport, err := service.GenerateCompanyReport(userCtx, request)
+	require.NoError(t, err)
+
+	require.Len(t, cache.capturedScopes, 3)
+	assert.Equal(
+		t,
+		"2024:admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		}),
+		cache.capturedScopes[0],
+	)
+	assert.Equal(
+		t,
+		"2024:admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		}),
+		cache.capturedScopes[1],
+	)
+	assert.Equal(
+		t,
+		"2024:non_admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		}),
+		cache.capturedScopes[2],
+	)
+	assert.NotEqual(t, adminEnabled.GetUrl(), adminDisabled.GetUrl())
+	assert.NotEqual(t, adminDisabled.GetUrl(), userReport.GetUrl())
 }
 
 type stubReportStorage struct {
@@ -331,6 +419,7 @@ type stubReportCacheRepo struct {
 	capturedBin             string
 	capturedRegionsScope    string
 	capturedIndicatorsScope string
+	capturedScopes          []string
 
 	upsertCalls int
 }
@@ -345,6 +434,7 @@ func (s *stubReportCacheRepo) GetDailyCompanyReport(
 	s.capturedBin = bin
 	s.capturedRegionsScope = regionsScope
 	s.capturedIndicatorsScope = indicatorsScope
+	s.capturedScopes = append(s.capturedScopes, indicatorsScope)
 
 	if s.getDailyCompanyReport != nil {
 		return s.getDailyCompanyReport(ctx, bin, reportDate, regionsScope, indicatorsScope)
@@ -396,6 +486,18 @@ type stubRepository struct {
 		bin string,
 		year int32,
 	) (*modelcompanyindicators.RiskSummary, error)
+	accessibleAdminGatedIndicators func(
+		ctx context.Context,
+	) (map[pbshared.SortIndicator]bool, error)
+}
+
+func (s *stubRepository) AccessibleAdminGatedIndicators(
+	ctx context.Context,
+) (map[pbshared.SortIndicator]bool, error) {
+	if s.accessibleAdminGatedIndicators != nil {
+		return s.accessibleAdminGatedIndicators(ctx)
+	}
+	return map[pbshared.SortIndicator]bool{}, nil
 }
 
 func (s *stubRepository) GetCompanyIndicators(

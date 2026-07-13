@@ -1,6 +1,5 @@
 import type {
   DuplicatePlanCost,
-  PrePaymentSumMultiplier,
   RiskIndicatorPlanEvidence,
   SeasonalYearEndSpike,
   UnitQuantityAnomaly,
@@ -37,7 +36,6 @@ type UpdateRiskIndicatorInput = {
 
 export type {
   DuplicatePlanCost,
-  PrePaymentSumMultiplier,
   RiskIndicatorPlanEvidence,
   SeasonalYearEndSpike,
   UnitQuantityAnomaly,
@@ -224,70 +222,6 @@ export function useUpdateUnitQuantityAnomaly() {
     onSuccess: () => {
       qc.invalidateQueries({
         queryKey: privateKey(QK, "unit-quantity-anomalies"),
-      });
-      toast.success(m.toast_status_updated());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  });
-}
-
-export const listPrePaymentSumMultipliersFn = createServerFn({ method: "POST" })
-  .inputValidator((data: RiskIndicatorFilters) => data)
-  .handler(async ({ data }) => {
-    const client = createGoClient(RiskIndicatorsService);
-    return client.listPrePaymentSumMultipliers(data);
-  });
-
-export function usePrePaymentSumMultipliers(req: RiskIndicatorFilters | null) {
-  const listPrePaymentSumMultipliers = useServerFn(
-    listPrePaymentSumMultipliersFn,
-  );
-  return useQuery({
-    queryKey: privateKey(QK, "pre-payment-sum-multiplier", req),
-    queryFn: () => listPrePaymentSumMultipliers({ data: req! }),
-    enabled: !!req,
-    placeholderData: (prev) => prev,
-  });
-}
-
-export const listPrePaymentSumMultiplierYearsFn = createServerFn({
-  method: "GET",
-}).handler(async () => {
-  const client = createGoClient(RiskIndicatorsService);
-  return client.listPrePaymentSumMultiplierYears({});
-});
-
-export function usePrePaymentSumMultiplierYears() {
-  const listPrePaymentSumMultiplierYears = useServerFn(
-    listPrePaymentSumMultiplierYearsFn,
-  );
-  return useQuery({
-    queryKey: privateKey(QK, "pre-payment-sum-multiplier", "years"),
-    queryFn: () => listPrePaymentSumMultiplierYears(),
-    staleTime: Infinity,
-  });
-}
-
-export const updatePrePaymentSumMultiplierFn = createServerFn({
-  method: "POST",
-})
-  .inputValidator((data: UpdateRiskIndicatorInput) => data)
-  .handler(async ({ data }) => {
-    const client = createGoClient(RiskIndicatorsService);
-    return client.updatePrePaymentSumMultiplier(data);
-  });
-
-export function useUpdatePrePaymentSumMultiplier() {
-  const qc = useQueryClient();
-  const updatePrePaymentSumMultiplier = useServerFn(
-    updatePrePaymentSumMultiplierFn,
-  );
-  return useMutation({
-    mutationFn: (vars: UpdateRiskIndicatorInput) =>
-      updatePrePaymentSumMultiplier({ data: vars }),
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: privateKey(QK, "pre-payment-sum-multiplier"),
       });
       toast.success(m.toast_status_updated());
     },

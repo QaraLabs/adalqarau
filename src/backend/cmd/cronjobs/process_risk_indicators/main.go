@@ -40,8 +40,8 @@ func RunProcessRiskIndicatorsCron(
 			op,
 			"indicator",
 			result.Indicator,
-			"upserted_count",
-			result.UpsertedCount,
+			"processed_count",
+			result.ProcessedCount,
 		)
 	}
 

@@ -2924,7 +2924,7 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"\x0fplan_created_at\x18\n" +
 	" \x01(\tB\x03\xe0A\x01R\rplanCreatedAtB\x12\n" +
 	"\x10_ref_enstru_nameB\r\n" +
-	"\v_prepayment2\xa3\x1b\n" +
+	"\v_prepayment2\xaf\x1b\n" +
 	"\x15RiskIndicatorsService\x12\xaf\x01\n" +
 	"\x18ListIndicatorAccessFlags\x123.risk_indicators.v1.ListIndicatorAccessFlagsRequest\x1a4.risk_indicators.v1.ListIndicatorAccessFlagsResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /v1/risk_indicators/access-flags\x12\xc1\x01\n" +
 	"\x19ListSeasonalYearEndSpikes\x124.risk_indicators.v1.ListSeasonalYearEndSpikesRequest\x1a5.risk_indicators.v1.ListSeasonalYearEndSpikesResponse\"7\x82\xd3\xe4\x93\x021:\x01*\",/v1/risk_indicators/seasonal_year_end_spikes\x12\xd0\x01\n" +
@@ -2938,11 +2938,11 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"\x19ListUnitQuantityAnomalies\x124.risk_indicators.v1.ListUnitQuantityAnomaliesRequest\x1a5.risk_indicators.v1.ListUnitQuantityAnomaliesResponse\"6\x82\xd3\xe4\x93\x020:\x01*\"+/v1/risk_indicators/unit_quantity_anomalies\x12\xcc\x01\n" +
 	"\x1cListUnitQuantityAnomalyYears\x127.risk_indicators.v1.ListUnitQuantityAnomalyYearsRequest\x1a8.risk_indicators.v1.ListUnitQuantityAnomalyYearsResponse\"9\x82\xd3\xe4\x93\x023\x121/v1/risk_indicators/unit_quantity_anomalies/years\x12\xd1\x01\n" +
 	"\x1cProcessUnitQuantityAnomalies\x127.risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest\x1a8.risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse\">\x82\xd3\xe4\x93\x028:\x01*\"3/v1/risk_indicators/unit_quantity_anomalies/process\x12\xc7\x01\n" +
-	"\x19UpdateUnitQuantityAnomaly\x124.risk_indicators.v1.UpdateUnitQuantityAnomalyRequest\x1a5.risk_indicators.v1.UpdateUnitQuantityAnomalyResponse\"=\x82\xd3\xe4\x93\x027:\x01*\"2/v1/risk_indicators/unit_quantity_anomalies/update\x12\xcd\x01\n" +
-	"\x1cListPrePaymentSumMultipliers\x127.risk_indicators.v1.ListPrePaymentSumMultipliersRequest\x1a8.risk_indicators.v1.ListPrePaymentSumMultipliersResponse\":\x82\xd3\xe4\x93\x024:\x01*\"//v1/risk_indicators/pre_payment_sum_multipliers\x12\xdc\x01\n" +
-	" ListPrePaymentSumMultiplierYears\x12;.risk_indicators.v1.ListPrePaymentSumMultiplierYearsRequest\x1a<.risk_indicators.v1.ListPrePaymentSumMultiplierYearsResponse\"=\x82\xd3\xe4\x93\x027\x125/v1/risk_indicators/pre_payment_sum_multipliers/years\x12\xde\x01\n" +
-	"\x1fProcessPrePaymentSumMultipliers\x12:.risk_indicators.v1.ProcessPrePaymentSumMultipliersRequest\x1a;.risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse\"B\x82\xd3\xe4\x93\x02<:\x01*\"7/v1/risk_indicators/pre_payment_sum_multipliers/process\x12\xd7\x01\n" +
-	"\x1dUpdatePrePaymentSumMultiplier\x128.risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest\x1a9.risk_indicators.v1.UpdatePrePaymentSumMultiplierResponse\"A\x82\xd3\xe4\x93\x02;:\x01*\"6/v1/risk_indicators/pre_payment_sum_multipliers/updateB\xee\x01\n" +
+	"\x19UpdateUnitQuantityAnomaly\x124.risk_indicators.v1.UpdateUnitQuantityAnomalyRequest\x1a5.risk_indicators.v1.UpdateUnitQuantityAnomalyResponse\"=\x82\xd3\xe4\x93\x027:\x01*\"2/v1/risk_indicators/unit_quantity_anomalies/update\x12\xd0\x01\n" +
+	"\x1cListPrePaymentSumMultipliers\x127.risk_indicators.v1.ListPrePaymentSumMultipliersRequest\x1a8.risk_indicators.v1.ListPrePaymentSumMultipliersResponse\"=\x82\xd3\xe4\x93\x024:\x01*\"//v1/risk_indicators/pre_payment_sum_multipliers\x88\x02\x01\x12\xdf\x01\n" +
+	" ListPrePaymentSumMultiplierYears\x12;.risk_indicators.v1.ListPrePaymentSumMultiplierYearsRequest\x1a<.risk_indicators.v1.ListPrePaymentSumMultiplierYearsResponse\"@\x82\xd3\xe4\x93\x027\x125/v1/risk_indicators/pre_payment_sum_multipliers/years\x88\x02\x01\x12\xe1\x01\n" +
+	"\x1fProcessPrePaymentSumMultipliers\x12:.risk_indicators.v1.ProcessPrePaymentSumMultipliersRequest\x1a;.risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse\"E\x82\xd3\xe4\x93\x02<:\x01*\"7/v1/risk_indicators/pre_payment_sum_multipliers/process\x88\x02\x01\x12\xda\x01\n" +
+	"\x1dUpdatePrePaymentSumMultiplier\x128.risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest\x1a9.risk_indicators.v1.UpdatePrePaymentSumMultiplierResponse\"D\x82\xd3\xe4\x93\x02;:\x01*\"6/v1/risk_indicators/pre_payment_sum_multipliers/update\x88\x02\x01B\xee\x01\n" +
 	"\x16com.risk_indicators.v1B\x13RiskIndicatorsProtoP\x01ZZgithub.com/QaraLabs/adalqarau/src/backend/internal/pb/risk_indicators/v1;risk_indicatorsv1\xa2\x02\x03RXX\xaa\x02\x11RiskIndicators.V1\xca\x02\x11RiskIndicators\\V1\xe2\x02\x1dRiskIndicators\\V1\\GPBMetadata\xea\x02\x12RiskIndicators::V1b\x06proto3"
 
 var (

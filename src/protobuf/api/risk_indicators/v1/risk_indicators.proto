@@ -107,6 +107,7 @@ service RiskIndicatorsService {
 
   // ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
   rpc ListPrePaymentSumMultipliers(ListPrePaymentSumMultipliersRequest) returns (ListPrePaymentSumMultipliersResponse) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/v1/risk_indicators/pre_payment_sum_multipliers"
       body: "*"
@@ -115,11 +116,13 @@ service RiskIndicatorsService {
 
   // ListPrePaymentSumMultiplierYears returns years with pre-payment data.
   rpc ListPrePaymentSumMultiplierYears(ListPrePaymentSumMultiplierYearsRequest) returns (ListPrePaymentSumMultiplierYearsResponse) {
+    option deprecated = true;
     option (google.api.http) = {get: "/v1/risk_indicators/pre_payment_sum_multipliers/years"};
   }
 
   // ProcessPrePaymentSumMultipliers starts pre-payment multiplier processing.
   rpc ProcessPrePaymentSumMultipliers(ProcessPrePaymentSumMultipliersRequest) returns (ProcessPrePaymentSumMultipliersResponse) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/v1/risk_indicators/pre_payment_sum_multipliers/process"
       body: "*"
@@ -128,6 +131,7 @@ service RiskIndicatorsService {
 
   // UpdatePrePaymentSumMultiplier updates one pre-payment multiplier status.
   rpc UpdatePrePaymentSumMultiplier(UpdatePrePaymentSumMultiplierRequest) returns (UpdatePrePaymentSumMultiplierResponse) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/v1/risk_indicators/pre_payment_sum_multipliers/update"
       body: "*"

@@ -28,7 +28,6 @@ type companyIndicatorCountsRow struct {
 	SeasonalYearEndSpike  int32
 	DuplicatePlanCosts    int32
 	UnitQuantityAnomalies int32
-	PrePaymentMultiplier  int32
 	TotalCount            int32
 }
 
@@ -39,7 +38,12 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 ) (*company_indicators.IndicatorSummary, error) {
 	const op = "company_indicators.Repository.GetCompanyIndicatorsSummary"
 
-	cacheKey := companyIndicatorsSummaryCacheKey(bin, year)
+	accessible, err := r.accessibleAdminGatedIndicators(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: indicator access: %w", op, err)
+	}
+
+	cacheKey := companyIndicatorsSummaryCacheKey(bin, year, accessible)
 	if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
 		return summary, nil
 	}
@@ -54,7 +58,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		return nil, fmt.Errorf("%s: yearly cache: %w", op, err)
 	}
 
-	activeAggregate, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin)
+	activeAggregate, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin, accessible)
 	if err != nil {
 		return nil, fmt.Errorf("%s: active standalone counts: %w", op, err)
 	}
@@ -95,7 +99,6 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		SeasonalYearEndSpikeCount:           counts.SeasonalYearEndSpike,
 		DuplicatePlanCostsCount:             counts.DuplicatePlanCosts,
 		UnitQuantityAnomaliesCount:          counts.UnitQuantityAnomalies,
-		PrePaymentSumMultiplierCount:        counts.PrePaymentMultiplier,
 		CustomerSupplierPairYearlyCount:     legacyYearly.PartnershipIntensity,
 		FrequentCobiddersPairsCount:         counts.JointBiddersPairs,
 		FrequentCobiddersTriplesCount:       counts.JointBiddersTriples,
@@ -112,8 +115,17 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	return summary, nil
 }
 
-func companyIndicatorsSummaryCacheKey(bin string, year int32) string {
-	return fmt.Sprintf("%s:%d", bin, year)
+func companyIndicatorsSummaryCacheKey(
+	bin string,
+	year int32,
+	accessible map[string]bool,
+) string {
+	indicators := make([]string, 0, len(accessible))
+	for indicator := range accessible {
+		indicators = append(indicators, indicator)
+	}
+	sort.Strings(indicators)
+	return fmt.Sprintf("%s:%d:%v", bin, year, indicators)
 }
 
 func (r *Repository) cachedCompanyIndicatorsSummary(
@@ -229,7 +241,6 @@ func sumCompanyIndicatorRows(rows []companyIndicatorCountsRow) companyIndicatorC
 		total.SeasonalYearEndSpike += row.SeasonalYearEndSpike
 		total.DuplicatePlanCosts += row.DuplicatePlanCosts
 		total.UnitQuantityAnomalies += row.UnitQuantityAnomalies
-		total.PrePaymentMultiplier += row.PrePaymentMultiplier
 		total.TotalCount += row.TotalCount
 	}
 	return total
@@ -346,14 +357,6 @@ func buildIndicatorSummaryStats(
 			func(row companyIndicatorCountsRow) int32 { return row.UnitQuantityAnomalies },
 			nil,
 		),
-		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER,
-			aggregate.PrePaymentMultiplier,
-			selected.PrePaymentMultiplier,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.PrePaymentMultiplier },
-			nil,
-		),
 	}
 }
 
@@ -363,7 +366,6 @@ func (r *companyIndicatorCountsRow) addActiveStandalone(
 	r.SeasonalYearEndSpike += active.SeasonalYearEndSpike
 	r.DuplicatePlanCosts += active.DuplicatePlanCosts
 	r.UnitQuantityAnomalies += active.UnitQuantityAnomalies
-	r.PrePaymentMultiplier += active.PrePaymentMultiplier
 	r.TotalCount += active.TotalCount
 }
 

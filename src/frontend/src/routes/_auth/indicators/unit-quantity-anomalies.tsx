@@ -22,6 +22,7 @@ import {
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
 import { buildSortCriteria } from "@/lib/sort";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute(
   "/_auth/indicators/unit-quantity-anomalies",
@@ -94,7 +95,7 @@ function UnitQuantityAnomaliesPage() {
 
   return (
     <StandaloneIndicatorTable
-      label="Unit quantity anomalies"
+      label={m.indicator_unit_quantity_anomalies()}
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
@@ -110,7 +111,7 @@ function UnitQuantityAnomaliesPage() {
       metricColumns={({ sort, updateSort }) => [
         sortableMetricColumn<UnitQuantityAnomaly>(
           "REF_ENSTRU_CODE",
-          "TRU",
+          m.risk_indicator_tru(),
           sort,
           updateSort,
           ({ row }) => (
@@ -121,35 +122,35 @@ function UnitQuantityAnomaliesPage() {
         ),
         sortableMetricColumn<UnitQuantityAnomaly>(
           "QUANTITY",
-          "Quantity",
+          m.risk_indicator_quantity(),
           sort,
           updateSort,
           ({ row }) => numberCell(row.original.quantity, 2),
         ),
         sortableMetricColumn<UnitQuantityAnomaly>(
           "UNIT_PRICE",
-          "Unit price",
+          m.risk_indicator_unit_price(),
           sort,
           updateSort,
           ({ row }) => moneyCell(row.original.unitPrice),
         ),
         sortableMetricColumn<UnitQuantityAnomaly>(
           "GROUP_AVG_UNIT_PRICE",
-          "Group avg",
+          m.risk_indicator_group_average(),
           sort,
           updateSort,
           ({ row }) => moneyCell(row.original.groupAvgUnitPrice),
         ),
         sortableMetricColumn<UnitQuantityAnomaly>(
           "ZSCORE",
-          "Z-score",
+          m.risk_indicator_z_score(),
           sort,
           updateSort,
           ({ row }) => numberCell(row.original.zscore, 2),
         ),
         sortableMetricColumn<UnitQuantityAnomaly>(
           "GROUP_SIZE",
-          "Group",
+          m.risk_indicator_group_size(),
           sort,
           updateSort,
           ({ row }) => numberCell(row.original.groupSize),

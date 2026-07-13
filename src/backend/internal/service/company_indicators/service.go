@@ -86,6 +86,12 @@ type ReportStorage interface {
 	GetBucket() string
 }
 
+type adminGatedIndicatorAccessRepository interface {
+	AccessibleAdminGatedIndicators(
+		ctx context.Context,
+	) (map[pbshared.SortIndicator]bool, error)
+}
+
 type ReportCacheRepository interface {
 	GetDailyCompanyReport(
 		ctx context.Context,

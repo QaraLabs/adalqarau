@@ -124,6 +124,8 @@ const (
 	// Export unit quantity and unit price anomaly indicators.
 	Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES Indicator = 13
 	// Export pre-payment sum multiplier indicators.
+	//
+	// Deprecated: Marked as deprecated in unload_excel/v1/unload_excel.proto.
 	Indicator_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER Indicator = 14
 )
 
@@ -904,7 +906,7 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x18UNLOAD_STATUS_PROCESSING\x10\x02\x12\x1b\n" +
 	"\x17UNLOAD_STATUS_COMPLETED\x10\x03\x12\x18\n" +
 	"\x14UNLOAD_STATUS_FAILED\x10\x04\x12\x1b\n" +
-	"\x17UNLOAD_STATUS_CANCELLED\x10\x05*\x86\x04\n" +
+	"\x17UNLOAD_STATUS_CANCELLED\x10\x05*\x8a\x04\n" +
 	"\tIndicator\x12\x19\n" +
 	"\x15INDICATOR_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fINDICATOR_CONTRACT_SUM_INCREASE\x10\x01\x12#\n" +
@@ -920,8 +922,8 @@ const file_unload_excel_v1_unload_excel_proto_rawDesc = "" +
 	"\x12%\n" +
 	"!INDICATOR_SEASONAL_YEAR_END_SPIKE\x10\v\x12\"\n" +
 	"\x1eINDICATOR_DUPLICATE_PLAN_COSTS\x10\f\x12%\n" +
-	"!INDICATOR_UNIT_QUANTITY_ANOMALIES\x10\r\x12(\n" +
-	"$INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER\x10\x0e2\x9a\x05\n" +
+	"!INDICATOR_UNIT_QUANTITY_ANOMALIES\x10\r\x12,\n" +
+	"$INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER\x10\x0e\x1a\x02\b\x012\x9a\x05\n" +
 	"\x12UnloadExcelService\x12z\n" +
 	"\rGetUnloadList\x12%.unload_excel.v1.GetUnloadListRequest\x1a&.unload_excel.v1.GetUnloadListResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/unload/{login}\x12\x7f\n" +
 	"\x10GetAllUnloadList\x12(.unload_excel.v1.GetAllUnloadListRequest\x1a).unload_excel.v1.GetAllUnloadListResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/unload/all\x12r\n" +

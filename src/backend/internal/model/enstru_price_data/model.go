@@ -37,10 +37,11 @@ type PriceRecord struct {
 
 // PriceReport represents the full report response.
 type PriceReport struct {
-	Year    int           `json:"year"`
-	Enstru  string        `json:"enstru"`
-	Unit    string        `json:"unit"`
-	Records []PriceRecord `json:"records"`
+	Year     int           `json:"year"`
+	Enstru   string        `json:"enstru"`
+	UnitCode string        `json:"unit_code"`
+	Unit     string        `json:"unit"`
+	Records  []PriceRecord `json:"records"`
 }
 
 // EnstruWithUnit represents an ENSTRU code with its unit.

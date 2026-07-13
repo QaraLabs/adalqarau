@@ -66,11 +66,13 @@ func (c *Client) FetchPriceReport(
 			logger.Warn(ctx, "Retrying fetch price report",
 				"operation", op,
 				"attempt", attempt+1,
-				"max_retries", c.maxRetries,
+				"max_attempts", c.maxRetries,
 				"enstru", enstru,
 				"year", year,
 			)
-			time.Sleep(c.retryDelay * time.Duration(attempt))
+			if err := waitForContext(ctx, c.retryDelay*time.Duration(attempt)); err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
 		}
 
 		// Rate limiting: ensure minimum time between requests
@@ -79,7 +81,9 @@ func (c *Client) FetchPriceReport(
 			if elapsed < c.rateLimit {
 				waitTime := c.rateLimit - elapsed
 				logger.Debug(ctx, "Rate limiting", "operation", op, "wait_time", waitTime)
-				time.Sleep(waitTime)
+				if err := waitForContext(ctx, waitTime); err != nil {
+					return nil, fmt.Errorf("%s: %w", op, err)
+				}
 			}
 		}
 
@@ -155,10 +159,11 @@ func (c *Client) fetchPriceReportOnce(
 	}
 
 	return &enstru_price_data.PriceReport{
-		Year:    year,
-		Enstru:  enstru,
-		Unit:    unitName,
-		Records: records,
+		Year:     year,
+		Enstru:   enstru,
+		UnitCode: unitCode,
+		Unit:     unitName,
+		Records:  records,
 	}, nil
 }
 
@@ -180,11 +185,9 @@ func (c *Client) buildFormData(enstru, unitCode, unitName string, year int) url.
 	data.Set("filter[mkei]", unitName)
 	data.Set("all_mkei_h", "")
 
-	// Build entru_data with encoded values
 	// Format: enstru|enstru Name|mkei_code|unit_name
 	entruData := fmt.Sprintf("%s|%s|%s|%s", enstru, enstru, unitCode, unitName)
-	encodedEntruData := url.QueryEscape(entruData)
-	data.Add("filter[entru_data][]", encodedEntruData)
+	data.Add("filter[entru_data][]", entruData)
 
 	data.Set("excel", "Y")
 
@@ -347,9 +350,25 @@ func parseNullableFloat(s string) *float64 {
 	return &val
 }
 
+func waitForContext(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
 func isRetryableError(err error) bool {
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+
 	var netErr net.Error
-	if errors.As(err, &netErr) && netErr.Timeout() {
+	if errors.As(err, &netErr) {
 		return true
 	}
 

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Download, List, Loader2, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { Page } from "@/components/page-shell";
+import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -149,7 +150,7 @@ type UnloadsCopy = ReturnType<typeof getUnloadsCopy>;
 function buildUnloadIndicatorLabels(
   copy: UnloadsCopy,
   indicatorLabels: ReturnType<typeof useIndicatorLabels>,
-): Record<Indicator, string> {
+): Partial<Record<Indicator, string>> {
   return {
     [Indicator.UNSPECIFIED]: copy.indicatorUnknown,
     [Indicator.CONTRACT_SUM_INCREASE]: indicatorLabels.contract_sum_increase,
@@ -162,10 +163,11 @@ function buildUnloadIndicatorLabels(
     [Indicator.ANOMALOUS_PRICES]: indicatorLabels.anomalous_prices,
     [Indicator.CONTRACT_FRAGMENTATION]: indicatorLabels.contract_fragmentation,
     [Indicator.SUSPICIOUS_CONTRACTS]: copy.suspiciousContracts,
-    [Indicator.SEASONAL_YEAR_END_SPIKE]: "Seasonal year-end spike",
-    [Indicator.DUPLICATE_PLAN_COSTS]: "Duplicate plan costs",
-    [Indicator.UNIT_QUANTITY_ANOMALIES]: "Unit quantity anomalies",
-    [Indicator.PRE_PAYMENT_SUM_MULTIPLIER]: "Pre-payment sum multiplier",
+    [Indicator.SEASONAL_YEAR_END_SPIKE]:
+      indicatorLabels.seasonal_year_end_spike,
+    [Indicator.DUPLICATE_PLAN_COSTS]: indicatorLabels.duplicate_plan_costs,
+    [Indicator.UNIT_QUANTITY_ANOMALIES]:
+      indicatorLabels.unit_quantity_anomalies,
   };
 }
 
@@ -178,9 +180,21 @@ function indicatorLabel(
 
 function getUnloadIndicatorLabel(
   indicator: number,
-  unloadIndicatorLabels: Record<number, string>,
+  unloadIndicatorLabels: Readonly<Partial<Record<number, string>>>,
 ): string {
   return unloadIndicatorLabels[indicator] ?? String(indicator);
+}
+
+function isTestingUnloadIndicator(indicator: number) {
+  return (
+    indicator === Indicator.SEASONAL_YEAR_END_SPIKE ||
+    indicator === Indicator.DUPLICATE_PLAN_COSTS ||
+    indicator === Indicator.UNIT_QUANTITY_ANOMALIES
+  );
+}
+
+function isTestingUnloadToken(token: string) {
+  return ["11", "12", "13"].includes(token.trim());
 }
 
 function reportDisplayName(report: MyCompanyReport, copy: UnloadsCopy) {
@@ -194,7 +208,7 @@ function reportIndicators(
   copy: UnloadsCopy,
   indicatorLabels: ReturnType<typeof useIndicatorLabels>,
   unloadIndicatorTokenLabels: ReturnType<typeof useUnloadIndicatorTokenLabels>,
-): Array<{ name: string; count: number }> {
+): Array<{ name: string; count: number; testing?: boolean }> {
   const indicatorCountFields: Array<{
     label: string;
     key: keyof IndicatorCounts;
@@ -232,6 +246,7 @@ function reportIndicators(
     .map((t) => ({
       name: indicatorLabel(t, unloadIndicatorTokenLabels),
       count: 1,
+      testing: isTestingUnloadToken(t),
     }));
 }
 
@@ -398,8 +413,17 @@ function UnloadsPage() {
       accessorKey: "indicator",
       header: copy.indicator,
       meta: { cellClassName: "min-w-48 text-sm font-medium" },
-      cell: ({ row }) =>
-        getUnloadIndicatorLabel(row.original.indicator, unloadIndicatorLabels),
+      cell: ({ row }) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {getUnloadIndicatorLabel(
+            row.original.indicator,
+            unloadIndicatorLabels,
+          )}
+          {isTestingUnloadIndicator(row.original.indicator) ? (
+            <TestingFeatureBadge compact />
+          ) : null}
+        </div>
+      ),
     },
     {
       accessorKey: "request",
@@ -637,7 +661,12 @@ function UnloadsPage() {
                           key={i}
                           className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
                         >
-                          <span className="mr-3">{item.name}</span>
+                          <span className="mr-3 flex min-w-0 items-center gap-2">
+                            <span>{item.name}</span>
+                            {item.testing ? (
+                              <TestingFeatureBadge compact />
+                            ) : null}
+                          </span>
                           <Badge variant="secondary">{item.count}</Badge>
                         </div>
                       ))}

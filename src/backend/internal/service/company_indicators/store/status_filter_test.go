@@ -3,9 +3,12 @@ package companyindicators
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,7 +18,7 @@ import (
 
 const (
 	expectedIndicatorSummaryRowQueryCount  = 1
-	expectedIndicatorSummaryRowsQueryCount = 2
+	expectedIndicatorSummaryRowsQueryCount = 3
 	expectedIndicatorListQueryCount        = 13
 )
 
@@ -31,25 +34,46 @@ func (statusFilterRowStub) Scan(dest ...any) error {
 	return nil
 }
 
-type statusFilterRowsStub struct{}
+type statusFilterRowsStub struct {
+	values  []string
+	index   int
+	scanErr error
+	rowsErr error
+}
 
-func (statusFilterRowsStub) Close() {}
+func (*statusFilterRowsStub) Close() {}
 
-func (statusFilterRowsStub) Err() error { return nil }
+func (r *statusFilterRowsStub) Err() error { return r.rowsErr }
 
-func (statusFilterRowsStub) CommandTag() pgconn.CommandTag { return pgconn.CommandTag{} }
+func (*statusFilterRowsStub) CommandTag() pgconn.CommandTag { return pgconn.CommandTag{} }
 
-func (statusFilterRowsStub) FieldDescriptions() []pgconn.FieldDescription { return nil }
+func (*statusFilterRowsStub) FieldDescriptions() []pgconn.FieldDescription { return nil }
 
-func (statusFilterRowsStub) Next() bool { return false }
+func (r *statusFilterRowsStub) Next() bool {
+	if r.index >= len(r.values) {
+		return false
+	}
+	r.index++
+	return true
+}
 
-func (statusFilterRowsStub) Scan(...any) error { return errors.New("unexpected call to Scan") }
+func (r *statusFilterRowsStub) Scan(dest ...any) error {
+	if r.scanErr != nil {
+		return r.scanErr
+	}
+	value, ok := dest[0].(*string)
+	if !ok || r.index == 0 || r.index > len(r.values) {
+		return errors.New("unexpected call to Scan")
+	}
+	*value = r.values[r.index-1]
+	return nil
+}
 
-func (statusFilterRowsStub) Values() ([]any, error) { return nil, nil }
+func (*statusFilterRowsStub) Values() ([]any, error) { return nil, nil }
 
-func (statusFilterRowsStub) RawValues() [][]byte { return nil }
+func (*statusFilterRowsStub) RawValues() [][]byte { return nil }
 
-func (statusFilterRowsStub) Conn() *pgx.Conn { return nil }
+func (*statusFilterRowsStub) Conn() *pgx.Conn { return nil }
 
 type recordedCall struct {
 	query string
@@ -57,8 +81,11 @@ type recordedCall struct {
 }
 
 type statusFilterPoolStub struct {
-	queryCalls []recordedCall
-	rowCalls   []recordedCall
+	queryCalls     []recordedCall
+	rowCalls       []recordedCall
+	accessQueryErr error
+	accessScanErr  error
+	accessRowsErr  error
 }
 
 func (p *statusFilterPoolStub) Query(
@@ -67,7 +94,21 @@ func (p *statusFilterPoolStub) Query(
 	args ...any,
 ) (pgx.Rows, error) {
 	p.queryCalls = append(p.queryCalls, recordedCall{query: query, args: args})
-	return statusFilterRowsStub{}, nil
+	if strings.Contains(query, "FROM indicator_access_flags") {
+		if p.accessQueryErr != nil {
+			return nil, p.accessQueryErr
+		}
+		roleIDs, _ := args[1].([]int32)
+		if len(roleIDs) == 0 || roleIDs[0] != int32(auth.UserRoleAdmin) {
+			return &statusFilterRowsStub{}, nil
+		}
+		return &statusFilterRowsStub{values: []string{
+			"seasonal_year_end_spike",
+			"duplicate_plan_costs",
+			"unit_quantity_anomalies",
+		}, scanErr: p.accessScanErr, rowsErr: p.accessRowsErr}, nil
+	}
+	return &statusFilterRowsStub{}, nil
 }
 
 func (p *statusFilterPoolStub) QueryRow(_ context.Context, query string, args ...any) pgx.Row {
@@ -156,16 +197,20 @@ func assertUsesCompanyIndicatorCountsCache(t *testing.T, pool *statusFilterPoolS
 	assert.Contains(t, allTimeCall.query, "analytics_company_indicator_counts")
 	assert.Equal(t, []any{bin}, allTimeCall.args)
 
-	yearlyCall := pool.queryCalls[0]
+	accessFlagsCall := pool.queryCalls[0]
+	assert.Contains(t, accessFlagsCall.query, "indicator_access_flags")
+
+	yearlyCall := pool.queryCalls[1]
 	assert.Contains(t, yearlyCall.query, "analytics_company_indicator_yearly_counts")
 	assert.Equal(t, []any{bin}, yearlyCall.args)
 
-	activeStandaloneCall := pool.queryCalls[1]
+	activeStandaloneCall := pool.queryCalls[2]
 	assert.Contains(t, activeStandaloneCall.query, "seasonal_year_end_spike")
 	assert.Contains(t, activeStandaloneCall.query, "duplicate_plan_costs")
 	assert.Contains(t, activeStandaloneCall.query, "unit_quantity_anomalies")
-	assert.Contains(t, activeStandaloneCall.query, "pre_payment_sum_multiplier")
-	assert.Equal(t, []any{int32(inReviewStatus), bin}, activeStandaloneCall.args)
+	require.Len(t, activeStandaloneCall.args, 3)
+	assert.Equal(t, int32(inReviewStatus), activeStandaloneCall.args[0])
+	assert.Equal(t, bin, activeStandaloneCall.args[1])
 }
 
 func TestRepository_GetCompanyIndicatorsSummary_UsesCachedIndicatorCounts(t *testing.T) {
@@ -175,11 +220,36 @@ func TestRepository_GetCompanyIndicatorsSummary_UsesCachedIndicatorCounts(t *tes
 	pool := &statusFilterPoolStub{}
 	repo := NewCompanyIndicatorsRepository(pool)
 
-	summary, err := repo.GetCompanyIndicatorsSummary(t.Context(), bin, 0)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		Roles: auth.UserRoles{auth.UserRoleAdmin},
+	})
+	summary, err := repo.GetCompanyIndicatorsSummary(ctx, bin, 0)
 
 	require.NoError(t, err)
 	require.NotNil(t, summary)
 	assertUsesCompanyIndicatorCountsCache(t, pool, bin)
+}
+
+func TestRepository_GetCompanyIndicatorsSummary_CacheIsSegmentedByAccess(t *testing.T) {
+	t.Parallel()
+
+	pool := &statusFilterPoolStub{}
+	repo := NewCompanyIndicatorsRepository(pool)
+	adminCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		Roles: auth.UserRoles{auth.UserRoleAdmin},
+	})
+	userCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+
+	adminSummary, err := repo.GetCompanyIndicatorsSummary(adminCtx, "060140010653", 2024)
+	require.NoError(t, err)
+	userSummary, err := repo.GetCompanyIndicatorsSummary(userCtx, "060140010653", 2024)
+	require.NoError(t, err)
+
+	assert.NotSame(t, adminSummary, userSummary)
+	assert.Len(t, repo.summaryCache, 2)
+	require.Len(t, pool.rowCalls, 2)
 }
 
 func TestRepository_GetCompanyIndicatorsAll_UsesIntegerStatusArguments(t *testing.T) {
@@ -188,8 +258,11 @@ func TestRepository_GetCompanyIndicatorsAll_UsesIntegerStatusArguments(t *testin
 	pool := &statusFilterPoolStub{}
 	repo := NewCompanyIndicatorsRepository(pool)
 
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		Roles: auth.UserRoles{auth.UserRoleAdmin},
+	})
 	appearances, err := repo.GetCompanyIndicators(
-		t.Context(),
+		ctx,
 		"060140010653",
 		0,
 		func() *pbshared.SortIndicator { return nil }(),
@@ -200,5 +273,96 @@ func TestRepository_GetCompanyIndicatorsAll_UsesIntegerStatusArguments(t *testin
 	require.NoError(t, err)
 	assert.Empty(t, appearances)
 	require.Len(t, pool.queryCalls, expectedIndicatorListQueryCount)
-	assertUsesIntegerInReviewStatus(t, pool.queryCalls)
+	assertUsesIntegerInReviewStatus(t, pool.queryCalls[1:])
+}
+
+func TestRepository_IndicatorAccessErrorsPropagateToDetailsAndSummary(t *testing.T) {
+	t.Parallel()
+
+	testErr := errors.New("access flags failed")
+	phases := []struct {
+		name      string
+		configure func(*statusFilterPoolStub)
+	}{
+		{
+			name: "query",
+			configure: func(pool *statusFilterPoolStub) {
+				pool.accessQueryErr = testErr
+			},
+		},
+		{
+			name: "scan",
+			configure: func(pool *statusFilterPoolStub) {
+				pool.accessScanErr = testErr
+			},
+		},
+		{
+			name: "rows",
+			configure: func(pool *statusFilterPoolStub) {
+				pool.accessRowsErr = testErr
+			},
+		},
+	}
+
+	callers := []struct {
+		name string
+		call func(context.Context, *Repository) error
+	}{
+		{
+			name: "details",
+			call: func(ctx context.Context, repo *Repository) error {
+				indicator := pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
+				_, err := repo.GetCompanyIndicators(ctx, "060140010653", 2024, &indicator, 10, 0)
+				return err
+			},
+		},
+		{
+			name: "summary",
+			call: func(ctx context.Context, repo *Repository) error {
+				_, err := repo.GetCompanyIndicatorsSummary(ctx, "060140010653", 2024)
+				return err
+			},
+		},
+	}
+
+	for _, caller := range callers {
+		for _, phase := range phases {
+			t.Run(caller.name+"_"+phase.name, func(t *testing.T) {
+				t.Parallel()
+
+				pool := &statusFilterPoolStub{}
+				phase.configure(pool)
+				repo := NewCompanyIndicatorsRepository(pool)
+				ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+					Roles: auth.UserRoles{auth.UserRoleAdmin},
+				})
+
+				err := caller.call(ctx, repo)
+
+				require.Error(t, err)
+				assert.ErrorIs(t, err, testErr)
+			})
+		}
+	}
+}
+
+func TestRepository_AdminGatedIndicatorsAreExcludedWithoutAdminRole(t *testing.T) {
+	t.Parallel()
+
+	pool := &statusFilterPoolStub{}
+	repo := NewCompanyIndicatorsRepository(pool)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+
+	appearances, err := repo.GetCompanyIndicators(ctx, "060140010653", 0, nil, 0, 0)
+
+	require.NoError(t, err)
+	assert.Empty(t, appearances)
+	require.Len(t, pool.queryCalls, expectedIndicatorListQueryCount-4)
+	for _, call := range pool.queryCalls {
+		assert.NotContains(t, call.query, "seasonal_year_end_spike")
+		assert.NotContains(t, call.query, "duplicate_plan_costs")
+		assert.NotContains(t, call.query, "unit_quantity_anomalies")
+	}
 }

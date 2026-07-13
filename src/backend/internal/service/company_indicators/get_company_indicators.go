@@ -8,6 +8,7 @@ import (
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -58,6 +59,15 @@ func (s *Service) GetCompanyIndicators(
 	if req.GetIndicatorType() != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED {
 		it := req.GetIndicatorType()
 		indicatorType = &it
+		if isAdminGatedCompanyIndicator(it) {
+			roles, rolesFound := context_info.GetRoles(ctx)
+			if !rolesFound || !roles.IsAdmin() {
+				return nil, human_error.AccessDenied(
+					nil,
+					"Индикатор доступен только администратору",
+				)
+			}
+		}
 	}
 
 	// Get appearances from repository
@@ -270,13 +280,22 @@ func (s *Service) calculateTotalCount(
 		return summary.DuplicatePlanCostsCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return summary.UnitQuantityAnomaliesCount
-	case pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER:
-		return summary.PrePaymentSumMultiplierCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount
 	}
 	return summary.TotalCount
+}
+
+func isAdminGatedCompanyIndicator(indicator pbshared.SortIndicator) bool {
+	switch indicator {
+	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {

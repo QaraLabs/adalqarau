@@ -203,5 +203,5 @@ enum Indicator {
   // Export unit quantity and unit price anomaly indicators.
   INDICATOR_UNIT_QUANTITY_ANOMALIES = 13;
   // Export pre-payment sum multiplier indicators.
-  INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER = 14;
+  INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER = 14 [deprecated = true];
 }

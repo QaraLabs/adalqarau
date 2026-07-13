@@ -114,8 +114,6 @@ func protoIndicator(indicator string) pbshared.SortIndicator {
 		return pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS
 	case "unit_quantity_anomalies":
 		return pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES
-	case "pre_payment_sum_multiplier":
-		return pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER
 	case "contract_sum_increase":
 		return pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE
 	case "partnership_intensity":
@@ -145,8 +143,6 @@ func indicatorKey(indicator pbshared.SortIndicator) string {
 		return "duplicate_plan_costs"
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return "unit_quantity_anomalies"
-	case pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER:
-		return "pre_payment_sum_multiplier"
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
 		return "contract_sum_increase"
 	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
@@ -176,8 +172,6 @@ func indicatorDescription(indicator pbshared.SortIndicator) string {
 		return "Duplicate plan costs"
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return "Unit quantity anomalies"
-	case pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER:
-		return "Pre-payment sum multiplier"
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
 		return "Contract sum increase"
 	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:

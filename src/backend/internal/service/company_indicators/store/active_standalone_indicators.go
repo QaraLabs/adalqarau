@@ -22,21 +22,33 @@ FROM (
 	SELECT 'unit_quantity_anomalies' AS indicator, year
 	FROM indicators.unit_quantity_anomalies
 	WHERE status = $1 AND hidden = false AND (customer_bin = $2 OR supplier_bin = $2)
-	UNION ALL
-	SELECT 'pre_payment_sum_multiplier' AS indicator, year
-	FROM indicators.pre_payment_sum_multiplier
-	WHERE status = $1 AND hidden = false AND (customer_bin = $2 OR supplier_bin = $2)
 ) active_indicators
+WHERE indicator = ANY($3::text[])
 GROUP BY indicator, year
 `
 
 func (r *Repository) getActiveStandaloneIndicatorCounts(
 	ctx context.Context,
 	bin string,
+	accessibleMap map[string]bool,
 ) (companyIndicatorCountsRow, map[int32]companyIndicatorCountsRow, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneIndicatorCounts"
 
-	rows, err := r.pool.Query(ctx, activeStandaloneIndicatorCountsSQL, int32(inReviewStatus), bin)
+	accessible := make([]string, 0, len(accessibleMap))
+	for indicator := range accessibleMap {
+		accessible = append(accessible, indicator)
+	}
+	if len(accessible) == 0 {
+		return companyIndicatorCountsRow{}, map[int32]companyIndicatorCountsRow{}, nil
+	}
+
+	rows, err := r.pool.Query(
+		ctx,
+		activeStandaloneIndicatorCountsSQL,
+		int32(inReviewStatus),
+		bin,
+		accessible,
+	)
 	if err != nil {
 		return companyIndicatorCountsRow{}, nil, fmt.Errorf("%s: query: %w", op, err)
 	}
@@ -73,8 +85,6 @@ func addActiveStandaloneCount(row *companyIndicatorCountsRow, indicator string, 
 		row.DuplicatePlanCosts += count
 	case "unit_quantity_anomalies":
 		row.UnitQuantityAnomalies += count
-	case "pre_payment_sum_multiplier":
-		row.PrePaymentMultiplier += count
 	default:
 		return
 	}
@@ -129,23 +139,6 @@ func (r *Repository) getUnitQuantityAnomaliesAppearances(
 		offset,
 		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
 		"indicators.unit_quantity_anomalies",
-	)
-}
-
-func (r *Repository) getPrePaymentSumMultiplierAppearances(
-	ctx context.Context,
-	bin string,
-	year int32,
-	limit, offset uint64,
-) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getActiveStandaloneAppearances(
-		ctx,
-		bin,
-		year,
-		limit,
-		offset,
-		pbshared.SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER,
-		"indicators.pre_payment_sum_multiplier",
 	)
 }
 

@@ -64,12 +64,16 @@ type RiskIndicatorsServiceClient interface {
 	ProcessUnitQuantityAnomalies(ctx context.Context, in *ProcessUnitQuantityAnomaliesRequest, opts ...grpc.CallOption) (*ProcessUnitQuantityAnomaliesResponse, error)
 	// UpdateUnitQuantityAnomaly updates one quantity anomaly status.
 	UpdateUnitQuantityAnomaly(ctx context.Context, in *UpdateUnitQuantityAnomalyRequest, opts ...grpc.CallOption) (*UpdateUnitQuantityAnomalyResponse, error)
+	// Deprecated: Do not use.
 	// ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
 	ListPrePaymentSumMultipliers(ctx context.Context, in *ListPrePaymentSumMultipliersRequest, opts ...grpc.CallOption) (*ListPrePaymentSumMultipliersResponse, error)
+	// Deprecated: Do not use.
 	// ListPrePaymentSumMultiplierYears returns years with pre-payment data.
 	ListPrePaymentSumMultiplierYears(ctx context.Context, in *ListPrePaymentSumMultiplierYearsRequest, opts ...grpc.CallOption) (*ListPrePaymentSumMultiplierYearsResponse, error)
+	// Deprecated: Do not use.
 	// ProcessPrePaymentSumMultipliers starts pre-payment multiplier processing.
 	ProcessPrePaymentSumMultipliers(ctx context.Context, in *ProcessPrePaymentSumMultipliersRequest, opts ...grpc.CallOption) (*ProcessPrePaymentSumMultipliersResponse, error)
+	// Deprecated: Do not use.
 	// UpdatePrePaymentSumMultiplier updates one pre-payment multiplier status.
 	UpdatePrePaymentSumMultiplier(ctx context.Context, in *UpdatePrePaymentSumMultiplierRequest, opts ...grpc.CallOption) (*UpdatePrePaymentSumMultiplierResponse, error)
 }
@@ -199,6 +203,7 @@ func (c *riskIndicatorsServiceClient) UpdateUnitQuantityAnomaly(ctx context.Cont
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *riskIndicatorsServiceClient) ListPrePaymentSumMultipliers(ctx context.Context, in *ListPrePaymentSumMultipliersRequest, opts ...grpc.CallOption) (*ListPrePaymentSumMultipliersResponse, error) {
 	out := new(ListPrePaymentSumMultipliersResponse)
 	err := c.cc.Invoke(ctx, "/risk_indicators.v1.RiskIndicatorsService/ListPrePaymentSumMultipliers", in, out, opts...)
@@ -208,6 +213,7 @@ func (c *riskIndicatorsServiceClient) ListPrePaymentSumMultipliers(ctx context.C
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *riskIndicatorsServiceClient) ListPrePaymentSumMultiplierYears(ctx context.Context, in *ListPrePaymentSumMultiplierYearsRequest, opts ...grpc.CallOption) (*ListPrePaymentSumMultiplierYearsResponse, error) {
 	out := new(ListPrePaymentSumMultiplierYearsResponse)
 	err := c.cc.Invoke(ctx, "/risk_indicators.v1.RiskIndicatorsService/ListPrePaymentSumMultiplierYears", in, out, opts...)
@@ -217,6 +223,7 @@ func (c *riskIndicatorsServiceClient) ListPrePaymentSumMultiplierYears(ctx conte
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *riskIndicatorsServiceClient) ProcessPrePaymentSumMultipliers(ctx context.Context, in *ProcessPrePaymentSumMultipliersRequest, opts ...grpc.CallOption) (*ProcessPrePaymentSumMultipliersResponse, error) {
 	out := new(ProcessPrePaymentSumMultipliersResponse)
 	err := c.cc.Invoke(ctx, "/risk_indicators.v1.RiskIndicatorsService/ProcessPrePaymentSumMultipliers", in, out, opts...)
@@ -226,6 +233,7 @@ func (c *riskIndicatorsServiceClient) ProcessPrePaymentSumMultipliers(ctx contex
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *riskIndicatorsServiceClient) UpdatePrePaymentSumMultiplier(ctx context.Context, in *UpdatePrePaymentSumMultiplierRequest, opts ...grpc.CallOption) (*UpdatePrePaymentSumMultiplierResponse, error) {
 	out := new(UpdatePrePaymentSumMultiplierResponse)
 	err := c.cc.Invoke(ctx, "/risk_indicators.v1.RiskIndicatorsService/UpdatePrePaymentSumMultiplier", in, out, opts...)
@@ -265,12 +273,16 @@ type RiskIndicatorsServiceServer interface {
 	ProcessUnitQuantityAnomalies(context.Context, *ProcessUnitQuantityAnomaliesRequest) (*ProcessUnitQuantityAnomaliesResponse, error)
 	// UpdateUnitQuantityAnomaly updates one quantity anomaly status.
 	UpdateUnitQuantityAnomaly(context.Context, *UpdateUnitQuantityAnomalyRequest) (*UpdateUnitQuantityAnomalyResponse, error)
+	// Deprecated: Do not use.
 	// ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
 	ListPrePaymentSumMultipliers(context.Context, *ListPrePaymentSumMultipliersRequest) (*ListPrePaymentSumMultipliersResponse, error)
+	// Deprecated: Do not use.
 	// ListPrePaymentSumMultiplierYears returns years with pre-payment data.
 	ListPrePaymentSumMultiplierYears(context.Context, *ListPrePaymentSumMultiplierYearsRequest) (*ListPrePaymentSumMultiplierYearsResponse, error)
+	// Deprecated: Do not use.
 	// ProcessPrePaymentSumMultipliers starts pre-payment multiplier processing.
 	ProcessPrePaymentSumMultipliers(context.Context, *ProcessPrePaymentSumMultipliersRequest) (*ProcessPrePaymentSumMultipliersResponse, error)
+	// Deprecated: Do not use.
 	// UpdatePrePaymentSumMultiplier updates one pre-payment multiplier status.
 	UpdatePrePaymentSumMultiplier(context.Context, *UpdatePrePaymentSumMultiplierRequest) (*UpdatePrePaymentSumMultiplierResponse, error)
 	mustEmbedUnimplementedRiskIndicatorsServiceServer()

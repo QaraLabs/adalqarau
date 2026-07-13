@@ -517,31 +517,6 @@ type IndicatorsMinimalDumping struct {
 	LastContractDate  pgtype.Timestamptz
 }
 
-type IndicatorsPrePaymentSumMultiplier struct {
-	ID                int64
-	EvidenceKey       string
-	Evidence          []byte
-	ContractID        int64
-	CustomerBin       string
-	SupplierBin       string
-	Year              int32
-	RegionID          int32
-	FaktTradeName     string
-	ContractSum       float64
-	PrePaymentSum     float64
-	EarlyPaymentSum   float64
-	PaymentMultiplier float64
-	FirstPaymentDate  pgtype.Timestamptz
-	LastPaymentDate   pgtype.Timestamptz
-	PaymentCount      int32
-	PaymentDays       int32
-	Status            int32
-	Reason            *string
-	AssignedTo        *string
-	Hidden            bool
-	CalculatedAt      pgtype.Timestamptz
-}
-
 type IndicatorsSeasonalYearEndSpike struct {
 	ID                   int64
 	EvidenceKey          string

@@ -5,6 +5,7 @@ import {
   SortIndicator,
   UserRole,
 } from "@/lib/api/proto";
+import { useAuth } from "@/lib/auth-context";
 import { m } from "@/paraglide/messages.js";
 
 type MessageFn = () => string;
@@ -19,8 +20,7 @@ type IndicatorAccessKey =
   | "SORT_INDICATOR_CONTRACT_FRAGMENTATION"
   | "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE"
   | "SORT_INDICATOR_DUPLICATE_PLAN_COSTS"
-  | "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES"
-  | "SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER";
+  | "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES";
 
 export type IndicatorAccessFlagLike = {
   indicator?: number | string;
@@ -73,6 +73,9 @@ const INDICATOR_MESSAGES: Record<string, MessageFn> = {
   anomalous_prices: m.indicator_anomalous_prices,
   partnership_intensity: m.indicator_partnership_intensity,
   joint_bidders: m.indicator_joint_bidders,
+  seasonal_year_end_spike: m.indicator_seasonal_year_end_spike,
+  duplicate_plan_costs: m.indicator_duplicate_plan_costs,
+  unit_quantity_anomalies: m.indicator_unit_quantity_anomalies,
   company_search: m.indicator_company_search,
 };
 
@@ -85,13 +88,15 @@ const SORT_INDICATOR_MESSAGES: Record<number, MessageFn> = {
   [SortIndicator.ANOMALOUS_PRICES]: m.indicator_anomalous_prices,
   [SortIndicator.PARTNERSHIP_INTENSITY]: m.indicator_partnership_intensity,
   [SortIndicator.JOINT_BIDDERS]: m.indicator_joint_bidders,
+  [SortIndicator.SEASONAL_YEAR_END_SPIKE]: m.indicator_seasonal_year_end_spike,
+  [SortIndicator.DUPLICATE_PLAN_COSTS]: m.indicator_duplicate_plan_costs,
+  [SortIndicator.UNIT_QUANTITY_ANOMALIES]: m.indicator_unit_quantity_anomalies,
 };
 
 const NEW_INDICATOR_MESSAGES = {
-  seasonalYearEndSpike: () => "Seasonal year-end spike",
-  duplicatePlanCosts: () => "Duplicate plan costs",
-  unitQuantityAnomalies: () => "Unit quantity anomalies",
-  prePaymentSumMultiplier: () => "Pre-payment sum multiplier",
+  seasonalYearEndSpike: m.indicator_seasonal_year_end_spike,
+  duplicatePlanCosts: m.indicator_duplicate_plan_costs,
+  unitQuantityAnomalies: m.indicator_unit_quantity_anomalies,
 } as const satisfies Record<string, MessageFn>;
 
 const UNLOAD_INDICATOR_TOKEN_MESSAGES: Record<string, MessageFn> = {
@@ -108,7 +113,6 @@ const UNLOAD_INDICATOR_TOKEN_MESSAGES: Record<string, MessageFn> = {
   "11": NEW_INDICATOR_MESSAGES.seasonalYearEndSpike,
   "12": NEW_INDICATOR_MESSAGES.duplicatePlanCosts,
   "13": NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
-  "14": NEW_INDICATOR_MESSAGES.prePaymentSumMultiplier,
 };
 
 const INDICATOR_NAV_CONFIG = [
@@ -165,30 +169,32 @@ const INDICATOR_NAV_CONFIG = [
     to: "/indicators/seasonal-year-end-spike",
     accessKey: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
     legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    testing: true,
   },
   {
     message: NEW_INDICATOR_MESSAGES.duplicatePlanCosts,
     to: "/indicators/duplicate-plan-costs",
     accessKey: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
     legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    testing: true,
   },
   {
     message: NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
     to: "/indicators/unit-quantity-anomalies",
     accessKey: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
     legacyVisibleWithoutMetadata: false,
-  },
-  {
-    message: NEW_INDICATOR_MESSAGES.prePaymentSumMultiplier,
-    to: "/indicators/pre-payment-sum-multiplier",
-    accessKey: "SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER",
-    legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    testing: true,
   },
 ] as const satisfies ReadonlyArray<{
   message: MessageFn;
   to: string;
   accessKey: IndicatorAccessKey;
   legacyVisibleWithoutMetadata: boolean;
+  adminOnly?: boolean;
+  testing?: boolean;
 }>;
 
 const SORT_INDICATOR_ACCESS_VALUES = {
@@ -203,7 +209,6 @@ const SORT_INDICATOR_ACCESS_VALUES = {
   SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE: 9,
   SORT_INDICATOR_DUPLICATE_PLAN_COSTS: 10,
   SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES: 11,
-  SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER: 12,
 } as const satisfies Record<IndicatorAccessKey, number>;
 
 function flagMatchesIndicator(
@@ -266,12 +271,26 @@ export function getUnloadIndicatorTokenLabels() {
   return translateRecord(UNLOAD_INDICATOR_TOKEN_MESSAGES);
 }
 
-export function getIndicatorNav(flags?: readonly IndicatorAccessFlagLike[]) {
-  return INDICATOR_NAV_CONFIG.filter((item) =>
-    isIndicatorAccessible(item, flags),
+export function isTestingSortIndicator(indicator: number) {
+  return (
+    indicator === SortIndicator.SEASONAL_YEAR_END_SPIKE ||
+    indicator === SortIndicator.DUPLICATE_PLAN_COSTS ||
+    indicator === SortIndicator.UNIT_QUANTITY_ANOMALIES
+  );
+}
+
+export function getIndicatorNav(
+  flags?: readonly IndicatorAccessFlagLike[],
+  isAdmin = false,
+) {
+  return INDICATOR_NAV_CONFIG.filter(
+    (item) =>
+      (!("adminOnly" in item) || !item.adminOnly || isAdmin) &&
+      isIndicatorAccessible(item, flags),
   ).map((item) => ({
     accessKey: item.accessKey,
     label: item.message(),
+    testing: "testing" in item && item.testing === true,
     to: item.to,
   }));
 }
@@ -285,13 +304,20 @@ export function getIndicatorRouteAccess(
   );
 
   if (!item) {
-    return { isIndicatorRoute: false, accessible: true };
+    return {
+      isIndicatorRoute: false,
+      accessible: true,
+      adminOnly: false,
+      testing: false,
+    };
   }
 
   return {
     isIndicatorRoute: true,
     accessible: isIndicatorAccessible(item, flags),
+    adminOnly: "adminOnly" in item && item.adminOnly === true,
     label: item.message(),
+    testing: "testing" in item && item.testing === true,
   };
 }
 
@@ -320,8 +346,9 @@ export function useUnloadIndicatorTokenLabels() {
 }
 
 export function useIndicatorNav(flags?: readonly IndicatorAccessFlagLike[]) {
+  const { isAdmin } = useAuth();
   const { data } = useIndicatorAccessFlags();
-  return getIndicatorNav(flags ?? data?.flags);
+  return getIndicatorNav(flags ?? data?.flags, isAdmin);
 }
 
 export const REGION_LABELS = getRegionLabels();

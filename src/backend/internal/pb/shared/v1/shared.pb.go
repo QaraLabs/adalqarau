@@ -105,6 +105,8 @@ const (
 	// Sort by unit quantity anomaly indicators.
 	SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES SortIndicator = 11
 	// Sort by pre-payment sum multiplier indicators.
+	//
+	// Deprecated: Marked as deprecated in shared/v1/shared.proto.
 	SortIndicator_SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER SortIndicator = 12
 	// Sort by payment-to-contract delta candidate indicators.
 	SortIndicator_SORT_INDICATOR_PAYMENT_CONTRACT_DELTA SortIndicator = 13
@@ -1168,7 +1170,7 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"\tSortOrder\x12\x1a\n" +
 	"\x16SORT_ORDER_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSORT_ORDER_ASC\x10\x01\x12\x13\n" +
-	"\x0fSORT_ORDER_DESC\x10\x02*\xd7\x04\n" +
+	"\x0fSORT_ORDER_DESC\x10\x02*\xdb\x04\n" +
 	"\rSortIndicator\x12\x1e\n" +
 	"\x1aSORT_INDICATOR_UNSPECIFIED\x10\x00\x12(\n" +
 	"$SORT_INDICATOR_CONTRACT_SUM_INCREASE\x10\x01\x12(\n" +
@@ -1182,8 +1184,8 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"&SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE\x10\t\x12'\n" +
 	"#SORT_INDICATOR_DUPLICATE_PLAN_COSTS\x10\n" +
 	"\x12*\n" +
-	"&SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES\x10\v\x12-\n" +
-	")SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER\x10\f\x12)\n" +
+	"&SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES\x10\v\x121\n" +
+	")SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER\x10\f\x1a\x02\b\x01\x12)\n" +
 	"%SORT_INDICATOR_PAYMENT_CONTRACT_DELTA\x10\r\x12\x16\n" +
 	"\x12SORT_INDICATOR_ALL\x10c*d\n" +
 	"\bUserRole\x12\x19\n" +

@@ -104,7 +104,7 @@ WITH payment_base AS (
         c.customer_bin,
         c.supplier_bin,
         c.region_id,
-        EXTRACT(YEAR FROM p.pay_date)::integer AS year,
+        EXTRACT(YEAR FROM p.pay_date AT TIME ZONE 'Asia/Almaty')::integer AS year,
         c.fakt_trade_name,
         p.pay_date,
         p.pay_sum
@@ -114,7 +114,8 @@ WITH payment_base AS (
         AND c.parent_id = 0
         AND c.ref_contract_year_type_id = 1
         AND c.ref_contract_type_id = 1
-        AND p.pay_date IS NOT NULL
+        AND p.pay_date >= DATE '2000-01-01'
+        AND p.pay_date < CURRENT_DATE + INTERVAL '1 day'
         AND p.pay_sum > 0
 ),
 aggregated AS (
@@ -125,9 +126,13 @@ aggregated AS (
         year,
         fakt_trade_name,
         SUM(pay_sum) AS total_sum,
-        SUM(pay_sum) FILTER (WHERE EXTRACT(MONTH FROM pay_date) = 12) AS december_sum,
+        SUM(pay_sum) FILTER (
+            WHERE EXTRACT(MONTH FROM pay_date AT TIME ZONE 'Asia/Almaty') = 12
+        ) AS december_sum,
         COUNT(*)::integer AS payment_count,
-        COUNT(*) FILTER (WHERE EXTRACT(MONTH FROM pay_date) = 12)::integer AS december_payment_count,
+        COUNT(*) FILTER (
+            WHERE EXTRACT(MONTH FROM pay_date AT TIME ZONE 'Asia/Almaty') = 12
+        )::integer AS december_payment_count,
         COUNT(DISTINCT contract_id)::integer AS contract_count
     FROM payment_base
     GROUP BY customer_bin, supplier_bin, region_id, year, fakt_trade_name
@@ -157,9 +162,9 @@ contracts_json AS (
         jsonb_agg(
             jsonb_build_object(
                 'contract_id', pb.contract_id,
-                'contract_number_sys', pb.contract_number_sys,
-                'pay_date', pb.pay_date,
-                'pay_sum', pb.pay_sum
+                'plan_sum', pb.pay_sum,
+                'plan_created_at', pb.pay_date,
+                'normalized_description', CONCAT('Payment for contract ', pb.contract_number_sys)
             )
             ORDER BY pb.pay_date, pb.contract_id
         ) AS payments
@@ -203,7 +208,7 @@ inserted AS (
     )
     SELECT
         v.evidence_key,
-        jsonb_build_object('payments', COALESCE(cj.payments, '[]'::jsonb)),
+        COALESCE(cj.payments, '[]'::jsonb),
         v.customer_bin,
         v.supplier_bin,
         v.year,
@@ -245,6 +250,7 @@ inserted AS (
     RETURNING id
 )
 SELECT
+    (SELECT COUNT(*) FROM valid)::bigint AS processed_count,
     (SELECT COUNT(*) FROM hidden)::bigint AS hidden_count,
     (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
 
@@ -380,6 +386,8 @@ WITH plan_items AS (
         AND c.ref_contract_year_type_id = 1
         AND c.ref_contract_type_id = 1
         AND COALESCE(cp.ref_enstru_code, '') <> ''
+        AND COALESCE(cp.is_deleted, 0) = 0
+        AND COALESCE(cp.is_active, 1) <> 0
         AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
 ),
 grouped AS (
@@ -395,7 +403,8 @@ grouped AS (
         normalized_description,
         normalized_price,
         normalized_quantity,
-        plan_sum,
+        plan_sum AS item_sum,
+        SUM(plan_sum) AS duplicate_sum,
         MAX(ref_enstru_name) AS ref_enstru_name,
         COUNT(*)::integer AS duplicate_count,
         COUNT(DISTINCT contract_id)::integer AS contract_count
@@ -417,7 +426,7 @@ grouped AS (
 ),
 valid AS (
     SELECT
-        md5(CONCAT_WS('|', contract_id, ref_enstru_code, ref_units_code, normalized_description, normalized_price, normalized_quantity, plan_sum)) AS evidence_key,
+        md5(CONCAT_WS('|', contract_id, ref_enstru_code, ref_units_code, normalized_description, normalized_price, normalized_quantity, item_sum)) AS evidence_key,
         contract_id,
         customer_bin,
         supplier_bin,
@@ -429,7 +438,8 @@ valid AS (
         normalized_description,
         normalized_price,
         normalized_quantity,
-        plan_sum AS duplicate_sum,
+        item_sum,
+        duplicate_sum,
         ref_enstru_name,
         duplicate_count,
         contract_count
@@ -442,9 +452,12 @@ evidence AS (
             jsonb_build_object(
                 'contract_id', pi.contract_id,
                 'contract_plan_id', pi.contract_plan_id,
+                'ref_enstru_code', pi.ref_enstru_code,
+                'ref_enstru_name', pi.ref_enstru_name,
+                'ref_units_code', pi.ref_units_code,
                 'normalized_description', pi.normalized_description,
-                'price', pi.normalized_price,
-                'count', pi.normalized_quantity,
+                'plan_price', pi.normalized_price,
+                'plan_quantity', pi.normalized_quantity,
                 'plan_sum', pi.plan_sum
             )
             ORDER BY pi.contract_id, pi.contract_plan_id
@@ -462,7 +475,7 @@ evidence AS (
         AND pi.normalized_description = v.normalized_description
         AND pi.normalized_price = v.normalized_price
         AND pi.normalized_quantity = v.normalized_quantity
-        AND pi.plan_sum = v.duplicate_sum
+        AND pi.plan_sum = v.item_sum
     GROUP BY v.evidence_key
 ),
 hidden AS (
@@ -496,7 +509,7 @@ inserted AS (
     )
     SELECT
         v.evidence_key,
-        jsonb_build_object('plan_items', COALESCE(e.plan_items, '[]'::jsonb)),
+        COALESCE(e.plan_items, '[]'::jsonb),
         v.customer_bin,
         v.supplier_bin,
         v.year,
@@ -536,6 +549,7 @@ inserted AS (
     RETURNING id
 )
 SELECT
+    (SELECT COUNT(*) FROM valid)::bigint AS processed_count,
     (SELECT COUNT(*) FROM hidden)::bigint AS hidden_count,
     (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
 
@@ -694,6 +708,8 @@ WITH plan_items AS (
         AND c.ref_contract_type_id = 1
         AND COALESCE(cp.ref_enstru_code, '') <> ''
         AND COALESCE(cp.ref_units_code, '') <> ''
+        AND COALESCE(cp.is_deleted, 0) = 0
+        AND COALESCE(cp.is_active, 1) <> 0
         AND cp.count IS NOT NULL
         AND cp.count > 0
         AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
@@ -786,7 +802,11 @@ inserted AS (
             'contract_id', v.contract_id,
             'contract_plan_id', v.contract_plan_id,
             'ref_enstru_code', v.ref_enstru_code,
-            'ref_units_code', v.ref_units_code
+            'ref_enstru_name', v.ref_enstru_name,
+            'ref_units_code', v.ref_units_code,
+            'plan_quantity', v.quantity,
+            'plan_price', v.unit_price,
+            'plan_sum', v.amount
         ),
         v.contract_id,
         v.contract_plan_id,
@@ -841,6 +861,7 @@ inserted AS (
     RETURNING id
 )
 SELECT
+    (SELECT COUNT(*) FROM valid)::bigint AS processed_count,
     (SELECT COUNT(*) FROM hidden)::bigint AS hidden_count,
     (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
 
@@ -852,306 +873,6 @@ WHERE hidden = false;
 -- name: UpdateUnitQuantityAnomalyStatus :exec
 WITH updated AS (
     UPDATE indicators.unit_quantity_anomalies
-    SET status = sqlc.arg('status')::integer,
-        assigned_to = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_progress')::integer
-                THEN COALESCE(sqlc.narg('assigned_to')::text, sqlc.arg('login')::text)
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE assigned_to
-        END,
-        reason = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE COALESCE(sqlc.narg('reason')::text, reason)
-        END
-    WHERE id = sqlc.arg('id')::bigint
-    RETURNING id
-),
-last_event AS (
-    SELECT status, reason
-    FROM indicator_events
-    WHERE indicator = sqlc.arg('indicator')::integer
-        AND indicator_id = sqlc.arg('id')::bigint
-    ORDER BY id DESC
-    LIMIT 1
-)
-INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
-SELECT
-    sqlc.arg('indicator')::integer,
-    updated.id,
-    sqlc.arg('event_status')::integer,
-    sqlc.arg('login')::text,
-    sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text
-FROM updated
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM last_event
-    WHERE last_event.status = sqlc.arg('event_status')::integer
-        AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
-);
-
--- name: ListPrePaymentSumMultiplierYears :many
-SELECT DISTINCT year
-FROM indicators.pre_payment_sum_multiplier
-WHERE hidden = false
-ORDER BY year DESC;
-
--- name: ListPrePaymentSumMultipliers :many
-SELECT
-    p.id,
-    p.evidence_key,
-    p.evidence,
-    p.contract_id,
-    p.customer_bin,
-    p.supplier_bin,
-    p.year,
-    p.region_id,
-    p.fakt_trade_name,
-    p.contract_sum,
-    p.pre_payment_sum,
-    p.early_payment_sum,
-    p.payment_multiplier,
-    p.first_payment_date,
-    p.last_payment_date,
-    p.payment_count,
-    p.payment_days,
-    p.status,
-    p.reason,
-    p.assigned_to,
-    u.name AS assigned_to_name,
-    p.calculated_at
-FROM indicators.pre_payment_sum_multiplier p
-LEFT JOIN users u ON p.assigned_to = u.username
-WHERE p.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR p.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR p.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR p.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR p.fakt_trade_name = sqlc.narg('trade_method_name'))
-    AND (sqlc.narg('customer_search')::text IS NULL OR p.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR p.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
-    AND (
-        sqlc.narg('id_search_id')::bigint IS NULL
-        OR p.id = sqlc.narg('id_search_id')
-        OR p.contract_id = sqlc.narg('id_search_id')
-    )
-    AND (
-        sqlc.narg('id_search_text')::text IS NULL
-        OR CAST(p.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
-        OR CAST(p.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
-    )
-ORDER BY p.payment_multiplier DESC, p.early_payment_sum DESC, p.id ASC
-LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
-
--- name: CountPrePaymentSumMultipliers :one
-SELECT COUNT(*)
-FROM indicators.pre_payment_sum_multiplier p
-WHERE p.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR p.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR p.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR p.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR p.fakt_trade_name = sqlc.narg('trade_method_name'))
-    AND (sqlc.narg('customer_search')::text IS NULL OR p.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR p.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
-    AND (
-        sqlc.narg('id_search_id')::bigint IS NULL
-        OR p.id = sqlc.narg('id_search_id')
-        OR p.contract_id = sqlc.narg('id_search_id')
-    )
-    AND (
-        sqlc.narg('id_search_text')::text IS NULL
-        OR CAST(p.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
-        OR CAST(p.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
-    );
-
--- name: ProcessPrePaymentSumMultipliers :one
-WITH root_contracts AS (
-    SELECT
-        c.id AS root_contract_id,
-        c.customer_bin,
-        c.supplier_bin,
-        c.region_id,
-        c.fin_year AS year,
-        c.fakt_trade_name,
-        c.contract_sum AS root_contract_sum
-    FROM contracts c
-    WHERE c.id = c.root_id
-        AND c.parent_id = 0
-        AND c.ref_contract_year_type_id = 1
-        AND c.ref_contract_type_id = 1
-        AND c.contract_sum > 0
-),
-latest_contracts AS (
-    SELECT DISTINCT ON (c.root_id)
-        c.root_id,
-        c.id AS contract_id,
-        c.contract_number_sys,
-        c.contract_sum,
-        c.crdate
-    FROM contracts c
-    WHERE c.ref_contract_year_type_id = 1
-        AND c.ref_contract_type_id = 1
-        AND c.contract_sum > 0
-        AND c.crdate IS NOT NULL
-    ORDER BY c.root_id, COALESCE(c.last_update_date, c.crdate) DESC NULLS LAST, c.id DESC
-),
-early_payments AS (
-    SELECT
-        lc.contract_id,
-        SUM(p.pay_sum) AS early_payment_sum,
-        MIN(p.pay_date) AS first_payment_date,
-        MAX(p.pay_date) AS last_payment_date,
-        COUNT(*)::integer AS payment_count
-    FROM latest_contracts lc
-    INNER JOIN contract_payments p ON p.contract_id = lc.contract_id
-    WHERE p.pay_date IS NOT NULL
-        AND p.pay_sum > 0
-        AND p.pay_date >= lc.crdate
-        AND p.pay_date <= lc.crdate + sqlc.arg('payment_days')::integer * INTERVAL '1 day'
-    GROUP BY lc.contract_id
-),
-valid AS (
-    SELECT
-        md5(CONCAT_WS('|', r.root_contract_id, lc.contract_id)) AS evidence_key,
-        lc.contract_id,
-        r.customer_bin,
-        r.supplier_bin,
-        r.region_id,
-        r.year,
-        r.fakt_trade_name,
-        lc.contract_sum,
-        r.root_contract_sum AS pre_payment_sum,
-        e.early_payment_sum,
-        (lc.contract_sum - r.root_contract_sum) / NULLIF(r.root_contract_sum, 0) AS payment_multiplier,
-        e.first_payment_date,
-        e.last_payment_date,
-        e.payment_count,
-        sqlc.arg('payment_days')::integer AS payment_days
-    FROM root_contracts r
-    INNER JOIN latest_contracts lc ON lc.root_id = r.root_contract_id
-    INNER JOIN early_payments e ON e.contract_id = lc.contract_id
-    WHERE lc.contract_id <> r.root_contract_id
-        AND (lc.contract_sum - r.root_contract_sum) / NULLIF(r.root_contract_sum, 0)
-            >= sqlc.arg('growth_threshold')::numeric
-),
-payments_json AS (
-    SELECT
-        v.evidence_key,
-        jsonb_agg(
-            jsonb_build_object(
-                'contract_id', v.contract_id,
-                'root_contract_sum', v.pre_payment_sum,
-                'latest_contract_sum', v.contract_sum,
-                'growth_ratio', v.payment_multiplier,
-                'pay_date', p.pay_date,
-                'pay_sum', p.pay_sum
-            )
-            ORDER BY p.pay_date
-        ) AS payments
-    FROM valid v
-    INNER JOIN latest_contracts lc ON lc.contract_id = v.contract_id
-    INNER JOIN contract_payments p ON p.contract_id = v.contract_id
-    WHERE p.pay_date IS NOT NULL
-        AND p.pay_sum > 0
-        AND p.pay_date >= lc.crdate
-        AND p.pay_date <= lc.crdate + sqlc.arg('payment_days')::integer * INTERVAL '1 day'
-    GROUP BY v.evidence_key
-),
-hidden AS (
-    UPDATE indicators.pre_payment_sum_multiplier p
-    SET hidden = true
-    WHERE hidden = false
-        AND NOT EXISTS (
-            SELECT 1
-            FROM valid v
-            WHERE v.evidence_key = p.evidence_key
-        )
-    RETURNING p.id
-),
-inserted AS (
-    INSERT INTO indicators.pre_payment_sum_multiplier (
-        evidence_key,
-        evidence,
-        contract_id,
-        customer_bin,
-        supplier_bin,
-        year,
-        region_id,
-        fakt_trade_name,
-        contract_sum,
-        pre_payment_sum,
-        early_payment_sum,
-        payment_multiplier,
-        first_payment_date,
-        last_payment_date,
-        payment_count,
-        payment_days,
-        hidden,
-        calculated_at
-    )
-    SELECT
-        v.evidence_key,
-        jsonb_build_object('payments', COALESCE(pj.payments, '[]'::jsonb)),
-        v.contract_id,
-        v.customer_bin,
-        v.supplier_bin,
-        v.year,
-        v.region_id,
-        v.fakt_trade_name,
-        v.contract_sum,
-        v.pre_payment_sum,
-        v.early_payment_sum,
-        v.payment_multiplier,
-        v.first_payment_date,
-        v.last_payment_date,
-        v.payment_count,
-        v.payment_days,
-        false,
-        NOW()
-    FROM valid v
-    LEFT JOIN payments_json pj ON pj.evidence_key = v.evidence_key
-    ON CONFLICT (evidence_key) DO UPDATE SET
-        evidence = EXCLUDED.evidence,
-        contract_id = EXCLUDED.contract_id,
-        customer_bin = EXCLUDED.customer_bin,
-        supplier_bin = EXCLUDED.supplier_bin,
-        year = EXCLUDED.year,
-        region_id = EXCLUDED.region_id,
-        fakt_trade_name = EXCLUDED.fakt_trade_name,
-        contract_sum = EXCLUDED.contract_sum,
-        pre_payment_sum = EXCLUDED.pre_payment_sum,
-        early_payment_sum = EXCLUDED.early_payment_sum,
-        payment_multiplier = EXCLUDED.payment_multiplier,
-        first_payment_date = EXCLUDED.first_payment_date,
-        last_payment_date = EXCLUDED.last_payment_date,
-        payment_count = EXCLUDED.payment_count,
-        payment_days = EXCLUDED.payment_days,
-        hidden = false,
-        calculated_at = EXCLUDED.calculated_at
-    WHERE indicators.pre_payment_sum_multiplier.evidence IS DISTINCT FROM EXCLUDED.evidence
-        OR indicators.pre_payment_sum_multiplier.contract_sum IS DISTINCT FROM EXCLUDED.contract_sum
-        OR indicators.pre_payment_sum_multiplier.pre_payment_sum IS DISTINCT FROM EXCLUDED.pre_payment_sum
-        OR indicators.pre_payment_sum_multiplier.early_payment_sum IS DISTINCT FROM EXCLUDED.early_payment_sum
-        OR indicators.pre_payment_sum_multiplier.payment_multiplier IS DISTINCT FROM EXCLUDED.payment_multiplier
-        OR indicators.pre_payment_sum_multiplier.first_payment_date IS DISTINCT FROM EXCLUDED.first_payment_date
-        OR indicators.pre_payment_sum_multiplier.last_payment_date IS DISTINCT FROM EXCLUDED.last_payment_date
-        OR indicators.pre_payment_sum_multiplier.payment_count IS DISTINCT FROM EXCLUDED.payment_count
-        OR indicators.pre_payment_sum_multiplier.payment_days IS DISTINCT FROM EXCLUDED.payment_days
-        OR indicators.pre_payment_sum_multiplier.hidden IS DISTINCT FROM false
-    RETURNING id
-)
-SELECT
-    (SELECT COUNT(*) FROM hidden)::bigint AS hidden_count,
-    (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
-
--- name: GetPrePaymentSumMultipliersLastUpdated :one
-SELECT MAX(calculated_at)::timestamptz
-FROM indicators.pre_payment_sum_multiplier
-WHERE hidden = false;
-
--- name: UpdatePrePaymentSumMultiplierStatus :exec
-WITH updated AS (
-    UPDATE indicators.pre_payment_sum_multiplier
     SET status = sqlc.arg('status')::integer,
         assigned_to = CASE
             WHEN sqlc.arg('status')::integer = sqlc.arg('in_progress')::integer

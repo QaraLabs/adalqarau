@@ -40,14 +40,12 @@ const (
 	// Parallel workers config.
 	KeyParallelWorkersEnabled = "parallel_workers_enabled"
 
-	KeySeasonalYearEndMinTotalSum             = "seasonal_year_end_min_total_sum"
-	KeySeasonalYearEndDecemberShareThreshold  = "seasonal_year_end_december_share_threshold"
-	KeySeasonalYearEndMinPaymentCount         = "seasonal_year_end_min_payment_count"
-	KeyDuplicatePlanCostsMinDuplicateCount    = "duplicate_plan_costs_min_duplicate_count"
-	KeyUnitQuantityAnomalyMinGroupSize        = "unit_quantity_anomaly_min_group_size"
-	KeyUnitQuantityAnomalyZscoreThreshold     = "unit_quantity_anomaly_zscore_threshold"
-	KeyPrePaymentSumMultiplierGrowthThreshold = "pre_payment_sum_multiplier_growth_threshold"
-	KeyPrePaymentSumMultiplierPaymentDays     = "pre_payment_sum_multiplier_payment_days"
+	KeySeasonalYearEndMinTotalSum            = "seasonal_year_end_min_total_sum"
+	KeySeasonalYearEndDecemberShareThreshold = "seasonal_year_end_december_share_threshold"
+	KeySeasonalYearEndMinPaymentCount        = "seasonal_year_end_min_payment_count"
+	KeyDuplicatePlanCostsMinDuplicateCount   = "duplicate_plan_costs_min_duplicate_count"
+	KeyUnitQuantityAnomalyMinGroupSize       = "unit_quantity_anomaly_min_group_size"
+	KeyUnitQuantityAnomalyZscoreThreshold    = "unit_quantity_anomaly_zscore_threshold"
 )
 
 // Default configuration values.
@@ -85,14 +83,12 @@ const (
 	// Parallel workers defaults.
 	DefaultParallelWorkersEnabled = false
 
-	DefaultSeasonalYearEndMinTotalSum             = 10_000_000.0
-	DefaultSeasonalYearEndDecemberShareThreshold  = 0.4
-	DefaultSeasonalYearEndMinPaymentCount         = 3
-	DefaultDuplicatePlanCostsMinDuplicateCount    = 2
-	DefaultUnitQuantityAnomalyMinGroupSize        = 30
-	DefaultUnitQuantityAnomalyZscoreThreshold     = 3.0
-	DefaultPrePaymentSumMultiplierGrowthThreshold = 0.5
-	DefaultPrePaymentSumMultiplierPaymentDays     = 15
+	DefaultSeasonalYearEndMinTotalSum            = 10_000_000.0
+	DefaultSeasonalYearEndDecemberShareThreshold = 0.4
+	DefaultSeasonalYearEndMinPaymentCount        = 3
+	DefaultDuplicatePlanCostsMinDuplicateCount   = 2
+	DefaultUnitQuantityAnomalyMinGroupSize       = 30
+	DefaultUnitQuantityAnomalyZscoreThreshold    = 3.0
 )
 
 // Value types.

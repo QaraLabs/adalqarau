@@ -22,6 +22,7 @@ import {
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
 import { buildSortCriteria } from "@/lib/sort";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/indicators/duplicate-plan-costs")({
   validateSearch: z.object({
@@ -92,7 +93,7 @@ function DuplicatePlanCostsPage() {
 
   return (
     <StandaloneIndicatorTable
-      label="Duplicate plan costs"
+      label={m.indicator_duplicate_plan_costs()}
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
@@ -108,7 +109,7 @@ function DuplicatePlanCostsPage() {
       metricColumns={({ sort, updateSort }) => [
         sortableMetricColumn<DuplicatePlanCost>(
           "REF_ENSTRU_CODE",
-          "TRU",
+          m.risk_indicator_tru(),
           sort,
           updateSort,
           ({ row }) => (
@@ -119,21 +120,21 @@ function DuplicatePlanCostsPage() {
         ),
         sortableMetricColumn<DuplicatePlanCost>(
           "DUPLICATE_PRICE",
-          "Price",
+          m.risk_indicator_price(),
           sort,
           updateSort,
           ({ row }) => moneyCell(row.original.duplicatePrice),
         ),
         sortableMetricColumn<DuplicatePlanCost>(
           "DUPLICATE_COUNT",
-          "Duplicates",
+          m.risk_indicator_duplicates(),
           sort,
           updateSort,
           ({ row }) => numberCell(row.original.duplicateCount),
         ),
         sortableMetricColumn<DuplicatePlanCost>(
           "DUPLICATE_SUM",
-          "Total",
+          m.risk_indicator_total(),
           sort,
           updateSort,
           ({ row }) => moneyCell(row.original.duplicateSum),

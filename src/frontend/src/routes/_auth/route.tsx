@@ -14,6 +14,7 @@ import { Page } from "@/components/page-shell";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useIndicatorAccessFlags } from "@/lib/api/indicators/risk-indicators";
+import { useAuth } from "@/lib/auth-context";
 import { getIndicatorRouteAccess } from "@/lib/bindings";
 import { m } from "@/paraglide/messages.js";
 
@@ -73,10 +74,12 @@ function IndicatorAccessBoundary({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+  const { isAdmin } = useAuth();
   const flagsQuery = useIndicatorAccessFlags();
   const access = getIndicatorRouteAccess(pathname, flagsQuery.data?.flags);
+  const accessible = access.accessible && (!access.adminOnly || isAdmin);
 
-  if (access.accessible) {
+  if (accessible) {
     return children;
   }
 
@@ -87,7 +90,7 @@ function IndicatorAccessBoundary({ children }: { children: React.ReactNode }) {
         <Page.Description>
           {flagsQuery.isPending
             ? m.common_loading()
-            : "Indicator access metadata is required before this page can be shown."}
+            : m.risk_indicators_access_required()}
         </Page.Description>
       </Page.Header>
     </Page>

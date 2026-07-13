@@ -185,7 +185,7 @@ func (r *Service) SavePriceReport(ctx context.Context, report *model.PriceReport
 
 	data := &model.EnstruPriceData{
 		RefEnstruCode: report.Enstru,
-		RefUnitsCode:  report.Unit,
+		RefUnitsCode:  report.UnitCode,
 		Year:          report.Year,
 		Data:          recordsJSON,
 		MedianPrice:   median,

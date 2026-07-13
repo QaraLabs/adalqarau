@@ -2,6 +2,7 @@ package riskindicators
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
 
@@ -257,78 +258,35 @@ func (i *Implementation) UpdateUnitQuantityAnomaly(
 }
 
 func (i *Implementation) ListPrePaymentSumMultipliers(
-	ctx context.Context,
-	req *connect.Request[pb.ListPrePaymentSumMultipliersRequest],
+	context.Context,
+	*connect.Request[pb.ListPrePaymentSumMultipliersRequest],
 ) (*connect.Response[pb.ListPrePaymentSumMultipliersResponse], error) {
-	const op = "risk_indicators.Implementation.ListPrePaymentSumMultipliers"
-
-	filter, err := buildListFilter(
-		ctx,
-		req.Msg.GetPagination(),
-		req.Msg.GetSearchText(),
-		req.Msg.GetYear(),
-		req.Msg.GetStatus(),
-	)
-	if err != nil {
-		return nil, err
-	}
-	items, total, lastUpdated, err := i.svc.ListPrePaymentSumMultipliers(ctx, filter)
-	if err != nil {
-		return nil, listError(op, err)
-	}
-
-	return connect.NewResponse(&pb.ListPrePaymentSumMultipliersResponse{
-		PrePaymentSumMultipliers: items,
-		Page:                     pageDescriptor(total, filter),
-		LastUpdated:              lastUpdated,
-	}), nil
+	return nil, removedPrePaymentSumMultiplierError()
 }
 
 func (i *Implementation) ListPrePaymentSumMultiplierYears(
-	ctx context.Context,
-	_ *connect.Request[pb.ListPrePaymentSumMultiplierYearsRequest],
+	context.Context,
+	*connect.Request[pb.ListPrePaymentSumMultiplierYearsRequest],
 ) (*connect.Response[pb.ListPrePaymentSumMultiplierYearsResponse], error) {
-	const op = "risk_indicators.Implementation.ListPrePaymentSumMultiplierYears"
-
-	years, err := i.svc.ListPrePaymentSumMultiplierYears(ctx)
-	if err != nil {
-		return nil, listError(op, err)
-	}
-	if years == nil {
-		years = []int32{}
-	}
-	return connect.NewResponse(&pb.ListPrePaymentSumMultiplierYearsResponse{Years: years}), nil
+	return nil, removedPrePaymentSumMultiplierError()
 }
 
 func (i *Implementation) ProcessPrePaymentSumMultipliers(
-	ctx context.Context,
-	_ *connect.Request[pb.ProcessPrePaymentSumMultipliersRequest],
+	context.Context,
+	*connect.Request[pb.ProcessPrePaymentSumMultipliersRequest],
 ) (*connect.Response[pb.ProcessPrePaymentSumMultipliersResponse], error) {
-	const op = "risk_indicators.Implementation.ProcessPrePaymentSumMultipliers"
-
-	count, lastUpdated, err := i.svc.ProcessPrePaymentSumMultipliers(ctx)
-	if err != nil {
-		return nil, processError(op, err)
-	}
-	return connect.NewResponse(&pb.ProcessPrePaymentSumMultipliersResponse{
-		ProcessedCount: count,
-		LastUpdated:    lastUpdated,
-	}), nil
+	return nil, removedPrePaymentSumMultiplierError()
 }
 
 func (i *Implementation) UpdatePrePaymentSumMultiplier(
-	ctx context.Context,
-	req *connect.Request[pb.UpdatePrePaymentSumMultiplierRequest],
+	context.Context,
+	*connect.Request[pb.UpdatePrePaymentSumMultiplierRequest],
 ) (*connect.Response[pb.UpdatePrePaymentSumMultiplierResponse], error) {
-	const op = "risk_indicators.Implementation.UpdatePrePaymentSumMultiplier"
+	return nil, removedPrePaymentSumMultiplierError()
+}
 
-	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
-		return nil, err
-	}
-	if err := i.svc.UpdatePrePaymentSumMultiplier(ctx, updateRequest(req.Msg.GetId(), int32(req.Msg.GetStatus()), req.Msg.Reason, req.Msg.AssignedTo)); err != nil {
-		return nil, updateError(op, err)
-	}
-	return connect.NewResponse(&pb.UpdatePrePaymentSumMultiplierResponse{}), nil
+func removedPrePaymentSumMultiplierError() error {
+	return connect.NewError(connect.CodeNotFound, errors.New("indicator removed"))
 }
 
 func buildListFilter(
@@ -355,11 +313,17 @@ func buildListFilter(
 	}
 
 	filter := service.ListFilter{
-		Page:      page,
-		Limit:     limit,
-		Year:      year,
-		Status:    int32(status),
-		RegionIDs: ctxInfo.Regions.ToInt32s(),
+		Page:   page,
+		Limit:  limit,
+		Year:   year,
+		Status: int32(status),
+	}
+	allowedRegionIDs, hasAllRegionsAccess := ctxInfo.Regions.AccessFilterInt64s()
+	if !hasAllRegionsAccess {
+		filter.RegionIDs = make([]int32, 0, len(allowedRegionIDs))
+		for _, regionID := range allowedRegionIDs {
+			filter.RegionIDs = append(filter.RegionIDs, int32(regionID))
+		}
 	}
 	if searchText != nil {
 		filter.CustomerSearch = searchText.GetCustomer()

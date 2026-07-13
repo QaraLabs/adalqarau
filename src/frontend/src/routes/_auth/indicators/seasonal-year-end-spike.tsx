@@ -22,6 +22,7 @@ import {
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
 import { buildSortCriteria } from "@/lib/sort";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute(
   "/_auth/indicators/seasonal-year-end-spike",
@@ -94,7 +95,7 @@ function SeasonalYearEndSpikePage() {
 
   return (
     <StandaloneIndicatorTable
-      label="Seasonal year-end spike"
+      label={m.indicator_seasonal_year_end_spike()}
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
@@ -110,35 +111,35 @@ function SeasonalYearEndSpikePage() {
       metricColumns={({ sort, updateSort }) => [
         sortableMetricColumn<SeasonalYearEndSpike>(
           "SPIKE_MONTH",
-          "Month",
+          m.risk_indicator_month(),
           sort,
           updateSort,
           ({ row }) => row.original.spikeMonth || "—",
         ),
         sortableMetricColumn<SeasonalYearEndSpike>(
           "SPIKE_MONTH_SUM",
-          "Spike sum",
+          m.risk_indicator_spike_sum(),
           sort,
           updateSort,
           ({ row }) => moneyCell(row.original.spikeMonthSum),
         ),
         sortableMetricColumn<SeasonalYearEndSpike>(
           "AVERAGE_MONTH_SUM",
-          "Average month",
+          m.risk_indicator_average_month_sum(),
           sort,
           updateSort,
           ({ row }) => moneyCell(row.original.averageMonthSum),
         ),
         sortableMetricColumn<SeasonalYearEndSpike>(
           "SPIKE_RATIO",
-          "Ratio",
+          m.risk_indicator_ratio(),
           sort,
           updateSort,
           ({ row }) => `${numberCell(row.original.spikeRatio, 1)}x`,
         ),
         sortableMetricColumn<SeasonalYearEndSpike>(
           "CONTRACT_COUNT",
-          "Contracts",
+          m.risk_indicator_contracts(),
           sort,
           updateSort,
           ({ row }) => numberCell(row.original.contractCount),

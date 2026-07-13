@@ -84,7 +84,6 @@ type IndicatorSummary struct {
 	SeasonalYearEndSpikeCount    int32
 	DuplicatePlanCostsCount      int32
 	UnitQuantityAnomaliesCount   int32
-	PrePaymentSumMultiplierCount int32
 	// Yearly count for partnership intensity.
 	CustomerSupplierPairYearlyCount int32
 	// Breakdown by group size for the requested year.
@@ -201,5 +200,4 @@ type CompanyWithIndicatorCounts struct {
 	SeasonalYearEndSpike  int32
 	DuplicatePlanCosts    int32
 	UnitQuantityAnomalies int32
-	PrePaymentMultiplier  int32
 }
