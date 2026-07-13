@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.47.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.47.0...backend-v1.47.1) (2026-07-13)
+
+
+### Bug Fixes
+
+* harden admin-only risk indicators ([#301](https://github.com/QaraLabs/adalqarau/issues/301)) ([d31ff47](https://github.com/QaraLabs/adalqarau/commit/d31ff47c5b6833df32c552a6aa6d663da7a7a893))
+
 ## [1.47.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.46.1...backend-v1.47.0) (2026-07-09)
 
 
