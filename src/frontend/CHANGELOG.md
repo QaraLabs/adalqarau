@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.35.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.35.1...frontend-v5.35.2) (2026-07-14)
+
+
+### Bug Fixes
+
+* restore admin indicator sorting and local e2e ([#304](https://github.com/QaraLabs/adalqarau/issues/304)) ([5708815](https://github.com/QaraLabs/adalqarau/commit/57088151f09c475398aac450718a3aa6689ff9ee))
+
 ## [5.35.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.35.0...frontend-v5.35.1) (2026-07-13)
 
 
