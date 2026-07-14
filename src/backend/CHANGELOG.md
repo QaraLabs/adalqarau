@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.1...backend-v1.48.2) (2026-07-14)
+
+
+### Code Refactoring
+
+* **backend:** enforce sqlc-only database access ([#311](https://github.com/QaraLabs/adalqarau/issues/311)) ([d423382](https://github.com/QaraLabs/adalqarau/commit/d4233822f2feb6401a565ea8093b02aacddeda4e))
+
 ## [1.48.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.0...backend-v1.48.1) (2026-07-14)
 
 
