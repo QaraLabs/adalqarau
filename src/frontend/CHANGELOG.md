@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.36.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.36.0...frontend-v5.36.1) (2026-07-14)
+
+
+### Performance Improvements
+
+* **risk-indicators:** bound comparison query work ([b707edd](https://github.com/QaraLabs/adalqarau/commit/b707edd1bb62705f1d1a3ac36653382be0d8ce6f))
+
 ## [5.36.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.35.2...frontend-v5.36.0) (2026-07-14)
 
 
