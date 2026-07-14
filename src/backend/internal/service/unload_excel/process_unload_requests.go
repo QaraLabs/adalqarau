@@ -1,7 +1,6 @@
 package unloadexcel
 
 import (
-	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -11,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -21,9 +21,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-const (
-	exportRecordLimit = 1000000 // Maximum records to export
-)
+const unloadMaxExportRows = 1000000 // Named policy for the current in-memory row-slice cap; pagination remains out of scope.
+
+var errUnloadLeaseLost = errors.New("unload lease was lost")
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	const op = "unload_excel.Service.ProcessUnloadRequests"
@@ -56,7 +56,14 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		default:
 		}
 
-		unload, err := s.repo.ClaimNextUnloadRequest(ctx)
+		unload, err := s.repo.ClaimNextUnloadRequest(
+			ctx,
+			s.workerID,
+			UnloadLeaseDuration,
+			UnloadMaxAttempts,
+			UnloadDeadLetterBatchSize,
+			UnloadLeaseExpiredDiagnostic,
+		)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				logger.Info(ctx, "No more unload requests to process", slog.String("operation", op))
@@ -91,15 +98,23 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {
 	const op = "unload_excel.Service.ProcessSingleUnloadRequest"
 
-	reader, fileName, err := s.generateExcelFile(ctx, unload)
-	if err != nil {
-		s.markUnloadFailed(ctx, unload)
-		return fmt.Errorf("%s: generate Excel file for unload %d: %w", op, unload.ID, err)
+	if unload.LeaseToken == "" {
+		return fmt.Errorf("%s: lease token is required", op)
 	}
 
-	if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
-		s.markUnloadFailed(ctx, unload)
-		return fmt.Errorf("%s: complete unload %d: %w", op, unload.ID, err)
+	err := s.processWithLease(ctx, unload, func(processCtx context.Context) error {
+		reader, fileName, generateErr := s.generateExcelFile(processCtx, unload)
+		if generateErr != nil {
+			if reader != nil {
+				_ = reader.Close()
+			}
+			return fmt.Errorf("generate Excel file for unload %d: %w", unload.ID, generateErr)
+		}
+		return s.uploadAndCompleteUnload(processCtx, unload, reader, fileName)
+	})
+	if err != nil {
+		s.markUnloadFailed(ctx, unload, err)
+		return fmt.Errorf("%s: process unload %d: %w", op, unload.ID, err)
 	}
 
 	logger.Info(
@@ -114,7 +129,14 @@ func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.
 func (s *Service) ProcessSingleUnloadRequestByID(ctx context.Context, unloadID int64) error {
 	const op = "unload_excel.Service.ProcessSingleUnloadRequestByID"
 
-	unload, err := s.repo.GetUnloadRequestByID(ctx, unloadID)
+	unload, err := s.repo.ClaimUnloadRequestByID(
+		ctx,
+		unloadID,
+		s.workerID,
+		UnloadLeaseDuration,
+		UnloadMaxAttempts,
+		UnloadLeaseExpiredDiagnostic,
+	)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -126,8 +148,24 @@ func (s *Service) ProcessSingleUnloadRequestByID(ctx context.Context, unloadID i
 	return nil
 }
 
-func (s *Service) markUnloadFailed(ctx context.Context, unload export.Unload) {
-	_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
+func (s *Service) markUnloadFailed(ctx context.Context, unload export.Unload, unloadErr error) {
+	status, changed, err := s.repo.FailUnload(
+		ctx,
+		unload.ID,
+		unloadErr,
+		s.workerID,
+		unload.LeaseToken,
+		UnloadMaxAttempts,
+		UnloadRetryDelay,
+	)
+	if err != nil {
+		logger.Error(ctx, "Failed to persist unload failure", logger.WithError(err))
+		return
+	}
+	if !changed || status != export.UnloadStatusFailed {
+		return
+	}
+
 	unload.Status = export.UnloadStatusFailed
 	if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
 		logger.Error(
@@ -142,12 +180,15 @@ func (s *Service) generateExcelFile(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
+	if _, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey); err != nil {
+		return nil, "", fmt.Errorf("generate filename: %w", err)
+	}
+
 	var (
 		reader   *io.PipeReader
 		fileName string
 		err      error
 	)
-
 	switch unload.Indicator {
 	case export.IndicatorContractDiff:
 		reader, fileName, err = s.handleContractDiff(ctx, unload)
@@ -184,17 +225,35 @@ func (s *Service) uploadAndCompleteUnload(
 	reader *io.PipeReader,
 	fileName string,
 ) error {
-	buf := new(bytes.Buffer)
-	if _, err := io.Copy(buf, reader); err != nil {
-		return fmt.Errorf("read Excel stream: %w", err)
+	if reader == nil {
+		return errors.New("excel stream reader is nil")
 	}
 
+	uploadDone := make(chan struct{})
+	go func() {
+		select {
+		case <-ctx.Done():
+			_ = reader.CloseWithError(ctx.Err())
+		case <-uploadDone:
+		}
+	}()
+	defer func() {
+		close(uploadDone)
+		if err := ctx.Err(); err != nil {
+			_ = reader.CloseWithError(err)
+			return
+		}
+		_ = reader.Close()
+	}()
+
 	bucket := s.s3.GetBucket()
-	key, err := s.s3.UploadFile(
+	// The manager/client retries individual parts; FailUnload retries the durable job.
+	// Retrying this consumed stream outside the manager would replay incomplete data.
+	key, err := s.s3.UploadObject(
 		ctx,
 		bucket,
 		fileName,
-		buf.Bytes(),
+		reader,
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	)
 	if err != nil {
@@ -206,8 +265,12 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("get permanent file URL: %w", err)
 	}
 
-	if err = s.repo.CompleteUnload(ctx, unload.ID, url); err != nil {
+	changed, err := s.repo.CompleteUnload(ctx, unload.ID, url, s.workerID, unload.LeaseToken)
+	if err != nil {
 		return fmt.Errorf("complete unload status: %w", err)
+	}
+	if !changed {
+		return errors.New("unload lease was lost before completion")
 	}
 
 	unload.Status = export.UnloadStatusCompleted
@@ -232,6 +295,93 @@ func (s *Service) uploadAndCompleteUnload(
 	}
 
 	return nil
+}
+
+func (s *Service) processWithLease(
+	ctx context.Context,
+	unload export.Unload,
+	work func(context.Context) error,
+) error {
+	return s.processWithLeaseInterval(ctx, unload, UnloadLeaseRenewInterval, work)
+}
+
+func (s *Service) processWithLeaseInterval(
+	ctx context.Context,
+	unload export.Unload,
+	interval time.Duration,
+	work func(context.Context) error,
+) error {
+	processCtx, cancelProcess := context.WithCancel(ctx)
+	defer cancelProcess()
+
+	renewalCtx, cancelRenewal := context.WithCancel(ctx)
+	defer cancelRenewal()
+
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	lost := make(chan error, 1)
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				select {
+				case <-renewalCtx.Done():
+					return
+				default:
+				}
+
+				renewCtx, cancelRenew := context.WithTimeout(
+					renewalCtx,
+					UnloadLeaseRenewTimeout,
+				)
+				ok, err := s.repo.RenewUnloadLease(
+					renewCtx,
+					unload.ID,
+					s.workerID,
+					unload.LeaseToken,
+					UnloadLeaseDuration,
+				)
+				cancelRenew()
+				if err != nil {
+					if renewalCtx.Err() != nil {
+						return
+					}
+					lost <- fmt.Errorf("renew unload lease: %w", err)
+					cancelProcess()
+					return
+				}
+				if !ok {
+					lost <- errUnloadLeaseLost
+					cancelProcess()
+					return
+				}
+			case <-stop:
+				return
+			case <-renewalCtx.Done():
+				return
+			}
+		}
+	}()
+
+	workErr := work(processCtx)
+	cancelRenewal()
+	close(stop)
+	<-done
+
+	if workErr == nil {
+		return nil
+	}
+	if errors.Is(workErr, context.Canceled) {
+		select {
+		case leaseErr := <-lost:
+			return leaseErr
+		default:
+		}
+	}
+	return workErr
 }
 
 // generateFileName creates a filename with format: {indicator_name}_{id}_{hash}.xlsx
@@ -512,7 +662,7 @@ func (s *Service) handleAnomalousPrices(
 	// Build params from unload request
 	params := serviceanomalousprices.GetParams{
 		Page:  1,
-		Limit: exportRecordLimit,
+		Limit: unloadMaxExportRows,
 	}
 
 	if unload.Request.Year != 0 {
@@ -588,7 +738,7 @@ func (s *Service) handleSuspiciousContracts(
 	// Export all pre-winner suspicious contracts (no pagination limit for export).
 	filter := suspicious_contracts.ListFilter{
 		Page:     1,
-		PageSize: exportRecordLimit,
+		PageSize: unloadMaxExportRows,
 	}
 
 	items, _, _, _, err := s.suspiciousContracts.ListContracts(ctx, filter)

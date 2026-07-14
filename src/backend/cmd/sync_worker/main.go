@@ -79,6 +79,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 		QueriesForTx: func(tx pgx.Tx) unloadexcelwiring.Queries {
 			return queriesForTx(tx)
 		},
+		WorkerID: workerID,
 	})
 	if err != nil {
 		return fmt.Errorf("create unload excel service: %w", err)

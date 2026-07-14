@@ -6,6 +6,7 @@ package mocks
 
 import (
 	"context"
+	"io"
 	"sync"
 	mm_atomic "sync/atomic"
 	mm_time "time"
@@ -25,13 +26,6 @@ type S3Mock struct {
 	beforeGetBucketCounter uint64
 	GetBucketMock          mS3MockGetBucket
 
-	funcGetFile          func(ctx context.Context, bucket string, key string) (ba1 []byte, err error)
-	funcGetFileOrigin    string
-	inspectFuncGetFile   func(ctx context.Context, bucket string, key string)
-	afterGetFileCounter  uint64
-	beforeGetFileCounter uint64
-	GetFileMock          mS3MockGetFile
-
 	funcGetPermanentFileURL          func(bucket string, key string) (s1 string, err error)
 	funcGetPermanentFileURLOrigin    string
 	inspectFuncGetPermanentFileURL   func(bucket string, key string)
@@ -39,12 +33,12 @@ type S3Mock struct {
 	beforeGetPermanentFileURLCounter uint64
 	GetPermanentFileURLMock          mS3MockGetPermanentFileURL
 
-	funcUploadFile          func(ctx context.Context, bucket string, key string, data []byte, contentType string) (s1 string, err error)
-	funcUploadFileOrigin    string
-	inspectFuncUploadFile   func(ctx context.Context, bucket string, key string, data []byte, contentType string)
-	afterUploadFileCounter  uint64
-	beforeUploadFileCounter uint64
-	UploadFileMock          mS3MockUploadFile
+	funcUploadObject          func(ctx context.Context, bucket string, key string, body io.Reader, contentType string) (s1 string, err error)
+	funcUploadObjectOrigin    string
+	inspectFuncUploadObject   func(ctx context.Context, bucket string, key string, body io.Reader, contentType string)
+	afterUploadObjectCounter  uint64
+	beforeUploadObjectCounter uint64
+	UploadObjectMock          mS3MockUploadObject
 }
 
 // NewS3Mock returns a mock for mm_unloadexcel.S3
@@ -57,14 +51,11 @@ func NewS3Mock(t minimock.Tester) *S3Mock {
 
 	m.GetBucketMock = mS3MockGetBucket{mock: m}
 
-	m.GetFileMock = mS3MockGetFile{mock: m}
-	m.GetFileMock.callArgs = []*S3MockGetFileParams{}
-
 	m.GetPermanentFileURLMock = mS3MockGetPermanentFileURL{mock: m}
 	m.GetPermanentFileURLMock.callArgs = []*S3MockGetPermanentFileURLParams{}
 
-	m.UploadFileMock = mS3MockUploadFile{mock: m}
-	m.UploadFileMock.callArgs = []*S3MockUploadFileParams{}
+	m.UploadObjectMock = mS3MockUploadObject{mock: m}
+	m.UploadObjectMock.callArgs = []*S3MockUploadObjectParams{}
 
 	t.Cleanup(m.MinimockFinish)
 
@@ -254,380 +245,6 @@ func (m *S3Mock) MinimockGetBucketInspect() {
 	if !m.GetBucketMock.invocationsDone() && afterGetBucketCounter > 0 {
 		m.t.Errorf("Expected %d calls to S3Mock.GetBucket at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetBucketMock.expectedInvocations), m.GetBucketMock.expectedInvocationsOrigin, afterGetBucketCounter)
-	}
-}
-
-type mS3MockGetFile struct {
-	optional           bool
-	mock               *S3Mock
-	defaultExpectation *S3MockGetFileExpectation
-	expectations       []*S3MockGetFileExpectation
-
-	callArgs []*S3MockGetFileParams
-	mutex    sync.RWMutex
-
-	expectedInvocations       uint64
-	expectedInvocationsOrigin string
-}
-
-// S3MockGetFileExpectation specifies expectation struct of the S3.GetFile
-type S3MockGetFileExpectation struct {
-	mock               *S3Mock
-	params             *S3MockGetFileParams
-	paramPtrs          *S3MockGetFileParamPtrs
-	expectationOrigins S3MockGetFileExpectationOrigins
-	results            *S3MockGetFileResults
-	returnOrigin       string
-	Counter            uint64
-}
-
-// S3MockGetFileParams contains parameters of the S3.GetFile
-type S3MockGetFileParams struct {
-	ctx    context.Context
-	bucket string
-	key    string
-}
-
-// S3MockGetFileParamPtrs contains pointers to parameters of the S3.GetFile
-type S3MockGetFileParamPtrs struct {
-	ctx    *context.Context
-	bucket *string
-	key    *string
-}
-
-// S3MockGetFileResults contains results of the S3.GetFile
-type S3MockGetFileResults struct {
-	ba1 []byte
-	err error
-}
-
-// S3MockGetFileOrigins contains origins of expectations of the S3.GetFile
-type S3MockGetFileExpectationOrigins struct {
-	origin       string
-	originCtx    string
-	originBucket string
-	originKey    string
-}
-
-// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
-// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
-// Optional() makes method check to work in '0 or more' mode.
-// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
-// catch the problems when the expected method call is totally skipped during test run.
-func (mmGetFile *mS3MockGetFile) Optional() *mS3MockGetFile {
-	mmGetFile.optional = true
-	return mmGetFile
-}
-
-// Expect sets up expected params for S3.GetFile
-func (mmGetFile *mS3MockGetFile) Expect(ctx context.Context, bucket string, key string) *mS3MockGetFile {
-	if mmGetFile.mock.funcGetFile != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Set")
-	}
-
-	if mmGetFile.defaultExpectation == nil {
-		mmGetFile.defaultExpectation = &S3MockGetFileExpectation{}
-	}
-
-	if mmGetFile.defaultExpectation.paramPtrs != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by ExpectParams functions")
-	}
-
-	mmGetFile.defaultExpectation.params = &S3MockGetFileParams{ctx, bucket, key}
-	mmGetFile.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
-	for _, e := range mmGetFile.expectations {
-		if minimock.Equal(e.params, mmGetFile.defaultExpectation.params) {
-			mmGetFile.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetFile.defaultExpectation.params)
-		}
-	}
-
-	return mmGetFile
-}
-
-// ExpectCtxParam1 sets up expected param ctx for S3.GetFile
-func (mmGetFile *mS3MockGetFile) ExpectCtxParam1(ctx context.Context) *mS3MockGetFile {
-	if mmGetFile.mock.funcGetFile != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Set")
-	}
-
-	if mmGetFile.defaultExpectation == nil {
-		mmGetFile.defaultExpectation = &S3MockGetFileExpectation{}
-	}
-
-	if mmGetFile.defaultExpectation.params != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Expect")
-	}
-
-	if mmGetFile.defaultExpectation.paramPtrs == nil {
-		mmGetFile.defaultExpectation.paramPtrs = &S3MockGetFileParamPtrs{}
-	}
-	mmGetFile.defaultExpectation.paramPtrs.ctx = &ctx
-	mmGetFile.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
-
-	return mmGetFile
-}
-
-// ExpectBucketParam2 sets up expected param bucket for S3.GetFile
-func (mmGetFile *mS3MockGetFile) ExpectBucketParam2(bucket string) *mS3MockGetFile {
-	if mmGetFile.mock.funcGetFile != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Set")
-	}
-
-	if mmGetFile.defaultExpectation == nil {
-		mmGetFile.defaultExpectation = &S3MockGetFileExpectation{}
-	}
-
-	if mmGetFile.defaultExpectation.params != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Expect")
-	}
-
-	if mmGetFile.defaultExpectation.paramPtrs == nil {
-		mmGetFile.defaultExpectation.paramPtrs = &S3MockGetFileParamPtrs{}
-	}
-	mmGetFile.defaultExpectation.paramPtrs.bucket = &bucket
-	mmGetFile.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
-
-	return mmGetFile
-}
-
-// ExpectKeyParam3 sets up expected param key for S3.GetFile
-func (mmGetFile *mS3MockGetFile) ExpectKeyParam3(key string) *mS3MockGetFile {
-	if mmGetFile.mock.funcGetFile != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Set")
-	}
-
-	if mmGetFile.defaultExpectation == nil {
-		mmGetFile.defaultExpectation = &S3MockGetFileExpectation{}
-	}
-
-	if mmGetFile.defaultExpectation.params != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Expect")
-	}
-
-	if mmGetFile.defaultExpectation.paramPtrs == nil {
-		mmGetFile.defaultExpectation.paramPtrs = &S3MockGetFileParamPtrs{}
-	}
-	mmGetFile.defaultExpectation.paramPtrs.key = &key
-	mmGetFile.defaultExpectation.expectationOrigins.originKey = minimock.CallerInfo(1)
-
-	return mmGetFile
-}
-
-// Inspect accepts an inspector function that has same arguments as the S3.GetFile
-func (mmGetFile *mS3MockGetFile) Inspect(f func(ctx context.Context, bucket string, key string)) *mS3MockGetFile {
-	if mmGetFile.mock.inspectFuncGetFile != nil {
-		mmGetFile.mock.t.Fatalf("Inspect function is already set for S3Mock.GetFile")
-	}
-
-	mmGetFile.mock.inspectFuncGetFile = f
-
-	return mmGetFile
-}
-
-// Return sets up results that will be returned by S3.GetFile
-func (mmGetFile *mS3MockGetFile) Return(ba1 []byte, err error) *S3Mock {
-	if mmGetFile.mock.funcGetFile != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Set")
-	}
-
-	if mmGetFile.defaultExpectation == nil {
-		mmGetFile.defaultExpectation = &S3MockGetFileExpectation{mock: mmGetFile.mock}
-	}
-	mmGetFile.defaultExpectation.results = &S3MockGetFileResults{ba1, err}
-	mmGetFile.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
-	return mmGetFile.mock
-}
-
-// Set uses given function f to mock the S3.GetFile method
-func (mmGetFile *mS3MockGetFile) Set(f func(ctx context.Context, bucket string, key string) (ba1 []byte, err error)) *S3Mock {
-	if mmGetFile.defaultExpectation != nil {
-		mmGetFile.mock.t.Fatalf("Default expectation is already set for the S3.GetFile method")
-	}
-
-	if len(mmGetFile.expectations) > 0 {
-		mmGetFile.mock.t.Fatalf("Some expectations are already set for the S3.GetFile method")
-	}
-
-	mmGetFile.mock.funcGetFile = f
-	mmGetFile.mock.funcGetFileOrigin = minimock.CallerInfo(1)
-	return mmGetFile.mock
-}
-
-// When sets expectation for the S3.GetFile which will trigger the result defined by the following
-// Then helper
-func (mmGetFile *mS3MockGetFile) When(ctx context.Context, bucket string, key string) *S3MockGetFileExpectation {
-	if mmGetFile.mock.funcGetFile != nil {
-		mmGetFile.mock.t.Fatalf("S3Mock.GetFile mock is already set by Set")
-	}
-
-	expectation := &S3MockGetFileExpectation{
-		mock:               mmGetFile.mock,
-		params:             &S3MockGetFileParams{ctx, bucket, key},
-		expectationOrigins: S3MockGetFileExpectationOrigins{origin: minimock.CallerInfo(1)},
-	}
-	mmGetFile.expectations = append(mmGetFile.expectations, expectation)
-	return expectation
-}
-
-// Then sets up S3.GetFile return parameters for the expectation previously defined by the When method
-func (e *S3MockGetFileExpectation) Then(ba1 []byte, err error) *S3Mock {
-	e.results = &S3MockGetFileResults{ba1, err}
-	return e.mock
-}
-
-// Times sets number of times S3.GetFile should be invoked
-func (mmGetFile *mS3MockGetFile) Times(n uint64) *mS3MockGetFile {
-	if n == 0 {
-		mmGetFile.mock.t.Fatalf("Times of S3Mock.GetFile mock can not be zero")
-	}
-	mm_atomic.StoreUint64(&mmGetFile.expectedInvocations, n)
-	mmGetFile.expectedInvocationsOrigin = minimock.CallerInfo(1)
-	return mmGetFile
-}
-
-func (mmGetFile *mS3MockGetFile) invocationsDone() bool {
-	if len(mmGetFile.expectations) == 0 && mmGetFile.defaultExpectation == nil && mmGetFile.mock.funcGetFile == nil {
-		return true
-	}
-
-	totalInvocations := mm_atomic.LoadUint64(&mmGetFile.mock.afterGetFileCounter)
-	expectedInvocations := mm_atomic.LoadUint64(&mmGetFile.expectedInvocations)
-
-	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
-}
-
-// GetFile implements mm_unloadexcel.S3
-func (mmGetFile *S3Mock) GetFile(ctx context.Context, bucket string, key string) (ba1 []byte, err error) {
-	mm_atomic.AddUint64(&mmGetFile.beforeGetFileCounter, 1)
-	defer mm_atomic.AddUint64(&mmGetFile.afterGetFileCounter, 1)
-
-	mmGetFile.t.Helper()
-
-	if mmGetFile.inspectFuncGetFile != nil {
-		mmGetFile.inspectFuncGetFile(ctx, bucket, key)
-	}
-
-	mm_params := S3MockGetFileParams{ctx, bucket, key}
-
-	// Record call args
-	mmGetFile.GetFileMock.mutex.Lock()
-	mmGetFile.GetFileMock.callArgs = append(mmGetFile.GetFileMock.callArgs, &mm_params)
-	mmGetFile.GetFileMock.mutex.Unlock()
-
-	for _, e := range mmGetFile.GetFileMock.expectations {
-		if minimock.Equal(*e.params, mm_params) {
-			mm_atomic.AddUint64(&e.Counter, 1)
-			return e.results.ba1, e.results.err
-		}
-	}
-
-	if mmGetFile.GetFileMock.defaultExpectation != nil {
-		mm_atomic.AddUint64(&mmGetFile.GetFileMock.defaultExpectation.Counter, 1)
-		mm_want := mmGetFile.GetFileMock.defaultExpectation.params
-		mm_want_ptrs := mmGetFile.GetFileMock.defaultExpectation.paramPtrs
-
-		mm_got := S3MockGetFileParams{ctx, bucket, key}
-
-		if mm_want_ptrs != nil {
-
-			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
-				mmGetFile.t.Errorf("S3Mock.GetFile got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmGetFile.GetFileMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
-			}
-
-			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
-				mmGetFile.t.Errorf("S3Mock.GetFile got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmGetFile.GetFileMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
-			}
-
-			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
-				mmGetFile.t.Errorf("S3Mock.GetFile got unexpected parameter key, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmGetFile.GetFileMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
-			}
-
-		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
-			mmGetFile.t.Errorf("S3Mock.GetFile got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-				mmGetFile.GetFileMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
-		}
-
-		mm_results := mmGetFile.GetFileMock.defaultExpectation.results
-		if mm_results == nil {
-			mmGetFile.t.Fatal("No results are set for the S3Mock.GetFile")
-		}
-		return (*mm_results).ba1, (*mm_results).err
-	}
-	if mmGetFile.funcGetFile != nil {
-		return mmGetFile.funcGetFile(ctx, bucket, key)
-	}
-	mmGetFile.t.Fatalf("Unexpected call to S3Mock.GetFile. %v %v %v", ctx, bucket, key)
-	return
-}
-
-// GetFileAfterCounter returns a count of finished S3Mock.GetFile invocations
-func (mmGetFile *S3Mock) GetFileAfterCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmGetFile.afterGetFileCounter)
-}
-
-// GetFileBeforeCounter returns a count of S3Mock.GetFile invocations
-func (mmGetFile *S3Mock) GetFileBeforeCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmGetFile.beforeGetFileCounter)
-}
-
-// Calls returns a list of arguments used in each call to S3Mock.GetFile.
-// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
-func (mmGetFile *mS3MockGetFile) Calls() []*S3MockGetFileParams {
-	mmGetFile.mutex.RLock()
-
-	argCopy := make([]*S3MockGetFileParams, len(mmGetFile.callArgs))
-	copy(argCopy, mmGetFile.callArgs)
-
-	mmGetFile.mutex.RUnlock()
-
-	return argCopy
-}
-
-// MinimockGetFileDone returns true if the count of the GetFile invocations corresponds
-// the number of defined expectations
-func (m *S3Mock) MinimockGetFileDone() bool {
-	if m.GetFileMock.optional {
-		// Optional methods provide '0 or more' call count restriction.
-		return true
-	}
-
-	for _, e := range m.GetFileMock.expectations {
-		if mm_atomic.LoadUint64(&e.Counter) < 1 {
-			return false
-		}
-	}
-
-	return m.GetFileMock.invocationsDone()
-}
-
-// MinimockGetFileInspect logs each unmet expectation
-func (m *S3Mock) MinimockGetFileInspect() {
-	for _, e := range m.GetFileMock.expectations {
-		if mm_atomic.LoadUint64(&e.Counter) < 1 {
-			m.t.Errorf("Expected call to S3Mock.GetFile at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
-		}
-	}
-
-	afterGetFileCounter := mm_atomic.LoadUint64(&m.afterGetFileCounter)
-	// if default expectation was set then invocations count should be greater than zero
-	if m.GetFileMock.defaultExpectation != nil && afterGetFileCounter < 1 {
-		if m.GetFileMock.defaultExpectation.params == nil {
-			m.t.Errorf("Expected call to S3Mock.GetFile at\n%s", m.GetFileMock.defaultExpectation.returnOrigin)
-		} else {
-			m.t.Errorf("Expected call to S3Mock.GetFile at\n%s with params: %#v", m.GetFileMock.defaultExpectation.expectationOrigins.origin, *m.GetFileMock.defaultExpectation.params)
-		}
-	}
-	// if func was set then invocations count should be greater than zero
-	if m.funcGetFile != nil && afterGetFileCounter < 1 {
-		m.t.Errorf("Expected call to S3Mock.GetFile at\n%s", m.funcGetFileOrigin)
-	}
-
-	if !m.GetFileMock.invocationsDone() && afterGetFileCounter > 0 {
-		m.t.Errorf("Expected %d calls to S3Mock.GetFile at\n%s but found %d calls",
-			mm_atomic.LoadUint64(&m.GetFileMock.expectedInvocations), m.GetFileMock.expectedInvocationsOrigin, afterGetFileCounter)
 	}
 }
 
@@ -974,61 +591,61 @@ func (m *S3Mock) MinimockGetPermanentFileURLInspect() {
 	}
 }
 
-type mS3MockUploadFile struct {
+type mS3MockUploadObject struct {
 	optional           bool
 	mock               *S3Mock
-	defaultExpectation *S3MockUploadFileExpectation
-	expectations       []*S3MockUploadFileExpectation
+	defaultExpectation *S3MockUploadObjectExpectation
+	expectations       []*S3MockUploadObjectExpectation
 
-	callArgs []*S3MockUploadFileParams
+	callArgs []*S3MockUploadObjectParams
 	mutex    sync.RWMutex
 
 	expectedInvocations       uint64
 	expectedInvocationsOrigin string
 }
 
-// S3MockUploadFileExpectation specifies expectation struct of the S3.UploadFile
-type S3MockUploadFileExpectation struct {
+// S3MockUploadObjectExpectation specifies expectation struct of the S3.UploadObject
+type S3MockUploadObjectExpectation struct {
 	mock               *S3Mock
-	params             *S3MockUploadFileParams
-	paramPtrs          *S3MockUploadFileParamPtrs
-	expectationOrigins S3MockUploadFileExpectationOrigins
-	results            *S3MockUploadFileResults
+	params             *S3MockUploadObjectParams
+	paramPtrs          *S3MockUploadObjectParamPtrs
+	expectationOrigins S3MockUploadObjectExpectationOrigins
+	results            *S3MockUploadObjectResults
 	returnOrigin       string
 	Counter            uint64
 }
 
-// S3MockUploadFileParams contains parameters of the S3.UploadFile
-type S3MockUploadFileParams struct {
+// S3MockUploadObjectParams contains parameters of the S3.UploadObject
+type S3MockUploadObjectParams struct {
 	ctx         context.Context
 	bucket      string
 	key         string
-	data        []byte
+	body        io.Reader
 	contentType string
 }
 
-// S3MockUploadFileParamPtrs contains pointers to parameters of the S3.UploadFile
-type S3MockUploadFileParamPtrs struct {
+// S3MockUploadObjectParamPtrs contains pointers to parameters of the S3.UploadObject
+type S3MockUploadObjectParamPtrs struct {
 	ctx         *context.Context
 	bucket      *string
 	key         *string
-	data        *[]byte
+	body        *io.Reader
 	contentType *string
 }
 
-// S3MockUploadFileResults contains results of the S3.UploadFile
-type S3MockUploadFileResults struct {
+// S3MockUploadObjectResults contains results of the S3.UploadObject
+type S3MockUploadObjectResults struct {
 	s1  string
 	err error
 }
 
-// S3MockUploadFileOrigins contains origins of expectations of the S3.UploadFile
-type S3MockUploadFileExpectationOrigins struct {
+// S3MockUploadObjectOrigins contains origins of expectations of the S3.UploadObject
+type S3MockUploadObjectExpectationOrigins struct {
 	origin            string
 	originCtx         string
 	originBucket      string
 	originKey         string
-	originData        string
+	originBody        string
 	originContentType string
 }
 
@@ -1037,376 +654,376 @@ type S3MockUploadFileExpectationOrigins struct {
 // Optional() makes method check to work in '0 or more' mode.
 // It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
 // catch the problems when the expected method call is totally skipped during test run.
-func (mmUploadFile *mS3MockUploadFile) Optional() *mS3MockUploadFile {
-	mmUploadFile.optional = true
-	return mmUploadFile
+func (mmUploadObject *mS3MockUploadObject) Optional() *mS3MockUploadObject {
+	mmUploadObject.optional = true
+	return mmUploadObject
 }
 
-// Expect sets up expected params for S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) Expect(ctx context.Context, bucket string, key string, data []byte, contentType string) *mS3MockUploadFile {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+// Expect sets up expected params for S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) Expect(ctx context.Context, bucket string, key string, body io.Reader, contentType string) *mS3MockUploadObject {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	if mmUploadFile.defaultExpectation == nil {
-		mmUploadFile.defaultExpectation = &S3MockUploadFileExpectation{}
+	if mmUploadObject.defaultExpectation == nil {
+		mmUploadObject.defaultExpectation = &S3MockUploadObjectExpectation{}
 	}
 
-	if mmUploadFile.defaultExpectation.paramPtrs != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by ExpectParams functions")
+	if mmUploadObject.defaultExpectation.paramPtrs != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by ExpectParams functions")
 	}
 
-	mmUploadFile.defaultExpectation.params = &S3MockUploadFileParams{ctx, bucket, key, data, contentType}
-	mmUploadFile.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
-	for _, e := range mmUploadFile.expectations {
-		if minimock.Equal(e.params, mmUploadFile.defaultExpectation.params) {
-			mmUploadFile.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUploadFile.defaultExpectation.params)
+	mmUploadObject.defaultExpectation.params = &S3MockUploadObjectParams{ctx, bucket, key, body, contentType}
+	mmUploadObject.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUploadObject.expectations {
+		if minimock.Equal(e.params, mmUploadObject.defaultExpectation.params) {
+			mmUploadObject.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUploadObject.defaultExpectation.params)
 		}
 	}
 
-	return mmUploadFile
+	return mmUploadObject
 }
 
-// ExpectCtxParam1 sets up expected param ctx for S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) ExpectCtxParam1(ctx context.Context) *mS3MockUploadFile {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+// ExpectCtxParam1 sets up expected param ctx for S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) ExpectCtxParam1(ctx context.Context) *mS3MockUploadObject {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	if mmUploadFile.defaultExpectation == nil {
-		mmUploadFile.defaultExpectation = &S3MockUploadFileExpectation{}
+	if mmUploadObject.defaultExpectation == nil {
+		mmUploadObject.defaultExpectation = &S3MockUploadObjectExpectation{}
 	}
 
-	if mmUploadFile.defaultExpectation.params != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Expect")
+	if mmUploadObject.defaultExpectation.params != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Expect")
 	}
 
-	if mmUploadFile.defaultExpectation.paramPtrs == nil {
-		mmUploadFile.defaultExpectation.paramPtrs = &S3MockUploadFileParamPtrs{}
+	if mmUploadObject.defaultExpectation.paramPtrs == nil {
+		mmUploadObject.defaultExpectation.paramPtrs = &S3MockUploadObjectParamPtrs{}
 	}
-	mmUploadFile.defaultExpectation.paramPtrs.ctx = &ctx
-	mmUploadFile.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+	mmUploadObject.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUploadObject.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
 
-	return mmUploadFile
+	return mmUploadObject
 }
 
-// ExpectBucketParam2 sets up expected param bucket for S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) ExpectBucketParam2(bucket string) *mS3MockUploadFile {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+// ExpectBucketParam2 sets up expected param bucket for S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) ExpectBucketParam2(bucket string) *mS3MockUploadObject {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	if mmUploadFile.defaultExpectation == nil {
-		mmUploadFile.defaultExpectation = &S3MockUploadFileExpectation{}
+	if mmUploadObject.defaultExpectation == nil {
+		mmUploadObject.defaultExpectation = &S3MockUploadObjectExpectation{}
 	}
 
-	if mmUploadFile.defaultExpectation.params != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Expect")
+	if mmUploadObject.defaultExpectation.params != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Expect")
 	}
 
-	if mmUploadFile.defaultExpectation.paramPtrs == nil {
-		mmUploadFile.defaultExpectation.paramPtrs = &S3MockUploadFileParamPtrs{}
+	if mmUploadObject.defaultExpectation.paramPtrs == nil {
+		mmUploadObject.defaultExpectation.paramPtrs = &S3MockUploadObjectParamPtrs{}
 	}
-	mmUploadFile.defaultExpectation.paramPtrs.bucket = &bucket
-	mmUploadFile.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
+	mmUploadObject.defaultExpectation.paramPtrs.bucket = &bucket
+	mmUploadObject.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
 
-	return mmUploadFile
+	return mmUploadObject
 }
 
-// ExpectKeyParam3 sets up expected param key for S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) ExpectKeyParam3(key string) *mS3MockUploadFile {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+// ExpectKeyParam3 sets up expected param key for S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) ExpectKeyParam3(key string) *mS3MockUploadObject {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	if mmUploadFile.defaultExpectation == nil {
-		mmUploadFile.defaultExpectation = &S3MockUploadFileExpectation{}
+	if mmUploadObject.defaultExpectation == nil {
+		mmUploadObject.defaultExpectation = &S3MockUploadObjectExpectation{}
 	}
 
-	if mmUploadFile.defaultExpectation.params != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Expect")
+	if mmUploadObject.defaultExpectation.params != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Expect")
 	}
 
-	if mmUploadFile.defaultExpectation.paramPtrs == nil {
-		mmUploadFile.defaultExpectation.paramPtrs = &S3MockUploadFileParamPtrs{}
+	if mmUploadObject.defaultExpectation.paramPtrs == nil {
+		mmUploadObject.defaultExpectation.paramPtrs = &S3MockUploadObjectParamPtrs{}
 	}
-	mmUploadFile.defaultExpectation.paramPtrs.key = &key
-	mmUploadFile.defaultExpectation.expectationOrigins.originKey = minimock.CallerInfo(1)
+	mmUploadObject.defaultExpectation.paramPtrs.key = &key
+	mmUploadObject.defaultExpectation.expectationOrigins.originKey = minimock.CallerInfo(1)
 
-	return mmUploadFile
+	return mmUploadObject
 }
 
-// ExpectDataParam4 sets up expected param data for S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) ExpectDataParam4(data []byte) *mS3MockUploadFile {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+// ExpectBodyParam4 sets up expected param body for S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) ExpectBodyParam4(body io.Reader) *mS3MockUploadObject {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	if mmUploadFile.defaultExpectation == nil {
-		mmUploadFile.defaultExpectation = &S3MockUploadFileExpectation{}
+	if mmUploadObject.defaultExpectation == nil {
+		mmUploadObject.defaultExpectation = &S3MockUploadObjectExpectation{}
 	}
 
-	if mmUploadFile.defaultExpectation.params != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Expect")
+	if mmUploadObject.defaultExpectation.params != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Expect")
 	}
 
-	if mmUploadFile.defaultExpectation.paramPtrs == nil {
-		mmUploadFile.defaultExpectation.paramPtrs = &S3MockUploadFileParamPtrs{}
+	if mmUploadObject.defaultExpectation.paramPtrs == nil {
+		mmUploadObject.defaultExpectation.paramPtrs = &S3MockUploadObjectParamPtrs{}
 	}
-	mmUploadFile.defaultExpectation.paramPtrs.data = &data
-	mmUploadFile.defaultExpectation.expectationOrigins.originData = minimock.CallerInfo(1)
+	mmUploadObject.defaultExpectation.paramPtrs.body = &body
+	mmUploadObject.defaultExpectation.expectationOrigins.originBody = minimock.CallerInfo(1)
 
-	return mmUploadFile
+	return mmUploadObject
 }
 
-// ExpectContentTypeParam5 sets up expected param contentType for S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) ExpectContentTypeParam5(contentType string) *mS3MockUploadFile {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+// ExpectContentTypeParam5 sets up expected param contentType for S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) ExpectContentTypeParam5(contentType string) *mS3MockUploadObject {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	if mmUploadFile.defaultExpectation == nil {
-		mmUploadFile.defaultExpectation = &S3MockUploadFileExpectation{}
+	if mmUploadObject.defaultExpectation == nil {
+		mmUploadObject.defaultExpectation = &S3MockUploadObjectExpectation{}
 	}
 
-	if mmUploadFile.defaultExpectation.params != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Expect")
+	if mmUploadObject.defaultExpectation.params != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Expect")
 	}
 
-	if mmUploadFile.defaultExpectation.paramPtrs == nil {
-		mmUploadFile.defaultExpectation.paramPtrs = &S3MockUploadFileParamPtrs{}
+	if mmUploadObject.defaultExpectation.paramPtrs == nil {
+		mmUploadObject.defaultExpectation.paramPtrs = &S3MockUploadObjectParamPtrs{}
 	}
-	mmUploadFile.defaultExpectation.paramPtrs.contentType = &contentType
-	mmUploadFile.defaultExpectation.expectationOrigins.originContentType = minimock.CallerInfo(1)
+	mmUploadObject.defaultExpectation.paramPtrs.contentType = &contentType
+	mmUploadObject.defaultExpectation.expectationOrigins.originContentType = minimock.CallerInfo(1)
 
-	return mmUploadFile
+	return mmUploadObject
 }
 
-// Inspect accepts an inspector function that has same arguments as the S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) Inspect(f func(ctx context.Context, bucket string, key string, data []byte, contentType string)) *mS3MockUploadFile {
-	if mmUploadFile.mock.inspectFuncUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("Inspect function is already set for S3Mock.UploadFile")
+// Inspect accepts an inspector function that has same arguments as the S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) Inspect(f func(ctx context.Context, bucket string, key string, body io.Reader, contentType string)) *mS3MockUploadObject {
+	if mmUploadObject.mock.inspectFuncUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("Inspect function is already set for S3Mock.UploadObject")
 	}
 
-	mmUploadFile.mock.inspectFuncUploadFile = f
+	mmUploadObject.mock.inspectFuncUploadObject = f
 
-	return mmUploadFile
+	return mmUploadObject
 }
 
-// Return sets up results that will be returned by S3.UploadFile
-func (mmUploadFile *mS3MockUploadFile) Return(s1 string, err error) *S3Mock {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+// Return sets up results that will be returned by S3.UploadObject
+func (mmUploadObject *mS3MockUploadObject) Return(s1 string, err error) *S3Mock {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	if mmUploadFile.defaultExpectation == nil {
-		mmUploadFile.defaultExpectation = &S3MockUploadFileExpectation{mock: mmUploadFile.mock}
+	if mmUploadObject.defaultExpectation == nil {
+		mmUploadObject.defaultExpectation = &S3MockUploadObjectExpectation{mock: mmUploadObject.mock}
 	}
-	mmUploadFile.defaultExpectation.results = &S3MockUploadFileResults{s1, err}
-	mmUploadFile.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
-	return mmUploadFile.mock
+	mmUploadObject.defaultExpectation.results = &S3MockUploadObjectResults{s1, err}
+	mmUploadObject.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUploadObject.mock
 }
 
-// Set uses given function f to mock the S3.UploadFile method
-func (mmUploadFile *mS3MockUploadFile) Set(f func(ctx context.Context, bucket string, key string, data []byte, contentType string) (s1 string, err error)) *S3Mock {
-	if mmUploadFile.defaultExpectation != nil {
-		mmUploadFile.mock.t.Fatalf("Default expectation is already set for the S3.UploadFile method")
+// Set uses given function f to mock the S3.UploadObject method
+func (mmUploadObject *mS3MockUploadObject) Set(f func(ctx context.Context, bucket string, key string, body io.Reader, contentType string) (s1 string, err error)) *S3Mock {
+	if mmUploadObject.defaultExpectation != nil {
+		mmUploadObject.mock.t.Fatalf("Default expectation is already set for the S3.UploadObject method")
 	}
 
-	if len(mmUploadFile.expectations) > 0 {
-		mmUploadFile.mock.t.Fatalf("Some expectations are already set for the S3.UploadFile method")
+	if len(mmUploadObject.expectations) > 0 {
+		mmUploadObject.mock.t.Fatalf("Some expectations are already set for the S3.UploadObject method")
 	}
 
-	mmUploadFile.mock.funcUploadFile = f
-	mmUploadFile.mock.funcUploadFileOrigin = minimock.CallerInfo(1)
-	return mmUploadFile.mock
+	mmUploadObject.mock.funcUploadObject = f
+	mmUploadObject.mock.funcUploadObjectOrigin = minimock.CallerInfo(1)
+	return mmUploadObject.mock
 }
 
-// When sets expectation for the S3.UploadFile which will trigger the result defined by the following
+// When sets expectation for the S3.UploadObject which will trigger the result defined by the following
 // Then helper
-func (mmUploadFile *mS3MockUploadFile) When(ctx context.Context, bucket string, key string, data []byte, contentType string) *S3MockUploadFileExpectation {
-	if mmUploadFile.mock.funcUploadFile != nil {
-		mmUploadFile.mock.t.Fatalf("S3Mock.UploadFile mock is already set by Set")
+func (mmUploadObject *mS3MockUploadObject) When(ctx context.Context, bucket string, key string, body io.Reader, contentType string) *S3MockUploadObjectExpectation {
+	if mmUploadObject.mock.funcUploadObject != nil {
+		mmUploadObject.mock.t.Fatalf("S3Mock.UploadObject mock is already set by Set")
 	}
 
-	expectation := &S3MockUploadFileExpectation{
-		mock:               mmUploadFile.mock,
-		params:             &S3MockUploadFileParams{ctx, bucket, key, data, contentType},
-		expectationOrigins: S3MockUploadFileExpectationOrigins{origin: minimock.CallerInfo(1)},
+	expectation := &S3MockUploadObjectExpectation{
+		mock:               mmUploadObject.mock,
+		params:             &S3MockUploadObjectParams{ctx, bucket, key, body, contentType},
+		expectationOrigins: S3MockUploadObjectExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
-	mmUploadFile.expectations = append(mmUploadFile.expectations, expectation)
+	mmUploadObject.expectations = append(mmUploadObject.expectations, expectation)
 	return expectation
 }
 
-// Then sets up S3.UploadFile return parameters for the expectation previously defined by the When method
-func (e *S3MockUploadFileExpectation) Then(s1 string, err error) *S3Mock {
-	e.results = &S3MockUploadFileResults{s1, err}
+// Then sets up S3.UploadObject return parameters for the expectation previously defined by the When method
+func (e *S3MockUploadObjectExpectation) Then(s1 string, err error) *S3Mock {
+	e.results = &S3MockUploadObjectResults{s1, err}
 	return e.mock
 }
 
-// Times sets number of times S3.UploadFile should be invoked
-func (mmUploadFile *mS3MockUploadFile) Times(n uint64) *mS3MockUploadFile {
+// Times sets number of times S3.UploadObject should be invoked
+func (mmUploadObject *mS3MockUploadObject) Times(n uint64) *mS3MockUploadObject {
 	if n == 0 {
-		mmUploadFile.mock.t.Fatalf("Times of S3Mock.UploadFile mock can not be zero")
+		mmUploadObject.mock.t.Fatalf("Times of S3Mock.UploadObject mock can not be zero")
 	}
-	mm_atomic.StoreUint64(&mmUploadFile.expectedInvocations, n)
-	mmUploadFile.expectedInvocationsOrigin = minimock.CallerInfo(1)
-	return mmUploadFile
+	mm_atomic.StoreUint64(&mmUploadObject.expectedInvocations, n)
+	mmUploadObject.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUploadObject
 }
 
-func (mmUploadFile *mS3MockUploadFile) invocationsDone() bool {
-	if len(mmUploadFile.expectations) == 0 && mmUploadFile.defaultExpectation == nil && mmUploadFile.mock.funcUploadFile == nil {
+func (mmUploadObject *mS3MockUploadObject) invocationsDone() bool {
+	if len(mmUploadObject.expectations) == 0 && mmUploadObject.defaultExpectation == nil && mmUploadObject.mock.funcUploadObject == nil {
 		return true
 	}
 
-	totalInvocations := mm_atomic.LoadUint64(&mmUploadFile.mock.afterUploadFileCounter)
-	expectedInvocations := mm_atomic.LoadUint64(&mmUploadFile.expectedInvocations)
+	totalInvocations := mm_atomic.LoadUint64(&mmUploadObject.mock.afterUploadObjectCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUploadObject.expectedInvocations)
 
 	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
 }
 
-// UploadFile implements mm_unloadexcel.S3
-func (mmUploadFile *S3Mock) UploadFile(ctx context.Context, bucket string, key string, data []byte, contentType string) (s1 string, err error) {
-	mm_atomic.AddUint64(&mmUploadFile.beforeUploadFileCounter, 1)
-	defer mm_atomic.AddUint64(&mmUploadFile.afterUploadFileCounter, 1)
+// UploadObject implements mm_unloadexcel.S3
+func (mmUploadObject *S3Mock) UploadObject(ctx context.Context, bucket string, key string, body io.Reader, contentType string) (s1 string, err error) {
+	mm_atomic.AddUint64(&mmUploadObject.beforeUploadObjectCounter, 1)
+	defer mm_atomic.AddUint64(&mmUploadObject.afterUploadObjectCounter, 1)
 
-	mmUploadFile.t.Helper()
+	mmUploadObject.t.Helper()
 
-	if mmUploadFile.inspectFuncUploadFile != nil {
-		mmUploadFile.inspectFuncUploadFile(ctx, bucket, key, data, contentType)
+	if mmUploadObject.inspectFuncUploadObject != nil {
+		mmUploadObject.inspectFuncUploadObject(ctx, bucket, key, body, contentType)
 	}
 
-	mm_params := S3MockUploadFileParams{ctx, bucket, key, data, contentType}
+	mm_params := S3MockUploadObjectParams{ctx, bucket, key, body, contentType}
 
 	// Record call args
-	mmUploadFile.UploadFileMock.mutex.Lock()
-	mmUploadFile.UploadFileMock.callArgs = append(mmUploadFile.UploadFileMock.callArgs, &mm_params)
-	mmUploadFile.UploadFileMock.mutex.Unlock()
+	mmUploadObject.UploadObjectMock.mutex.Lock()
+	mmUploadObject.UploadObjectMock.callArgs = append(mmUploadObject.UploadObjectMock.callArgs, &mm_params)
+	mmUploadObject.UploadObjectMock.mutex.Unlock()
 
-	for _, e := range mmUploadFile.UploadFileMock.expectations {
+	for _, e := range mmUploadObject.UploadObjectMock.expectations {
 		if minimock.Equal(*e.params, mm_params) {
 			mm_atomic.AddUint64(&e.Counter, 1)
 			return e.results.s1, e.results.err
 		}
 	}
 
-	if mmUploadFile.UploadFileMock.defaultExpectation != nil {
-		mm_atomic.AddUint64(&mmUploadFile.UploadFileMock.defaultExpectation.Counter, 1)
-		mm_want := mmUploadFile.UploadFileMock.defaultExpectation.params
-		mm_want_ptrs := mmUploadFile.UploadFileMock.defaultExpectation.paramPtrs
+	if mmUploadObject.UploadObjectMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUploadObject.UploadObjectMock.defaultExpectation.Counter, 1)
+		mm_want := mmUploadObject.UploadObjectMock.defaultExpectation.params
+		mm_want_ptrs := mmUploadObject.UploadObjectMock.defaultExpectation.paramPtrs
 
-		mm_got := S3MockUploadFileParams{ctx, bucket, key, data, contentType}
+		mm_got := S3MockUploadObjectParams{ctx, bucket, key, body, contentType}
 
 		if mm_want_ptrs != nil {
 
 			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
-				mmUploadFile.t.Errorf("S3Mock.UploadFile got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmUploadFile.UploadFileMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+				mmUploadObject.t.Errorf("S3Mock.UploadObject got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUploadObject.UploadObjectMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
 			}
 
 			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
-				mmUploadFile.t.Errorf("S3Mock.UploadFile got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmUploadFile.UploadFileMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
+				mmUploadObject.t.Errorf("S3Mock.UploadObject got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUploadObject.UploadObjectMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
 			}
 
 			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
-				mmUploadFile.t.Errorf("S3Mock.UploadFile got unexpected parameter key, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmUploadFile.UploadFileMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
+				mmUploadObject.t.Errorf("S3Mock.UploadObject got unexpected parameter key, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUploadObject.UploadObjectMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
 			}
 
-			if mm_want_ptrs.data != nil && !minimock.Equal(*mm_want_ptrs.data, mm_got.data) {
-				mmUploadFile.t.Errorf("S3Mock.UploadFile got unexpected parameter data, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmUploadFile.UploadFileMock.defaultExpectation.expectationOrigins.originData, *mm_want_ptrs.data, mm_got.data, minimock.Diff(*mm_want_ptrs.data, mm_got.data))
+			if mm_want_ptrs.body != nil && !minimock.Equal(*mm_want_ptrs.body, mm_got.body) {
+				mmUploadObject.t.Errorf("S3Mock.UploadObject got unexpected parameter body, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUploadObject.UploadObjectMock.defaultExpectation.expectationOrigins.originBody, *mm_want_ptrs.body, mm_got.body, minimock.Diff(*mm_want_ptrs.body, mm_got.body))
 			}
 
 			if mm_want_ptrs.contentType != nil && !minimock.Equal(*mm_want_ptrs.contentType, mm_got.contentType) {
-				mmUploadFile.t.Errorf("S3Mock.UploadFile got unexpected parameter contentType, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmUploadFile.UploadFileMock.defaultExpectation.expectationOrigins.originContentType, *mm_want_ptrs.contentType, mm_got.contentType, minimock.Diff(*mm_want_ptrs.contentType, mm_got.contentType))
+				mmUploadObject.t.Errorf("S3Mock.UploadObject got unexpected parameter contentType, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUploadObject.UploadObjectMock.defaultExpectation.expectationOrigins.originContentType, *mm_want_ptrs.contentType, mm_got.contentType, minimock.Diff(*mm_want_ptrs.contentType, mm_got.contentType))
 			}
 
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
-			mmUploadFile.t.Errorf("S3Mock.UploadFile got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-				mmUploadFile.UploadFileMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+			mmUploadObject.t.Errorf("S3Mock.UploadObject got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUploadObject.UploadObjectMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
 		}
 
-		mm_results := mmUploadFile.UploadFileMock.defaultExpectation.results
+		mm_results := mmUploadObject.UploadObjectMock.defaultExpectation.results
 		if mm_results == nil {
-			mmUploadFile.t.Fatal("No results are set for the S3Mock.UploadFile")
+			mmUploadObject.t.Fatal("No results are set for the S3Mock.UploadObject")
 		}
 		return (*mm_results).s1, (*mm_results).err
 	}
-	if mmUploadFile.funcUploadFile != nil {
-		return mmUploadFile.funcUploadFile(ctx, bucket, key, data, contentType)
+	if mmUploadObject.funcUploadObject != nil {
+		return mmUploadObject.funcUploadObject(ctx, bucket, key, body, contentType)
 	}
-	mmUploadFile.t.Fatalf("Unexpected call to S3Mock.UploadFile. %v %v %v %v %v", ctx, bucket, key, data, contentType)
+	mmUploadObject.t.Fatalf("Unexpected call to S3Mock.UploadObject. %v %v %v %v %v", ctx, bucket, key, body, contentType)
 	return
 }
 
-// UploadFileAfterCounter returns a count of finished S3Mock.UploadFile invocations
-func (mmUploadFile *S3Mock) UploadFileAfterCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmUploadFile.afterUploadFileCounter)
+// UploadObjectAfterCounter returns a count of finished S3Mock.UploadObject invocations
+func (mmUploadObject *S3Mock) UploadObjectAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUploadObject.afterUploadObjectCounter)
 }
 
-// UploadFileBeforeCounter returns a count of S3Mock.UploadFile invocations
-func (mmUploadFile *S3Mock) UploadFileBeforeCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmUploadFile.beforeUploadFileCounter)
+// UploadObjectBeforeCounter returns a count of S3Mock.UploadObject invocations
+func (mmUploadObject *S3Mock) UploadObjectBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUploadObject.beforeUploadObjectCounter)
 }
 
-// Calls returns a list of arguments used in each call to S3Mock.UploadFile.
+// Calls returns a list of arguments used in each call to S3Mock.UploadObject.
 // The list is in the same order as the calls were made (i.e. recent calls have a higher index)
-func (mmUploadFile *mS3MockUploadFile) Calls() []*S3MockUploadFileParams {
-	mmUploadFile.mutex.RLock()
+func (mmUploadObject *mS3MockUploadObject) Calls() []*S3MockUploadObjectParams {
+	mmUploadObject.mutex.RLock()
 
-	argCopy := make([]*S3MockUploadFileParams, len(mmUploadFile.callArgs))
-	copy(argCopy, mmUploadFile.callArgs)
+	argCopy := make([]*S3MockUploadObjectParams, len(mmUploadObject.callArgs))
+	copy(argCopy, mmUploadObject.callArgs)
 
-	mmUploadFile.mutex.RUnlock()
+	mmUploadObject.mutex.RUnlock()
 
 	return argCopy
 }
 
-// MinimockUploadFileDone returns true if the count of the UploadFile invocations corresponds
+// MinimockUploadObjectDone returns true if the count of the UploadObject invocations corresponds
 // the number of defined expectations
-func (m *S3Mock) MinimockUploadFileDone() bool {
-	if m.UploadFileMock.optional {
+func (m *S3Mock) MinimockUploadObjectDone() bool {
+	if m.UploadObjectMock.optional {
 		// Optional methods provide '0 or more' call count restriction.
 		return true
 	}
 
-	for _, e := range m.UploadFileMock.expectations {
+	for _, e := range m.UploadObjectMock.expectations {
 		if mm_atomic.LoadUint64(&e.Counter) < 1 {
 			return false
 		}
 	}
 
-	return m.UploadFileMock.invocationsDone()
+	return m.UploadObjectMock.invocationsDone()
 }
 
-// MinimockUploadFileInspect logs each unmet expectation
-func (m *S3Mock) MinimockUploadFileInspect() {
-	for _, e := range m.UploadFileMock.expectations {
+// MinimockUploadObjectInspect logs each unmet expectation
+func (m *S3Mock) MinimockUploadObjectInspect() {
+	for _, e := range m.UploadObjectMock.expectations {
 		if mm_atomic.LoadUint64(&e.Counter) < 1 {
-			m.t.Errorf("Expected call to S3Mock.UploadFile at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+			m.t.Errorf("Expected call to S3Mock.UploadObject at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
 		}
 	}
 
-	afterUploadFileCounter := mm_atomic.LoadUint64(&m.afterUploadFileCounter)
+	afterUploadObjectCounter := mm_atomic.LoadUint64(&m.afterUploadObjectCounter)
 	// if default expectation was set then invocations count should be greater than zero
-	if m.UploadFileMock.defaultExpectation != nil && afterUploadFileCounter < 1 {
-		if m.UploadFileMock.defaultExpectation.params == nil {
-			m.t.Errorf("Expected call to S3Mock.UploadFile at\n%s", m.UploadFileMock.defaultExpectation.returnOrigin)
+	if m.UploadObjectMock.defaultExpectation != nil && afterUploadObjectCounter < 1 {
+		if m.UploadObjectMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to S3Mock.UploadObject at\n%s", m.UploadObjectMock.defaultExpectation.returnOrigin)
 		} else {
-			m.t.Errorf("Expected call to S3Mock.UploadFile at\n%s with params: %#v", m.UploadFileMock.defaultExpectation.expectationOrigins.origin, *m.UploadFileMock.defaultExpectation.params)
+			m.t.Errorf("Expected call to S3Mock.UploadObject at\n%s with params: %#v", m.UploadObjectMock.defaultExpectation.expectationOrigins.origin, *m.UploadObjectMock.defaultExpectation.params)
 		}
 	}
 	// if func was set then invocations count should be greater than zero
-	if m.funcUploadFile != nil && afterUploadFileCounter < 1 {
-		m.t.Errorf("Expected call to S3Mock.UploadFile at\n%s", m.funcUploadFileOrigin)
+	if m.funcUploadObject != nil && afterUploadObjectCounter < 1 {
+		m.t.Errorf("Expected call to S3Mock.UploadObject at\n%s", m.funcUploadObjectOrigin)
 	}
 
-	if !m.UploadFileMock.invocationsDone() && afterUploadFileCounter > 0 {
-		m.t.Errorf("Expected %d calls to S3Mock.UploadFile at\n%s but found %d calls",
-			mm_atomic.LoadUint64(&m.UploadFileMock.expectedInvocations), m.UploadFileMock.expectedInvocationsOrigin, afterUploadFileCounter)
+	if !m.UploadObjectMock.invocationsDone() && afterUploadObjectCounter > 0 {
+		m.t.Errorf("Expected %d calls to S3Mock.UploadObject at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UploadObjectMock.expectedInvocations), m.UploadObjectMock.expectedInvocationsOrigin, afterUploadObjectCounter)
 	}
 }
 
@@ -1416,11 +1033,9 @@ func (m *S3Mock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockGetBucketInspect()
 
-			m.MinimockGetFileInspect()
-
 			m.MinimockGetPermanentFileURLInspect()
 
-			m.MinimockUploadFileInspect()
+			m.MinimockUploadObjectInspect()
 		}
 	})
 }
@@ -1445,7 +1060,6 @@ func (m *S3Mock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockGetBucketDone() &&
-		m.MinimockGetFileDone() &&
 		m.MinimockGetPermanentFileURLDone() &&
-		m.MinimockUploadFileDone()
+		m.MinimockUploadObjectDone()
 }

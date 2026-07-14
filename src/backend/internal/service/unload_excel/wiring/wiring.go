@@ -56,6 +56,7 @@ type Dependencies struct {
 	TxSource     TxSource
 	Queries      Queries
 	QueriesForTx func(pgx.Tx) Queries
+	WorkerID     string
 }
 
 // BuildService constructs the unload excel service with all required dependencies.
@@ -65,6 +66,9 @@ func BuildService(
 	deps Dependencies,
 ) (*unload_excel.Service, error) {
 	const op = "unloadexcelwiring.BuildService"
+	if deps.WorkerID == "" {
+		return nil, fmt.Errorf("%s: worker ID is required", op)
+	}
 
 	customerSupplierRepo := customersuppliersvc.NewService(deps.Queries)
 	configRepo := serviceconfigsvc.NewService(deps.Queries)
@@ -193,7 +197,7 @@ func BuildService(
 		cfg.AuthSecretKey,
 	)
 
-	return unloadExcelSvc, nil
+	return unloadExcelSvc.WithWorkerID(deps.WorkerID), nil
 }
 
 // parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.

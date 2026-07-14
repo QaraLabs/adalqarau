@@ -1,0 +1,174 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+	"unicode/utf8"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/jackc/pgx/v5"
+	"github.com/stretchr/testify/require"
+)
+
+type reliabilityQueriesStub struct {
+	claimParams    db.ClaimNextUnloadRequestParams
+	failParams     db.FailUnloadParams
+	completeParams db.CompleteUnloadParams
+	completeErr    error
+	renewErr       error
+	renewParams    db.RenewUnloadLeaseParams
+}
+
+func (q *reliabilityQueriesStub) ClaimNextUnloadRequest(_ context.Context, arg db.ClaimNextUnloadRequestParams) (db.ClaimNextUnloadRequestRow, error) {
+	q.claimParams = arg
+	leaseToken := arg.LeaseToken
+	return db.ClaimNextUnloadRequestRow{Request: []byte(`{}`), LeaseToken: &leaseToken}, nil
+}
+
+func (q *reliabilityQueriesStub) ClaimUnloadRequestByID(context.Context, db.ClaimUnloadRequestByIDParams) (db.ClaimUnloadRequestByIDRow, error) {
+	return db.ClaimUnloadRequestByIDRow{}, errors.New("unexpected claim by id")
+}
+func (q *reliabilityQueriesStub) RenewUnloadLease(_ context.Context, arg db.RenewUnloadLeaseParams) (int32, error) {
+	q.renewParams = arg
+	if q.renewErr != nil {
+		return 0, q.renewErr
+	}
+	return int32(export.UnloadStatusInProgress), nil
+}
+
+func (q *reliabilityQueriesStub) FailUnload(_ context.Context, arg db.FailUnloadParams) (int32, error) {
+	q.failParams = arg
+	return int32(export.UnloadStatusCreated), nil
+}
+
+func (q *reliabilityQueriesStub) CompleteUnload(_ context.Context, arg db.CompleteUnloadParams) (int32, error) {
+	q.completeParams = arg
+	if q.completeErr != nil {
+		return 0, q.completeErr
+	}
+	return int32(export.UnloadStatusCompleted), nil
+}
+func (q *reliabilityQueriesStub) CreateUnloadRequest(context.Context, db.CreateUnloadRequestParams) (int64, error) {
+	return 0, errors.New("unexpected create")
+}
+func (q *reliabilityQueriesStub) GetUnloadDownloadURL(context.Context, int32) (string, error) {
+	return "", errors.New("unexpected url")
+}
+func (q *reliabilityQueriesStub) ListUnloadRequests(context.Context) ([]db.ListUnloadRequestsRow, error) {
+	return nil, errors.New("unexpected list")
+}
+func (q *reliabilityQueriesStub) ListUnloadRequestsByAuthor(context.Context, string) ([]db.ListUnloadRequestsByAuthorRow, error) {
+	return nil, errors.New("unexpected author list")
+}
+func (q *reliabilityQueriesStub) NotifyUnloadCreated(context.Context, db.NotifyUnloadCreatedParams) error {
+	return errors.New("unexpected notify")
+}
+func (q *reliabilityQueriesStub) UpdateUnloadStatus(context.Context, db.UpdateUnloadStatusParams) error {
+	return errors.New("unexpected status")
+}
+
+func TestRepositoryClaimPassesLeasePolicy(t *testing.T) {
+	queries := &reliabilityQueriesStub{}
+	repo := NewUnloadExcelRepository(nil, queries, nil)
+
+	unload, err := repo.ClaimNextUnloadRequest(t.Context(), "worker-1", 17*time.Minute, 4, 100, "lease expired")
+
+	require.NoError(t, err)
+	require.Equal(t, int32(export.UnloadStatusCreated), queries.claimParams.StatusCreated)
+	require.Equal(t, int32(export.UnloadStatusInProgress), queries.claimParams.StatusInProgress)
+	require.Equal(t, int32(export.UnloadStatusFailed), queries.claimParams.StatusFailed)
+	require.Equal(t, "worker-1", queries.claimParams.WorkerID)
+	require.Equal(t, int32((17*time.Minute)/time.Second), queries.claimParams.LeaseDurationSeconds)
+	require.Equal(t, int32(4), queries.claimParams.MaxAttempts)
+	require.Equal(t, int32(100), queries.claimParams.DeadLetterBatchSize)
+	require.NotEmpty(t, unload.LeaseToken)
+	require.Equal(t, "lease expired", queries.claimParams.LeaseExpiredError)
+}
+
+func TestRepositoryClaimsUseUniqueLeaseTokens(t *testing.T) {
+	queries := &reliabilityQueriesStub{}
+	repo := NewUnloadExcelRepository(nil, queries, nil)
+
+	first, err := repo.ClaimNextUnloadRequest(t.Context(), "worker-1", time.Minute, 3, 100, "lease expired")
+	require.NoError(t, err)
+	second, err := repo.ClaimNextUnloadRequest(t.Context(), "worker-1", time.Minute, 3, 100, "lease expired")
+	require.NoError(t, err)
+
+	require.NotEmpty(t, first.LeaseToken)
+	require.NotEmpty(t, second.LeaseToken)
+	require.NotEqual(t, first.LeaseToken, second.LeaseToken)
+	require.Equal(t, second.LeaseToken, queries.claimParams.LeaseToken)
+}
+
+func TestRepositoryRenewPassesLeaseFence(t *testing.T) {
+	queries := &reliabilityQueriesStub{}
+	repo := NewUnloadExcelRepository(nil, queries, nil)
+
+	ok, err := repo.RenewUnloadLease(t.Context(), 42, "worker-1", "lease-token", 17*time.Minute)
+
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Equal(t, int32(42), queries.renewParams.ID)
+	require.Equal(t, "worker-1", queries.renewParams.WorkerID)
+	require.Equal(t, "lease-token", queries.renewParams.LeaseToken)
+	require.Equal(t, int32((17*time.Minute)/time.Second), queries.renewParams.LeaseDurationSeconds)
+}
+
+func TestRepositoryCompletionPassesLeaseOwnerAndReportsChange(t *testing.T) {
+	queries := &reliabilityQueriesStub{}
+	repo := NewUnloadExcelRepository(nil, queries, nil)
+
+	changed, err := repo.CompleteUnload(t.Context(), 42, "https://files/report.xlsx", "worker-1", "lease-token")
+
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, int32(42), queries.completeParams.ID)
+	require.Equal(t, "worker-1", queries.completeParams.WorkerID)
+	require.Equal(t, "lease-token", queries.completeParams.LeaseToken)
+	require.Equal(t, int32(export.UnloadStatusInProgress), queries.completeParams.StatusInProgress)
+}
+
+func TestRepositoryCompletionReportsLostLease(t *testing.T) {
+	queries := &reliabilityQueriesStub{completeErr: pgx.ErrNoRows}
+	repo := NewUnloadExcelRepository(nil, queries, nil)
+
+	changed, err := repo.CompleteUnload(t.Context(), 42, "https://files/report.xlsx", "worker-1", "lease-token")
+
+	require.NoError(t, err)
+	require.False(t, changed)
+}
+
+func TestBoundUnloadDiagnosticPreservesUTF8(t *testing.T) {
+	diagnostic := "абв" + "🙂"
+	bound := boundUnloadDiagnostic(diagnostic)
+	require.Equal(t, diagnostic, bound)
+
+	longDiagnostic := "x" + strings.Repeat("🙂", maxUnloadDiagnosticLength/4+1)
+	bound = boundUnloadDiagnostic(longDiagnostic)
+	require.True(t, len(bound) <= maxUnloadDiagnosticLength)
+	require.True(t, utf8.ValidString(bound))
+}
+
+func TestRepositoryFailurePassesDeadLetterPolicyAndClearsError(t *testing.T) {
+	queries := &reliabilityQueriesStub{}
+	repo := NewUnloadExcelRepository(nil, queries, nil)
+	expected := errors.New("export failed")
+
+	status, changed, err := repo.FailUnload(t.Context(), 42, expected, "worker-1", "lease-token", 3, 10*time.Second)
+
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, export.UnloadStatusCreated, status)
+	require.Equal(t, int32(42), queries.failParams.ID)
+	require.Equal(t, int32(export.UnloadStatusCreated), queries.failParams.StatusCreated)
+	require.Equal(t, int32(export.UnloadStatusFailed), queries.failParams.StatusFailed)
+	require.Equal(t, int32(export.UnloadStatusInProgress), queries.failParams.StatusInProgress)
+	require.Equal(t, int32(3), queries.failParams.MaxAttempts)
+	require.Equal(t, expected.Error(), queries.failParams.LastError)
+	require.Equal(t, "lease-token", queries.failParams.LeaseToken)
+	require.Equal(t, int32((10*time.Second)/time.Second), queries.failParams.RetryDelaySeconds)
+}

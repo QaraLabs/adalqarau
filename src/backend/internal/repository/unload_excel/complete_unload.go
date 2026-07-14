@@ -2,23 +2,31 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/jackc/pgx/v5"
 )
 
-func (r *Repository) CompleteUnload(ctx context.Context, id int64, url string) error {
+func (r *Repository) CompleteUnload(ctx context.Context, id int64, url, workerID, leaseToken string) (bool, error) {
 	const op = "repository.Repository.CompleteUnload"
 
-	err := r.queries.CompleteUnload(ctx, db.CompleteUnloadParams{
-		ID:     int32(id),
-		Status: int32(export.UnloadStatusCompleted),
-		Url:    url,
+	_, err := r.queries.CompleteUnload(ctx, db.CompleteUnloadParams{
+		ID:               int32(id),
+		Status:           int32(export.UnloadStatusCompleted),
+		Url:              url,
+		StatusInProgress: int32(export.UnloadStatusInProgress),
+		WorkerID:         workerID,
+		LeaseToken:       leaseToken,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return false, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return nil
+	return true, nil
 }

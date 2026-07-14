@@ -59,6 +59,7 @@ type Dependencies struct {
 	TxSource     TxSource
 	Queries      Queries
 	QueriesForTx func(pgx.Tx) Queries
+	WorkerID     string
 }
 
 type Handler func(context.Context, *config.Config, Dependencies) error
@@ -205,6 +206,7 @@ func All(cfg *config.Config) []Job {
 						QueriesForTx: func(tx pgx.Tx) unloadexcelwiring.Queries {
 							return deps.QueriesForTx(tx)
 						},
+						WorkerID: deps.WorkerID,
 					},
 				)
 			},

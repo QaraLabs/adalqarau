@@ -79,10 +79,16 @@ func run() error {
 	advisoryQueries := func(conn *pgxpool.Conn) cron.AdvisoryQueries {
 		return db.New(conn)
 	}
+	hostname, err := os.Hostname()
+	if err != nil {
+		hostname = "unknown"
+	}
+	workerID := fmt.Sprintf("%s-%d", hostname, os.Getpid())
 	deps := cronjobs.Dependencies{
 		TxSource:     pool,
 		Queries:      queries,
 		QueriesForTx: queriesForTx,
+		WorkerID:     workerID,
 	}
 	lockManager := cron.NewAdvisoryLockManager(pool, advisoryQueries)
 	lock, acquired, err := lockManager.TryAcquireJobLock(runCtx, job.Name)

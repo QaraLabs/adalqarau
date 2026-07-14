@@ -3,7 +3,9 @@ package unloadexcel_test
 import (
 	"context"
 	"errors"
+	"io"
 	"testing"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -12,6 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const testWorkerID = "test-worker"
+
 // MockRepository mocks the unload excel repository.
 type MockRepository struct {
 	createUnload           func(ctx context.Context, unload export.Unload) (int64, error)
@@ -19,11 +23,11 @@ type MockRepository struct {
 	getUnloadListByLogin   func(ctx context.Context, login string) ([]export.Unload, error)
 	getDownloadURL         func(ctx context.Context, unloadID int64) (string, error)
 	cancelUnload           func(ctx context.Context, unloadID int64) error
-	getNextUnloadRequest   func(ctx context.Context) (export.Unload, error)
-	claimNextUnloadRequest func(ctx context.Context) (export.Unload, error)
-	getUnloadRequestByID   func(ctx context.Context, unloadID int64) (export.Unload, error)
-	updateUnloadStatus     func(ctx context.Context, unloadID int64, status export.Status) error
-	completeUnload         func(ctx context.Context, unloadID int64, url string) error
+	claimNextUnloadRequest func(ctx context.Context, workerID string, leaseDuration time.Duration, maxAttempts, deadLetterBatchSize int, leaseExpiredDiagnostic string) (export.Unload, error)
+	claimUnloadRequestByID func(ctx context.Context, unloadID int64, workerID string, leaseDuration time.Duration, maxAttempts int, leaseExpiredDiagnostic string) (export.Unload, error)
+	renewUnloadLease       func(ctx context.Context, unloadID int64, workerID, leaseToken string, leaseDuration time.Duration) (bool, error)
+	failUnload             func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, maxAttempts int, retryDelay time.Duration) (export.Status, bool, error)
+	completeUnload         func(ctx context.Context, unloadID int64, url string, workerID, leaseToken string) (bool, error)
 }
 
 func (m *MockRepository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
@@ -64,63 +68,75 @@ func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64) error
 	return errors.New("not implemented")
 }
 
-func (m *MockRepository) GetNextUnloadRequest(ctx context.Context) (export.Unload, error) {
-	if m.getNextUnloadRequest != nil {
-		return m.getNextUnloadRequest(ctx)
-	}
-	return export.Unload{}, errors.New("not implemented")
-}
-
-func (m *MockRepository) ClaimNextUnloadRequest(ctx context.Context) (export.Unload, error) {
-	if m.claimNextUnloadRequest != nil {
-		return m.claimNextUnloadRequest(ctx)
-	}
-	return export.Unload{}, errors.New("not implemented")
-}
-
-func (m *MockRepository) GetUnloadRequestByID(
+func (m *MockRepository) ClaimNextUnloadRequest(
 	ctx context.Context,
-	unloadID int64,
+	workerID string,
+	leaseDuration time.Duration,
+	maxAttempts int,
+	deadLetterBatchSize int,
+	leaseExpiredDiagnostic string,
 ) (export.Unload, error) {
-	if m.getUnloadRequestByID != nil {
-		return m.getUnloadRequestByID(ctx, unloadID)
+	if m.claimNextUnloadRequest != nil {
+		return m.claimNextUnloadRequest(ctx, workerID, leaseDuration, maxAttempts, deadLetterBatchSize, leaseExpiredDiagnostic)
 	}
 	return export.Unload{}, errors.New("not implemented")
 }
 
-func (m *MockRepository) UpdateUnloadStatus(
+func (m *MockRepository) ClaimUnloadRequestByID(
 	ctx context.Context,
 	unloadID int64,
-	status export.Status,
-) error {
-	if m.updateUnloadStatus != nil {
-		return m.updateUnloadStatus(ctx, unloadID, status)
+	workerID string,
+	leaseDuration time.Duration,
+	maxAttempts int,
+	leaseExpiredDiagnostic string,
+) (export.Unload, error) {
+	if m.claimUnloadRequestByID != nil {
+		return m.claimUnloadRequestByID(ctx, unloadID, workerID, leaseDuration, maxAttempts, leaseExpiredDiagnostic)
 	}
-	return errors.New("not implemented")
+	return export.Unload{}, errors.New("not implemented")
 }
 
-func (m *MockRepository) CompleteUnload(ctx context.Context, unloadID int64, url string) error {
-	if m.completeUnload != nil {
-		return m.completeUnload(ctx, unloadID, url)
+func (m *MockRepository) RenewUnloadLease(
+	ctx context.Context,
+	unloadID int64,
+	workerID, leaseToken string,
+	leaseDuration time.Duration,
+) (bool, error) {
+	if m.renewUnloadLease != nil {
+		return m.renewUnloadLease(ctx, unloadID, workerID, leaseToken, leaseDuration)
 	}
-	return errors.New("not implemented")
+	return false, errors.New("not implemented")
+}
+
+func (m *MockRepository) FailUnload(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, maxAttempts int, retryDelay time.Duration) (export.Status, bool, error) {
+	if m.failUnload != nil {
+		return m.failUnload(ctx, unloadID, err, workerID, leaseToken, maxAttempts, retryDelay)
+	}
+	return export.UnloadStatusUnknown, false, errors.New("not implemented")
+}
+
+func (m *MockRepository) CompleteUnload(ctx context.Context, unloadID int64, url string, workerID, leaseToken string) (bool, error) {
+	if m.completeUnload != nil {
+		return m.completeUnload(ctx, unloadID, url, workerID, leaseToken)
+	}
+	return false, errors.New("not implemented")
 }
 
 // MockS3 mocks the S3 interface.
 type MockS3 struct {
-	uploadFile          func(ctx context.Context, bucket, key string, data []byte, contentType string) (string, error)
+	uploadObject        func(ctx context.Context, bucket, key string, body io.Reader, contentType string) (string, error)
 	getFile             func(ctx context.Context, bucket, key string) ([]byte, error)
 	getPermanentFileURL func(bucket, key string) (string, error)
 }
 
-func (m *MockS3) UploadFile(
+func (m *MockS3) UploadObject(
 	ctx context.Context,
 	bucket, key string,
-	data []byte,
+	body io.Reader,
 	contentType string,
 ) (string, error) {
-	if m.uploadFile != nil {
-		return m.uploadFile(ctx, bucket, key, data, contentType)
+	if m.uploadObject != nil {
+		return m.uploadObject(ctx, bucket, key, body, contentType)
 	}
 	return "", errors.New("not implemented")
 }
@@ -181,18 +197,17 @@ func TestMockRepository_Methods(t *testing.T) {
 	err = repo.CancelUnload(ctx, 1)
 	require.Error(t, err)
 
-	_, err = repo.GetNextUnloadRequest(ctx)
-	require.Error(t, err)
-	_, err = repo.ClaimNextUnloadRequest(ctx)
+	_, err = repo.ClaimNextUnloadRequest(
+		ctx,
+		testWorkerID,
+		unload_excel.UnloadLeaseDuration,
+		unload_excel.UnloadMaxAttempts,
+		unload_excel.UnloadDeadLetterBatchSize,
+		unload_excel.UnloadLeaseExpiredDiagnostic,
+	)
 	require.Error(t, err)
 
-	_, err = repo.GetUnloadRequestByID(ctx, 1)
-	require.Error(t, err)
-
-	err = repo.UpdateUnloadStatus(ctx, 1, export.UnloadStatusCompleted)
-	require.Error(t, err)
-
-	err = repo.CompleteUnload(ctx, 1, "http://example.com")
+	_, err = repo.CompleteUnload(ctx, 1, "http://example.com", testWorkerID, "lease-token")
 	require.Error(t, err)
 }
 
@@ -202,7 +217,7 @@ func TestMockS3_Methods(t *testing.T) {
 	ctx := t.Context()
 
 	// Test that mock methods return errors when not implemented
-	_, err := s3.UploadFile(ctx, "bucket", "key", []byte("data"), "text/plain")
+	_, err := s3.UploadObject(ctx, "bucket", "key", io.Reader(nil), "text/plain")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not implemented")
 
@@ -401,7 +416,7 @@ func TestMockS3_WithImplementation(t *testing.T) {
 	ctx := t.Context()
 
 	s3 := &MockS3{
-		uploadFile: func(_ context.Context, bucket, key string, _ []byte, _ string) (string, error) {
+		uploadObject: func(_ context.Context, bucket, key string, _ io.Reader, _ string) (string, error) {
 			return bucket + "/" + key, nil
 		},
 		getFile: func(_ context.Context, bucket, key string) ([]byte, error) {
@@ -413,7 +428,7 @@ func TestMockS3_WithImplementation(t *testing.T) {
 	}
 
 	// Test UploadFile
-	location, err := s3.UploadFile(ctx, "test-bucket", "test-key", []byte("data"), "text/plain")
+	location, err := s3.UploadObject(ctx, "test-bucket", "test-key", io.Reader(nil), "text/plain")
 	require.NoError(t, err)
 	assert.Equal(t, "test-bucket/test-key", location)
 

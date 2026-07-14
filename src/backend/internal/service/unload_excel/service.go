@@ -2,6 +2,8 @@ package unloadexcel
 
 import (
 	"context"
+	"io"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	modelcompany "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
@@ -20,6 +22,16 @@ import (
 	servicesuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 )
 
+const (
+	UnloadLeaseDuration          = 30 * time.Minute
+	UnloadLeaseRenewInterval     = UnloadLeaseDuration / 3
+	UnloadRetryDelay             = 10 * time.Second
+	UnloadMaxAttempts            = 3
+	UnloadDeadLetterBatchSize    = 100
+	UnloadLeaseRenewTimeout      = 5 * time.Second
+	UnloadLeaseExpiredDiagnostic = "unload lease expired after maximum attempts"
+)
+
 type Service struct {
 	repo                    Repository
 	contractDiff            *servicecontractdiff.Service
@@ -36,6 +48,7 @@ type Service struct {
 	minio                   config.Minio
 	telegram                TelegramService
 	secretKey               string
+	workerID                string
 	companyReportRepo       CompanyReportRepository
 	companyReportStorage    CompanyReportStorage
 	companyInfoRepo         CompanyInfoRepository
@@ -49,22 +62,47 @@ type Repository interface {
 	GetUnloadListByLogin(ctx context.Context, login string) ([]export.Unload, error)
 	GetDownloadURL(ctx context.Context, unloadID int64) (string, error)
 	CancelUnload(ctx context.Context, unloadID int64) error
-	ClaimNextUnloadRequest(ctx context.Context) (export.Unload, error)
-	GetNextUnloadRequest(ctx context.Context) (export.Unload, error)
-	GetUnloadRequestByID(ctx context.Context, unloadID int64) (export.Unload, error)
-	UpdateUnloadStatus(ctx context.Context, unloadID int64, status export.Status) error
-	CompleteUnload(ctx context.Context, unloadID int64, url string) error
+	ClaimNextUnloadRequest(
+		ctx context.Context,
+		workerID string,
+		leaseDuration time.Duration,
+		maxAttempts int,
+		deadLetterBatchSize int,
+		leaseExpiredDiagnostic string,
+	) (export.Unload, error)
+	ClaimUnloadRequestByID(
+		ctx context.Context,
+		unloadID int64,
+		workerID string,
+		leaseDuration time.Duration,
+		maxAttempts int,
+		leaseExpiredDiagnostic string,
+	) (export.Unload, error)
+	RenewUnloadLease(
+		ctx context.Context,
+		unloadID int64,
+		workerID, leaseToken string,
+		leaseDuration time.Duration,
+	) (bool, error)
+	FailUnload(
+		ctx context.Context,
+		unloadID int64,
+		err error,
+		workerID, leaseToken string,
+		maxAttempts int,
+		retryDelay time.Duration,
+	) (export.Status, bool, error)
+	CompleteUnload(ctx context.Context, unloadID int64, url, workerID, leaseToken string) (bool, error)
 }
 
 //go:generate minimock -i S3 -o ./mocks -s "_mock.go"
 type S3 interface {
-	UploadFile(
+	UploadObject(
 		ctx context.Context,
 		bucket, key string,
-		data []byte,
+		body io.Reader,
 		contentType string,
 	) (string, error)
-	GetFile(ctx context.Context, bucket, key string) ([]byte, error)
 	GetPermanentFileURL(bucket, key string) (string, error)
 	GetBucket() string
 }
@@ -135,6 +173,13 @@ func NewUnloadExcelService(
 		telegram:                telegram,
 		secretKey:               secretKey,
 	}
+}
+
+func (s *Service) WithWorkerID(workerID string) *Service {
+	if workerID != "" {
+		s.workerID = workerID
+	}
+	return s
 }
 
 func (s *Service) WithCompanyReports(

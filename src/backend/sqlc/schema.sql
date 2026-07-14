@@ -154,7 +154,11 @@ CREATE TABLE IF NOT EXISTS unload_requests (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     locked_at TIMESTAMPTZ,
-    locked_by TEXT
+    locked_by TEXT,
+    lease_token TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    retry_not_before TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS company_reports (

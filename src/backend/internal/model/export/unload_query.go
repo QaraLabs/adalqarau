@@ -19,6 +19,7 @@ type Unload struct {
 	CompletedAt *time.Time         `json:"completed_at"`
 	Request     GetIndicatorFilter `json:"request"`
 	Indicator   Indicator          `json:"indicator"`
+	LeaseToken  string             `json:"-"`
 }
 
 func (u *Unload) ToProto() *pb.UnloadInfo {

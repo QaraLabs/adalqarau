@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/jackc/pgx/v5"
@@ -19,7 +20,22 @@ type Repository struct {
 	queriesForTx func(pgx.Tx) Queries
 }
 
-const UnloadCreatedNotifyChannel = "unload_requests_created"
+const (
+	UnloadCreatedNotifyChannel = "unload_requests_created"
+	maxUnloadDiagnosticLength  = 4096
+)
+
+func boundUnloadDiagnostic(diagnostic string) string {
+	if len(diagnostic) <= maxUnloadDiagnosticLength {
+		return diagnostic
+	}
+
+	length := maxUnloadDiagnosticLength
+	for length > 0 && !utf8.ValidString(diagnostic[:length]) {
+		length--
+	}
+	return diagnostic[:length]
+}
 
 func NewUnloadExcelRepository(
 	txSource txSource,

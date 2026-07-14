@@ -19,16 +19,19 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
 )
 
 const (
-	s3MaxRetries      = 3
-	s3BaseDelayMs     = 200
-	s3MaxDelaySeconds = 10
-	s3BackoffFactor   = 2.0
+	s3MaxRetries        = 3
+	s3BaseDelayMs       = 200
+	s3MaxDelaySeconds   = 10
+	s3BackoffFactor     = 2.0
+	s3UploadPartSize    = 8 * 1024 * 1024
+	s3UploadConcurrency = 1
 )
 
 type Adapter struct {
@@ -180,6 +183,30 @@ func isBucketAlreadyExistsError(err error) bool {
 	return strings.Contains(errStr, "bucketalreadyexists") ||
 		strings.Contains(errStr, "bucketalreadyownedby") ||
 		strings.Contains(errStr, "bucket already exists")
+}
+
+func (a *Adapter) UploadObject(
+	ctx context.Context,
+	bucket, key string,
+	body io.Reader,
+	contentType string,
+) (string, error) {
+	const op = "s3.Adapter.UploadObject"
+
+	uploader := manager.NewUploader(a.client, func(u *manager.Uploader) {
+		u.PartSize = s3UploadPartSize
+		u.Concurrency = s3UploadConcurrency
+	})
+	_, err := uploader.Upload(ctx, &s3.PutObjectInput{
+		Bucket:      aws.String(bucket),
+		Key:         aws.String(key),
+		Body:        body,
+		ContentType: aws.String(contentType),
+	})
+	if err != nil {
+		return "", fmt.Errorf("%s: failed to upload object: %w", op, err)
+	}
+	return key, nil
 }
 
 func (a *Adapter) UploadFile(

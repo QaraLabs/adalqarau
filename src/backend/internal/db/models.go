@@ -789,16 +789,20 @@ type TenderParticipantSyncQueue struct {
 }
 
 type UnloadRequest struct {
-	ID        int32
-	Request   []byte
-	Status    int32
-	Indicator int32
-	Url       string
-	Author    string
-	CreatedAt pgtype.Timestamp
-	UpdatedAt pgtype.Timestamp
-	LockedAt  pgtype.Timestamptz
-	LockedBy  *string
+	ID             int32
+	Request        []byte
+	Status         int32
+	Indicator      int32
+	Url            string
+	Author         string
+	CreatedAt      pgtype.Timestamp
+	UpdatedAt      pgtype.Timestamp
+	LockedAt       pgtype.Timestamptz
+	LockedBy       *string
+	LeaseToken     *string
+	Attempts       int32
+	LastError      *string
+	RetryNotBefore pgtype.Timestamptz
 }
 
 type User struct {
