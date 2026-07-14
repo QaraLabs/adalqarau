@@ -135,7 +135,7 @@ function SeasonalYearEndSpikePage() {
           m.risk_indicator_ratio(),
           sort,
           updateSort,
-          ({ row }) => `${numberCell(row.original.spikeRatio, 1)}x`,
+          ({ row }) => `${numberCell(row.original.spikeRatio * 100, 1)}%`,
         ),
         sortableMetricColumn<SeasonalYearEndSpike>(
           "CONTRACT_COUNT",

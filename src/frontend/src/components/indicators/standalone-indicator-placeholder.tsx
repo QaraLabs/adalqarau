@@ -38,6 +38,7 @@ export type StandaloneIndicatorRow = {
 
 type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   label: string;
+  description?: string;
   page: number;
   searchText: string;
   searchVariant: SearchVariant;
@@ -67,6 +68,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
 
 export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   label,
+  description,
   page,
   searchText,
   searchVariant,
@@ -204,6 +206,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
           <TestingFeatureBadge />
         </span>
       }
+      description={description}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

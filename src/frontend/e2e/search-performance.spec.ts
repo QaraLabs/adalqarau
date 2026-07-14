@@ -260,7 +260,7 @@ test("backend service APIs return structured payloads", async ({ request }) => {
 
   const homeSummary = await expectCompletesWithin(
     "home.getIndicatorsSummary",
-    () => home.getIndicatorsSummary({}),
+    () => home.getIndicatorsSummary({ year: new Date().getFullYear() }),
   );
   assertResponsePayload(homeSummary, "HomeService.getIndicatorsSummary");
 
@@ -302,6 +302,7 @@ test("backend service APIs return structured payloads", async ({ request }) => {
     "visualization.getTenderDistribution",
     () =>
       visualization.getTenderDistribution({
+        year: new Date().getFullYear(),
         maxParticipants: 10,
         excludeDirectProcurement: false,
       }),
@@ -313,7 +314,8 @@ test("backend service APIs return structured payloads", async ({ request }) => {
 
   const vizByRegion = await expectCompletesWithin(
     "visualization.getIndicatorsByRegion",
-    () => visualization.getIndicatorsByRegion({}),
+    () =>
+      visualization.getIndicatorsByRegion({ year: new Date().getFullYear() }),
   );
   assertResponsePayload(
     vizByRegion,
@@ -358,6 +360,7 @@ test("backend service APIs return structured payloads", async ({ request }) => {
     () =>
       companies.getCompanyIndicatorsSummary({
         bin: topBin,
+        year: new Date().getFullYear(),
       }),
   );
   assertResponsePayload(
@@ -370,6 +373,7 @@ test("backend service APIs return structured payloads", async ({ request }) => {
     () =>
       companies.getCompanyIndicators({
         bin: topBin,
+        year: new Date().getFullYear(),
         pagination: { page: 1, limit: 20 },
       }),
   );
@@ -378,23 +382,25 @@ test("backend service APIs return structured payloads", async ({ request }) => {
     "CompanyIndicatorsService.getCompanyIndicators",
   );
 
-  if (isViewerOnly(session)) {
-    await expect(
-      companies.generateCompanyReport({
-        bin: topBin,
-      }),
-    ).rejects.toMatchObject({
-      code: Code.PermissionDenied,
-    } satisfies Partial<ConnectError>);
-  } else {
-    const companyReport = await expectCompletesWithin(
-      "company_indicators.generateCompanyReport",
-      () =>
+  if (readE2EEnv().allowProductionMutations) {
+    if (isViewerOnly(session)) {
+      await expect(
         companies.generateCompanyReport({
           bin: topBin,
         }),
-    );
-    expect(typeof companyReport.url).toBe("string");
+      ).rejects.toMatchObject({
+        code: Code.PermissionDenied,
+      } satisfies Partial<ConnectError>);
+    } else {
+      const companyReport = await expectCompletesWithin(
+        "company_indicators.generateCompanyReport",
+        () =>
+          companies.generateCompanyReport({
+            bin: topBin,
+          }),
+      );
+      expect(typeof companyReport.url).toBe("string");
+    }
   }
 
   for (const probe of buildIndicatorServiceMatrix(transport)) {

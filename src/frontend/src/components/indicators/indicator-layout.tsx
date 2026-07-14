@@ -26,6 +26,7 @@ type SearchVariant = "id" | "customer" | "supplier";
 interface IndicatorLayoutProps {
   label: string;
   title?: ReactNode;
+  description?: ReactNode;
   totalCount?: number | bigint;
   searchVariant: SearchVariant;
   searchText: string;
@@ -56,6 +57,7 @@ interface IndicatorLayoutRootProps {
 
 interface IndicatorHeaderProps {
   title?: ReactNode;
+  description?: ReactNode;
   totalCount?: number | bigint;
   action?: ReactNode;
 }
@@ -113,20 +115,30 @@ function IndicatorLayoutRoot({
   return <Page className={className}>{children}</Page>;
 }
 
-function IndicatorHeader({ title, totalCount, action }: IndicatorHeaderProps) {
+function IndicatorHeader({
+  title,
+  description,
+  totalCount,
+  action,
+}: IndicatorHeaderProps) {
   return (
     <Page.Header className="xl:flex-row">
       <div className="flex flex-col gap-2">
         {title ? <Page.Heading>{title}</Page.Heading> : null}
         <Page.Description>
-          <span className="flex flex-wrap items-center gap-2">
-            {totalCount != null ? (
-              <Badge variant="secondary">
-                {totalCount.toString()} {m.indicator_layout_records()}
-              </Badge>
-            ) : (
-              <Skeleton className="h-5 w-28 shrink-0" />
-            )}
+          <span className="flex flex-col items-start gap-2">
+            {description ? (
+              <span className="max-w-4xl text-sm leading-6">{description}</span>
+            ) : null}
+            <span className="flex flex-wrap items-center gap-2">
+              {totalCount != null ? (
+                <Badge variant="secondary">
+                  {totalCount.toString()} {m.indicator_layout_records()}
+                </Badge>
+              ) : (
+                <Skeleton className="h-5 w-28 shrink-0" />
+              )}
+            </span>
           </span>
         </Page.Description>
       </div>
@@ -349,6 +361,7 @@ function IndicatorPagination({
 export function IndicatorLayout({
   label,
   title = label,
+  description,
   totalCount,
   searchVariant,
   searchText,
@@ -377,6 +390,7 @@ export function IndicatorLayout({
     <IndicatorLayoutRoot className={className}>
       <IndicatorHeader
         title={title}
+        description={description}
         totalCount={totalCount}
         action={
           unloadIndicator != null ? (

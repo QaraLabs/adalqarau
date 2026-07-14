@@ -321,9 +321,22 @@ WHERE d.hidden = false
     AND ($6::text IS NULL OR d.customer_bin ILIKE $6 || '%')
     AND ($7::text IS NULL OR d.supplier_bin ILIKE $7 || '%')
     AND ($8::text IS NULL OR CAST(d.id AS TEXT) ILIKE $8 || '%')
-ORDER BY d.duplicate_count DESC, d.duplicate_sum DESC, d.id ASC
-LIMIT $10
-OFFSET $9
+ORDER BY
+    CASE WHEN $9::text = 'ID' AND $10::boolean THEN d.id END ASC,
+    CASE WHEN $9::text = 'ID' AND NOT $10::boolean THEN d.id END DESC,
+    CASE WHEN $9::text = 'REF_ENSTRU_CODE' AND $10::boolean THEN d.ref_enstru_code END ASC,
+    CASE WHEN $9::text = 'REF_ENSTRU_CODE' AND NOT $10::boolean THEN d.ref_enstru_code END DESC,
+    CASE WHEN $9::text = 'DUPLICATE_PRICE' AND $10::boolean THEN d.duplicate_sum / NULLIF(d.duplicate_count, 0) END ASC,
+    CASE WHEN $9::text = 'DUPLICATE_PRICE' AND NOT $10::boolean THEN d.duplicate_sum / NULLIF(d.duplicate_count, 0) END DESC,
+    CASE WHEN $9::text = 'DUPLICATE_COUNT' AND $10::boolean THEN d.duplicate_count END ASC,
+    CASE WHEN $9::text = 'DUPLICATE_COUNT' AND NOT $10::boolean THEN d.duplicate_count END DESC,
+    CASE WHEN $9::text = 'DUPLICATE_SUM' AND $10::boolean THEN d.duplicate_sum END ASC,
+    CASE WHEN $9::text = 'DUPLICATE_SUM' AND NOT $10::boolean THEN d.duplicate_sum END DESC,
+    d.duplicate_count DESC,
+    d.duplicate_sum DESC,
+    d.id ASC
+LIMIT $12
+OFFSET $11
 `
 
 type ListDuplicatePlanCostsParams struct {
@@ -335,6 +348,8 @@ type ListDuplicatePlanCostsParams struct {
 	CustomerSearch  *string
 	SupplierSearch  *string
 	IDSearch        *string
+	SortField       *string
+	SortAsc         *bool
 	OffsetCount     int32
 	LimitCount      int32
 }
@@ -371,6 +386,8 @@ func (q *Queries) ListDuplicatePlanCosts(ctx context.Context, arg ListDuplicateP
 		arg.CustomerSearch,
 		arg.SupplierSearch,
 		arg.IDSearch,
+		arg.SortField,
+		arg.SortAsc,
 		arg.OffsetCount,
 		arg.LimitCount,
 	)
@@ -502,9 +519,24 @@ WHERE s.hidden = false
     AND ($5::text IS NULL OR s.customer_bin ILIKE $5 || '%')
     AND ($6::text IS NULL OR s.supplier_bin ILIKE $6 || '%')
     AND ($7::text IS NULL OR CAST(s.id AS TEXT) ILIKE $7 || '%')
-ORDER BY s.december_share DESC, s.december_sum DESC, s.id ASC
-LIMIT $9
-OFFSET $8
+ORDER BY
+    CASE WHEN $8::text = 'ID' AND $9::boolean THEN s.id END ASC,
+    CASE WHEN $8::text = 'ID' AND NOT $9::boolean THEN s.id END DESC,
+    CASE WHEN $8::text = 'SPIKE_MONTH' AND $9::boolean THEN 12 END ASC,
+    CASE WHEN $8::text = 'SPIKE_MONTH' AND NOT $9::boolean THEN 12 END DESC,
+    CASE WHEN $8::text = 'SPIKE_MONTH_SUM' AND $9::boolean THEN s.december_sum END ASC,
+    CASE WHEN $8::text = 'SPIKE_MONTH_SUM' AND NOT $9::boolean THEN s.december_sum END DESC,
+    CASE WHEN $8::text = 'AVERAGE_MONTH_SUM' AND $9::boolean THEN (s.total_sum - s.december_sum) / 11 END ASC,
+    CASE WHEN $8::text = 'AVERAGE_MONTH_SUM' AND NOT $9::boolean THEN (s.total_sum - s.december_sum) / 11 END DESC,
+    CASE WHEN $8::text = 'SPIKE_RATIO' AND $9::boolean THEN s.december_share END ASC,
+    CASE WHEN $8::text = 'SPIKE_RATIO' AND NOT $9::boolean THEN s.december_share END DESC,
+    CASE WHEN $8::text = 'CONTRACT_COUNT' AND $9::boolean THEN s.contract_count END ASC,
+    CASE WHEN $8::text = 'CONTRACT_COUNT' AND NOT $9::boolean THEN s.contract_count END DESC,
+    s.december_share DESC,
+    s.december_sum DESC,
+    s.id ASC
+LIMIT $11
+OFFSET $10
 `
 
 type ListSeasonalYearEndSpikesParams struct {
@@ -515,6 +547,8 @@ type ListSeasonalYearEndSpikesParams struct {
 	CustomerSearch  *string
 	SupplierSearch  *string
 	IDSearch        *string
+	SortField       *string
+	SortAsc         *bool
 	OffsetCount     int32
 	LimitCount      int32
 }
@@ -550,6 +584,8 @@ func (q *Queries) ListSeasonalYearEndSpikes(ctx context.Context, arg ListSeasona
 		arg.CustomerSearch,
 		arg.SupplierSearch,
 		arg.IDSearch,
+		arg.SortField,
+		arg.SortAsc,
 		arg.OffsetCount,
 		arg.LimitCount,
 	)
@@ -638,9 +674,25 @@ WHERE q.hidden = false
         OR CAST(q.id AS TEXT) ILIKE $9 || '%'
         OR CAST(q.contract_id AS TEXT) ILIKE $9 || '%'
     )
-ORDER BY ABS(q.zscore) DESC, q.id ASC
-LIMIT $11
-OFFSET $10
+ORDER BY
+    CASE WHEN $10::text = 'ID' AND $11::boolean THEN q.id END ASC,
+    CASE WHEN $10::text = 'ID' AND NOT $11::boolean THEN q.id END DESC,
+    CASE WHEN $10::text = 'REF_ENSTRU_CODE' AND $11::boolean THEN q.ref_enstru_code END ASC,
+    CASE WHEN $10::text = 'REF_ENSTRU_CODE' AND NOT $11::boolean THEN q.ref_enstru_code END DESC,
+    CASE WHEN $10::text = 'QUANTITY' AND $11::boolean THEN q.quantity END ASC,
+    CASE WHEN $10::text = 'QUANTITY' AND NOT $11::boolean THEN q.quantity END DESC,
+    CASE WHEN $10::text = 'UNIT_PRICE' AND $11::boolean THEN q.unit_price END ASC,
+    CASE WHEN $10::text = 'UNIT_PRICE' AND NOT $11::boolean THEN q.unit_price END DESC,
+    CASE WHEN $10::text = 'GROUP_AVG_UNIT_PRICE' AND $11::boolean THEN q.group_avg_unit_price END ASC,
+    CASE WHEN $10::text = 'GROUP_AVG_UNIT_PRICE' AND NOT $11::boolean THEN q.group_avg_unit_price END DESC,
+    CASE WHEN $10::text = 'ZSCORE' AND $11::boolean THEN q.zscore END ASC,
+    CASE WHEN $10::text = 'ZSCORE' AND NOT $11::boolean THEN q.zscore END DESC,
+    CASE WHEN $10::text = 'GROUP_SIZE' AND $11::boolean THEN q.group_size END ASC,
+    CASE WHEN $10::text = 'GROUP_SIZE' AND NOT $11::boolean THEN q.group_size END DESC,
+    ABS(q.zscore) DESC,
+    q.id ASC
+LIMIT $13
+OFFSET $12
 `
 
 type ListUnitQuantityAnomaliesParams struct {
@@ -653,6 +705,8 @@ type ListUnitQuantityAnomaliesParams struct {
 	SupplierSearch  *string
 	IDSearchID      *int64
 	IDSearchText    *string
+	SortField       *string
+	SortAsc         *bool
 	OffsetCount     int32
 	LimitCount      int32
 }
@@ -696,6 +750,8 @@ func (q *Queries) ListUnitQuantityAnomalies(ctx context.Context, arg ListUnitQua
 		arg.SupplierSearch,
 		arg.IDSearchID,
 		arg.IDSearchText,
+		arg.SortField,
+		arg.SortAsc,
 		arg.OffsetCount,
 		arg.LimitCount,
 	)

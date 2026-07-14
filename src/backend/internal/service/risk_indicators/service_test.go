@@ -56,6 +56,34 @@ func (unexpectedRiskIndicatorRow) Scan(...any) error {
 	return errors.New("unexpected Scan")
 }
 
+func TestSelectListSortRejectsUnsupportedFields(t *testing.T) {
+	t.Parallel()
+
+	field, asc := selectListSort(ListFilter{
+		SortField: "DROP TABLE",
+		SortAsc:   true,
+		HasSort:   true,
+	}, map[string]string{"ID": "ID"})
+
+	assert.Nil(t, field)
+	assert.Nil(t, asc)
+}
+
+func TestSelectListSortReturnsSupportedField(t *testing.T) {
+	t.Parallel()
+
+	field, asc := selectListSort(ListFilter{
+		SortField: "UNIT_PRICE",
+		SortAsc:   false,
+		HasSort:   true,
+	}, map[string]string{"UNIT_PRICE": "UNIT_PRICE"})
+
+	require.NotNil(t, field)
+	require.NotNil(t, asc)
+	assert.Equal(t, "UNIT_PRICE", *field)
+	assert.False(t, *asc)
+}
+
 func TestAdminGatedRiskIndicatorPathsRejectNonAdminsBeforeFeatureFlags(t *testing.T) {
 	t.Parallel()
 

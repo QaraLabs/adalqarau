@@ -61,6 +61,42 @@ func TestRemovedPrePaymentSumMultiplierRPCsReturnNotFound(t *testing.T) {
 	}
 }
 
+func TestBuildListFilterSortCriteria(t *testing.T) {
+	t.Parallel()
+
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID:   1,
+		Username: "admin@example.test",
+		Regions:  region.Regions{region.Unspecified},
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+	})
+	filter, err := buildListFilter(
+		ctx,
+		nil,
+		nil,
+		2026,
+		pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW,
+		[]*pbshared.SortCriteria{
+			{
+				SortField: "IGNORED",
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+			},
+			{
+				SortField: "SPIKE_MONTH_SUM",
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+			},
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+	)
+
+	require.NoError(t, err)
+	assert.Equal(t, "SPIKE_MONTH_SUM", filter.SortField)
+	assert.True(t, filter.SortAsc)
+	assert.True(t, filter.HasSort)
+}
+
 func TestBuildListFilterRegionScope(t *testing.T) {
 	t.Parallel()
 
@@ -96,6 +132,8 @@ func TestBuildListFilterRegionScope(t *testing.T) {
 				nil,
 				2026,
 				pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW,
+				nil,
+				pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 			)
 
 			require.NoError(t, err)

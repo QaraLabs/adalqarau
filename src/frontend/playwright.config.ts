@@ -27,6 +27,10 @@ function chromiumExecutablePath() {
   if (explicitPath) return explicitPath;
 
   const candidates = [
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
     "/run/current-system/sw/bin/chromium",
     "/run/current-system/sw/bin/google-chrome-stable",
     path.join(process.env.HOME ?? "", ".nix-profile/bin/chromium"),
@@ -74,6 +78,7 @@ export default defineConfig({
             reuseExistingServer: true,
             timeout: 120_000,
             env: webServerEnv({
+              API_BASE_URL: env.apiBaseUrl,
               VITE_API_BASE_URL: env.apiBaseUrl,
             }),
           },

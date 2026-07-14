@@ -13,8 +13,8 @@ const publicRoutes: RouteCoverage[] = [
   {
     path: "/",
     expectedText: [
-      "Аналитика госзакупок Казахстана",
-      "Смотрите, где в закупках Казахстана есть риск.",
+      "Независимая оценка рисков в госзакупках Казахстана",
+      "Находите компании, договоры и связи, которые требуют проверки",
     ],
   },
   {
@@ -77,7 +77,7 @@ const indicatorRoutes: RouteCoverage[] = [
   },
   {
     path: "/indicators/partnership-intensity",
-    expectedText: ["Анализ интенсивности партнёрства"],
+    expectedText: ["Интенсивность партнерства"],
   },
   {
     path: "/indicators/joint-bidders",
@@ -176,6 +176,6 @@ test("admin route renders when role available", async ({ page, request }) => {
 
   await expectRoute(page, {
     path: "/admin",
-    expectedText: ["Администрация", "Пользователи", "Активность"],
+    expectedText: ["Администрирование", "Пользователи", "Активность"],
   });
 });

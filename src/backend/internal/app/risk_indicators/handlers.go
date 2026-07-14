@@ -44,6 +44,8 @@ func (i *Implementation) ListSeasonalYearEndSpikes(
 		req.Msg.GetSearchText(),
 		req.Msg.GetYear(),
 		req.Msg.GetStatus(),
+		req.Msg.GetSortCriteria(),
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 	)
 	if err != nil {
 		return nil, err
@@ -119,6 +121,8 @@ func (i *Implementation) ListDuplicatePlanCosts(
 		req.Msg.GetSearchText(),
 		req.Msg.GetYear(),
 		req.Msg.GetStatus(),
+		req.Msg.GetSortCriteria(),
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
 	)
 	if err != nil {
 		return nil, err
@@ -194,6 +198,8 @@ func (i *Implementation) ListUnitQuantityAnomalies(
 		req.Msg.GetSearchText(),
 		req.Msg.GetYear(),
 		req.Msg.GetStatus(),
+		req.Msg.GetSortCriteria(),
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
 	)
 	if err != nil {
 		return nil, err
@@ -295,6 +301,8 @@ func buildListFilter(
 	searchText *pbshared.SortOptions,
 	year int32,
 	status pbshared.IndicatorStatus,
+	sortCriteria []*pbshared.SortCriteria,
+	sortIndicator pbshared.SortIndicator,
 ) (service.ListFilter, error) {
 	ctxInfo, err := handlers.GetContextInfoSafely(ctx, "risk_indicators.buildListFilter")
 	if err != nil {
@@ -329,6 +337,19 @@ func buildListFilter(
 		filter.CustomerSearch = searchText.GetCustomer()
 		filter.SupplierSearch = searchText.GetSupplier()
 		filter.IDSearch = searchText.GetId()
+	}
+	for _, criterion := range sortCriteria {
+		if criterion.GetIndicator() != sortIndicator || criterion.GetSortField() == "" {
+			continue
+		}
+		if criterion.GetSortOrder() != pbshared.SortOrder_SORT_ORDER_ASC &&
+			criterion.GetSortOrder() != pbshared.SortOrder_SORT_ORDER_DESC {
+			continue
+		}
+		filter.SortField = criterion.GetSortField()
+		filter.SortAsc = criterion.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC
+		filter.HasSort = true
+		break
 	}
 
 	return filter, nil

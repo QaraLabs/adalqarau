@@ -120,6 +120,14 @@ func (s *Service) ListSeasonalYearEndSpikes(
 		return nil, 0, nil, err
 	}
 
+	sortField, sortAsc := selectListSort(filter, map[string]string{
+		"ID":                "ID",
+		"SPIKE_MONTH":       "SPIKE_MONTH",
+		"SPIKE_MONTH_SUM":   "SPIKE_MONTH_SUM",
+		"AVERAGE_MONTH_SUM": "AVERAGE_MONTH_SUM",
+		"SPIKE_RATIO":       "SPIKE_RATIO",
+		"CONTRACT_COUNT":    "CONTRACT_COUNT",
+	})
 	rows, err := s.queries.ListSeasonalYearEndSpikes(ctx, db.ListSeasonalYearEndSpikesParams{
 		Status:          statusPtr(filter.Status),
 		Year:            yearPtr(filter.Year),
@@ -128,6 +136,8 @@ func (s *Service) ListSeasonalYearEndSpikes(
 		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
 		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
 		IDSearch:        lo.EmptyableToPtr(filter.IDSearch),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
 		OffsetCount:     filter.Offset(),
 		LimitCount:      filter.Limit,
 	})
@@ -171,6 +181,13 @@ func (s *Service) ListDuplicatePlanCosts(
 		return nil, 0, nil, err
 	}
 
+	sortField, sortAsc := selectListSort(filter, map[string]string{
+		"ID":              "ID",
+		"REF_ENSTRU_CODE": "REF_ENSTRU_CODE",
+		"DUPLICATE_PRICE": "DUPLICATE_PRICE",
+		"DUPLICATE_COUNT": "DUPLICATE_COUNT",
+		"DUPLICATE_SUM":   "DUPLICATE_SUM",
+	})
 	rows, err := s.queries.ListDuplicatePlanCosts(ctx, db.ListDuplicatePlanCostsParams{
 		Status:          statusPtr(filter.Status),
 		Year:            yearPtr(filter.Year),
@@ -180,6 +197,8 @@ func (s *Service) ListDuplicatePlanCosts(
 		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
 		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
 		IDSearch:        lo.EmptyableToPtr(filter.IDSearch),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
 		OffsetCount:     filter.Offset(),
 		LimitCount:      filter.Limit,
 	})
@@ -225,6 +244,15 @@ func (s *Service) ListUnitQuantityAnomalies(
 	}
 
 	idSearchID := parseIDSearch(filter.IDSearch)
+	sortField, sortAsc := selectListSort(filter, map[string]string{
+		"ID":                   "ID",
+		"REF_ENSTRU_CODE":      "REF_ENSTRU_CODE",
+		"QUANTITY":             "QUANTITY",
+		"UNIT_PRICE":           "UNIT_PRICE",
+		"GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE",
+		"ZSCORE":               "ZSCORE",
+		"GROUP_SIZE":           "GROUP_SIZE",
+	})
 	rows, err := s.queries.ListUnitQuantityAnomalies(ctx, db.ListUnitQuantityAnomaliesParams{
 		Status:          statusPtr(filter.Status),
 		Year:            yearPtr(filter.Year),
@@ -235,6 +263,8 @@ func (s *Service) ListUnitQuantityAnomalies(
 		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
 		IDSearchID:      idSearchID,
 		IDSearchText:    lo.EmptyableToPtr(filter.IDSearch),
+		SortField:       sortField,
+		SortAsc:         sortAsc,
 		OffsetCount:     filter.Offset(),
 		LimitCount:      filter.Limit,
 	})
@@ -642,10 +672,24 @@ type ListFilter struct {
 	SupplierSearch string
 	IDSearch       string
 	TruCode        string
+	SortField      string
+	SortAsc        bool
+	HasSort        bool
 }
 
 func (f ListFilter) Offset() int32 {
 	return (f.Page - 1) * f.Limit
+}
+
+func selectListSort(filter ListFilter, supportedFields map[string]string) (*string, *bool) {
+	if !filter.HasSort {
+		return nil, nil
+	}
+	field, ok := supportedFields[filter.SortField]
+	if !ok {
+		return nil, nil
+	}
+	return &field, &filter.SortAsc
 }
 
 type UpdateRequest struct {

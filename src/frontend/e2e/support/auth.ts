@@ -68,6 +68,17 @@ export async function loginViaApi(
   if (!user) {
     throw new Error("Missing user in current-user response");
   }
+  const authenticatedIdentifiers = [user.username, user.googleEmail]
+    .filter((value): value is string => typeof value === "string")
+    .map((value) => value.toLowerCase());
+  if (
+    env.expectedUsername &&
+    !authenticatedIdentifiers.includes(env.expectedUsername.toLowerCase())
+  ) {
+    throw new Error(
+      `Authenticated as ${authenticatedIdentifiers.join(" / ") || "unknown"}, expected ${env.expectedUsername}`,
+    );
+  }
 
   return {
     authulaSessionCookie,
@@ -78,6 +89,15 @@ export async function loginViaApi(
 export function isViewerOnly(session: AuthSession) {
   const roles = session.user.roles as readonly (number | string)[] | undefined;
   return isViewerOnlyRole(Array.isArray(roles) ? roles : []);
+}
+
+export function isAdmin(session: AuthSession) {
+  const roles = session.user.roles as readonly (number | string)[] | undefined;
+  return hasRole(
+    Array.isArray(roles) ? roles : [],
+    UserRole.ADMIN,
+    "USER_ROLE_ADMIN",
+  );
 }
 
 export async function authenticatePage(

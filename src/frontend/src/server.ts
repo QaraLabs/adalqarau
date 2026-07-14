@@ -9,7 +9,11 @@ const DEV_SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24;
 export default {
   fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (import.meta.env.DEV && url.pathname === DEV_SESSION_PATH) {
+    if (
+      import.meta.env.DEV &&
+      url.pathname === DEV_SESSION_PATH &&
+      isLoopbackHostname(url.hostname)
+    ) {
       return handleDevSession(request);
     }
 
@@ -32,11 +36,34 @@ async function handleDevSession(request: Request) {
       );
     }
 
-    return Response.json(
-      { ok: true },
+    const validationResponse = await fetch(
+      new URL("/v1/auth/current-user", env.API_BASE_URL),
       {
         headers: {
-          "Set-Cookie": `${AUTHULA_SESSION_COOKIE}=${value}; Max-Age=${DEV_SESSION_COOKIE_MAX_AGE_SECONDS}; Path=/; HttpOnly; SameSite=Lax`,
+          Cookie: `${AUTHULA_SESSION_COOKIE}=${value}`,
+        },
+      },
+    );
+    if (!validationResponse.ok) {
+      return Response.json(
+        { message: "invalid or expired session cookie" },
+        { status: 401 },
+      );
+    }
+
+    const session = (await validationResponse.json()) as { user?: unknown };
+    if (!session.user) {
+      return Response.json(
+        { message: "session response has no user" },
+        { status: 401 },
+      );
+    }
+
+    return Response.json(
+      { ok: true, user: session.user },
+      {
+        headers: {
+          "Set-Cookie": `${AUTHULA_SESSION_COOKIE}=${value}; Max-Age=${DEV_SESSION_COOKIE_MAX_AGE_SECONDS}; Path=/; HttpOnly; SameSite=Strict`,
         },
       },
     );
@@ -54,6 +81,12 @@ async function handleDevSession(request: Request) {
   }
 
   return Response.json({ message: "method not allowed" }, { status: 405 });
+}
+
+function isLoopbackHostname(hostname: string) {
+  return (
+    hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"
+  );
 }
 
 function authulaCookieValue(input: string) {

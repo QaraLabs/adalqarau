@@ -17,8 +17,9 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { AUTHULA_SESSION_COOKIE } from "@/lib/api/session";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/login_/dev-session")({
   beforeLoad: () => {
@@ -37,7 +38,7 @@ function DevSessionPage() {
   async function saveCookie() {
     const value = authulaCookieValue(cookieValue);
     if (!value) {
-      setError("Paste the adalqarau.authula cookie value or cookie header.");
+      setError(m.dev_session_missing_cookie());
       return;
     }
 
@@ -49,20 +50,17 @@ function DevSessionPage() {
         body: JSON.stringify({ value }),
       });
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as {
-          message?: string;
-        } | null;
-        throw new Error(payload?.message ?? "Could not save auth cookie.");
+        throw new Error(m.dev_session_invalid_cookie());
       }
 
       setError(null);
-      toast.success("Auth cookie saved for this local origin.");
+      toast.success(m.dev_session_saved());
       window.location.assign("/home");
     } catch (saveError) {
       const message =
         saveError instanceof Error
           ? saveError.message
-          : "Could not save auth cookie.";
+          : m.dev_session_invalid_cookie();
       setError(message);
       toast.error(message);
     } finally {
@@ -77,7 +75,7 @@ function DevSessionPage() {
       document.cookie = `${AUTHULA_SESSION_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
       setCookieValue("");
       setError(null);
-      toast.success("Auth cookie cleared for this local origin.");
+      toast.success(m.dev_session_cleared());
     } finally {
       setSaving(false);
     }
@@ -87,42 +85,42 @@ function DevSessionPage() {
     <main className="flex min-h-svh items-center justify-center bg-muted/70 p-4">
       <Card className="w-full max-w-xl">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle
+            role="heading"
+            aria-level={1}
+            className="flex items-center gap-2"
+          >
             <KeyRound className="h-5 w-5" />
-            Local production session
+            {m.dev_session_title()}
           </CardTitle>
-          <CardDescription>
-            Paste a production {AUTHULA_SESSION_COOKIE} cookie value to use the
-            production API from the local frontend.
-          </CardDescription>
+          <CardDescription>{m.dev_session_description()}</CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="authula-cookie">
-                {AUTHULA_SESSION_COOKIE}
+                {m.dev_session_cookie_label()}
               </FieldLabel>
-              <Textarea
+              <Input
                 id="authula-cookie"
+                type="password"
+                autoComplete="off"
                 value={cookieValue}
                 onChange={(event) => {
                   setCookieValue(event.target.value);
                   setError(null);
                 }}
-                placeholder="Paste cookie value"
-                className="min-h-28 font-mono text-sm"
+                placeholder={m.dev_session_cookie_placeholder()}
+                className="font-mono text-sm"
                 aria-invalid={Boolean(error)}
               />
-              <FieldDescription>
-                Paste either the raw value or the full cookie line. Use a fresh
-                value from an active production login.
-              </FieldDescription>
+              <FieldDescription>{m.dev_session_cookie_help()}</FieldDescription>
               <FieldError>{error}</FieldError>
             </Field>
 
             <div className="flex flex-wrap gap-2">
               <Button type="button" onClick={saveCookie} disabled={saving}>
-                {saving ? "Saving..." : "Save cookie"}
+                {saving ? m.common_saving() : m.dev_session_save()}
               </Button>
               <Button
                 type="button"
@@ -131,10 +129,10 @@ function DevSessionPage() {
                 disabled={saving}
               >
                 <Trash2 className="h-4 w-4" />
-                Clear cookie
+                {m.dev_session_clear()}
               </Button>
               <Button type="button" variant="ghost" asChild>
-                <Link to="/login">Back to login</Link>
+                <Link to="/login">{m.dev_session_back()}</Link>
               </Button>
             </div>
           </FieldGroup>

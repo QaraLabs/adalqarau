@@ -11,6 +11,7 @@ type OptionalE2EEnv = {
   frontendCommand: string;
   mode: "local" | "production";
   authulaSessionCookie?: string;
+  expectedUsername?: string;
   skipWebServer: boolean;
   allowProductionMutations: boolean;
   allowSuspiciousFinalVerdicts: boolean;
@@ -25,6 +26,7 @@ type E2EEnv = {
   frontendCommand: string;
   mode: "local" | "production";
   authulaSessionCookie?: string;
+  expectedUsername?: string;
   skipWebServer: boolean;
   allowProductionMutations: boolean;
   allowSuspiciousFinalVerdicts: boolean;
@@ -122,6 +124,11 @@ export function readOptionalE2EEnv(): OptionalE2EEnv {
         "https://adalqarau.kz")
       : (readEnv("E2E_LOCAL_BASE_URL") ?? "http://127.0.0.1:3000");
   const dbUrl = buildDatabaseUrl();
+  const apiHostname = new URL(apiBaseUrl).hostname;
+  const frontendHostname = new URL(baseUrl).hostname;
+  const loopbackHostnames = ["localhost", "127.0.0.1", "[::1]"];
+  const usesLoopbackApi = loopbackHostnames.includes(apiHostname);
+  const usesLoopbackFrontend = loopbackHostnames.includes(frontendHostname);
   const allowProductionMutationsFlag = readEnv(
     "E2E_ALLOW_PRODUCTION_MUTATIONS",
   );
@@ -139,11 +146,17 @@ export function readOptionalE2EEnv(): OptionalE2EEnv {
       readEnv("E2E_FRONTEND_COMMAND") ?? "pnpm dev --host 127.0.0.1",
     mode,
     authulaSessionCookie: readAuthulaCookieFromEnv(),
+    expectedUsername: readEnv("E2E_EXPECTED_USERNAME"),
     skipWebServer: readEnv("E2E_SKIP_WEBSERVER") === "1",
     allowProductionMutations:
-      mode === "local" || allowProductionMutationsFlag === "1",
+      (usesLoopbackApi && usesLoopbackFrontend && mode === "local") ||
+      allowProductionMutationsFlag === "1",
     allowSuspiciousFinalVerdicts:
-      allowFlag === "1" || (mode === "local" && dbUrl != null),
+      allowFlag === "1" ||
+      (usesLoopbackApi &&
+        usesLoopbackFrontend &&
+        mode === "local" &&
+        dbUrl != null),
   };
 }
 
@@ -159,6 +172,7 @@ export function readE2EEnv(): E2EEnv {
     frontendCommand: optionalEnv.frontendCommand,
     mode: optionalEnv.mode,
     authulaSessionCookie: optionalEnv.authulaSessionCookie,
+    expectedUsername: optionalEnv.expectedUsername,
     skipWebServer: optionalEnv.skipWebServer,
     allowProductionMutations: optionalEnv.allowProductionMutations,
     allowSuspiciousFinalVerdicts: optionalEnv.allowSuspiciousFinalVerdicts,

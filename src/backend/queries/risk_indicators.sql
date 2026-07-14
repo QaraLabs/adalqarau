@@ -80,7 +80,22 @@ WHERE s.hidden = false
     AND (sqlc.narg('customer_search')::text IS NULL OR s.customer_bin ILIKE sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL OR s.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL OR CAST(s.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
-ORDER BY s.december_share DESC, s.december_sum DESC, s.id ASC
+ORDER BY
+    CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN s.id END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN s.id END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'SPIKE_MONTH' AND sqlc.narg('sort_asc')::boolean THEN 12 END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'SPIKE_MONTH' AND NOT sqlc.narg('sort_asc')::boolean THEN 12 END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'SPIKE_MONTH_SUM' AND sqlc.narg('sort_asc')::boolean THEN s.december_sum END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'SPIKE_MONTH_SUM' AND NOT sqlc.narg('sort_asc')::boolean THEN s.december_sum END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'AVERAGE_MONTH_SUM' AND sqlc.narg('sort_asc')::boolean THEN (s.total_sum - s.december_sum) / 11 END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'AVERAGE_MONTH_SUM' AND NOT sqlc.narg('sort_asc')::boolean THEN (s.total_sum - s.december_sum) / 11 END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'SPIKE_RATIO' AND sqlc.narg('sort_asc')::boolean THEN s.december_share END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'SPIKE_RATIO' AND NOT sqlc.narg('sort_asc')::boolean THEN s.december_share END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'CONTRACT_COUNT' AND sqlc.narg('sort_asc')::boolean THEN s.contract_count END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'CONTRACT_COUNT' AND NOT sqlc.narg('sort_asc')::boolean THEN s.contract_count END DESC,
+    s.december_share DESC,
+    s.december_sum DESC,
+    s.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
@@ -338,7 +353,20 @@ WHERE d.hidden = false
     AND (sqlc.narg('customer_search')::text IS NULL OR d.customer_bin ILIKE sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL OR d.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL OR CAST(d.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
-ORDER BY d.duplicate_count DESC, d.duplicate_sum DESC, d.id ASC
+ORDER BY
+    CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN d.id END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN d.id END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REF_ENSTRU_CODE' AND sqlc.narg('sort_asc')::boolean THEN d.ref_enstru_code END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REF_ENSTRU_CODE' AND NOT sqlc.narg('sort_asc')::boolean THEN d.ref_enstru_code END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_PRICE' AND sqlc.narg('sort_asc')::boolean THEN d.duplicate_sum / NULLIF(d.duplicate_count, 0) END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_PRICE' AND NOT sqlc.narg('sort_asc')::boolean THEN d.duplicate_sum / NULLIF(d.duplicate_count, 0) END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_COUNT' AND sqlc.narg('sort_asc')::boolean THEN d.duplicate_count END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_COUNT' AND NOT sqlc.narg('sort_asc')::boolean THEN d.duplicate_count END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_SUM' AND sqlc.narg('sort_asc')::boolean THEN d.duplicate_sum END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_SUM' AND NOT sqlc.narg('sort_asc')::boolean THEN d.duplicate_sum END DESC,
+    d.duplicate_count DESC,
+    d.duplicate_sum DESC,
+    d.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
@@ -652,7 +680,23 @@ WHERE q.hidden = false
         OR CAST(q.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
         OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
     )
-ORDER BY ABS(q.zscore) DESC, q.id ASC
+ORDER BY
+    CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN q.id END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN q.id END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REF_ENSTRU_CODE' AND sqlc.narg('sort_asc')::boolean THEN q.ref_enstru_code END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REF_ENSTRU_CODE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.ref_enstru_code END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'QUANTITY' AND sqlc.narg('sort_asc')::boolean THEN q.quantity END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'QUANTITY' AND NOT sqlc.narg('sort_asc')::boolean THEN q.quantity END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'UNIT_PRICE' AND sqlc.narg('sort_asc')::boolean THEN q.unit_price END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'UNIT_PRICE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.unit_price END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_AVG_UNIT_PRICE' AND sqlc.narg('sort_asc')::boolean THEN q.group_avg_unit_price END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_AVG_UNIT_PRICE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.group_avg_unit_price END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'ZSCORE' AND sqlc.narg('sort_asc')::boolean THEN q.zscore END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'ZSCORE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.zscore END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND sqlc.narg('sort_asc')::boolean THEN q.group_size END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.group_size END DESC,
+    ABS(q.zscore) DESC,
+    q.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
