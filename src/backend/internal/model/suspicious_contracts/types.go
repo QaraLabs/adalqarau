@@ -17,6 +17,8 @@ const (
 	ContractVerdictInProgress ContractVerdict = "IN_PROGRESS"
 	ContractVerdictDone       ContractVerdict = "DONE"
 	ContractVerdictCancelled  ContractVerdict = "CANCELLED"
+	ContractVerdictResolved   ContractVerdict = "RESOLVED"
+	ContractVerdictDismissed  ContractVerdict = "DISMISSED"
 )
 
 type IndicatorVerdict string

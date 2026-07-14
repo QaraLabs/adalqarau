@@ -5,17 +5,15 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessMinimalDumpingContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_minimal_dumping.RunProcessMinimalDumpingContractsCron"
 
@@ -23,9 +21,9 @@ func RunProcessMinimalDumpingContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing minimal dumping contracts", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(queries)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		db.New(pool),
+		queries,
 		nil,
 		configRepo,
 		nil,

@@ -7,11 +7,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
 	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -22,7 +20,7 @@ const (
 
 type syncProcessor struct {
 	ctx             context.Context
-	queries         *db.Queries
+	queries         Queries
 	enstruPriceRepo *enstru_price_data.Service
 	svc             *enstru_price_collector.Service
 }
@@ -30,7 +28,7 @@ type syncProcessor struct {
 func RunCollectEnstruPricesCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "collect_enstru_prices.RunCollectEnstruPricesCron"
 
@@ -41,8 +39,7 @@ func RunCollectEnstruPricesCron(
 	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from contract_plans", "op", op)
 
 	// Initialize components
-	queries := db.New(pool)
-	enstruPriceRepo := enstru_price_data.NewService(pool)
+	enstruPriceRepo := enstru_price_data.NewService(queries)
 	client := enstru_price_collector.PriceReportClient(goszakup.NewClient())
 	svc := enstru_price_collector.NewService(enstruPriceRepo, client)
 

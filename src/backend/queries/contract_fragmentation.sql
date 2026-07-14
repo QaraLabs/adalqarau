@@ -117,6 +117,42 @@ ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
+-- name: ListDefaultContractFragmentations :many
+SELECT
+    cf.id,
+    cf.customer_bin,
+    cf.supplier_bin,
+    cf.ref_enstru_code,
+    cf.ref_enstru_name,
+    cf.ref_enstru_desc,
+    cf.ref_enstru_extra_desc,
+    cf.fakt_trade_name,
+    cf.region_id,
+    cf.year,
+    cf.month_start,
+    cf.month_end,
+    cf.total_sum,
+    cf.avg_month_sum,
+    cf.months_count,
+    cf.contract_count,
+    cf.month_sums,
+    cf.status,
+    cf.reason,
+    cf.assigned_to,
+    cf.assigned_at,
+    u.name AS assigned_to_name,
+    COALESCE(cf.contracts, '[]'::jsonb) AS contracts,
+    COUNT(*) OVER()::bigint AS total_count
+FROM indicators.contract_fragmentation cf
+LEFT JOIN users u ON cf.assigned_to = u.username
+WHERE cf.hidden = false
+    AND cf.status = sqlc.arg('status')
+    AND cf.year = sqlc.arg('year')
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC
+LIMIT sqlc.arg('limit_count')
+OFFSET sqlc.arg('offset_count');
+
 -- name: GetContractFragmentationsAll :many
 SELECT
     cf.id,

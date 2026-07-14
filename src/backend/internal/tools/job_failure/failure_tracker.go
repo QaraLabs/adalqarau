@@ -10,7 +10,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -58,7 +57,7 @@ type Config struct {
 	TelegramAdapter *telegram.Adapter
 	SummaryInterval time.Duration // How often to send summary notifications
 	MaxFailureCount int           // Max failures before dead-lettering
-	Pool            *pgxpool.Pool // Database pool for persistence (optional)
+	Queries         Queries       // Database queries for persistence (optional)
 }
 
 // DefaultConfig returns a default configuration.
@@ -82,11 +81,11 @@ func NewFailureTracker(cfg *Config) *FailureTracker {
 		summaryInterval: cfg.SummaryInterval,
 		maxFailureCount: cfg.MaxFailureCount,
 		deadLetterJobs:  make(map[string]bool),
-		persistent:      cfg.Pool != nil,
+		persistent:      cfg.Queries != nil,
 	}
 
-	if cfg.Pool != nil {
-		ft.repository = NewRepository(cfg.Pool)
+	if cfg.Queries != nil {
+		ft.repository = NewRepository(cfg.Queries)
 	}
 
 	return ft

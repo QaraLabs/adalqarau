@@ -876,8 +876,8 @@ WITH relevant_contracts AS (
 	SELECT DISTINCT scs.contract_id, scs.score
 	FROM suspicious_contract_scores scs
 	INNER JOIN contracts c ON c.id = scs.contract_id
-	WHERE (c.customer_bin = $1::text OR c.supplier_bin = $1::text)
-		AND c.fin_year = $2::int
+	WHERE (c.customer_bin = $3::text OR c.supplier_bin = $3::text)
+		AND c.fin_year = $4::int
 )
 SELECT
 	COALESCE(
@@ -885,15 +885,17 @@ SELECT
 		0
 	)::int AS risk_score,
 	COUNT(*)::int AS suspicious_contracts_count,
-	COUNT(*) FILTER (WHERE score >= 66)::int AS high_risk_contracts_count,
-	COUNT(*) FILTER (WHERE score >= 31 AND score < 66)::int AS medium_risk_contracts_count,
-	COUNT(*) FILTER (WHERE score < 31)::int AS low_risk_contracts_count
+	COUNT(*) FILTER (WHERE score >= $1::int)::int AS high_risk_contracts_count,
+	COUNT(*) FILTER (WHERE score >= $2::int AND score < $1::int)::int AS medium_risk_contracts_count,
+	COUNT(*) FILTER (WHERE score < $2::int)::int AS low_risk_contracts_count
 FROM relevant_contracts
 `
 
 type GetLiveCompanyRiskSummaryParams struct {
-	Bin  string
-	Year int32
+	HighRiskThreshold   int32
+	MediumRiskThreshold int32
+	Bin                 string
+	Year                int32
 }
 
 type GetLiveCompanyRiskSummaryRow struct {
@@ -905,7 +907,12 @@ type GetLiveCompanyRiskSummaryRow struct {
 }
 
 func (q *Queries) GetLiveCompanyRiskSummary(ctx context.Context, arg GetLiveCompanyRiskSummaryParams) (GetLiveCompanyRiskSummaryRow, error) {
-	row := q.db.QueryRow(ctx, getLiveCompanyRiskSummary, arg.Bin, arg.Year)
+	row := q.db.QueryRow(ctx, getLiveCompanyRiskSummary,
+		arg.HighRiskThreshold,
+		arg.MediumRiskThreshold,
+		arg.Bin,
+		arg.Year,
+	)
 	var i GetLiveCompanyRiskSummaryRow
 	err := row.Scan(
 		&i.RiskScore,
@@ -915,6 +922,103 @@ func (q *Queries) GetLiveCompanyRiskSummary(ctx context.Context, arg GetLiveComp
 		&i.LowRiskContractsCount,
 	)
 	return i, err
+}
+
+const listAccessibleAdminGatedIndicators = `-- name: ListAccessibleAdminGatedIndicators :many
+SELECT indicator
+FROM indicator_access_flags
+WHERE indicator = ANY($1::text[])
+    AND enabled
+    AND (CARDINALITY(allowed_role_ids) = 0 OR allowed_role_ids && $2::integer[])
+`
+
+type ListAccessibleAdminGatedIndicatorsParams struct {
+	Indicators []string
+	RoleIds    []int32
+}
+
+func (q *Queries) ListAccessibleAdminGatedIndicators(ctx context.Context, arg ListAccessibleAdminGatedIndicatorsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAccessibleAdminGatedIndicators, arg.Indicators, arg.RoleIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var indicator string
+		if err := rows.Scan(&indicator); err != nil {
+			return nil, err
+		}
+		items = append(items, indicator)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listActiveStandaloneIndicatorCounts = `-- name: ListActiveStandaloneIndicatorCounts :many
+SELECT active_indicators.indicator, active_indicators.year, COUNT(*)::int AS count
+FROM (
+    SELECT $1::text AS indicator, seasonal.year
+    FROM indicators.seasonal_year_end_spike seasonal
+    WHERE seasonal.status = $2 AND seasonal.hidden = false
+        AND (seasonal.customer_bin = $3 OR seasonal.supplier_bin = $3)
+    UNION ALL
+    SELECT $4::text, duplicate.year
+    FROM indicators.duplicate_plan_costs duplicate
+    WHERE duplicate.status = $2 AND duplicate.hidden = false
+        AND (duplicate.customer_bin = $3 OR duplicate.supplier_bin = $3)
+    UNION ALL
+    SELECT $5::text, unit_quantity.year
+    FROM indicators.unit_quantity_anomalies unit_quantity
+    WHERE unit_quantity.status = $2 AND unit_quantity.hidden = false
+        AND (unit_quantity.customer_bin = $3 OR unit_quantity.supplier_bin = $3)
+) active_indicators
+WHERE active_indicators.indicator = ANY($6::text[])
+GROUP BY active_indicators.indicator, active_indicators.year
+`
+
+type ListActiveStandaloneIndicatorCountsParams struct {
+	SeasonalIndicator     string
+	Status                int32
+	Bin                   string
+	DuplicateIndicator    string
+	UnitQuantityIndicator string
+	AccessibleIndicators  []string
+}
+
+type ListActiveStandaloneIndicatorCountsRow struct {
+	Indicator string
+	Year      int32
+	Count     int32
+}
+
+func (q *Queries) ListActiveStandaloneIndicatorCounts(ctx context.Context, arg ListActiveStandaloneIndicatorCountsParams) ([]ListActiveStandaloneIndicatorCountsRow, error) {
+	rows, err := q.db.Query(ctx, listActiveStandaloneIndicatorCounts,
+		arg.SeasonalIndicator,
+		arg.Status,
+		arg.Bin,
+		arg.DuplicateIndicator,
+		arg.UnitQuantityIndicator,
+		arg.AccessibleIndicators,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListActiveStandaloneIndicatorCountsRow
+	for rows.Next() {
+		var i ListActiveStandaloneIndicatorCountsRow
+		if err := rows.Scan(&i.Indicator, &i.Year, &i.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCachedCompanyRiskTrend = `-- name: ListCachedCompanyRiskTrend :many
@@ -1017,6 +1121,104 @@ func (q *Queries) ListCompanyIndicatorYearlyCounts(ctx context.Context, bin stri
 	return items, nil
 }
 
+const listCompanyRiskMaterializedViewStatus = `-- name: ListCompanyRiskMaterializedViewStatus :many
+SELECT c.relname::text AS matviewname, c.relispopulated AS ispopulated
+FROM pg_catalog.pg_class c
+INNER JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = $1
+    AND c.relkind = 'm'
+    AND c.relname = ANY($2::text[])
+`
+
+type ListCompanyRiskMaterializedViewStatusParams struct {
+	SchemaName string
+	ViewNames  []string
+}
+
+type ListCompanyRiskMaterializedViewStatusRow struct {
+	Matviewname string
+	Ispopulated bool
+}
+
+func (q *Queries) ListCompanyRiskMaterializedViewStatus(ctx context.Context, arg ListCompanyRiskMaterializedViewStatusParams) ([]ListCompanyRiskMaterializedViewStatusRow, error) {
+	rows, err := q.db.Query(ctx, listCompanyRiskMaterializedViewStatus, arg.SchemaName, arg.ViewNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCompanyRiskMaterializedViewStatusRow
+	for rows.Next() {
+		var i ListCompanyRiskMaterializedViewStatusRow
+		if err := rows.Scan(&i.Matviewname, &i.Ispopulated); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDuplicatePlanCostsAppearances = `-- name: ListDuplicatePlanCostsAppearances :many
+SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
+FROM indicators.duplicate_plan_costs
+WHERE status = $1 AND hidden = false
+    AND (customer_bin = $2 OR supplier_bin = $2)
+    AND year = $3
+ORDER BY calculated_at DESC, id ASC
+LIMIT NULLIF($5::bigint, 0)
+OFFSET $4::bigint
+`
+
+type ListDuplicatePlanCostsAppearancesParams struct {
+	Status      int32
+	Bin         string
+	Year        int32
+	OffsetCount int64
+	LimitCount  int64
+}
+
+type ListDuplicatePlanCostsAppearancesRow struct {
+	ID           int64
+	CustomerBin  string
+	SupplierBin  string
+	Year         int32
+	CalculatedAt string
+}
+
+func (q *Queries) ListDuplicatePlanCostsAppearances(ctx context.Context, arg ListDuplicatePlanCostsAppearancesParams) ([]ListDuplicatePlanCostsAppearancesRow, error) {
+	rows, err := q.db.Query(ctx, listDuplicatePlanCostsAppearances,
+		arg.Status,
+		arg.Bin,
+		arg.Year,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDuplicatePlanCostsAppearancesRow
+	for rows.Next() {
+		var i ListDuplicatePlanCostsAppearancesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerBin,
+			&i.SupplierBin,
+			&i.Year,
+			&i.CalculatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveCompanyRiskTrend = `-- name: ListLiveCompanyRiskTrend :many
 SELECT
 	TO_CHAR(DATE_TRUNC('month', sch.calculated_at), 'YYYY-MM') AS period,
@@ -1029,14 +1231,15 @@ FROM suspicious_contract_score_history sch
 INNER JOIN contracts c ON c.id = sch.contract_id
 WHERE (c.customer_bin = $1::text OR c.supplier_bin = $1::text)
 	AND c.fin_year = $2::int
-	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - INTERVAL '5 months'
+	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - $3::text::interval
 GROUP BY DATE_TRUNC('month', sch.calculated_at)
 ORDER BY DATE_TRUNC('month', sch.calculated_at)
 `
 
 type ListLiveCompanyRiskTrendParams struct {
-	Bin  string
-	Year int32
+	Bin             string
+	Year            int32
+	RiskTrendWindow string
 }
 
 type ListLiveCompanyRiskTrendRow struct {
@@ -1046,7 +1249,7 @@ type ListLiveCompanyRiskTrendRow struct {
 }
 
 func (q *Queries) ListLiveCompanyRiskTrend(ctx context.Context, arg ListLiveCompanyRiskTrendParams) ([]ListLiveCompanyRiskTrendRow, error) {
-	rows, err := q.db.Query(ctx, listLiveCompanyRiskTrend, arg.Bin, arg.Year)
+	rows, err := q.db.Query(ctx, listLiveCompanyRiskTrend, arg.Bin, arg.Year, arg.RiskTrendWindow)
 	if err != nil {
 		return nil, err
 	}
@@ -1055,6 +1258,65 @@ func (q *Queries) ListLiveCompanyRiskTrend(ctx context.Context, arg ListLiveComp
 	for rows.Next() {
 		var i ListLiveCompanyRiskTrendRow
 		if err := rows.Scan(&i.Period, &i.RiskScore, &i.ContractsCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSeasonalYearEndSpikeAppearances = `-- name: ListSeasonalYearEndSpikeAppearances :many
+SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
+FROM indicators.seasonal_year_end_spike
+WHERE status = $1 AND hidden = false
+    AND (customer_bin = $2 OR supplier_bin = $2)
+    AND year = $3
+ORDER BY calculated_at DESC, id ASC
+LIMIT NULLIF($5::bigint, 0)
+OFFSET $4::bigint
+`
+
+type ListSeasonalYearEndSpikeAppearancesParams struct {
+	Status      int32
+	Bin         string
+	Year        int32
+	OffsetCount int64
+	LimitCount  int64
+}
+
+type ListSeasonalYearEndSpikeAppearancesRow struct {
+	ID           int64
+	CustomerBin  string
+	SupplierBin  string
+	Year         int32
+	CalculatedAt string
+}
+
+func (q *Queries) ListSeasonalYearEndSpikeAppearances(ctx context.Context, arg ListSeasonalYearEndSpikeAppearancesParams) ([]ListSeasonalYearEndSpikeAppearancesRow, error) {
+	rows, err := q.db.Query(ctx, listSeasonalYearEndSpikeAppearances,
+		arg.Status,
+		arg.Bin,
+		arg.Year,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSeasonalYearEndSpikeAppearancesRow
+	for rows.Next() {
+		var i ListSeasonalYearEndSpikeAppearancesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerBin,
+			&i.SupplierBin,
+			&i.Year,
+			&i.CalculatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1077,16 +1339,16 @@ WITH page AS (
 		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
 		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
 		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
-		(CASE WHEN $1::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $2::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $3::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+		(CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
 	FROM analytics_company_indicator_counts ic
-	WHERE (CASE WHEN $1::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $2::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $3::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
+	WHERE (CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
 	ORDER BY total_count DESC, ic.bin ASC
-	LIMIT $10::bigint
-	OFFSET $9::bigint
+	LIMIT $15::bigint
+	OFFSET $14::bigint
 ), total AS (
 	SELECT COUNT(*)::int AS cnt
 	FROM analytics_company_indicator_counts ic
-	WHERE (CASE WHEN $1::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $2::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $3::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
+	WHERE (CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
 )
 SELECT
 	c.bin,
@@ -1097,9 +1359,9 @@ SELECT
 	c.pid,
 	COALESCE(cr.risk_score, 0)::int AS risk_score,
 	CASE
-		WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-		WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-		ELSE 'low'
+		WHEN COALESCE(cr.risk_score, 0) >= $1::int THEN $2::text
+		WHEN COALESCE(cr.risk_score, 0) >= $3::int THEN $4::text
+		ELSE $5::text
 	END AS risk_level,
 	p.contract_sum_increase,
 	p.partnership_intensity,
@@ -1119,6 +1381,11 @@ ORDER BY p.total_count DESC, COALESCE(cr.risk_score, 0) DESC, c.name_ru ASC
 `
 
 type ListTopCompaniesByCountParams struct {
+	HighRiskThreshold            int32
+	HighRiskLabel                string
+	MediumRiskThreshold          int32
+	MediumRiskLabel              string
+	LowRiskLabel                 string
 	ExcludeContractSumIncrease   bool
 	ExcludePartnershipIntensity  bool
 	ExcludeAcceleratedPayments   bool
@@ -1154,6 +1421,11 @@ type ListTopCompaniesByCountRow struct {
 
 func (q *Queries) ListTopCompaniesByCount(ctx context.Context, arg ListTopCompaniesByCountParams) ([]ListTopCompaniesByCountRow, error) {
 	rows, err := q.db.Query(ctx, listTopCompaniesByCount,
+		arg.HighRiskThreshold,
+		arg.HighRiskLabel,
+		arg.MediumRiskThreshold,
+		arg.MediumRiskLabel,
+		arg.LowRiskLabel,
 		arg.ExcludeContractSumIncrease,
 		arg.ExcludePartnershipIntensity,
 		arg.ExcludeAcceleratedPayments,
@@ -1215,17 +1487,17 @@ WITH page AS (
 		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
 		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
 		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
-		(CASE WHEN $1::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $2::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $3::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+		(CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
 	FROM analytics_company_indicator_counts ic
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
-	WHERE (CASE WHEN $1::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $2::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $3::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
+	WHERE (CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
 	ORDER BY COALESCE(cr.risk_score, 0) DESC, total_count DESC, ic.bin ASC
-	LIMIT $10::bigint
-	OFFSET $9::bigint
+	LIMIT $15::bigint
+	OFFSET $14::bigint
 ), total AS (
 	SELECT COUNT(*)::int AS cnt
 	FROM analytics_company_indicator_counts ic
-	WHERE (CASE WHEN $1::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $2::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $3::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
+	WHERE (CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
 )
 SELECT
 	c.bin,
@@ -1236,9 +1508,9 @@ SELECT
 	c.pid,
 	p.risk_score,
 	CASE
-		WHEN p.risk_score >= 66 THEN 'high'
-		WHEN p.risk_score >= 31 THEN 'medium'
-		ELSE 'low'
+		WHEN p.risk_score >= $1::int THEN $2::text
+		WHEN p.risk_score >= $3::int THEN $4::text
+		ELSE $5::text
 	END AS risk_level,
 	p.contract_sum_increase,
 	p.partnership_intensity,
@@ -1257,6 +1529,11 @@ ORDER BY p.risk_score DESC, p.total_count DESC, c.name_ru ASC
 `
 
 type ListTopCompaniesByRiskParams struct {
+	HighRiskThreshold            int32
+	HighRiskLabel                string
+	MediumRiskThreshold          int32
+	MediumRiskLabel              string
+	LowRiskLabel                 string
 	ExcludeContractSumIncrease   bool
 	ExcludePartnershipIntensity  bool
 	ExcludeAcceleratedPayments   bool
@@ -1292,6 +1569,11 @@ type ListTopCompaniesByRiskRow struct {
 
 func (q *Queries) ListTopCompaniesByRisk(ctx context.Context, arg ListTopCompaniesByRiskParams) ([]ListTopCompaniesByRiskRow, error) {
 	rows, err := q.db.Query(ctx, listTopCompaniesByRisk,
+		arg.HighRiskThreshold,
+		arg.HighRiskLabel,
+		arg.MediumRiskThreshold,
+		arg.MediumRiskLabel,
+		arg.LowRiskLabel,
 		arg.ExcludeContractSumIncrease,
 		arg.ExcludePartnershipIntensity,
 		arg.ExcludeAcceleratedPayments,
@@ -1329,6 +1611,65 @@ func (q *Queries) ListTopCompaniesByRisk(ctx context.Context, arg ListTopCompani
 			&i.ContractFragmentation,
 			&i.TotalCount,
 			&i.ResultCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnitQuantityAnomalyAppearances = `-- name: ListUnitQuantityAnomalyAppearances :many
+SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
+FROM indicators.unit_quantity_anomalies
+WHERE status = $1 AND hidden = false
+    AND (customer_bin = $2 OR supplier_bin = $2)
+    AND year = $3
+ORDER BY calculated_at DESC, id ASC
+LIMIT NULLIF($5::bigint, 0)
+OFFSET $4::bigint
+`
+
+type ListUnitQuantityAnomalyAppearancesParams struct {
+	Status      int32
+	Bin         string
+	Year        int32
+	OffsetCount int64
+	LimitCount  int64
+}
+
+type ListUnitQuantityAnomalyAppearancesRow struct {
+	ID           int64
+	CustomerBin  string
+	SupplierBin  string
+	Year         int32
+	CalculatedAt string
+}
+
+func (q *Queries) ListUnitQuantityAnomalyAppearances(ctx context.Context, arg ListUnitQuantityAnomalyAppearancesParams) ([]ListUnitQuantityAnomalyAppearancesRow, error) {
+	rows, err := q.db.Query(ctx, listUnitQuantityAnomalyAppearances,
+		arg.Status,
+		arg.Bin,
+		arg.Year,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnitQuantityAnomalyAppearancesRow
+	for rows.Next() {
+		var i ListUnitQuantityAnomalyAppearancesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerBin,
+			&i.SupplierBin,
+			&i.Year,
+			&i.CalculatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1386,6 +1727,24 @@ func (q *Queries) ListUserCompanyReports(ctx context.Context, createdBy string) 
 	return items, nil
 }
 
+const refreshCompanyRiskMaterializedView = `-- name: RefreshCompanyRiskMaterializedView :exec
+REFRESH MATERIALIZED VIEW mv_company_risk
+`
+
+func (q *Queries) RefreshCompanyRiskMaterializedView(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, refreshCompanyRiskMaterializedView)
+	return err
+}
+
+const refreshCompanyRiskTrendMaterializedView = `-- name: RefreshCompanyRiskTrendMaterializedView :exec
+REFRESH MATERIALIZED VIEW mv_company_risk_trend
+`
+
+func (q *Queries) RefreshCompanyRiskTrendMaterializedView(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, refreshCompanyRiskTrendMaterializedView)
+	return err
+}
+
 const searchCompaniesByBinPrefix = `-- name: SearchCompaniesByBinPrefix :many
 WITH matched_companies AS (
 	SELECT
@@ -1397,9 +1756,9 @@ WITH matched_companies AS (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
-			WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-			WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-			ELSE 'low'
+			WHEN COALESCE(cr.risk_score, 0) >= $4::int THEN $5::text
+			WHEN COALESCE(cr.risk_score, 0) >= $6::int THEN $7::text
+			ELSE $8::text
 		END AS risk_level,
 		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
 		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
@@ -1409,11 +1768,11 @@ WITH matched_companies AS (
 		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
 		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
 		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
-		(CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+		(CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $14::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $15::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $16::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
 	FROM company c
 	INNER JOIN analytics_company_indicator_counts ic ON c.bin = ic.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
-	WHERE c.bin LIKE $12::text ESCAPE '\'
+	WHERE c.bin LIKE $17::text ESCAPE '\'
 )
 SELECT
 	bin, name_ru, full_name_ru, name_kk, full_name_kk, pid, risk_score, risk_level,
@@ -1434,6 +1793,11 @@ type SearchCompaniesByBinPrefixParams struct {
 	SortBy                       int32
 	OffsetCount                  int64
 	LimitCount                   int64
+	HighRiskThreshold            int32
+	HighRiskLabel                string
+	MediumRiskThreshold          int32
+	MediumRiskLabel              string
+	LowRiskLabel                 string
 	ExcludeContractSumIncrease   bool
 	ExcludePartnershipIntensity  bool
 	ExcludeAcceleratedPayments   bool
@@ -1471,6 +1835,11 @@ func (q *Queries) SearchCompaniesByBinPrefix(ctx context.Context, arg SearchComp
 		arg.SortBy,
 		arg.OffsetCount,
 		arg.LimitCount,
+		arg.HighRiskThreshold,
+		arg.HighRiskLabel,
+		arg.MediumRiskThreshold,
+		arg.MediumRiskLabel,
+		arg.LowRiskLabel,
 		arg.ExcludeContractSumIncrease,
 		arg.ExcludePartnershipIntensity,
 		arg.ExcludeAcceleratedPayments,
@@ -1529,9 +1898,9 @@ WITH matched_companies AS (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
-			WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-			WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-			ELSE 'low'
+			WHEN COALESCE(cr.risk_score, 0) >= $3::int THEN $4::text
+			WHEN COALESCE(cr.risk_score, 0) >= $5::int THEN $6::text
+			ELSE $7::text
 		END AS risk_level,
 		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
 		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
@@ -1541,11 +1910,11 @@ WITH matched_companies AS (
 		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
 		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
 		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
-		(CASE WHEN $3::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+		(CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $14::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $15::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
 	FROM analytics_company_indicator_counts ic
 	INNER JOIN company c ON c.bin = ic.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
-	WHERE ic.bin = $11::text
+	WHERE ic.bin = $16::text
 )
 SELECT
 	bin, name_ru, full_name_ru, name_kk, full_name_kk, pid, risk_score, risk_level,
@@ -1561,6 +1930,11 @@ OFFSET $1::bigint
 type SearchCompaniesByExactBinParams struct {
 	OffsetCount                  int64
 	LimitCount                   int64
+	HighRiskThreshold            int32
+	HighRiskLabel                string
+	MediumRiskThreshold          int32
+	MediumRiskLabel              string
+	LowRiskLabel                 string
 	ExcludeContractSumIncrease   bool
 	ExcludePartnershipIntensity  bool
 	ExcludeAcceleratedPayments   bool
@@ -1597,6 +1971,11 @@ func (q *Queries) SearchCompaniesByExactBin(ctx context.Context, arg SearchCompa
 	rows, err := q.db.Query(ctx, searchCompaniesByExactBin,
 		arg.OffsetCount,
 		arg.LimitCount,
+		arg.HighRiskThreshold,
+		arg.HighRiskLabel,
+		arg.MediumRiskThreshold,
+		arg.MediumRiskLabel,
+		arg.LowRiskLabel,
 		arg.ExcludeContractSumIncrease,
 		arg.ExcludePartnershipIntensity,
 		arg.ExcludeAcceleratedPayments,
@@ -1655,9 +2034,9 @@ WITH matched_companies AS (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
-			WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-			WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-			ELSE 'low'
+			WHEN COALESCE(cr.risk_score, 0) >= $4::int THEN $5::text
+			WHEN COALESCE(cr.risk_score, 0) >= $6::int THEN $7::text
+			ELSE $8::text
 		END AS risk_level,
 		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
 		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
@@ -1667,15 +2046,15 @@ WITH matched_companies AS (
 		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
 		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
 		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
-		(CASE WHEN $4::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $5::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $6::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $7::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $8::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+		(CASE WHEN $9::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN $10::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN $11::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN $12::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN $13::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN $14::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN $15::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN $16::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
 	FROM company c
 	INNER JOIN analytics_company_indicator_counts ic ON c.bin = ic.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
 	WHERE (
 		to_tsvector('russian', c.name_ru || ' ' || COALESCE(c.full_name_ru, '')) @@
-			plainto_tsquery('russian', $12::text)
-		OR c.name_kk ILIKE '%' || $12::text || '%'
-		OR COALESCE(c.full_name_kk, '') ILIKE '%' || $12::text || '%'
+			plainto_tsquery('russian', $17::text)
+		OR c.name_kk ILIKE '%' || $17::text || '%'
+		OR COALESCE(c.full_name_kk, '') ILIKE '%' || $17::text || '%'
 	)
 )
 SELECT
@@ -1697,6 +2076,11 @@ type SearchCompaniesByNameParams struct {
 	SortBy                       int32
 	OffsetCount                  int64
 	LimitCount                   int64
+	HighRiskThreshold            int32
+	HighRiskLabel                string
+	MediumRiskThreshold          int32
+	MediumRiskLabel              string
+	LowRiskLabel                 string
 	ExcludeContractSumIncrease   bool
 	ExcludePartnershipIntensity  bool
 	ExcludeAcceleratedPayments   bool
@@ -1734,6 +2118,11 @@ func (q *Queries) SearchCompaniesByName(ctx context.Context, arg SearchCompanies
 		arg.SortBy,
 		arg.OffsetCount,
 		arg.LimitCount,
+		arg.HighRiskThreshold,
+		arg.HighRiskLabel,
+		arg.MediumRiskThreshold,
+		arg.MediumRiskLabel,
+		arg.LowRiskLabel,
 		arg.ExcludeContractSumIncrease,
 		arg.ExcludePartnershipIntensity,
 		arg.ExcludeAcceleratedPayments,

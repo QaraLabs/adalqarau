@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -105,7 +106,12 @@ type cachedHTTPResponse struct {
 	Body       string              `json:"body"`
 }
 
-func PublicHTTPCacheMiddleware(queries *db.Queries) func(http.Handler) http.Handler {
+type PublicHTTPCacheQueries interface {
+	GetIndicatorResponseCache(context.Context, string) (db.IndicatorResponseCache, error)
+	UpsertIndicatorResponseCache(context.Context, db.UpsertIndicatorResponseCacheParams) error
+}
+
+func PublicHTTPCacheMiddleware(queries PublicHTTPCacheQueries) func(http.Handler) http.Handler {
 	const op = "middleware.PublicHTTPCacheMiddleware"
 
 	return func(next http.Handler) http.Handler {

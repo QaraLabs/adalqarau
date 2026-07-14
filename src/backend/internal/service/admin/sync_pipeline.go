@@ -12,7 +12,13 @@ import (
 	"github.com/samber/lo"
 )
 
-const syncPipelineEnabledDescription = "Enable durable DB-backed contract sync pipeline"
+const (
+	syncPipelineEnabledDescription = "Enable durable DB-backed contract sync pipeline"
+	syncPipelinePendingStatus      = "pending"
+	syncPipelineRunningStatus      = "running"
+	syncPipelineCompletedStatus    = "completed"
+	syncPipelineErrorStatus        = "error"
+)
 
 type SyncRunsFilter struct {
 	Status string
@@ -86,9 +92,9 @@ func (s *Service) ListSyncRuns(ctx context.Context, filter SyncRunsFilter) (Sync
 
 	page, limit, offset := normalizeSyncPagination(filter.Page, filter.Limit)
 	rows, err := s.queries.ListAdminContractSyncRuns(ctx, db.ListAdminContractSyncRunsParams{
-		Status:      lo.EmptyableToPtr(filter.Status),
-		LimitCount:  limit,
-		OffsetCount: offset,
+		PendingStatus: syncPipelinePendingStatus, RunningStatus: syncPipelineRunningStatus,
+		CompletedStatus: syncPipelineCompletedStatus, ErrorStatus: syncPipelineErrorStatus,
+		Status: lo.EmptyableToPtr(filter.Status), LimitCount: limit, OffsetCount: offset,
 	})
 	if err != nil {
 		return SyncRunsResult{}, fmt.Errorf("%s: query sync runs: %w", op, err)
@@ -201,7 +207,13 @@ func (s *Service) RetryDeadLetterSyncTasks(ctx context.Context, taskIDs []int64)
 		return 0, human_error.BadRequest(nil, "Не указаны задачи для повтора")
 	}
 
-	count, err := s.queries.RetryAdminDeadLetterContractSyncTasks(ctx, taskIDs)
+	count, err := s.queries.RetryAdminDeadLetterContractSyncTasks(
+		ctx,
+		db.RetryAdminDeadLetterContractSyncTasksParams{
+			PendingStatus: syncPipelinePendingStatus, TaskIds: taskIDs,
+			ErrorStatus: syncPipelineErrorStatus, RunningStatus: syncPipelineRunningStatus,
+		},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("%s: retry sync tasks: %w", op, err)
 	}

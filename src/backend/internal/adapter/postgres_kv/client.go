@@ -10,15 +10,14 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Client struct {
-	queries *db.Queries
+	queries Queries
 }
 
-func NewClient(pool *pgxpool.Pool) *Client {
-	return &Client{queries: db.New(pool)}
+func NewClient(queries Queries) *Client {
+	return &Client{queries: queries}
 }
 
 func (c *Client) Set(

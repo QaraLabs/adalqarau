@@ -7,13 +7,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessUnloadRequests(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	deps unloadexcelwiring.Dependencies,
 ) error {
 	const op = "process_unload_requests.RunProcessUnloadRequests"
 
@@ -21,7 +20,7 @@ func RunProcessUnloadRequests(
 		return fmt.Errorf("%s: cron job disabled: processing unload requests", op)
 	}
 
-	unloadExcelSvc, err := unloadexcelwiring.BuildService(ctx, cfg, pool)
+	unloadExcelSvc, err := unloadexcelwiring.BuildService(ctx, cfg, deps)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

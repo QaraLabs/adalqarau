@@ -141,7 +141,7 @@ WITH payment_base AS (
         c.customer_bin,
         c.supplier_bin,
         c.region_id,
-        EXTRACT(YEAR FROM p.pay_date AT TIME ZONE 'Asia/Almaty')::integer AS year,
+        EXTRACT(YEAR FROM p.pay_date AT TIME ZONE sqlc.arg('business_timezone')::text)::integer AS year,
         c.fakt_trade_name,
         p.pay_date,
         p.pay_sum
@@ -151,8 +151,8 @@ WITH payment_base AS (
         AND c.parent_id = 0
         AND c.ref_contract_year_type_id = 1
         AND c.ref_contract_type_id = 1
-        AND p.pay_date >= DATE '2000-01-01'
-        AND p.pay_date < CURRENT_DATE + INTERVAL '1 day'
+        AND p.pay_date >= sqlc.arg('min_payment_date')::date
+        AND p.pay_date < sqlc.arg('as_of_exclusive')::timestamptz
         AND p.pay_sum > 0
 ),
 aggregated AS (
@@ -164,11 +164,11 @@ aggregated AS (
         fakt_trade_name,
         SUM(pay_sum) AS total_sum,
         SUM(pay_sum) FILTER (
-            WHERE EXTRACT(MONTH FROM pay_date AT TIME ZONE 'Asia/Almaty') = 12
+            WHERE EXTRACT(MONTH FROM pay_date AT TIME ZONE sqlc.arg('business_timezone')::text) = 12
         ) AS december_sum,
         COUNT(*)::integer AS payment_count,
         COUNT(*) FILTER (
-            WHERE EXTRACT(MONTH FROM pay_date AT TIME ZONE 'Asia/Almaty') = 12
+            WHERE EXTRACT(MONTH FROM pay_date AT TIME ZONE sqlc.arg('business_timezone')::text) = 12
         )::integer AS december_payment_count,
         COUNT(DISTINCT contract_id)::integer AS contract_count
     FROM payment_base

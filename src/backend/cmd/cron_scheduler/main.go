@@ -12,6 +12,7 @@ import (
 
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -71,11 +72,23 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 				robfigcron.Descriptor,
 		)),
 	)
-	lockManager := cron.NewAdvisoryLockManager(pool)
+	queries := db.New(pool)
+	queriesForTx := func(tx pgx.Tx) cronjobs.Queries {
+		return db.New(tx)
+	}
+	advisoryQueries := func(conn *pgxpool.Conn) cron.AdvisoryQueries {
+		return db.New(conn)
+	}
+	deps := cronjobs.Dependencies{
+		TxSource:     pool,
+		Queries:      queries,
+		QueriesForTx: queriesForTx,
+	}
+	lockManager := cron.NewAdvisoryLockManager(pool, advisoryQueries)
 	semaphore := make(chan struct{}, maxConcurrentJobs(cfg))
 
 	for _, job := range cronjobs.All(cfg) {
-		if err = registerJob(ctx, cfg, pool, scheduler, registry, lockManager, semaphore, job); err != nil {
+		if err = registerJob(ctx, cfg, deps, scheduler, registry, lockManager, semaphore, job); err != nil {
 			return err
 		}
 	}
@@ -102,7 +115,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 func registerJob(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	deps cronjobs.Dependencies,
 	scheduler *robfigcron.Cron,
 	registry *cron.JobRegistry,
 	lockManager *cron.AdvisoryLockManager,
@@ -118,7 +131,7 @@ func registerJob(
 	}
 
 	_, err = scheduler.AddFunc(metadata.Schedule.WithJitter, func() {
-		runJob(ctx, cfg, pool, lockManager, semaphore, job)
+		runJob(ctx, cfg, deps, lockManager, semaphore, job)
 	})
 	if err != nil {
 		return fmt.Errorf("schedule cron job %s: %w", job.Name, err)
@@ -134,7 +147,7 @@ func registerJob(
 func runJob(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	deps cronjobs.Dependencies,
 	lockManager *cron.AdvisoryLockManager,
 	semaphore chan struct{},
 	job cronjobs.Job,
@@ -176,7 +189,7 @@ func runJob(
 	defer cancel()
 
 	logger.Info(ctx, "Cron job started", slog.String("job", job.Name))
-	if err = job.Handler(jobCtx, cfg, pool); err != nil {
+	if err = job.Handler(jobCtx, cfg, deps); err != nil {
 		logger.Error(ctx, "Cron job failed",
 			slog.String("job", job.Name),
 			slog.String("duration", time.Since(start).String()),

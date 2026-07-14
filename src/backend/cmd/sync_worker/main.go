@@ -68,9 +68,18 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	workerID := fmt.Sprintf("%s-%d", hostname, os.Getpid())
 
 	queries := db.New(pool)
-	configRepository := serviceconfigsvc.NewService(pool)
-	svc := newSyncPipelineService(pool, cfg, configRepository, queries)
-	unloadSvc, err := unloadexcelwiring.BuildService(ctx, cfg, pool)
+	queriesForTx := func(tx pgx.Tx) Queries {
+		return db.New(tx)
+	}
+	configRepository := serviceconfigsvc.NewService(queries)
+	svc := newSyncPipelineService(pool, configRepository, queries, queriesForTx)
+	unloadSvc, err := unloadexcelwiring.BuildService(ctx, cfg, unloadexcelwiring.Dependencies{
+		TxSource: pool,
+		Queries:  queries,
+		QueriesForTx: func(tx pgx.Tx) unloadexcelwiring.Queries {
+			return queriesForTx(tx)
+		},
+	})
 	if err != nil {
 		return fmt.Errorf("create unload excel service: %w", err)
 	}
@@ -176,25 +185,23 @@ func runUnloadRequestsLoop(
 }
 
 func newSyncPipelineService(
-	pool *pgxpool.Pool,
-	_ *config.Config,
+	txSource syncpipelineservice.TxSource,
 	configRepository *serviceconfigsvc.Service,
-	queries *db.Queries,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
 ) *syncpipelineservice.Service {
-	if configRepository == nil {
-		configRepository = serviceconfigsvc.NewService(pool)
-	}
-
-	if queries == nil {
-		queries = db.New(pool)
-	}
-
-	contractService := contractservice.NewContractService(pool, configRepository)
+	contractService := contractservice.NewContractService(
+		queries,
+		txSource,
+		func(tx pgx.Tx) contractservice.Queries { return queriesForTx(tx) },
+		configRepository,
+	)
 	return syncpipelineservice.NewService(
 		configRepository,
 		contractService,
-		pool,
+		txSource,
 		queries,
+		func(tx pgx.Tx) syncpipelineservice.Queries { return queriesForTx(tx) },
 		contractService,
 	)
 }

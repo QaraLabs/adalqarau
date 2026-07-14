@@ -310,8 +310,8 @@ func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: analytics last updated: %w", op, err)
 	}
-	if analyticsUpdatedAt != nil {
-		return analyticsUpdatedAt, nil
+	if value := sqlcutil.TimestamptzPtr(analyticsUpdatedAt); value != nil {
+		return value, nil
 	}
 
 	lastUpdatedAt, err := s.queries.GetPartnershipIntensityLastUpdatedAt(ctx)

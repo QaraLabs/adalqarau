@@ -255,7 +255,7 @@ func (jw *JobWrapper) acquireDistributedLock(
 		return nil
 	}
 
-	acquired, err := jw.lockManager.TryAcquireLock(ctx, jobName)
+	lock, acquired, err := jw.lockManager.TryAcquireJobLock(ctx, jobName)
 	if err != nil {
 		logger.Error(ctx, "Failed to acquire advisory lock",
 			slog.String("job", jobName),
@@ -272,7 +272,7 @@ func (jw *JobWrapper) acquireDistributedLock(
 
 	// Return release function
 	return func() {
-		if releaseErr := jw.lockManager.ReleaseLock(ctx, jobName); releaseErr != nil {
+		if releaseErr := lock.Release(ctx); releaseErr != nil {
 			logger.Error(ctx, "Failed to release advisory lock",
 				slog.String("job", jobName),
 				slog.String("job_id", jobID),

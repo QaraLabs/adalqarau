@@ -358,7 +358,7 @@ WITH valid_contracts AS (
         SELECT cp.pay_date, cp.pay_sum
         FROM contract_payments cp
         WHERE cp.contract_id = c.id
-            AND cp.pay_date - c.crdate < $1::int * INTERVAL '1 day'
+            AND cp.pay_date - c.crdate < make_interval(days => $1::int)
         ORDER BY cp.pay_date ASC
         LIMIT 1
     ) cp ON TRUE

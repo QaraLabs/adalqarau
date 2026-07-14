@@ -18,6 +18,44 @@ func (q *Queries) CleanupExpiredCache(ctx context.Context) error {
 	return err
 }
 
+const deleteExpiredCacheBatch = `-- name: DeleteExpiredCacheBatch :execrows
+DELETE FROM cache
+WHERE ctid IN (
+    SELECT ctid
+    FROM cache
+    WHERE expires_at < NOW()
+    ORDER BY expires_at
+    LIMIT $1
+)
+`
+
+func (q *Queries) DeleteExpiredCacheBatch(ctx context.Context, batchSize int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredCacheBatch, batchSize)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteExpiredIndicatorResponseCacheBatch = `-- name: DeleteExpiredIndicatorResponseCacheBatch :execrows
+DELETE FROM indicator_response_cache
+WHERE ctid IN (
+    SELECT ctid
+    FROM indicator_response_cache
+    WHERE expires_at < NOW()
+    ORDER BY expires_at
+    LIMIT $1
+)
+`
+
+func (q *Queries) DeleteExpiredIndicatorResponseCacheBatch(ctx context.Context, batchSize int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredIndicatorResponseCacheBatch, batchSize)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const isAdvisoryLockHeld = `-- name: IsAdvisoryLockHeld :one
 SELECT COUNT(*) > 0
 FROM pg_catalog.pg_locks
@@ -42,6 +80,15 @@ func (q *Queries) ReleaseAdvisoryLock(ctx context.Context, lockID int64) (bool, 
 	var pg_advisory_unlock bool
 	err := row.Scan(&pg_advisory_unlock)
 	return pg_advisory_unlock, err
+}
+
+const setTransactionReadCommitted = `-- name: SetTransactionReadCommitted :exec
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+`
+
+func (q *Queries) SetTransactionReadCommitted(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, setTransactionReadCommitted)
+	return err
 }
 
 const tryAdvisoryLock = `-- name: TryAdvisoryLock :one

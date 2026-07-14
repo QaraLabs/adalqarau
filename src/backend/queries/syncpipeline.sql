@@ -37,7 +37,7 @@ RETURNING c.id, c.run_id, c.sync_from, c.sync_to, c.cursor_after, c.attempts;
 UPDATE contract_sync_chunks
 SET cursor_after = sqlc.arg('cursor_after'),
     contracts_synced = contracts_synced + sqlc.arg('contracts_synced'),
-    leased_until = NOW() + interval '15 minutes',
+    leased_until = NOW() + make_interval(secs => sqlc.arg('lease_seconds')::int),
     updated_at = NOW()
 WHERE id = sqlc.arg('id');
 
@@ -93,10 +93,10 @@ SELECT
     r.updated_at,
     r.completed_at,
     COUNT(c.id)::bigint AS total_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'pending')::bigint AS pending_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'running')::bigint AS running_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'completed')::bigint AS completed_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'error')::bigint AS error_tasks
+    COUNT(c.id) FILTER (WHERE c.status = sqlc.arg('pending_status'))::bigint AS pending_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = sqlc.arg('running_status'))::bigint AS running_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = sqlc.arg('completed_status'))::bigint AS completed_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = sqlc.arg('error_status'))::bigint AS error_tasks
 FROM contract_sync_runs r
 LEFT JOIN contract_sync_chunks c ON c.run_id = r.id
 WHERE (sqlc.narg('status')::text IS NULL OR r.status = sqlc.narg('status')::text)
@@ -143,37 +143,37 @@ WHERE (sqlc.narg('run_id')::bigint IS NULL OR run_id = sqlc.narg('run_id')::bigi
 SELECT EXISTS (
     SELECT 1
     FROM contract_sync_runs r
-    WHERE r.mode = 'backfill'
-        AND r.status IN ('pending', 'running')
+    WHERE r.mode = sqlc.arg('backfill_mode')
+        AND r.status IN (sqlc.arg('pending_status'), sqlc.arg('running_status'))
         AND EXISTS (
             SELECT 1
             FROM contract_sync_chunks c
             WHERE c.run_id = r.id
-                AND c.status <> 'completed'
+                AND c.status <> sqlc.arg('completed_status')
         )
 )::bool;
 
 -- name: RetryAdminDeadLetterContractSyncTasks :one
 WITH retried AS (
-    UPDATE contract_sync_chunks
-    SET status = 'pending',
+    UPDATE contract_sync_chunks c
+    SET status = sqlc.arg('pending_status'),
         attempts = 0,
         lease_owner = NULL,
         leased_until = NULL,
         last_error = NULL,
         updated_at = NOW()
-    WHERE id = ANY(sqlc.arg('task_ids')::bigint[])
-        AND status = 'error'
-    RETURNING run_id
+    WHERE c.id = ANY(sqlc.arg('task_ids')::bigint[])
+        AND c.status = sqlc.arg('error_status')
+    RETURNING c.run_id
 ),
 resumed_runs AS (
     UPDATE contract_sync_runs r
-    SET status = 'running',
+    SET status = sqlc.arg('running_status'),
         error_message = NULL,
         completed_at = NULL,
         updated_at = NOW()
     WHERE r.id IN (SELECT DISTINCT run_id FROM retried)
-        AND r.status = 'error'
+        AND r.status = sqlc.arg('error_status')
     RETURNING r.id
 )
 SELECT COUNT(*)::bigint
@@ -224,7 +224,7 @@ WHERE trd_buy_id = sqlc.arg('trd_buy_id');
 UPDATE tender_participant_sync_queue
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
-    leased_until = NOW() + interval '10 minutes',
+    leased_until = NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int),
     last_error = sqlc.arg('last_error'),
     updated_at = NOW()
 WHERE trd_buy_id = sqlc.arg('trd_buy_id');
@@ -238,7 +238,7 @@ SELECT
         FROM contracts c
         WHERE c.fin_year = gen_year
     ), 0),
-    'pending'
+    sqlc.arg('pending_status')
 FROM generate_series(sqlc.arg('start_year')::int, sqlc.arg('end_year')::int) AS gen_year
 ON CONFLICT (fin_year) DO NOTHING;
 
@@ -268,7 +268,7 @@ RETURNING t.id, t.fin_year, t.cursor_after, t.attempts;
 UPDATE archival_contract_sync_tasks
 SET cursor_after = sqlc.arg('cursor_after'),
     contracts_synced = contracts_synced + sqlc.arg('contracts_synced'),
-    status = 'pending',
+    status = sqlc.arg('pending_status'),
     lease_owner = NULL,
     leased_until = NULL,
     last_error = NULL,
@@ -288,7 +288,7 @@ WHERE id = sqlc.arg('id');
 UPDATE archival_contract_sync_tasks
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
-    leased_until = NOW() + interval '10 minutes',
+    leased_until = NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int),
     last_error = sqlc.arg('last_error'),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')

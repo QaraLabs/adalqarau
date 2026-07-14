@@ -5,17 +5,15 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessDumpingContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_super_dumping.RunProcessDumpingContractsCron"
 
@@ -23,9 +21,9 @@ func RunProcessDumpingContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing dumping contracts", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(queries)
 	dumpingSvc := dumping.NewDumpingContractsService(
-		db.New(pool),
+		queries,
 		nil,
 		configRepo,
 		nil,

@@ -108,11 +108,12 @@ func main() {
 	}
 	telegramAdapter := telegram.New(cfg.Telegram.Token, chatID)
 
-	kvStore := postgreskv.NewClient(pool)
+	queries := db.New(pool)
+	kvStore := postgreskv.NewClient(queries)
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegramService.New(telegramAdapter, db.New(pool), kvStore, topicIDs)
-	failureRepository := job_failure.NewRepository(pool)
+	telegramSvc := telegramService.New(telegramAdapter, queries, kvStore, topicIDs)
+	failureRepository := job_failure.NewRepository(queries)
 
 	// Initialize bot service
 	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc, chatID, failureRepository)

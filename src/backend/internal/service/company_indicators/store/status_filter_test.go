@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -208,9 +209,13 @@ func assertUsesCompanyIndicatorCountsCache(t *testing.T, pool *statusFilterPoolS
 	assert.Contains(t, activeStandaloneCall.query, "seasonal_year_end_spike")
 	assert.Contains(t, activeStandaloneCall.query, "duplicate_plan_costs")
 	assert.Contains(t, activeStandaloneCall.query, "unit_quantity_anomalies")
-	require.Len(t, activeStandaloneCall.args, 3)
-	assert.Equal(t, int32(inReviewStatus), activeStandaloneCall.args[0])
-	assert.Equal(t, bin, activeStandaloneCall.args[1])
+	require.Len(t, activeStandaloneCall.args, 6)
+	assert.Equal(t, seasonalYearEndSpikeKey, activeStandaloneCall.args[0])
+	assert.Equal(t, int32(inReviewStatus), activeStandaloneCall.args[1])
+	assert.Equal(t, bin, activeStandaloneCall.args[2])
+	assert.Equal(t, duplicatePlanCostsKey, activeStandaloneCall.args[3])
+	assert.Equal(t, unitQuantityAnomaliesKey, activeStandaloneCall.args[4])
+	assert.ElementsMatch(t, adminGatedIndicatorKeys(), activeStandaloneCall.args[5])
 }
 
 func TestRepository_GetCompanyIndicatorsSummary_UsesCachedIndicatorCounts(t *testing.T) {
@@ -218,7 +223,7 @@ func TestRepository_GetCompanyIndicatorsSummary_UsesCachedIndicatorCounts(t *tes
 
 	bin := "060140010653"
 	pool := &statusFilterPoolStub{}
-	repo := NewCompanyIndicatorsRepository(pool)
+	repo := NewCompanyIndicatorsRepository(db.New(pool))
 
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		Roles: auth.UserRoles{auth.UserRoleAdmin},
@@ -234,7 +239,7 @@ func TestRepository_GetCompanyIndicatorsSummary_CacheIsSegmentedByAccess(t *test
 	t.Parallel()
 
 	pool := &statusFilterPoolStub{}
-	repo := NewCompanyIndicatorsRepository(pool)
+	repo := NewCompanyIndicatorsRepository(db.New(pool))
 	adminCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		Roles: auth.UserRoles{auth.UserRoleAdmin},
 	})
@@ -256,7 +261,7 @@ func TestRepository_GetCompanyIndicatorsAll_UsesIntegerStatusArguments(t *testin
 	t.Parallel()
 
 	pool := &statusFilterPoolStub{}
-	repo := NewCompanyIndicatorsRepository(pool)
+	repo := NewCompanyIndicatorsRepository(db.New(pool))
 
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		Roles: auth.UserRoles{auth.UserRoleAdmin},
@@ -332,7 +337,7 @@ func TestRepository_IndicatorAccessErrorsPropagateToDetailsAndSummary(t *testing
 
 				pool := &statusFilterPoolStub{}
 				phase.configure(pool)
-				repo := NewCompanyIndicatorsRepository(pool)
+				repo := NewCompanyIndicatorsRepository(db.New(pool))
 				ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Roles: auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -350,7 +355,7 @@ func TestRepository_AdminGatedIndicatorsAreExcludedWithoutAdminRole(t *testing.T
 	t.Parallel()
 
 	pool := &statusFilterPoolStub{}
-	repo := NewCompanyIndicatorsRepository(pool)
+	repo := NewCompanyIndicatorsRepository(db.New(pool))
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		Roles: auth.UserRoles{auth.UserRoleUser},
 	})

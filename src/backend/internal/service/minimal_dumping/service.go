@@ -3,7 +3,6 @@ package minimaldumping
 import (
 	"context"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -27,7 +26,7 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	queries              *db.Queries
+	queries              Queries
 	customerSupplierRepo CustomerSupplierRepository
 	configRepo           ConfigRepository
 	telegramService      TelegramService
@@ -35,7 +34,7 @@ type Service struct {
 }
 
 func NewMinimalDumpingContractsService(
-	queries *db.Queries,
+	queries Queries,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,

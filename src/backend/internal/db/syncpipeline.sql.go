@@ -15,22 +15,28 @@ const checkpointArchivalContractSyncTask = `-- name: CheckpointArchivalContractS
 UPDATE archival_contract_sync_tasks
 SET cursor_after = $1,
     contracts_synced = contracts_synced + $2,
-    status = 'pending',
+    status = $3,
     lease_owner = NULL,
     leased_until = NULL,
     last_error = NULL,
     updated_at = NOW()
-WHERE id = $3
+WHERE id = $4
 `
 
 type CheckpointArchivalContractSyncTaskParams struct {
 	CursorAfter     int64
 	ContractsSynced int32
+	PendingStatus   string
 	ID              int64
 }
 
 func (q *Queries) CheckpointArchivalContractSyncTask(ctx context.Context, arg CheckpointArchivalContractSyncTaskParams) error {
-	_, err := q.db.Exec(ctx, checkpointArchivalContractSyncTask, arg.CursorAfter, arg.ContractsSynced, arg.ID)
+	_, err := q.db.Exec(ctx, checkpointArchivalContractSyncTask,
+		arg.CursorAfter,
+		arg.ContractsSynced,
+		arg.PendingStatus,
+		arg.ID,
+	)
 	return err
 }
 
@@ -38,19 +44,25 @@ const checkpointContractSyncChunk = `-- name: CheckpointContractSyncChunk :exec
 UPDATE contract_sync_chunks
 SET cursor_after = $1,
     contracts_synced = contracts_synced + $2,
-    leased_until = NOW() + interval '15 minutes',
+    leased_until = NOW() + make_interval(secs => $3::int),
     updated_at = NOW()
-WHERE id = $3
+WHERE id = $4
 `
 
 type CheckpointContractSyncChunkParams struct {
 	CursorAfter     int64
 	ContractsSynced int32
+	LeaseSeconds    int32
 	ID              int64
 }
 
 func (q *Queries) CheckpointContractSyncChunk(ctx context.Context, arg CheckpointContractSyncChunkParams) error {
-	_, err := q.db.Exec(ctx, checkpointContractSyncChunk, arg.CursorAfter, arg.ContractsSynced, arg.ID)
+	_, err := q.db.Exec(ctx, checkpointContractSyncChunk,
+		arg.CursorAfter,
+		arg.ContractsSynced,
+		arg.LeaseSeconds,
+		arg.ID,
+	)
 	return err
 }
 
@@ -499,18 +511,19 @@ SELECT
         FROM contracts c
         WHERE c.fin_year = gen_year
     ), 0),
-    'pending'
-FROM generate_series($1::int, $2::int) AS gen_year
+    $1
+FROM generate_series($2::int, $3::int) AS gen_year
 ON CONFLICT (fin_year) DO NOTHING
 `
 
 type EnsureArchivalContractSyncTasksParams struct {
-	StartYear int32
-	EndYear   int32
+	PendingStatus string
+	StartYear     int32
+	EndYear       int32
 }
 
 func (q *Queries) EnsureArchivalContractSyncTasks(ctx context.Context, arg EnsureArchivalContractSyncTasksParams) error {
-	_, err := q.db.Exec(ctx, ensureArchivalContractSyncTasks, arg.StartYear, arg.EndYear)
+	_, err := q.db.Exec(ctx, ensureArchivalContractSyncTasks, arg.PendingStatus, arg.StartYear, arg.EndYear)
 	return err
 }
 
@@ -518,25 +531,27 @@ const failArchivalContractSyncTask = `-- name: FailArchivalContractSyncTask :exe
 UPDATE archival_contract_sync_tasks
 SET status = $1,
     lease_owner = NULL,
-    leased_until = NOW() + interval '10 minutes',
-    last_error = $2,
+    leased_until = NOW() + make_interval(secs => $2::int),
+    last_error = $3,
     updated_at = NOW()
-WHERE id = $3
-    AND status = $4
-    AND lease_owner = $5
+WHERE id = $4
+    AND status = $5
+    AND lease_owner = $6
 `
 
 type FailArchivalContractSyncTaskParams struct {
-	Status        string
-	LastError     *string
-	ID            int64
-	RunningStatus string
-	LeaseOwner    *string
+	Status            string
+	RetryDelaySeconds int32
+	LastError         *string
+	ID                int64
+	RunningStatus     string
+	LeaseOwner        *string
 }
 
 func (q *Queries) FailArchivalContractSyncTask(ctx context.Context, arg FailArchivalContractSyncTaskParams) error {
 	_, err := q.db.Exec(ctx, failArchivalContractSyncTask,
 		arg.Status,
+		arg.RetryDelaySeconds,
 		arg.LastError,
 		arg.ID,
 		arg.RunningStatus,
@@ -570,20 +585,26 @@ const failTenderParticipantSyncJob = `-- name: FailTenderParticipantSyncJob :exe
 UPDATE tender_participant_sync_queue
 SET status = $1,
     lease_owner = NULL,
-    leased_until = NOW() + interval '10 minutes',
-    last_error = $2,
+    leased_until = NOW() + make_interval(secs => $2::int),
+    last_error = $3,
     updated_at = NOW()
-WHERE trd_buy_id = $3
+WHERE trd_buy_id = $4
 `
 
 type FailTenderParticipantSyncJobParams struct {
-	Status    string
-	LastError *string
-	TrdBuyID  int64
+	Status            string
+	RetryDelaySeconds int32
+	LastError         *string
+	TrdBuyID          int64
 }
 
 func (q *Queries) FailTenderParticipantSyncJob(ctx context.Context, arg FailTenderParticipantSyncJobParams) error {
-	_, err := q.db.Exec(ctx, failTenderParticipantSyncJob, arg.Status, arg.LastError, arg.TrdBuyID)
+	_, err := q.db.Exec(ctx, failTenderParticipantSyncJob,
+		arg.Status,
+		arg.RetryDelaySeconds,
+		arg.LastError,
+		arg.TrdBuyID,
+	)
 	return err
 }
 
@@ -591,19 +612,31 @@ const hasActiveContractBackfill = `-- name: HasActiveContractBackfill :one
 SELECT EXISTS (
     SELECT 1
     FROM contract_sync_runs r
-    WHERE r.mode = 'backfill'
-        AND r.status IN ('pending', 'running')
+    WHERE r.mode = $1
+        AND r.status IN ($2, $3)
         AND EXISTS (
             SELECT 1
             FROM contract_sync_chunks c
             WHERE c.run_id = r.id
-                AND c.status <> 'completed'
+                AND c.status <> $4
         )
 )::bool
 `
 
-func (q *Queries) HasActiveContractBackfill(ctx context.Context) (bool, error) {
-	row := q.db.QueryRow(ctx, hasActiveContractBackfill)
+type HasActiveContractBackfillParams struct {
+	BackfillMode    string
+	PendingStatus   string
+	RunningStatus   string
+	CompletedStatus string
+}
+
+func (q *Queries) HasActiveContractBackfill(ctx context.Context, arg HasActiveContractBackfillParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasActiveContractBackfill,
+		arg.BackfillMode,
+		arg.PendingStatus,
+		arg.RunningStatus,
+		arg.CompletedStatus,
+	)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -621,23 +654,27 @@ SELECT
     r.updated_at,
     r.completed_at,
     COUNT(c.id)::bigint AS total_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'pending')::bigint AS pending_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'running')::bigint AS running_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'completed')::bigint AS completed_tasks,
-    COUNT(c.id) FILTER (WHERE c.status = 'error')::bigint AS error_tasks
+    COUNT(c.id) FILTER (WHERE c.status = $1)::bigint AS pending_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = $2)::bigint AS running_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = $3)::bigint AS completed_tasks,
+    COUNT(c.id) FILTER (WHERE c.status = $4)::bigint AS error_tasks
 FROM contract_sync_runs r
 LEFT JOIN contract_sync_chunks c ON c.run_id = r.id
-WHERE ($1::text IS NULL OR r.status = $1::text)
+WHERE ($5::text IS NULL OR r.status = $5::text)
 GROUP BY r.id
 ORDER BY r.created_at DESC, r.id DESC
-LIMIT $3
-OFFSET $2
+LIMIT $7
+OFFSET $6
 `
 
 type ListAdminContractSyncRunsParams struct {
-	Status      *string
-	OffsetCount int32
-	LimitCount  int32
+	PendingStatus   string
+	RunningStatus   string
+	CompletedStatus string
+	ErrorStatus     string
+	Status          *string
+	OffsetCount     int32
+	LimitCount      int32
 }
 
 type ListAdminContractSyncRunsRow struct {
@@ -658,7 +695,15 @@ type ListAdminContractSyncRunsRow struct {
 }
 
 func (q *Queries) ListAdminContractSyncRuns(ctx context.Context, arg ListAdminContractSyncRunsParams) ([]ListAdminContractSyncRunsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminContractSyncRuns, arg.Status, arg.OffsetCount, arg.LimitCount)
+	rows, err := q.db.Query(ctx, listAdminContractSyncRuns,
+		arg.PendingStatus,
+		arg.RunningStatus,
+		arg.CompletedStatus,
+		arg.ErrorStatus,
+		arg.Status,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -781,33 +826,45 @@ func (q *Queries) MarkContractSyncRunRunning(ctx context.Context, arg MarkContra
 
 const retryAdminDeadLetterContractSyncTasks = `-- name: RetryAdminDeadLetterContractSyncTasks :one
 WITH retried AS (
-    UPDATE contract_sync_chunks
-    SET status = 'pending',
+    UPDATE contract_sync_chunks c
+    SET status = $1,
         attempts = 0,
         lease_owner = NULL,
         leased_until = NULL,
         last_error = NULL,
         updated_at = NOW()
-    WHERE id = ANY($1::bigint[])
-        AND status = 'error'
-    RETURNING run_id
+    WHERE c.id = ANY($2::bigint[])
+        AND c.status = $3
+    RETURNING c.run_id
 ),
 resumed_runs AS (
     UPDATE contract_sync_runs r
-    SET status = 'running',
+    SET status = $4,
         error_message = NULL,
         completed_at = NULL,
         updated_at = NOW()
     WHERE r.id IN (SELECT DISTINCT run_id FROM retried)
-        AND r.status = 'error'
+        AND r.status = $3
     RETURNING r.id
 )
 SELECT COUNT(*)::bigint
 FROM retried
 `
 
-func (q *Queries) RetryAdminDeadLetterContractSyncTasks(ctx context.Context, taskIds []int64) (int64, error) {
-	row := q.db.QueryRow(ctx, retryAdminDeadLetterContractSyncTasks, taskIds)
+type RetryAdminDeadLetterContractSyncTasksParams struct {
+	PendingStatus string
+	TaskIds       []int64
+	ErrorStatus   string
+	RunningStatus string
+}
+
+func (q *Queries) RetryAdminDeadLetterContractSyncTasks(ctx context.Context, arg RetryAdminDeadLetterContractSyncTasksParams) (int64, error) {
+	row := q.db.QueryRow(ctx, retryAdminDeadLetterContractSyncTasks,
+		arg.PendingStatus,
+		arg.TaskIds,
+		arg.ErrorStatus,
+		arg.RunningStatus,
+	)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err

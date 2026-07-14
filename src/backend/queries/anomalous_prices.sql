@@ -39,8 +39,8 @@ WHERE ap.hidden = false
                 0
             ) >= COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_median_price
+                    WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
@@ -53,8 +53,8 @@ WHERE ap.hidden = false
                 0
             ) < COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_median_price
+                    WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
@@ -78,8 +78,8 @@ WHERE ap.hidden = false
         sqlc.narg('extreme_deviation_threshold')::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
-                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+                WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
@@ -88,15 +88,15 @@ WHERE ap.hidden = false
 ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'DEVIATION_PERCENTAGE' AND sqlc.arg('sort_asc')::bool IS TRUE
         THEN CASE ap.compared_to_source
-            WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-            WHEN 'enstru' THEN ap.enstru_deviation_pct
+            WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+            WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
             ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
         END
     END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'DEVIATION_PERCENTAGE' AND sqlc.arg('sort_asc')::bool IS FALSE
         THEN CASE ap.compared_to_source
-            WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-            WHEN 'enstru' THEN ap.enstru_deviation_pct
+            WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+            WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
             ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
         END
     END DESC NULLS LAST,
@@ -132,8 +132,8 @@ WHERE ap.hidden = false
                 0
             ) >= COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_median_price
+                    WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
@@ -146,8 +146,8 @@ WHERE ap.hidden = false
                 0
             ) < COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_median_price
+                    WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
@@ -171,13 +171,77 @@ WHERE ap.hidden = false
         sqlc.narg('extreme_deviation_threshold')::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
-                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+                WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
         ) <= sqlc.narg('extreme_deviation_threshold')::numeric
     );
+
+-- name: CountDefaultAnomalousPrices :one
+SELECT COUNT(*)
+FROM indicators.anomalous_prices
+WHERE hidden = false
+    AND status = sqlc.arg('status')
+    AND year = sqlc.arg('year')
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (sqlc.narg('extreme_deviation_threshold')::numeric IS NULL OR COALESCE(
+        CASE compared_to_source
+            WHEN sqlc.arg('goszakup_source')::text THEN goszakup_deviation_pct
+            WHEN sqlc.arg('enstru_source')::text THEN enstru_deviation_pct
+            ELSE COALESCE(goszakup_deviation_pct, enstru_deviation_pct)
+        END,
+        0
+    ) <= sqlc.narg('extreme_deviation_threshold')::numeric);
+
+-- name: ListDefaultAnomalousPrices :many
+SELECT
+    ap.id,
+    ap.contract_id,
+    ap.contract_plan_id,
+    ap.ref_enstru_code,
+    ap.ref_enstru_name,
+    ap.ref_units_code,
+    ap.actual_price,
+    ap.compared_price,
+    ap.enstru_median_price,
+    ap.enstru_deviation_pct,
+    ap.goszakup_median_price,
+    ap.goszakup_deviation_pct,
+    ap.compared_unit_code,
+    ap.compared_to_source,
+    ap.compared_to,
+    ap.customer_bin,
+    ap.supplier_bin,
+    ap.region_id,
+    ap.year,
+    ap.status,
+    ap.reason,
+    ap.assigned_to,
+    u.name AS assigned_to_name
+FROM indicators.anomalous_prices ap
+LEFT JOIN users u ON ap.assigned_to = u.username
+WHERE ap.hidden = false
+    AND ap.status = sqlc.arg('status')
+    AND ap.year = sqlc.arg('year')
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (sqlc.narg('extreme_deviation_threshold')::numeric IS NULL OR COALESCE(
+        CASE ap.compared_to_source
+            WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+            WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
+            ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+        END,
+        0
+    ) <= sqlc.narg('extreme_deviation_threshold')::numeric)
+ORDER BY
+    CASE ap.compared_to_source
+        WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+        WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
+        ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+    END DESC NULLS LAST
+LIMIT sqlc.arg('limit_count')
+OFFSET sqlc.arg('offset_count');
 
 -- name: ListAnomalousPricesYears :many
 SELECT DISTINCT fin_year
@@ -192,7 +256,7 @@ WHERE hidden = false
 ORDER BY year DESC;
 
 -- name: SetAnomalousPricesStatementTimeout :exec
-SET LOCAL statement_timeout = '0';
+SELECT set_config('statement_timeout', sqlc.arg('value')::text, true);
 
 -- name: ProcessAnomalousPrices :exec
 SELECT *
@@ -214,19 +278,19 @@ WITH target AS (
         COALESCE(
             NULLIF(t.compared_to_source, ''),
             CASE
-                WHEN t.goszakup_median_price IS NOT NULL THEN 'goszakup'
-                WHEN t.enstru_median_price IS NOT NULL THEN 'enstru'
+                WHEN t.goszakup_median_price IS NOT NULL THEN sqlc.arg('goszakup_source')::text
+                WHEN t.enstru_median_price IS NOT NULL THEN sqlc.arg('enstru_source')::text
                 ELSE ''
             END
         ) AS selected_source,
         CASE NULLIF(t.compared_to_source, '')
-            WHEN 'goszakup' THEN t.goszakup_median_price
-            WHEN 'enstru' THEN t.enstru_median_price
+            WHEN sqlc.arg('goszakup_source')::text THEN t.goszakup_median_price
+            WHEN sqlc.arg('enstru_source')::text THEN t.enstru_median_price
             ELSE COALESCE(t.goszakup_median_price, t.enstru_median_price)
         END AS selected_median_price,
         CASE NULLIF(t.compared_to_source, '')
-            WHEN 'goszakup' THEN t.goszakup_deviation_pct
-            WHEN 'enstru' THEN t.enstru_deviation_pct
+            WHEN sqlc.arg('goszakup_source')::text THEN t.goszakup_deviation_pct
+            WHEN sqlc.arg('enstru_source')::text THEN t.enstru_deviation_pct
             ELSE COALESCE(t.goszakup_deviation_pct, t.enstru_deviation_pct)
         END AS selected_deviation_pct
     FROM target t
@@ -290,7 +354,7 @@ LEFT JOIN LATERAL (
                 ABS(cp.price - b.selected_median_price) AS distance
             FROM contract_plans cp
             INNER JOIN contracts c ON cp.contract_id = c.id
-            WHERE b.selected_source = 'goszakup'
+            WHERE b.selected_source = sqlc.arg('goszakup_source')::text
                 AND b.selected_median_price IS NOT NULL
                 AND cp.ref_enstru_code = b.ref_enstru_code
                 AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)
@@ -324,7 +388,7 @@ LEFT JOIN LATERAL (
                 ABS(cp.price - b.selected_median_price) AS distance
             FROM contract_plans cp
             INNER JOIN contracts c ON cp.contract_id = c.id
-            WHERE b.selected_source = 'goszakup'
+            WHERE b.selected_source = sqlc.arg('goszakup_source')::text
                 AND b.selected_median_price IS NOT NULL
                 AND cp.ref_enstru_code = b.ref_enstru_code
                 AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)

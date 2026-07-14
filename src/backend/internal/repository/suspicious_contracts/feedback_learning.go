@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -24,7 +26,17 @@ const (
 	logisticIterations          = 400
 	logisticStep                = 0.05
 	logisticRegularization      = 0.001
+	manualResetReason           = "manual reset to base weight"
 )
+
+func finalContractVerdicts() []string {
+	return []string{
+		string(model.ContractVerdictDone),
+		string(model.ContractVerdictCancelled),
+		string(model.ContractVerdictResolved),
+		string(model.ContractVerdictDismissed),
+	}
+}
 
 type indicatorWeightRecord struct {
 	IndicatorID     string
@@ -94,13 +106,14 @@ func (r *Repository) RecalculateWeights(
 		}
 	}
 
-	tx, err := r.pool.Begin(ctx)
+	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: failed to begin weight recalculation transaction: %w", op, err)
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
 	}()
+	txQueries := r.queriesForTx(tx)
 
 	defaults := defaultIndicatorWeights(cfg)
 	for indicatorID, baseWeight := range defaults {
@@ -126,18 +139,12 @@ func (r *Repository) RecalculateWeights(
 		learnedWeight := blendWeight(baseWeight, candidate, agg.FeedbackCount)
 		updatedAt := time.Now().UTC()
 
-		if _, err = tx.Exec(ctx, `
-			UPDATE indicator_weights
-			SET
-				base_weight = $2,
-				previous_learned_weight = $3,
-				learned_weight = $4,
-				feedback_count = $5,
-				precision = $6,
-				phase = $7,
-				updated_at = $8
-			WHERE indicator_id = $1
-		`, indicatorID, baseWeight, record.LearnedWeight, learnedWeight, agg.FeedbackCount, precision, string(phase), updatedAt); err != nil {
+		if err = txQueries.UpdateSuspiciousIndicatorWeight(ctx, db.UpdateSuspiciousIndicatorWeightParams{
+			IndicatorID: indicatorID, BaseWeight: baseWeight,
+			PreviousLearnedWeight: record.LearnedWeight, LearnedWeight: learnedWeight,
+			FeedbackCount: int32(agg.FeedbackCount), Precision: precision,
+			Phase: string(phase), UpdatedAt: pgtype.Timestamptz{Time: updatedAt, Valid: true},
+		}); err != nil {
 			return fmt.Errorf("%s: failed updating indicator weight %s: %w", op, indicatorID, err)
 		}
 
@@ -145,19 +152,13 @@ func (r *Repository) RecalculateWeights(
 			record.FeedbackCount != agg.FeedbackCount ||
 			record.Phase != phase {
 			reason := buildWeightHistoryReason(phase, agg, precision, candidate, learnedWeight)
-			if _, err = tx.Exec(ctx, `
-				INSERT INTO indicator_weight_history (
-					indicator_id,
-					base_weight,
-					previous_learned_weight,
-					learned_weight,
-					feedback_count,
-					precision,
-					phase,
-					reason,
-					created_at
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-			`, indicatorID, baseWeight, record.LearnedWeight, learnedWeight, agg.FeedbackCount, precision, string(phase), reason, updatedAt); err != nil {
+			if err = txQueries.InsertSuspiciousIndicatorWeightHistory(ctx, db.InsertSuspiciousIndicatorWeightHistoryParams{
+				IndicatorID: indicatorID, BaseWeight: baseWeight,
+				PreviousLearnedWeight: record.LearnedWeight, LearnedWeight: learnedWeight,
+				FeedbackCount: int32(agg.FeedbackCount), Precision: precision,
+				Phase: string(phase), Reason: reason,
+				CreatedAt: pgtype.Timestamptz{Time: updatedAt, Valid: true},
+			}); err != nil {
 				return fmt.Errorf(
 					"failed inserting indicator weight history %s: %w",
 					indicatorID,
@@ -180,55 +181,37 @@ func (r *Repository) SetContractVerdict(
 ) error {
 	const op = "suspicious_contracts.Repository.SetContractVerdict"
 
-	tx, err := r.pool.Begin(ctx)
+	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: failed to begin verdict transaction: %w", op, err)
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
 	}()
+	txQueries := r.queriesForTx(tx)
 
 	now := time.Now().UTC()
-	if _, err = tx.Exec(ctx, `
-		INSERT INTO suspicious_contract_verdicts (
-			contract_id,
-			contract_verdict,
-			comment,
-			updated_at,
-			updated_by
-		) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (contract_id) DO UPDATE SET
-			contract_verdict = EXCLUDED.contract_verdict,
-			comment = EXCLUDED.comment,
-			updated_at = EXCLUDED.updated_at,
-			updated_by = EXCLUDED.updated_by
-	`, update.ContractID, string(update.Verdict), update.Comment, now, update.CreatedBy); err != nil {
+	timestamp := pgtype.Timestamptz{Time: now, Valid: true}
+	if err = txQueries.UpsertSuspiciousContractVerdict(ctx, db.UpsertSuspiciousContractVerdictParams{
+		ContractID: update.ContractID, ContractVerdict: string(update.Verdict),
+		Comment: update.Comment, UpdatedAt: timestamp, UpdatedBy: update.CreatedBy,
+	}); err != nil {
 		return fmt.Errorf("%s: failed upserting contract verdict: %w", op, err)
 	}
 
-	if _, err = tx.Exec(ctx, `
-		INSERT INTO suspicious_contract_verdict_history (
-			contract_id,
-			contract_verdict,
-			comment,
-			created_at,
-			created_by
-		) VALUES ($1, $2, $3, $4, $5)
-	`, update.ContractID, string(update.Verdict), update.Comment, now, update.CreatedBy); err != nil {
+	if err = txQueries.InsertSuspiciousContractVerdictHistory(ctx, db.InsertSuspiciousContractVerdictHistoryParams{
+		ContractID: update.ContractID, ContractVerdict: string(update.Verdict),
+		Comment: update.Comment, CreatedAt: timestamp, CreatedBy: update.CreatedBy,
+	}); err != nil {
 		return fmt.Errorf("%s: failed inserting contract verdict history: %w", op, err)
 	}
 
 	for _, indicatorVerdict := range update.IndicatorVerdicts {
-		if _, err = tx.Exec(ctx, `
-			INSERT INTO indicator_feedback (
-				contract_id,
-				indicator_id,
-				contract_verdict,
-				indicator_verdict,
-				created_at,
-				created_by
-			) VALUES ($1, $2, $3, $4, $5, $6)
-		`, update.ContractID, indicatorVerdict.IndicatorID, string(update.Verdict), string(indicatorVerdict.Verdict), now, update.CreatedBy); err != nil {
+		if err = txQueries.InsertSuspiciousIndicatorFeedback(ctx, db.InsertSuspiciousIndicatorFeedbackParams{
+			ContractID: update.ContractID, IndicatorID: indicatorVerdict.IndicatorID,
+			ContractVerdict: string(update.Verdict), IndicatorVerdict: string(indicatorVerdict.Verdict),
+			CreatedAt: timestamp, CreatedBy: update.CreatedBy,
+		}); err != nil {
 			return fmt.Errorf("%s: failed inserting indicator feedback: %w", op, err)
 		}
 	}
@@ -319,33 +302,32 @@ func (r *Repository) ResetIndicatorWeight(
 	record := records[indicatorID]
 	now := time.Now().UTC()
 
-	if _, err = r.pool.Exec(ctx, `
-		UPDATE indicator_weights
-		SET
-			base_weight = $2,
-			previous_learned_weight = $3,
-			learned_weight = $2,
-			phase = $4,
-			updated_at = $5
-		WHERE indicator_id = $1
-	`, indicatorID, baseWeight, record.LearnedWeight, string(model.IndicatorLearningPhasePrecision), now); err != nil {
+	tx, err := r.txSource.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: begin reset transaction: %w", op, err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	txQueries := r.queriesForTx(tx)
+	timestamp := pgtype.Timestamptz{Time: now, Valid: true}
+	if err = txQueries.UpdateSuspiciousIndicatorWeight(ctx, db.UpdateSuspiciousIndicatorWeightParams{
+		IndicatorID: indicatorID, BaseWeight: baseWeight,
+		PreviousLearnedWeight: record.LearnedWeight, LearnedWeight: baseWeight,
+		FeedbackCount: int32(record.FeedbackCount), Precision: record.Precision,
+		Phase: string(model.IndicatorLearningPhasePrecision), UpdatedAt: timestamp,
+	}); err != nil {
 		return nil, fmt.Errorf("%s: failed resetting indicator weight: %w", op, err)
 	}
-
-	if _, err = r.pool.Exec(ctx, `
-		INSERT INTO indicator_weight_history (
-			indicator_id,
-			base_weight,
-			previous_learned_weight,
-			learned_weight,
-			feedback_count,
-			precision,
-			phase,
-			reason,
-			created_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-	`, indicatorID, baseWeight, record.LearnedWeight, baseWeight, record.FeedbackCount, record.Precision, string(model.IndicatorLearningPhasePrecision), "manual reset to base weight", now); err != nil {
+	if err = txQueries.InsertSuspiciousIndicatorWeightHistory(ctx, db.InsertSuspiciousIndicatorWeightHistoryParams{
+		IndicatorID: indicatorID, BaseWeight: baseWeight,
+		PreviousLearnedWeight: record.LearnedWeight, LearnedWeight: baseWeight,
+		FeedbackCount: int32(record.FeedbackCount), Precision: record.Precision,
+		Phase: string(model.IndicatorLearningPhasePrecision), Reason: manualResetReason,
+		CreatedAt: timestamp,
+	}); err != nil {
 		return nil, fmt.Errorf("%s: failed logging indicator reset: %w", op, err)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("%s: commit reset transaction: %w", op, err)
 	}
 
 	return &model.IndicatorWeightInfo{
@@ -386,30 +368,13 @@ func (r *Repository) ensureIndicatorWeights(
 		weights = append(weights, weight)
 	}
 
-	if _, err := r.pool.Exec(ctx, `
-		INSERT INTO indicator_weights (
-			indicator_id,
-			base_weight,
-			learned_weight,
-			previous_learned_weight,
-			feedback_count,
-			precision,
-			phase,
-			updated_at
-		)
-		SELECT
-			item.indicator_id,
-			item.base_weight,
-			item.base_weight,
-			item.base_weight,
-			0,
-			0,
-			$3,
-			NOW()
-		FROM unnest($1::text[], $2::double precision[]) AS item(indicator_id, base_weight)
-		ON CONFLICT (indicator_id) DO NOTHING
-	`, indicatorIDs, weights, string(model.IndicatorLearningPhasePrecision)); err != nil {
-		return fmt.Errorf("failed ensuring indicator weights: %w", err)
+	for idx, indicatorID := range indicatorIDs {
+		if err := r.queries.EnsureSuspiciousIndicatorWeight(ctx, db.EnsureSuspiciousIndicatorWeightParams{
+			IndicatorID: indicatorID, BaseWeight: weights[idx],
+			Phase: string(model.IndicatorLearningPhasePrecision),
+		}); err != nil {
+			return fmt.Errorf("failed ensuring indicator weight %s: %w", indicatorID, err)
+		}
 	}
 	r.indicatorWeightsDone = true
 	return nil
@@ -423,39 +388,24 @@ func (r *Repository) loadIndicatorWeights(
 		return nil, err
 	}
 
-	rows, err := r.pool.Query(ctx, `
-		SELECT indicator_id, base_weight, learned_weight, previous_learned_weight, feedback_count, precision, phase, updated_at
-		FROM indicator_weights
-	`)
+	rows, err := r.queries.ListSuspiciousIndicatorWeights(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed loading indicator weights: %w", err)
 	}
-	defer rows.Close()
 
 	records := make(map[string]indicatorWeightRecord)
 	labels := indicatorLabels()
-	for rows.Next() {
-		var record indicatorWeightRecord
-		var phase string
-		if err = rows.Scan(
-			&record.IndicatorID,
-			&record.BaseWeight,
-			&record.LearnedWeight,
-			&record.PreviousLearned,
-			&record.FeedbackCount,
-			&record.Precision,
-			&phase,
-			&record.UpdatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("failed scanning indicator weight: %w", err)
+	for _, row := range rows {
+		record := indicatorWeightRecord{
+			IndicatorID: row.IndicatorID, Label: labels[row.IndicatorID],
+			BaseWeight: row.BaseWeight, LearnedWeight: row.LearnedWeight,
+			PreviousLearned: row.PreviousLearnedWeight, FeedbackCount: int(row.FeedbackCount),
+			Precision: row.Precision,
+			Phase:     model.IndicatorLearningPhase(strings.ToUpper(strings.TrimSpace(row.Phase))),
+			UpdatedAt: row.UpdatedAt.Time,
 		}
-		record.Label = labels[record.IndicatorID]
-		record.Phase = model.IndicatorLearningPhase(strings.ToUpper(strings.TrimSpace(phase)))
 		record.Trend = calculateTrend(record.PreviousLearned, record.LearnedWeight)
 		records[record.IndicatorID] = record
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed iterating indicator weights: %w", err)
 	}
 
 	for indicatorID, baseWeight := range defaultIndicatorWeights(cfg) {
@@ -479,53 +429,34 @@ func (r *Repository) loadIndicatorWeights(
 func (r *Repository) loadFeedbackAggregates(
 	ctx context.Context,
 ) (map[string]feedbackAggregate, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT
-			indicator_id,
-			COUNT(*) FILTER (WHERE indicator_verdict = 'CONFIRMED')::int AS confirmed_count,
-			COUNT(*) FILTER (WHERE indicator_verdict = 'IRRELEVANT')::int AS irrelevant_count,
-			COUNT(*) FILTER (WHERE indicator_verdict IS NOT NULL)::int AS feedback_count,
-			COUNT(DISTINCT created_by)::int AS distinct_users
-		FROM indicator_feedback
-		GROUP BY indicator_id
-	`)
+	rows, err := r.queries.ListSuspiciousFeedbackAggregates(
+		ctx,
+		db.ListSuspiciousFeedbackAggregatesParams{
+			ConfirmedVerdict:  string(model.IndicatorVerdictConfirmed),
+			IrrelevantVerdict: string(model.IndicatorVerdictIrrelevant),
+		},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed loading feedback aggregates: %w", err)
 	}
-	defer rows.Close()
 
 	aggregates := make(map[string]feedbackAggregate)
-	for rows.Next() {
-		var indicatorID string
-		var aggregate feedbackAggregate
-		if err = rows.Scan(
-			&indicatorID,
-			&aggregate.Confirmed,
-			&aggregate.Irrelevant,
-			&aggregate.FeedbackCount,
-			&aggregate.DistinctUsers,
-		); err != nil {
-			return nil, fmt.Errorf("failed scanning feedback aggregate: %w", err)
+	for _, row := range rows {
+		aggregates[row.IndicatorID] = feedbackAggregate{
+			Confirmed: int(row.ConfirmedCount), Irrelevant: int(row.IrrelevantCount),
+			FeedbackCount: int(row.FeedbackCount), DistinctUsers: int(row.DistinctUsers),
 		}
-		aggregates[indicatorID] = aggregate
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed iterating feedback aggregates: %w", err)
 	}
 
 	return aggregates, nil
 }
 
 func (r *Repository) countFinalVerdicts(ctx context.Context) (int, error) {
-	var total int
-	if err := r.pool.QueryRow(ctx, `
-		SELECT COUNT(*)::int
-		FROM suspicious_contract_verdicts
-	WHERE contract_verdict IN ('DONE', 'CANCELLED', 'RESOLVED', 'DISMISSED')
-	`).Scan(&total); err != nil {
+	total, err := r.queries.CountSuspiciousFinalVerdicts(ctx, finalContractVerdicts())
+	if err != nil {
 		return 0, fmt.Errorf("failed counting final verdicts: %w", err)
 	}
-	return total, nil
+	return int(total), nil
 }
 
 func (r *Repository) trainLogisticWeights(
@@ -533,47 +464,19 @@ func (r *Repository) trainLogisticWeights(
 	cfg config.ConfigSuspiciousContracts,
 ) (map[string]float64, error) {
 	ordered := orderedIndicatorIDs(cfg)
-	rows, err := r.pool.Query(ctx, `
-		WITH latest_feedback AS (
-			SELECT DISTINCT ON (f.contract_id, f.indicator_id)
-				f.contract_id,
-				f.indicator_id,
-				COALESCE(f.indicator_verdict, '') AS indicator_verdict
-			FROM indicator_feedback f
-			ORDER BY f.contract_id, f.indicator_id, f.created_at DESC, f.id DESC
-		)
-		SELECT
-			v.contract_id,
-			v.contract_verdict,
-			COALESCE(
-				jsonb_object_agg(lf.indicator_id, lf.indicator_verdict)
-				FILTER (WHERE lf.indicator_id IS NOT NULL),
-				'{}'::jsonb
-			)
-		FROM suspicious_contract_verdicts v
-		LEFT JOIN latest_feedback lf ON lf.contract_id = v.contract_id
-		WHERE v.contract_verdict IN ('DONE', 'CANCELLED', 'RESOLVED', 'DISMISSED')
-		GROUP BY v.contract_id, v.contract_verdict
-	`)
+	rows, err := r.queries.ListSuspiciousLogisticSamples(ctx, finalContractVerdicts())
 	if err != nil {
 		return nil, fmt.Errorf("failed loading logistic samples: %w", err)
 	}
-	defer rows.Close()
 
-	samples := make([]logisticSample, 0)
-	for rows.Next() {
-		var contractID int64
-		var verdict string
-		var feedbackRaw []byte
-		if err = rows.Scan(&contractID, &verdict, &feedbackRaw); err != nil {
-			return nil, fmt.Errorf("failed scanning logistic sample: %w", err)
-		}
+	samples := make([]logisticSample, 0, len(rows))
+	for _, row := range rows {
 		feedbackMap := map[string]string{}
-		if len(feedbackRaw) > 0 {
-			if unmarshalErr := json.Unmarshal(feedbackRaw, &feedbackMap); unmarshalErr != nil {
+		if len(row.Feedback) > 0 {
+			if unmarshalErr := json.Unmarshal(row.Feedback, &feedbackMap); unmarshalErr != nil {
 				return nil, fmt.Errorf(
 					"failed decoding logistic feedback for contract %d: %w",
-					contractID,
+					row.ContractID,
 					unmarshalErr,
 				)
 			}
@@ -585,16 +488,12 @@ func (r *Repository) trainLogisticWeights(
 			}
 		}
 		label := 0.0
-		if strings.EqualFold(verdict, string(model.ContractVerdictDone)) ||
-			strings.EqualFold(verdict, "RESOLVED") {
+		if strings.EqualFold(row.ContractVerdict, string(model.ContractVerdictDone)) ||
+			strings.EqualFold(row.ContractVerdict, string(model.ContractVerdictResolved)) {
 			label = 1
 		}
 		samples = append(samples, logisticSample{features: features, label: label})
 	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed iterating logistic samples: %w", err)
-	}
-
 	if len(samples) == 0 {
 		return map[string]float64{}, nil
 	}

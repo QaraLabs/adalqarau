@@ -162,28 +162,20 @@ func (r *Repository) accessibleAdminGatedIndicators(ctx context.Context) (map[st
 	for _, role := range roles {
 		roleIDs = append(roleIDs, int32(role))
 	}
-	rows, err := r.pool.Query(ctx, `
-SELECT indicator
-FROM indicator_access_flags
-WHERE indicator = ANY($1::text[])
-	AND enabled
-	AND (CARDINALITY(allowed_role_ids) = 0 OR allowed_role_ids && $2::integer[])
-`, adminGatedIndicatorKeys(), roleIDs)
+	rows, err := r.queries.ListAccessibleAdminGatedIndicators(
+		ctx,
+		db.ListAccessibleAdminGatedIndicatorsParams{
+			Indicators: adminGatedIndicatorKeys(),
+			RoleIds:    roleIDs,
+		},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("query indicator access flags: %w", err)
 	}
-	defer rows.Close()
 
-	accessible := make(map[string]bool)
-	for rows.Next() {
-		var indicator string
-		if err = rows.Scan(&indicator); err != nil {
-			return nil, fmt.Errorf("scan indicator access flag: %w", err)
-		}
+	accessible := make(map[string]bool, len(rows))
+	for _, indicator := range rows {
 		accessible[indicator] = true
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("read indicator access flags: %w", err)
 	}
 	return accessible, nil
 }

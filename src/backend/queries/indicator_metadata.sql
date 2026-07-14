@@ -41,3 +41,8 @@ FROM (
 -- name: GetAnalyticsLastUpdatedAt :one
 SELECT MAX(updated_at)::timestamptz
 FROM analytics_company_indicator_counts;
+
+-- name: GetIndicatorAnalyticsLastUpdatedAt :one
+SELECT MAX(updated_at)::timestamptz
+FROM analytics_indicators_by_year
+WHERE indicator = sqlc.arg('indicator');

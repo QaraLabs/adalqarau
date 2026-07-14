@@ -10,7 +10,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
@@ -19,21 +18,27 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	pool       *pgxpool.Pool
-	queries    *db.Queries
-	configRepo ConfigRepository
+	txSource interface {
+		Begin(context.Context) (pgx.Tx, error)
+	}
+	queries      Queries
+	queriesForTx func(pgx.Tx) Queries
+	configRepo   ConfigRepository
 }
 
-func NewContractService(pool *pgxpool.Pool, configRepo ConfigRepository) *Service {
-	var queries *db.Queries
-	if pool != nil {
-		queries = db.New(pool)
-	}
-
+func NewContractService(
+	queries Queries,
+	txSource interface {
+		Begin(context.Context) (pgx.Tx, error)
+	},
+	queriesForTx func(pgx.Tx) Queries,
+	configRepo ConfigRepository,
+) *Service {
 	return &Service{
-		pool:       pool,
-		queries:    queries,
-		configRepo: configRepo,
+		txSource:     txSource,
+		queries:      queries,
+		queriesForTx: queriesForTx,
+		configRepo:   configRepo,
 	}
 }
 

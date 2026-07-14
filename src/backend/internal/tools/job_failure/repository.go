@@ -10,7 +10,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 )
 
@@ -35,12 +34,12 @@ type Record struct {
 
 // Repository handles persistence of job failure data.
 type Repository struct {
-	queries *db.Queries
+	queries Queries
 }
 
 // NewRepository creates a new failure repository.
-func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{queries: db.New(pool)}
+func NewRepository(queries Queries) *Repository {
+	return &Repository{queries: queries}
 }
 
 // RecordFailure records or updates a job failure in the database.

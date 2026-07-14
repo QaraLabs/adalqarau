@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
 
 type RealtimeService struct {
@@ -14,11 +14,13 @@ type RealtimeService struct {
 }
 
 func NewRealtimeService(
-	pool *pgxpool.Pool,
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
 	cfg config.ConfigSuspiciousContracts,
 ) *RealtimeService {
 	return &RealtimeService{
-		store: newRealtimeStore(pool),
+		store: newRealtimeStore(txSource, queries, queriesForTx),
 		cfg:   cfg,
 	}
 }

@@ -309,9 +309,9 @@ SELECT
 		0
 	)::int AS risk_score,
 	COUNT(*)::int AS suspicious_contracts_count,
-	COUNT(*) FILTER (WHERE score >= 66)::int AS high_risk_contracts_count,
-	COUNT(*) FILTER (WHERE score >= 31 AND score < 66)::int AS medium_risk_contracts_count,
-	COUNT(*) FILTER (WHERE score < 31)::int AS low_risk_contracts_count
+	COUNT(*) FILTER (WHERE score >= sqlc.arg(high_risk_threshold)::int)::int AS high_risk_contracts_count,
+	COUNT(*) FILTER (WHERE score >= sqlc.arg(medium_risk_threshold)::int AND score < sqlc.arg(high_risk_threshold)::int)::int AS medium_risk_contracts_count,
+	COUNT(*) FILTER (WHERE score < sqlc.arg(medium_risk_threshold)::int)::int AS low_risk_contracts_count
 FROM relevant_contracts;
 
 -- name: ListLiveCompanyRiskTrend :many
@@ -326,7 +326,7 @@ FROM suspicious_contract_score_history sch
 INNER JOIN contracts c ON c.id = sch.contract_id
 WHERE (c.customer_bin = sqlc.arg(bin)::text OR c.supplier_bin = sqlc.arg(bin)::text)
 	AND c.fin_year = sqlc.arg(year)::int
-	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - INTERVAL '5 months'
+	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - sqlc.arg(risk_trend_window)::text::interval
 GROUP BY DATE_TRUNC('month', sch.calculated_at)
 ORDER BY DATE_TRUNC('month', sch.calculated_at);
 
@@ -341,9 +341,9 @@ WITH matched_companies AS (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
-			WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-			WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-			ELSE 'low'
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+			ELSE sqlc.arg(low_risk_label)::text
 		END AS risk_level,
 		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
 		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
@@ -380,9 +380,9 @@ WITH matched_companies AS (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
-			WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-			WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-			ELSE 'low'
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+			ELSE sqlc.arg(low_risk_label)::text
 		END AS risk_level,
 		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
 		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
@@ -423,9 +423,9 @@ WITH matched_companies AS (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
-			WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-			WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-			ELSE 'low'
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+			ELSE sqlc.arg(low_risk_label)::text
 		END AS risk_level,
 		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
 		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
@@ -492,9 +492,9 @@ SELECT
 	c.pid,
 	COALESCE(cr.risk_score, 0)::int AS risk_score,
 	CASE
-		WHEN COALESCE(cr.risk_score, 0) >= 66 THEN 'high'
-		WHEN COALESCE(cr.risk_score, 0) >= 31 THEN 'medium'
-		ELSE 'low'
+		WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+		WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+		ELSE sqlc.arg(low_risk_label)::text
 	END AS risk_level,
 	p.contract_sum_increase,
 	p.partnership_intensity,
@@ -546,9 +546,9 @@ SELECT
 	c.pid,
 	p.risk_score,
 	CASE
-		WHEN p.risk_score >= 66 THEN 'high'
-		WHEN p.risk_score >= 31 THEN 'medium'
-		ELSE 'low'
+		WHEN p.risk_score >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+		WHEN p.risk_score >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+		ELSE sqlc.arg(low_risk_label)::text
 	END AS risk_level,
 	p.contract_sum_increase,
 	p.partnership_intensity,
@@ -564,3 +564,75 @@ FROM page p
 INNER JOIN company c ON c.bin = p.bin
 CROSS JOIN total t
 ORDER BY p.risk_score DESC, p.total_count DESC, c.name_ru ASC;
+
+-- name: ListActiveStandaloneIndicatorCounts :many
+SELECT active_indicators.indicator, active_indicators.year, COUNT(*)::int AS count
+FROM (
+    SELECT sqlc.arg('seasonal_indicator')::text AS indicator, seasonal.year
+    FROM indicators.seasonal_year_end_spike seasonal
+    WHERE seasonal.status = sqlc.arg('status') AND seasonal.hidden = false
+        AND (seasonal.customer_bin = sqlc.arg('bin') OR seasonal.supplier_bin = sqlc.arg('bin'))
+    UNION ALL
+    SELECT sqlc.arg('duplicate_indicator')::text, duplicate.year
+    FROM indicators.duplicate_plan_costs duplicate
+    WHERE duplicate.status = sqlc.arg('status') AND duplicate.hidden = false
+        AND (duplicate.customer_bin = sqlc.arg('bin') OR duplicate.supplier_bin = sqlc.arg('bin'))
+    UNION ALL
+    SELECT sqlc.arg('unit_quantity_indicator')::text, unit_quantity.year
+    FROM indicators.unit_quantity_anomalies unit_quantity
+    WHERE unit_quantity.status = sqlc.arg('status') AND unit_quantity.hidden = false
+        AND (unit_quantity.customer_bin = sqlc.arg('bin') OR unit_quantity.supplier_bin = sqlc.arg('bin'))
+) active_indicators
+WHERE active_indicators.indicator = ANY(sqlc.arg('accessible_indicators')::text[])
+GROUP BY active_indicators.indicator, active_indicators.year;
+
+-- name: ListSeasonalYearEndSpikeAppearances :many
+SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
+FROM indicators.seasonal_year_end_spike
+WHERE status = sqlc.arg('status') AND hidden = false
+    AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
+    AND year = sqlc.arg('year')
+ORDER BY calculated_at DESC, id ASC
+LIMIT NULLIF(sqlc.arg('limit_count')::bigint, 0)
+OFFSET sqlc.arg('offset_count')::bigint;
+
+-- name: ListDuplicatePlanCostsAppearances :many
+SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
+FROM indicators.duplicate_plan_costs
+WHERE status = sqlc.arg('status') AND hidden = false
+    AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
+    AND year = sqlc.arg('year')
+ORDER BY calculated_at DESC, id ASC
+LIMIT NULLIF(sqlc.arg('limit_count')::bigint, 0)
+OFFSET sqlc.arg('offset_count')::bigint;
+
+-- name: ListUnitQuantityAnomalyAppearances :many
+SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
+FROM indicators.unit_quantity_anomalies
+WHERE status = sqlc.arg('status') AND hidden = false
+    AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
+    AND year = sqlc.arg('year')
+ORDER BY calculated_at DESC, id ASC
+LIMIT NULLIF(sqlc.arg('limit_count')::bigint, 0)
+OFFSET sqlc.arg('offset_count')::bigint;
+
+-- name: ListAccessibleAdminGatedIndicators :many
+SELECT indicator
+FROM indicator_access_flags
+WHERE indicator = ANY(sqlc.arg('indicators')::text[])
+    AND enabled
+    AND (CARDINALITY(allowed_role_ids) = 0 OR allowed_role_ids && sqlc.arg('role_ids')::integer[]);
+
+-- name: ListCompanyRiskMaterializedViewStatus :many
+SELECT c.relname::text AS matviewname, c.relispopulated AS ispopulated
+FROM pg_catalog.pg_class c
+INNER JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = sqlc.arg('schema_name')
+    AND c.relkind = 'm'
+    AND c.relname = ANY(sqlc.arg('view_names')::text[]);
+
+-- name: RefreshCompanyRiskMaterializedView :exec
+REFRESH MATERIALIZED VIEW mv_company_risk;
+
+-- name: RefreshCompanyRiskTrendMaterializedView :exec
+REFRESH MATERIALIZED VIEW mv_company_risk_trend;

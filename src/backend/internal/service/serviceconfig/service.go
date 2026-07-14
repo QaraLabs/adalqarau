@@ -8,7 +8,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 )
 
@@ -16,11 +15,11 @@ import (
 var ErrConfigNotFound = errors.New("configuration key not found")
 
 type Service struct {
-	queries *db.Queries
+	queries Queries
 }
 
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{queries: db.New(pool)}
+func NewService(queries Queries) *Service {
+	return &Service{queries: queries}
 }
 
 // GetAll returns all configuration entries.

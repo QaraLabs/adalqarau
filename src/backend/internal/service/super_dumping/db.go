@@ -176,8 +176,8 @@ func (s *Service) getLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	if err != nil {
 		return nil, fmt.Errorf("get super dumping analytics last updated at: %w", err)
 	}
-	if analyticsUpdatedAt != nil {
-		return analyticsUpdatedAt, nil
+	if value := sqlcutil.TimestamptzPtr(analyticsUpdatedAt); value != nil {
+		return value, nil
 	}
 
 	updatedAt, err := s.queries.GetSuperDumpingLastUpdatedAt(ctx)

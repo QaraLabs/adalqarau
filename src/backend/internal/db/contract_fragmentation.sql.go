@@ -589,6 +589,129 @@ func (q *Queries) ListContractFragmentationContracts(ctx context.Context, ids []
 	return items, nil
 }
 
+const listDefaultContractFragmentations = `-- name: ListDefaultContractFragmentations :many
+SELECT
+    cf.id,
+    cf.customer_bin,
+    cf.supplier_bin,
+    cf.ref_enstru_code,
+    cf.ref_enstru_name,
+    cf.ref_enstru_desc,
+    cf.ref_enstru_extra_desc,
+    cf.fakt_trade_name,
+    cf.region_id,
+    cf.year,
+    cf.month_start,
+    cf.month_end,
+    cf.total_sum,
+    cf.avg_month_sum,
+    cf.months_count,
+    cf.contract_count,
+    cf.month_sums,
+    cf.status,
+    cf.reason,
+    cf.assigned_to,
+    cf.assigned_at,
+    u.name AS assigned_to_name,
+    COALESCE(cf.contracts, '[]'::jsonb) AS contracts,
+    COUNT(*) OVER()::bigint AS total_count
+FROM indicators.contract_fragmentation cf
+LEFT JOIN users u ON cf.assigned_to = u.username
+WHERE cf.hidden = false
+    AND cf.status = $1
+    AND cf.year = $2
+    AND (cardinality($3::int[]) = 0 OR cf.region_id = ANY($3::int[]))
+ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC
+LIMIT $5
+OFFSET $4
+`
+
+type ListDefaultContractFragmentationsParams struct {
+	Status      int32
+	Year        int32
+	RegionIds   []int32
+	OffsetCount int32
+	LimitCount  int32
+}
+
+type ListDefaultContractFragmentationsRow struct {
+	ID                 int64
+	CustomerBin        string
+	SupplierBin        string
+	RefEnstruCode      string
+	RefEnstruName      *string
+	RefEnstruDesc      *string
+	RefEnstruExtraDesc *string
+	FaktTradeName      string
+	RegionID           int32
+	Year               int32
+	MonthStart         int32
+	MonthEnd           int32
+	TotalSum           float64
+	AvgMonthSum        float64
+	MonthsCount        int32
+	ContractCount      int32
+	MonthSums          []byte
+	Status             int32
+	Reason             *string
+	AssignedTo         *string
+	AssignedAt         pgtype.Timestamptz
+	AssignedToName     *string
+	Contracts          []byte
+	TotalCount         int64
+}
+
+func (q *Queries) ListDefaultContractFragmentations(ctx context.Context, arg ListDefaultContractFragmentationsParams) ([]ListDefaultContractFragmentationsRow, error) {
+	rows, err := q.db.Query(ctx, listDefaultContractFragmentations,
+		arg.Status,
+		arg.Year,
+		arg.RegionIds,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDefaultContractFragmentationsRow
+	for rows.Next() {
+		var i ListDefaultContractFragmentationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerBin,
+			&i.SupplierBin,
+			&i.RefEnstruCode,
+			&i.RefEnstruName,
+			&i.RefEnstruDesc,
+			&i.RefEnstruExtraDesc,
+			&i.FaktTradeName,
+			&i.RegionID,
+			&i.Year,
+			&i.MonthStart,
+			&i.MonthEnd,
+			&i.TotalSum,
+			&i.AvgMonthSum,
+			&i.MonthsCount,
+			&i.ContractCount,
+			&i.MonthSums,
+			&i.Status,
+			&i.Reason,
+			&i.AssignedTo,
+			&i.AssignedAt,
+			&i.AssignedToName,
+			&i.Contracts,
+			&i.TotalCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const processContractFragmentations = `-- name: ProcessContractFragmentations :one
 WITH plan_items AS (
     SELECT

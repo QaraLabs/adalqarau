@@ -5,11 +5,16 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func testQueriesForTx(tx pgx.Tx) TransactionQueries {
+	return db.New(tx)
+}
 
 func TestIsRetryableError_NilError(t *testing.T) {
 	assert.False(t, IsRetryableError(nil))
@@ -234,7 +239,7 @@ func TestRetryTransaction_Success(t *testing.T) {
 		return nil
 	}
 
-	err := RetryTransaction(ctx, pool, operation)
+	err := RetryTransaction(ctx, pool, testQueriesForTx, operation)
 
 	require.NoError(t, err)
 	assert.True(t, operationCalled)
@@ -254,7 +259,7 @@ func TestRetryTransaction_BeginError(t *testing.T) {
 		return nil
 	}
 
-	err := RetryTransaction(ctx, pool, operation)
+	err := RetryTransaction(ctx, pool, testQueriesForTx, operation)
 
 	require.Error(t, err)
 }
@@ -282,7 +287,7 @@ func TestRetryTransaction_OperationError(t *testing.T) {
 		return expectedErr
 	}
 
-	err := RetryTransaction(ctx, pool, operation)
+	err := RetryTransaction(ctx, pool, testQueriesForTx, operation)
 
 	require.Error(t, err)
 }
@@ -313,7 +318,7 @@ func TestRetryTransaction_CommitError(t *testing.T) {
 		return nil
 	}
 
-	err := RetryTransaction(ctx, pool, operation)
+	err := RetryTransaction(ctx, pool, testQueriesForTx, operation)
 
 	require.Error(t, err)
 }
@@ -347,7 +352,7 @@ func TestRetryTransaction_RetryOnSerializationFailure(t *testing.T) {
 		return nil
 	}
 
-	err := RetryTransaction(ctx, pool, operation)
+	err := RetryTransaction(ctx, pool, testQueriesForTx, operation)
 
 	require.NoError(t, err)
 	assert.Equal(t, 3, attemptCount)
@@ -376,7 +381,7 @@ func TestRetryTransaction_ExecError(t *testing.T) {
 		return nil
 	}
 
-	err := RetryTransaction(ctx, pool, operation)
+	err := RetryTransaction(ctx, pool, testQueriesForTx, operation)
 
 	require.Error(t, err)
 }
@@ -405,7 +410,7 @@ func TestRetryTransaction_RollbackOnOperationError(t *testing.T) {
 		return errors.New("operation error")
 	}
 
-	err := RetryTransaction(ctx, pool, operation)
+	err := RetryTransaction(ctx, pool, testQueriesForTx, operation)
 
 	require.Error(t, err)
 	assert.True(t, rollbackCalled)

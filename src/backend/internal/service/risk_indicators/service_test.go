@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -214,6 +215,46 @@ func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
 	assert.Equal(t, 50, total)
 	assert.Equal(t, 1, database.countCalls)
 	assert.Equal(t, int32(100), database.listOffset)
+}
+
+func TestSeasonalPaymentWindowUsesNextBusinessMidnight(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name             string
+		now              time.Time
+		wantExclusiveUTC time.Time
+		wantBusinessDate string
+	}{
+		{
+			name:             "before business midnight",
+			now:              time.Date(2025, time.December, 31, 18, 59, 59, 0, time.UTC),
+			wantExclusiveUTC: time.Date(2025, time.December, 31, 19, 0, 0, 0, time.UTC),
+			wantBusinessDate: "2026-01-01",
+		},
+		{
+			name:             "at business midnight",
+			now:              time.Date(2025, time.December, 31, 19, 0, 0, 0, time.UTC),
+			wantExclusiveUTC: time.Date(2026, time.January, 1, 19, 0, 0, 0, time.UTC),
+			wantBusinessDate: "2026-01-02",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			minPaymentDate, asOfExclusive, err := seasonalPaymentWindow(tt.now)
+
+			require.NoError(t, err)
+			require.True(t, minPaymentDate.Valid)
+			assert.Equal(t, seasonalMinPaymentDate, minPaymentDate.Time.Format(time.DateOnly))
+			require.True(t, asOfExclusive.Valid)
+			assert.True(t, asOfExclusive.Time.Equal(tt.wantExclusiveUTC))
+			assert.Equal(t, seasonalBusinessTimezone, asOfExclusive.Time.Location().String())
+			assert.Equal(t, tt.wantBusinessDate, asOfExclusive.Time.Format(time.DateOnly))
+		})
+	}
 }
 
 func TestSelectListSortRejectsUnsupportedFields(t *testing.T) {
@@ -427,9 +468,12 @@ func TestRiskIndicatorProcessingSQLContracts(t *testing.T) {
 	require.NoError(t, err)
 	sql := string(query)
 
-	assert.Contains(t, sql, "p.pay_date AT TIME ZONE 'Asia/Almaty'")
-	assert.Contains(t, sql, "p.pay_date >= DATE '2000-01-01'")
-	assert.Contains(t, sql, "p.pay_date < CURRENT_DATE + INTERVAL '1 day'")
+	assert.Equal(t, 3, strings.Count(sql, "AT TIME ZONE sqlc.arg('business_timezone')::text"))
+	assert.Contains(t, sql, "p.pay_date >= sqlc.arg('min_payment_date')::date")
+	assert.Contains(t, sql, "p.pay_date < sqlc.arg('as_of_exclusive')::timestamptz")
+	assert.NotContains(t, sql, "Asia/Almaty")
+	assert.NotContains(t, sql, "DATE '2000-01-01'")
+	assert.NotContains(t, sql, "INTERVAL '1 day'")
 	assert.Contains(t, sql, "COALESCE(cp.is_deleted, 0) = 0")
 	assert.Contains(t, sql, "COALESCE(cp.is_active, 1) <> 0")
 	assert.Contains(t, sql, "SUM(plan_sum) AS duplicate_sum")

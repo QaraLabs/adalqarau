@@ -75,6 +75,19 @@ func (q *Queries) GetContractSumIncreaseLastUpdatedAt(ctx context.Context) (pgty
 	return column_1, err
 }
 
+const getIndicatorAnalyticsLastUpdatedAt = `-- name: GetIndicatorAnalyticsLastUpdatedAt :one
+SELECT MAX(updated_at)::timestamptz
+FROM analytics_indicators_by_year
+WHERE indicator = $1
+`
+
+func (q *Queries) GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, getIndicatorAnalyticsLastUpdatedAt, indicator)
+	var column_1 pgtype.Timestamptz
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getJointBiddersLastUpdatedAt = `-- name: GetJointBiddersLastUpdatedAt :one
 SELECT MAX(updated_at)::timestamptz
 FROM (

@@ -28,8 +28,8 @@ WHERE ap.hidden = false
                 0
             ) >= COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN $5::text THEN ap.goszakup_median_price
+                    WHEN $6::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
@@ -42,37 +42,37 @@ WHERE ap.hidden = false
                 0
             ) < COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN $5::text THEN ap.goszakup_median_price
+                    WHEN $6::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
             )
         )
     )
-    AND ($5::text IS NULL OR ap.customer_bin ILIKE '%' || $5 || '%')
-    AND ($6::text IS NULL OR ap.supplier_bin ILIKE '%' || $6 || '%')
+    AND ($7::text IS NULL OR ap.customer_bin ILIKE '%' || $7 || '%')
+    AND ($8::text IS NULL OR ap.supplier_bin ILIKE '%' || $8 || '%')
     AND (
-        $7::bigint IS NULL
-        OR ap.id = $7
-        OR ap.contract_id = $7
+        $9::bigint IS NULL
+        OR ap.id = $9
+        OR ap.contract_id = $9
     )
     AND (
-        $8::text IS NULL
-        OR CAST(ap.id AS TEXT) ILIKE '%' || $8 || '%'
-        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || $8 || '%'
+        $10::text IS NULL
+        OR CAST(ap.id AS TEXT) ILIKE '%' || $10 || '%'
+        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || $10 || '%'
     )
-    AND ($9::text IS NULL OR ap.ref_enstru_code ILIKE $9 || '%')
+    AND ($11::text IS NULL OR ap.ref_enstru_code ILIKE $11 || '%')
     AND (
-        $10::numeric IS NULL
+        $12::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
-                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                WHEN $5::text THEN ap.goszakup_deviation_pct
+                WHEN $6::text THEN ap.enstru_deviation_pct
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
-        ) <= $10::numeric
+        ) <= $12::numeric
     )
 `
 
@@ -81,6 +81,8 @@ type CountAnomalousPricesParams struct {
 	Year                      *int32
 	RegionIds                 []int32
 	DeviationType             *int32
+	GoszakupSource            string
+	EnstruSource              string
 	CustomerSearch            *string
 	SupplierSearch            *string
 	IDSearchID                *int64
@@ -95,6 +97,8 @@ func (q *Queries) CountAnomalousPrices(ctx context.Context, arg CountAnomalousPr
 		arg.Year,
 		arg.RegionIds,
 		arg.DeviationType,
+		arg.GoszakupSource,
+		arg.EnstruSource,
 		arg.CustomerSearch,
 		arg.SupplierSearch,
 		arg.IDSearchID,
@@ -107,11 +111,51 @@ func (q *Queries) CountAnomalousPrices(ctx context.Context, arg CountAnomalousPr
 	return count, err
 }
 
+const countDefaultAnomalousPrices = `-- name: CountDefaultAnomalousPrices :one
+SELECT COUNT(*)
+FROM indicators.anomalous_prices
+WHERE hidden = false
+    AND status = $1
+    AND year = $2
+    AND (cardinality($3::int[]) = 0 OR region_id = ANY($3::int[]))
+    AND ($4::numeric IS NULL OR COALESCE(
+        CASE compared_to_source
+            WHEN $5::text THEN goszakup_deviation_pct
+            WHEN $6::text THEN enstru_deviation_pct
+            ELSE COALESCE(goszakup_deviation_pct, enstru_deviation_pct)
+        END,
+        0
+    ) <= $4::numeric)
+`
+
+type CountDefaultAnomalousPricesParams struct {
+	Status                    int32
+	Year                      int32
+	RegionIds                 []int32
+	ExtremeDeviationThreshold pgtype.Numeric
+	GoszakupSource            string
+	EnstruSource              string
+}
+
+func (q *Queries) CountDefaultAnomalousPrices(ctx context.Context, arg CountDefaultAnomalousPricesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countDefaultAnomalousPrices,
+		arg.Status,
+		arg.Year,
+		arg.RegionIds,
+		arg.ExtremeDeviationThreshold,
+		arg.GoszakupSource,
+		arg.EnstruSource,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getAnomalousPriceComparison = `-- name: GetAnomalousPriceComparison :one
 WITH target AS (
     SELECT ap.id, ap.contract_id, ap.contract_plan_id, ap.ref_enstru_code, ap.ref_enstru_name, ap.ref_units_code, ap.actual_price, ap.compared_price, ap.compared_unit_code, ap.compared_to_source, ap.compared_to, ap.enstru_median_price, ap.enstru_deviation_pct, ap.goszakup_median_price, ap.goszakup_deviation_pct, ap.customer_bin, ap.supplier_bin, ap.region_id, ap.year, ap.month, ap.status, ap.reason, ap.assigned_to, ap.hidden
     FROM indicators.anomalous_prices ap
-    WHERE ap.id = $1
+    WHERE ap.id = $2
         AND ap.hidden = false
 ), basis AS (
     SELECT
@@ -119,19 +163,19 @@ WITH target AS (
         COALESCE(
             NULLIF(t.compared_to_source, ''),
             CASE
-                WHEN t.goszakup_median_price IS NOT NULL THEN 'goszakup'
-                WHEN t.enstru_median_price IS NOT NULL THEN 'enstru'
+                WHEN t.goszakup_median_price IS NOT NULL THEN $1::text
+                WHEN t.enstru_median_price IS NOT NULL THEN $3::text
                 ELSE ''
             END
         ) AS selected_source,
         CASE NULLIF(t.compared_to_source, '')
-            WHEN 'goszakup' THEN t.goszakup_median_price
-            WHEN 'enstru' THEN t.enstru_median_price
+            WHEN $1::text THEN t.goszakup_median_price
+            WHEN $3::text THEN t.enstru_median_price
             ELSE COALESCE(t.goszakup_median_price, t.enstru_median_price)
         END AS selected_median_price,
         CASE NULLIF(t.compared_to_source, '')
-            WHEN 'goszakup' THEN t.goszakup_deviation_pct
-            WHEN 'enstru' THEN t.enstru_deviation_pct
+            WHEN $1::text THEN t.goszakup_deviation_pct
+            WHEN $3::text THEN t.enstru_deviation_pct
             ELSE COALESCE(t.goszakup_deviation_pct, t.enstru_deviation_pct)
         END AS selected_deviation_pct
     FROM target t
@@ -195,7 +239,7 @@ LEFT JOIN LATERAL (
                 ABS(cp.price - b.selected_median_price) AS distance
             FROM contract_plans cp
             INNER JOIN contracts c ON cp.contract_id = c.id
-            WHERE b.selected_source = 'goszakup'
+            WHERE b.selected_source = $1::text
                 AND b.selected_median_price IS NOT NULL
                 AND cp.ref_enstru_code = b.ref_enstru_code
                 AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)
@@ -229,7 +273,7 @@ LEFT JOIN LATERAL (
                 ABS(cp.price - b.selected_median_price) AS distance
             FROM contract_plans cp
             INNER JOIN contracts c ON cp.contract_id = c.id
-            WHERE b.selected_source = 'goszakup'
+            WHERE b.selected_source = $1::text
                 AND b.selected_median_price IS NOT NULL
                 AND cp.ref_enstru_code = b.ref_enstru_code
                 AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)
@@ -248,6 +292,12 @@ LEFT JOIN LATERAL (
 WHERE b.selected_median_price IS NOT NULL
     AND b.selected_deviation_pct IS NOT NULL
 `
+
+type GetAnomalousPriceComparisonParams struct {
+	GoszakupSource string
+	ID             int64
+	EnstruSource   string
+}
 
 type GetAnomalousPriceComparisonRow struct {
 	ActualContractID       int64
@@ -276,8 +326,8 @@ type GetAnomalousPriceComparisonRow struct {
 	MedianYear             int32
 }
 
-func (q *Queries) GetAnomalousPriceComparison(ctx context.Context, id int64) (GetAnomalousPriceComparisonRow, error) {
-	row := q.db.QueryRow(ctx, getAnomalousPriceComparison, id)
+func (q *Queries) GetAnomalousPriceComparison(ctx context.Context, arg GetAnomalousPriceComparisonParams) (GetAnomalousPriceComparisonRow, error) {
+	row := q.db.QueryRow(ctx, getAnomalousPriceComparison, arg.GoszakupSource, arg.ID, arg.EnstruSource)
 	var i GetAnomalousPriceComparisonRow
 	err := row.Scan(
 		&i.ActualContractID,
@@ -349,8 +399,8 @@ WHERE ap.hidden = false
                 0
             ) >= COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN $5::text THEN ap.goszakup_median_price
+                    WHEN $6::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
@@ -363,67 +413,67 @@ WHERE ap.hidden = false
                 0
             ) < COALESCE(
                 CASE ap.compared_to_source
-                    WHEN 'goszakup' THEN ap.goszakup_median_price
-                    WHEN 'enstru' THEN ap.enstru_median_price
+                    WHEN $5::text THEN ap.goszakup_median_price
+                    WHEN $6::text THEN ap.enstru_median_price
                     ELSE NULL
                 END,
                 COALESCE(ap.goszakup_median_price, ap.enstru_median_price)
             )
         )
     )
-    AND ($5::text IS NULL OR ap.customer_bin ILIKE '%' || $5 || '%')
-    AND ($6::text IS NULL OR ap.supplier_bin ILIKE '%' || $6 || '%')
+    AND ($7::text IS NULL OR ap.customer_bin ILIKE '%' || $7 || '%')
+    AND ($8::text IS NULL OR ap.supplier_bin ILIKE '%' || $8 || '%')
     AND (
-        $7::bigint IS NULL
-        OR ap.id = $7
-        OR ap.contract_id = $7
+        $9::bigint IS NULL
+        OR ap.id = $9
+        OR ap.contract_id = $9
     )
     AND (
-        $8::text IS NULL
-        OR CAST(ap.id AS TEXT) ILIKE '%' || $8 || '%'
-        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || $8 || '%'
+        $10::text IS NULL
+        OR CAST(ap.id AS TEXT) ILIKE '%' || $10 || '%'
+        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || $10 || '%'
     )
-    AND ($9::text IS NULL OR ap.ref_enstru_code ILIKE $9 || '%')
+    AND ($11::text IS NULL OR ap.ref_enstru_code ILIKE $11 || '%')
     AND (
-        $10::numeric IS NULL
+        $12::numeric IS NULL
         OR COALESCE(
             CASE ap.compared_to_source
-                WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-                WHEN 'enstru' THEN ap.enstru_deviation_pct
+                WHEN $5::text THEN ap.goszakup_deviation_pct
+                WHEN $6::text THEN ap.enstru_deviation_pct
                 ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
             END,
             0
-        ) <= $10::numeric
+        ) <= $12::numeric
     )
 ORDER BY
-    CASE WHEN $11::text = 'DEVIATION_PERCENTAGE' AND $12::bool IS TRUE
+    CASE WHEN $13::text = 'DEVIATION_PERCENTAGE' AND $14::bool IS TRUE
         THEN CASE ap.compared_to_source
-            WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-            WHEN 'enstru' THEN ap.enstru_deviation_pct
+            WHEN $5::text THEN ap.goszakup_deviation_pct
+            WHEN $6::text THEN ap.enstru_deviation_pct
             ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
         END
     END ASC NULLS LAST,
-    CASE WHEN $11::text = 'DEVIATION_PERCENTAGE' AND $12::bool IS FALSE
+    CASE WHEN $13::text = 'DEVIATION_PERCENTAGE' AND $14::bool IS FALSE
         THEN CASE ap.compared_to_source
-            WHEN 'goszakup' THEN ap.goszakup_deviation_pct
-            WHEN 'enstru' THEN ap.enstru_deviation_pct
+            WHEN $5::text THEN ap.goszakup_deviation_pct
+            WHEN $6::text THEN ap.enstru_deviation_pct
             ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
         END
     END DESC NULLS LAST,
-    CASE WHEN $11::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $12::bool IS TRUE THEN ap.enstru_deviation_pct END ASC NULLS LAST,
-    CASE WHEN $11::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $12::bool IS FALSE THEN ap.enstru_deviation_pct END DESC NULLS LAST,
-    CASE WHEN $11::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $12::bool IS TRUE THEN ap.goszakup_deviation_pct END ASC NULLS LAST,
-    CASE WHEN $11::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $12::bool IS FALSE THEN ap.goszakup_deviation_pct END DESC NULLS LAST,
-    CASE WHEN $11::text = 'ACTUAL_PRICE' AND $12::bool IS TRUE THEN ap.actual_price END ASC NULLS LAST,
-    CASE WHEN $11::text = 'ACTUAL_PRICE' AND $12::bool IS FALSE THEN ap.actual_price END DESC NULLS LAST,
-    CASE WHEN $11::text = 'ENSTRU_MEDIAN_PRICE' AND $12::bool IS TRUE THEN ap.enstru_median_price END ASC NULLS LAST,
-    CASE WHEN $11::text = 'ENSTRU_MEDIAN_PRICE' AND $12::bool IS FALSE THEN ap.enstru_median_price END DESC NULLS LAST,
-    CASE WHEN $11::text = 'GOSZAKUP_MEDIAN_PRICE' AND $12::bool IS TRUE THEN ap.goszakup_median_price END ASC NULLS LAST,
-    CASE WHEN $11::text = 'GOSZAKUP_MEDIAN_PRICE' AND $12::bool IS FALSE THEN ap.goszakup_median_price END DESC NULLS LAST,
-    CASE WHEN $11::text = 'ID' AND $12::bool IS TRUE THEN ap.contract_id END ASC NULLS LAST,
-    CASE WHEN $11::text = 'ID' AND $12::bool IS FALSE THEN ap.contract_id END DESC NULLS LAST
-LIMIT $14
-OFFSET $13
+    CASE WHEN $13::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $14::bool IS TRUE THEN ap.enstru_deviation_pct END ASC NULLS LAST,
+    CASE WHEN $13::text = 'ENSTRU_DEVIATION_PERCENTAGE' AND $14::bool IS FALSE THEN ap.enstru_deviation_pct END DESC NULLS LAST,
+    CASE WHEN $13::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $14::bool IS TRUE THEN ap.goszakup_deviation_pct END ASC NULLS LAST,
+    CASE WHEN $13::text = 'GOSZAKUP_DEVIATION_PERCENTAGE' AND $14::bool IS FALSE THEN ap.goszakup_deviation_pct END DESC NULLS LAST,
+    CASE WHEN $13::text = 'ACTUAL_PRICE' AND $14::bool IS TRUE THEN ap.actual_price END ASC NULLS LAST,
+    CASE WHEN $13::text = 'ACTUAL_PRICE' AND $14::bool IS FALSE THEN ap.actual_price END DESC NULLS LAST,
+    CASE WHEN $13::text = 'ENSTRU_MEDIAN_PRICE' AND $14::bool IS TRUE THEN ap.enstru_median_price END ASC NULLS LAST,
+    CASE WHEN $13::text = 'ENSTRU_MEDIAN_PRICE' AND $14::bool IS FALSE THEN ap.enstru_median_price END DESC NULLS LAST,
+    CASE WHEN $13::text = 'GOSZAKUP_MEDIAN_PRICE' AND $14::bool IS TRUE THEN ap.goszakup_median_price END ASC NULLS LAST,
+    CASE WHEN $13::text = 'GOSZAKUP_MEDIAN_PRICE' AND $14::bool IS FALSE THEN ap.goszakup_median_price END DESC NULLS LAST,
+    CASE WHEN $13::text = 'ID' AND $14::bool IS TRUE THEN ap.contract_id END ASC NULLS LAST,
+    CASE WHEN $13::text = 'ID' AND $14::bool IS FALSE THEN ap.contract_id END DESC NULLS LAST
+LIMIT $16
+OFFSET $15
 `
 
 type GetAnomalousPricesParams struct {
@@ -431,6 +481,8 @@ type GetAnomalousPricesParams struct {
 	Year                      *int32
 	RegionIds                 []int32
 	DeviationType             *int32
+	GoszakupSource            string
+	EnstruSource              string
 	CustomerSearch            *string
 	SupplierSearch            *string
 	IDSearchID                *int64
@@ -475,6 +527,8 @@ func (q *Queries) GetAnomalousPrices(ctx context.Context, arg GetAnomalousPrices
 		arg.Year,
 		arg.RegionIds,
 		arg.DeviationType,
+		arg.GoszakupSource,
+		arg.EnstruSource,
 		arg.CustomerSearch,
 		arg.SupplierSearch,
 		arg.IDSearchID,
@@ -582,6 +636,145 @@ func (q *Queries) ListAvailableAnomalousPriceYears(ctx context.Context) ([]int32
 	return items, nil
 }
 
+const listDefaultAnomalousPrices = `-- name: ListDefaultAnomalousPrices :many
+SELECT
+    ap.id,
+    ap.contract_id,
+    ap.contract_plan_id,
+    ap.ref_enstru_code,
+    ap.ref_enstru_name,
+    ap.ref_units_code,
+    ap.actual_price,
+    ap.compared_price,
+    ap.enstru_median_price,
+    ap.enstru_deviation_pct,
+    ap.goszakup_median_price,
+    ap.goszakup_deviation_pct,
+    ap.compared_unit_code,
+    ap.compared_to_source,
+    ap.compared_to,
+    ap.customer_bin,
+    ap.supplier_bin,
+    ap.region_id,
+    ap.year,
+    ap.status,
+    ap.reason,
+    ap.assigned_to,
+    u.name AS assigned_to_name
+FROM indicators.anomalous_prices ap
+LEFT JOIN users u ON ap.assigned_to = u.username
+WHERE ap.hidden = false
+    AND ap.status = $1
+    AND ap.year = $2
+    AND (cardinality($3::int[]) = 0 OR ap.region_id = ANY($3::int[]))
+    AND ($4::numeric IS NULL OR COALESCE(
+        CASE ap.compared_to_source
+            WHEN $5::text THEN ap.goszakup_deviation_pct
+            WHEN $6::text THEN ap.enstru_deviation_pct
+            ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+        END,
+        0
+    ) <= $4::numeric)
+ORDER BY
+    CASE ap.compared_to_source
+        WHEN $5::text THEN ap.goszakup_deviation_pct
+        WHEN $6::text THEN ap.enstru_deviation_pct
+        ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+    END DESC NULLS LAST
+LIMIT $8
+OFFSET $7
+`
+
+type ListDefaultAnomalousPricesParams struct {
+	Status                    int32
+	Year                      int32
+	RegionIds                 []int32
+	ExtremeDeviationThreshold pgtype.Numeric
+	GoszakupSource            string
+	EnstruSource              string
+	OffsetCount               int32
+	LimitCount                int32
+}
+
+type ListDefaultAnomalousPricesRow struct {
+	ID                   int64
+	ContractID           int64
+	ContractPlanID       int64
+	RefEnstruCode        string
+	RefEnstruName        *string
+	RefUnitsCode         string
+	ActualPrice          float64
+	ComparedPrice        pgtype.Numeric
+	EnstruMedianPrice    pgtype.Numeric
+	EnstruDeviationPct   pgtype.Numeric
+	GoszakupMedianPrice  pgtype.Numeric
+	GoszakupDeviationPct pgtype.Numeric
+	ComparedUnitCode     string
+	ComparedToSource     *string
+	ComparedTo           *string
+	CustomerBin          string
+	SupplierBin          string
+	RegionID             int32
+	Year                 int32
+	Status               int32
+	Reason               *string
+	AssignedTo           *string
+	AssignedToName       *string
+}
+
+func (q *Queries) ListDefaultAnomalousPrices(ctx context.Context, arg ListDefaultAnomalousPricesParams) ([]ListDefaultAnomalousPricesRow, error) {
+	rows, err := q.db.Query(ctx, listDefaultAnomalousPrices,
+		arg.Status,
+		arg.Year,
+		arg.RegionIds,
+		arg.ExtremeDeviationThreshold,
+		arg.GoszakupSource,
+		arg.EnstruSource,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDefaultAnomalousPricesRow
+	for rows.Next() {
+		var i ListDefaultAnomalousPricesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContractID,
+			&i.ContractPlanID,
+			&i.RefEnstruCode,
+			&i.RefEnstruName,
+			&i.RefUnitsCode,
+			&i.ActualPrice,
+			&i.ComparedPrice,
+			&i.EnstruMedianPrice,
+			&i.EnstruDeviationPct,
+			&i.GoszakupMedianPrice,
+			&i.GoszakupDeviationPct,
+			&i.ComparedUnitCode,
+			&i.ComparedToSource,
+			&i.ComparedTo,
+			&i.CustomerBin,
+			&i.SupplierBin,
+			&i.RegionID,
+			&i.Year,
+			&i.Status,
+			&i.Reason,
+			&i.AssignedTo,
+			&i.AssignedToName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const processAnomalousPrices = `-- name: ProcessAnomalousPrices :exec
 SELECT 
 FROM indicators.process_anomalous_prices(
@@ -603,11 +796,11 @@ func (q *Queries) ProcessAnomalousPrices(ctx context.Context, arg ProcessAnomalo
 }
 
 const setAnomalousPricesStatementTimeout = `-- name: SetAnomalousPricesStatementTimeout :exec
-SET LOCAL statement_timeout = '0'
+SELECT set_config('statement_timeout', $1::text, true)
 `
 
-func (q *Queries) SetAnomalousPricesStatementTimeout(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, setAnomalousPricesStatementTimeout)
+func (q *Queries) SetAnomalousPricesStatementTimeout(ctx context.Context, value string) error {
+	_, err := q.db.Exec(ctx, setAnomalousPricesStatementTimeout, value)
 	return err
 }
 

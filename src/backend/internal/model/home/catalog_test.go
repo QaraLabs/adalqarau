@@ -1,0 +1,25 @@
+package home
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestIndicatorCatalogParams(t *testing.T) {
+	t.Parallel()
+
+	ids, labels := IndicatorCatalogParams()
+	require.Len(t, ids, 11)
+	require.Len(t, labels, len(ids))
+	assert.Equal(t, IndicatorContractSumIncrease, ids[0])
+	assert.Equal(t, "Увеличение суммы договора", labels[0])
+	assert.Equal(t, IndicatorPartnershipIntensity, ids[6])
+	assert.Equal(t, IndicatorJointBidders, ids[7])
+	assert.Equal(t, IndicatorUnitQuantityAnomalies, ids[len(ids)-1])
+
+	ids[0] = "changed"
+	freshIDs, _ := IndicatorCatalogParams()
+	assert.Equal(t, IndicatorContractSumIncrease, freshIDs[0])
+}

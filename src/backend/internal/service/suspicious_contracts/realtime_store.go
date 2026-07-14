@@ -15,18 +15,50 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type realtimeStore struct {
-	pool    *pgxpool.Pool
-	queries *db.Queries
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
 }
 
-func newRealtimeStore(pool *pgxpool.Pool) *realtimeStore {
+type realtimeStore struct {
+	txSource     TxSource
+	queries      Queries
+	queriesForTx func(pgx.Tx) Queries
+}
+
+type realtimeCandidate struct {
+	ID               int64
+	ContractNumber   string
+	TrdBuyID         int64
+	ContractSum      float64
+	FaktSum          float64
+	StatusID         int64
+	LastUpdateDate   pgtype.Timestamptz
+	ParticipantCount int32
+	SiblingsCount    int32
+	Concentration    float64
+	EventsCount      int32
+}
+
+func realtimeFinalContractVerdicts() []string {
+	return []string{
+		string(model.ContractVerdictDone),
+		string(model.ContractVerdictCancelled),
+		string(model.ContractVerdictResolved),
+		string(model.ContractVerdictDismissed),
+	}
+}
+
+func newRealtimeStore(
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
+) *realtimeStore {
 	return &realtimeStore{
-		pool:    pool,
-		queries: db.New(pool),
+		txSource:     txSource,
+		queries:      queries,
+		queriesForTx: queriesForTx,
 	}
 }
 
@@ -62,22 +94,59 @@ func (s *realtimeStore) recalculateScores(
 		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION),
 	}
 
-	candidates, err := s.queries.ListSuspiciousRecalcCandidates(
+	params := db.ListSuspiciousRecalcCandidatesWithPartnershipParams{
+		UsePreventive:            len(preventiveStatusIDs) > 0,
+		PreventiveStatusIds:      preventiveStatusIDs,
+		FinalStatusIds:           finalStatusIDs,
+		LookbackDays:             recalculationLookbackDays,
+		LimitCount:               recalculationBatchLimit,
+		ContractScopedIndicators: contractScopedIndicators,
+	}
+	hasPartnership, err := s.queries.HasPartnershipIntensityTable(
 		ctx,
-		db.ListSuspiciousRecalcCandidatesParams{
-			UsePreventive:            len(preventiveStatusIDs) > 0,
-			PreventiveStatusIds:      preventiveStatusIDs,
-			FinalStatusIds:           finalStatusIDs,
-			LookbackDays:             recalculationLookbackDays,
-			LimitCount:               recalculationBatchLimit,
-			ContractScopedIndicators: contractScopedIndicators,
+		db.HasPartnershipIntensityTableParams{
+			SchemaName: "partnerships",
+			TableName:  "partnership_intensity_years",
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("%s: load candidate contracts: %w", op, err)
+		return fmt.Errorf("%s: detect partnership table: %w", op, err)
+	}
+	candidates := make([]realtimeCandidate, 0)
+	if hasPartnership {
+		rows, queryErr := s.queries.ListSuspiciousRecalcCandidatesWithPartnership(ctx, params)
+		if queryErr != nil {
+			return fmt.Errorf("%s: load candidate contracts: %w", op, queryErr)
+		}
+		for _, row := range rows {
+			candidates = append(candidates, realtimeCandidate{
+				ID: row.ID, ContractNumber: row.ContractNumber, TrdBuyID: row.TrdBuyID,
+				ContractSum: row.ContractSum, FaktSum: row.FaktSum, StatusID: row.StatusID,
+				LastUpdateDate: row.LastUpdateDate, ParticipantCount: row.ParticipantCount,
+				SiblingsCount: row.SiblingsCount, Concentration: row.Concentration,
+				EventsCount: row.EventsCount,
+			})
+		}
+	} else {
+		rows, queryErr := s.queries.ListSuspiciousRecalcCandidatesWithoutPartnership(
+			ctx,
+			db.ListSuspiciousRecalcCandidatesWithoutPartnershipParams(params),
+		)
+		if queryErr != nil {
+			return fmt.Errorf("%s: load candidate contracts: %w", op, queryErr)
+		}
+		for _, row := range rows {
+			candidates = append(candidates, realtimeCandidate{
+				ID: row.ID, ContractNumber: row.ContractNumber, TrdBuyID: row.TrdBuyID,
+				ContractSum: row.ContractSum, FaktSum: row.FaktSum, StatusID: row.StatusID,
+				LastUpdateDate: row.LastUpdateDate, ParticipantCount: row.ParticipantCount,
+				SiblingsCount: row.SiblingsCount, Concentration: row.Concentration,
+				EventsCount: row.EventsCount,
+			})
+		}
 	}
 
-	tx, err := s.pool.Begin(ctx)
+	tx, err := s.txSource.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: begin transaction: %w", op, err)
 	}
@@ -85,7 +154,7 @@ func (s *realtimeStore) recalculateScores(
 		_ = tx.Rollback(ctx)
 	}()
 
-	qtx := s.queries.WithTx(tx)
+	qtx := s.queriesForTx(tx)
 	updated := 0
 
 	for _, candidate := range candidates {
@@ -169,7 +238,9 @@ func (s *realtimeStore) recalculateScores(
 		}
 	}
 
-	if err = qtx.UpsertSuspiciousCronInfo(ctx); err != nil {
+	if err = qtx.UpsertSuspiciousCronInfo(ctx, db.UpsertSuspiciousCronInfoParams{
+		EntityType: "suspicious_contracts", LastProcessedID: 1,
+	}); err != nil {
 		return fmt.Errorf("%s: update cron_info: %w", op, err)
 	}
 
@@ -259,7 +330,7 @@ func (s *realtimeStore) RecalculateWeights(
 		}
 	}
 
-	tx, err := s.pool.Begin(ctx)
+	tx, err := s.txSource.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: begin transaction: %w", op, err)
 	}
@@ -267,7 +338,7 @@ func (s *realtimeStore) RecalculateWeights(
 		_ = tx.Rollback(ctx)
 	}()
 
-	qtx := s.queries.WithTx(tx)
+	qtx := s.queriesForTx(tx)
 	defaults := defaultIndicatorWeights(cfg)
 	for indicatorID, baseWeight := range defaults {
 		record := current[indicatorID]
@@ -412,7 +483,13 @@ func (s *realtimeStore) loadIndicatorWeights(
 func (s *realtimeStore) loadFeedbackAggregates(
 	ctx context.Context,
 ) (map[string]feedbackAggregate, error) {
-	rows, err := s.queries.ListSuspiciousFeedbackAggregates(ctx)
+	rows, err := s.queries.ListSuspiciousFeedbackAggregates(
+		ctx,
+		db.ListSuspiciousFeedbackAggregatesParams{
+			ConfirmedVerdict:  string(model.IndicatorVerdictConfirmed),
+			IrrelevantVerdict: string(model.IndicatorVerdictIrrelevant),
+		},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("load feedback aggregates: %w", err)
 	}
@@ -431,7 +508,7 @@ func (s *realtimeStore) loadFeedbackAggregates(
 }
 
 func (s *realtimeStore) countFinalVerdicts(ctx context.Context) (int, error) {
-	total, err := s.queries.CountSuspiciousFinalVerdicts(ctx)
+	total, err := s.queries.CountSuspiciousFinalVerdicts(ctx, realtimeFinalContractVerdicts())
 	if err != nil {
 		return 0, fmt.Errorf("count final verdicts: %w", err)
 	}
@@ -443,7 +520,7 @@ func (s *realtimeStore) trainLogisticWeights(
 	cfg config.ConfigSuspiciousContracts,
 ) (map[string]float64, error) {
 	ordered := orderedIndicatorIDs(cfg)
-	rows, err := s.queries.ListSuspiciousLogisticSamples(ctx)
+	rows, err := s.queries.ListSuspiciousLogisticSamples(ctx, realtimeFinalContractVerdicts())
 	if err != nil {
 		return nil, fmt.Errorf("load logistic samples: %w", err)
 	}
@@ -504,7 +581,7 @@ func (s *realtimeStore) trainLogisticWeights(
 
 func getScoreSnapshot(
 	ctx context.Context,
-	queries *db.Queries,
+	queries Queries,
 	contractID int64,
 ) (int, string, error) {
 	row, err := queries.GetSuspiciousScoreSnapshot(ctx, contractID)

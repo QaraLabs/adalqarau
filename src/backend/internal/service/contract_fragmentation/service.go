@@ -3,9 +3,6 @@ package contractfragmentation
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -29,8 +26,7 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	pool                       *pgxpool.Pool
-	queries                    *db.Queries
+	queries                    Queries
 	customerSupplierRepository CustomerSupplierRepository
 	configRepo                 ConfigRepository
 	telegramService            TelegramService
@@ -38,19 +34,13 @@ type Service struct {
 }
 
 func NewContractFragmentationService(
-	pool *pgxpool.Pool,
+	queries Queries,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
-	var queries *db.Queries
-	if pool != nil {
-		queries = db.New(pool)
-	}
-
 	return &Service{
-		pool:                       pool,
 		queries:                    queries,
 		customerSupplierRepository: customerSupplierRepo,
 		configRepo:                 configRepo,

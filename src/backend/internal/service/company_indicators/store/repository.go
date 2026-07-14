@@ -1,31 +1,25 @@
 package companyindicators
 
 import (
-	"context"
 	"sync"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const inReviewStatus = int(common.InReview)
-
-type querier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
-}
-
-var _ querier = (*pgxpool.Pool)(nil)
+const (
+	inReviewStatus             = int(common.InReview)
+	riskLevelHigh              = "high"
+	riskLevelMedium            = "medium"
+	riskLevelLow               = "low"
+	companyRiskHighThreshold   = int32(66)
+	companyRiskMediumThreshold = int32(31)
+	companyRiskTrendWindow     = "5 months"
+)
 
 type Repository struct {
-	pool                    querier
-	queries                 *db.Queries
+	queries                 Queries
 	riskViewsCheckMu        sync.RWMutex
 	riskViewsKnownPopulated bool
 	summaryCacheMu          sync.RWMutex
@@ -39,10 +33,9 @@ type cachedIndicatorSummary struct {
 
 const indicatorSummaryCacheTTL = 2 * time.Minute
 
-func NewCompanyIndicatorsRepository(pool querier) *Repository {
+func NewCompanyIndicatorsRepository(queries Queries) *Repository {
 	return &Repository{
-		pool:         pool,
-		queries:      db.New(pool),
+		queries:      queries,
 		summaryCache: make(map[string]cachedIndicatorSummary),
 	}
 }

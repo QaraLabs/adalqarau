@@ -5,14 +5,12 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
+func RunProcessPairsCron(ctx context.Context, cfg *config.Config, queries Queries) error {
 	const op = "process_partnership_intensity.RunProcessPairsCron"
 
 	if !cfg.Cron.Jobs.ProcessPairs.Enabled {
@@ -22,9 +20,9 @@ func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.
 		)
 	}
 
-	configRepo := serviceconfigsvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(queries)
 	pairService := pairservice.NewCustomerSupplierPairService(
-		db.New(pool),
+		queries,
 		nil,
 		configRepo,
 		nil,

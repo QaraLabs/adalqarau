@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -164,7 +165,11 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 
 	tx := &createUnloadTxStub{returnID: 42}
 	pool := &createUnloadPoolStub{tx: tx}
-	repo := NewUnloadExcelRepository(pool)
+	repo := NewUnloadExcelRepository(
+		pool,
+		db.New(pool),
+		func(tx pgx.Tx) Queries { return db.New(tx) },
+	)
 
 	id, err := repo.CreateUnload(t.Context(), export.Unload{
 		Status:    export.UnloadStatusCreated,

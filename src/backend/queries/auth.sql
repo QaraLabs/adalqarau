@@ -10,7 +10,7 @@ INSERT INTO users (
 )
 VALUES (
     sqlc.arg('username'),
-    'google',
+    sqlc.arg('provider'),
     sqlc.arg('google_sub'),
     sqlc.arg('google_email'),
     sqlc.arg('region_id'),

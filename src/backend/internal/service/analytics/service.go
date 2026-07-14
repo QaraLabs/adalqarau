@@ -12,26 +12,35 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const defaultAnalyticsMaxParticipants = int64(10)
+const (
+	defaultAnalyticsMaxParticipants = int64(10)
+	analyticsPendingStatus          = int32(1)
+	analyticsStatementTimeout       = "45min"
+	analyticsWorkMem                = "256MB"
+	analyticsJIT                    = "off"
+)
 
 // Service updates analytics materialized aggregates from base tables.
 type Service struct {
-	queries *db.Queries
-	txSrc   interface {
+	queries      Queries
+	queriesForTx func(pgx.Tx) Queries
+	txSrc        interface {
 		Begin(context.Context) (pgx.Tx, error)
 	}
 }
 
 // NewService creates a new analytics service.
 func NewService(
-	queries *db.Queries,
+	queries Queries,
 	txSrc interface {
 		Begin(context.Context) (pgx.Tx, error)
 	},
+	queriesForTx func(pgx.Tx) Queries,
 ) *Service {
 	return &Service{
-		queries: queries,
-		txSrc:   txSrc,
+		queries:      queries,
+		txSrc:        txSrc,
+		queriesForTx: queriesForTx,
 	}
 }
 
@@ -55,43 +64,16 @@ func (s *Service) RefreshAll(ctx context.Context, cfg serviceconfig.BusinessConf
 		return fmt.Errorf("analytics service is not initialized")
 	}
 
+	if s.txSrc == nil || s.queriesForTx == nil {
+		return fmt.Errorf("analytics transaction dependencies are not initialized")
+	}
+
 	minYear := int32(contractmodel.MinFinYear)
 	maxYear := int32(time.Now().UTC().Year())
-
-	refresher := &Service{queries: s.queries}
-	if s.txSrc != nil {
-		tx, err := s.txSrc.Begin(ctx)
-		if err != nil {
-			return fmt.Errorf("begin analytics refresh: %w", err)
-		}
-		refresher = &Service{queries: s.queries.WithTx(tx)}
-		committed := false
-
-		defer func() {
-			if !committed {
-				_ = tx.Rollback(ctx)
-			}
-		}()
-
-		if err = refresher.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
-			return err
-		}
-		if err = refresher.invalidateResponseCache(ctx); err != nil {
-			return err
-		}
-
-		if err = tx.Commit(ctx); err != nil {
-			return fmt.Errorf("commit analytics refresh: %w", err)
-		}
-		committed = true
-
-		return nil
-	}
-
-	if err := refresher.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
+	if err := s.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
 		return err
 	}
-	return refresher.invalidateResponseCache(ctx)
+	return s.invalidateResponseCache(ctx)
 }
 
 func (s *Service) invalidateResponseCache(ctx context.Context) error {
@@ -112,27 +94,87 @@ func (s *Service) refreshAll(
 ) error {
 	refreshers := []struct {
 		name string
-		fn   func(context.Context) error
+		fn   func(*Service, context.Context) error
 	}{
-		{"market_stats", s.makeMarketStatsRefresher(minYear, maxYear, cfg)},
-		{"regional_trends", s.makeRegionalTrendsRefresher(minYear, maxYear, cfg)},
-		{"tender_competition", s.makeTenderCompetitionRefresher(minYear, maxYear)},
-		{"participant_distribution", s.makeParticipantDistributionRefresher},
-		{"indicators_by_year", s.makeIndicatorsByYearRefresher(minYear, maxYear)},
-		{"indicators_by_region", s.makeIndicatorsByRegionRefresher(minYear, maxYear)},
-		{"partnership_by_trade_method", s.makePartnershipByTradeMethodRefresher(minYear, maxYear)},
-		{"company_indicator_counts", s.makeCompanyIndicatorCountsRefresher},
-		{"company_indicator_yearly_counts", s.makeCompanyIndicatorYearlyCountsRefresher},
+		{"market_stats", func(svc *Service, ctx context.Context) error {
+			return svc.makeMarketStatsRefresher(minYear, maxYear, cfg)(ctx)
+		}},
+		{"regional_trends", func(svc *Service, ctx context.Context) error {
+			return svc.makeRegionalTrendsRefresher(minYear, maxYear, cfg)(ctx)
+		}},
+		{"tender_competition", func(svc *Service, ctx context.Context) error {
+			return svc.makeTenderCompetitionRefresher(minYear, maxYear)(ctx)
+		}},
+		{"participant_distribution", func(svc *Service, ctx context.Context) error {
+			return svc.makeParticipantDistributionRefresher(ctx)
+		}},
+		{"indicators_by_year", func(svc *Service, ctx context.Context) error {
+			return svc.makeIndicatorsByYearRefresher(minYear, maxYear)(ctx)
+		}},
+		{"indicators_by_region", func(svc *Service, ctx context.Context) error {
+			return svc.makeIndicatorsByRegionRefresher(minYear, maxYear)(ctx)
+		}},
+		{"partnership_by_trade_method", func(svc *Service, ctx context.Context) error {
+			return svc.makePartnershipByTradeMethodRefresher(minYear, maxYear)(ctx)
+		}},
+		{"company_indicator_counts", func(svc *Service, ctx context.Context) error {
+			return svc.makeCompanyIndicatorCountsRefresher(ctx)
+		}},
+		{"company_indicator_yearly_counts", func(svc *Service, ctx context.Context) error {
+			return svc.makeCompanyIndicatorYearlyCountsRefresher(ctx)
+		}},
 	}
 
 	var result error
 	for _, refresher := range refreshers {
-		if err := refresher.fn(ctx); err != nil {
+		if err := s.refreshInTransaction(ctx, refresher.fn); err != nil {
 			result = errors.Join(result, fmt.Errorf("refresh %s: %w", refresher.name, err))
 		}
 	}
 
 	return result
+}
+
+func (s *Service) refreshInTransaction(
+	ctx context.Context,
+	refresh func(*Service, context.Context) error,
+) error {
+	tx, err := s.txSrc.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+
+	queries := s.queriesForTx(tx)
+	if err = configureRefreshTransaction(ctx, queries); err != nil {
+		return err
+	}
+	if err = refresh(&Service{queries: queries}, ctx); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
+	}
+	committed = true
+	return nil
+}
+
+func configureRefreshTransaction(ctx context.Context, queries Queries) error {
+	if err := queries.SetAnalyticsStatementTimeout(ctx, analyticsStatementTimeout); err != nil {
+		return fmt.Errorf("set statement timeout: %w", err)
+	}
+	if err := queries.SetAnalyticsWorkMem(ctx, analyticsWorkMem); err != nil {
+		return fmt.Errorf("set work mem: %w", err)
+	}
+	if err := queries.SetAnalyticsJIT(ctx, analyticsJIT); err != nil {
+		return fmt.Errorf("set jit: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) makeMarketStatsRefresher(
@@ -148,10 +190,11 @@ func (s *Service) makeMarketStatsRefresher(
 		if err := s.queries.RefreshAnalyticsMarketStats(
 			ctx,
 			db.RefreshAnalyticsMarketStatsParams{
-				MinYear:                minYear,
-				MaxYear:                maxYear,
-				IndicatorSumThreshold:  config.IndicatorSumThreshold,
-				AnomalousPriceMinPrice: config.AnomalousPriceMinPrice,
+				MinYear:                   minYear,
+				MaxYear:                   maxYear,
+				IndicatorSumThreshold:     config.IndicatorSumThreshold,
+				AnomalousPriceMinPrice:    config.AnomalousPriceMinPrice,
+				DirectProcurementPatterns: directProcurementPatterns(),
 			},
 		); err != nil {
 			return fmt.Errorf("refresh market stats: %w", err)
@@ -174,10 +217,11 @@ func (s *Service) makeRegionalTrendsRefresher(
 		if err := s.queries.RefreshAnalyticsRegionalTrends(
 			ctx,
 			db.RefreshAnalyticsRegionalTrendsParams{
-				MinYear:                minYear,
-				MaxYear:                maxYear,
-				IndicatorSumThreshold:  config.IndicatorSumThreshold,
-				AnomalousPriceMinPrice: config.AnomalousPriceMinPrice,
+				MinYear:                   minYear,
+				MaxYear:                   maxYear,
+				IndicatorSumThreshold:     config.IndicatorSumThreshold,
+				AnomalousPriceMinPrice:    config.AnomalousPriceMinPrice,
+				DirectProcurementPatterns: directProcurementPatterns(),
 			},
 		); err != nil {
 			return fmt.Errorf("refresh regional trends: %w", err)
@@ -199,8 +243,9 @@ func (s *Service) makeTenderCompetitionRefresher(
 		if err := s.queries.RefreshAnalyticsTenderCompetition(
 			ctx,
 			db.RefreshAnalyticsTenderCompetitionParams{
-				MinYear: minYear,
-				MaxYear: maxYear,
+				MinYear:                  minYear,
+				MaxYear:                  maxYear,
+				DirectProcurementMethods: directProcurementMethods(),
 			},
 		); err != nil {
 			return fmt.Errorf("refresh tender competition: %w", err)
@@ -221,7 +266,10 @@ func (s *Service) makeParticipantDistributionRefresher(ctx context.Context) erro
 
 	if err := s.queries.RefreshAnalyticsParticipantDistribution(
 		ctx,
-		defaultAnalyticsMaxParticipants,
+		db.RefreshAnalyticsParticipantDistributionParams{
+			MaxParticipants:          defaultAnalyticsMaxParticipants,
+			DirectProcurementMethods: directProcurementMethods(),
+		},
 	); err != nil {
 		return fmt.Errorf("refresh participant distribution: %w", err)
 	}
@@ -238,11 +286,15 @@ func (s *Service) makeIndicatorsByYearRefresher(
 			return fmt.Errorf("truncate indicators by year: %w", err)
 		}
 
+		indicatorIDs, indicatorLabels := analyticsIndicatorCatalogParams()
 		if err := s.queries.RefreshAnalyticsIndicatorsByYear(
 			ctx,
 			db.RefreshAnalyticsIndicatorsByYearParams{
-				MinYear: minYear,
-				MaxYear: maxYear,
+				MinYear:         minYear,
+				MaxYear:         maxYear,
+				IndicatorIds:    indicatorIDs,
+				IndicatorLabels: indicatorLabels,
+				PendingStatus:   analyticsPendingStatus,
 			},
 		); err != nil {
 			return fmt.Errorf("refresh indicators by year: %w", err)
@@ -261,11 +313,16 @@ func (s *Service) makeIndicatorsByRegionRefresher(
 			return fmt.Errorf("truncate indicators by region: %w", err)
 		}
 
+		indicatorIDs, indicatorLabels := analyticsIndicatorCatalogParams()
 		if err := s.queries.RefreshAnalyticsIndicatorsByRegion(
 			ctx,
 			db.RefreshAnalyticsIndicatorsByRegionParams{
-				MinYear: minYear,
-				MaxYear: maxYear,
+				MinYear:            minYear,
+				MaxYear:            maxYear,
+				RegionNameFallback: analyticsRegionNameFallback,
+				IndicatorIds:       indicatorIDs,
+				IndicatorLabels:    indicatorLabels,
+				PendingStatus:      analyticsPendingStatus,
 			},
 		); err != nil {
 			return fmt.Errorf("refresh indicators by region: %w", err)
@@ -303,7 +360,7 @@ func (s *Service) makeCompanyIndicatorCountsRefresher(ctx context.Context) error
 		return fmt.Errorf("truncate company indicator counts: %w", err)
 	}
 
-	if err := s.queries.RefreshAnalyticsCompanyIndicatorCounts(ctx); err != nil {
+	if err := s.queries.RefreshAnalyticsCompanyIndicatorCounts(ctx, analyticsPendingStatus); err != nil {
 		return fmt.Errorf("refresh company indicator counts: %w", err)
 	}
 
@@ -315,7 +372,7 @@ func (s *Service) makeCompanyIndicatorYearlyCountsRefresher(ctx context.Context)
 		return fmt.Errorf("truncate company indicator yearly counts: %w", err)
 	}
 
-	if err := s.queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx); err != nil {
+	if err := s.queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx, analyticsPendingStatus); err != nil {
 		return fmt.Errorf("refresh company indicator yearly counts: %w", err)
 	}
 

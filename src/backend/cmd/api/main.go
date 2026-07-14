@@ -6,7 +6,9 @@ import (
 	"os"
 
 	"github.com/QaraLabs/adalqarau/src/backend/cmd/api/internal"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -26,7 +28,11 @@ func main() {
 		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
 	}
 
-	deps, err := internal.SetupDependencies(ctx, *cfg, pool)
+	queries := db.New(pool)
+	queriesForTx := func(tx pgx.Tx) internal.Queries {
+		return db.New(tx)
+	}
+	deps, err := internal.SetupDependencies(ctx, *cfg, pool, queries, queriesForTx)
 	if err != nil {
 		logger.Fatal(ctx, "Dependency setup error", logger.WithError(err))
 	}

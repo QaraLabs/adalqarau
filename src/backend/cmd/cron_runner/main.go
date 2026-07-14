@@ -14,6 +14,7 @@ import (
 
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -71,7 +72,19 @@ func run() error {
 	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	lockManager := cron.NewAdvisoryLockManager(pool)
+	queries := db.New(pool)
+	queriesForTx := func(tx pgx.Tx) cronjobs.Queries {
+		return db.New(tx)
+	}
+	advisoryQueries := func(conn *pgxpool.Conn) cron.AdvisoryQueries {
+		return db.New(conn)
+	}
+	deps := cronjobs.Dependencies{
+		TxSource:     pool,
+		Queries:      queries,
+		QueriesForTx: queriesForTx,
+	}
+	lockManager := cron.NewAdvisoryLockManager(pool, advisoryQueries)
 	lock, acquired, err := lockManager.TryAcquireJobLock(runCtx, job.Name)
 	if err != nil {
 		return fmt.Errorf("acquire cron lock: %w", err)
@@ -95,7 +108,7 @@ func run() error {
 	logger.Info(ctx, "Manual cron job started",
 		slog.String("job", job.Name),
 		slog.String("timeout", timeout.String()))
-	if err = job.Handler(jobCtx, cfg, pool); err != nil {
+	if err = job.Handler(jobCtx, cfg, deps); err != nil {
 		return fmt.Errorf("run cron job %s: %w", job.Name, err)
 	}
 

@@ -10,7 +10,6 @@ import (
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
@@ -28,23 +27,50 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
+
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
+
+type Queries interface {
+	postgreskv.Queries
+	customersuppliersvc.Queries
+	serviceconfigsvc.Queries
+	problematicservice.Queries
+	contract_diff.Queries
+	pairservice.Queries
+	contract.Queries
+	dumpingservice.Queries
+	minimaldumpingservice.Queries
+	frequentcobiddersservice.Queries
+	anomalouspricesservice.Queries
+	contractfragmentationservice.Queries
+	suspiciouscontractsrepo.Queries
+	unloadexcelrepo.Queries
+	telegram.Queries
+}
+
+type Dependencies struct {
+	TxSource     TxSource
+	Queries      Queries
+	QueriesForTx func(pgx.Tx) Queries
+}
 
 // BuildService constructs the unload excel service with all required dependencies.
 func BuildService(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	deps Dependencies,
 ) (*unload_excel.Service, error) {
 	const op = "unloadexcelwiring.BuildService"
 
-	customerSupplierRepo := customersuppliersvc.NewService(pool)
-	configRepo := serviceconfigsvc.NewService(pool)
-	queries := db.New(pool)
+	customerSupplierRepo := customersuppliersvc.NewService(deps.Queries)
+	configRepo := serviceconfigsvc.NewService(deps.Queries)
 
 	problematicContractService := problematicservice.NewProblematicContractService(
-		queries,
+		deps.Queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -52,7 +78,7 @@ func BuildService(
 	)
 
 	contractDiffService := contract_diff.NewContractDiffService(
-		queries,
+		deps.Queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -60,17 +86,22 @@ func BuildService(
 	)
 
 	pairService := pairservice.NewCustomerSupplierPairService(
-		queries,
+		deps.Queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 
-	contractService := contract.NewContractService(pool, configRepo)
+	contractService := contract.NewContractService(
+		deps.Queries,
+		deps.TxSource,
+		func(tx pgx.Tx) contract.Queries { return deps.QueriesForTx(tx) },
+		configRepo,
+	)
 
 	dumpingService := dumpingservice.NewDumpingContractsService(
-		queries,
+		deps.Queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -78,7 +109,7 @@ func BuildService(
 	)
 
 	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
-		queries,
+		deps.Queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -86,7 +117,7 @@ func BuildService(
 	)
 
 	frequentCobiddersService := frequentcobiddersservice.NewService(
-		queries,
+		deps.Queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -94,7 +125,9 @@ func BuildService(
 	)
 
 	anomalousPricesService := anomalouspricesservice.NewService(
-		pool,
+		deps.Queries,
+		deps.TxSource,
+		func(tx pgx.Tx) anomalouspricesservice.Queries { return deps.QueriesForTx(tx) },
 		configRepo,
 		customerSupplierRepo,
 		nil,
@@ -102,14 +135,18 @@ func BuildService(
 	)
 
 	contractFragmentationService := contractfragmentationservice.NewContractFragmentationService(
-		pool,
+		deps.Queries,
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 
-	suspiciousContractsRepo := suspiciouscontractsrepo.NewRepository(pool)
+	suspiciousContractsRepo := suspiciouscontractsrepo.NewRepository(
+		deps.TxSource,
+		deps.Queries,
+		func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return deps.QueriesForTx(tx) },
+	)
 	suspiciousContractsSvc := suspiciouscontractsservice.NewService(
 		suspiciousContractsRepo,
 		cfg.SuspiciousContracts,
@@ -127,13 +164,17 @@ func BuildService(
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 
-	kvStore := postgreskv.NewClient(pool)
+	kvStore := postgreskv.NewClient(deps.Queries)
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, queries, kvStore, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, deps.Queries, kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
-	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(pool)
+	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(
+		deps.TxSource,
+		deps.Queries,
+		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.QueriesForTx(tx) },
+	)
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		unloadExcelRepo,
 		contractDiffService,

@@ -5,17 +5,15 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessRiskIndicatorsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_risk_indicators.RunProcessRiskIndicatorsCron"
 
@@ -25,8 +23,8 @@ func RunProcessRiskIndicatorsCron(
 
 	logger.Info(ctx, "Cron job started: processing risk indicators", "op", op)
 
-	configRepo := serviceconfigsvc.NewService(pool)
-	svc := riskindicators.NewService(db.New(pool), configRepo)
+	configRepo := serviceconfigsvc.NewService(queries)
+	svc := riskindicators.NewService(queries, configRepo)
 	results, err := svc.ProcessActiveIndicators(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)

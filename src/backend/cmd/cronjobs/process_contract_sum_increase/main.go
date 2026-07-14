@@ -5,23 +5,21 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
+func RunContractDiffCron(ctx context.Context, cfg *config.Config, queries Queries) error {
 	const op = "process_contract_sum_increase.RunContractDiffCron"
 
 	if !cfg.Cron.Jobs.ProcessContractDiff.Enabled {
 		return fmt.Errorf("%s: cron job disabled: processing contracts diff", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(queries)
 	contractDiffService := contract_diff.NewContractDiffService(
-		db.New(pool),
+		queries,
 		nil,
 		configRepo,
 		nil,

@@ -21,6 +21,7 @@ type SearchCompaniesResult struct {
 const (
 	matViewCompanyRisk      = "mv_company_risk"
 	matViewCompanyRiskTrend = "mv_company_risk_trend"
+	materializedViewSchema  = "public"
 )
 
 // SearchCompanies searches for companies by BIN prefix or name (fuzzy search)
@@ -54,6 +55,11 @@ func (r *Repository) SearchCompanies(
 		rows, err := r.queries.SearchCompaniesByExactBin(
 			ctx,
 			db.SearchCompaniesByExactBinParams{
+				HighRiskThreshold:            companyRiskHighThreshold,
+				HighRiskLabel:                riskLevelHigh,
+				MediumRiskThreshold:          companyRiskMediumThreshold,
+				MediumRiskLabel:              riskLevelMedium,
+				LowRiskLabel:                 riskLevelLow,
 				OffsetCount:                  offsetCount,
 				LimitCount:                   limitCount,
 				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
@@ -75,6 +81,11 @@ func (r *Repository) SearchCompanies(
 		rows, err := r.queries.SearchCompaniesByBinPrefix(
 			ctx,
 			db.SearchCompaniesByBinPrefixParams{
+				HighRiskThreshold:            companyRiskHighThreshold,
+				HighRiskLabel:                riskLevelHigh,
+				MediumRiskThreshold:          companyRiskMediumThreshold,
+				MediumRiskLabel:              riskLevelMedium,
+				LowRiskLabel:                 riskLevelLow,
 				SortBy:                       sortBy,
 				OffsetCount:                  offsetCount,
 				LimitCount:                   limitCount,
@@ -97,6 +108,11 @@ func (r *Repository) SearchCompanies(
 		rows, err := r.queries.SearchCompaniesByName(
 			ctx,
 			db.SearchCompaniesByNameParams{
+				HighRiskThreshold:            companyRiskHighThreshold,
+				HighRiskLabel:                riskLevelHigh,
+				MediumRiskThreshold:          companyRiskMediumThreshold,
+				MediumRiskLabel:              riskLevelMedium,
+				LowRiskLabel:                 riskLevelLow,
 				SortBy:                       sortBy,
 				OffsetCount:                  offsetCount,
 				LimitCount:                   limitCount,
@@ -136,32 +152,23 @@ func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error 
 
 	viewsToCheck := []string{matViewCompanyRisk, matViewCompanyRiskTrend}
 
-	rows, err := r.pool.Query(ctx, `
-		SELECT matviewname, ispopulated
-		FROM pg_matviews
-		WHERE schemaname = 'public' AND matviewname = ANY($1::text[])
-	`, viewsToCheck)
+	rows, err := r.queries.ListCompanyRiskMaterializedViewStatus(
+		ctx,
+		db.ListCompanyRiskMaterializedViewStatusParams{
+			SchemaName: materializedViewSchema,
+			ViewNames:  viewsToCheck,
+		},
+	)
 	if err != nil {
 		return fmt.Errorf("%s: select status: %w", op, err)
 	}
-	defer rows.Close()
 
 	populated := make(map[string]bool, len(viewsToCheck))
 	for _, viewName := range viewsToCheck {
 		populated[viewName] = false
 	}
-
-	for rows.Next() {
-		var name string
-		var isPopulated bool
-		if scanErr := rows.Scan(&name, &isPopulated); scanErr != nil {
-			return fmt.Errorf("%s: scan status: %w", op, scanErr)
-		}
-		populated[name] = isPopulated
-	}
-
-	if err = rows.Err(); err != nil {
-		return fmt.Errorf("%s: rows error: %w", op, err)
+	for _, row := range rows {
+		populated[row.Matviewname] = row.Ispopulated
 	}
 
 	unpopulatedViews := make([]string, 0, len(viewsToCheck))
@@ -178,10 +185,16 @@ func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error 
 
 	slices.Sort(unpopulatedViews)
 	for _, viewName := range unpopulatedViews {
-		if _, refreshErr := r.pool.Exec(
-			ctx,
-			fmt.Sprintf("REFRESH MATERIALIZED VIEW %s", viewName),
-		); refreshErr != nil {
+		var refreshErr error
+		switch viewName {
+		case matViewCompanyRisk:
+			refreshErr = r.queries.RefreshCompanyRiskMaterializedView(ctx)
+		case matViewCompanyRiskTrend:
+			refreshErr = r.queries.RefreshCompanyRiskTrendMaterializedView(ctx)
+		default:
+			return fmt.Errorf("%s: unsupported materialized view %s", op, viewName)
+		}
+		if refreshErr != nil {
 			return fmt.Errorf("%s: refresh %s: %w", op, viewName, refreshErr)
 		}
 	}
@@ -210,6 +223,11 @@ func (r *Repository) searchTopCompanies(
 		rows, err := r.queries.ListTopCompaniesByRisk(
 			ctx,
 			db.ListTopCompaniesByRiskParams{
+				HighRiskThreshold:            companyRiskHighThreshold,
+				HighRiskLabel:                riskLevelHigh,
+				MediumRiskThreshold:          companyRiskMediumThreshold,
+				MediumRiskLabel:              riskLevelMedium,
+				LowRiskLabel:                 riskLevelLow,
 				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
 				ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
 				ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,
@@ -231,6 +249,11 @@ func (r *Repository) searchTopCompanies(
 	rows, err := r.queries.ListTopCompaniesByCount(
 		ctx,
 		db.ListTopCompaniesByCountParams{
+			HighRiskThreshold:            companyRiskHighThreshold,
+			HighRiskLabel:                riskLevelHigh,
+			MediumRiskThreshold:          companyRiskMediumThreshold,
+			MediumRiskLabel:              riskLevelMedium,
+			LowRiskLabel:                 riskLevelLow,
 			ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
 			ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
 			ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,

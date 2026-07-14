@@ -17,7 +17,7 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 		return 0, fmt.Errorf("%s: convert to JSONB: %w", op, err)
 	}
 
-	tx, err := r.pool.Begin(ctx)
+	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("%s: begin transaction: %w", op, err)
 	}
@@ -25,7 +25,7 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 		_ = tx.Rollback(ctx)
 	}()
 
-	queries := r.queries.WithTx(tx)
+	queries := r.queriesForTx(tx)
 	id, err := queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
 		Request:   string(requestJSON),
 		Status:    int32(unload.Status),

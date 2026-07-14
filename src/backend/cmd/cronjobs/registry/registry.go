@@ -20,17 +20,48 @@ import (
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/cmd/cronjobs/process_unload_requests"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
+	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
 
 const expiredCacheCleanupBatchSize = 5000
 
-type Handler func(context.Context, *config.Config, *pgxpool.Pool) error
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
+
+type Queries interface {
+	collectenstruprices.Queries
+	processacceleratedpayments.Queries
+	processanalytics.Queries
+	processanomalousprices.Queries
+	processcontractfragmentation.Queries
+	processcontractsumincrease.Queries
+	processjointbidders.Queries
+	processminimaldumping.Queries
+	processpartnershipintensity.Queries
+	processriskindicators.Queries
+	processsuperdumping.Queries
+	processsuspiciouscontracts.Queries
+	contractservice.Queries
+	serviceconfigsvc.Queries
+	syncpipelineservice.Queries
+	unloadexcelwiring.Queries
+	DeleteExpiredCacheBatch(context.Context, int32) (int64, error)
+	DeleteExpiredIndicatorResponseCacheBatch(context.Context, int32) (int64, error)
+}
+
+type Dependencies struct {
+	TxSource     TxSource
+	Queries      Queries
+	QueriesForTx func(pgx.Tx) Queries
+}
+
+type Handler func(context.Context, *config.Config, Dependencies) error
 
 type Job struct {
 	Name    string
@@ -46,74 +77,150 @@ func All(cfg *config.Config) []Job {
 			Handler: cleanupExpiredCache,
 		},
 		{
-			Name:    "collect_enstru_prices",
-			Config:  cfg.Cron.Jobs.CollectEnstruPrices,
-			Handler: collectenstruprices.RunCollectEnstruPricesCron,
+			Name:   "collect_enstru_prices",
+			Config: cfg.Cron.Jobs.CollectEnstruPrices,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return collectenstruprices.RunCollectEnstruPricesCron(ctx, cfg, deps.Queries)
+			},
 		},
 		{
-			Name:    "process_anomalous_prices",
-			Config:  cfg.Cron.Jobs.ProcessAnomalousPrices,
-			Handler: processanomalousprices.RunProcessAnomalousPricesCron,
+			Name:   "process_anomalous_prices",
+			Config: cfg.Cron.Jobs.ProcessAnomalousPrices,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processanomalousprices.RunProcessAnomalousPricesCron(
+					ctx,
+					cfg,
+					deps.TxSource,
+					deps.Queries,
+					func(tx pgx.Tx) processanomalousprices.Queries { return deps.QueriesForTx(tx) },
+				)
+			},
 		},
 		{
-			Name:    "process_contract_diff",
-			Config:  cfg.Cron.Jobs.ProcessContractDiff,
-			Handler: processcontractsumincrease.RunContractDiffCron,
+			Name:   "process_contract_diff",
+			Config: cfg.Cron.Jobs.ProcessContractDiff,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processcontractsumincrease.RunContractDiffCron(ctx, cfg, deps.Queries)
+			},
 		},
 		{
-			Name:    "process_contract_fragmentation",
-			Config:  cfg.Cron.Jobs.ProcessContractFragmentation,
-			Handler: processcontractfragmentation.RunContractFragmentationCron,
+			Name:   "process_contract_fragmentation",
+			Config: cfg.Cron.Jobs.ProcessContractFragmentation,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processcontractfragmentation.RunContractFragmentationCron(
+					ctx,
+					cfg,
+					deps.Queries,
+				)
+			},
 		},
 		{
-			Name:    "process_dumping_contracts",
-			Config:  cfg.Cron.Jobs.ProcessDumpingContracts,
-			Handler: processsuperdumping.RunProcessDumpingContractsCron,
+			Name:   "process_dumping_contracts",
+			Config: cfg.Cron.Jobs.ProcessDumpingContracts,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processsuperdumping.RunProcessDumpingContractsCron(ctx, cfg, deps.Queries)
+			},
 		},
 		{
-			Name:    "process_frequent_cobidders_pairs",
-			Config:  cfg.Cron.Jobs.ProcessFrequentCobiddersPairs,
-			Handler: processjointbidders.RunProcessFrequentCobiddersPairsCron,
+			Name:   "process_frequent_cobidders_pairs",
+			Config: cfg.Cron.Jobs.ProcessFrequentCobiddersPairs,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processjointbidders.RunProcessFrequentCobiddersPairsCron(
+					ctx,
+					cfg,
+					deps.Queries,
+				)
+			},
 		},
 		{
-			Name:    "process_frequent_cobidders_triples",
-			Config:  cfg.Cron.Jobs.ProcessFrequentCobiddersTriples,
-			Handler: processjointbidders.RunProcessFrequentCobiddersTriplesCron,
+			Name:   "process_frequent_cobidders_triples",
+			Config: cfg.Cron.Jobs.ProcessFrequentCobiddersTriples,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processjointbidders.RunProcessFrequentCobiddersTriplesCron(
+					ctx,
+					cfg,
+					deps.Queries,
+				)
+			},
 		},
 		{
-			Name:    "process_minimal_dumping_contracts",
-			Config:  cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
-			Handler: processminimaldumping.RunProcessMinimalDumpingContractsCron,
+			Name:   "process_minimal_dumping_contracts",
+			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processminimaldumping.RunProcessMinimalDumpingContractsCron(
+					ctx,
+					cfg,
+					deps.Queries,
+				)
+			},
 		},
 		{
-			Name:    "process_pairs",
-			Config:  cfg.Cron.Jobs.ProcessPairs,
-			Handler: processpartnershipintensity.RunProcessPairsCron,
+			Name:   "process_pairs",
+			Config: cfg.Cron.Jobs.ProcessPairs,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processpartnershipintensity.RunProcessPairsCron(ctx, cfg, deps.Queries)
+			},
 		},
 		{
-			Name:    "process_problematic_contracts",
-			Config:  cfg.Cron.Jobs.ProcessProblematicContracts,
-			Handler: processacceleratedpayments.RunProblematicContractsCron,
+			Name:   "process_problematic_contracts",
+			Config: cfg.Cron.Jobs.ProcessProblematicContracts,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processacceleratedpayments.RunProblematicContractsCron(
+					ctx,
+					cfg,
+					deps.Queries,
+				)
+			},
 		},
 		{
-			Name:    "process_suspicious_contracts",
-			Config:  cfg.Cron.Jobs.ProcessSuspiciousContracts,
-			Handler: processsuspiciouscontracts.RunProcessSuspiciousContractsCron,
+			Name:   "process_suspicious_contracts",
+			Config: cfg.Cron.Jobs.ProcessSuspiciousContracts,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(
+					ctx,
+					cfg,
+					deps.TxSource,
+					deps.Queries,
+					func(tx pgx.Tx) processsuspiciouscontracts.Queries { return deps.QueriesForTx(tx) },
+				)
+			},
 		},
 		{
-			Name:    "process_risk_indicators",
-			Config:  cfg.Cron.Jobs.ProcessRiskIndicators,
-			Handler: processriskindicators.RunProcessRiskIndicatorsCron,
+			Name:   "process_risk_indicators",
+			Config: cfg.Cron.Jobs.ProcessRiskIndicators,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processriskindicators.RunProcessRiskIndicatorsCron(ctx, cfg, deps.Queries)
+			},
 		},
 		{
-			Name:    "process_unload_requests",
-			Config:  cfg.Cron.Jobs.ProcessUnloadRequests,
-			Handler: processunloadrequests.RunProcessUnloadRequests,
+			Name:   "process_unload_requests",
+			Config: cfg.Cron.Jobs.ProcessUnloadRequests,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processunloadrequests.RunProcessUnloadRequests(
+					ctx,
+					cfg,
+					unloadexcelwiring.Dependencies{
+						TxSource: deps.TxSource,
+						Queries:  deps.Queries,
+						QueriesForTx: func(tx pgx.Tx) unloadexcelwiring.Queries {
+							return deps.QueriesForTx(tx)
+						},
+					},
+				)
+			},
 		},
 		{
-			Name:    "process_analytics",
-			Config:  cfg.Cron.Jobs.ProcessAnalytics,
-			Handler: processanalytics.RunProcessAnalyticsCron,
+			Name:   "process_analytics",
+			Config: cfg.Cron.Jobs.ProcessAnalytics,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				return processanalytics.RunProcessAnalyticsCron(
+					ctx,
+					cfg,
+					deps.TxSource,
+					deps.Queries,
+					func(tx pgx.Tx) processanalytics.Queries { return deps.QueriesForTx(tx) },
+				)
+			},
 		},
 		{
 			Name:    "sync_contracts",
@@ -143,34 +250,15 @@ func Names(cfg *config.Config) []string {
 	return names
 }
 
-func cleanupExpiredCache(ctx context.Context, _ *config.Config, pool *pgxpool.Pool) error {
-	genericDeleted, err := cleanupExpiredRows(
-		ctx,
-		pool,
-		`DELETE FROM cache
-WHERE ctid IN (
-    SELECT ctid
-    FROM cache
-    WHERE expires_at < NOW()
-    ORDER BY expires_at
-    LIMIT $1
-)`,
-	)
+func cleanupExpiredCache(ctx context.Context, _ *config.Config, deps Dependencies) error {
+	genericDeleted, err := cleanupExpiredRows(ctx, deps.Queries.DeleteExpiredCacheBatch)
 	if err != nil {
 		return fmt.Errorf("cleanup generic cache: %w", err)
 	}
 
 	indicatorDeleted, err := cleanupExpiredRows(
 		ctx,
-		pool,
-		`DELETE FROM indicator_response_cache
-WHERE ctid IN (
-    SELECT ctid
-    FROM indicator_response_cache
-    WHERE expires_at < NOW()
-    ORDER BY expires_at
-    LIMIT $1
-)`,
+		deps.Queries.DeleteExpiredIndicatorResponseCacheBatch,
 	)
 	if err != nil {
 		return fmt.Errorf("cleanup indicator response cache: %w", err)
@@ -182,15 +270,17 @@ WHERE ctid IN (
 	return nil
 }
 
-func cleanupExpiredRows(ctx context.Context, pool *pgxpool.Pool, query string) (int64, error) {
+func cleanupExpiredRows(
+	ctx context.Context,
+	deleteBatch func(context.Context, int32) (int64, error),
+) (int64, error) {
 	var totalDeleted int64
 	for {
-		tag, err := pool.Exec(ctx, query, expiredCacheCleanupBatchSize)
+		deleted, err := deleteBatch(ctx, expiredCacheCleanupBatchSize)
 		if err != nil {
 			return 0, err
 		}
 
-		deleted := tag.RowsAffected()
 		totalDeleted += deleted
 		if deleted < expiredCacheCleanupBatchSize {
 			return totalDeleted, nil
@@ -201,15 +291,21 @@ func cleanupExpiredRows(ctx context.Context, pool *pgxpool.Pool, query string) (
 func enqueueIncrementalContractSync(
 	ctx context.Context,
 	_ *config.Config,
-	pool *pgxpool.Pool,
+	deps Dependencies,
 ) error {
-	configRepository := serviceconfigsvc.NewService(pool)
-	contractService := contractservice.NewContractService(pool, configRepository)
+	configRepository := serviceconfigsvc.NewService(deps.Queries)
+	contractService := contractservice.NewContractService(
+		deps.Queries,
+		deps.TxSource,
+		func(tx pgx.Tx) contractservice.Queries { return deps.QueriesForTx(tx) },
+		configRepository,
+	)
 	svc := syncpipelineservice.NewService(
 		configRepository,
 		contractService,
-		pool,
-		db.New(pool),
+		deps.TxSource,
+		deps.Queries,
+		func(tx pgx.Tx) syncpipelineservice.Queries { return deps.QueriesForTx(tx) },
 		contractService,
 	)
 

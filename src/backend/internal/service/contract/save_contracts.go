@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -87,12 +86,15 @@ func (s *Service) saveContractsBatches(
 }
 
 func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contract.Contract) error {
-	if s.pool == nil || s.queries == nil {
+	if s.txSource == nil || s.queries == nil || s.queriesForTx == nil {
 		return fmt.Errorf("contract service database is not configured")
 	}
 
-	return postgresretry.RetryTransaction(ctx, s.pool, func(tx pgx.Tx) error {
-		queries := s.queries.WithTx(tx)
+	settersForTx := func(tx pgx.Tx) postgresretry.TransactionQueries {
+		return s.queriesForTx(tx)
+	}
+	return postgresretry.RetryTransaction(ctx, s.txSource, settersForTx, func(tx pgx.Tx) error {
+		queries := s.queriesForTx(tx)
 		if err := upsertContractsJSON(ctx, queries, contractBatch); err != nil {
 			return fmt.Errorf("insert contracts batch: %w", err)
 		}
@@ -116,7 +118,7 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 
 func (s *Service) saveContractDetailsBatchTx(
 	ctx context.Context,
-	queries *db.Queries,
+	queries Queries,
 	contracts []contract.Contract,
 ) error {
 	if hasContractActs(contracts) {
@@ -369,7 +371,7 @@ type planJSONRow struct {
 
 func upsertContractsJSON(
 	ctx context.Context,
-	queries *db.Queries,
+	queries Queries,
 	contracts []contract.Contract,
 ) error {
 	rows := make([]contractJSONRow, 0, len(contracts))
@@ -410,7 +412,7 @@ func upsertContractsJSON(
 
 func upsertCompaniesJSON(
 	ctx context.Context,
-	queries *db.Queries,
+	queries Queries,
 	companies []company.Company,
 ) error {
 	uniqueCompanies := uniqueCompaniesByPID(companies)
@@ -446,7 +448,7 @@ func upsertCompaniesJSON(
 
 func upsertActsJSON(
 	ctx context.Context,
-	queries *db.Queries,
+	queries Queries,
 	contracts []contract.Contract,
 ) error {
 	var rows []actJSONRow
@@ -471,7 +473,7 @@ func upsertActsJSON(
 
 func upsertContractPaymentsJSON(
 	ctx context.Context,
-	queries *db.Queries,
+	queries Queries,
 	contracts []contract.Contract,
 ) error {
 	payments := collectUniqueContractPayments(contracts)
@@ -497,7 +499,7 @@ func upsertContractPaymentsJSON(
 
 func upsertContractPlansJSON(
 	ctx context.Context,
-	queries *db.Queries,
+	queries Queries,
 	contracts []contract.Contract,
 ) error {
 	var rows []planJSONRow

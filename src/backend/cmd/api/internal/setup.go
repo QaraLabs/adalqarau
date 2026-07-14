@@ -97,6 +97,35 @@ func parseTelegramTopicIDs(
 	return result
 }
 
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
+
+type Queries interface {
+	postgreskv.Queries
+	homerepo.Queries
+	suspiciouscontractsrepo.Queries
+	unloadexcelrepo.Queries
+	problematic.Queries
+	adminsvc.Queries
+	anomalousprices.Queries
+	auth.Queries
+	companyindicatorsstore.Queries
+	contract.Queries
+	contract_fragmentation.Queries
+	contract_diff.Queries
+	customersuppliersvc.Queries
+	frequentcobidders.Queries
+	minimaldumping.Queries
+	pair.Queries
+	riskindicators.Queries
+	serviceconfigsvc.Queries
+	dumping.Queries
+	telegram.Queries
+	GetIndicatorResponseCache(context.Context, string) (db.IndicatorResponseCache, error)
+	UpsertIndicatorResponseCache(context.Context, db.UpsertIndicatorResponseCacheParams) error
+}
+
 type Dependencies struct {
 	Services        *Services
 	Servers         *Servers
@@ -107,7 +136,7 @@ type Dependencies struct {
 	Cancel          context.CancelFunc
 	ShutdownManager *GracefulShutdownManager
 	Pool            *pgxpool.Pool
-	Queries         *db.Queries
+	Queries         Queries
 	HealthChecker   *health.Checker
 	HealthHandler   *health.Handler
 }
@@ -204,6 +233,8 @@ func SetupDependencies(
 	ctx context.Context,
 	cfg config.Config,
 	pool *pgxpool.Pool,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
 ) (*Dependencies, error) {
 	const op = "internal.SetupDependencies"
 
@@ -219,10 +250,10 @@ func SetupDependencies(
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
-	kvStore := postgreskv.NewClient(pool)
+	kvStore := postgreskv.NewClient(queries)
 
-	repos := setupRepositories(pool)
-	services := setupServices(ctx, cfg, pool, repos, s3, kvStore)
+	repos := setupRepositories(pool, queries, queriesForTx)
+	services := setupServices(ctx, cfg, pool, queries, queriesForTx, repos, s3, kvStore)
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
@@ -244,13 +275,17 @@ func SetupDependencies(
 		Cancel:          cancel,
 		ShutdownManager: shutdownManager,
 		Pool:            pool,
-		Queries:         db.New(pool),
+		Queries:         queries,
 		HealthChecker:   healthChecker,
 		HealthHandler:   healthHandler,
 	}, nil
 }
 
-func setupRepositories(pool *pgxpool.Pool) struct {
+func setupRepositories(
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
+) struct {
 	CustomerSupplier    *customersuppliersvc.Service
 	UnloadExcel         *unloadexcelrepo.Repository
 	Home                *homerepo.Repository
@@ -266,23 +301,39 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 		ServiceConfig       *serviceconfigsvc.Service
 		SuspiciousContracts *suspiciouscontractsrepo.Repository
 	}{
-		CustomerSupplier:    customersuppliersvc.NewService(pool),
-		UnloadExcel:         unloadexcelrepo.NewUnloadExcelRepository(pool),
-		Home:                homerepo.NewRepository(pool),
-		CompanyIndicators:   companyindicatorsstore.NewCompanyIndicatorsRepository(pool),
-		ServiceConfig:       serviceconfigsvc.NewService(pool),
-		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(pool),
+		CustomerSupplier: customersuppliersvc.NewService(queries),
+		UnloadExcel: unloadexcelrepo.NewUnloadExcelRepository(
+			txSource,
+			queries,
+			func(tx pgx.Tx) unloadexcelrepo.Queries { return queriesForTx(tx) },
+		),
+		Home:              homerepo.NewRepository(queries),
+		CompanyIndicators: companyindicatorsstore.NewCompanyIndicatorsRepository(queries),
+		ServiceConfig:     serviceconfigsvc.NewService(queries),
+		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(
+			txSource,
+			queries,
+			func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return queriesForTx(tx) },
+		),
 	}
 }
 
-func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, repos struct {
-	CustomerSupplier    *customersuppliersvc.Service
-	UnloadExcel         *unloadexcelrepo.Repository
-	Home                *homerepo.Repository
-	CompanyIndicators   *companyindicatorsstore.Repository
-	ServiceConfig       *serviceconfigsvc.Service
-	SuspiciousContracts *suspiciouscontractsrepo.Repository
-}, s3 *adapter.Adapter, kvStore *postgreskv.Client,
+func setupServices(
+	ctx context.Context,
+	cfg config.Config,
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
+	repos struct {
+		CustomerSupplier    *customersuppliersvc.Service
+		UnloadExcel         *unloadexcelrepo.Repository
+		Home                *homerepo.Repository
+		CompanyIndicators   *companyindicatorsstore.Repository
+		ServiceConfig       *serviceconfigsvc.Service
+		SuspiciousContracts *suspiciouscontractsrepo.Repository
+	},
+	s3 *adapter.Adapter,
+	kvStore *postgreskv.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -292,12 +343,11 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, db.New(pool), kvStore, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, queries, kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	// Create cache service
 	cacheSvc := cache.New(kvStore)
-	queries := db.New(pool)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
 		queries,
@@ -307,7 +357,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 		cacheSvc,
 	)
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		pool,
+		queries,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
@@ -328,7 +378,12 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 		cacheSvc,
 	)
 	authSvc := auth.NewAuthService(queries)
-	contractSvc := contract.NewContractService(pool, repos.ServiceConfig)
+	contractSvc := contract.NewContractService(
+		queries,
+		txSource,
+		func(tx pgx.Tx) contract.Queries { return queriesForTx(tx) },
+		repos.ServiceConfig,
+	)
 	dumpingSvc := dumping.NewDumpingContractsService(
 		queries,
 		repos.CustomerSupplier,
@@ -359,7 +414,9 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 	)
 
 	anomalousPricesSvc := anomalousprices.NewService(
-		pool,
+		queries,
+		txSource,
+		func(tx pgx.Tx) anomalousprices.Queries { return queriesForTx(tx) },
 		repos.ServiceConfig,
 		repos.CustomerSupplier,
 		telegramSvc,
@@ -372,7 +429,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, r
 	)
 	riskIndicatorsSvc := riskindicators.NewService(queries, repos.ServiceConfig)
 
-	adminSvc := adminsvc.NewService(db.New(pool), s3)
+	adminSvc := adminsvc.NewService(queries, s3)
 
 	homeService := homesvc.NewService(repos.Home, cacheSvc)
 

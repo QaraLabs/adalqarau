@@ -8,13 +8,12 @@ import (
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunContractFragmentationCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_contract_fragmentation.RunContractFragmentationCron"
 
@@ -24,9 +23,9 @@ func RunContractFragmentationCron(
 
 	logger.Info(ctx, "Cron job started: processing contract fragmentation", "op", op)
 
-	configRepo := serviceconfigsvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(queries)
 	service := contract_fragmentation.NewContractFragmentationService(
-		pool,
+		queries,
 		nil,
 		configRepo,
 		nil,

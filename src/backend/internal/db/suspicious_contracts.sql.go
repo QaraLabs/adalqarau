@@ -24,11 +24,11 @@ func (q *Queries) CleanupSuspiciousScoreHistory(ctx context.Context, keepDays in
 const countSuspiciousFinalVerdicts = `-- name: CountSuspiciousFinalVerdicts :one
 SELECT COUNT(*)::int
 FROM suspicious_contract_verdicts
-WHERE contract_verdict IN ('DONE', 'CANCELLED', 'RESOLVED', 'DISMISSED')
+WHERE contract_verdict = ANY($1::text[])
 `
 
-func (q *Queries) CountSuspiciousFinalVerdicts(ctx context.Context) (int32, error) {
-	row := q.db.QueryRow(ctx, countSuspiciousFinalVerdicts)
+func (q *Queries) CountSuspiciousFinalVerdicts(ctx context.Context, finalVerdicts []string) (int32, error) {
+	row := q.db.QueryRow(ctx, countSuspiciousFinalVerdicts, finalVerdicts)
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -97,6 +97,17 @@ func (q *Queries) EnsureSuspiciousIndicatorWeight(ctx context.Context, arg Ensur
 	return err
 }
 
+const getSuspiciousContractScoresLastUpdated = `-- name: GetSuspiciousContractScoresLastUpdated :one
+SELECT MAX(calculated_at)::timestamptz FROM suspicious_contract_scores
+`
+
+func (q *Queries) GetSuspiciousContractScoresLastUpdated(ctx context.Context) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, getSuspiciousContractScoresLastUpdated)
+	var column_1 pgtype.Timestamptz
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getSuspiciousScoreSnapshot = `-- name: GetSuspiciousScoreSnapshot :one
 SELECT score, risk_level
 FROM suspicious_contract_scores
@@ -113,6 +124,87 @@ func (q *Queries) GetSuspiciousScoreSnapshot(ctx context.Context, contractID int
 	var i GetSuspiciousScoreSnapshotRow
 	err := row.Scan(&i.Score, &i.RiskLevel)
 	return i, err
+}
+
+const hasPartnershipIntensityTable = `-- name: HasPartnershipIntensityTable :one
+SELECT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_class c
+    INNER JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = $1::text
+        AND c.relname = $2::text
+)::bool
+`
+
+type HasPartnershipIntensityTableParams struct {
+	SchemaName string
+	TableName  string
+}
+
+func (q *Queries) HasPartnershipIntensityTable(ctx context.Context, arg HasPartnershipIntensityTableParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPartnershipIntensityTable, arg.SchemaName, arg.TableName)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const insertSuspiciousContractVerdictHistory = `-- name: InsertSuspiciousContractVerdictHistory :exec
+INSERT INTO suspicious_contract_verdict_history (
+    contract_id, contract_verdict, comment, created_at, created_by
+) VALUES (
+    $1::bigint, $2::text,
+    $3::text, $4::timestamptz, $5::bigint
+)
+`
+
+type InsertSuspiciousContractVerdictHistoryParams struct {
+	ContractID      int64
+	ContractVerdict string
+	Comment         string
+	CreatedAt       pgtype.Timestamptz
+	CreatedBy       int64
+}
+
+func (q *Queries) InsertSuspiciousContractVerdictHistory(ctx context.Context, arg InsertSuspiciousContractVerdictHistoryParams) error {
+	_, err := q.db.Exec(ctx, insertSuspiciousContractVerdictHistory,
+		arg.ContractID,
+		arg.ContractVerdict,
+		arg.Comment,
+		arg.CreatedAt,
+		arg.CreatedBy,
+	)
+	return err
+}
+
+const insertSuspiciousIndicatorFeedback = `-- name: InsertSuspiciousIndicatorFeedback :exec
+INSERT INTO indicator_feedback (
+    contract_id, indicator_id, contract_verdict, indicator_verdict, created_at, created_by
+) VALUES (
+    $1::bigint, $2::text,
+    $3::text, $4::text,
+    $5::timestamptz, $6::bigint
+)
+`
+
+type InsertSuspiciousIndicatorFeedbackParams struct {
+	ContractID       int64
+	IndicatorID      string
+	ContractVerdict  string
+	IndicatorVerdict string
+	CreatedAt        pgtype.Timestamptz
+	CreatedBy        int64
+}
+
+func (q *Queries) InsertSuspiciousIndicatorFeedback(ctx context.Context, arg InsertSuspiciousIndicatorFeedbackParams) error {
+	_, err := q.db.Exec(ctx, insertSuspiciousIndicatorFeedback,
+		arg.ContractID,
+		arg.IndicatorID,
+		arg.ContractVerdict,
+		arg.IndicatorVerdict,
+		arg.CreatedAt,
+		arg.CreatedBy,
+	)
+	return err
 }
 
 const insertSuspiciousIndicatorWeightHistory = `-- name: InsertSuspiciousIndicatorWeightHistory :exec
@@ -193,16 +285,258 @@ func (q *Queries) InsertSuspiciousScoreHistory(ctx context.Context, arg InsertSu
 	return err
 }
 
+const listSuspiciousContracts = `-- name: ListSuspiciousContracts :many
+SELECT
+    c.id,
+    COALESCE(c.contract_number_sys, '') AS contract_number,
+    COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
+    COALESCE(c.customer_bin, '') AS customer_bin,
+    COALESCE((
+        SELECT customer_company.name_ru FROM company customer_company
+        WHERE customer_company.bin = c.customer_bin
+        ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC LIMIT 1
+    ), '')::text AS customer_name,
+    COALESCE((
+        SELECT customer_company.pid FROM company customer_company
+        WHERE customer_company.bin = c.customer_bin
+        ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC LIMIT 1
+    ), 0)::bigint AS customer_pid,
+    COALESCE(c.supplier_bin, '') AS supplier_bin,
+    COALESCE((
+        SELECT supplier_company.name_ru FROM company supplier_company
+        WHERE supplier_company.bin = c.supplier_bin
+        ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC LIMIT 1
+    ), '')::text AS supplier_name,
+    COALESCE((
+        SELECT supplier_company.pid FROM company supplier_company
+        WHERE supplier_company.bin = c.supplier_bin
+        ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC LIMIT 1
+    ), 0)::bigint AS supplier_pid,
+    convert_to(COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+            'supplierBin', participants.supplier_bin,
+            'supplierName', participants.supplier_name,
+            'supplierPid', participants.supplier_pid
+        ) ORDER BY participants.supplier_name, participants.supplier_bin)
+        FROM (
+            SELECT tp.supplier_bin,
+                COALESCE(NULLIF(MAX(tp.supplier_name), ''), MAX(tp.supplier_bin)) AS supplier_name,
+                COALESCE((
+                    SELECT company_participant.pid FROM company company_participant
+                    WHERE company_participant.bin = tp.supplier_bin
+                    ORDER BY company_participant.year DESC NULLS LAST, company_participant.pid DESC LIMIT 1
+                ), 0)::bigint AS supplier_pid
+            FROM tender_participants tp
+            WHERE tp.trd_buy_id = c.trd_buy_id
+            GROUP BY tp.supplier_bin
+        ) participants
+    ), '[]'::jsonb)::text, 'UTF8') AS participants,
+    COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
+    COALESCE(c.ref_contract_status_id, 0) AS status_id,
+    COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
+    scs.score,
+    scs.risk_level,
+    convert_to(scs.top_reasons::text, 'UTF8') AS top_reasons,
+    convert_to(scs.factor_breakdown::text, 'UTF8') AS factor_breakdown,
+    COALESCE((SELECT contract_verdict FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), $1::text)::text AS contract_verdict,
+    COALESCE((SELECT comment FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), '')::text AS verdict_comment,
+    (SELECT updated_at FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id) AS verdict_updated_at,
+    COALESCE((SELECT updated_by FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 0)::bigint AS verdict_updated_by,
+    COALESCE((
+        SELECT COALESCE(NULLIF(u.name, ''), u.username)
+        FROM suspicious_contract_verdicts scv
+        INNER JOIN users u ON u.id = scv.updated_by
+        WHERE scv.contract_id = c.id
+    ), '')::text AS verdict_updated_by_name,
+    convert_to(COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+            'verdict', h.contract_verdict,
+            'comment', h.comment,
+            'createdAt', h.created_at,
+            'createdBy', h.created_by,
+            'createdByName', COALESCE(NULLIF(u.name, ''), u.username)
+        ) ORDER BY h.created_at DESC, h.id DESC)
+        FROM suspicious_contract_verdict_history h
+        INNER JOIN users u ON u.id = h.created_by
+        WHERE h.contract_id = c.id
+    ), '[]'::jsonb)::text, 'UTF8') AS verdict_history,
+    convert_to(COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+            'indicatorId', latest.indicator_id,
+            'verdict', latest.indicator_verdict,
+            'precision', COALESCE(iw.precision, 0)
+        ) ORDER BY latest.indicator_id)
+        FROM (
+            SELECT DISTINCT ON (f.indicator_id) f.indicator_id,
+                COALESCE(f.indicator_verdict, '') AS indicator_verdict
+            FROM indicator_feedback f
+            WHERE f.contract_id = c.id
+            ORDER BY f.indicator_id, f.created_at DESC, f.id DESC
+        ) latest
+        LEFT JOIN indicator_weights iw ON iw.indicator_id = latest.indicator_id
+    ), '[]'::jsonb)::text, 'UTF8') AS indicator_feedback
+FROM contracts c
+INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+WHERE CASE WHEN $2::bool
+        THEN c.ref_contract_status_id = ANY($3::bigint[])
+        ELSE c.ref_contract_status_id <> ALL($4::bigint[])
+    END
+    AND (NOT $5::bool OR c.ref_contract_status_id = ANY($6::bigint[]))
+    AND (NOT $7::bool OR c.region_id = ANY($8::bigint[]))
+    AND ($9::bigint IS NULL OR c.id = $9::bigint)
+    AND ($10::bigint IS NULL OR c.region_id = $10::bigint)
+    AND ($11::timestamptz IS NULL OR COALESCE(c.last_update_date, c.crdate) >= $11::timestamptz)
+    AND ($12::timestamptz IS NULL OR COALESCE(c.last_update_date, c.crdate) <= $12::timestamptz)
+    AND ($13::int IS NULL OR scs.score >= $13::int)
+    AND ($14::text IS NULL OR scs.risk_level = $14::text)
+    AND ($15::text IS NULL OR c.customer_bin = $15::text)
+    AND ($16::text IS NULL OR c.supplier_bin = $16::text)
+    AND ($17::text IS NULL OR COALESCE(c.fakt_trade_name, '') = $17::text)
+ORDER BY
+    CASE WHEN $18::text = 'lastUpdateDate' AND $19::bool THEN COALESCE(c.last_update_date, c.crdate) END ASC,
+    CASE WHEN $18::text = 'lastUpdateDate' AND NOT $19::bool THEN COALESCE(c.last_update_date, c.crdate) END DESC,
+    CASE WHEN $18::text = 'contractSum' AND $19::bool THEN c.contract_sum END ASC,
+    CASE WHEN $18::text = 'contractSum' AND NOT $19::bool THEN c.contract_sum END DESC,
+    CASE WHEN $18::text NOT IN ('lastUpdateDate', 'contractSum') AND $19::bool THEN scs.score END ASC,
+    CASE WHEN $18::text NOT IN ('lastUpdateDate', 'contractSum') AND NOT $19::bool THEN scs.score END DESC,
+    COALESCE(c.last_update_date, c.crdate) DESC
+LIMIT $21::int
+OFFSET $20::int
+`
+
+type ListSuspiciousContractsParams struct {
+	InReviewVerdict     string
+	UsePreventive       bool
+	PreventiveStatusIds []int64
+	FinalStatusIds      []int64
+	UseStatusFilter     bool
+	StatusIds           []int64
+	UseAllowedRegions   bool
+	AllowedRegionIds    []int64
+	ContractID          *int64
+	RegionID            *int64
+	FromDate            pgtype.Timestamptz
+	ToDate              pgtype.Timestamptz
+	MinScore            *int32
+	RiskLevel           *string
+	CustomerBin         *string
+	SupplierBin         *string
+	FaktTradeMethod     *string
+	SortBy              string
+	SortAscending       bool
+	OffsetCount         int32
+	LimitCount          int32
+}
+
+type ListSuspiciousContractsRow struct {
+	ID                   int64
+	ContractNumber       string
+	TrdBuyID             int64
+	CustomerBin          string
+	CustomerName         string
+	CustomerPid          int64
+	SupplierBin          string
+	SupplierName         string
+	SupplierPid          int64
+	Participants         []byte
+	ContractSum          float64
+	StatusID             int64
+	LastUpdateDate       pgtype.Timestamptz
+	Score                int32
+	RiskLevel            string
+	TopReasons           []byte
+	FactorBreakdown      []byte
+	ContractVerdict      string
+	VerdictComment       string
+	VerdictUpdatedAt     pgtype.Timestamptz
+	VerdictUpdatedBy     int64
+	VerdictUpdatedByName string
+	VerdictHistory       []byte
+	IndicatorFeedback    []byte
+}
+
+func (q *Queries) ListSuspiciousContracts(ctx context.Context, arg ListSuspiciousContractsParams) ([]ListSuspiciousContractsRow, error) {
+	rows, err := q.db.Query(ctx, listSuspiciousContracts,
+		arg.InReviewVerdict,
+		arg.UsePreventive,
+		arg.PreventiveStatusIds,
+		arg.FinalStatusIds,
+		arg.UseStatusFilter,
+		arg.StatusIds,
+		arg.UseAllowedRegions,
+		arg.AllowedRegionIds,
+		arg.ContractID,
+		arg.RegionID,
+		arg.FromDate,
+		arg.ToDate,
+		arg.MinScore,
+		arg.RiskLevel,
+		arg.CustomerBin,
+		arg.SupplierBin,
+		arg.FaktTradeMethod,
+		arg.SortBy,
+		arg.SortAscending,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSuspiciousContractsRow
+	for rows.Next() {
+		var i ListSuspiciousContractsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContractNumber,
+			&i.TrdBuyID,
+			&i.CustomerBin,
+			&i.CustomerName,
+			&i.CustomerPid,
+			&i.SupplierBin,
+			&i.SupplierName,
+			&i.SupplierPid,
+			&i.Participants,
+			&i.ContractSum,
+			&i.StatusID,
+			&i.LastUpdateDate,
+			&i.Score,
+			&i.RiskLevel,
+			&i.TopReasons,
+			&i.FactorBreakdown,
+			&i.ContractVerdict,
+			&i.VerdictComment,
+			&i.VerdictUpdatedAt,
+			&i.VerdictUpdatedBy,
+			&i.VerdictUpdatedByName,
+			&i.VerdictHistory,
+			&i.IndicatorFeedback,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSuspiciousFeedbackAggregates = `-- name: ListSuspiciousFeedbackAggregates :many
 SELECT
     indicator_id,
-    COUNT(*) FILTER (WHERE indicator_verdict = 'CONFIRMED')::int AS confirmed_count,
-    COUNT(*) FILTER (WHERE indicator_verdict = 'IRRELEVANT')::int AS irrelevant_count,
+    COUNT(*) FILTER (WHERE indicator_verdict = $1::text)::int AS confirmed_count,
+    COUNT(*) FILTER (WHERE indicator_verdict = $2::text)::int AS irrelevant_count,
     COUNT(*) FILTER (WHERE indicator_verdict IS NOT NULL)::int AS feedback_count,
     COUNT(DISTINCT created_by)::int AS distinct_users
 FROM indicator_feedback
 GROUP BY indicator_id
 `
+
+type ListSuspiciousFeedbackAggregatesParams struct {
+	ConfirmedVerdict  string
+	IrrelevantVerdict string
+}
 
 type ListSuspiciousFeedbackAggregatesRow struct {
 	IndicatorID     string
@@ -212,8 +546,8 @@ type ListSuspiciousFeedbackAggregatesRow struct {
 	DistinctUsers   int32
 }
 
-func (q *Queries) ListSuspiciousFeedbackAggregates(ctx context.Context) ([]ListSuspiciousFeedbackAggregatesRow, error) {
-	rows, err := q.db.Query(ctx, listSuspiciousFeedbackAggregates)
+func (q *Queries) ListSuspiciousFeedbackAggregates(ctx context.Context, arg ListSuspiciousFeedbackAggregatesParams) ([]ListSuspiciousFeedbackAggregatesRow, error) {
+	rows, err := q.db.Query(ctx, listSuspiciousFeedbackAggregates, arg.ConfirmedVerdict, arg.IrrelevantVerdict)
 	if err != nil {
 		return nil, err
 	}
@@ -302,7 +636,7 @@ SELECT
     ) AS feedback
 FROM suspicious_contract_verdicts v
 LEFT JOIN latest_feedback lf ON lf.contract_id = v.contract_id
-WHERE v.contract_verdict IN ('DONE', 'CANCELLED', 'RESOLVED', 'DISMISSED')
+WHERE v.contract_verdict = ANY($1::text[])
 GROUP BY v.contract_id, v.contract_verdict
 `
 
@@ -312,8 +646,8 @@ type ListSuspiciousLogisticSamplesRow struct {
 	Feedback        []byte
 }
 
-func (q *Queries) ListSuspiciousLogisticSamples(ctx context.Context) ([]ListSuspiciousLogisticSamplesRow, error) {
-	rows, err := q.db.Query(ctx, listSuspiciousLogisticSamples)
+func (q *Queries) ListSuspiciousLogisticSamples(ctx context.Context, finalVerdicts []string) ([]ListSuspiciousLogisticSamplesRow, error) {
+	rows, err := q.db.Query(ctx, listSuspiciousLogisticSamples, finalVerdicts)
 	if err != nil {
 		return nil, err
 	}
@@ -332,7 +666,7 @@ func (q *Queries) ListSuspiciousLogisticSamples(ctx context.Context) ([]ListSusp
 	return items, nil
 }
 
-const listSuspiciousRecalcCandidates = `-- name: ListSuspiciousRecalcCandidates :many
+const listSuspiciousRecalcCandidatesWithPartnership = `-- name: ListSuspiciousRecalcCandidatesWithPartnership :many
 WITH candidate_contracts AS (
     SELECT
         c.id,
@@ -424,7 +758,7 @@ LEFT JOIN indicator_counts ie ON ie.contract_id = cc.id
 ORDER BY cc.last_update_date DESC
 `
 
-type ListSuspiciousRecalcCandidatesParams struct {
+type ListSuspiciousRecalcCandidatesWithPartnershipParams struct {
 	UsePreventive            bool
 	PreventiveStatusIds      []int64
 	FinalStatusIds           []int64
@@ -433,7 +767,7 @@ type ListSuspiciousRecalcCandidatesParams struct {
 	ContractScopedIndicators []int32
 }
 
-type ListSuspiciousRecalcCandidatesRow struct {
+type ListSuspiciousRecalcCandidatesWithPartnershipRow struct {
 	ID               int64
 	ContractNumber   string
 	TrdBuyID         int64
@@ -449,8 +783,8 @@ type ListSuspiciousRecalcCandidatesRow struct {
 	EventsCount      int32
 }
 
-func (q *Queries) ListSuspiciousRecalcCandidates(ctx context.Context, arg ListSuspiciousRecalcCandidatesParams) ([]ListSuspiciousRecalcCandidatesRow, error) {
-	rows, err := q.db.Query(ctx, listSuspiciousRecalcCandidates,
+func (q *Queries) ListSuspiciousRecalcCandidatesWithPartnership(ctx context.Context, arg ListSuspiciousRecalcCandidatesWithPartnershipParams) ([]ListSuspiciousRecalcCandidatesWithPartnershipRow, error) {
+	rows, err := q.db.Query(ctx, listSuspiciousRecalcCandidatesWithPartnership,
 		arg.UsePreventive,
 		arg.PreventiveStatusIds,
 		arg.FinalStatusIds,
@@ -462,9 +796,9 @@ func (q *Queries) ListSuspiciousRecalcCandidates(ctx context.Context, arg ListSu
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListSuspiciousRecalcCandidatesRow
+	var items []ListSuspiciousRecalcCandidatesWithPartnershipRow
 	for rows.Next() {
-		var i ListSuspiciousRecalcCandidatesRow
+		var i ListSuspiciousRecalcCandidatesWithPartnershipRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ContractNumber,
@@ -480,6 +814,186 @@ func (q *Queries) ListSuspiciousRecalcCandidates(ctx context.Context, arg ListSu
 			&i.Concentration,
 			&i.EventsCount,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSuspiciousRecalcCandidatesWithoutPartnership = `-- name: ListSuspiciousRecalcCandidatesWithoutPartnership :many
+WITH candidate_contracts AS (
+    SELECT
+        c.id,
+        COALESCE(c.contract_number_sys, '') AS contract_number,
+        COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
+        COALESCE(c.customer_bin, '') AS customer_bin,
+        COALESCE(c.supplier_bin, '') AS supplier_bin,
+        COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
+        COALESCE(c.fakt_sum, 0)::double precision AS fakt_sum,
+        COALESCE(c.ref_contract_status_id, 0) AS status_id,
+        COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
+        c.fin_year
+    FROM contracts c
+    WHERE c.id = c.root_id
+        AND CASE
+            WHEN $1::bool
+                THEN c.ref_contract_status_id = ANY($2::bigint[])
+            ELSE c.ref_contract_status_id <> ALL($3::bigint[])
+        END
+        AND COALESCE(c.last_update_date, c.crdate, NOW()) >=
+            NOW() - make_interval(days => $4::int)
+    ORDER BY COALESCE(c.last_update_date, c.crdate, NOW()) DESC
+    LIMIT $5::int
+), participants AS (
+    SELECT tp.trd_buy_id, COUNT(*)::int AS participant_count
+    FROM tender_participants tp
+    INNER JOIN (SELECT DISTINCT trd_buy_id FROM candidate_contracts WHERE trd_buy_id <> 0) cc
+        ON cc.trd_buy_id = tp.trd_buy_id
+    GROUP BY tp.trd_buy_id
+), siblings AS (
+    SELECT c.customer_bin, c.supplier_bin, c.fin_year,
+        GREATEST(COUNT(*) - 1, 0)::int AS siblings_count
+    FROM contracts c
+    INNER JOIN (SELECT DISTINCT customer_bin, supplier_bin, fin_year FROM candidate_contracts) cc
+        ON cc.customer_bin = c.customer_bin
+        AND cc.supplier_bin = c.supplier_bin
+        AND cc.fin_year = c.fin_year
+    GROUP BY c.customer_bin, c.supplier_bin, c.fin_year
+), indicator_counts AS (
+    SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
+    FROM indicator_events
+    WHERE indicator = ANY($6::int[])
+        AND indicator_id::bigint IN (SELECT id FROM candidate_contracts)
+    GROUP BY indicator_id
+)
+SELECT cc.id, cc.contract_number, cc.trd_buy_id, cc.customer_bin, cc.supplier_bin,
+    cc.contract_sum, cc.fakt_sum, cc.status_id, cc.last_update_date,
+    COALESCE(tp.participant_count, 0)::int AS participant_count,
+    COALESCE(ps.siblings_count, 0)::int AS siblings_count,
+    0::double precision AS concentration,
+    COALESCE(ie.events_count, 0)::int AS events_count
+FROM candidate_contracts cc
+LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
+LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin
+    AND ps.supplier_bin = cc.supplier_bin AND ps.fin_year = cc.fin_year
+LEFT JOIN indicator_counts ie ON ie.contract_id = cc.id
+ORDER BY cc.last_update_date DESC
+`
+
+type ListSuspiciousRecalcCandidatesWithoutPartnershipParams struct {
+	UsePreventive            bool
+	PreventiveStatusIds      []int64
+	FinalStatusIds           []int64
+	LookbackDays             int32
+	LimitCount               int32
+	ContractScopedIndicators []int32
+}
+
+type ListSuspiciousRecalcCandidatesWithoutPartnershipRow struct {
+	ID               int64
+	ContractNumber   string
+	TrdBuyID         int64
+	CustomerBin      string
+	SupplierBin      string
+	ContractSum      float64
+	FaktSum          float64
+	StatusID         int64
+	LastUpdateDate   pgtype.Timestamptz
+	ParticipantCount int32
+	SiblingsCount    int32
+	Concentration    float64
+	EventsCount      int32
+}
+
+func (q *Queries) ListSuspiciousRecalcCandidatesWithoutPartnership(ctx context.Context, arg ListSuspiciousRecalcCandidatesWithoutPartnershipParams) ([]ListSuspiciousRecalcCandidatesWithoutPartnershipRow, error) {
+	rows, err := q.db.Query(ctx, listSuspiciousRecalcCandidatesWithoutPartnership,
+		arg.UsePreventive,
+		arg.PreventiveStatusIds,
+		arg.FinalStatusIds,
+		arg.LookbackDays,
+		arg.LimitCount,
+		arg.ContractScopedIndicators,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSuspiciousRecalcCandidatesWithoutPartnershipRow
+	for rows.Next() {
+		var i ListSuspiciousRecalcCandidatesWithoutPartnershipRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContractNumber,
+			&i.TrdBuyID,
+			&i.CustomerBin,
+			&i.SupplierBin,
+			&i.ContractSum,
+			&i.FaktSum,
+			&i.StatusID,
+			&i.LastUpdateDate,
+			&i.ParticipantCount,
+			&i.SiblingsCount,
+			&i.Concentration,
+			&i.EventsCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSuspiciousScoreHistory = `-- name: ListSuspiciousScoreHistory :many
+SELECT sch.score, sch.risk_level, sch.calculated_at
+FROM suspicious_contract_score_history sch
+INNER JOIN contracts c ON c.id = sch.contract_id
+WHERE sch.contract_id = $1::bigint
+    AND (NOT $2::bool OR c.region_id = ANY($3::bigint[]))
+    AND ($4::timestamptz IS NULL OR sch.calculated_at >= $4::timestamptz)
+    AND ($5::timestamptz IS NULL OR sch.calculated_at <= $5::timestamptz)
+ORDER BY sch.calculated_at DESC
+LIMIT $6::int
+`
+
+type ListSuspiciousScoreHistoryParams struct {
+	ContractID       int64
+	UseRegionFilter  bool
+	AllowedRegionIds []int64
+	FromDate         pgtype.Timestamptz
+	ToDate           pgtype.Timestamptz
+	LimitCount       int32
+}
+
+type ListSuspiciousScoreHistoryRow struct {
+	Score        int32
+	RiskLevel    string
+	CalculatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) ListSuspiciousScoreHistory(ctx context.Context, arg ListSuspiciousScoreHistoryParams) ([]ListSuspiciousScoreHistoryRow, error) {
+	rows, err := q.db.Query(ctx, listSuspiciousScoreHistory,
+		arg.ContractID,
+		arg.UseRegionFilter,
+		arg.AllowedRegionIds,
+		arg.FromDate,
+		arg.ToDate,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSuspiciousScoreHistoryRow
+	for rows.Next() {
+		var i ListSuspiciousScoreHistoryRow
+		if err := rows.Scan(&i.Score, &i.RiskLevel, &i.CalculatedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -590,14 +1104,52 @@ func (q *Queries) UpsertSuspiciousContractScore(ctx context.Context, arg UpsertS
 	return err
 }
 
+const upsertSuspiciousContractVerdict = `-- name: UpsertSuspiciousContractVerdict :exec
+INSERT INTO suspicious_contract_verdicts (
+    contract_id, contract_verdict, comment, updated_at, updated_by
+) VALUES (
+    $1::bigint, $2::text,
+    $3::text, $4::timestamptz, $5::bigint
+)
+ON CONFLICT (contract_id) DO UPDATE SET
+    contract_verdict = EXCLUDED.contract_verdict,
+    comment = EXCLUDED.comment,
+    updated_at = EXCLUDED.updated_at,
+    updated_by = EXCLUDED.updated_by
+`
+
+type UpsertSuspiciousContractVerdictParams struct {
+	ContractID      int64
+	ContractVerdict string
+	Comment         string
+	UpdatedAt       pgtype.Timestamptz
+	UpdatedBy       int64
+}
+
+func (q *Queries) UpsertSuspiciousContractVerdict(ctx context.Context, arg UpsertSuspiciousContractVerdictParams) error {
+	_, err := q.db.Exec(ctx, upsertSuspiciousContractVerdict,
+		arg.ContractID,
+		arg.ContractVerdict,
+		arg.Comment,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+	)
+	return err
+}
+
 const upsertSuspiciousCronInfo = `-- name: UpsertSuspiciousCronInfo :exec
 INSERT INTO cron_info (entity_type, last_processed_id)
-VALUES ('suspicious_contracts', 1)
+VALUES ($1::text, $2::bigint)
 ON CONFLICT (entity_type) DO UPDATE
 SET last_processed_id = EXCLUDED.last_processed_id
 `
 
-func (q *Queries) UpsertSuspiciousCronInfo(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, upsertSuspiciousCronInfo)
+type UpsertSuspiciousCronInfoParams struct {
+	EntityType      string
+	LastProcessedID int64
+}
+
+func (q *Queries) UpsertSuspiciousCronInfo(ctx context.Context, arg UpsertSuspiciousCronInfoParams) error {
+	_, err := q.db.Exec(ctx, upsertSuspiciousCronInfo, arg.EntityType, arg.LastProcessedID)
 	return err
 }

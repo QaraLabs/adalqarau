@@ -8,13 +8,19 @@ import (
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
+
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
 
 func RunProcessSuspiciousContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
 ) error {
 	const op = "process_suspicious_contracts.RunProcessSuspiciousContractsCron"
 
@@ -22,7 +28,11 @@ func RunProcessSuspiciousContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing suspicious contracts", op)
 	}
 
-	repo := suspiciouscontractsrepo.NewRepository(pool)
+	repo := suspiciouscontractsrepo.NewRepository(
+		txSource,
+		queries,
+		func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return queriesForTx(tx) },
+	)
 	svc := suspiciouscontracts.NewService(repo, cfg.SuspiciousContracts)
 
 	logger.Info(ctx, "Cron job started: processing suspicious contracts", "op", op)

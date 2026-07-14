@@ -6,9 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -32,8 +31,11 @@ type BusinessConfigProvider interface {
 }
 
 type Service struct {
-	pool                       *pgxpool.Pool
-	queries                    *db.Queries
+	txSource interface {
+		Begin(context.Context) (pgx.Tx, error)
+	}
+	queries                    Queries
+	queriesForTx               func(pgx.Tx) Queries
 	configProvider             BusinessConfigProvider
 	customerSupplierRepository CustomerSupplierRepository
 	telegramService            TelegramService
@@ -41,15 +43,20 @@ type Service struct {
 }
 
 func NewService(
-	pool *pgxpool.Pool,
+	queries Queries,
+	txSource interface {
+		Begin(context.Context) (pgx.Tx, error)
+	},
+	queriesForTx func(pgx.Tx) Queries,
 	configProvider BusinessConfigProvider,
 	customerSupplierRepo CustomerSupplierRepository,
 	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
-		pool:                       pool,
-		queries:                    db.New(pool),
+		txSource:                   txSource,
+		queries:                    queries,
+		queriesForTx:               queriesForTx,
 		configProvider:             configProvider,
 		customerSupplierRepository: customerSupplierRepo,
 		telegramService:            telegramService,

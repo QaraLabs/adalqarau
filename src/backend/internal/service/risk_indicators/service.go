@@ -33,6 +33,9 @@ const (
 	indicatorEventSeasonalYearEndSpike  int32 = 11
 	indicatorEventDuplicatePlanCosts    int32 = 12
 	indicatorEventUnitQuantityAnomalies int32 = 13
+
+	seasonalBusinessTimezone = "Asia/Almaty"
+	seasonalMinPaymentDate   = "2000-01-01"
 )
 
 var errMissingQueries = errors.New("risk_indicators.Service: database queries are not configured")
@@ -42,7 +45,7 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	queries    *db.Queries
+	queries    Queries
 	configRepo ConfigRepository
 }
 
@@ -52,7 +55,7 @@ type ProcessResult struct {
 	LastUpdated    *timestamppb.Timestamp
 }
 
-func NewService(queries *db.Queries, configRepo ConfigRepository) *Service {
+func NewService(queries Queries, configRepo ConfigRepository) *Service {
 	return &Service{
 		queries:    queries,
 		configRepo: configRepo,
@@ -507,7 +510,15 @@ func (s *Service) processSeasonalYearEndSpikes(
 ) (int32, *timestamppb.Timestamp, error) {
 	const op = "risk_indicators.Service.processSeasonalYearEndSpikes"
 
+	minPaymentDate, asOfExclusive, err := seasonalPaymentWindow(time.Now())
+	if err != nil {
+		return 0, nil, fmt.Errorf("%s: payment window: %w", op, err)
+	}
+
 	row, err := s.queries.ProcessSeasonalYearEndSpike(ctx, db.ProcessSeasonalYearEndSpikeParams{
+		BusinessTimezone: seasonalBusinessTimezone,
+		MinPaymentDate:   minPaymentDate,
+		AsOfExclusive:    asOfExclusive,
 		MinTotalSum: s.configFloat(
 			ctx,
 			modelconfig.KeySeasonalYearEndMinTotalSum,
@@ -534,6 +545,32 @@ func (s *Service) processSeasonalYearEndSpikes(
 		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
 	return int32(row.ProcessedCount), timeToProto(lastUpdated), nil
+}
+
+func seasonalPaymentWindow(now time.Time) (pgtype.Date, pgtype.Timestamptz, error) {
+	location, err := time.LoadLocation(seasonalBusinessTimezone)
+	if err != nil {
+		return pgtype.Date{}, pgtype.Timestamptz{}, fmt.Errorf("load business timezone: %w", err)
+	}
+	minPaymentDate, err := time.Parse(time.DateOnly, seasonalMinPaymentDate)
+	if err != nil {
+		return pgtype.Date{}, pgtype.Timestamptz{}, fmt.Errorf("parse minimum payment date: %w", err)
+	}
+	businessDate := now.In(location)
+	asOfExclusive := time.Date(
+		businessDate.Year(),
+		businessDate.Month(),
+		businessDate.Day()+1,
+		0,
+		0,
+		0,
+		0,
+		location,
+	)
+	return pgtype.Date{Time: minPaymentDate, Valid: true}, pgtype.Timestamptz{
+		Time:  asOfExclusive,
+		Valid: true,
+	}, nil
 }
 
 func (s *Service) processDuplicatePlanCosts(

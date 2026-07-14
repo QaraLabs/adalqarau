@@ -49,7 +49,7 @@ SELECT
 	SUM(anomalous_prices)::int,
 	SUM(contract_fragmentation)::int,
 	(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) + SUM(joint_bidders_pairs) +
+		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
 		SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
 	NOW()
 FROM (
@@ -57,70 +57,70 @@ FROM (
 		0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
 		0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
 		0 AS anomalous_prices, 0 AS contract_fragmentation
-	FROM indicators.contract_sum_increase WHERE status = 1 AND hidden = false
+	FROM indicators.contract_sum_increase WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT supplier_bin, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.contract_sum_increase WHERE status = 1 AND hidden = false
+	FROM indicators.contract_sum_increase WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT customer_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.partnership_intensity_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.partnership_intensity_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = 1 AND hidden = false
+	FROM indicators.accelerated_payments WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT supplier_bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = 1 AND hidden = false
+	FROM indicators.accelerated_payments WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT customer_bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = 1 AND hidden = false
+	FROM indicators.super_dumping WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT supplier_bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = 1 AND hidden = false
+	FROM indicators.super_dumping WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT customer_bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = 1 AND hidden = false
+	FROM indicators.minimal_dumping WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT supplier_bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = 1 AND hidden = false
+	FROM indicators.minimal_dumping WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_2_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_2_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_3, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = 1 AND hidden = false
+	FROM indicators.anomalous_prices WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = 1 AND hidden = false
+	FROM indicators.anomalous_prices WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = 1 AND hidden = false
+	FROM indicators.contract_fragmentation WHERE status = $1::int AND hidden = false
 	UNION ALL
 	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = 1 AND hidden = false
+	FROM indicators.contract_fragmentation WHERE status = $1::int AND hidden = false
 ) AS all_indicators
 GROUP BY bin
 HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) + SUM(joint_bidders_pairs) +
+		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
 		SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
 `
 
-func (q *Queries) RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, refreshAnalyticsCompanyIndicatorCounts)
+func (q *Queries) RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context, pendingStatus int32) error {
+	_, err := q.db.Exec(ctx, refreshAnalyticsCompanyIndicatorCounts, pendingStatus)
 	return err
 }
 
@@ -144,7 +144,7 @@ SELECT
 	SUM(anomalous_prices)::int,
 	SUM(contract_fragmentation)::int,
 	(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) + SUM(joint_bidders_pairs) +
+		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
 		SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
 	NOW()
 FROM (
@@ -152,70 +152,70 @@ FROM (
 		0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
 		0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
 		0 AS anomalous_prices, 0 AS contract_fragmentation
-	FROM indicators.contract_sum_increase WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.contract_sum_increase WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, year, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.contract_sum_increase WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.contract_sum_increase WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.partnership_intensity_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.partnership_intensity_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.accelerated_payments WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.accelerated_payments WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.super_dumping WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.super_dumping WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.minimal_dumping WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.minimal_dumping WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_1, year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_2_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_2, year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_2_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_1, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_2, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT participant_bin_3, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = 1 AND hidden = false AND year > 0
+	FROM partnerships.joint_bidders_3_years WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.anomalous_prices WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.anomalous_prices WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT customer_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.contract_fragmentation WHERE status = $1::int AND hidden = false AND year > 0
 	UNION ALL
 	SELECT supplier_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = 1 AND hidden = false AND year > 0
+	FROM indicators.contract_fragmentation WHERE status = $1::int AND hidden = false AND year > 0
 ) AS all_indicators
 GROUP BY bin, year
 HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) + SUM(joint_bidders_pairs) +
+		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
 		SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
 `
 
-func (q *Queries) RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, refreshAnalyticsCompanyIndicatorYearlyCounts)
+func (q *Queries) RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context, pendingStatus int32) error {
+	_, err := q.db.Exec(ctx, refreshAnalyticsCompanyIndicatorYearlyCounts, pendingStatus)
 	return err
 }
 
@@ -224,99 +224,95 @@ WITH years AS (
 	SELECT generate_series($1::int, $2::int)::int AS fin_year
 ),
 base_regions AS (
-	SELECT region_id, COALESCE(values[1], 'Unknown') AS region_name
+	SELECT region_id, COALESCE(values[1], $3::text) AS region_name
 	FROM regions
 	WHERE region_id > 0 AND cardinality(values) > 0
 ),
-indicator_labels AS (
-	SELECT 'CONTRACT_SUM_INCREASE'::text AS indicator, 'Увеличение суммы договора'::text AS label
-	UNION ALL
-	SELECT 'SUPER_DUMPING', 'Сверх демпинговые договора'
-	UNION ALL
-	SELECT 'MINIMAL_DUMPING', 'Минимальные демпинговые договора'
-	UNION ALL
-	SELECT 'ACCELERATED_PAYMENTS', 'Ускоренное согласование оплаты'
-	UNION ALL
-	SELECT 'ANOMALOUS_PRICES', 'Аномальные цены'
-	UNION ALL
-	SELECT 'CONTRACT_FRAGMENTATION', 'Фрагментация договора'
-	UNION ALL
-	SELECT 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства'
-	UNION ALL
-	SELECT 'JOINT_BIDDERS', 'Совместные участия в тендерах'
-	UNION ALL
-	SELECT 'SEASONAL_YEAR_END_SPIKE', 'Сезонный всплеск в конце года'
-	UNION ALL
-	SELECT 'DUPLICATE_PLAN_COSTS', 'Дублирование затрат в планах'
-	UNION ALL
-	SELECT 'UNIT_QUANTITY_ANOMALIES', 'Аномалии цены за единицу ТРУ'
+indicator_catalog AS (
+	SELECT ids.indicator, labels.label, ids.ordinality
+	FROM unnest($4::text[])
+		WITH ORDINALITY AS ids(indicator, ordinality)
+	INNER JOIN unnest($5::text[])
+		WITH ORDINALITY AS labels(label, ordinality)
+		ON labels.ordinality = ids.ordinality
 ),
 indicator_counts AS (
-	SELECT t.region_id, t.year AS fin_year, 'CONTRACT_SUM_INCREASE'::text AS indicator, COUNT(*)::bigint AS pending_count
+	SELECT t.region_id, t.year AS fin_year, catalog.indicator, COUNT(*)::bigint AS pending_count
 	FROM indicators.contract_sum_increase t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 1 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
-	SELECT t.region_id, t.year, 'SUPER_DUMPING', COUNT(*)::bigint
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.super_dumping t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 2 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
-	SELECT t.region_id, t.year, 'MINIMAL_DUMPING', COUNT(*)::bigint
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.minimal_dumping t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 3 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
-	SELECT t.region_id, t.year, 'ACCELERATED_PAYMENTS', COUNT(*)::bigint
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.accelerated_payments t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 4 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
-	SELECT t.region_id, t.year, 'ANOMALOUS_PRICES', COUNT(*)::bigint
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.anomalous_prices t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 5 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
-	SELECT t.region_id, t.year, 'CONTRACT_FRAGMENTATION', COUNT(*)::bigint
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.contract_fragmentation t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 6 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
-	SELECT t.region_id, t.year, 'SEASONAL_YEAR_END_SPIKE', COUNT(*)::bigint
-	FROM indicators.seasonal_year_end_spike t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
-	UNION ALL
-	SELECT t.region_id, t.year, 'DUPLICATE_PLAN_COSTS', COUNT(*)::bigint
-	FROM indicators.duplicate_plan_costs t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
-	UNION ALL
-	SELECT t.region_id, t.year, 'UNIT_QUANTITY_ANOMALIES', COUNT(*)::bigint
-	FROM indicators.unit_quantity_anomalies t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
-	UNION ALL
-	SELECT t.region_id, t.year, 'PARTNERSHIP_INTENSITY', COUNT(*)::bigint
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM partnerships.partnership_intensity_years t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 7 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
-	SELECT t.region_id, t.year, 'JOINT_BIDDERS', COUNT(*)::bigint
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM partnerships.joint_bidders_2_years t
-	WHERE t.status = 1 AND t.hidden = false
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 8 AND t.status = $6::int AND t.hidden = false
 		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.region_id, t.year
+	GROUP BY t.region_id, t.year, catalog.indicator
+	UNION ALL
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
+	FROM indicators.seasonal_year_end_spike t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 9 AND t.status = $6::int AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year, catalog.indicator
+	UNION ALL
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
+	FROM indicators.duplicate_plan_costs t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 10 AND t.status = $6::int AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year, catalog.indicator
+	UNION ALL
+	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
+	FROM indicators.unit_quantity_anomalies t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 11 AND t.status = $6::int AND t.hidden = false
+		AND t.year >= $1 AND t.year <= $2
+	GROUP BY t.region_id, t.year, catalog.indicator
 )
 INSERT INTO analytics_indicators_by_region (
 	region_id,
@@ -335,8 +331,8 @@ INSERT INTO analytics_indicators_by_region (
 SELECT
 	r.region_id,
 	r.region_name,
-	il.indicator,
-	il.label,
+	catalog.indicator,
+	catalog.label,
 	y.fin_year,
 	COALESCE(ic.pending_count, 0),
 	COALESCE(rt.contracts_count, 0),
@@ -347,11 +343,11 @@ SELECT
 	NOW()
 FROM base_regions r
 CROSS JOIN years y
-CROSS JOIN indicator_labels il
+CROSS JOIN indicator_catalog catalog
 LEFT JOIN indicator_counts ic
 	ON ic.region_id = r.region_id
 	AND ic.fin_year = y.fin_year
-	AND ic.indicator = il.indicator
+	AND ic.indicator = catalog.indicator
 LEFT JOIN analytics_regional_trends rt
 	ON rt.region_id = r.region_id
 	AND rt.fin_year = y.fin_year
@@ -368,16 +364,118 @@ ON CONFLICT (region_id, indicator, fin_year) DO UPDATE SET
 `
 
 type RefreshAnalyticsIndicatorsByRegionParams struct {
-	MinYear int32
-	MaxYear int32
+	MinYear            int32
+	MaxYear            int32
+	RegionNameFallback string
+	IndicatorIds       []string
+	IndicatorLabels    []string
+	PendingStatus      int32
 }
 
 func (q *Queries) RefreshAnalyticsIndicatorsByRegion(ctx context.Context, arg RefreshAnalyticsIndicatorsByRegionParams) error {
-	_, err := q.db.Exec(ctx, refreshAnalyticsIndicatorsByRegion, arg.MinYear, arg.MaxYear)
+	_, err := q.db.Exec(ctx, refreshAnalyticsIndicatorsByRegion,
+		arg.MinYear,
+		arg.MaxYear,
+		arg.RegionNameFallback,
+		arg.IndicatorIds,
+		arg.IndicatorLabels,
+		arg.PendingStatus,
+	)
 	return err
 }
 
 const refreshAnalyticsIndicatorsByYear = `-- name: RefreshAnalyticsIndicatorsByYear :exec
+WITH indicator_catalog AS (
+	SELECT ids.indicator, labels.label, ids.ordinality
+	FROM unnest($1::text[])
+		WITH ORDINALITY AS ids(indicator, ordinality)
+	INNER JOIN unnest($2::text[])
+		WITH ORDINALITY AS labels(label, ordinality)
+		ON labels.ordinality = ids.ordinality
+), indicator_rows AS (
+	SELECT
+		catalog.indicator,
+		catalog.label,
+		t.year AS fin_year,
+		COUNT(*)::bigint AS pending_count
+	FROM indicators.contract_sum_increase t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 1
+		AND t.status = $3::int
+		AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.super_dumping t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 2 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.minimal_dumping t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 3 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.accelerated_payments t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 4 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.anomalous_prices t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 5 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.contract_fragmentation t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 6 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM partnerships.partnership_intensity_years t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 7 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM partnerships.joint_bidders_2_years t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 8 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.seasonal_year_end_spike t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 9 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.duplicate_plan_costs t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 10 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+	UNION ALL
+	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
+	FROM indicators.unit_quantity_anomalies t
+	CROSS JOIN indicator_catalog catalog
+	WHERE catalog.ordinality = 11 AND t.status = $3::int AND t.hidden = false
+		AND t.year >= $4 AND t.year <= $5
+	GROUP BY catalog.indicator, catalog.label, t.year
+)
 INSERT INTO analytics_indicators_by_year (indicator, label, fin_year, pending_count, updated_at)
 SELECT
 	indicator,
@@ -385,116 +483,26 @@ SELECT
 	fin_year,
 	SUM(pending_count)::bigint AS pending_count,
 	NOW()
-FROM (
-	SELECT
-		'CONTRACT_SUM_INCREASE'::text AS indicator,
-		'Увеличение суммы договора'::text AS label,
-		t.year AS fin_year,
-		COUNT(*)::bigint AS pending_count
-	FROM indicators.contract_sum_increase t
-	WHERE t.status = 1
-		AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT
-		'SUPER_DUMPING',
-		'Сверх демпинговые договора',
-		t.year,
-		COUNT(*)::bigint
-	FROM indicators.super_dumping t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT
-		'MINIMAL_DUMPING',
-		'Минимальные демпинговые договора',
-		t.year,
-		COUNT(*)::bigint
-	FROM indicators.minimal_dumping t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT
-		'ACCELERATED_PAYMENTS',
-		'Ускоренное согласование оплаты',
-		t.year,
-		COUNT(*)::bigint
-	FROM indicators.accelerated_payments t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT
-		'ANOMALOUS_PRICES',
-		'Аномальные цены',
-		t.year,
-		COUNT(*)::bigint
-	FROM indicators.anomalous_prices t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT
-		'CONTRACT_FRAGMENTATION',
-		'Фрагментация договора',
-		t.year,
-		COUNT(*)::bigint
-	FROM indicators.contract_fragmentation t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT 'SEASONAL_YEAR_END_SPIKE', 'Сезонный всплеск в конце года', t.year, COUNT(*)::bigint
-	FROM indicators.seasonal_year_end_spike t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT 'DUPLICATE_PLAN_COSTS', 'Дублирование затрат в планах', t.year, COUNT(*)::bigint
-	FROM indicators.duplicate_plan_costs t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT 'UNIT_QUANTITY_ANOMALIES', 'Аномалии цены за единицу ТРУ', t.year, COUNT(*)::bigint
-	FROM indicators.unit_quantity_anomalies t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT
-		'PARTNERSHIP_INTENSITY',
-		'Анализ интенсивности партнерства',
-		t.year,
-		COUNT(*)::bigint
-	FROM partnerships.partnership_intensity_years t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-	UNION ALL
-	SELECT
-		'JOINT_BIDDERS',
-		'Совместные участия в тендерах',
-		t.year,
-		COUNT(*)::bigint
-	FROM partnerships.joint_bidders_2_years t
-	WHERE t.status = 1 AND t.hidden = false
-		AND t.year >= $1 AND t.year <= $2
-	GROUP BY t.year
-) AS rows
+FROM indicator_rows
 GROUP BY indicator, label, fin_year
 `
 
 type RefreshAnalyticsIndicatorsByYearParams struct {
-	MinYear int32
-	MaxYear int32
+	IndicatorIds    []string
+	IndicatorLabels []string
+	PendingStatus   int32
+	MinYear         int32
+	MaxYear         int32
 }
 
 func (q *Queries) RefreshAnalyticsIndicatorsByYear(ctx context.Context, arg RefreshAnalyticsIndicatorsByYearParams) error {
-	_, err := q.db.Exec(ctx, refreshAnalyticsIndicatorsByYear, arg.MinYear, arg.MaxYear)
+	_, err := q.db.Exec(ctx, refreshAnalyticsIndicatorsByYear,
+		arg.IndicatorIds,
+		arg.IndicatorLabels,
+		arg.PendingStatus,
+		arg.MinYear,
+		arg.MaxYear,
+	)
 	return err
 }
 
@@ -509,13 +517,13 @@ WITH yearly_contracts AS (
 			WHERE c.contract_sum >= $1 OR c.fakt_sum >= $1
 		) AS contracts_10m_count,
 		COUNT(*) FILTER (
-			WHERE c.fakt_trade_name ILIKE '%прямо%' OR c.fakt_trade_name ILIKE '%одного источника%'
+			WHERE c.fakt_trade_name ILIKE ANY($2::text[])
 		) AS direct_contracts_count,
 		COUNT(DISTINCT (c.customer_bin, c.supplier_bin)) FILTER (
 			WHERE c.customer_bin IS NOT NULL AND c.supplier_bin IS NOT NULL
 		) AS unique_pairs_count
 	FROM contracts c
-	WHERE c.fin_year >= $2 AND c.fin_year <= $3
+	WHERE c.fin_year >= $3 AND c.fin_year <= $4
 	GROUP BY c.fin_year
 ),
 yearly_items AS (
@@ -524,9 +532,9 @@ yearly_items AS (
 		COUNT(*) AS items_100k_count
 	FROM contract_plans cp
 	JOIN contracts c ON c.id = cp.contract_id
-	WHERE cp.price >= $4
-		AND c.fin_year >= $2
-		AND c.fin_year <= $3
+	WHERE cp.price >= $5
+		AND c.fin_year >= $3
+		AND c.fin_year <= $4
 	GROUP BY c.fin_year
 )
 INSERT INTO analytics_market_stats (
@@ -555,15 +563,17 @@ LEFT JOIN yearly_items yi ON yi.fin_year = yc.fin_year
 `
 
 type RefreshAnalyticsMarketStatsParams struct {
-	IndicatorSumThreshold  float64
-	MinYear                int32
-	MaxYear                int32
-	AnomalousPriceMinPrice float64
+	IndicatorSumThreshold     float64
+	DirectProcurementPatterns []string
+	MinYear                   int32
+	MaxYear                   int32
+	AnomalousPriceMinPrice    float64
 }
 
 func (q *Queries) RefreshAnalyticsMarketStats(ctx context.Context, arg RefreshAnalyticsMarketStatsParams) error {
 	_, err := q.db.Exec(ctx, refreshAnalyticsMarketStats,
 		arg.IndicatorSumThreshold,
+		arg.DirectProcurementPatterns,
 		arg.MinYear,
 		arg.MaxYear,
 		arg.AnomalousPriceMinPrice,
@@ -582,14 +592,14 @@ WITH tender_counts AS (
 tender_flags AS (
 	SELECT
 		trd_buy_id,
-		BOOL_OR(fakt_trade_name IN ('Из одного источника по несостоявшимся закупкам', 'Из одного источника по несостоявшимся закупкам не ГЗ', 'Из одного источника путем прямого заключения договора', 'Из одного источника путем прямого заключения договора (не ГЗ)', 'Из одного источника путем прямого заключения договора по питанию обучающихся')) AS has_direct_procurement
+		BOOL_OR(fakt_trade_name = ANY($1::text[])) AS has_direct_procurement
 	FROM contracts
 	WHERE trd_buy_id > 0
 	GROUP BY trd_buy_id
 ),
 prepared AS (
 	SELECT
-		LEAST(tc.participant_count, $1::bigint)::int AS participant_bucket,
+		LEAST(tc.participant_count, $2::bigint)::int AS participant_bucket,
 		COALESCE(tf.has_direct_procurement, FALSE) AS has_direct_procurement
 	FROM tender_counts tc
 	LEFT JOIN tender_flags tf ON tf.trd_buy_id = tc.trd_buy_id
@@ -617,7 +627,7 @@ participant_distribution_rows AS (
 		ab.bucket AS participant_count,
 		ab.tender_count,
 		CASE
-			WHEN ab.bucket >= $1 THEN $1::text || '+'
+			WHEN ab.bucket >= $2 THEN $2::text || '+'
 			ELSE ab.bucket::text
 		END AS label,
 		(SELECT total_tenders FROM all_total) AS total_tenders,
@@ -629,7 +639,7 @@ participant_distribution_rows AS (
 		nb.bucket AS participant_count,
 		nb.tender_count,
 		CASE
-			WHEN nb.bucket >= $1 THEN $1::text || '+'
+			WHEN nb.bucket >= $2 THEN $2::text || '+'
 			ELSE nb.bucket::text
 		END AS label,
 		(SELECT total_tenders FROM non_direct_total) AS total_tenders,
@@ -654,8 +664,13 @@ SELECT
 FROM participant_distribution_rows
 `
 
-func (q *Queries) RefreshAnalyticsParticipantDistribution(ctx context.Context, maxParticipants int64) error {
-	_, err := q.db.Exec(ctx, refreshAnalyticsParticipantDistribution, maxParticipants)
+type RefreshAnalyticsParticipantDistributionParams struct {
+	DirectProcurementMethods []string
+	MaxParticipants          int64
+}
+
+func (q *Queries) RefreshAnalyticsParticipantDistribution(ctx context.Context, arg RefreshAnalyticsParticipantDistributionParams) error {
+	_, err := q.db.Exec(ctx, refreshAnalyticsParticipantDistribution, arg.DirectProcurementMethods, arg.MaxParticipants)
 	return err
 }
 
@@ -718,16 +733,16 @@ WITH contracts_agg AS (
 			WHERE c.contract_sum >= $1 OR c.fakt_sum >= $1
 		) AS contracts_10m_count,
 		COUNT(*) FILTER (
-			WHERE c.fakt_trade_name ILIKE '%прямо%' OR c.fakt_trade_name ILIKE '%одного источника%'
+			WHERE c.fakt_trade_name ILIKE ANY($2::text[])
 		) AS direct_contracts_count,
-		COUNT(*) FILTER (
+		COUNT(DISTINCT (c.customer_bin, c.supplier_bin)) FILTER (
 			WHERE c.customer_bin IS NOT NULL
 				AND c.supplier_bin IS NOT NULL
 		) AS unique_pairs_count
 	FROM contracts c
 	WHERE c.region_id > 0
-		AND c.fin_year >= $2
-		AND c.fin_year <= $3
+		AND c.fin_year >= $3
+		AND c.fin_year <= $4
 	GROUP BY c.region_id, c.fin_year
 ),
 items_agg AS (
@@ -738,9 +753,9 @@ items_agg AS (
 	FROM contract_plans cp
 	JOIN contracts c ON c.id = cp.contract_id
 	WHERE c.region_id > 0
-		AND cp.price >= $4
-		AND c.fin_year >= $2
-		AND c.fin_year <= $3
+		AND cp.price >= $5
+		AND c.fin_year >= $3
+		AND c.fin_year <= $4
 	GROUP BY c.region_id, c.fin_year
 )
 INSERT INTO analytics_regional_trends (
@@ -769,15 +784,17 @@ LEFT JOIN items_agg ia
 `
 
 type RefreshAnalyticsRegionalTrendsParams struct {
-	IndicatorSumThreshold  float64
-	MinYear                int32
-	MaxYear                int32
-	AnomalousPriceMinPrice float64
+	IndicatorSumThreshold     float64
+	DirectProcurementPatterns []string
+	MinYear                   int32
+	MaxYear                   int32
+	AnomalousPriceMinPrice    float64
 }
 
 func (q *Queries) RefreshAnalyticsRegionalTrends(ctx context.Context, arg RefreshAnalyticsRegionalTrendsParams) error {
 	_, err := q.db.Exec(ctx, refreshAnalyticsRegionalTrends,
 		arg.IndicatorSumThreshold,
+		arg.DirectProcurementPatterns,
 		arg.MinYear,
 		arg.MaxYear,
 		arg.AnomalousPriceMinPrice,
@@ -797,11 +814,11 @@ tender_years AS (
 	SELECT
 		trd_buy_id,
 		c.fin_year,
-		BOOL_OR(c.fakt_trade_name IN ('Из одного источника по несостоявшимся закупкам', 'Из одного источника по несостоявшимся закупкам не ГЗ', 'Из одного источника путем прямого заключения договора', 'Из одного источника путем прямого заключения договора (не ГЗ)', 'Из одного источника путем прямого заключения договора по питанию обучающихся')) AS has_direct_procurement
+		BOOL_OR(c.fakt_trade_name = ANY($1::text[])) AS has_direct_procurement
 	FROM contracts c
 	WHERE trd_buy_id > 0
-		AND c.fin_year >= $1
-		AND c.fin_year <= $2
+		AND c.fin_year >= $2
+		AND c.fin_year <= $3
 	GROUP BY trd_buy_id, c.fin_year
 ),
 	agg AS (
@@ -840,12 +857,40 @@ FROM agg
 `
 
 type RefreshAnalyticsTenderCompetitionParams struct {
-	MinYear int32
-	MaxYear int32
+	DirectProcurementMethods []string
+	MinYear                  int32
+	MaxYear                  int32
 }
 
 func (q *Queries) RefreshAnalyticsTenderCompetition(ctx context.Context, arg RefreshAnalyticsTenderCompetitionParams) error {
-	_, err := q.db.Exec(ctx, refreshAnalyticsTenderCompetition, arg.MinYear, arg.MaxYear)
+	_, err := q.db.Exec(ctx, refreshAnalyticsTenderCompetition, arg.DirectProcurementMethods, arg.MinYear, arg.MaxYear)
+	return err
+}
+
+const setAnalyticsJIT = `-- name: SetAnalyticsJIT :exec
+SELECT set_config('jit', $1::text, true)
+`
+
+func (q *Queries) SetAnalyticsJIT(ctx context.Context, value string) error {
+	_, err := q.db.Exec(ctx, setAnalyticsJIT, value)
+	return err
+}
+
+const setAnalyticsStatementTimeout = `-- name: SetAnalyticsStatementTimeout :exec
+SELECT set_config('statement_timeout', $1::text, true)
+`
+
+func (q *Queries) SetAnalyticsStatementTimeout(ctx context.Context, value string) error {
+	_, err := q.db.Exec(ctx, setAnalyticsStatementTimeout, value)
+	return err
+}
+
+const setAnalyticsWorkMem = `-- name: SetAnalyticsWorkMem :exec
+SELECT set_config('work_mem', $1::text, true)
+`
+
+func (q *Queries) SetAnalyticsWorkMem(ctx context.Context, value string) error {
+	_, err := q.db.Exec(ctx, setAnalyticsWorkMem, value)
 	return err
 }
 

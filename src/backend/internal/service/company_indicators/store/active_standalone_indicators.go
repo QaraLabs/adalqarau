@@ -4,28 +4,16 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
-const activeStandaloneIndicatorCountsSQL = `
-SELECT indicator, year, COUNT(*)::int
-FROM (
-	SELECT 'seasonal_year_end_spike' AS indicator, year
-	FROM indicators.seasonal_year_end_spike
-	WHERE status = $1 AND hidden = false AND (customer_bin = $2 OR supplier_bin = $2)
-	UNION ALL
-	SELECT 'duplicate_plan_costs' AS indicator, year
-	FROM indicators.duplicate_plan_costs
-	WHERE status = $1 AND hidden = false AND (customer_bin = $2 OR supplier_bin = $2)
-	UNION ALL
-	SELECT 'unit_quantity_anomalies' AS indicator, year
-	FROM indicators.unit_quantity_anomalies
-	WHERE status = $1 AND hidden = false AND (customer_bin = $2 OR supplier_bin = $2)
-) active_indicators
-WHERE indicator = ANY($3::text[])
-GROUP BY indicator, year
-`
+const (
+	seasonalYearEndSpikeKey  = "seasonal_year_end_spike"
+	duplicatePlanCostsKey    = "duplicate_plan_costs"
+	unitQuantityAnomaliesKey = "unit_quantity_anomalies"
+)
 
 func (r *Repository) getActiveStandaloneIndicatorCounts(
 	ctx context.Context,
@@ -42,48 +30,40 @@ func (r *Repository) getActiveStandaloneIndicatorCounts(
 		return companyIndicatorCountsRow{}, map[int32]companyIndicatorCountsRow{}, nil
 	}
 
-	rows, err := r.pool.Query(
+	rows, err := r.queries.ListActiveStandaloneIndicatorCounts(
 		ctx,
-		activeStandaloneIndicatorCountsSQL,
-		int32(inReviewStatus),
-		bin,
-		accessible,
+		db.ListActiveStandaloneIndicatorCountsParams{
+			SeasonalIndicator:     seasonalYearEndSpikeKey,
+			DuplicateIndicator:    duplicatePlanCostsKey,
+			UnitQuantityIndicator: unitQuantityAnomaliesKey,
+			Status:                int32(inReviewStatus),
+			Bin:                   bin,
+			AccessibleIndicators:  accessible,
+		},
 	)
 	if err != nil {
 		return companyIndicatorCountsRow{}, nil, fmt.Errorf("%s: query: %w", op, err)
 	}
-	defer rows.Close()
 
 	aggregate := companyIndicatorCountsRow{}
 	yearly := make(map[int32]companyIndicatorCountsRow)
-	for rows.Next() {
-		var indicator string
-		var year int32
-		var count int32
-		if scanErr := rows.Scan(&indicator, &year, &count); scanErr != nil {
-			return companyIndicatorCountsRow{}, nil, fmt.Errorf("%s: scan: %w", op, scanErr)
-		}
-
-		addActiveStandaloneCount(&aggregate, indicator, count)
-		row := yearly[year]
-		row.Year = year
-		addActiveStandaloneCount(&row, indicator, count)
-		yearly[year] = row
+	for _, result := range rows {
+		addActiveStandaloneCount(&aggregate, result.Indicator, result.Count)
+		row := yearly[result.Year]
+		row.Year = result.Year
+		addActiveStandaloneCount(&row, result.Indicator, result.Count)
+		yearly[result.Year] = row
 	}
-	if err = rows.Err(); err != nil {
-		return companyIndicatorCountsRow{}, nil, fmt.Errorf("%s: rows: %w", op, err)
-	}
-
 	return aggregate, yearly, nil
 }
 
 func addActiveStandaloneCount(row *companyIndicatorCountsRow, indicator string, count int32) {
 	switch indicator {
-	case "seasonal_year_end_spike":
+	case seasonalYearEndSpikeKey:
 		row.SeasonalYearEndSpike += count
-	case "duplicate_plan_costs":
+	case duplicatePlanCostsKey:
 		row.DuplicatePlanCosts += count
-	case "unit_quantity_anomalies":
+	case unitQuantityAnomaliesKey:
 		row.UnitQuantityAnomalies += count
 	default:
 		return
@@ -92,54 +72,24 @@ func addActiveStandaloneCount(row *companyIndicatorCountsRow, indicator string, 
 }
 
 func (r *Repository) getSeasonalYearEndSpikeAppearances(
-	ctx context.Context,
-	bin string,
-	year int32,
-	limit, offset uint64,
+	ctx context.Context, bin string, year int32, limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getActiveStandaloneAppearances(
-		ctx,
-		bin,
-		year,
-		limit,
-		offset,
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		"indicators.seasonal_year_end_spike",
-	)
+	return r.getActiveStandaloneAppearances(ctx, bin, year, limit, offset,
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE)
 }
 
 func (r *Repository) getDuplicatePlanCostsAppearances(
-	ctx context.Context,
-	bin string,
-	year int32,
-	limit, offset uint64,
+	ctx context.Context, bin string, year int32, limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getActiveStandaloneAppearances(
-		ctx,
-		bin,
-		year,
-		limit,
-		offset,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		"indicators.duplicate_plan_costs",
-	)
+	return r.getActiveStandaloneAppearances(ctx, bin, year, limit, offset,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS)
 }
 
 func (r *Repository) getUnitQuantityAnomaliesAppearances(
-	ctx context.Context,
-	bin string,
-	year int32,
-	limit, offset uint64,
+	ctx context.Context, bin string, year int32, limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getActiveStandaloneAppearances(
-		ctx,
-		bin,
-		year,
-		limit,
-		offset,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
-		"indicators.unit_quantity_anomalies",
-	)
+	return r.getActiveStandaloneAppearances(ctx, bin, year, limit, offset,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES)
 }
 
 func (r *Repository) getActiveStandaloneAppearances(
@@ -148,73 +98,84 @@ func (r *Repository) getActiveStandaloneAppearances(
 	year int32,
 	limit, offset uint64,
 	indicator pbshared.SortIndicator,
-	table string,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneAppearances"
-
-	query := fmt.Sprintf(`
-SELECT
-	id,
-	customer_bin,
-	supplier_bin,
-	year,
-	COALESCE(calculated_at::text, '') AS calculated_at
-FROM %s
-WHERE status = $1
-	AND hidden = false
-	AND (customer_bin = $2 OR supplier_bin = $2)
-	AND year = $3
-ORDER BY calculated_at DESC, id ASC
-LIMIT NULLIF($4::bigint, 0)
-OFFSET $5::bigint
-`, table)
-
-	rows, err := r.pool.Query(
-		ctx,
-		query,
-		int32(inReviewStatus),
-		bin,
-		year,
-		int64(limit),
-		int64(offset),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("%s: query %s: %w", op, table, err)
+	params := db.ListSeasonalYearEndSpikeAppearancesParams{
+		Status: int32(inReviewStatus), Bin: bin, Year: year,
+		LimitCount: int64(limit), OffsetCount: int64(offset),
 	}
-	defer rows.Close()
+	rows := make([]activeStandaloneAppearanceRow, 0)
 
-	appearances := make([]company_indicators.IndicatorAppearance, 0)
-	for rows.Next() {
-		var row activeStandaloneAppearanceRow
-		if scanErr := rows.Scan(
-			&row.id,
-			&row.customerBin,
-			&row.supplierBin,
-			&row.year,
-			&row.calculatedAt,
-		); scanErr != nil {
-			return nil, fmt.Errorf("%s: scan %s: %w", op, table, scanErr)
+	switch indicator {
+	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+		result, err := r.queries.ListSeasonalYearEndSpikeAppearances(ctx, params)
+		if err != nil {
+			return nil, fmt.Errorf("%s: seasonal: %w", op, err)
 		}
-
-		role, counterpartyBin := companyRoleAndCounterparty(
-			bin,
-			row.customerBin,
-			row.supplierBin,
+		for _, row := range result {
+			rows = append(
+				rows,
+				activeStandaloneAppearanceRow{
+					row.ID,
+					row.CustomerBin,
+					row.SupplierBin,
+					row.Year,
+					row.CalculatedAt,
+				},
+			)
+		}
+	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+		result, err := r.queries.ListDuplicatePlanCostsAppearances(
+			ctx,
+			db.ListDuplicatePlanCostsAppearancesParams(params),
 		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: duplicate: %w", op, err)
+		}
+		for _, row := range result {
+			rows = append(
+				rows,
+				activeStandaloneAppearanceRow{
+					row.ID,
+					row.CustomerBin,
+					row.SupplierBin,
+					row.Year,
+					row.CalculatedAt,
+				},
+			)
+		}
+	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		result, err := r.queries.ListUnitQuantityAnomalyAppearances(
+			ctx,
+			db.ListUnitQuantityAnomalyAppearancesParams(params),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: unit quantity: %w", op, err)
+		}
+		for _, row := range result {
+			rows = append(
+				rows,
+				activeStandaloneAppearanceRow{
+					row.ID,
+					row.CustomerBin,
+					row.SupplierBin,
+					row.Year,
+					row.CalculatedAt,
+				},
+			)
+		}
+	default:
+		return nil, fmt.Errorf("%s: unsupported indicator %s", op, indicator.String())
+	}
+
+	appearances := make([]company_indicators.IndicatorAppearance, 0, len(rows))
+	for _, row := range rows {
+		role, counterpartyBin := companyRoleAndCounterparty(bin, row.customerBin, row.supplierBin)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
-			ID:              row.id,
-			IndicatorType:   indicator,
-			Role:            role,
-			CounterpartyBIN: counterpartyBin,
-			Year:            row.year,
-			CreatedAt:       row.calculatedAt,
-			Details:         nil,
+			ID: row.id, IndicatorType: indicator, Role: role, CounterpartyBIN: counterpartyBin,
+			Year: row.year, CreatedAt: row.calculatedAt,
 		})
 	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: rows %s: %w", op, table, err)
-	}
-
 	return appearances, nil
 }
 

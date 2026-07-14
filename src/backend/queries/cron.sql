@@ -16,3 +16,26 @@ WHERE locktype = 'advisory'
 
 -- name: CleanupExpiredCache :exec
 DELETE FROM cache WHERE expires_at < now();
+
+-- name: DeleteExpiredCacheBatch :execrows
+DELETE FROM cache
+WHERE ctid IN (
+    SELECT ctid
+    FROM cache
+    WHERE expires_at < NOW()
+    ORDER BY expires_at
+    LIMIT sqlc.arg('batch_size')
+);
+
+-- name: DeleteExpiredIndicatorResponseCacheBatch :execrows
+DELETE FROM indicator_response_cache
+WHERE ctid IN (
+    SELECT ctid
+    FROM indicator_response_cache
+    WHERE expires_at < NOW()
+    ORDER BY expires_at
+    LIMIT sqlc.arg('batch_size')
+);
+
+-- name: SetTransactionReadCommitted :exec
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;

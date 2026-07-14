@@ -87,8 +87,10 @@ func (r *Repository) getLiveCompanyRiskSummary(
 	summary := &company_indicators.RiskSummary{}
 
 	row, err := r.queries.GetLiveCompanyRiskSummary(ctx, db.GetLiveCompanyRiskSummaryParams{
-		Bin:  bin,
-		Year: year,
+		HighRiskThreshold:   companyRiskHighThreshold,
+		MediumRiskThreshold: companyRiskMediumThreshold,
+		Bin:                 bin,
+		Year:                year,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: summary: %w", op, err)
@@ -98,8 +100,9 @@ func (r *Repository) getLiveCompanyRiskSummary(
 	summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
 
 	rows, err := r.queries.ListLiveCompanyRiskTrend(ctx, db.ListLiveCompanyRiskTrendParams{
-		Bin:  bin,
-		Year: year,
+		Bin:             bin,
+		Year:            year,
+		RiskTrendWindow: companyRiskTrendWindow,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: trend: %w", op, err)
@@ -142,11 +145,11 @@ func applyLiveRiskSummaryRow(
 
 func riskLevelForCompanyScore(score int32) string {
 	switch {
-	case score >= 66:
-		return "high"
-	case score >= 31:
-		return "medium"
+	case score >= companyRiskHighThreshold:
+		return riskLevelHigh
+	case score >= companyRiskMediumThreshold:
+		return riskLevelMedium
 	default:
-		return "low"
+		return riskLevelLow
 	}
 }

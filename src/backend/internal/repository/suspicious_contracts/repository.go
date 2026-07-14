@@ -11,10 +11,12 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
 )
 
@@ -45,6 +47,8 @@ const (
 	contributionLowScoreValue    = 40
 	recalculationLookbackDays    = 30
 	recalculationBatchLimit      = 10000
+	suspiciousCronEntityType     = "suspicious_contracts"
+	suspiciousCronCheckpoint     = int64(1)
 )
 
 func normalizeContractVerdict(raw string) suspicious_contracts.ContractVerdict {
@@ -62,24 +66,47 @@ func normalizeContractVerdict(raw string) suspicious_contracts.ContractVerdict {
 	}
 }
 
+type recalcCandidate struct {
+	contractID     int64
+	contractNumber string
+	trdBuyID       int64
+	customerBIN    string
+	supplierBIN    string
+	contractSum    float64
+	faktSum        float64
+	statusID       int64
+	lastUpdateDate time.Time
+	participants   int
+	siblingsCount  int
+	concentration  float64
+	eventsCount    int
+}
+
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
+
 type Repository struct {
-	pool                 *pgxpool.Pool
+	txSource             TxSource
+	queries              Queries
+	queriesForTx         func(pgx.Tx) Queries
 	indicatorWeightsMu   sync.RWMutex
 	indicatorWeightsDone bool
 }
 
-func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+func NewRepository(
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
+) *Repository {
+	return &Repository{txSource: txSource, queries: queries, queriesForTx: queriesForTx}
 }
 
 func (r *Repository) hasPartnershipIntensityTable(ctx context.Context) (bool, error) {
-	var regclass *string
-	err := r.pool.QueryRow(ctx, `SELECT to_regclass('partnerships.partnership_intensity_years')::text`).
-		Scan(&regclass)
-	if err != nil {
-		return false, err
-	}
-	return regclass != nil && *regclass != "", nil
+	return r.queries.HasPartnershipIntensityTable(ctx, db.HasPartnershipIntensityTableParams{
+		SchemaName: "partnerships",
+		TableName:  "partnership_intensity_years",
+	})
 }
 
 func (r *Repository) RecalculateScores(
@@ -94,12 +121,7 @@ func (r *Repository) RecalculateScores(
 		func(id int, _ int) int64 { return int64(id) },
 	)
 
-	statusFilterClause := "c.ref_contract_status_id <> ALL($1::bigint[])"
-	statusFilterValues := finalStatusIDs
-	if len(preventiveStatusIDs) > 0 {
-		statusFilterClause = "c.ref_contract_status_id = ANY($1::bigint[])"
-		statusFilterValues = preventiveStatusIDs
-	}
+	usePreventive := len(preventiveStatusIDs) > 0
 	contractScopedIndicators := []int32{
 		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE),
 		int32(pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS),
@@ -119,106 +141,48 @@ func (r *Repository) RecalculateScores(
 		return fmt.Errorf("%s: failed to load indicator weights: %w", op, err)
 	}
 
-	concentrationSelect := "0::float8"
-	customerSupplierJoin := ""
+	params := db.ListSuspiciousRecalcCandidatesWithPartnershipParams{
+		UsePreventive:            usePreventive,
+		PreventiveStatusIds:      preventiveStatusIDs,
+		FinalStatusIds:           finalStatusIDs,
+		LookbackDays:             recalculationLookbackDays,
+		LimitCount:               recalculationBatchLimit,
+		ContractScopedIndicators: contractScopedIndicators,
+	}
+	candidates := make([]recalcCandidate, 0)
 	if hasPartnershipIntensity {
-		concentrationSelect = "COALESCE(GREATEST(csp.customer_percentage, csp.supplier_percentage), 0)::float8"
-		customerSupplierJoin = `
-		LEFT JOIN partnerships.partnership_intensity_years csp
-			ON csp.customer_bin = cc.customer_bin
-			AND csp.supplier_bin = cc.supplier_bin
-			AND csp.year = cc.fin_year
-		`
+		rows, queryErr := r.queries.ListSuspiciousRecalcCandidatesWithPartnership(ctx, params)
+		if queryErr != nil {
+			return fmt.Errorf("%s: failed to load candidate contracts: %w", op, queryErr)
+		}
+		for _, row := range rows {
+			candidates = append(candidates, recalcCandidate{
+				row.ID, row.ContractNumber, row.TrdBuyID, row.CustomerBin, row.SupplierBin,
+				row.ContractSum, row.FaktSum, row.StatusID, row.LastUpdateDate.Time,
+				int(
+					row.ParticipantCount,
+				), int(row.SiblingsCount), row.Concentration, int(row.EventsCount),
+			})
+		}
 	} else {
-		logger.Warn(ctx,
-			"partnership_intensity_years table is missing; link concentration factor will be zero",
-			"op", op,
+		logger.Warn(ctx, "partnership_intensity_years table is missing; link concentration factor will be zero", "op", op)
+		rows, queryErr := r.queries.ListSuspiciousRecalcCandidatesWithoutPartnership(
+			ctx,
+			db.ListSuspiciousRecalcCandidatesWithoutPartnershipParams(params),
 		)
+		if queryErr != nil {
+			return fmt.Errorf("%s: failed to load candidate contracts: %w", op, queryErr)
+		}
+		for _, row := range rows {
+			candidates = append(candidates, recalcCandidate{
+				row.ID, row.ContractNumber, row.TrdBuyID, row.CustomerBin, row.SupplierBin,
+				row.ContractSum, row.FaktSum, row.StatusID, row.LastUpdateDate.Time,
+				int(row.ParticipantCount), int(row.SiblingsCount), row.Concentration, int(row.EventsCount),
+			})
+		}
 	}
 
-	query := fmt.Sprintf(`
-		WITH candidate_contracts AS (
-			SELECT
-				c.id,
-				COALESCE(c.contract_number_sys, '') AS contract_number,
-				COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
-				COALESCE(c.customer_bin, '') AS customer_bin,
-				COALESCE(c.supplier_bin, '') AS supplier_bin,
-				COALESCE(c.contract_sum, 0)::float8 AS contract_sum,
-				COALESCE(c.fakt_sum, 0)::float8 AS fakt_sum,
-				COALESCE(c.ref_contract_status_id, 0) AS status_id,
-				COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
-				c.fin_year
-			FROM contracts c
-			WHERE c.id = c.root_id
-				AND %s
-				AND COALESCE(c.last_update_date, c.crdate, NOW()) >= NOW() - INTERVAL '%d days'
-			ORDER BY COALESCE(c.last_update_date, c.crdate, NOW()) DESC
-			LIMIT %d
-		),
-		participants AS (
-			SELECT tp.trd_buy_id, COUNT(*)::int AS participant_count
-			FROM tender_participants tp
-			INNER JOIN (
-				SELECT DISTINCT trd_buy_id
-				FROM candidate_contracts
-				WHERE trd_buy_id <> 0
-			) cc ON cc.trd_buy_id = tp.trd_buy_id
-			GROUP BY tp.trd_buy_id
-		),
-		siblings AS (
-			SELECT
-				c.customer_bin,
-				c.supplier_bin,
-				c.fin_year,
-				GREATEST(COUNT(*) - 1, 0)::int AS siblings_count
-			FROM contracts c
-			INNER JOIN (
-				SELECT DISTINCT customer_bin, supplier_bin, fin_year
-				FROM candidate_contracts
-			) cc ON cc.customer_bin = c.customer_bin
-				AND cc.supplier_bin = c.supplier_bin
-				AND cc.fin_year = c.fin_year
-			GROUP BY c.customer_bin, c.supplier_bin, c.fin_year
-		),
-		indicator_counts AS (
-			SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
-			FROM indicator_events
-			WHERE indicator = ANY($2::int[])
-				AND indicator_id::bigint IN (SELECT id FROM candidate_contracts)
-			GROUP BY indicator_id
-		)
-		SELECT
-			cc.id,
-			cc.contract_number,
-			cc.trd_buy_id,
-			cc.customer_bin,
-			cc.supplier_bin,
-			cc.contract_sum,
-			cc.fakt_sum,
-			cc.status_id,
-			cc.last_update_date,
-			COALESCE(tp.participant_count, 0),
-			COALESCE(ps.siblings_count, 0),
-			%s,
-			COALESCE(ie.events_count, 0)
-		FROM candidate_contracts cc
-		LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
-		LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin
-			AND ps.supplier_bin = cc.supplier_bin
-			AND ps.fin_year = cc.fin_year
-		%s
-		LEFT JOIN indicator_counts ie ON ie.contract_id = cc.id
-		ORDER BY cc.last_update_date DESC
-	`, statusFilterClause, recalculationLookbackDays, recalculationBatchLimit, concentrationSelect, customerSupplierJoin)
-
-	rows, err := r.pool.Query(ctx, query, statusFilterValues, contractScopedIndicators)
-	if err != nil {
-		return fmt.Errorf("%s: failed to load candidate contracts: %w", op, err)
-	}
-	defer rows.Close()
-
-	tx, err := r.pool.Begin(ctx)
+	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: failed to open transaction: %w", op, err)
 	}
@@ -227,40 +191,19 @@ func (r *Repository) RecalculateScores(
 	}()
 
 	updated := 0
-	for rows.Next() {
-		var (
-			contractID     int64
-			contractNumber string
-			trdBuyID       int64
-			customerBIN    string
-			supplierBIN    string
-			contractSum    float64
-			faktSum        float64
-			statusID       int64
-			lastUpdateDate time.Time
-			participants   int
-			siblingsCount  int
-			concentration  float64
-			eventsCount    int
-		)
-
-		if scanErr := rows.Scan(
-			&contractID,
-			&contractNumber,
-			&trdBuyID,
-			&customerBIN,
-			&supplierBIN,
-			&contractSum,
-			&faktSum,
-			&statusID,
-			&lastUpdateDate,
-			&participants,
-			&siblingsCount,
-			&concentration,
-			&eventsCount,
-		); scanErr != nil {
-			return fmt.Errorf("%s: failed to scan candidate contract: %w", op, scanErr)
-		}
+	txQueries := r.queriesForTx(tx)
+	for _, candidate := range candidates {
+		contractID := candidate.contractID
+		contractNumber := candidate.contractNumber
+		trdBuyID := candidate.trdBuyID
+		contractSum := candidate.contractSum
+		faktSum := candidate.faktSum
+		statusID := candidate.statusID
+		lastUpdateDate := candidate.lastUpdateDate
+		participants := candidate.participants
+		siblingsCount := candidate.siblingsCount
+		concentration := candidate.concentration
+		eventsCount := candidate.eventsCount
 
 		score, riskLevel, breakdown, topReasons := calculateScore(
 			cfg,
@@ -283,45 +226,26 @@ func (r *Repository) RecalculateScores(
 			return fmt.Errorf("%s: failed to marshal top reasons: %w", op, marshalErr)
 		}
 
-		var prevScore int
+		var prevScore int32
 		var prevRisk string
-		_ = tx.QueryRow(ctx,
-			`SELECT score, risk_level FROM suspicious_contract_scores WHERE contract_id = $1`,
-			contractID,
-		).Scan(&prevScore, &prevRisk)
+		if snapshot, snapshotErr := txQueries.GetSuspiciousScoreSnapshot(ctx, contractID); snapshotErr == nil {
+			prevScore, prevRisk = snapshot.Score, snapshot.RiskLevel
+		}
 
-		if _, execErr := tx.Exec(ctx, `
-			INSERT INTO suspicious_contract_scores (
-				contract_id,
-				score,
-				risk_level,
-				factor_breakdown,
-				top_reasons,
-				calculated_at
-			)
-			VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, NOW())
-			ON CONFLICT (contract_id) DO UPDATE SET
-				score = EXCLUDED.score,
-				risk_level = EXCLUDED.risk_level,
-				factor_breakdown = EXCLUDED.factor_breakdown,
-				top_reasons = EXCLUDED.top_reasons,
-				calculated_at = EXCLUDED.calculated_at
-		`, contractID, score, riskLevel, string(breakdownJSON), string(reasonsJSON)); execErr != nil {
+		if execErr := txQueries.UpsertSuspiciousContractScore(ctx, db.UpsertSuspiciousContractScoreParams{
+			ContractID: contractID, Score: int32(score), RiskLevel: riskLevel,
+			FactorBreakdown: breakdownJSON, TopReasons: reasonsJSON,
+		}); execErr != nil {
 			return fmt.Errorf("%s: failed to upsert suspicious score: %w", op, execErr)
 		}
 
-		if _, execErr := tx.Exec(ctx, `
-			INSERT INTO suspicious_contract_score_history (
-				contract_id,
-				score,
-				risk_level,
-				calculated_at
-			) VALUES ($1, $2, $3, NOW())
-		`, contractID, score, riskLevel); execErr != nil {
+		if execErr := txQueries.InsertSuspiciousScoreHistory(ctx, db.InsertSuspiciousScoreHistoryParams{
+			ContractID: contractID, Score: int32(score), RiskLevel: riskLevel,
+		}); execErr != nil {
 			return fmt.Errorf("%s: failed to insert score history: %w", op, execErr)
 		}
 
-		if math.Abs(float64(score-prevScore)) >= largeScoreChangeThreshold ||
+		if math.Abs(float64(int32(score)-prevScore)) >= largeScoreChangeThreshold ||
 			(prevRisk != "" && prevRisk != riskLevel) {
 			logger.Info(ctx,
 				"Suspicious score changed significantly",
@@ -340,39 +264,17 @@ func (r *Repository) RecalculateScores(
 		updated++
 	}
 
-	if err = rows.Err(); err != nil {
-		return fmt.Errorf("%s: failed iterating candidate contracts: %w", op, err)
-	}
-
 	if len(preventiveStatusIDs) > 0 {
-		if _, err = tx.Exec(ctx, `
-			DELETE FROM suspicious_contract_scores
-			WHERE contract_id IN (
-				SELECT id
-				FROM contracts
-				WHERE ref_contract_status_id <> ALL($1::bigint[])
-			)
-		`, preventiveStatusIDs); err != nil {
+		if err = txQueries.DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx, preventiveStatusIDs); err != nil {
 			return fmt.Errorf("%s: failed cleaning non-preventive rows: %w", op, err)
 		}
-	} else {
-		if _, err = tx.Exec(ctx, `
-			DELETE FROM suspicious_contract_scores
-			WHERE contract_id IN (
-				SELECT id
-				FROM contracts
-				WHERE ref_contract_status_id = ANY($1::bigint[])
-			)
-		`, finalStatusIDs); err != nil {
-			return fmt.Errorf("%s: failed cleaning finalized rows: %w", op, err)
-		}
+	} else if err = txQueries.DeleteSuspiciousScoresInFinalStatuses(ctx, finalStatusIDs); err != nil {
+		return fmt.Errorf("%s: failed cleaning finalized rows: %w", op, err)
 	}
 
-	if _, err = tx.Exec(ctx, `
-		INSERT INTO cron_info(entity_type, last_processed_id)
-		VALUES ('suspicious_contracts', 1)
-		ON CONFLICT (entity_type) DO UPDATE SET last_processed_id = EXCLUDED.last_processed_id
-	`); err != nil {
+	if err = txQueries.UpsertSuspiciousCronInfo(ctx, db.UpsertSuspiciousCronInfoParams{
+		EntityType: suspiciousCronEntityType, LastProcessedID: suspiciousCronCheckpoint,
+	}); err != nil {
 		return fmt.Errorf("%s: failed updating cron_info: %w", op, err)
 	}
 
@@ -409,10 +311,7 @@ func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
 	if keepDays <= 0 {
 		keepDays = cleanupHistoryDefaultDays
 	}
-	_, err := r.pool.Exec(ctx, `
-		DELETE FROM suspicious_contract_score_history
-		WHERE calculated_at < NOW() - make_interval(days => $1)
-	`, keepDays)
+	err := r.queries.CleanupSuspiciousScoreHistory(ctx, int32(keepDays))
 	if err != nil {
 		return fmt.Errorf("%s: failed to cleanup score history: %w", op, err)
 	}
@@ -440,317 +339,94 @@ func (r *Repository) ListContracts(
 	}
 	offset := (page - 1) * pageSize
 
-	base := `
-		FROM contracts c
-		INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
-		WHERE 1 = 1
-	`
-
-	var args []any
-	argPos := 1
-
-	if len(preventiveStatusIDs) > 0 {
-		base += fmt.Sprintf(" AND c.ref_contract_status_id = ANY($%d::bigint[])", argPos)
-		args = append(args, preventiveStatusIDs)
-		argPos++
-	} else {
-		base += fmt.Sprintf(" AND c.ref_contract_status_id <> ALL($%d::bigint[])", argPos)
-		args = append(args, finalStatusIDs)
-		argPos++
-	}
-
-	if len(filter.StatusIDs) > 0 {
-		base += fmt.Sprintf(" AND c.ref_contract_status_id = ANY($%d::bigint[])", argPos)
-		args = append(args, filter.StatusIDs)
-		argPos++
-	}
-
-	if len(filter.AllowedRegionIDs) > 0 {
-		base += fmt.Sprintf(" AND c.region_id = ANY($%d::bigint[])", argPos)
-		args = append(args, filter.AllowedRegionIDs)
-		argPos++
-	}
-	if filter.ContractID != nil {
-		base += fmt.Sprintf(" AND c.id = $%d", argPos)
-		args = append(args, *filter.ContractID)
-		argPos++
+	params := db.ListSuspiciousContractsParams{
+		InReviewVerdict:     string(suspicious_contracts.ContractVerdictInReview),
+		UsePreventive:       len(preventiveStatusIDs) > 0,
+		PreventiveStatusIds: preventiveStatusIDs,
+		FinalStatusIds:      finalStatusIDs,
+		UseStatusFilter:     len(filter.StatusIDs) > 0,
+		StatusIds:           filter.StatusIDs,
+		UseAllowedRegions:   len(filter.AllowedRegionIDs) > 0,
+		AllowedRegionIds:    filter.AllowedRegionIDs,
+		ContractID:          filter.ContractID,
+		SortBy:              filter.SortBy,
+		SortAscending:       strings.EqualFold(filter.SortOrder, "asc"),
+		OffsetCount:         int32(offset), LimitCount: int32(pageSize + 1),
 	}
 	if filter.RegionID != nil {
-		// Admin or user with no region restriction (empty allowed list = all access).
-		base += fmt.Sprintf(" AND c.region_id = $%d", argPos)
-		args = append(args, *filter.RegionID)
-		argPos++
+		value := int64(*filter.RegionID)
+		params.RegionID = &value
 	}
 	if filter.FromDate != nil {
-		base += fmt.Sprintf(" AND COALESCE(c.last_update_date, c.crdate) >= $%d", argPos)
-		args = append(args, *filter.FromDate)
-		argPos++
+		params.FromDate = pgtype.Timestamptz{Time: *filter.FromDate, Valid: true}
 	}
 	if filter.ToDate != nil {
-		base += fmt.Sprintf(" AND COALESCE(c.last_update_date, c.crdate) <= $%d", argPos)
-		args = append(args, *filter.ToDate)
-		argPos++
+		params.ToDate = pgtype.Timestamptz{Time: *filter.ToDate, Valid: true}
 	}
 	if filter.MinScore != nil {
-		base += fmt.Sprintf(" AND scs.score >= $%d", argPos)
-		args = append(args, *filter.MinScore)
-		argPos++
+		value := int32(*filter.MinScore)
+		params.MinScore = &value
 	}
 	if filter.RiskLevel != "" {
-		base += fmt.Sprintf(" AND scs.risk_level = $%d", argPos)
-		args = append(args, strings.ToLower(filter.RiskLevel))
-		argPos++
+		value := strings.ToLower(filter.RiskLevel)
+		params.RiskLevel = &value
 	}
 	if filter.CustomerBIN != "" {
-		base += fmt.Sprintf(" AND c.customer_bin = $%d", argPos)
-		args = append(args, filter.CustomerBIN)
-		argPos++
+		params.CustomerBin = &filter.CustomerBIN
 	}
 	if filter.SupplierBIN != "" {
-		base += fmt.Sprintf(" AND c.supplier_bin = $%d", argPos)
-		args = append(args, filter.SupplierBIN)
-		argPos++
+		params.SupplierBin = &filter.SupplierBIN
 	}
 	if filter.FaktTradeMethod != "" {
-		base += fmt.Sprintf(" AND COALESCE(c.fakt_trade_name, '') = $%d", argPos)
-		args = append(args, filter.FaktTradeMethod)
-		argPos++
+		params.FaktTradeMethod = &filter.FaktTradeMethod
 	}
 
-	sortField := "scs.score"
-	switch filter.SortBy {
-	case "lastUpdateDate":
-		sortField = "COALESCE(c.last_update_date, c.crdate)"
-	case "contractSum":
-		sortField = "c.contract_sum"
-	}
-	sortOrder := "DESC"
-	if strings.EqualFold(filter.SortOrder, "asc") {
-		sortOrder = "ASC"
-	}
-
-	limit := pageSize + 1
-	args = append(args, limit, offset)
-	query := `
-		SELECT
-			c.id,
-			COALESCE(c.contract_number_sys, ''),
-			COALESCE(c.trd_buy_id, 0),
-			COALESCE(c.customer_bin, ''),
-			COALESCE(
-				(
-					SELECT customer_company.name_ru
-					FROM company customer_company
-					WHERE customer_company.bin = c.customer_bin
-					ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC
-					LIMIT 1
-				),
-				''
-			),
-			COALESCE(
-				(
-					SELECT customer_company.pid
-					FROM company customer_company
-					WHERE customer_company.bin = c.customer_bin
-					ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC
-					LIMIT 1
-				),
-				0
-			)::bigint,
-			COALESCE(c.supplier_bin, ''),
-			COALESCE(
-				(
-					SELECT supplier_company.name_ru
-					FROM company supplier_company
-					WHERE supplier_company.bin = c.supplier_bin
-					ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC
-					LIMIT 1
-				),
-				''
-			),
-			COALESCE(
-				(
-					SELECT supplier_company.pid
-					FROM company supplier_company
-					WHERE supplier_company.bin = c.supplier_bin
-					ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC
-					LIMIT 1
-				),
-				0
-			)::bigint,
-			COALESCE(
-				(
-					SELECT jsonb_agg(
-						jsonb_build_object(
-							'supplierBin', participants.supplier_bin,
-							'supplierName', participants.supplier_name,
-							'supplierPid', participants.supplier_pid
-						)
-						ORDER BY participants.supplier_name, participants.supplier_bin
-					)
-					FROM (
-						SELECT
-							tp.supplier_bin,
-							COALESCE(NULLIF(MAX(tp.supplier_name), ''), MAX(tp.supplier_bin)) AS supplier_name,
-							COALESCE(
-								(
-									SELECT company_participant.pid
-									FROM company company_participant
-									WHERE company_participant.bin = tp.supplier_bin
-									ORDER BY company_participant.year DESC NULLS LAST, company_participant.pid DESC
-									LIMIT 1
-								),
-								0
-							)::bigint AS supplier_pid
-						FROM tender_participants tp
-						WHERE tp.trd_buy_id = c.trd_buy_id
-						GROUP BY tp.supplier_bin
-					) participants
-				),
-				'[]'::jsonb
-			),
-			COALESCE(c.contract_sum, 0)::float8,
-			COALESCE(c.ref_contract_status_id, 0),
-			COALESCE(c.last_update_date, c.crdate, NOW()),
-			scs.score,
-			scs.risk_level,
-			scs.top_reasons,
-			scs.factor_breakdown,
-			COALESCE((SELECT contract_verdict FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 'IN_REVIEW'),
-			COALESCE((SELECT comment FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), ''),
-			(SELECT updated_at FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id),
-			COALESCE((SELECT updated_by FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 0)::bigint,
-			COALESCE((
-				SELECT COALESCE(NULLIF(u.name, ''), u.username)
-				FROM suspicious_contract_verdicts scv
-				INNER JOIN users u ON u.id = scv.updated_by
-				WHERE scv.contract_id = c.id
-			), ''),
-			COALESCE((
-				SELECT jsonb_agg(
-					jsonb_build_object(
-						'verdict', h.contract_verdict,
-						'comment', h.comment,
-						'createdAt', h.created_at,
-						'createdBy', h.created_by,
-						'createdByName', COALESCE(NULLIF(u.name, ''), u.username)
-					)
-					ORDER BY h.created_at DESC, h.id DESC
-				)
-				FROM suspicious_contract_verdict_history h
-				INNER JOIN users u ON u.id = h.created_by
-				WHERE h.contract_id = c.id
-			), '[]'::jsonb),
-			COALESCE((
-				SELECT jsonb_agg(
-					jsonb_build_object(
-						'indicatorId', latest.indicator_id,
-						'verdict', latest.indicator_verdict,
-						'precision', COALESCE(iw.precision, 0)
-					)
-					ORDER BY latest.indicator_id
-				)
-				FROM (
-					SELECT DISTINCT ON (f.indicator_id)
-						f.indicator_id,
-						COALESCE(f.indicator_verdict, '') AS indicator_verdict
-					FROM indicator_feedback f
-					WHERE f.contract_id = c.id
-					ORDER BY f.indicator_id, f.created_at DESC, f.id DESC
-				) latest
-				LEFT JOIN indicator_weights iw ON iw.indicator_id = latest.indicator_id
-			), '[]'::jsonb)
-	` + base +
-		fmt.Sprintf(
-			" ORDER BY %s %s, COALESCE(c.last_update_date, c.crdate) DESC LIMIT $%d OFFSET $%d",
-			sortField,
-			sortOrder,
-			argPos,
-			argPos+1,
-		)
-
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.queries.ListSuspiciousContracts(ctx, params)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: failed listing suspicious contracts: %w", op, err)
 	}
-	defer rows.Close()
-
 	items := make([]suspicious_contracts.Contract, 0, pageSize)
-	for rows.Next() {
-		var item suspicious_contracts.Contract
-		var reasonsRaw []byte
-		var breakdownRaw []byte
-		var participantsRaw []byte
-		var verdictHistoryRaw []byte
-		var indicatorFeedbackRaw []byte
-		var verdictUpdatedAt *time.Time
-		var verdictRaw string
-		if scanErr := rows.Scan(
-			&item.ContractID,
-			&item.ContractNumber,
-			&item.TrdBuyID,
-			&item.CustomerBIN,
-			&item.CustomerName,
-			&item.CustomerPID,
-			&item.SupplierBIN,
-			&item.SupplierName,
-			&item.SupplierPID,
-			&participantsRaw,
-			&item.ContractSum,
-			&item.StatusID,
-			&item.LastUpdateDate,
-			&item.Score,
-			&item.RiskLevel,
-			&reasonsRaw,
-			&breakdownRaw,
-			&verdictRaw,
-			&item.VerdictComment,
-			&verdictUpdatedAt,
-			&item.VerdictUpdatedBy,
-			&item.VerdictUpdatedByName,
-			&verdictHistoryRaw,
-			&indicatorFeedbackRaw,
-		); scanErr != nil {
-			return nil, 0, nil, fmt.Errorf(
-				"%s: failed scanning suspicious contract: %w",
-				op,
-				scanErr,
-			)
+	for _, row := range rows {
+		item := suspicious_contracts.Contract{
+			ContractID: row.ID, ContractNumber: row.ContractNumber, TrdBuyID: row.TrdBuyID,
+			CustomerBIN: row.CustomerBin, CustomerName: row.CustomerName, CustomerPID: row.CustomerPid,
+			SupplierBIN: row.SupplierBin, SupplierName: row.SupplierName, SupplierPID: row.SupplierPid,
+			ContractSum: row.ContractSum, StatusID: row.StatusID, LastUpdateDate: row.LastUpdateDate.Time,
+			Score: int(row.Score), RiskLevel: row.RiskLevel,
+			ContractVerdict: normalizeContractVerdict(row.ContractVerdict),
+			VerdictComment:  row.VerdictComment, VerdictUpdatedBy: row.VerdictUpdatedBy,
+			VerdictUpdatedByName: row.VerdictUpdatedByName,
 		}
-		if err = json.Unmarshal(reasonsRaw, &item.TopReasons); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: failed decoding top_reasons: %w", op, err)
+		if row.VerdictUpdatedAt.Valid {
+			item.VerdictUpdatedAt = &row.VerdictUpdatedAt.Time
 		}
-		if err = json.Unmarshal(breakdownRaw, &item.FactorBreakdown); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: failed decoding factor_breakdown: %w", op, err)
+		if err = json.Unmarshal(row.Participants, &item.Participants); err != nil {
+			return nil, 0, nil, fmt.Errorf("%s: decode participants: %w", op, err)
 		}
-		if err = json.Unmarshal(participantsRaw, &item.Participants); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: failed decoding participants: %w", op, err)
+		if err = json.Unmarshal(row.TopReasons, &item.TopReasons); err != nil {
+			return nil, 0, nil, fmt.Errorf("%s: decode top reasons: %w", op, err)
 		}
-		if err = json.Unmarshal(verdictHistoryRaw, &item.VerdictHistory); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: failed decoding verdict history: %w", op, err)
+		if err = json.Unmarshal(row.FactorBreakdown, &item.FactorBreakdown); err != nil {
+			return nil, 0, nil, fmt.Errorf("%s: decode breakdown: %w", op, err)
 		}
-		if err = json.Unmarshal(indicatorFeedbackRaw, &item.IndicatorFeedback); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: failed decoding indicator feedback: %w", op, err)
+		if err = json.Unmarshal(row.VerdictHistory, &item.VerdictHistory); err != nil {
+			return nil, 0, nil, fmt.Errorf("%s: decode verdict history: %w", op, err)
 		}
-		item.ContractVerdict = normalizeContractVerdict(verdictRaw)
-		item.VerdictUpdatedAt = verdictUpdatedAt
+		if err = json.Unmarshal(row.IndicatorFeedback, &item.IndicatorFeedback); err != nil {
+			return nil, 0, nil, fmt.Errorf("%s: decode feedback: %w", op, err)
+		}
 		if len(items) < pageSize {
 			items = append(items, item)
 		}
 	}
-	if err = rows.Err(); err != nil {
-		return nil, 0, nil, fmt.Errorf(
-			"%s: failed iterating suspicious contracts rows: %w",
-			op,
-			err,
-		)
-	}
 
+	updatedAt, freshnessErr := r.queries.GetSuspiciousContractScoresLastUpdated(ctx)
+	if freshnessErr != nil {
+		return nil, 0, nil, fmt.Errorf("%s: load freshness: %w", op, freshnessErr)
+	}
 	var freshness *time.Time
-	var ts time.Time
-	if err = r.pool.QueryRow(ctx, "SELECT MAX(calculated_at) FROM suspicious_contract_scores").
-		Scan(&ts); err == nil {
-		freshness = &ts
+	if updatedAt.Valid {
+		freshness = &updatedAt.Time
 	}
 
 	total := int64(offset + len(items))
@@ -778,52 +454,28 @@ func (r *Repository) GetScoreHistory(
 		limit = maxHistoryLimit
 	}
 
-	query := `
-		SELECT sch.score, sch.risk_level, sch.calculated_at
-		FROM suspicious_contract_score_history sch
-		INNER JOIN contracts c ON c.id = sch.contract_id
-		WHERE sch.contract_id = $1
-	`
-	args := []any{contractID}
-	argPos := 2
-
-	if len(allowedRegionIDs) > 0 {
-		query += fmt.Sprintf(" AND c.region_id = ANY($%d::bigint[])", argPos)
-		args = append(args, allowedRegionIDs)
-		argPos++
-	}
-
+	from := pgtype.Timestamptz{}
 	if fromDate != nil {
-		query += fmt.Sprintf(" AND calculated_at >= $%d", argPos)
-		args = append(args, *fromDate)
-		argPos++
+		from = pgtype.Timestamptz{Time: *fromDate, Valid: true}
 	}
+	to := pgtype.Timestamptz{}
 	if toDate != nil {
-		query += fmt.Sprintf(" AND calculated_at <= $%d", argPos)
-		args = append(args, *toDate)
-		argPos++
+		to = pgtype.Timestamptz{Time: *toDate, Valid: true}
 	}
-	query += fmt.Sprintf(" ORDER BY calculated_at DESC LIMIT $%d", argPos)
-	args = append(args, limit)
-
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.queries.ListSuspiciousScoreHistory(ctx, db.ListSuspiciousScoreHistoryParams{
+		ContractID: contractID, UseRegionFilter: len(allowedRegionIDs) > 0,
+		AllowedRegionIds: allowedRegionIDs, FromDate: from, ToDate: to,
+		LimitCount: int32(limit),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: failed loading score history: %w", op, err)
 	}
-	defer rows.Close()
-
-	items := make([]suspicious_contracts.ScoreHistoryPoint, 0)
-	for rows.Next() {
-		var item suspicious_contracts.ScoreHistoryPoint
-		if scanErr := rows.Scan(&item.Score, &item.RiskLevel, &item.CalculatedAt); scanErr != nil {
-			return nil, fmt.Errorf("%s: failed scanning score history row: %w", op, scanErr)
-		}
-		items = append(items, item)
+	items := make([]suspicious_contracts.ScoreHistoryPoint, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, suspicious_contracts.ScoreHistoryPoint{
+			Score: int(row.Score), RiskLevel: row.RiskLevel, CalculatedAt: row.CalculatedAt.Time,
+		})
 	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: failed iterating score history rows: %w", op, err)
-	}
-
 	return items, nil
 }
 
@@ -1083,16 +735,10 @@ func round2(v float64) float64 {
 func (r *Repository) RefreshCompanyRiskView(ctx context.Context) error {
 	const op = "suspicious_contracts.Repository.RefreshCompanyRiskView"
 
-	if _, err := r.pool.Exec(
-		ctx,
-		"REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk",
-	); err != nil {
+	if err := r.queries.RefreshCompanyRiskView(ctx); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if _, err := r.pool.Exec(
-		ctx,
-		"REFRESH MATERIALIZED VIEW CONCURRENTLY mv_company_risk_trend",
-	); err != nil {
+	if err := r.queries.RefreshCompanyRiskTrendView(ctx); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 

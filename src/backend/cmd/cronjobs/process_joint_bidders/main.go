@@ -6,17 +6,15 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProcessFrequentCobiddersCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_joint_bidders.RunProcessFrequentCobiddersCron"
 
@@ -27,11 +25,11 @@ func RunProcessFrequentCobiddersCron(
 	logger.Info(ctx, "Cron job started: processing frequent cobidders", "op", op)
 
 	var runErr error
-	if err := processFrequentCobiddersPairs(ctx, cfg, pool); err != nil {
+	if err := processFrequentCobiddersPairs(ctx, cfg, queries); err != nil {
 		runErr = errors.Join(runErr, err)
 	}
 
-	if err := processFrequentCobiddersTriples(ctx, cfg, pool); err != nil {
+	if err := processFrequentCobiddersTriples(ctx, cfg, queries); err != nil {
 		runErr = errors.Join(runErr, err)
 	}
 
@@ -47,7 +45,7 @@ func RunProcessFrequentCobiddersCron(
 func RunProcessFrequentCobiddersPairsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_joint_bidders.RunProcessFrequentCobiddersPairsCron"
 
@@ -57,7 +55,7 @@ func RunProcessFrequentCobiddersPairsCron(
 
 	logger.Info(ctx, "Cron job started: processing frequent cobidders pairs", "op", op)
 
-	if err := processFrequentCobiddersPairs(ctx, cfg, pool); err != nil {
+	if err := processFrequentCobiddersPairs(ctx, cfg, queries); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -69,7 +67,7 @@ func RunProcessFrequentCobiddersPairsCron(
 func RunProcessFrequentCobiddersTriplesCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_joint_bidders.RunProcessFrequentCobiddersTriplesCron"
 
@@ -79,7 +77,7 @@ func RunProcessFrequentCobiddersTriplesCron(
 
 	logger.Info(ctx, "Cron job started: processing frequent cobidders triples", "op", op)
 
-	if err := processFrequentCobiddersTriples(ctx, cfg, pool); err != nil {
+	if err := processFrequentCobiddersTriples(ctx, cfg, queries); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -89,11 +87,11 @@ func RunProcessFrequentCobiddersTriplesCron(
 }
 
 func newFrequentCobiddersService(
-	pool *pgxpool.Pool,
+	queries Queries,
 ) *frequentcobidders.Service {
-	configRepo := serviceconfigsvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(queries)
 	return frequentcobidders.NewService(
-		db.New(pool),
+		queries,
 		nil,
 		configRepo,
 		nil,
@@ -104,15 +102,15 @@ func newFrequentCobiddersService(
 func processFrequentCobiddersPairs(
 	ctx context.Context,
 	_ *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
-	return newFrequentCobiddersService(pool).ProcessFrequentCobidders(ctx)
+	return newFrequentCobiddersService(queries).ProcessFrequentCobidders(ctx)
 }
 
 func processFrequentCobiddersTriples(
 	ctx context.Context,
 	_ *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
-	return newFrequentCobiddersService(pool).ProcessFrequentCobidders3(ctx)
+	return newFrequentCobiddersService(queries).ProcessFrequentCobidders3(ctx)
 }

@@ -8,13 +8,19 @@ import (
 	anomalousPrices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
+
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
 
 func RunProcessAnomalousPricesCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
 ) error {
 	const op = "process_anomalous_prices.RunProcessAnomalousPricesCron"
 
@@ -24,8 +30,16 @@ func RunProcessAnomalousPricesCron(
 
 	logger.Info(ctx, "Cron job started: processing anomalous prices", "op", op)
 
-	configRepo := serviceconfigsvc.NewService(pool)
-	svc := anomalousPrices.NewService(pool, configRepo, nil, nil, nil)
+	configRepo := serviceconfigsvc.NewService(queries)
+	svc := anomalousPrices.NewService(
+		queries,
+		txSource,
+		func(tx pgx.Tx) anomalousPrices.Queries { return queriesForTx(tx) },
+		configRepo,
+		nil,
+		nil,
+		nil,
+	)
 
 	if err := svc.ProcessAnomalousPrices(ctx); err != nil {
 		return fmt.Errorf("%s: %w", op, err)

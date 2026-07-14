@@ -45,6 +45,7 @@ func (s *Service) UpsertGoogleUser(
 	googleEmail := user.GoogleEmail
 	row, err := s.queries.UpsertGoogleUser(ctx, db.UpsertGoogleUserParams{
 		Username:    user.Username,
+		Provider:    authmodel.ProviderGoogle,
 		GoogleSub:   googleSub,
 		GoogleEmail: googleEmail,
 		RegionID:    user.Regions.ToInt32s(),

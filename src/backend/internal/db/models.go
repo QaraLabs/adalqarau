@@ -661,6 +661,33 @@ type PartnershipsJointBidders3Year struct {
 	UpdatedAt              pgtype.Timestamptz
 }
 
+type PartnershipsJointBidders4Year struct {
+	ID                     int64
+	ParticipantBin1        string
+	ParticipantBin2        string
+	ParticipantBin3        string
+	ParticipantBin4        string
+	Year                   int32
+	Month                  int32
+	JointTenderCount       int32
+	Participant1Total      int32
+	Participant2Total      int32
+	Participant3Total      int32
+	Participant4Total      int32
+	Participant1Percentage float64
+	Participant2Percentage float64
+	Participant3Percentage float64
+	Participant4Percentage float64
+	MaxPercentage          float64
+	RegionID               int32
+	Status                 int32
+	Reason                 *string
+	AssignedTo             *string
+	Hidden                 *bool
+	CreatedAt              pgtype.Timestamptz
+	UpdatedAt              pgtype.Timestamptz
+}
+
 type PartnershipsPartnershipIntensityYear struct {
 	ID                 int64
 	CustomerBin        string

@@ -4,32 +4,29 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type querier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+type txSource interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
-var _ querier = (*pgxpool.Pool)(nil)
-
 type Repository struct {
-	pool    querier
-	queries *db.Queries
+	txSource     txSource
+	queries      Queries
+	queriesForTx func(pgx.Tx) Queries
 }
 
 const UnloadCreatedNotifyChannel = "unload_requests_created"
 
-func NewUnloadExcelRepository(pool querier) *Repository {
-	return &Repository{pool: pool, queries: db.New(pool)}
+func NewUnloadExcelRepository(
+	txSource txSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
+) *Repository {
+	return &Repository{txSource: txSource, queries: queries, queriesForTx: queriesForTx}
 }
 
 func unloadFromDB(

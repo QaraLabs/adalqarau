@@ -39,13 +39,13 @@ type TopicIDs struct {
 type Service struct {
 	telegram  Adapter
 	codeStore *ConnectCodeStore
-	queries   *db.Queries
+	queries   Queries
 	topics    TopicIDs
 }
 
 func New(
 	telegram Adapter,
-	queries *db.Queries,
+	queries Queries,
 	kvStore KeyValueStore,
 	topics TopicIDs,
 ) *Service {

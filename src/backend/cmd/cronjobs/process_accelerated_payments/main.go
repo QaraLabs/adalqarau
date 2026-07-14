@@ -5,17 +5,15 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func RunProblematicContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	queries Queries,
 ) error {
 	const op = "process_accelerated_payments.RunProblematicContractsCron"
 
@@ -23,9 +21,9 @@ func RunProblematicContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing problematic contracts", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(pool)
+	configRepo := serviceconfigsvc.NewService(queries)
 	contractService := problematicservice.NewProblematicContractService(
-		db.New(pool),
+		queries,
 		nil,
 		configRepo,
 		nil,

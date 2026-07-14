@@ -13,8 +13,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -23,6 +23,7 @@ const (
 	syncBufferDays          = 3
 	maxArchivalPagesPerCall = 3
 	defaultLease            = 15 * time.Minute
+	defaultRetryDelay       = 10 * time.Minute
 
 	modeIncremental = "incremental"
 	modeBackfill    = "backfill"
@@ -61,29 +62,33 @@ type archivalTask struct {
 	CursorAfter int64
 }
 
+type TxSource interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
+
 type Service struct {
 	cfgRepo      ConfigRepository
 	contractRepo ContractRepository
-	pool         *pgxpool.Pool
-	queries      *db.Queries
+	txSource     TxSource
+	queries      Queries
+	queriesForTx func(pgx.Tx) Queries
 	contractSvc  *contractservice.Service
 }
 
 func NewService(
 	cfgRepo ConfigRepository,
 	contractRepo ContractRepository,
-	pool *pgxpool.Pool,
-	queries *db.Queries,
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
 	contractSvc *contractservice.Service,
 ) *Service {
-	if queries == nil && pool != nil {
-		queries = db.New(pool)
-	}
 	return &Service{
 		cfgRepo:      cfgRepo,
 		contractRepo: contractRepo,
-		pool:         pool,
+		txSource:     txSource,
 		queries:      queries,
+		queriesForTx: queriesForTx,
 		contractSvc:  contractSvc,
 	}
 }
@@ -581,8 +586,9 @@ func (s *Service) ensureArchivalContractSyncTasks(
 	}
 
 	return s.queries.EnsureArchivalContractSyncTasks(ctx, db.EnsureArchivalContractSyncTasksParams{
-		StartYear: int32(startYear),
-		EndYear:   int32(endYear),
+		PendingStatus: statusPending,
+		StartYear:     int32(startYear),
+		EndYear:       int32(endYear),
 	})
 }
 
@@ -638,6 +644,7 @@ func (s *Service) checkpointArchivalContractSyncTask(
 			ID:              taskID,
 			CursorAfter:     cursorAfter,
 			ContractsSynced: int32(contractsSynced),
+			PendingStatus:   statusPending,
 		},
 	)
 	if err != nil {
@@ -676,11 +683,12 @@ func (s *Service) failArchivalContractSyncTask(
 	}
 
 	err := s.queries.FailArchivalContractSyncTask(ctx, db.FailArchivalContractSyncTaskParams{
-		ID:            taskID,
-		Status:        statusError,
-		LastError:     &errText,
-		LeaseOwner:    &workerID,
-		RunningStatus: statusRunning,
+		ID:                taskID,
+		Status:            statusError,
+		RetryDelaySeconds: int32(defaultRetryDelay.Seconds()),
+		LastError:         &errText,
+		LeaseOwner:        &workerID,
+		RunningStatus:     statusRunning,
 	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
@@ -748,7 +756,7 @@ func (s *Service) enqueueChunks(
 		return 0, fmt.Errorf("%s: sync_to before sync_from", op)
 	}
 
-	tx, err := s.pool.Begin(ctx)
+	tx, err := s.txSource.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("%s: begin: %w", op, err)
 	}
@@ -756,7 +764,7 @@ func (s *Service) enqueueChunks(
 		_ = tx.Rollback(ctx)
 	}()
 
-	queries := s.queries.WithTx(tx)
+	queries := s.queriesForTx(tx)
 	count := 0
 	for chunkFrom := syncFrom; !chunkFrom.After(syncTo); {
 		chunkTo := chunkFrom.AddDate(0, 0, chunkDays)
@@ -842,6 +850,7 @@ func (s *Service) checkpointChunk(
 		ID:              chunkID,
 		CursorAfter:     cursorAfter,
 		ContractsSynced: int32(syncedCount),
+		LeaseSeconds:    int32(defaultLease.Seconds()),
 	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
@@ -992,9 +1001,10 @@ func (s *Service) failTenderJob(ctx context.Context, trdBuyID int64, runErr erro
 
 	errText := runErr.Error()
 	err := s.queries.FailTenderParticipantSyncJob(ctx, db.FailTenderParticipantSyncJobParams{
-		TrdBuyID:  trdBuyID,
-		Status:    statusError,
-		LastError: &errText,
+		TrdBuyID:          trdBuyID,
+		Status:            statusError,
+		RetryDelaySeconds: int32(defaultRetryDelay.Seconds()),
+		LastError:         &errText,
 	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)

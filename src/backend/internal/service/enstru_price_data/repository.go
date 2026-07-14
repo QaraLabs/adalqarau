@@ -10,17 +10,15 @@ import (
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samber/lo"
 )
 
 type Service struct {
-	pool    *pgxpool.Pool
-	queries *db.Queries
+	queries Queries
 }
 
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool, queries: db.New(pool)}
+func NewService(queries Queries) *Service {
+	return &Service{queries: queries}
 }
 
 func (r *Service) GetDistinctEnstruCodes(

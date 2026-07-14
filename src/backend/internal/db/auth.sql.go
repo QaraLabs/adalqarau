@@ -271,12 +271,12 @@ INSERT INTO users (
 )
 VALUES (
     $1,
-    'google',
     $2,
     $3,
     $4,
     $5,
-    $6
+    $6,
+    $7
 )
 ON CONFLICT (provider, google_sub) WHERE google_sub IS NOT NULL DO UPDATE
 SET
@@ -300,6 +300,7 @@ RETURNING id, username, provider, google_sub, google_email, region_id, name, rol
 
 type UpsertGoogleUserParams struct {
 	Username    string
+	Provider    string
 	GoogleSub   string
 	GoogleEmail string
 	RegionID    []int32
@@ -322,6 +323,7 @@ type UpsertGoogleUserRow struct {
 func (q *Queries) UpsertGoogleUser(ctx context.Context, arg UpsertGoogleUserParams) (UpsertGoogleUserRow, error) {
 	row := q.db.QueryRow(ctx, upsertGoogleUser,
 		arg.Username,
+		arg.Provider,
 		arg.GoogleSub,
 		arg.GoogleEmail,
 		arg.RegionID,

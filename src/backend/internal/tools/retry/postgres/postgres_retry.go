@@ -78,12 +78,17 @@ type RetryTransactionOperation func(tx pgx.Tx) error
 
 // RetryDatabaseOperation executes a database operation with retry logic.
 
+type TransactionQueries interface {
+	SetTransactionReadCommitted(context.Context) error
+}
+
 // RetryTransaction executes a transaction operation with retry logic for serialization failures.
 func RetryTransaction(
 	ctx context.Context,
 	pool interface {
 		Begin(context.Context) (pgx.Tx, error)
 	},
+	queriesForTx func(pgx.Tx) TransactionQueries,
 	operation RetryTransactionOperation,
 ) error {
 	const op = "postgres.RetryTransaction"
@@ -103,8 +108,7 @@ func RetryTransaction(
 			}
 		}()
 
-		// Set consistent isolation level
-		if _, err = tx.Exec(ctx, "SET TRANSACTION ISOLATION LEVEL READ COMMITTED"); err != nil {
+		if err = queriesForTx(tx).SetTransactionReadCommitted(ctx); err != nil {
 			return err
 		}
 

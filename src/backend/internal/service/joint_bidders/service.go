@@ -3,7 +3,6 @@ package jointbidders
 import (
 	"context"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -31,7 +30,7 @@ type ConfigRepository interface {
 
 // Service provides business logic for frequent co-bidders indicator.
 type Service struct {
-	queries         *db.Queries
+	queries         Queries
 	companyRepo     CompanyRepository
 	configRepo      ConfigRepository
 	telegramService TelegramService
@@ -40,7 +39,7 @@ type Service struct {
 
 // NewService creates a new frequent co-bidders service.
 func NewService(
-	queries *db.Queries,
+	queries Queries,
 	companyRepo CompanyRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,
