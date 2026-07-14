@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.36.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.35.2...frontend-v5.36.0) (2026-07-14)
+
+
+### Features
+
+* **risk-indicators:** make admin signals explainable ([ba052a3](https://github.com/QaraLabs/adalqarau/commit/ba052a3756f1290fcc67069e057199d97bc12c75))
+
 ## [5.35.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.35.1...frontend-v5.35.2) (2026-07-14)
 
 
