@@ -354,15 +354,18 @@ func (s *Service) GetUnitQuantityAnomalyComparison(
 		return nil, nil, 0, fmt.Errorf("%s: anomaly: %w", op, err)
 	}
 	anomaly := unitQuantityComparisonAnomalyToProto(row)
-	total, err := s.queries.CountUnitQuantityAnomalyComparison(
-		ctx,
-		db.CountUnitQuantityAnomalyComparisonParams{
-			AnomalyID: anomalyID,
-			RegionIds: regionIDs,
-		},
-	)
-	if err != nil {
-		return nil, nil, 0, fmt.Errorf("%s: count positions: %w", op, err)
+	total := int64(row.GroupSize)
+	if regionIDs != nil {
+		total, err = s.queries.CountUnitQuantityAnomalyComparison(
+			ctx,
+			db.CountUnitQuantityAnomalyComparisonParams{
+				AnomalyID: anomalyID,
+				RegionIds: regionIDs,
+			},
+		)
+		if err != nil {
+			return nil, nil, 0, fmt.Errorf("%s: count positions: %w", op, err)
+		}
 	}
 	rows, err := s.queries.ListUnitQuantityAnomalyComparison(
 		ctx,

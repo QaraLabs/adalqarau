@@ -852,14 +852,14 @@ WHERE c.id = c.root_id
     AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')));
 
 -- name: ListUnitQuantityAnomalyComparison :many
-WITH target AS (
-    SELECT *
+WITH target AS MATERIALIZED (
+    SELECT contract_id, contract_plan_id, ref_enstru_code, ref_units_code, year
     FROM indicators.unit_quantity_anomalies
     WHERE id = sqlc.arg('anomaly_id')::bigint
         AND hidden = false
         AND (sqlc.narg('region_ids')::int[] IS NULL OR region_id = ANY(sqlc.narg('region_ids')))
 ),
-plan_items AS (
+candidates AS (
     SELECT
         c.id AS contract_id,
         cp.id AS contract_plan_id,
@@ -877,7 +877,12 @@ plan_items AS (
             ELSE ''
         END AS ref_enstru_name,
         cp.count::numeric AS quantity,
-        COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) AS amount
+        COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) AS amount,
+        (
+            COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0)
+            / NULLIF(cp.count::numeric, 0)
+        )::double precision AS unit_price,
+        CASE WHEN c.id = t.contract_id AND cp.id = t.contract_plan_id THEN true ELSE false END AS suspicious
     FROM contract_plans cp
     INNER JOIN contracts c ON c.id = cp.contract_id
     INNER JOIN target t
@@ -893,6 +898,12 @@ plan_items AS (
         AND cp.count IS NOT NULL AND cp.count > 0
         AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
         AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))
+),
+page AS MATERIALIZED (
+    SELECT *
+    FROM candidates
+    ORDER BY suspicious DESC, unit_price DESC, contract_plan_id, contract_id
+    LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count')
 )
 SELECT
     p.contract_id,
@@ -914,10 +925,9 @@ SELECT
     p.ref_units_code,
     p.quantity::double precision AS quantity,
     p.amount::double precision AS amount,
-    (p.amount / NULLIF(p.quantity, 0))::double precision AS unit_price,
-    (p.contract_plan_id = t.contract_plan_id) AS suspicious
-FROM plan_items p
-CROSS JOIN target t
+    p.unit_price,
+    p.suspicious
+FROM page p
 LEFT JOIN LATERAL (
     SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
     WHERE bin = p.customer_bin
@@ -928,8 +938,7 @@ LEFT JOIN LATERAL (
     WHERE bin = p.supplier_bin
     ORDER BY (year = p.year) DESC, year DESC, pid DESC LIMIT 1
 ) supplier_company ON true
-ORDER BY suspicious DESC, unit_price DESC, p.contract_plan_id
-LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count');
+ORDER BY suspicious DESC, unit_price DESC, p.contract_plan_id, p.contract_id;
 
 -- name: ProcessUnitQuantityAnomalies :one
 WITH plan_items AS (

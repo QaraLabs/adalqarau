@@ -241,6 +241,7 @@ export function useUnitQuantityAnomalyComparison(
     queryFn: () => getComparison({ data: req! }),
     enabled: !!req,
     placeholderData: (prev) => prev,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

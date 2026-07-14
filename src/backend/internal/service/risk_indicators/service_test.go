@@ -60,6 +60,8 @@ func (unexpectedRiskIndicatorRow) Scan(...any) error {
 
 type comparisonRiskIndicatorDB struct {
 	listOffset int32
+	countCalls int
+	groupSize  int32
 	anomalyErr error
 }
 
@@ -79,7 +81,7 @@ func (d *comparisonRiskIndicatorDB) Query(
 	if !strings.Contains(query, "-- name: ListUnitQuantityAnomalyComparison") {
 		return nil, errors.New("unexpected Query")
 	}
-	listOffset, ok := args[0].(int32)
+	listOffset, ok := args[2].(int32)
 	if !ok {
 		return nil, errors.New("unexpected list offset type")
 	}
@@ -92,11 +94,19 @@ func (d *comparisonRiskIndicatorDB) QueryRow(
 	query string,
 	_ ...interface{},
 ) pgx.Row {
-	return comparisonRiskIndicatorRow{query: query, anomalyErr: d.anomalyErr}
+	if strings.Contains(query, "-- name: CountUnitQuantityAnomalyComparison") {
+		d.countCalls++
+	}
+	return comparisonRiskIndicatorRow{
+		query:      query,
+		groupSize:  d.groupSize,
+		anomalyErr: d.anomalyErr,
+	}
 }
 
 type comparisonRiskIndicatorRow struct {
 	query      string
+	groupSize  int32
 	anomalyErr error
 }
 
@@ -119,6 +129,13 @@ func (r comparisonRiskIndicatorRow) Scan(dest ...any) error {
 	default:
 		for _, value := range dest {
 			reflect.ValueOf(value).Elem().SetZero()
+		}
+		if strings.Contains(r.query, "-- name: GetUnitQuantityAnomalyForComparison") {
+			groupSize, ok := dest[27].(*int32)
+			if !ok {
+				return errors.New("unexpected group size destination type")
+			}
+			*groupSize = r.groupSize
 		}
 	}
 	return nil
@@ -156,8 +173,8 @@ func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
 	assert.Equal(t, "Аномалия не найдена", humanErr.Description())
 }
 
-func TestUnitQuantityComparisonKeepsTotalForOutOfRangePage(t *testing.T) {
-	database := &comparisonRiskIndicatorDB{}
+func TestUnitQuantityComparisonUsesStoredGroupSizeWithoutCountWhenUnrestricted(t *testing.T) {
+	database := &comparisonRiskIndicatorDB{groupSize: 95887}
 	service := NewService(db.New(database), nil)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
@@ -166,11 +183,36 @@ func TestUnitQuantityComparisonKeepsTotalForOutOfRangePage(t *testing.T) {
 		Regions:  region.Regions{region.Unspecified},
 	})
 
-	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 2, 100, nil)
+	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 100, nil)
+
+	require.NoError(t, err)
+	assert.Empty(t, positions)
+	assert.Equal(t, 95887, total)
+	assert.Zero(t, database.countCalls)
+}
+
+func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
+	database := &comparisonRiskIndicatorDB{groupSize: 95887}
+	service := NewService(db.New(database), nil)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID:   1,
+		Username: "admin",
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		Regions:  region.Regions{1},
+	})
+
+	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(
+		ctx,
+		1,
+		2,
+		100,
+		[]int32{1},
+	)
 
 	require.NoError(t, err)
 	assert.Empty(t, positions)
 	assert.Equal(t, 50, total)
+	assert.Equal(t, 1, database.countCalls)
 	assert.Equal(t, int32(100), database.listOffset)
 }
 
@@ -320,6 +362,62 @@ func TestAdminGatedRiskIndicatorPathsRejectNonAdminsBeforeFeatureFlags(t *testin
 			})
 		}
 	}
+}
+
+func TestUnitQuantityComparisonSQLContract(t *testing.T) {
+	t.Parallel()
+
+	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
+	require.NoError(t, err)
+	sql := string(query)
+	start := strings.Index(sql, "-- name: ListUnitQuantityAnomalyComparison")
+	require.NotEqual(t, -1, start)
+	end := strings.Index(sql[start:], "-- name: ProcessUnitQuantityAnomalies")
+	require.NotEqual(t, -1, end)
+	comparisonSQL := sql[start : start+end]
+
+	assert.Contains(
+		t,
+		comparisonSQL,
+		"SELECT contract_id, contract_plan_id, ref_enstru_code, ref_units_code, year",
+	)
+	assert.NotContains(t, comparisonSQL, "SELECT *\n    FROM indicators.unit_quantity_anomalies")
+	assert.Contains(
+		t,
+		comparisonSQL,
+		"CASE WHEN c.id = t.contract_id AND cp.id = t.contract_plan_id THEN true ELSE false END AS suspicious",
+	)
+	order := "ORDER BY suspicious DESC, unit_price DESC, contract_plan_id, contract_id"
+	assert.Equal(t, 1, strings.Count(comparisonSQL, order))
+	assert.Contains(
+		t,
+		comparisonSQL,
+		"ORDER BY suspicious DESC, unit_price DESC, p.contract_plan_id, p.contract_id",
+	)
+	pageIndex := strings.Index(comparisonSQL, "page AS MATERIALIZED")
+	companyIndex := strings.Index(comparisonSQL, "LEFT JOIN LATERAL")
+	assert.Greater(t, pageIndex, -1)
+	assert.Greater(t, companyIndex, pageIndex)
+	assert.Contains(t, comparisonSQL, "AND t.year = c.fin_year")
+	assert.Contains(t, comparisonSQL, "WHERE c.id = c.root_id")
+	assert.Contains(t, comparisonSQL, "AND c.parent_id = 0")
+	assert.Contains(t, comparisonSQL, "AND c.ref_contract_year_type_id = 1")
+	assert.Contains(t, comparisonSQL, "AND c.ref_contract_type_id = 1")
+	assert.Contains(t, comparisonSQL, "AND COALESCE(cp.is_deleted, 0) = 0")
+	assert.Contains(t, comparisonSQL, "AND COALESCE(cp.is_active, 1) <> 0")
+	assert.Contains(t, comparisonSQL, "AND cp.count IS NOT NULL AND cp.count > 0")
+	assert.Contains(
+		t,
+		comparisonSQL,
+		"AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0",
+	)
+	assert.Contains(
+		t,
+		comparisonSQL,
+		"AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))",
+	)
+	assert.NotContains(t, comparisonSQL, "pln_point_year")
+	assert.NotContains(t, comparisonSQL, "cp.price > 0")
 }
 
 func TestRiskIndicatorProcessingSQLContracts(t *testing.T) {

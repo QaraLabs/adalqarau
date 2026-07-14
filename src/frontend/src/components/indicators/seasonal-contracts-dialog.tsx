@@ -45,8 +45,6 @@ export function SeasonalContractsCell({
 }) {
   const [open, setOpen] = useState(false);
   if (contracts.length === 0) return <>—</>;
-  if (contracts.length === 1)
-    return <ContractPayments contract={contracts[0]} />;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
