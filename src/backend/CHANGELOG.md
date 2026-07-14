@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.47.2...backend-v1.48.0) (2026-07-14)
+
+
+### Features
+
+* **risk-indicators:** make admin signals explainable ([ba052a3](https://github.com/QaraLabs/adalqarau/commit/ba052a3756f1290fcc67069e057199d97bc12c75))
+
 ## [1.47.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.47.1...backend-v1.47.2) (2026-07-14)
 
 
