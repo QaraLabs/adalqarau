@@ -140,18 +140,7 @@ func (s *Service) getDefaultAnomalousPricesRows(
 
 	items := make([]db.GetAnomalousPricesRow, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, db.GetAnomalousPricesRow{
-			ID: row.ID, ContractID: row.ContractID, ContractPlanID: row.ContractPlanID,
-			RefEnstruCode: row.RefEnstruCode, RefEnstruName: row.RefEnstruName,
-			RefUnitsCode: row.RefUnitsCode, ActualPrice: row.ActualPrice,
-			ComparedPrice: row.ComparedPrice, EnstruMedianPrice: row.EnstruMedianPrice,
-			EnstruDeviationPct: row.EnstruDeviationPct, GoszakupMedianPrice: row.GoszakupMedianPrice,
-			GoszakupDeviationPct: row.GoszakupDeviationPct, ComparedUnitCode: row.ComparedUnitCode,
-			ComparedToSource: row.ComparedToSource, ComparedTo: row.ComparedTo,
-			CustomerBin: row.CustomerBin, SupplierBin: row.SupplierBin,
-			RegionID: row.RegionID, Year: row.Year, Status: row.Status,
-			Reason: row.Reason, AssignedTo: row.AssignedTo, AssignedToName: row.AssignedToName,
-		})
+		items = append(items, db.GetAnomalousPricesRow(row))
 	}
 	return items, total, nil
 }

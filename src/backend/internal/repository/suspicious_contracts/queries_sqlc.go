@@ -10,8 +10,8 @@ import (
 type Queries interface {
 	CleanupSuspiciousScoreHistory(ctx context.Context, keepDays int32) error
 	CountSuspiciousFinalVerdicts(ctx context.Context, finalVerdicts []string) (int32, error)
-	DeleteSuspiciousScoresInFinalStatuses(ctx context.Context, finalStatusIds []int64) error
-	DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx context.Context, preventiveStatusIds []int64) error
+	DeleteSuspiciousScoresInFinalStatuses(ctx context.Context, finalStatusIDs []int64) error
+	DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx context.Context, preventiveStatusIDs []int64) error
 	EnsureSuspiciousIndicatorWeight(ctx context.Context, arg db.EnsureSuspiciousIndicatorWeightParams) error
 	GetSuspiciousContractScoresLastUpdated(ctx context.Context) (pgtype.Timestamptz, error)
 	GetSuspiciousScoreSnapshot(ctx context.Context, contractID int64) (db.GetSuspiciousScoreSnapshotRow, error)

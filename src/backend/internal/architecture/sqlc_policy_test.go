@@ -292,9 +292,7 @@ func scanProductionGo(root string) ([]string, error) {
 		if err != nil {
 			return err
 		}
-		for _, violation := range inspectFile(filepath.ToSlash(rel), file) {
-			violations = append(violations, violation)
-		}
+		violations = append(violations, inspectFile(filepath.ToSlash(rel), file)...)
 		return nil
 	})
 	return violations, err
@@ -336,7 +334,7 @@ func inspectFile(name string, file *ast.File) []string {
 			return true
 		}
 
-		if identifier, ok := selector.X.(*ast.Ident); ok && selector.Sel.Name == "New" {
+		if identifier, isIdent := selector.X.(*ast.Ident); isIdent && selector.Sel.Name == "New" {
 			if aliases[identifier.Name] == dbImportPath {
 				if _, allowed := allowedDBNewFiles[name]; !allowed {
 					violations = append(violations, name+": calls db.New outside an executable root")
@@ -348,7 +346,7 @@ func inspectFile(name string, file *ast.File) []string {
 			return true
 		}
 		for _, argument := range call.Args {
-			if info, ok := expressionStringInfo(argument, values); ok && looksLikeSQL(info.prefix) {
+			if info, isString := expressionStringInfo(argument, values); isString && looksLikeSQL(info.prefix) {
 				violations = append(violations, name+": executes raw SQL through "+selector.Sel.Name)
 				break
 			}
@@ -463,7 +461,7 @@ func stringValues(file *ast.File) map[string]stringInfo {
 				if i >= len(node.Names) {
 					break
 				}
-				if info, ok := expressionStringInfo(value, values); ok {
+				if info, isString := expressionStringInfo(value, values); isString {
 					values[node.Names[i].Name] = info
 				} else {
 					delete(values, node.Names[i].Name)
@@ -478,7 +476,7 @@ func stringValues(file *ast.File) map[string]stringInfo {
 				if !ok {
 					continue
 				}
-				if info, ok := expressionStringInfo(value, values); ok {
+				if info, isString := expressionStringInfo(value, values); isString {
 					values[identifier.Name] = info
 				} else {
 					delete(values, identifier.Name)
@@ -536,26 +534,22 @@ func callStringInfo(call *ast.CallExpr, values map[string]stringInfo) (stringInf
 	}
 	switch selector.Sel.Name {
 	case "Sprintf":
-		format, ok := expressionStringInfo(call.Args[0], values)
-		if !ok {
+		format, isString := expressionStringInfo(call.Args[0], values)
+		if !isString {
 			return stringInfo{}, false
 		}
 		format.complete = false
 		return format, true
 	case "Join":
-		composite, ok := call.Args[0].(*ast.CompositeLit)
-		if !ok || len(composite.Elts) == 0 {
+		composite, isComposite := call.Args[0].(*ast.CompositeLit)
+		if !isComposite || len(composite.Elts) == 0 {
 			return stringInfo{}, false
 		}
-		first, ok := composite.Elts[0].(ast.Expr)
-		if !ok {
-			return stringInfo{}, false
-		}
-		info, ok := expressionStringInfo(first, values)
-		if ok {
+		info, isString := expressionStringInfo(composite.Elts[0], values)
+		if isString {
 			info.complete = len(composite.Elts) == 1 && info.complete
 		}
-		return info, ok
+		return info, isString
 	default:
 		return stringInfo{}, false
 	}

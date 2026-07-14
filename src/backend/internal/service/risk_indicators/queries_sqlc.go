@@ -9,7 +9,7 @@ import (
 
 type Queries interface {
 	CanAccessIndicator(ctx context.Context, arg db.CanAccessIndicatorParams) (bool, error)
-	CheckIndicatorAccessFlags(ctx context.Context, roleIds []int32) ([]db.CheckIndicatorAccessFlagsRow, error)
+	CheckIndicatorAccessFlags(ctx context.Context, roleIDs []int32) ([]db.CheckIndicatorAccessFlagsRow, error)
 	CountDuplicatePlanCosts(ctx context.Context, arg db.CountDuplicatePlanCostsParams) (int64, error)
 	CountSeasonalYearEndSpikes(ctx context.Context, arg db.CountSeasonalYearEndSpikesParams) (int64, error)
 	CountUnitQuantityAnomalies(ctx context.Context, arg db.CountUnitQuantityAnomaliesParams) (int64, error)

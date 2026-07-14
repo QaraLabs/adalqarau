@@ -21,8 +21,9 @@ COVERAGE_DIR := BACKEND_DIR / "coverage"
 
 # Tool versions
 BUF_VERSION := "v1.50.0"
-GOLANGCI_LINT_VERSION := "v1.64.8"
+GOLANGCI_LINT_VERSION := "v2.1.6"
 PROTOLINT_VERSION := "v0.55.6"
+GOIMPORTS_VERSION := "v0.36.0"
 SQUAWK_VERSION := "v2.34.0"
 MINIMOCK_VERSION := "v3.4.7"
 SQLC_VERSION := "v1.30.0"
@@ -56,10 +57,11 @@ LDFLAGS := "-X '" + VERSION_PKG + ".Version=" + GIT_VERSION + "' -X '" + VERSION
 # Combined Commands (Backend + Frontend)
 # ==============================================================================
 
-# Generate all code (backend proto + frontend Connect types)
+# Generate all code, then apply canonical backend and frontend formatting
 [group('combined')]
 generate: backend-generate frontend-generate
-    @echo "✓ All code generation complete"
+    just format
+    @echo "✓ All code generation and formatting complete"
 
 # Lint all code (backend + frontend)
 [group('combined')]
@@ -78,12 +80,12 @@ build: backend-build frontend-build
 
 # Test all (backend + frontend)
 [group('combined')]
-test: backend-test frontend-type-check
+test: backend-test frontend-test
     @echo "✓ All tests complete"
 
-# Full release preparation (generate → format → lint → test)
+# Full release preparation (generate/format → lint → test → build)
 [group('combined')]
-release: generate format lint test
+release: generate lint test build
     @echo "✓ Release preparation complete"
 
 # ==============================================================================
@@ -95,9 +97,18 @@ release: generate format lint test
 backend-generate: _buf-gen _fix-imports _sqlc-gen _gen-stubs _gen-config _go-generate
     @echo "✓ Backend code generation complete"
 
+# Install pinned backend lint and SQLC tools locally into src/backend/bin
+[group('backend')]
+backend-install-lint-tools:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p "{{BIN_DIR}}"
+    GOBIN="{{BIN_DIR}}" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{GOLANGCI_LINT_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install github.com/sqlc-dev/sqlc/cmd/sqlc@{{SQLC_VERSION}}
+
 # Install backend generation tools locally into src/backend/bin
 [group('backend')]
-backend-install-tools:
+backend-install-tools: backend-install-lint-tools
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "{{BIN_DIR}}"
@@ -108,7 +119,7 @@ backend-install-tools:
     GOBIN="{{BIN_DIR}}" go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@{{PROTOC_VTPROTO_VERSION}}
     GOBIN="{{BIN_DIR}}" go install connectrpc.com/connect/cmd/protoc-gen-connect-go@{{PROTOC_CONNECT_VERSION}}
     GOBIN="{{BIN_DIR}}" go install github.com/gojuno/minimock/v3/cmd/minimock@{{MINIMOCK_VERSION}}
-    GOBIN="{{BIN_DIR}}" go install github.com/sqlc-dev/sqlc/cmd/sqlc@{{SQLC_VERSION}}
+    GOBIN="{{BIN_DIR}}" go install golang.org/x/tools/cmd/goimports@{{GOIMPORTS_VERSION}}
     echo "✓ Backend generation tools installed to {{BIN_DIR}}"
 
 # Build backend binaries
@@ -126,21 +137,16 @@ backend-build:
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-telegram-bot ./cmd/telegram_bot
     echo "✓ Backend build complete (version: {{GIT_VERSION}}, commit: {{GIT_COMMIT}})"
 
-# Run backend tests with coverage
+# Run all backend tests with coverage
 [group('backend')]
 backend-test:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
     mkdir -p coverage
-    PKGS=$(go list ./... | grep -vE '({{TEST_EXCLUDE}})' | grep -v '^{{PROJECT_MODULE}}$')
-    if [ -n "$PKGS" ]; then
-    go test -count=1 -coverprofile=coverage/coverage.out -covermode=atomic $PKGS
+    go test -count=1 -coverprofile=coverage/coverage.out -covermode=atomic ./...
     go tool cover -func=coverage/coverage.out | tail -1
     go tool cover -html=coverage/coverage.out -o coverage/coverage.html
-    else
-    echo "No packages to test"
-    fi
 
 # Run backend tests with race detector
 [group('backend')]
@@ -175,7 +181,7 @@ backend-lint:
     set -euo pipefail
     cd "{{ROOT_DIR}}"
     BUF=$(command -v buf)
-    GOLANGCI_LINT=$(command -v golangci-lint)
+    GOLANGCI_LINT=$(if [ -x "{{BIN_DIR}}/golangci-lint" ]; then echo "{{BIN_DIR}}/golangci-lint"; else command -v golangci-lint; fi)
     PROTOLINT=$(command -v protolint)
     SQUAWK=$(command -v squawk)
     cd "{{BACKEND_DIR}}"
@@ -196,8 +202,8 @@ backend-format:
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
     gofmt -s -w .
-    goimports -w .
-    golines -w .
+    GOIMPORTS=$(if [ -x "{{BIN_DIR}}/goimports" ]; then echo "{{BIN_DIR}}/goimports"; else command -v goimports; fi)
+    "$GOIMPORTS" -w .
     go mod tidy
 
 # Clean backend build artifacts
@@ -276,6 +282,11 @@ frontend-format-check:
 frontend-type-check:
     cd "{{FRONTEND_DIR}}" && pnpm routes-gen && pnpm paraglide-gen && pnpm type-check
 
+# Run frontend unit and browser tests
+[group('frontend')]
+frontend-test:
+    cd "{{FRONTEND_DIR}}" && pnpm test
+
 # Generate frontend Connect types from proto
 [group('frontend')]
 frontend-generate:
@@ -296,7 +307,7 @@ _buf-gen:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    BUF=$(command -v buf 2>/dev/null || echo "bin/buf")
+    BUF=$(if [ -x "bin/buf" ]; then echo "bin/buf"; else command -v buf; fi)
     PATH="$(pwd)/bin:$PATH" $BUF generate
 
 # Fix proto import paths
@@ -321,7 +332,7 @@ _sqlc-gen:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    SQLC=$(command -v sqlc 2>/dev/null || echo "bin/sqlc")
+    SQLC=$(if [ -x "bin/sqlc" ]; then echo "bin/sqlc"; else command -v sqlc; fi)
     $SQLC generate
 
 # Generate RPC stubs

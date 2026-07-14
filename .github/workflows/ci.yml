@@ -11,6 +11,9 @@ permissions:
   pull-requests: read
   contents: read
 
+env:
+  JUST_VERSION: "1.53.0"
+
 jobs:
   commitlint:
     runs-on: ubuntu-latest
@@ -43,6 +46,7 @@ jobs:
     outputs:
       require_backend_checks: ${{ steps.filter.outputs.backend }}
       require_frontend_checks: ${{ steps.filter.outputs.frontend }}
+      require_generation_checks: ${{ steps.filter.outputs.any }}
     steps:
       - uses: actions/checkout@v6
       - id: filter
@@ -54,16 +58,24 @@ jobs:
               - "src/backend/**"
               - "src/protobuf/**"
               - "justfile"
+              - ".github/workflows/ci.yml"
             frontend:
               - "src/frontend/**"
               - "src/protobuf/**"
               - "justfile"
+              - ".github/workflows/ci.yml"
+            any:
+              - "src/backend/**"
+              - "src/frontend/**"
+              - "src/protobuf/**"
+              - "justfile"
+              - ".github/workflows/ci.yml"
 
-  backend_checks:
-    name: Backend Mandatory Checks
+  generation_checks:
+    name: Generated and Formatting Drift
     needs: ci
+    if: needs.ci.outputs.require_generation_checks == 'true'
     runs-on: ubuntu-latest
-    if: needs.ci.outputs.require_backend_checks == 'true'
     steps:
       - uses: actions/checkout@v6
 
@@ -72,70 +84,103 @@ jobs:
           go-version: "1.26.1"
           cache-dependency-path: src/backend/go.sum
 
-      - name: Generate
-        run: |
-          cd src/backend
-          mkdir -p bin
-          GOBIN="$(pwd)/bin" go install github.com/bufbuild/buf/cmd/buf@v1.50.0
-          GOBIN="$(pwd)/bin" go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10
-          GOBIN="$(pwd)/bin" go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.28.0
-          GOBIN="$(pwd)/bin" go install github.com/envoyproxy/protoc-gen-validate@v1.2.1
-          GOBIN="$(pwd)/bin" go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@v0.6.1-0.20240319094008-0393e58bdf10
-          GOBIN="$(pwd)/bin" go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.19.1
-          GOBIN="$(pwd)/bin" go install github.com/gojuno/minimock/v3/cmd/minimock@v3.4.7
-          GOBIN="$(pwd)/bin" go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0
-          PATH="$(pwd)/bin:$PATH" buf generate
-          find internal/pb -name "*.pb.go" -exec sed -i \
-            -e 's|github.com/QaraLabs/adalqarau/src/backend/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
-            -e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
-            -e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \
-            {} +
-          PATH="$(pwd)/bin:$PATH" sqlc generate
-          go run scripts/generate_rpc_stubs/main.go
-          go run scripts/generate_config/main.go
-          grep -rl '//go:generate minimock.*-o ./mocks' internal/service --include="*.go" 2>/dev/null | \
-            xargs -I{} dirname {} | sort -u | xargs -I{} mkdir -p {}/mocks || true
-          PATH="$(pwd)/bin:$PATH" go generate ./...
-
-      - name: Build
-        run: cd src/backend && go build -v ./...
-
-
-  frontend_checks:
-    name: Frontend Mandatory Checks
-    needs: ci
-    runs-on: ubuntu-latest
-    if: needs.ci.outputs.require_frontend_checks == 'true'
-    steps:
-      - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v5
         with:
           version: 11
-      - uses: actions/setup-node@v6
+      - name: Setup node
+        uses: actions/setup-node@v6
         with:
           node-version: 25
           cache: "pnpm"
           cache-dependency-path: "src/frontend/pnpm-lock.yaml"
-
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: cd src/frontend && pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Setup buf
-        uses: bufbuild/buf-setup-action@v1
+      - uses: bufbuild/buf-setup-action@v1
         with:
           version: "1.50.0"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
 
-      - name: Generate
-        run: cd src/frontend && pnpm grpc-gen && pnpm paraglide-gen
+      - name: Install backend generation tools
+        run: just backend-install-tools
+      - name: Generate and format
+        run: just generate
+      - name: Fail on generated or formatting drift
+        run: |
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
 
-      - name: Generate routes
-        run: cd src/frontend && pnpm routes-gen
+  backend_checks:
+    name: Backend Mandatory Checks
+    needs: [ci, generation_checks]
+    runs-on: ubuntu-latest
+    if: always() && needs.ci.result == 'success' && needs.ci.outputs.require_backend_checks == 'true'
+    steps:
+      - name: Require generation checks
+        if: needs.generation_checks.result != 'success'
+        run: |
+          echo "generation_checks finished with ${{ needs.generation_checks.result }}"
+          exit 1
+      - uses: actions/checkout@v6
 
-      - name: Check types
-        run: cd src/frontend && pnpm type-check
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.1"
+          cache-dependency-path: src/backend/go.sum
 
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Install pinned backend lint tools
+        run: just backend-install-lint-tools
+      - name: Go lint
+        run: cd src/backend && bin/golangci-lint run --config=.golangci.pipeline.yaml ./...
+      - name: SQLC validation
+        run: cd src/backend && bin/sqlc vet && bin/sqlc compile
+      - name: Test
+        run: cd src/backend && go test ./...
+      - name: Build
+        run: cd src/backend && go build ./...
+
+  frontend_checks:
+    name: Frontend Mandatory Checks
+    needs: [ci, generation_checks]
+    runs-on: ubuntu-latest
+    if: always() && needs.ci.result == 'success' && needs.ci.outputs.require_frontend_checks == 'true'
+    steps:
+      - name: Require generation checks
+        if: needs.generation_checks.result != 'success'
+        run: |
+          echo "generation_checks finished with ${{ needs.generation_checks.result }}"
+          exit 1
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 11
+      - name: Setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 25
+          cache: "pnpm"
+          cache-dependency-path: "src/frontend/pnpm-lock.yaml"
+      - name: Install dependencies
+        run: cd src/frontend && pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install Chromium for Vitest browser tests
+        run: cd src/frontend && pnpm exec playwright install --with-deps chromium
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Type-check
+        run: just frontend-type-check
       - name: Lint
-        run: cd src/frontend && pnpm lint
-
+        run: just frontend-lint
       - name: Check formatting
-        run: cd src/frontend && pnpm format-check
+        run: just frontend-format-check
+      - name: Test
+        run: just frontend-test
+      - name: Production build
+        run: just frontend-build
