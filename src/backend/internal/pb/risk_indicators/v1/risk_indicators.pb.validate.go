@@ -952,6 +952,40 @@ func (m *SeasonalYearEndSpike) validate(all bool) error {
 
 	// no validation rules for Status
 
+	for idx, item := range m.GetContracts() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SeasonalYearEndSpikeValidationError{
+						field:  fmt.Sprintf("Contracts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SeasonalYearEndSpikeValidationError{
+						field:  fmt.Sprintf("Contracts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SeasonalYearEndSpikeValidationError{
+					field:  fmt.Sprintf("Contracts[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
 	if m.Reason != nil {
 		// no validation rules for Reason
 	}
@@ -1836,6 +1870,8 @@ func (m *ListDuplicatePlanCostsRequest) validate(all bool) error {
 	}
 
 	// no validation rules for Status
+
+	// no validation rules for TruCode
 
 	if len(errors) > 0 {
 		return ListDuplicatePlanCostsRequestMultiError(errors)
@@ -3640,6 +3676,526 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = UnitQuantityAnomalyValidationError{}
+
+// Validate checks the field values on GetUnitQuantityAnomalyComparisonRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *GetUnitQuantityAnomalyComparisonRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// GetUnitQuantityAnomalyComparisonRequest with the rules defined in the proto
+// definition for this message. If any rules are violated, the result is a
+// list of violation errors wrapped in
+// GetUnitQuantityAnomalyComparisonRequestMultiError, or nil if none found.
+func (m *GetUnitQuantityAnomalyComparisonRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetUnitQuantityAnomalyComparisonRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for AnomalyId
+
+	if all {
+		switch v := interface{}(m.GetPagination()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetUnitQuantityAnomalyComparisonRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetUnitQuantityAnomalyComparisonRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPagination()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetUnitQuantityAnomalyComparisonRequestValidationError{
+				field:  "Pagination",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetUnitQuantityAnomalyComparisonRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetUnitQuantityAnomalyComparisonRequestMultiError is an error wrapping
+// multiple validation errors returned by
+// GetUnitQuantityAnomalyComparisonRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetUnitQuantityAnomalyComparisonRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetUnitQuantityAnomalyComparisonRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetUnitQuantityAnomalyComparisonRequestMultiError) AllErrors() []error { return m }
+
+// GetUnitQuantityAnomalyComparisonRequestValidationError is the validation
+// error returned by GetUnitQuantityAnomalyComparisonRequest.Validate if the
+// designated constraints aren't met.
+type GetUnitQuantityAnomalyComparisonRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetUnitQuantityAnomalyComparisonRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetUnitQuantityAnomalyComparisonRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetUnitQuantityAnomalyComparisonRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetUnitQuantityAnomalyComparisonRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetUnitQuantityAnomalyComparisonRequestValidationError) ErrorName() string {
+	return "GetUnitQuantityAnomalyComparisonRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetUnitQuantityAnomalyComparisonRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetUnitQuantityAnomalyComparisonRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetUnitQuantityAnomalyComparisonRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetUnitQuantityAnomalyComparisonRequestValidationError{}
+
+// Validate checks the field values on GetUnitQuantityAnomalyComparisonResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *GetUnitQuantityAnomalyComparisonResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// GetUnitQuantityAnomalyComparisonResponse with the rules defined in the
+// proto definition for this message. If any rules are violated, the result is
+// a list of violation errors wrapped in
+// GetUnitQuantityAnomalyComparisonResponseMultiError, or nil if none found.
+func (m *GetUnitQuantityAnomalyComparisonResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetUnitQuantityAnomalyComparisonResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetAnomaly()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetUnitQuantityAnomalyComparisonResponseValidationError{
+					field:  "Anomaly",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetUnitQuantityAnomalyComparisonResponseValidationError{
+					field:  "Anomaly",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetAnomaly()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetUnitQuantityAnomalyComparisonResponseValidationError{
+				field:  "Anomaly",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	for idx, item := range m.GetPositions() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetUnitQuantityAnomalyComparisonResponseValidationError{
+						field:  fmt.Sprintf("Positions[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetUnitQuantityAnomalyComparisonResponseValidationError{
+						field:  fmt.Sprintf("Positions[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetUnitQuantityAnomalyComparisonResponseValidationError{
+					field:  fmt.Sprintf("Positions[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetPage()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetUnitQuantityAnomalyComparisonResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetUnitQuantityAnomalyComparisonResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetUnitQuantityAnomalyComparisonResponseValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetUnitQuantityAnomalyComparisonResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetUnitQuantityAnomalyComparisonResponseMultiError is an error wrapping
+// multiple validation errors returned by
+// GetUnitQuantityAnomalyComparisonResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetUnitQuantityAnomalyComparisonResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetUnitQuantityAnomalyComparisonResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetUnitQuantityAnomalyComparisonResponseMultiError) AllErrors() []error { return m }
+
+// GetUnitQuantityAnomalyComparisonResponseValidationError is the validation
+// error returned by GetUnitQuantityAnomalyComparisonResponse.Validate if the
+// designated constraints aren't met.
+type GetUnitQuantityAnomalyComparisonResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetUnitQuantityAnomalyComparisonResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetUnitQuantityAnomalyComparisonResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetUnitQuantityAnomalyComparisonResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetUnitQuantityAnomalyComparisonResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetUnitQuantityAnomalyComparisonResponseValidationError) ErrorName() string {
+	return "GetUnitQuantityAnomalyComparisonResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetUnitQuantityAnomalyComparisonResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetUnitQuantityAnomalyComparisonResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetUnitQuantityAnomalyComparisonResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetUnitQuantityAnomalyComparisonResponseValidationError{}
+
+// Validate checks the field values on UnitQuantityComparisonPosition with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *UnitQuantityComparisonPosition) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UnitQuantityComparisonPosition with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// UnitQuantityComparisonPositionMultiError, or nil if none found.
+func (m *UnitQuantityComparisonPosition) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UnitQuantityComparisonPosition) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ContractId
+
+	// no validation rules for ContractPlanId
+
+	if all {
+		switch v := interface{}(m.GetCustomer()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, UnitQuantityComparisonPositionValidationError{
+					field:  "Customer",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, UnitQuantityComparisonPositionValidationError{
+					field:  "Customer",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCustomer()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UnitQuantityComparisonPositionValidationError{
+				field:  "Customer",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetSupplier()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, UnitQuantityComparisonPositionValidationError{
+					field:  "Supplier",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, UnitQuantityComparisonPositionValidationError{
+					field:  "Supplier",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetSupplier()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UnitQuantityComparisonPositionValidationError{
+				field:  "Supplier",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for RegionId
+
+	// no validation rules for Year
+
+	// no validation rules for RefEnstruCode
+
+	// no validation rules for RefUnitsCode
+
+	// no validation rules for Quantity
+
+	// no validation rules for Amount
+
+	// no validation rules for UnitPrice
+
+	// no validation rules for Suspicious
+
+	if m.RefEnstruName != nil {
+		// no validation rules for RefEnstruName
+	}
+
+	if len(errors) > 0 {
+		return UnitQuantityComparisonPositionMultiError(errors)
+	}
+
+	return nil
+}
+
+// UnitQuantityComparisonPositionMultiError is an error wrapping multiple
+// validation errors returned by UnitQuantityComparisonPosition.ValidateAll()
+// if the designated constraints aren't met.
+type UnitQuantityComparisonPositionMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UnitQuantityComparisonPositionMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UnitQuantityComparisonPositionMultiError) AllErrors() []error { return m }
+
+// UnitQuantityComparisonPositionValidationError is the validation error
+// returned by UnitQuantityComparisonPosition.Validate if the designated
+// constraints aren't met.
+type UnitQuantityComparisonPositionValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UnitQuantityComparisonPositionValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UnitQuantityComparisonPositionValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UnitQuantityComparisonPositionValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UnitQuantityComparisonPositionValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UnitQuantityComparisonPositionValidationError) ErrorName() string {
+	return "UnitQuantityComparisonPositionValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UnitQuantityComparisonPositionValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUnitQuantityComparisonPosition.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UnitQuantityComparisonPositionValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UnitQuantityComparisonPositionValidationError{}
 
 // Validate checks the field values on ListUnitQuantityAnomalyYearsRequest with
 // the rules defined in the proto definition for this message. If any rules
@@ -5609,6 +6165,252 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = UpdatePrePaymentSumMultiplierResponseValidationError{}
+
+// Validate checks the field values on SeasonalContractEvidence with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SeasonalContractEvidence) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SeasonalContractEvidence with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SeasonalContractEvidenceMultiError, or nil if none found.
+func (m *SeasonalContractEvidence) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SeasonalContractEvidence) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ContractId
+
+	// no validation rules for ContractNumberSys
+
+	// no validation rules for PaymentSum
+
+	for idx, item := range m.GetPayments() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SeasonalContractEvidenceValidationError{
+						field:  fmt.Sprintf("Payments[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SeasonalContractEvidenceValidationError{
+						field:  fmt.Sprintf("Payments[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SeasonalContractEvidenceValidationError{
+					field:  fmt.Sprintf("Payments[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return SeasonalContractEvidenceMultiError(errors)
+	}
+
+	return nil
+}
+
+// SeasonalContractEvidenceMultiError is an error wrapping multiple validation
+// errors returned by SeasonalContractEvidence.ValidateAll() if the designated
+// constraints aren't met.
+type SeasonalContractEvidenceMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SeasonalContractEvidenceMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SeasonalContractEvidenceMultiError) AllErrors() []error { return m }
+
+// SeasonalContractEvidenceValidationError is the validation error returned by
+// SeasonalContractEvidence.Validate if the designated constraints aren't met.
+type SeasonalContractEvidenceValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SeasonalContractEvidenceValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SeasonalContractEvidenceValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SeasonalContractEvidenceValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SeasonalContractEvidenceValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SeasonalContractEvidenceValidationError) ErrorName() string {
+	return "SeasonalContractEvidenceValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SeasonalContractEvidenceValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSeasonalContractEvidence.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SeasonalContractEvidenceValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SeasonalContractEvidenceValidationError{}
+
+// Validate checks the field values on SeasonalPayment with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *SeasonalPayment) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SeasonalPayment with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SeasonalPaymentMultiError, or nil if none found.
+func (m *SeasonalPayment) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SeasonalPayment) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Sum
+
+	// no validation rules for Date
+
+	if len(errors) > 0 {
+		return SeasonalPaymentMultiError(errors)
+	}
+
+	return nil
+}
+
+// SeasonalPaymentMultiError is an error wrapping multiple validation errors
+// returned by SeasonalPayment.ValidateAll() if the designated constraints
+// aren't met.
+type SeasonalPaymentMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SeasonalPaymentMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SeasonalPaymentMultiError) AllErrors() []error { return m }
+
+// SeasonalPaymentValidationError is the validation error returned by
+// SeasonalPayment.Validate if the designated constraints aren't met.
+type SeasonalPaymentValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SeasonalPaymentValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SeasonalPaymentValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SeasonalPaymentValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SeasonalPaymentValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SeasonalPaymentValidationError) ErrorName() string { return "SeasonalPaymentValidationError" }
+
+// Error satisfies the builtin error interface
+func (e SeasonalPaymentValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSeasonalPayment.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SeasonalPaymentValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SeasonalPaymentValidationError{}
 
 // Validate checks the field values on RiskIndicatorPlanEvidence with the rules
 // defined in the proto definition for this message. If any rules are

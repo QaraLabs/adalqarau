@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import type { ReactNode } from "react";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
@@ -36,6 +37,16 @@ export type StandaloneIndicatorRow = {
   assignedToName?: string;
 };
 
+type EvidenceRendererProps<TItem> =
+  | {
+      getEvidence: (item: TItem) => RiskIndicatorPlanEvidence[];
+      renderEvidence?: never;
+    }
+  | {
+      getEvidence?: never;
+      renderEvidence: (item: TItem) => ReactNode;
+    };
+
 type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   label: string;
   description?: string;
@@ -55,7 +66,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
     sort: string;
     updateSort: (sort: string) => void;
   }) => ColumnDef<TItem>[];
-  getEvidence: (item: TItem) => RiskIndicatorPlanEvidence[];
+  filters?: ReactNode;
   onPageChange: (page: number) => void;
   onSearchTextChange: (value: string) => void;
   onSearchVariantChange: (value: SearchVariant) => void;
@@ -64,7 +75,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   onSortChange: (value: string) => void;
   onStatusUpdate: (id: bigint, status: number, reason?: string) => void;
   isUpdatingStatus: boolean;
-};
+} & EvidenceRendererProps<TItem>;
 
 export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   label,
@@ -83,6 +94,8 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   isFetching,
   metricColumns,
   getEvidence,
+  renderEvidence,
+  filters,
   onPageChange,
   onSearchTextChange,
   onSearchVariantChange,
@@ -157,7 +170,12 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
         headerClassName: "w-[300px]",
         cellClassName: "w-[300px] max-w-[300px] whitespace-normal",
       },
-      cell: ({ row }) => <EvidenceCell evidence={getEvidence(row.original)} />,
+      cell: ({ row }) =>
+        renderEvidence ? (
+          renderEvidence(row.original)
+        ) : (
+          <EvidenceCell evidence={getEvidence?.(row.original) ?? []} />
+        ),
     },
     ...(!isViewer
       ? [
@@ -222,6 +240,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
       onPageChange={onPageChange}
       isLoading={isLoading}
       isFetching={isFetching}
+      filters={filters}
     >
       <DataTable
         columns={columns}

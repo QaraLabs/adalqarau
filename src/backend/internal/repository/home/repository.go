@@ -187,12 +187,41 @@ func getAggregatedIndicatorTables() []indicatorTable {
 		{
 			TableName:      "partnerships.joint_bidders_2_years",
 			Indicator:      "JOINT_BIDDERS",
-			Label:          "Частые совместные участники",
+			Label:          "Совместные участия в тендерах",
 			Route:          "/indicators/JOINT_BIDDERS",
 			JobName:        "joint_bidders",
 			DescColumn:     "participant_bin_1",
 			MainValColumn:  "max_percentage",
 			AssignedAtExpr: "COALESCE(updated_at, created_at, NOW())",
+		},
+	}
+}
+
+func getAdminVisualizationIndicatorTables() []indicatorTable {
+	return []indicatorTable{
+		{
+			TableName:      "indicators.seasonal_year_end_spike",
+			Indicator:      "SEASONAL_YEAR_END_SPIKE",
+			Label:          "Сезонный всплеск в конце года",
+			DescColumn:     "supplier_bin",
+			MainValColumn:  "december_sum",
+			AssignedAtExpr: "calculated_at",
+		},
+		{
+			TableName:      "indicators.duplicate_plan_costs",
+			Indicator:      "DUPLICATE_PLAN_COSTS",
+			Label:          "Дублирование затрат в планах",
+			DescColumn:     "ref_enstru_code",
+			MainValColumn:  "duplicate_sum",
+			AssignedAtExpr: "calculated_at",
+		},
+		{
+			TableName:      "indicators.unit_quantity_anomalies",
+			Indicator:      "UNIT_QUANTITY_ANOMALIES",
+			Label:          "Аномалии цены за единицу ТРУ",
+			DescColumn:     "ref_enstru_code",
+			MainValColumn:  "unit_price",
+			AssignedAtExpr: "calculated_at",
 		},
 	}
 }
@@ -987,7 +1016,7 @@ func (r *Repository) GetIndicatorsByRegion(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	tables := getAllIndicatorTables()
+	tables := append(getAllIndicatorTables(), getAdminVisualizationIndicatorTables()...)
 	results := make([]RegionIndicatorData, 0, len(regions))
 
 	for _, reg := range regions {
@@ -1791,9 +1820,15 @@ func getRegionalIndicatorsQuery() string {
 			UNION ALL
 			SELECT 'CONTRACT_FRAGMENTATION', 'Фрагментация договора', year, COUNT(*) FROM indicators.contract_fragmentation WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
 			UNION ALL
+			SELECT 'SEASONAL_YEAR_END_SPIKE', 'Сезонный всплеск в конце года', year, COUNT(*) FROM indicators.seasonal_year_end_spike WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'DUPLICATE_PLAN_COSTS', 'Дублирование затрат в планах', year, COUNT(*) FROM indicators.duplicate_plan_costs WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'UNIT_QUANTITY_ANOMALIES', 'Аномалии цены за единицу ТРУ', year, COUNT(*) FROM indicators.unit_quantity_anomalies WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
 			SELECT 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства', year, COUNT(*) FROM partnerships.partnership_intensity_years WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
 			UNION ALL
-			SELECT 'JOINT_BIDDERS', 'Частые совместные участники', year, COUNT(*) FROM partnerships.joint_bidders_2_years WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			SELECT 'JOINT_BIDDERS', 'Совместные участия в тендерах', year, COUNT(*) FROM partnerships.joint_bidders_2_years WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
 		)
 		SELECT indicator, label, year, count FROM all_indicators ORDER BY indicator, year
 	`

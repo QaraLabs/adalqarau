@@ -127,6 +127,7 @@ func (i *Implementation) ListDuplicatePlanCosts(
 	if err != nil {
 		return nil, err
 	}
+	filter.TruCode = req.Msg.GetTruCode()
 	items, total, lastUpdated, err := i.svc.ListDuplicatePlanCosts(ctx, filter)
 	if err != nil {
 		return nil, listError(op, err)

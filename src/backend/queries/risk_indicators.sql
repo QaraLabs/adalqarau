@@ -55,7 +55,15 @@ SELECT
     s.evidence_key,
     s.evidence,
     s.customer_bin,
+    COALESCE(customer_company.name_ru, '') AS customer_name,
+    COALESCE(customer_company.full_name_ru, '') AS customer_full_name,
+    COALESCE(customer_company.name_kk, '') AS customer_name_kk,
+    COALESCE(customer_company.full_name_kk, '') AS customer_full_name_kk,
     s.supplier_bin,
+    COALESCE(supplier_company.name_ru, '') AS supplier_name,
+    COALESCE(supplier_company.full_name_ru, '') AS supplier_full_name,
+    COALESCE(supplier_company.name_kk, '') AS supplier_name_kk,
+    COALESCE(supplier_company.full_name_kk, '') AS supplier_full_name_kk,
     s.year,
     s.region_id,
     s.fakt_trade_name,
@@ -72,6 +80,20 @@ SELECT
     s.calculated_at
 FROM indicators.seasonal_year_end_spike s
 LEFT JOIN users u ON s.assigned_to = u.username
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk
+    FROM company
+    WHERE bin = s.customer_bin
+    ORDER BY (year = s.year) DESC, year DESC, pid DESC
+    LIMIT 1
+) customer_company ON true
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk
+    FROM company
+    WHERE bin = s.supplier_bin
+    ORDER BY (year = s.year) DESC, year DESC, pid DESC
+    LIMIT 1
+) supplier_company ON true
 WHERE s.hidden = false
     AND (sqlc.narg('status')::int IS NULL OR s.status = sqlc.narg('status'))
     AND (sqlc.narg('year')::int IS NULL OR s.year = sqlc.narg('year'))
@@ -171,17 +193,15 @@ valid AS (
         AND payment_count >= sqlc.arg('min_payment_count')::integer
         AND COALESCE(december_sum, 0) / NULLIF(total_sum, 0) >= sqlc.arg('december_share_threshold')::numeric
 ),
-contracts_json AS (
+contract_payments AS (
     SELECT
         v.evidence_key,
+        pb.contract_id,
+        MAX(pb.contract_number_sys) AS contract_number_sys,
+        SUM(pb.pay_sum) AS payment_sum,
         jsonb_agg(
-            jsonb_build_object(
-                'contract_id', pb.contract_id,
-                'plan_sum', pb.pay_sum,
-                'plan_created_at', pb.pay_date,
-                'normalized_description', CONCAT('Payment for contract ', pb.contract_number_sys)
-            )
-            ORDER BY pb.pay_date, pb.contract_id
+            jsonb_build_object('sum', pb.pay_sum, 'date', pb.pay_date)
+            ORDER BY pb.pay_date
         ) AS payments
     FROM valid v
     INNER JOIN payment_base pb
@@ -190,7 +210,22 @@ contracts_json AS (
         AND pb.region_id = v.region_id
         AND pb.year = v.year
         AND pb.fakt_trade_name = v.fakt_trade_name
-    GROUP BY v.evidence_key
+    GROUP BY v.evidence_key, pb.contract_id
+),
+contracts_json AS (
+    SELECT
+        evidence_key,
+        jsonb_agg(
+            jsonb_build_object(
+                'contract_id', contract_id,
+                'contract_number_sys', contract_number_sys,
+                'payment_sum', payment_sum,
+                'payments', payments
+            )
+            ORDER BY contract_id
+        ) AS payments
+    FROM contract_payments
+    GROUP BY evidence_key
 ),
 hidden AS (
     UPDATE indicators.seasonal_year_end_spike s
@@ -327,7 +362,15 @@ SELECT
     d.evidence_key,
     d.evidence,
     d.customer_bin,
+    COALESCE(customer_company.name_ru, '') AS customer_name,
+    COALESCE(customer_company.full_name_ru, '') AS customer_full_name,
+    COALESCE(customer_company.name_kk, '') AS customer_name_kk,
+    COALESCE(customer_company.full_name_kk, '') AS customer_full_name_kk,
     d.supplier_bin,
+    COALESCE(supplier_company.name_ru, '') AS supplier_name,
+    COALESCE(supplier_company.full_name_ru, '') AS supplier_full_name,
+    COALESCE(supplier_company.name_kk, '') AS supplier_name_kk,
+    COALESCE(supplier_company.full_name_kk, '') AS supplier_full_name_kk,
     d.year,
     d.region_id,
     d.fakt_trade_name,
@@ -344,6 +387,16 @@ SELECT
     d.calculated_at
 FROM indicators.duplicate_plan_costs d
 LEFT JOIN users u ON d.assigned_to = u.username
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = d.customer_bin
+    ORDER BY (year = d.year) DESC, year DESC, pid DESC LIMIT 1
+) customer_company ON true
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = d.supplier_bin
+    ORDER BY (year = d.year) DESC, year DESC, pid DESC LIMIT 1
+) supplier_company ON true
 WHERE d.hidden = false
     AND (sqlc.narg('status')::int IS NULL OR d.status = sqlc.narg('status'))
     AND (sqlc.narg('year')::int IS NULL OR d.year = sqlc.narg('year'))
@@ -502,7 +555,7 @@ evidence AS (
         AND pi.ref_units_code = v.ref_units_code
         AND pi.normalized_description = v.normalized_description
         AND pi.normalized_price = v.normalized_price
-        AND pi.normalized_quantity = v.normalized_quantity
+        AND pi.normalized_quantity IS NOT DISTINCT FROM v.normalized_quantity
         AND pi.plan_sum = v.item_sum
     GROUP BY v.evidence_key
 ),
@@ -641,7 +694,15 @@ SELECT
     q.contract_id,
     q.contract_plan_id,
     q.customer_bin,
+    COALESCE(customer_company.name_ru, '') AS customer_name,
+    COALESCE(customer_company.full_name_ru, '') AS customer_full_name,
+    COALESCE(customer_company.name_kk, '') AS customer_name_kk,
+    COALESCE(customer_company.full_name_kk, '') AS customer_full_name_kk,
     q.supplier_bin,
+    COALESCE(supplier_company.name_ru, '') AS supplier_name,
+    COALESCE(supplier_company.full_name_ru, '') AS supplier_full_name,
+    COALESCE(supplier_company.name_kk, '') AS supplier_name_kk,
+    COALESCE(supplier_company.full_name_kk, '') AS supplier_full_name_kk,
     q.year,
     q.region_id,
     q.fakt_trade_name,
@@ -662,6 +723,16 @@ SELECT
     q.calculated_at
 FROM indicators.unit_quantity_anomalies q
 LEFT JOIN users u ON q.assigned_to = u.username
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = q.customer_bin
+    ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
+) customer_company ON true
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = q.supplier_bin
+    ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
+) supplier_company ON true
 WHERE q.hidden = false
     AND (sqlc.narg('status')::int IS NULL OR q.status = sqlc.narg('status'))
     AND (sqlc.narg('year')::int IS NULL OR q.year = sqlc.narg('year'))
@@ -721,6 +792,144 @@ WHERE q.hidden = false
         OR CAST(q.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
         OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
     );
+
+-- name: GetUnitQuantityAnomalyForComparison :one
+SELECT
+    q.id, q.evidence_key, q.evidence, q.contract_id, q.contract_plan_id,
+    q.customer_bin,
+    COALESCE(customer_company.name_ru, '') AS customer_name,
+    COALESCE(customer_company.full_name_ru, '') AS customer_full_name,
+    COALESCE(customer_company.name_kk, '') AS customer_name_kk,
+    COALESCE(customer_company.full_name_kk, '') AS customer_full_name_kk,
+    q.supplier_bin,
+    COALESCE(supplier_company.name_ru, '') AS supplier_name,
+    COALESCE(supplier_company.full_name_ru, '') AS supplier_full_name,
+    COALESCE(supplier_company.name_kk, '') AS supplier_name_kk,
+    COALESCE(supplier_company.full_name_kk, '') AS supplier_full_name_kk,
+    q.year, q.region_id, q.fakt_trade_name, q.ref_enstru_code, q.ref_enstru_name,
+    q.ref_units_code, q.quantity, q.amount, q.unit_price, q.group_avg_unit_price,
+    q.group_stddev_unit_price, q.zscore, q.group_size, q.status, q.reason,
+    q.assigned_to, u.name AS assigned_to_name, q.calculated_at
+FROM indicators.unit_quantity_anomalies q
+LEFT JOIN users u ON q.assigned_to = u.username
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = q.customer_bin
+    ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
+) customer_company ON true
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = q.supplier_bin
+    ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
+) supplier_company ON true
+WHERE q.id = sqlc.arg('anomaly_id')::bigint
+    AND q.hidden = false
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR q.region_id = ANY(sqlc.narg('region_ids')));
+
+-- name: CountUnitQuantityAnomalyComparison :one
+WITH target AS (
+    SELECT ref_enstru_code, ref_units_code, year
+    FROM indicators.unit_quantity_anomalies
+    WHERE id = sqlc.arg('anomaly_id')::bigint
+        AND hidden = false
+        AND (sqlc.narg('region_ids')::int[] IS NULL OR region_id = ANY(sqlc.narg('region_ids')))
+)
+SELECT COUNT(*)::bigint
+FROM contract_plans cp
+INNER JOIN contracts c ON c.id = cp.contract_id
+INNER JOIN target t
+    ON t.ref_enstru_code = cp.ref_enstru_code
+    AND t.ref_units_code = cp.ref_units_code
+    AND t.year = c.fin_year
+WHERE c.id = c.root_id
+    AND c.parent_id = 0
+    AND c.ref_contract_year_type_id = 1
+    AND c.ref_contract_type_id = 1
+    AND COALESCE(cp.is_deleted, 0) = 0
+    AND COALESCE(cp.is_active, 1) <> 0
+    AND cp.count IS NOT NULL AND cp.count > 0
+    AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')));
+
+-- name: ListUnitQuantityAnomalyComparison :many
+WITH target AS (
+    SELECT *
+    FROM indicators.unit_quantity_anomalies
+    WHERE id = sqlc.arg('anomaly_id')::bigint
+        AND hidden = false
+        AND (sqlc.narg('region_ids')::int[] IS NULL OR region_id = ANY(sqlc.narg('region_ids')))
+),
+plan_items AS (
+    SELECT
+        c.id AS contract_id,
+        cp.id AS contract_plan_id,
+        c.customer_bin,
+        c.supplier_bin,
+        c.region_id,
+        c.fin_year AS year,
+        COALESCE(cp.ref_enstru_code, '') AS ref_enstru_code,
+        COALESCE(cp.ref_units_code, '') AS ref_units_code,
+        CASE
+            WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+                THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
+            WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL THEN TRIM(cp.desc_ru)
+            WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL THEN TRIM(cp.extra_desc_ru)
+            ELSE ''
+        END AS ref_enstru_name,
+        cp.count::numeric AS quantity,
+        COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) AS amount
+    FROM contract_plans cp
+    INNER JOIN contracts c ON c.id = cp.contract_id
+    INNER JOIN target t
+        ON t.ref_enstru_code = cp.ref_enstru_code
+        AND t.ref_units_code = cp.ref_units_code
+        AND t.year = c.fin_year
+    WHERE c.id = c.root_id
+        AND c.parent_id = 0
+        AND c.ref_contract_year_type_id = 1
+        AND c.ref_contract_type_id = 1
+        AND COALESCE(cp.is_deleted, 0) = 0
+        AND COALESCE(cp.is_active, 1) <> 0
+        AND cp.count IS NOT NULL AND cp.count > 0
+        AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
+        AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))
+)
+SELECT
+    p.contract_id,
+    p.contract_plan_id,
+    p.customer_bin,
+    COALESCE(customer_company.name_ru, '') AS customer_name,
+    COALESCE(customer_company.full_name_ru, '') AS customer_full_name,
+    COALESCE(customer_company.name_kk, '') AS customer_name_kk,
+    COALESCE(customer_company.full_name_kk, '') AS customer_full_name_kk,
+    p.supplier_bin,
+    COALESCE(supplier_company.name_ru, '') AS supplier_name,
+    COALESCE(supplier_company.full_name_ru, '') AS supplier_full_name,
+    COALESCE(supplier_company.name_kk, '') AS supplier_name_kk,
+    COALESCE(supplier_company.full_name_kk, '') AS supplier_full_name_kk,
+    p.region_id,
+    p.year,
+    p.ref_enstru_code,
+    p.ref_enstru_name,
+    p.ref_units_code,
+    p.quantity::double precision AS quantity,
+    p.amount::double precision AS amount,
+    (p.amount / NULLIF(p.quantity, 0))::double precision AS unit_price,
+    (p.contract_plan_id = t.contract_plan_id) AS suspicious
+FROM plan_items p
+CROSS JOIN target t
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = p.customer_bin
+    ORDER BY (year = p.year) DESC, year DESC, pid DESC LIMIT 1
+) customer_company ON true
+LEFT JOIN LATERAL (
+    SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+    WHERE bin = p.supplier_bin
+    ORDER BY (year = p.year) DESC, year DESC, pid DESC LIMIT 1
+) supplier_company ON true
+ORDER BY suspicious DESC, unit_price DESC, p.contract_plan_id
+LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count');
 
 -- name: ProcessUnitQuantityAnomalies :one
 WITH plan_items AS (

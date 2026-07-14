@@ -349,6 +349,24 @@ FROM (
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.year
 	UNION ALL
+	SELECT 'SEASONAL_YEAR_END_SPIKE', 'Сезонный всплеск в конце года', t.year, COUNT(*)::bigint
+	FROM indicators.seasonal_year_end_spike t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
+	GROUP BY t.year
+	UNION ALL
+	SELECT 'DUPLICATE_PLAN_COSTS', 'Дублирование затрат в планах', t.year, COUNT(*)::bigint
+	FROM indicators.duplicate_plan_costs t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
+	GROUP BY t.year
+	UNION ALL
+	SELECT 'UNIT_QUANTITY_ANOMALIES', 'Аномалии цены за единицу ТРУ', t.year, COUNT(*)::bigint
+	FROM indicators.unit_quantity_anomalies t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
+	GROUP BY t.year
+	UNION ALL
 	SELECT
 		'PARTNERSHIP_INTENSITY',
 		'Анализ интенсивности партнерства',
@@ -361,7 +379,7 @@ FROM (
 	UNION ALL
 	SELECT
 		'JOINT_BIDDERS',
-		'Частые совместные участники',
+		'Совместные участия в тендерах',
 		t.year,
 		COUNT(*)::bigint
 	FROM partnerships.joint_bidders_2_years t
@@ -399,7 +417,13 @@ indicator_labels AS (
 	UNION ALL
 	SELECT 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства'
 	UNION ALL
-	SELECT 'JOINT_BIDDERS', 'Частые совместные участники'
+	SELECT 'JOINT_BIDDERS', 'Совместные участия в тендерах'
+	UNION ALL
+	SELECT 'SEASONAL_YEAR_END_SPIKE', 'Сезонный всплеск в конце года'
+	UNION ALL
+	SELECT 'DUPLICATE_PLAN_COSTS', 'Дублирование затрат в планах'
+	UNION ALL
+	SELECT 'UNIT_QUANTITY_ANOMALIES', 'Аномалии цены за единицу ТРУ'
 ),
 indicator_counts AS (
 	SELECT t.region_id, t.year AS fin_year, 'CONTRACT_SUM_INCREASE'::text AS indicator, COUNT(*)::bigint AS pending_count
@@ -434,6 +458,24 @@ indicator_counts AS (
 	UNION ALL
 	SELECT t.region_id, t.year, 'CONTRACT_FRAGMENTATION', COUNT(*)::bigint
 	FROM indicators.contract_fragmentation t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'SEASONAL_YEAR_END_SPIKE', COUNT(*)::bigint
+	FROM indicators.seasonal_year_end_spike t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'DUPLICATE_PLAN_COSTS', COUNT(*)::bigint
+	FROM indicators.duplicate_plan_costs t
+	WHERE t.status = 1 AND t.hidden = false
+		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
+	GROUP BY t.region_id, t.year
+	UNION ALL
+	SELECT t.region_id, t.year, 'UNIT_QUANTITY_ANOMALIES', COUNT(*)::bigint
+	FROM indicators.unit_quantity_anomalies t
 	WHERE t.status = 1 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year

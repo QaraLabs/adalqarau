@@ -70,6 +70,9 @@ const (
 	// RiskIndicatorsServiceProcessUnitQuantityAnomaliesProcedure is the fully-qualified name of the
 	// RiskIndicatorsService's ProcessUnitQuantityAnomalies RPC.
 	RiskIndicatorsServiceProcessUnitQuantityAnomaliesProcedure = "/risk_indicators.v1.RiskIndicatorsService/ProcessUnitQuantityAnomalies"
+	// RiskIndicatorsServiceGetUnitQuantityAnomalyComparisonProcedure is the fully-qualified name of the
+	// RiskIndicatorsService's GetUnitQuantityAnomalyComparison RPC.
+	RiskIndicatorsServiceGetUnitQuantityAnomalyComparisonProcedure = "/risk_indicators.v1.RiskIndicatorsService/GetUnitQuantityAnomalyComparison"
 	// RiskIndicatorsServiceUpdateUnitQuantityAnomalyProcedure is the fully-qualified name of the
 	// RiskIndicatorsService's UpdateUnitQuantityAnomaly RPC.
 	RiskIndicatorsServiceUpdateUnitQuantityAnomalyProcedure = "/risk_indicators.v1.RiskIndicatorsService/UpdateUnitQuantityAnomaly"
@@ -113,6 +116,8 @@ type RiskIndicatorsServiceClient interface {
 	ListUnitQuantityAnomalyYears(context.Context, *connect.Request[v1.ListUnitQuantityAnomalyYearsRequest]) (*connect.Response[v1.ListUnitQuantityAnomalyYearsResponse], error)
 	// ProcessUnitQuantityAnomalies starts unit quantity anomaly processing.
 	ProcessUnitQuantityAnomalies(context.Context, *connect.Request[v1.ProcessUnitQuantityAnomaliesRequest]) (*connect.Response[v1.ProcessUnitQuantityAnomaliesResponse], error)
+	// GetUnitQuantityAnomalyComparison returns the comparable positions used by one anomaly.
+	GetUnitQuantityAnomalyComparison(context.Context, *connect.Request[v1.GetUnitQuantityAnomalyComparisonRequest]) (*connect.Response[v1.GetUnitQuantityAnomalyComparisonResponse], error)
 	// UpdateUnitQuantityAnomaly updates one quantity anomaly status.
 	UpdateUnitQuantityAnomaly(context.Context, *connect.Request[v1.UpdateUnitQuantityAnomalyRequest]) (*connect.Response[v1.UpdateUnitQuantityAnomalyResponse], error)
 	// ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
@@ -216,6 +221,12 @@ func NewRiskIndicatorsServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(riskIndicatorsServiceMethods.ByName("ProcessUnitQuantityAnomalies")),
 			connect.WithClientOptions(opts...),
 		),
+		getUnitQuantityAnomalyComparison: connect.NewClient[v1.GetUnitQuantityAnomalyComparisonRequest, v1.GetUnitQuantityAnomalyComparisonResponse](
+			httpClient,
+			baseURL+RiskIndicatorsServiceGetUnitQuantityAnomalyComparisonProcedure,
+			connect.WithSchema(riskIndicatorsServiceMethods.ByName("GetUnitQuantityAnomalyComparison")),
+			connect.WithClientOptions(opts...),
+		),
 		updateUnitQuantityAnomaly: connect.NewClient[v1.UpdateUnitQuantityAnomalyRequest, v1.UpdateUnitQuantityAnomalyResponse](
 			httpClient,
 			baseURL+RiskIndicatorsServiceUpdateUnitQuantityAnomalyProcedure,
@@ -263,6 +274,7 @@ type riskIndicatorsServiceClient struct {
 	listUnitQuantityAnomalies        *connect.Client[v1.ListUnitQuantityAnomaliesRequest, v1.ListUnitQuantityAnomaliesResponse]
 	listUnitQuantityAnomalyYears     *connect.Client[v1.ListUnitQuantityAnomalyYearsRequest, v1.ListUnitQuantityAnomalyYearsResponse]
 	processUnitQuantityAnomalies     *connect.Client[v1.ProcessUnitQuantityAnomaliesRequest, v1.ProcessUnitQuantityAnomaliesResponse]
+	getUnitQuantityAnomalyComparison *connect.Client[v1.GetUnitQuantityAnomalyComparisonRequest, v1.GetUnitQuantityAnomalyComparisonResponse]
 	updateUnitQuantityAnomaly        *connect.Client[v1.UpdateUnitQuantityAnomalyRequest, v1.UpdateUnitQuantityAnomalyResponse]
 	listPrePaymentSumMultipliers     *connect.Client[v1.ListPrePaymentSumMultipliersRequest, v1.ListPrePaymentSumMultipliersResponse]
 	listPrePaymentSumMultiplierYears *connect.Client[v1.ListPrePaymentSumMultiplierYearsRequest, v1.ListPrePaymentSumMultiplierYearsResponse]
@@ -339,6 +351,12 @@ func (c *riskIndicatorsServiceClient) ProcessUnitQuantityAnomalies(ctx context.C
 	return c.processUnitQuantityAnomalies.CallUnary(ctx, req)
 }
 
+// GetUnitQuantityAnomalyComparison calls
+// risk_indicators.v1.RiskIndicatorsService.GetUnitQuantityAnomalyComparison.
+func (c *riskIndicatorsServiceClient) GetUnitQuantityAnomalyComparison(ctx context.Context, req *connect.Request[v1.GetUnitQuantityAnomalyComparisonRequest]) (*connect.Response[v1.GetUnitQuantityAnomalyComparisonResponse], error) {
+	return c.getUnitQuantityAnomalyComparison.CallUnary(ctx, req)
+}
+
 // UpdateUnitQuantityAnomaly calls
 // risk_indicators.v1.RiskIndicatorsService.UpdateUnitQuantityAnomaly.
 func (c *riskIndicatorsServiceClient) UpdateUnitQuantityAnomaly(ctx context.Context, req *connect.Request[v1.UpdateUnitQuantityAnomalyRequest]) (*connect.Response[v1.UpdateUnitQuantityAnomalyResponse], error) {
@@ -404,6 +422,8 @@ type RiskIndicatorsServiceHandler interface {
 	ListUnitQuantityAnomalyYears(context.Context, *connect.Request[v1.ListUnitQuantityAnomalyYearsRequest]) (*connect.Response[v1.ListUnitQuantityAnomalyYearsResponse], error)
 	// ProcessUnitQuantityAnomalies starts unit quantity anomaly processing.
 	ProcessUnitQuantityAnomalies(context.Context, *connect.Request[v1.ProcessUnitQuantityAnomaliesRequest]) (*connect.Response[v1.ProcessUnitQuantityAnomaliesResponse], error)
+	// GetUnitQuantityAnomalyComparison returns the comparable positions used by one anomaly.
+	GetUnitQuantityAnomalyComparison(context.Context, *connect.Request[v1.GetUnitQuantityAnomalyComparisonRequest]) (*connect.Response[v1.GetUnitQuantityAnomalyComparisonResponse], error)
 	// UpdateUnitQuantityAnomaly updates one quantity anomaly status.
 	UpdateUnitQuantityAnomaly(context.Context, *connect.Request[v1.UpdateUnitQuantityAnomalyRequest]) (*connect.Response[v1.UpdateUnitQuantityAnomalyResponse], error)
 	// ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
@@ -503,6 +523,12 @@ func NewRiskIndicatorsServiceHandler(svc RiskIndicatorsServiceHandler, opts ...c
 		connect.WithSchema(riskIndicatorsServiceMethods.ByName("ProcessUnitQuantityAnomalies")),
 		connect.WithHandlerOptions(opts...),
 	)
+	riskIndicatorsServiceGetUnitQuantityAnomalyComparisonHandler := connect.NewUnaryHandler(
+		RiskIndicatorsServiceGetUnitQuantityAnomalyComparisonProcedure,
+		svc.GetUnitQuantityAnomalyComparison,
+		connect.WithSchema(riskIndicatorsServiceMethods.ByName("GetUnitQuantityAnomalyComparison")),
+		connect.WithHandlerOptions(opts...),
+	)
 	riskIndicatorsServiceUpdateUnitQuantityAnomalyHandler := connect.NewUnaryHandler(
 		RiskIndicatorsServiceUpdateUnitQuantityAnomalyProcedure,
 		svc.UpdateUnitQuantityAnomaly,
@@ -559,6 +585,8 @@ func NewRiskIndicatorsServiceHandler(svc RiskIndicatorsServiceHandler, opts ...c
 			riskIndicatorsServiceListUnitQuantityAnomalyYearsHandler.ServeHTTP(w, r)
 		case RiskIndicatorsServiceProcessUnitQuantityAnomaliesProcedure:
 			riskIndicatorsServiceProcessUnitQuantityAnomaliesHandler.ServeHTTP(w, r)
+		case RiskIndicatorsServiceGetUnitQuantityAnomalyComparisonProcedure:
+			riskIndicatorsServiceGetUnitQuantityAnomalyComparisonHandler.ServeHTTP(w, r)
 		case RiskIndicatorsServiceUpdateUnitQuantityAnomalyProcedure:
 			riskIndicatorsServiceUpdateUnitQuantityAnomalyHandler.ServeHTTP(w, r)
 		case RiskIndicatorsServiceListPrePaymentSumMultipliersProcedure:
@@ -624,6 +652,10 @@ func (UnimplementedRiskIndicatorsServiceHandler) ListUnitQuantityAnomalyYears(co
 
 func (UnimplementedRiskIndicatorsServiceHandler) ProcessUnitQuantityAnomalies(context.Context, *connect.Request[v1.ProcessUnitQuantityAnomaliesRequest]) (*connect.Response[v1.ProcessUnitQuantityAnomaliesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("risk_indicators.v1.RiskIndicatorsService.ProcessUnitQuantityAnomalies is not implemented"))
+}
+
+func (UnimplementedRiskIndicatorsServiceHandler) GetUnitQuantityAnomalyComparison(context.Context, *connect.Request[v1.GetUnitQuantityAnomalyComparisonRequest]) (*connect.Response[v1.GetUnitQuantityAnomalyComparisonResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("risk_indicators.v1.RiskIndicatorsService.GetUnitQuantityAnomalyComparison is not implemented"))
 }
 
 func (UnimplementedRiskIndicatorsServiceHandler) UpdateUnitQuantityAnomaly(context.Context, *connect.Request[v1.UpdateUnitQuantityAnomalyRequest]) (*connect.Response[v1.UpdateUnitQuantityAnomalyResponse], error) {

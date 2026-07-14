@@ -26,6 +26,16 @@ func (impl *Implementation) GetIndicatorsByYear(
 		return nil, err
 	}
 
+	access, err := impl.resolveVisualizationAccess(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
+
 	// includeEarlyYearData = false for visualization (we want exact year range)
 	result, err := impl.svc.GetIndicatorsByYear(ctx, fromYear, toYear, false)
 	if err != nil {
@@ -37,6 +47,7 @@ func (impl *Implementation) GetIndicatorsByYear(
 		)
 	}
 
+	result = filterIndicatorYears(result, access.canViewNational)
 	indicators := lo.Map(result, func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
 		return &pb.IndicatorYearData{
 			Indicator: ind.Indicator,

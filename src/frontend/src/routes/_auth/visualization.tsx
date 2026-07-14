@@ -68,6 +68,7 @@ import type {
   TradeMethodData,
   YearCount,
 } from "@/lib/api/visualization";
+import { useAuth } from "@/lib/auth-context";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
 import {
@@ -106,7 +107,10 @@ type IndicatorRoute =
   | "/indicators/accelerated-payments"
   | "/indicators/anomalous-prices"
   | "/indicators/partnership-intensity"
-  | "/indicators/joint-bidders";
+  | "/indicators/joint-bidders"
+  | "/indicators/seasonal-year-end-spike"
+  | "/indicators/duplicate-plan-costs"
+  | "/indicators/unit-quantity-anomalies";
 
 const CHART_COLORS = {
   blue: "#3b82f6",
@@ -148,6 +152,9 @@ const MAIN_INDICATORS = [
   "MINIMAL_DUMPING",
   "ACCELERATED_PAYMENTS",
   "ANOMALOUS_PRICES",
+  "SEASONAL_YEAR_END_SPIKE",
+  "DUPLICATE_PLAN_COSTS",
+  "UNIT_QUANTITY_ANOMALIES",
 ];
 
 const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
@@ -161,6 +168,9 @@ const INDICATOR_ROUTES: Record<string, IndicatorRoute> = {
   ANOMALOUS_PRICES: "/indicators/anomalous-prices",
   PARTNERSHIP_INTENSITY: "/indicators/partnership-intensity",
   JOINT_BIDDERS: "/indicators/joint-bidders",
+  SEASONAL_YEAR_END_SPIKE: "/indicators/seasonal-year-end-spike",
+  DUPLICATE_PLAN_COSTS: "/indicators/duplicate-plan-costs",
+  UNIT_QUANTITY_ANOMALIES: "/indicators/unit-quantity-anomalies",
 };
 
 const INDICATOR_COLORS: Record<string, string> = {
@@ -172,7 +182,16 @@ const INDICATOR_COLORS: Record<string, string> = {
   ANOMALOUS_PRICES: CHART_COLORS.pink,
   PARTNERSHIP_INTENSITY: CHART_COLORS.green,
   JOINT_BIDDERS: CHART_COLORS.cyan,
+  SEASONAL_YEAR_END_SPIKE: CHART_COLORS.indigo,
+  DUPLICATE_PLAN_COSTS: CHART_COLORS.gray,
+  UNIT_QUANTITY_ANOMALIES: CHART_COLORS.amber,
 };
+
+const ADMIN_ONLY_INDICATORS = new Set([
+  "SEASONAL_YEAR_END_SPIKE",
+  "DUPLICATE_PLAN_COSTS",
+  "UNIT_QUANTITY_ANOMALIES",
+]);
 
 const DEFAULT_HIDDEN_YEAR_INDICATORS = ["ANOMALOUS_PRICES"];
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
@@ -180,6 +199,23 @@ const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 function parseMessageJson<T>(value: string): T {
   const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(bytes)) as T;
+}
+
+function parseIndicatorLabels(value: string): Record<IndicatorKey, string> {
+  const decoded = parseMessageJson<unknown>(value);
+  if (!decoded || typeof decoded !== "object") {
+    throw new Error("Invalid visualization indicator labels");
+  }
+  const labels = decoded as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.keys(INDICATOR_ROUTES).map((indicator) => {
+      const label = labels[indicator];
+      if (typeof label !== "string") {
+        throw new Error(`Missing visualization label for ${indicator}`);
+      }
+      return [indicator, label];
+    }),
+  );
 }
 
 function getVisualizationCopy(): VisualizationCopy {
@@ -286,9 +322,7 @@ function getVisualizationCopy(): VisualizationCopy {
     tabs: parseMessageJson<Record<IndicatorType, string>>(
       m.visualization_tabs_json(),
     ),
-    indicators: parseMessageJson<Record<IndicatorKey, string>>(
-      m.visualization_indicators_json(),
-    ),
+    indicators: parseIndicatorLabels(m.visualization_indicators_json()),
   };
 }
 
@@ -394,6 +428,7 @@ const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 
 function VisualizationPage() {
   const locale = getLocale();
+  const isAdmin = useAuth().isAdmin;
   const regionLabels = useRegionLabels();
   const copy = getVisualizationCopy();
   const currentYear = new Date().getFullYear();
@@ -427,7 +462,19 @@ function VisualizationPage() {
     useState(false);
 
   const { data: marketStats, isLoading: marketLoading } = useMarketStats();
-  const { data: byYear, isLoading: yearLoading } = useIndicatorsByYear();
+  const { data: rawByYear, isLoading: yearLoading } = useIndicatorsByYear();
+  const byYear = useMemo(
+    () =>
+      !rawByYear || isAdmin
+        ? rawByYear
+        : {
+            ...rawByYear,
+            indicators: rawByYear.indicators.filter(
+              (item) => !ADMIN_ONLY_INDICATORS.has(item.indicator),
+            ),
+          },
+    [isAdmin, rawByYear],
+  );
   const indicatorYears = useMemo(
     () =>
       getSortedYearsDesc(
@@ -446,15 +493,42 @@ function VisualizationPage() {
   );
   const latestIndicatorYear = getLatestAvailableYear(visibleIndicatorYears);
   const effectiveRegionYear = selectedRegionYear ?? latestIndicatorYear;
-  const { data: byRegion, isLoading: regionLoading } =
+  const { data: rawByRegion, isLoading: regionLoading } =
     useIndicatorsByRegion(effectiveRegionYear);
+  const byRegion = useMemo(
+    () =>
+      !rawByRegion || isAdmin
+        ? rawByRegion
+        : {
+            ...rawByRegion,
+            regions: rawByRegion.regions.map((region) => ({
+              ...region,
+              indicators: region.indicators.filter(
+                (item) => !ADMIN_ONLY_INDICATORS.has(item.indicator),
+              ),
+            })),
+          },
+    [isAdmin, rawByRegion],
+  );
   const { data: tradeMethod, isLoading: tradeLoading } =
     useProcurementByTradeMethod();
   const numericRegionId = selectedRegionId
     ? Number(selectedRegionId)
     : undefined;
-  const { data: regionalTrends, isLoading: regionalTrendsLoading } =
+  const { data: rawRegionalTrends, isLoading: regionalTrendsLoading } =
     useRegionalTrends(numericRegionId);
+  const regionalTrends = useMemo(
+    () =>
+      !rawRegionalTrends || isAdmin
+        ? rawRegionalTrends
+        : {
+            ...rawRegionalTrends,
+            indicators: rawRegionalTrends.indicators.filter(
+              (item) => !ADMIN_ONLY_INDICATORS.has(item.indicator),
+            ),
+          },
+    [isAdmin, rawRegionalTrends],
+  );
 
   useEffect(() => {
     if (byRegion?.regions.length && !selectedRegionId) {

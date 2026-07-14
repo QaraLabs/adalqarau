@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
+import { SeasonalContractsCell } from "@/components/indicators/seasonal-contracts-dialog";
 import {
   moneyCell,
   numberCell,
@@ -110,13 +111,6 @@ function SeasonalYearEndSpikePage() {
       isFetching={isFetching}
       metricColumns={({ sort, updateSort }) => [
         sortableMetricColumn<SeasonalYearEndSpike>(
-          "SPIKE_MONTH",
-          m.risk_indicator_month(),
-          sort,
-          updateSort,
-          ({ row }) => row.original.spikeMonth || "—",
-        ),
-        sortableMetricColumn<SeasonalYearEndSpike>(
           "SPIKE_MONTH_SUM",
           m.risk_indicator_spike_sum(),
           sort,
@@ -145,7 +139,9 @@ function SeasonalYearEndSpikePage() {
           ({ row }) => numberCell(row.original.contractCount),
         ),
       ]}
-      getEvidence={(item) => item.planEvidence}
+      renderEvidence={(item) => (
+        <SeasonalContractsCell contracts={item.contracts} />
+      )}
       onPageChange={(nextPage) => update({ page: nextPage }, false)}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}

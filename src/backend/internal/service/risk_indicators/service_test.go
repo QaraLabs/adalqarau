@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -15,6 +16,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -56,6 +58,122 @@ func (unexpectedRiskIndicatorRow) Scan(...any) error {
 	return errors.New("unexpected Scan")
 }
 
+type comparisonRiskIndicatorDB struct {
+	listOffset int32
+	anomalyErr error
+}
+
+func (*comparisonRiskIndicatorDB) Exec(
+	context.Context,
+	string,
+	...interface{},
+) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, errors.New("unexpected Exec")
+}
+
+func (d *comparisonRiskIndicatorDB) Query(
+	_ context.Context,
+	query string,
+	args ...interface{},
+) (pgx.Rows, error) {
+	if !strings.Contains(query, "-- name: ListUnitQuantityAnomalyComparison") {
+		return nil, errors.New("unexpected Query")
+	}
+	listOffset, ok := args[0].(int32)
+	if !ok {
+		return nil, errors.New("unexpected list offset type")
+	}
+	d.listOffset = listOffset
+	return emptyRiskIndicatorRows{}, nil
+}
+
+func (d *comparisonRiskIndicatorDB) QueryRow(
+	_ context.Context,
+	query string,
+	_ ...interface{},
+) pgx.Row {
+	return comparisonRiskIndicatorRow{query: query, anomalyErr: d.anomalyErr}
+}
+
+type comparisonRiskIndicatorRow struct {
+	query      string
+	anomalyErr error
+}
+
+func (r comparisonRiskIndicatorRow) Scan(dest ...any) error {
+	switch {
+	case strings.Contains(r.query, "-- name: CanAccessIndicator"):
+		value, ok := dest[0].(*bool)
+		if !ok {
+			return errors.New("unexpected access destination type")
+		}
+		*value = true
+	case strings.Contains(r.query, "-- name: GetUnitQuantityAnomalyForComparison") && r.anomalyErr != nil:
+		return r.anomalyErr
+	case strings.Contains(r.query, "-- name: CountUnitQuantityAnomalyComparison"):
+		value, ok := dest[0].(*int64)
+		if !ok {
+			return errors.New("unexpected count destination type")
+		}
+		*value = 50
+	default:
+		for _, value := range dest {
+			reflect.ValueOf(value).Elem().SetZero()
+		}
+	}
+	return nil
+}
+
+type emptyRiskIndicatorRows struct{}
+
+func (emptyRiskIndicatorRows) Close()     {}
+func (emptyRiskIndicatorRows) Err() error { return nil }
+
+func (emptyRiskIndicatorRows) CommandTag() pgconn.CommandTag                { return pgconn.CommandTag{} }
+func (emptyRiskIndicatorRows) FieldDescriptions() []pgconn.FieldDescription { return nil }
+func (emptyRiskIndicatorRows) Next() bool                                   { return false }
+func (emptyRiskIndicatorRows) Scan(...any) error                            { return nil }
+func (emptyRiskIndicatorRows) Values() ([]any, error)                       { return nil, nil }
+func (emptyRiskIndicatorRows) RawValues() [][]byte                          { return nil }
+func (emptyRiskIndicatorRows) Conn() *pgx.Conn                              { return nil }
+
+func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
+	database := &comparisonRiskIndicatorDB{anomalyErr: pgx.ErrNoRows}
+	service := NewService(db.New(database), nil)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID:   1,
+		Username: "admin",
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		Regions:  region.Regions{region.Unspecified},
+	})
+
+	_, _, _, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 50, nil)
+
+	require.Error(t, err)
+	var humanErr *human_error.HumanError
+	require.ErrorAs(t, err, &humanErr)
+	assert.Equal(t, connect.CodeNotFound, humanErr.ConnectCode())
+	assert.Equal(t, "Аномалия не найдена", humanErr.Description())
+}
+
+func TestUnitQuantityComparisonKeepsTotalForOutOfRangePage(t *testing.T) {
+	database := &comparisonRiskIndicatorDB{}
+	service := NewService(db.New(database), nil)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID:   1,
+		Username: "admin",
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		Regions:  region.Regions{region.Unspecified},
+	})
+
+	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 2, 100, nil)
+
+	require.NoError(t, err)
+	assert.Empty(t, positions)
+	assert.Equal(t, 50, total)
+	assert.Equal(t, int32(100), database.listOffset)
+}
+
 func TestSelectListSortRejectsUnsupportedFields(t *testing.T) {
 	t.Parallel()
 
@@ -67,6 +185,35 @@ func TestSelectListSortRejectsUnsupportedFields(t *testing.T) {
 
 	assert.Nil(t, field)
 	assert.Nil(t, asc)
+}
+
+func TestSeasonalContractsAggregatesLegacyPaymentsByContract(t *testing.T) {
+	t.Parallel()
+
+	contracts := seasonalContracts([]byte(`[
+		{"contract_id":10,"plan_sum":100,"plan_created_at":"2025-12-01","normalized_description":"Payment for contract ABC"},
+		{"contract_id":10,"plan_sum":250,"plan_created_at":"2025-12-15","normalized_description":"Payment for contract ABC"}
+	]`))
+
+	require.Len(t, contracts, 1)
+	assert.Equal(t, int64(10), contracts[0].GetContractId())
+	assert.Equal(t, "ABC", contracts[0].GetContractNumberSys())
+	assert.Equal(t, 350.0, contracts[0].GetPaymentSum())
+	require.Len(t, contracts[0].GetPayments(), 2)
+}
+
+func TestSeasonalContractsReadsTypedEvidence(t *testing.T) {
+	t.Parallel()
+
+	contracts := seasonalContracts(
+		[]byte(
+			`[{"contract_id":12,"contract_number_sys":"XYZ","payment_sum":90,"payments":[{"sum":40,"date":"2025-12-01"},{"sum":50,"date":"2025-12-02"}]}]`,
+		),
+	)
+
+	require.Len(t, contracts, 1)
+	assert.Equal(t, "XYZ", contracts[0].GetContractNumberSys())
+	assert.Equal(t, 90.0, contracts[0].GetPaymentSum())
 }
 
 func TestSelectListSortReturnsSupportedField(t *testing.T) {
@@ -123,6 +270,10 @@ func TestAdminGatedRiskIndicatorPathsRejectNonAdminsBeforeFeatureFlags(t *testin
 		}},
 		{name: "unit quantity list", call: func(ctx context.Context, service *Service) error {
 			_, _, _, err := service.ListUnitQuantityAnomalies(ctx, ListFilter{})
+			return err
+		}},
+		{name: "unit quantity comparison", call: func(ctx context.Context, service *Service) error {
+			_, _, _, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 50, nil)
 			return err
 		}},
 		{name: "unit quantity years", call: func(ctx context.Context, service *Service) error {
@@ -184,6 +335,11 @@ func TestRiskIndicatorProcessingSQLContracts(t *testing.T) {
 	assert.Contains(t, sql, "COALESCE(cp.is_deleted, 0) = 0")
 	assert.Contains(t, sql, "COALESCE(cp.is_active, 1) <> 0")
 	assert.Contains(t, sql, "SUM(plan_sum) AS duplicate_sum")
+	assert.Contains(
+		t,
+		sql,
+		"pi.normalized_quantity IS NOT DISTINCT FROM v.normalized_quantity",
+	)
 	assert.NotContains(
 		t,
 		sql,

@@ -1,11 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
+import { ContractLink } from "@/components/indicators/contract-link";
 import {
   moneyCell,
   numberCell,
   sortableMetricColumn,
   StandaloneIndicatorTable,
 } from "@/components/indicators/standalone-indicator-placeholder";
+import { TruCodeLabel } from "@/components/indicators/tru-code-label";
+import { UnitQuantityComparisonDialog } from "@/components/indicators/unit-quantity-comparison-dialog";
 import type {
   UnitQuantityAnomaly,
   RiskIndicatorFilters,
@@ -116,9 +119,10 @@ function UnitQuantityAnomaliesPage() {
           sort,
           updateSort,
           ({ row }) => (
-            <span className="font-mono text-xs">
-              {row.original.refEnstruCode || "—"}
-            </span>
+            <TruCodeLabel
+              code={row.original.refEnstruCode}
+              name={row.original.refEnstruName}
+            />
           ),
         ),
         sortableMetricColumn<UnitQuantityAnomaly>(
@@ -157,7 +161,16 @@ function UnitQuantityAnomaliesPage() {
           ({ row }) => numberCell(row.original.groupSize),
         ),
       ]}
-      getEvidence={(item) => (item.planEvidence ? [item.planEvidence] : [])}
+      renderEvidence={(item) => (
+        <div className="space-y-1">
+          {item.planEvidence ? (
+            <ContractLink id={item.planEvidence.contractId} />
+          ) : (
+            "—"
+          )}
+          <UnitQuantityComparisonDialog anomaly={item} />
+        </div>
+      )}
       onPageChange={(nextPage) => update({ page: nextPage }, false)}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}

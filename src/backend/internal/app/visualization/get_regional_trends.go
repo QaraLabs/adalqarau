@@ -35,6 +35,15 @@ func (impl *Implementation) GetRegionalTrends(
 	if err != nil {
 		return nil, err
 	}
+	access, err := impl.resolveVisualizationAccess(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
 
 	result, err := impl.svc.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
@@ -50,6 +59,9 @@ func (impl *Implementation) GetRegionalTrends(
 		return &pb.YearCount{Year: c.Year, Count: c.Count}
 	}
 
+	result.Indicators = filterIndicatorYears(result.Indicators, func(indicator string) bool {
+		return access.canViewInRegion(indicator, regionID)
+	})
 	indicators := lo.Map(
 		result.Indicators,
 		func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {

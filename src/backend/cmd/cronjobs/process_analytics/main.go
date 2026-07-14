@@ -850,6 +850,21 @@ func getIndicatorTablesWithYear() []indicatorTable {
 			Label:     "Фрагментация договора",
 		},
 		{
+			TableName: "indicators.seasonal_year_end_spike",
+			Indicator: "SEASONAL_YEAR_END_SPIKE",
+			Label:     "Сезонный всплеск в конце года",
+		},
+		{
+			TableName: "indicators.duplicate_plan_costs",
+			Indicator: "DUPLICATE_PLAN_COSTS",
+			Label:     "Дублирование затрат в планах",
+		},
+		{
+			TableName: "indicators.unit_quantity_anomalies",
+			Indicator: "UNIT_QUANTITY_ANOMALIES",
+			Label:     "Аномалии цены за единицу ТРУ",
+		},
+		{
 			TableName: "partnerships.partnership_intensity_years",
 			Indicator: "PARTNERSHIP_INTENSITY",
 			Label:     "Анализ интенсивности партнерства",
@@ -857,7 +872,7 @@ func getIndicatorTablesWithYear() []indicatorTable {
 		{
 			TableName: "partnerships.joint_bidders_2_years",
 			Indicator: "JOINT_BIDDERS",
-			Label:     "Частые совместные участники",
+			Label:     "Совместные участия в тендерах",
 		},
 	}
 }
@@ -895,6 +910,21 @@ func getAllIndicatorTables() []indicatorTable {
 			Indicator: "CONTRACT_FRAGMENTATION",
 			Label:     "Фрагментация договора",
 		},
+		{
+			TableName: "indicators.seasonal_year_end_spike",
+			Indicator: "SEASONAL_YEAR_END_SPIKE",
+			Label:     "Сезонный всплеск в конце года",
+		},
+		{
+			TableName: "indicators.duplicate_plan_costs",
+			Indicator: "DUPLICATE_PLAN_COSTS",
+			Label:     "Дублирование затрат в планах",
+		},
+		{
+			TableName: "indicators.unit_quantity_anomalies",
+			Indicator: "UNIT_QUANTITY_ANOMALIES",
+			Label:     "Аномалии цены за единицу ТРУ",
+		},
 		// Aggregated tables use year>0 for yearly data
 		{
 			TableName:    "partnerships.partnership_intensity_years",
@@ -905,7 +935,7 @@ func getAllIndicatorTables() []indicatorTable {
 		{
 			TableName:    "partnerships.joint_bidders_2_years",
 			Indicator:    "JOINT_BIDDERS",
-			Label:        "Частые совместные участники",
+			Label:        "Совместные участия в тендерах",
 			IsAggregated: true,
 		},
 	}

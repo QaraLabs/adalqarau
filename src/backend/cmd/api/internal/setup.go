@@ -450,7 +450,10 @@ func setupServiceServers(services *Services) *Servers {
 		CompanyIndicators: companyindicatorsimpl.NewCompanyIndicatorsServiceServer(
 			services.CompanyIndicators,
 		),
-		Visualization: visualizationimpl.NewVisualizationServiceServer(services.Home),
+		Visualization: visualizationimpl.NewVisualizationServiceServer(
+			services.Home,
+			services.RiskIndicators,
+		),
 		RiskIndicators: riskindicatorsimpl.NewRiskIndicatorsServiceServer(
 			services.RiskIndicators,
 		),

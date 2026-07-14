@@ -97,6 +97,14 @@ service RiskIndicatorsService {
     };
   }
 
+  // GetUnitQuantityAnomalyComparison returns the comparable positions used by one anomaly.
+  rpc GetUnitQuantityAnomalyComparison(GetUnitQuantityAnomalyComparisonRequest) returns (GetUnitQuantityAnomalyComparisonResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/unit_quantity_anomalies/comparison"
+      body: "*"
+    };
+  }
+
   // UpdateUnitQuantityAnomaly updates one quantity anomaly status.
   rpc UpdateUnitQuantityAnomaly(UpdateUnitQuantityAnomalyRequest) returns (UpdateUnitQuantityAnomalyResponse) {
     option (google.api.http) = {
@@ -185,11 +193,12 @@ message SeasonalYearEndSpike {
   double spike_ratio = 9 [(google.api.field_behavior) = REQUIRED];
   double year_total_sum = 10 [(google.api.field_behavior) = REQUIRED];
   int32 contract_count = 11 [(google.api.field_behavior) = REQUIRED];
-  repeated RiskIndicatorPlanEvidence plan_evidence = 12 [(google.api.field_behavior) = REQUIRED];
+  repeated RiskIndicatorPlanEvidence plan_evidence = 12 [deprecated = true];
   shared.v1.IndicatorStatus status = 13 [(google.api.field_behavior) = REQUIRED];
   optional string reason = 14 [(google.api.field_behavior) = OPTIONAL];
   optional string assigned_to = 15 [(google.api.field_behavior) = OPTIONAL];
   optional string assigned_to_name = 16 [(google.api.field_behavior) = OPTIONAL];
+  repeated SeasonalContractEvidence contracts = 17 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ListSeasonalYearEndSpikeYearsRequest {}
@@ -228,6 +237,8 @@ message ListDuplicatePlanCostsRequest {
   repeated shared.v1.SortCriteria sort_criteria = 4 [(google.api.field_behavior) = OPTIONAL];
   // Filter by indicator status.
   shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Prefix filter for the TRU classifier code.
+  string tru_code = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message ListDuplicatePlanCostsResponse {
@@ -333,6 +344,33 @@ message UnitQuantityAnomaly {
   int32 group_size = 24 [(google.api.field_behavior) = REQUIRED];
 }
 
+message GetUnitQuantityAnomalyComparisonRequest {
+  int64 anomaly_id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PaginationRequest pagination = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetUnitQuantityAnomalyComparisonResponse {
+  UnitQuantityAnomaly anomaly = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated UnitQuantityComparisonPosition positions = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UnitQuantityComparisonPosition {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_plan_id = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 3 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 5 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 6 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 7 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 8 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 9 [(google.api.field_behavior) = REQUIRED];
+  double quantity = 10 [(google.api.field_behavior) = REQUIRED];
+  double amount = 11 [(google.api.field_behavior) = REQUIRED];
+  double unit_price = 12 [(google.api.field_behavior) = REQUIRED];
+  bool suspicious = 13 [(google.api.field_behavior) = REQUIRED];
+}
+
 message ListUnitQuantityAnomalyYearsRequest {}
 
 message ListUnitQuantityAnomalyYearsResponse {
@@ -418,6 +456,18 @@ message UpdatePrePaymentSumMultiplierRequest {
 }
 
 message UpdatePrePaymentSumMultiplierResponse {}
+
+message SeasonalContractEvidence {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string contract_number_sys = 2 [(google.api.field_behavior) = REQUIRED];
+  double payment_sum = 3 [(google.api.field_behavior) = REQUIRED];
+  repeated SeasonalPayment payments = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SeasonalPayment {
+  double sum = 1 [(google.api.field_behavior) = REQUIRED];
+  string date = 2 [(google.api.field_behavior) = REQUIRED];
+}
 
 // RiskIndicatorPlanEvidence carries source contract plan evidence.
 message RiskIndicatorPlanEvidence {

@@ -1,11 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { z } from "zod";
+import { ContractLink } from "@/components/indicators/contract-link";
 import {
   moneyCell,
   numberCell,
   sortableMetricColumn,
   StandaloneIndicatorTable,
 } from "@/components/indicators/standalone-indicator-placeholder";
+import { TruCodeLabel } from "@/components/indicators/tru-code-label";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type {
   DuplicatePlanCost,
   RiskIndicatorFilters,
@@ -32,6 +37,7 @@ export const Route = createFileRoute("/_auth/indicators/duplicate-plan-costs")({
     year: z.number().optional().catch(undefined),
     status: z.number().optional().catch(undefined),
     sort: z.string().optional(),
+    truCode: z.string().optional(),
   }),
   component: DuplicatePlanCostsPage,
 });
@@ -48,7 +54,10 @@ function DuplicatePlanCostsPage() {
     year,
     status,
     sort = "",
+    truCode = "",
   } = Route.useSearch();
+  const [truCodeInput, setTruCodeInput] = useState(truCode);
+  useEffect(() => setTruCodeInput(truCode), [truCode]);
 
   function update(updates: Record<string, unknown>, resetPage = true) {
     void navigate({
@@ -83,6 +92,7 @@ function DuplicatePlanCostsPage() {
             sort,
             SortIndicator.DUPLICATE_PLAN_COSTS,
           ),
+          truCode,
         }
       : null,
   );
@@ -94,6 +104,7 @@ function DuplicatePlanCostsPage() {
   return (
     <StandaloneIndicatorTable
       label={m.indicator_duplicate_plan_costs()}
+      description={m.faq_duplicate_plan_costs_description()}
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
@@ -113,14 +124,15 @@ function DuplicatePlanCostsPage() {
           sort,
           updateSort,
           ({ row }) => (
-            <span className="font-mono text-xs">
-              {row.original.refEnstruCode || "—"}
-            </span>
+            <TruCodeLabel
+              code={row.original.refEnstruCode}
+              name={row.original.refEnstruName}
+            />
           ),
         ),
         sortableMetricColumn<DuplicatePlanCost>(
           "DUPLICATE_PRICE",
-          m.risk_indicator_price(),
+          m.risk_indicator_item_sum(),
           sort,
           updateSort,
           ({ row }) => moneyCell(row.original.duplicatePrice),
@@ -140,7 +152,51 @@ function DuplicatePlanCostsPage() {
           ({ row }) => moneyCell(row.original.duplicateSum),
         ),
       ]}
-      getEvidence={(item) => item.planEvidence}
+      renderEvidence={(item) => {
+        const contractId = item.planEvidence[0]?.contractId;
+        return contractId ? (
+          <div className="space-y-1 text-xs">
+            <ContractLink id={contractId} />
+            <p className="text-muted-foreground">
+              {m.risk_indicator_repeated_positions({
+                count: item.duplicateCount,
+              })}
+            </p>
+          </div>
+        ) : (
+          "—"
+        );
+      }}
+      filters={
+        <div className="flex items-center gap-2">
+          <Input
+            className="w-40 font-mono"
+            aria-label={m.risk_indicator_tru_code_search_label()}
+            placeholder={m.risk_indicator_tru_code_placeholder()}
+            value={truCodeInput}
+            onChange={(event) => setTruCodeInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                update({ truCode: truCodeInput.trim() || undefined });
+              }
+            }}
+          />
+          {truCode ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={m.risk_indicator_tru_code_clear_label()}
+              onClick={() => {
+                setTruCodeInput("");
+                update({ truCode: undefined });
+              }}
+            >
+              ×
+            </Button>
+          ) : null}
+        </div>
+      }
       onPageChange={(nextPage) => update({ page: nextPage }, false)}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}

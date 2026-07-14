@@ -331,25 +331,27 @@ func (x *ListSeasonalYearEndSpikesResponse) GetLastUpdated() *timestamppb.Timest
 }
 
 type SeasonalYearEndSpike struct {
-	state           protoimpl.MessageState       `protogen:"open.v1"`
-	Id              int64                        `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Customer        *v1.Customer                 `protobuf:"bytes,2,opt,name=customer,proto3" json:"customer,omitempty"`
-	Supplier        *v1.Supplier                 `protobuf:"bytes,3,opt,name=supplier,proto3" json:"supplier,omitempty"`
-	RegionId        int32                        `protobuf:"varint,4,opt,name=region_id,json=regionId,proto3" json:"region_id,omitempty"`
-	Year            int32                        `protobuf:"varint,5,opt,name=year,proto3" json:"year,omitempty"`
-	SpikeMonth      int32                        `protobuf:"varint,6,opt,name=spike_month,json=spikeMonth,proto3" json:"spike_month,omitempty"`
-	SpikeMonthSum   float64                      `protobuf:"fixed64,7,opt,name=spike_month_sum,json=spikeMonthSum,proto3" json:"spike_month_sum,omitempty"`
-	AverageMonthSum float64                      `protobuf:"fixed64,8,opt,name=average_month_sum,json=averageMonthSum,proto3" json:"average_month_sum,omitempty"`
-	SpikeRatio      float64                      `protobuf:"fixed64,9,opt,name=spike_ratio,json=spikeRatio,proto3" json:"spike_ratio,omitempty"`
-	YearTotalSum    float64                      `protobuf:"fixed64,10,opt,name=year_total_sum,json=yearTotalSum,proto3" json:"year_total_sum,omitempty"`
-	ContractCount   int32                        `protobuf:"varint,11,opt,name=contract_count,json=contractCount,proto3" json:"contract_count,omitempty"`
-	PlanEvidence    []*RiskIndicatorPlanEvidence `protobuf:"bytes,12,rep,name=plan_evidence,json=planEvidence,proto3" json:"plan_evidence,omitempty"`
-	Status          v1.IndicatorStatus           `protobuf:"varint,13,opt,name=status,proto3,enum=shared.v1.IndicatorStatus" json:"status,omitempty"`
-	Reason          *string                      `protobuf:"bytes,14,opt,name=reason,proto3,oneof" json:"reason,omitempty"`
-	AssignedTo      *string                      `protobuf:"bytes,15,opt,name=assigned_to,json=assignedTo,proto3,oneof" json:"assigned_to,omitempty"`
-	AssignedToName  *string                      `protobuf:"bytes,16,opt,name=assigned_to_name,json=assignedToName,proto3,oneof" json:"assigned_to_name,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Customer        *v1.Customer           `protobuf:"bytes,2,opt,name=customer,proto3" json:"customer,omitempty"`
+	Supplier        *v1.Supplier           `protobuf:"bytes,3,opt,name=supplier,proto3" json:"supplier,omitempty"`
+	RegionId        int32                  `protobuf:"varint,4,opt,name=region_id,json=regionId,proto3" json:"region_id,omitempty"`
+	Year            int32                  `protobuf:"varint,5,opt,name=year,proto3" json:"year,omitempty"`
+	SpikeMonth      int32                  `protobuf:"varint,6,opt,name=spike_month,json=spikeMonth,proto3" json:"spike_month,omitempty"`
+	SpikeMonthSum   float64                `protobuf:"fixed64,7,opt,name=spike_month_sum,json=spikeMonthSum,proto3" json:"spike_month_sum,omitempty"`
+	AverageMonthSum float64                `protobuf:"fixed64,8,opt,name=average_month_sum,json=averageMonthSum,proto3" json:"average_month_sum,omitempty"`
+	SpikeRatio      float64                `protobuf:"fixed64,9,opt,name=spike_ratio,json=spikeRatio,proto3" json:"spike_ratio,omitempty"`
+	YearTotalSum    float64                `protobuf:"fixed64,10,opt,name=year_total_sum,json=yearTotalSum,proto3" json:"year_total_sum,omitempty"`
+	ContractCount   int32                  `protobuf:"varint,11,opt,name=contract_count,json=contractCount,proto3" json:"contract_count,omitempty"`
+	// Deprecated: Marked as deprecated in risk_indicators/v1/risk_indicators.proto.
+	PlanEvidence   []*RiskIndicatorPlanEvidence `protobuf:"bytes,12,rep,name=plan_evidence,json=planEvidence,proto3" json:"plan_evidence,omitempty"`
+	Status         v1.IndicatorStatus           `protobuf:"varint,13,opt,name=status,proto3,enum=shared.v1.IndicatorStatus" json:"status,omitempty"`
+	Reason         *string                      `protobuf:"bytes,14,opt,name=reason,proto3,oneof" json:"reason,omitempty"`
+	AssignedTo     *string                      `protobuf:"bytes,15,opt,name=assigned_to,json=assignedTo,proto3,oneof" json:"assigned_to,omitempty"`
+	AssignedToName *string                      `protobuf:"bytes,16,opt,name=assigned_to_name,json=assignedToName,proto3,oneof" json:"assigned_to_name,omitempty"`
+	Contracts      []*SeasonalContractEvidence  `protobuf:"bytes,17,rep,name=contracts,proto3" json:"contracts,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SeasonalYearEndSpike) Reset() {
@@ -459,6 +461,7 @@ func (x *SeasonalYearEndSpike) GetContractCount() int32 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in risk_indicators/v1/risk_indicators.proto.
 func (x *SeasonalYearEndSpike) GetPlanEvidence() []*RiskIndicatorPlanEvidence {
 	if x != nil {
 		return x.PlanEvidence
@@ -492,6 +495,13 @@ func (x *SeasonalYearEndSpike) GetAssignedToName() string {
 		return *x.AssignedToName
 	}
 	return ""
+}
+
+func (x *SeasonalYearEndSpike) GetContracts() []*SeasonalContractEvidence {
+	if x != nil {
+		return x.Contracts
+	}
+	return nil
 }
 
 type ListSeasonalYearEndSpikeYearsRequest struct {
@@ -786,7 +796,9 @@ type ListDuplicatePlanCostsRequest struct {
 	// Sorting criteria for result ordering.
 	SortCriteria []*v1.SortCriteria `protobuf:"bytes,4,rep,name=sort_criteria,json=sortCriteria,proto3" json:"sort_criteria,omitempty"`
 	// Filter by indicator status.
-	Status        v1.IndicatorStatus `protobuf:"varint,5,opt,name=status,proto3,enum=shared.v1.IndicatorStatus" json:"status,omitempty"`
+	Status v1.IndicatorStatus `protobuf:"varint,5,opt,name=status,proto3,enum=shared.v1.IndicatorStatus" json:"status,omitempty"`
+	// Prefix filter for the TRU classifier code.
+	TruCode       string `protobuf:"bytes,6,opt,name=tru_code,json=truCode,proto3" json:"tru_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -854,6 +866,13 @@ func (x *ListDuplicatePlanCostsRequest) GetStatus() v1.IndicatorStatus {
 		return x.Status
 	}
 	return v1.IndicatorStatus(0)
+}
+
+func (x *ListDuplicatePlanCostsRequest) GetTruCode() string {
+	if x != nil {
+		return x.TruCode
+	}
+	return ""
 }
 
 type ListDuplicatePlanCostsResponse struct {
@@ -1706,6 +1725,258 @@ func (x *UnitQuantityAnomaly) GetGroupSize() int32 {
 	return 0
 }
 
+type GetUnitQuantityAnomalyComparisonRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AnomalyId     int64                  `protobuf:"varint,1,opt,name=anomaly_id,json=anomalyId,proto3" json:"anomaly_id,omitempty"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUnitQuantityAnomalyComparisonRequest) Reset() {
+	*x = GetUnitQuantityAnomalyComparisonRequest{}
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUnitQuantityAnomalyComparisonRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUnitQuantityAnomalyComparisonRequest) ProtoMessage() {}
+
+func (x *GetUnitQuantityAnomalyComparisonRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUnitQuantityAnomalyComparisonRequest.ProtoReflect.Descriptor instead.
+func (*GetUnitQuantityAnomalyComparisonRequest) Descriptor() ([]byte, []int) {
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetUnitQuantityAnomalyComparisonRequest) GetAnomalyId() int64 {
+	if x != nil {
+		return x.AnomalyId
+	}
+	return 0
+}
+
+func (x *GetUnitQuantityAnomalyComparisonRequest) GetPagination() *v1.PaginationRequest {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+type GetUnitQuantityAnomalyComparisonResponse struct {
+	state         protoimpl.MessageState            `protogen:"open.v1"`
+	Anomaly       *UnitQuantityAnomaly              `protobuf:"bytes,1,opt,name=anomaly,proto3" json:"anomaly,omitempty"`
+	Positions     []*UnitQuantityComparisonPosition `protobuf:"bytes,2,rep,name=positions,proto3" json:"positions,omitempty"`
+	Page          *v1.PageDescriptor                `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUnitQuantityAnomalyComparisonResponse) Reset() {
+	*x = GetUnitQuantityAnomalyComparisonResponse{}
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUnitQuantityAnomalyComparisonResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUnitQuantityAnomalyComparisonResponse) ProtoMessage() {}
+
+func (x *GetUnitQuantityAnomalyComparisonResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUnitQuantityAnomalyComparisonResponse.ProtoReflect.Descriptor instead.
+func (*GetUnitQuantityAnomalyComparisonResponse) Descriptor() ([]byte, []int) {
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *GetUnitQuantityAnomalyComparisonResponse) GetAnomaly() *UnitQuantityAnomaly {
+	if x != nil {
+		return x.Anomaly
+	}
+	return nil
+}
+
+func (x *GetUnitQuantityAnomalyComparisonResponse) GetPositions() []*UnitQuantityComparisonPosition {
+	if x != nil {
+		return x.Positions
+	}
+	return nil
+}
+
+func (x *GetUnitQuantityAnomalyComparisonResponse) GetPage() *v1.PageDescriptor {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+type UnitQuantityComparisonPosition struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ContractId     int64                  `protobuf:"varint,1,opt,name=contract_id,json=contractId,proto3" json:"contract_id,omitempty"`
+	ContractPlanId int64                  `protobuf:"varint,2,opt,name=contract_plan_id,json=contractPlanId,proto3" json:"contract_plan_id,omitempty"`
+	Customer       *v1.Customer           `protobuf:"bytes,3,opt,name=customer,proto3" json:"customer,omitempty"`
+	Supplier       *v1.Supplier           `protobuf:"bytes,4,opt,name=supplier,proto3" json:"supplier,omitempty"`
+	RegionId       int32                  `protobuf:"varint,5,opt,name=region_id,json=regionId,proto3" json:"region_id,omitempty"`
+	Year           int32                  `protobuf:"varint,6,opt,name=year,proto3" json:"year,omitempty"`
+	RefEnstruCode  string                 `protobuf:"bytes,7,opt,name=ref_enstru_code,json=refEnstruCode,proto3" json:"ref_enstru_code,omitempty"`
+	RefEnstruName  *string                `protobuf:"bytes,8,opt,name=ref_enstru_name,json=refEnstruName,proto3,oneof" json:"ref_enstru_name,omitempty"`
+	RefUnitsCode   string                 `protobuf:"bytes,9,opt,name=ref_units_code,json=refUnitsCode,proto3" json:"ref_units_code,omitempty"`
+	Quantity       float64                `protobuf:"fixed64,10,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Amount         float64                `protobuf:"fixed64,11,opt,name=amount,proto3" json:"amount,omitempty"`
+	UnitPrice      float64                `protobuf:"fixed64,12,opt,name=unit_price,json=unitPrice,proto3" json:"unit_price,omitempty"`
+	Suspicious     bool                   `protobuf:"varint,13,opt,name=suspicious,proto3" json:"suspicious,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *UnitQuantityComparisonPosition) Reset() {
+	*x = UnitQuantityComparisonPosition{}
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnitQuantityComparisonPosition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnitQuantityComparisonPosition) ProtoMessage() {}
+
+func (x *UnitQuantityComparisonPosition) ProtoReflect() protoreflect.Message {
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnitQuantityComparisonPosition.ProtoReflect.Descriptor instead.
+func (*UnitQuantityComparisonPosition) Descriptor() ([]byte, []int) {
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *UnitQuantityComparisonPosition) GetContractId() int64 {
+	if x != nil {
+		return x.ContractId
+	}
+	return 0
+}
+
+func (x *UnitQuantityComparisonPosition) GetContractPlanId() int64 {
+	if x != nil {
+		return x.ContractPlanId
+	}
+	return 0
+}
+
+func (x *UnitQuantityComparisonPosition) GetCustomer() *v1.Customer {
+	if x != nil {
+		return x.Customer
+	}
+	return nil
+}
+
+func (x *UnitQuantityComparisonPosition) GetSupplier() *v1.Supplier {
+	if x != nil {
+		return x.Supplier
+	}
+	return nil
+}
+
+func (x *UnitQuantityComparisonPosition) GetRegionId() int32 {
+	if x != nil {
+		return x.RegionId
+	}
+	return 0
+}
+
+func (x *UnitQuantityComparisonPosition) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *UnitQuantityComparisonPosition) GetRefEnstruCode() string {
+	if x != nil {
+		return x.RefEnstruCode
+	}
+	return ""
+}
+
+func (x *UnitQuantityComparisonPosition) GetRefEnstruName() string {
+	if x != nil && x.RefEnstruName != nil {
+		return *x.RefEnstruName
+	}
+	return ""
+}
+
+func (x *UnitQuantityComparisonPosition) GetRefUnitsCode() string {
+	if x != nil {
+		return x.RefUnitsCode
+	}
+	return ""
+}
+
+func (x *UnitQuantityComparisonPosition) GetQuantity() float64 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *UnitQuantityComparisonPosition) GetAmount() float64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *UnitQuantityComparisonPosition) GetUnitPrice() float64 {
+	if x != nil {
+		return x.UnitPrice
+	}
+	return 0
+}
+
+func (x *UnitQuantityComparisonPosition) GetSuspicious() bool {
+	if x != nil {
+		return x.Suspicious
+	}
+	return false
+}
+
 type ListUnitQuantityAnomalyYearsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1714,7 +1985,7 @@ type ListUnitQuantityAnomalyYearsRequest struct {
 
 func (x *ListUnitQuantityAnomalyYearsRequest) Reset() {
 	*x = ListUnitQuantityAnomalyYearsRequest{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[24]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1726,7 +1997,7 @@ func (x *ListUnitQuantityAnomalyYearsRequest) String() string {
 func (*ListUnitQuantityAnomalyYearsRequest) ProtoMessage() {}
 
 func (x *ListUnitQuantityAnomalyYearsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[24]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1739,7 +2010,7 @@ func (x *ListUnitQuantityAnomalyYearsRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ListUnitQuantityAnomalyYearsRequest.ProtoReflect.Descriptor instead.
 func (*ListUnitQuantityAnomalyYearsRequest) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{24}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{27}
 }
 
 type ListUnitQuantityAnomalyYearsResponse struct {
@@ -1751,7 +2022,7 @@ type ListUnitQuantityAnomalyYearsResponse struct {
 
 func (x *ListUnitQuantityAnomalyYearsResponse) Reset() {
 	*x = ListUnitQuantityAnomalyYearsResponse{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[25]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1763,7 +2034,7 @@ func (x *ListUnitQuantityAnomalyYearsResponse) String() string {
 func (*ListUnitQuantityAnomalyYearsResponse) ProtoMessage() {}
 
 func (x *ListUnitQuantityAnomalyYearsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[25]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1776,7 +2047,7 @@ func (x *ListUnitQuantityAnomalyYearsResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ListUnitQuantityAnomalyYearsResponse.ProtoReflect.Descriptor instead.
 func (*ListUnitQuantityAnomalyYearsResponse) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{25}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListUnitQuantityAnomalyYearsResponse) GetYears() []int32 {
@@ -1796,7 +2067,7 @@ type ProcessUnitQuantityAnomaliesRequest struct {
 
 func (x *ProcessUnitQuantityAnomaliesRequest) Reset() {
 	*x = ProcessUnitQuantityAnomaliesRequest{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[26]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1808,7 +2079,7 @@ func (x *ProcessUnitQuantityAnomaliesRequest) String() string {
 func (*ProcessUnitQuantityAnomaliesRequest) ProtoMessage() {}
 
 func (x *ProcessUnitQuantityAnomaliesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[26]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1821,7 +2092,7 @@ func (x *ProcessUnitQuantityAnomaliesRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ProcessUnitQuantityAnomaliesRequest.ProtoReflect.Descriptor instead.
 func (*ProcessUnitQuantityAnomaliesRequest) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{26}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ProcessUnitQuantityAnomaliesRequest) GetYear() int32 {
@@ -1841,7 +2112,7 @@ type ProcessUnitQuantityAnomaliesResponse struct {
 
 func (x *ProcessUnitQuantityAnomaliesResponse) Reset() {
 	*x = ProcessUnitQuantityAnomaliesResponse{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[27]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1853,7 +2124,7 @@ func (x *ProcessUnitQuantityAnomaliesResponse) String() string {
 func (*ProcessUnitQuantityAnomaliesResponse) ProtoMessage() {}
 
 func (x *ProcessUnitQuantityAnomaliesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[27]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1866,7 +2137,7 @@ func (x *ProcessUnitQuantityAnomaliesResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ProcessUnitQuantityAnomaliesResponse.ProtoReflect.Descriptor instead.
 func (*ProcessUnitQuantityAnomaliesResponse) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{27}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ProcessUnitQuantityAnomaliesResponse) GetProcessedCount() int32 {
@@ -1895,7 +2166,7 @@ type UpdateUnitQuantityAnomalyRequest struct {
 
 func (x *UpdateUnitQuantityAnomalyRequest) Reset() {
 	*x = UpdateUnitQuantityAnomalyRequest{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[28]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1907,7 +2178,7 @@ func (x *UpdateUnitQuantityAnomalyRequest) String() string {
 func (*UpdateUnitQuantityAnomalyRequest) ProtoMessage() {}
 
 func (x *UpdateUnitQuantityAnomalyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[28]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1920,7 +2191,7 @@ func (x *UpdateUnitQuantityAnomalyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUnitQuantityAnomalyRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUnitQuantityAnomalyRequest) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{28}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UpdateUnitQuantityAnomalyRequest) GetId() int64 {
@@ -1959,7 +2230,7 @@ type UpdateUnitQuantityAnomalyResponse struct {
 
 func (x *UpdateUnitQuantityAnomalyResponse) Reset() {
 	*x = UpdateUnitQuantityAnomalyResponse{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[29]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1971,7 +2242,7 @@ func (x *UpdateUnitQuantityAnomalyResponse) String() string {
 func (*UpdateUnitQuantityAnomalyResponse) ProtoMessage() {}
 
 func (x *UpdateUnitQuantityAnomalyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[29]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1984,7 +2255,7 @@ func (x *UpdateUnitQuantityAnomalyResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UpdateUnitQuantityAnomalyResponse.ProtoReflect.Descriptor instead.
 func (*UpdateUnitQuantityAnomalyResponse) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{29}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{32}
 }
 
 type ListPrePaymentSumMultipliersRequest struct {
@@ -2005,7 +2276,7 @@ type ListPrePaymentSumMultipliersRequest struct {
 
 func (x *ListPrePaymentSumMultipliersRequest) Reset() {
 	*x = ListPrePaymentSumMultipliersRequest{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[30]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2017,7 +2288,7 @@ func (x *ListPrePaymentSumMultipliersRequest) String() string {
 func (*ListPrePaymentSumMultipliersRequest) ProtoMessage() {}
 
 func (x *ListPrePaymentSumMultipliersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[30]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2030,7 +2301,7 @@ func (x *ListPrePaymentSumMultipliersRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ListPrePaymentSumMultipliersRequest.ProtoReflect.Descriptor instead.
 func (*ListPrePaymentSumMultipliersRequest) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{30}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListPrePaymentSumMultipliersRequest) GetPagination() *v1.PaginationRequest {
@@ -2079,7 +2350,7 @@ type ListPrePaymentSumMultipliersResponse struct {
 
 func (x *ListPrePaymentSumMultipliersResponse) Reset() {
 	*x = ListPrePaymentSumMultipliersResponse{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[31]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2091,7 +2362,7 @@ func (x *ListPrePaymentSumMultipliersResponse) String() string {
 func (*ListPrePaymentSumMultipliersResponse) ProtoMessage() {}
 
 func (x *ListPrePaymentSumMultipliersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[31]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2104,7 +2375,7 @@ func (x *ListPrePaymentSumMultipliersResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ListPrePaymentSumMultipliersResponse.ProtoReflect.Descriptor instead.
 func (*ListPrePaymentSumMultipliersResponse) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{31}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListPrePaymentSumMultipliersResponse) GetPrePaymentSumMultipliers() []*PrePaymentSumMultiplier {
@@ -2150,7 +2421,7 @@ type PrePaymentSumMultiplier struct {
 
 func (x *PrePaymentSumMultiplier) Reset() {
 	*x = PrePaymentSumMultiplier{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[32]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2162,7 +2433,7 @@ func (x *PrePaymentSumMultiplier) String() string {
 func (*PrePaymentSumMultiplier) ProtoMessage() {}
 
 func (x *PrePaymentSumMultiplier) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[32]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2175,7 +2446,7 @@ func (x *PrePaymentSumMultiplier) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrePaymentSumMultiplier.ProtoReflect.Descriptor instead.
 func (*PrePaymentSumMultiplier) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{32}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *PrePaymentSumMultiplier) GetId() int64 {
@@ -2284,7 +2555,7 @@ type ListPrePaymentSumMultiplierYearsRequest struct {
 
 func (x *ListPrePaymentSumMultiplierYearsRequest) Reset() {
 	*x = ListPrePaymentSumMultiplierYearsRequest{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[33]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2296,7 +2567,7 @@ func (x *ListPrePaymentSumMultiplierYearsRequest) String() string {
 func (*ListPrePaymentSumMultiplierYearsRequest) ProtoMessage() {}
 
 func (x *ListPrePaymentSumMultiplierYearsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[33]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2309,7 +2580,7 @@ func (x *ListPrePaymentSumMultiplierYearsRequest) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use ListPrePaymentSumMultiplierYearsRequest.ProtoReflect.Descriptor instead.
 func (*ListPrePaymentSumMultiplierYearsRequest) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{33}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{36}
 }
 
 type ListPrePaymentSumMultiplierYearsResponse struct {
@@ -2321,7 +2592,7 @@ type ListPrePaymentSumMultiplierYearsResponse struct {
 
 func (x *ListPrePaymentSumMultiplierYearsResponse) Reset() {
 	*x = ListPrePaymentSumMultiplierYearsResponse{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[34]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2333,7 +2604,7 @@ func (x *ListPrePaymentSumMultiplierYearsResponse) String() string {
 func (*ListPrePaymentSumMultiplierYearsResponse) ProtoMessage() {}
 
 func (x *ListPrePaymentSumMultiplierYearsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[34]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2346,7 +2617,7 @@ func (x *ListPrePaymentSumMultiplierYearsResponse) ProtoReflect() protoreflect.M
 
 // Deprecated: Use ListPrePaymentSumMultiplierYearsResponse.ProtoReflect.Descriptor instead.
 func (*ListPrePaymentSumMultiplierYearsResponse) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{34}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListPrePaymentSumMultiplierYearsResponse) GetYears() []int32 {
@@ -2366,7 +2637,7 @@ type ProcessPrePaymentSumMultipliersRequest struct {
 
 func (x *ProcessPrePaymentSumMultipliersRequest) Reset() {
 	*x = ProcessPrePaymentSumMultipliersRequest{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[35]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2378,7 +2649,7 @@ func (x *ProcessPrePaymentSumMultipliersRequest) String() string {
 func (*ProcessPrePaymentSumMultipliersRequest) ProtoMessage() {}
 
 func (x *ProcessPrePaymentSumMultipliersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[35]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2391,7 +2662,7 @@ func (x *ProcessPrePaymentSumMultipliersRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use ProcessPrePaymentSumMultipliersRequest.ProtoReflect.Descriptor instead.
 func (*ProcessPrePaymentSumMultipliersRequest) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{35}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ProcessPrePaymentSumMultipliersRequest) GetYear() int32 {
@@ -2411,7 +2682,7 @@ type ProcessPrePaymentSumMultipliersResponse struct {
 
 func (x *ProcessPrePaymentSumMultipliersResponse) Reset() {
 	*x = ProcessPrePaymentSumMultipliersResponse{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[36]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2423,7 +2694,7 @@ func (x *ProcessPrePaymentSumMultipliersResponse) String() string {
 func (*ProcessPrePaymentSumMultipliersResponse) ProtoMessage() {}
 
 func (x *ProcessPrePaymentSumMultipliersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[36]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2436,7 +2707,7 @@ func (x *ProcessPrePaymentSumMultipliersResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use ProcessPrePaymentSumMultipliersResponse.ProtoReflect.Descriptor instead.
 func (*ProcessPrePaymentSumMultipliersResponse) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{36}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ProcessPrePaymentSumMultipliersResponse) GetProcessedCount() int32 {
@@ -2465,7 +2736,7 @@ type UpdatePrePaymentSumMultiplierRequest struct {
 
 func (x *UpdatePrePaymentSumMultiplierRequest) Reset() {
 	*x = UpdatePrePaymentSumMultiplierRequest{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[37]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2477,7 +2748,7 @@ func (x *UpdatePrePaymentSumMultiplierRequest) String() string {
 func (*UpdatePrePaymentSumMultiplierRequest) ProtoMessage() {}
 
 func (x *UpdatePrePaymentSumMultiplierRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[37]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2490,7 +2761,7 @@ func (x *UpdatePrePaymentSumMultiplierRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use UpdatePrePaymentSumMultiplierRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePrePaymentSumMultiplierRequest) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{37}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *UpdatePrePaymentSumMultiplierRequest) GetId() int64 {
@@ -2529,7 +2800,7 @@ type UpdatePrePaymentSumMultiplierResponse struct {
 
 func (x *UpdatePrePaymentSumMultiplierResponse) Reset() {
 	*x = UpdatePrePaymentSumMultiplierResponse{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[38]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2541,7 +2812,7 @@ func (x *UpdatePrePaymentSumMultiplierResponse) String() string {
 func (*UpdatePrePaymentSumMultiplierResponse) ProtoMessage() {}
 
 func (x *UpdatePrePaymentSumMultiplierResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[38]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2554,7 +2825,127 @@ func (x *UpdatePrePaymentSumMultiplierResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use UpdatePrePaymentSumMultiplierResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePrePaymentSumMultiplierResponse) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{38}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{41}
+}
+
+type SeasonalContractEvidence struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	ContractId        int64                  `protobuf:"varint,1,opt,name=contract_id,json=contractId,proto3" json:"contract_id,omitempty"`
+	ContractNumberSys string                 `protobuf:"bytes,2,opt,name=contract_number_sys,json=contractNumberSys,proto3" json:"contract_number_sys,omitempty"`
+	PaymentSum        float64                `protobuf:"fixed64,3,opt,name=payment_sum,json=paymentSum,proto3" json:"payment_sum,omitempty"`
+	Payments          []*SeasonalPayment     `protobuf:"bytes,4,rep,name=payments,proto3" json:"payments,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SeasonalContractEvidence) Reset() {
+	*x = SeasonalContractEvidence{}
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SeasonalContractEvidence) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SeasonalContractEvidence) ProtoMessage() {}
+
+func (x *SeasonalContractEvidence) ProtoReflect() protoreflect.Message {
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SeasonalContractEvidence.ProtoReflect.Descriptor instead.
+func (*SeasonalContractEvidence) Descriptor() ([]byte, []int) {
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *SeasonalContractEvidence) GetContractId() int64 {
+	if x != nil {
+		return x.ContractId
+	}
+	return 0
+}
+
+func (x *SeasonalContractEvidence) GetContractNumberSys() string {
+	if x != nil {
+		return x.ContractNumberSys
+	}
+	return ""
+}
+
+func (x *SeasonalContractEvidence) GetPaymentSum() float64 {
+	if x != nil {
+		return x.PaymentSum
+	}
+	return 0
+}
+
+func (x *SeasonalContractEvidence) GetPayments() []*SeasonalPayment {
+	if x != nil {
+		return x.Payments
+	}
+	return nil
+}
+
+type SeasonalPayment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sum           float64                `protobuf:"fixed64,1,opt,name=sum,proto3" json:"sum,omitempty"`
+	Date          string                 `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SeasonalPayment) Reset() {
+	*x = SeasonalPayment{}
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SeasonalPayment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SeasonalPayment) ProtoMessage() {}
+
+func (x *SeasonalPayment) ProtoReflect() protoreflect.Message {
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SeasonalPayment.ProtoReflect.Descriptor instead.
+func (*SeasonalPayment) Descriptor() ([]byte, []int) {
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *SeasonalPayment) GetSum() float64 {
+	if x != nil {
+		return x.Sum
+	}
+	return 0
+}
+
+func (x *SeasonalPayment) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
 }
 
 // RiskIndicatorPlanEvidence carries source contract plan evidence.
@@ -2576,7 +2967,7 @@ type RiskIndicatorPlanEvidence struct {
 
 func (x *RiskIndicatorPlanEvidence) Reset() {
 	*x = RiskIndicatorPlanEvidence{}
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[39]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2588,7 +2979,7 @@ func (x *RiskIndicatorPlanEvidence) String() string {
 func (*RiskIndicatorPlanEvidence) ProtoMessage() {}
 
 func (x *RiskIndicatorPlanEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[39]
+	mi := &file_risk_indicators_v1_risk_indicators_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2601,7 +2992,7 @@ func (x *RiskIndicatorPlanEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RiskIndicatorPlanEvidence.ProtoReflect.Descriptor instead.
 func (*RiskIndicatorPlanEvidence) Descriptor() ([]byte, []int) {
-	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{39}
+	return file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *RiskIndicatorPlanEvidence) GetContractId() int64 {
@@ -2704,7 +3095,7 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"!ListSeasonalYearEndSpikesResponse\x12f\n" +
 	"\x18seasonal_year_end_spikes\x18\x01 \x03(\v2(.risk_indicators.v1.SeasonalYearEndSpikeB\x03\xe0A\x02R\x15seasonalYearEndSpikes\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\x12=\n" +
-	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"\x96\x06\n" +
+	"\flast_updated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastUpdated\"\xe6\x06\n" +
 	"\x14SeasonalYearEndSpike\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x124\n" +
 	"\bcustomer\x18\x02 \x01(\v2\x13.shared.v1.CustomerB\x03\xe0A\x02R\bcustomer\x124\n" +
@@ -2719,13 +3110,14 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"spikeRatio\x12)\n" +
 	"\x0eyear_total_sum\x18\n" +
 	" \x01(\x01B\x03\xe0A\x02R\fyearTotalSum\x12*\n" +
-	"\x0econtract_count\x18\v \x01(\x05B\x03\xe0A\x02R\rcontractCount\x12W\n" +
-	"\rplan_evidence\x18\f \x03(\v2-.risk_indicators.v1.RiskIndicatorPlanEvidenceB\x03\xe0A\x02R\fplanEvidence\x127\n" +
+	"\x0econtract_count\x18\v \x01(\x05B\x03\xe0A\x02R\rcontractCount\x12V\n" +
+	"\rplan_evidence\x18\f \x03(\v2-.risk_indicators.v1.RiskIndicatorPlanEvidenceB\x02\x18\x01R\fplanEvidence\x127\n" +
 	"\x06status\x18\r \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x02R\x06status\x12 \n" +
 	"\x06reason\x18\x0e \x01(\tB\x03\xe0A\x01H\x00R\x06reason\x88\x01\x01\x12)\n" +
 	"\vassigned_to\x18\x0f \x01(\tB\x03\xe0A\x01H\x01R\n" +
 	"assignedTo\x88\x01\x01\x122\n" +
-	"\x10assigned_to_name\x18\x10 \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01B\t\n" +
+	"\x10assigned_to_name\x18\x10 \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01\x12O\n" +
+	"\tcontracts\x18\x11 \x03(\v2,.risk_indicators.v1.SeasonalContractEvidenceB\x03\xe0A\x02R\tcontractsB\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_toB\x13\n" +
 	"\x11_assigned_to_name\"&\n" +
@@ -2745,7 +3137,7 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"assignedTo\x88\x01\x01B\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_to\"$\n" +
-	"\"UpdateSeasonalYearEndSpikeResponse\"\xb5\x02\n" +
+	"\"UpdateSeasonalYearEndSpikeResponse\"\xd5\x02\n" +
 	"\x1dListDuplicatePlanCostsRequest\x12A\n" +
 	"\n" +
 	"pagination\x18\x01 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
@@ -2754,7 +3146,8 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"searchText\x12\x17\n" +
 	"\x04year\x18\x03 \x01(\x05B\x03\xe0A\x01R\x04year\x12A\n" +
 	"\rsort_criteria\x18\x04 \x03(\v2\x17.shared.v1.SortCriteriaB\x03\xe0A\x01R\fsortCriteria\x127\n" +
-	"\x06status\x18\x05 \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x01R\x06status\"\xf1\x01\n" +
+	"\x06status\x18\x05 \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x01R\x06status\x12\x1e\n" +
+	"\btru_code\x18\x06 \x01(\tB\x03\xe0A\x01R\atruCode\"\xf1\x01\n" +
 	"\x1eListDuplicatePlanCostsResponse\x12\\\n" +
 	"\x14duplicate_plan_costs\x18\x01 \x03(\v2%.risk_indicators.v1.DuplicatePlanCostB\x03\xe0A\x02R\x12duplicatePlanCosts\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\x12=\n" +
@@ -2839,7 +3232,37 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"\x10_ref_enstru_nameB\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_toB\x13\n" +
-	"\x11_assigned_to_nameJ\x04\b\t\x10\rR\x0fmedian_quantityR\rplan_quantityR\bplan_sumR\x13quantity_multiplier\"%\n" +
+	"\x11_assigned_to_nameJ\x04\b\t\x10\rR\x0fmedian_quantityR\rplan_quantityR\bplan_sumR\x13quantity_multiplier\"\x90\x01\n" +
+	"'GetUnitQuantityAnomalyComparisonRequest\x12\"\n" +
+	"\n" +
+	"anomaly_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\tanomalyId\x12A\n" +
+	"\n" +
+	"pagination\x18\x02 \x01(\v2\x1c.shared.v1.PaginationRequestB\x03\xe0A\x01R\n" +
+	"pagination\"\xfd\x01\n" +
+	"(GetUnitQuantityAnomalyComparisonResponse\x12F\n" +
+	"\aanomaly\x18\x01 \x01(\v2'.risk_indicators.v1.UnitQuantityAnomalyB\x03\xe0A\x02R\aanomaly\x12U\n" +
+	"\tpositions\x18\x02 \x03(\v22.risk_indicators.v1.UnitQuantityComparisonPositionB\x03\xe0A\x02R\tpositions\x122\n" +
+	"\x04page\x18\x03 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"\xc1\x04\n" +
+	"\x1eUnitQuantityComparisonPosition\x12$\n" +
+	"\vcontract_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\n" +
+	"contractId\x12-\n" +
+	"\x10contract_plan_id\x18\x02 \x01(\x03B\x03\xe0A\x02R\x0econtractPlanId\x124\n" +
+	"\bcustomer\x18\x03 \x01(\v2\x13.shared.v1.CustomerB\x03\xe0A\x02R\bcustomer\x124\n" +
+	"\bsupplier\x18\x04 \x01(\v2\x13.shared.v1.SupplierB\x03\xe0A\x02R\bsupplier\x12 \n" +
+	"\tregion_id\x18\x05 \x01(\x05B\x03\xe0A\x02R\bregionId\x12\x17\n" +
+	"\x04year\x18\x06 \x01(\x05B\x03\xe0A\x02R\x04year\x12+\n" +
+	"\x0fref_enstru_code\x18\a \x01(\tB\x03\xe0A\x02R\rrefEnstruCode\x120\n" +
+	"\x0fref_enstru_name\x18\b \x01(\tB\x03\xe0A\x01H\x00R\rrefEnstruName\x88\x01\x01\x12)\n" +
+	"\x0eref_units_code\x18\t \x01(\tB\x03\xe0A\x02R\frefUnitsCode\x12\x1f\n" +
+	"\bquantity\x18\n" +
+	" \x01(\x01B\x03\xe0A\x02R\bquantity\x12\x1b\n" +
+	"\x06amount\x18\v \x01(\x01B\x03\xe0A\x02R\x06amount\x12\"\n" +
+	"\n" +
+	"unit_price\x18\f \x01(\x01B\x03\xe0A\x02R\tunitPrice\x12#\n" +
+	"\n" +
+	"suspicious\x18\r \x01(\bB\x03\xe0A\x02R\n" +
+	"suspiciousB\x12\n" +
+	"\x10_ref_enstru_name\"%\n" +
 	"#ListUnitQuantityAnomalyYearsRequest\"A\n" +
 	"$ListUnitQuantityAnomalyYearsResponse\x12\x19\n" +
 	"\x05years\x18\x01 \x03(\x05B\x03\xe0A\x02R\x05years\">\n" +
@@ -2906,7 +3329,17 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"assignedTo\x88\x01\x01B\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_to\"'\n" +
-	"%UpdatePrePaymentSumMultiplierResponse\"\xe2\x03\n" +
+	"%UpdatePrePaymentSumMultiplierResponse\"\xe1\x01\n" +
+	"\x18SeasonalContractEvidence\x12$\n" +
+	"\vcontract_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\n" +
+	"contractId\x123\n" +
+	"\x13contract_number_sys\x18\x02 \x01(\tB\x03\xe0A\x02R\x11contractNumberSys\x12$\n" +
+	"\vpayment_sum\x18\x03 \x01(\x01B\x03\xe0A\x02R\n" +
+	"paymentSum\x12D\n" +
+	"\bpayments\x18\x04 \x03(\v2#.risk_indicators.v1.SeasonalPaymentB\x03\xe0A\x02R\bpayments\"A\n" +
+	"\x0fSeasonalPayment\x12\x15\n" +
+	"\x03sum\x18\x01 \x01(\x01B\x03\xe0A\x02R\x03sum\x12\x17\n" +
+	"\x04date\x18\x02 \x01(\tB\x03\xe0A\x02R\x04date\"\xe2\x03\n" +
 	"\x19RiskIndicatorPlanEvidence\x12$\n" +
 	"\vcontract_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\n" +
 	"contractId\x12-\n" +
@@ -2924,7 +3357,7 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"\x0fplan_created_at\x18\n" +
 	" \x01(\tB\x03\xe0A\x01R\rplanCreatedAtB\x12\n" +
 	"\x10_ref_enstru_nameB\r\n" +
-	"\v_prepayment2\xaf\x1b\n" +
+	"\v_prepayment2\x92\x1d\n" +
 	"\x15RiskIndicatorsService\x12\xaf\x01\n" +
 	"\x18ListIndicatorAccessFlags\x123.risk_indicators.v1.ListIndicatorAccessFlagsRequest\x1a4.risk_indicators.v1.ListIndicatorAccessFlagsResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /v1/risk_indicators/access-flags\x12\xc1\x01\n" +
 	"\x19ListSeasonalYearEndSpikes\x124.risk_indicators.v1.ListSeasonalYearEndSpikesRequest\x1a5.risk_indicators.v1.ListSeasonalYearEndSpikesResponse\"7\x82\xd3\xe4\x93\x021:\x01*\",/v1/risk_indicators/seasonal_year_end_spikes\x12\xd0\x01\n" +
@@ -2937,7 +3370,8 @@ const file_risk_indicators_v1_risk_indicators_proto_rawDesc = "" +
 	"\x17UpdateDuplicatePlanCost\x122.risk_indicators.v1.UpdateDuplicatePlanCostRequest\x1a3.risk_indicators.v1.UpdateDuplicatePlanCostResponse\":\x82\xd3\xe4\x93\x024:\x01*\"//v1/risk_indicators/duplicate_plan_costs/update\x12\xc0\x01\n" +
 	"\x19ListUnitQuantityAnomalies\x124.risk_indicators.v1.ListUnitQuantityAnomaliesRequest\x1a5.risk_indicators.v1.ListUnitQuantityAnomaliesResponse\"6\x82\xd3\xe4\x93\x020:\x01*\"+/v1/risk_indicators/unit_quantity_anomalies\x12\xcc\x01\n" +
 	"\x1cListUnitQuantityAnomalyYears\x127.risk_indicators.v1.ListUnitQuantityAnomalyYearsRequest\x1a8.risk_indicators.v1.ListUnitQuantityAnomalyYearsResponse\"9\x82\xd3\xe4\x93\x023\x121/v1/risk_indicators/unit_quantity_anomalies/years\x12\xd1\x01\n" +
-	"\x1cProcessUnitQuantityAnomalies\x127.risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest\x1a8.risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse\">\x82\xd3\xe4\x93\x028:\x01*\"3/v1/risk_indicators/unit_quantity_anomalies/process\x12\xc7\x01\n" +
+	"\x1cProcessUnitQuantityAnomalies\x127.risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest\x1a8.risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse\">\x82\xd3\xe4\x93\x028:\x01*\"3/v1/risk_indicators/unit_quantity_anomalies/process\x12\xe0\x01\n" +
+	" GetUnitQuantityAnomalyComparison\x12;.risk_indicators.v1.GetUnitQuantityAnomalyComparisonRequest\x1a<.risk_indicators.v1.GetUnitQuantityAnomalyComparisonResponse\"A\x82\xd3\xe4\x93\x02;:\x01*\"6/v1/risk_indicators/unit_quantity_anomalies/comparison\x12\xc7\x01\n" +
 	"\x19UpdateUnitQuantityAnomaly\x124.risk_indicators.v1.UpdateUnitQuantityAnomalyRequest\x1a5.risk_indicators.v1.UpdateUnitQuantityAnomalyResponse\"=\x82\xd3\xe4\x93\x027:\x01*\"2/v1/risk_indicators/unit_quantity_anomalies/update\x12\xd0\x01\n" +
 	"\x1cListPrePaymentSumMultipliers\x127.risk_indicators.v1.ListPrePaymentSumMultipliersRequest\x1a8.risk_indicators.v1.ListPrePaymentSumMultipliersResponse\"=\x82\xd3\xe4\x93\x024:\x01*\"//v1/risk_indicators/pre_payment_sum_multipliers\x88\x02\x01\x12\xdf\x01\n" +
 	" ListPrePaymentSumMultiplierYears\x12;.risk_indicators.v1.ListPrePaymentSumMultiplierYearsRequest\x1a<.risk_indicators.v1.ListPrePaymentSumMultiplierYearsResponse\"@\x82\xd3\xe4\x93\x027\x125/v1/risk_indicators/pre_payment_sum_multipliers/years\x88\x02\x01\x12\xe1\x01\n" +
@@ -2957,7 +3391,7 @@ func file_risk_indicators_v1_risk_indicators_proto_rawDescGZIP() []byte {
 	return file_risk_indicators_v1_risk_indicators_proto_rawDescData
 }
 
-var file_risk_indicators_v1_risk_indicators_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_risk_indicators_v1_risk_indicators_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_risk_indicators_v1_risk_indicators_proto_goTypes = []any{
 	(*ListIndicatorAccessFlagsRequest)(nil),          // 0: risk_indicators.v1.ListIndicatorAccessFlagsRequest
 	(*IndicatorAccessFlag)(nil),                      // 1: risk_indicators.v1.IndicatorAccessFlag
@@ -2983,129 +3417,144 @@ var file_risk_indicators_v1_risk_indicators_proto_goTypes = []any{
 	(*ListUnitQuantityAnomaliesRequest)(nil),         // 21: risk_indicators.v1.ListUnitQuantityAnomaliesRequest
 	(*ListUnitQuantityAnomaliesResponse)(nil),        // 22: risk_indicators.v1.ListUnitQuantityAnomaliesResponse
 	(*UnitQuantityAnomaly)(nil),                      // 23: risk_indicators.v1.UnitQuantityAnomaly
-	(*ListUnitQuantityAnomalyYearsRequest)(nil),      // 24: risk_indicators.v1.ListUnitQuantityAnomalyYearsRequest
-	(*ListUnitQuantityAnomalyYearsResponse)(nil),     // 25: risk_indicators.v1.ListUnitQuantityAnomalyYearsResponse
-	(*ProcessUnitQuantityAnomaliesRequest)(nil),      // 26: risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest
-	(*ProcessUnitQuantityAnomaliesResponse)(nil),     // 27: risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse
-	(*UpdateUnitQuantityAnomalyRequest)(nil),         // 28: risk_indicators.v1.UpdateUnitQuantityAnomalyRequest
-	(*UpdateUnitQuantityAnomalyResponse)(nil),        // 29: risk_indicators.v1.UpdateUnitQuantityAnomalyResponse
-	(*ListPrePaymentSumMultipliersRequest)(nil),      // 30: risk_indicators.v1.ListPrePaymentSumMultipliersRequest
-	(*ListPrePaymentSumMultipliersResponse)(nil),     // 31: risk_indicators.v1.ListPrePaymentSumMultipliersResponse
-	(*PrePaymentSumMultiplier)(nil),                  // 32: risk_indicators.v1.PrePaymentSumMultiplier
-	(*ListPrePaymentSumMultiplierYearsRequest)(nil),  // 33: risk_indicators.v1.ListPrePaymentSumMultiplierYearsRequest
-	(*ListPrePaymentSumMultiplierYearsResponse)(nil), // 34: risk_indicators.v1.ListPrePaymentSumMultiplierYearsResponse
-	(*ProcessPrePaymentSumMultipliersRequest)(nil),   // 35: risk_indicators.v1.ProcessPrePaymentSumMultipliersRequest
-	(*ProcessPrePaymentSumMultipliersResponse)(nil),  // 36: risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse
-	(*UpdatePrePaymentSumMultiplierRequest)(nil),     // 37: risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest
-	(*UpdatePrePaymentSumMultiplierResponse)(nil),    // 38: risk_indicators.v1.UpdatePrePaymentSumMultiplierResponse
-	(*RiskIndicatorPlanEvidence)(nil),                // 39: risk_indicators.v1.RiskIndicatorPlanEvidence
-	(v1.SortIndicator)(0),                            // 40: shared.v1.SortIndicator
-	(v1.UserRole)(0),                                 // 41: shared.v1.UserRole
-	(*timestamppb.Timestamp)(nil),                    // 42: google.protobuf.Timestamp
-	(*v1.PaginationRequest)(nil),                     // 43: shared.v1.PaginationRequest
-	(*v1.SortOptions)(nil),                           // 44: shared.v1.SortOptions
-	(*v1.SortCriteria)(nil),                          // 45: shared.v1.SortCriteria
-	(v1.IndicatorStatus)(0),                          // 46: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),                        // 47: shared.v1.PageDescriptor
-	(*v1.Customer)(nil),                              // 48: shared.v1.Customer
-	(*v1.Supplier)(nil),                              // 49: shared.v1.Supplier
+	(*GetUnitQuantityAnomalyComparisonRequest)(nil),  // 24: risk_indicators.v1.GetUnitQuantityAnomalyComparisonRequest
+	(*GetUnitQuantityAnomalyComparisonResponse)(nil), // 25: risk_indicators.v1.GetUnitQuantityAnomalyComparisonResponse
+	(*UnitQuantityComparisonPosition)(nil),           // 26: risk_indicators.v1.UnitQuantityComparisonPosition
+	(*ListUnitQuantityAnomalyYearsRequest)(nil),      // 27: risk_indicators.v1.ListUnitQuantityAnomalyYearsRequest
+	(*ListUnitQuantityAnomalyYearsResponse)(nil),     // 28: risk_indicators.v1.ListUnitQuantityAnomalyYearsResponse
+	(*ProcessUnitQuantityAnomaliesRequest)(nil),      // 29: risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest
+	(*ProcessUnitQuantityAnomaliesResponse)(nil),     // 30: risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse
+	(*UpdateUnitQuantityAnomalyRequest)(nil),         // 31: risk_indicators.v1.UpdateUnitQuantityAnomalyRequest
+	(*UpdateUnitQuantityAnomalyResponse)(nil),        // 32: risk_indicators.v1.UpdateUnitQuantityAnomalyResponse
+	(*ListPrePaymentSumMultipliersRequest)(nil),      // 33: risk_indicators.v1.ListPrePaymentSumMultipliersRequest
+	(*ListPrePaymentSumMultipliersResponse)(nil),     // 34: risk_indicators.v1.ListPrePaymentSumMultipliersResponse
+	(*PrePaymentSumMultiplier)(nil),                  // 35: risk_indicators.v1.PrePaymentSumMultiplier
+	(*ListPrePaymentSumMultiplierYearsRequest)(nil),  // 36: risk_indicators.v1.ListPrePaymentSumMultiplierYearsRequest
+	(*ListPrePaymentSumMultiplierYearsResponse)(nil), // 37: risk_indicators.v1.ListPrePaymentSumMultiplierYearsResponse
+	(*ProcessPrePaymentSumMultipliersRequest)(nil),   // 38: risk_indicators.v1.ProcessPrePaymentSumMultipliersRequest
+	(*ProcessPrePaymentSumMultipliersResponse)(nil),  // 39: risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse
+	(*UpdatePrePaymentSumMultiplierRequest)(nil),     // 40: risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest
+	(*UpdatePrePaymentSumMultiplierResponse)(nil),    // 41: risk_indicators.v1.UpdatePrePaymentSumMultiplierResponse
+	(*SeasonalContractEvidence)(nil),                 // 42: risk_indicators.v1.SeasonalContractEvidence
+	(*SeasonalPayment)(nil),                          // 43: risk_indicators.v1.SeasonalPayment
+	(*RiskIndicatorPlanEvidence)(nil),                // 44: risk_indicators.v1.RiskIndicatorPlanEvidence
+	(v1.SortIndicator)(0),                            // 45: shared.v1.SortIndicator
+	(v1.UserRole)(0),                                 // 46: shared.v1.UserRole
+	(*timestamppb.Timestamp)(nil),                    // 47: google.protobuf.Timestamp
+	(*v1.PaginationRequest)(nil),                     // 48: shared.v1.PaginationRequest
+	(*v1.SortOptions)(nil),                           // 49: shared.v1.SortOptions
+	(*v1.SortCriteria)(nil),                          // 50: shared.v1.SortCriteria
+	(v1.IndicatorStatus)(0),                          // 51: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),                        // 52: shared.v1.PageDescriptor
+	(*v1.Customer)(nil),                              // 53: shared.v1.Customer
+	(*v1.Supplier)(nil),                              // 54: shared.v1.Supplier
 }
 var file_risk_indicators_v1_risk_indicators_proto_depIdxs = []int32{
-	40, // 0: risk_indicators.v1.IndicatorAccessFlag.indicator:type_name -> shared.v1.SortIndicator
-	41, // 1: risk_indicators.v1.IndicatorAccessFlag.allowed_roles:type_name -> shared.v1.UserRole
-	42, // 2: risk_indicators.v1.IndicatorAccessFlag.updated_at:type_name -> google.protobuf.Timestamp
+	45, // 0: risk_indicators.v1.IndicatorAccessFlag.indicator:type_name -> shared.v1.SortIndicator
+	46, // 1: risk_indicators.v1.IndicatorAccessFlag.allowed_roles:type_name -> shared.v1.UserRole
+	47, // 2: risk_indicators.v1.IndicatorAccessFlag.updated_at:type_name -> google.protobuf.Timestamp
 	1,  // 3: risk_indicators.v1.ListIndicatorAccessFlagsResponse.flags:type_name -> risk_indicators.v1.IndicatorAccessFlag
-	43, // 4: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.pagination:type_name -> shared.v1.PaginationRequest
-	44, // 5: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.search_text:type_name -> shared.v1.SortOptions
-	45, // 6: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
-	46, // 7: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.status:type_name -> shared.v1.IndicatorStatus
+	48, // 4: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.pagination:type_name -> shared.v1.PaginationRequest
+	49, // 5: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.search_text:type_name -> shared.v1.SortOptions
+	50, // 6: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
+	51, // 7: risk_indicators.v1.ListSeasonalYearEndSpikesRequest.status:type_name -> shared.v1.IndicatorStatus
 	5,  // 8: risk_indicators.v1.ListSeasonalYearEndSpikesResponse.seasonal_year_end_spikes:type_name -> risk_indicators.v1.SeasonalYearEndSpike
-	47, // 9: risk_indicators.v1.ListSeasonalYearEndSpikesResponse.page:type_name -> shared.v1.PageDescriptor
-	42, // 10: risk_indicators.v1.ListSeasonalYearEndSpikesResponse.last_updated:type_name -> google.protobuf.Timestamp
-	48, // 11: risk_indicators.v1.SeasonalYearEndSpike.customer:type_name -> shared.v1.Customer
-	49, // 12: risk_indicators.v1.SeasonalYearEndSpike.supplier:type_name -> shared.v1.Supplier
-	39, // 13: risk_indicators.v1.SeasonalYearEndSpike.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
-	46, // 14: risk_indicators.v1.SeasonalYearEndSpike.status:type_name -> shared.v1.IndicatorStatus
-	42, // 15: risk_indicators.v1.ProcessSeasonalYearEndSpikesResponse.last_updated:type_name -> google.protobuf.Timestamp
-	46, // 16: risk_indicators.v1.UpdateSeasonalYearEndSpikeRequest.status:type_name -> shared.v1.IndicatorStatus
-	43, // 17: risk_indicators.v1.ListDuplicatePlanCostsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	44, // 18: risk_indicators.v1.ListDuplicatePlanCostsRequest.search_text:type_name -> shared.v1.SortOptions
-	45, // 19: risk_indicators.v1.ListDuplicatePlanCostsRequest.sort_criteria:type_name -> shared.v1.SortCriteria
-	46, // 20: risk_indicators.v1.ListDuplicatePlanCostsRequest.status:type_name -> shared.v1.IndicatorStatus
-	14, // 21: risk_indicators.v1.ListDuplicatePlanCostsResponse.duplicate_plan_costs:type_name -> risk_indicators.v1.DuplicatePlanCost
-	47, // 22: risk_indicators.v1.ListDuplicatePlanCostsResponse.page:type_name -> shared.v1.PageDescriptor
-	42, // 23: risk_indicators.v1.ListDuplicatePlanCostsResponse.last_updated:type_name -> google.protobuf.Timestamp
-	48, // 24: risk_indicators.v1.DuplicatePlanCost.customer:type_name -> shared.v1.Customer
-	49, // 25: risk_indicators.v1.DuplicatePlanCost.supplier:type_name -> shared.v1.Supplier
-	39, // 26: risk_indicators.v1.DuplicatePlanCost.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
-	46, // 27: risk_indicators.v1.DuplicatePlanCost.status:type_name -> shared.v1.IndicatorStatus
-	42, // 28: risk_indicators.v1.ProcessDuplicatePlanCostsResponse.last_updated:type_name -> google.protobuf.Timestamp
-	46, // 29: risk_indicators.v1.UpdateDuplicatePlanCostRequest.status:type_name -> shared.v1.IndicatorStatus
-	43, // 30: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.pagination:type_name -> shared.v1.PaginationRequest
-	44, // 31: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.search_text:type_name -> shared.v1.SortOptions
-	45, // 32: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
-	46, // 33: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.status:type_name -> shared.v1.IndicatorStatus
-	23, // 34: risk_indicators.v1.ListUnitQuantityAnomaliesResponse.unit_quantity_anomalies:type_name -> risk_indicators.v1.UnitQuantityAnomaly
-	47, // 35: risk_indicators.v1.ListUnitQuantityAnomaliesResponse.page:type_name -> shared.v1.PageDescriptor
-	42, // 36: risk_indicators.v1.ListUnitQuantityAnomaliesResponse.last_updated:type_name -> google.protobuf.Timestamp
-	48, // 37: risk_indicators.v1.UnitQuantityAnomaly.customer:type_name -> shared.v1.Customer
-	49, // 38: risk_indicators.v1.UnitQuantityAnomaly.supplier:type_name -> shared.v1.Supplier
-	39, // 39: risk_indicators.v1.UnitQuantityAnomaly.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
-	46, // 40: risk_indicators.v1.UnitQuantityAnomaly.status:type_name -> shared.v1.IndicatorStatus
-	42, // 41: risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse.last_updated:type_name -> google.protobuf.Timestamp
-	46, // 42: risk_indicators.v1.UpdateUnitQuantityAnomalyRequest.status:type_name -> shared.v1.IndicatorStatus
-	43, // 43: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.pagination:type_name -> shared.v1.PaginationRequest
-	44, // 44: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.search_text:type_name -> shared.v1.SortOptions
-	45, // 45: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.sort_criteria:type_name -> shared.v1.SortCriteria
-	46, // 46: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.status:type_name -> shared.v1.IndicatorStatus
-	32, // 47: risk_indicators.v1.ListPrePaymentSumMultipliersResponse.pre_payment_sum_multipliers:type_name -> risk_indicators.v1.PrePaymentSumMultiplier
-	47, // 48: risk_indicators.v1.ListPrePaymentSumMultipliersResponse.page:type_name -> shared.v1.PageDescriptor
-	42, // 49: risk_indicators.v1.ListPrePaymentSumMultipliersResponse.last_updated:type_name -> google.protobuf.Timestamp
-	48, // 50: risk_indicators.v1.PrePaymentSumMultiplier.customer:type_name -> shared.v1.Customer
-	49, // 51: risk_indicators.v1.PrePaymentSumMultiplier.supplier:type_name -> shared.v1.Supplier
-	39, // 52: risk_indicators.v1.PrePaymentSumMultiplier.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
-	46, // 53: risk_indicators.v1.PrePaymentSumMultiplier.status:type_name -> shared.v1.IndicatorStatus
-	42, // 54: risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse.last_updated:type_name -> google.protobuf.Timestamp
-	46, // 55: risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest.status:type_name -> shared.v1.IndicatorStatus
-	0,  // 56: risk_indicators.v1.RiskIndicatorsService.ListIndicatorAccessFlags:input_type -> risk_indicators.v1.ListIndicatorAccessFlagsRequest
-	3,  // 57: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikes:input_type -> risk_indicators.v1.ListSeasonalYearEndSpikesRequest
-	6,  // 58: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikeYears:input_type -> risk_indicators.v1.ListSeasonalYearEndSpikeYearsRequest
-	8,  // 59: risk_indicators.v1.RiskIndicatorsService.ProcessSeasonalYearEndSpikes:input_type -> risk_indicators.v1.ProcessSeasonalYearEndSpikesRequest
-	10, // 60: risk_indicators.v1.RiskIndicatorsService.UpdateSeasonalYearEndSpike:input_type -> risk_indicators.v1.UpdateSeasonalYearEndSpikeRequest
-	12, // 61: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCosts:input_type -> risk_indicators.v1.ListDuplicatePlanCostsRequest
-	15, // 62: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCostYears:input_type -> risk_indicators.v1.ListDuplicatePlanCostYearsRequest
-	17, // 63: risk_indicators.v1.RiskIndicatorsService.ProcessDuplicatePlanCosts:input_type -> risk_indicators.v1.ProcessDuplicatePlanCostsRequest
-	19, // 64: risk_indicators.v1.RiskIndicatorsService.UpdateDuplicatePlanCost:input_type -> risk_indicators.v1.UpdateDuplicatePlanCostRequest
-	21, // 65: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalies:input_type -> risk_indicators.v1.ListUnitQuantityAnomaliesRequest
-	24, // 66: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalyYears:input_type -> risk_indicators.v1.ListUnitQuantityAnomalyYearsRequest
-	26, // 67: risk_indicators.v1.RiskIndicatorsService.ProcessUnitQuantityAnomalies:input_type -> risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest
-	28, // 68: risk_indicators.v1.RiskIndicatorsService.UpdateUnitQuantityAnomaly:input_type -> risk_indicators.v1.UpdateUnitQuantityAnomalyRequest
-	30, // 69: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultipliers:input_type -> risk_indicators.v1.ListPrePaymentSumMultipliersRequest
-	33, // 70: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultiplierYears:input_type -> risk_indicators.v1.ListPrePaymentSumMultiplierYearsRequest
-	35, // 71: risk_indicators.v1.RiskIndicatorsService.ProcessPrePaymentSumMultipliers:input_type -> risk_indicators.v1.ProcessPrePaymentSumMultipliersRequest
-	37, // 72: risk_indicators.v1.RiskIndicatorsService.UpdatePrePaymentSumMultiplier:input_type -> risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest
-	2,  // 73: risk_indicators.v1.RiskIndicatorsService.ListIndicatorAccessFlags:output_type -> risk_indicators.v1.ListIndicatorAccessFlagsResponse
-	4,  // 74: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikes:output_type -> risk_indicators.v1.ListSeasonalYearEndSpikesResponse
-	7,  // 75: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikeYears:output_type -> risk_indicators.v1.ListSeasonalYearEndSpikeYearsResponse
-	9,  // 76: risk_indicators.v1.RiskIndicatorsService.ProcessSeasonalYearEndSpikes:output_type -> risk_indicators.v1.ProcessSeasonalYearEndSpikesResponse
-	11, // 77: risk_indicators.v1.RiskIndicatorsService.UpdateSeasonalYearEndSpike:output_type -> risk_indicators.v1.UpdateSeasonalYearEndSpikeResponse
-	13, // 78: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCosts:output_type -> risk_indicators.v1.ListDuplicatePlanCostsResponse
-	16, // 79: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCostYears:output_type -> risk_indicators.v1.ListDuplicatePlanCostYearsResponse
-	18, // 80: risk_indicators.v1.RiskIndicatorsService.ProcessDuplicatePlanCosts:output_type -> risk_indicators.v1.ProcessDuplicatePlanCostsResponse
-	20, // 81: risk_indicators.v1.RiskIndicatorsService.UpdateDuplicatePlanCost:output_type -> risk_indicators.v1.UpdateDuplicatePlanCostResponse
-	22, // 82: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalies:output_type -> risk_indicators.v1.ListUnitQuantityAnomaliesResponse
-	25, // 83: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalyYears:output_type -> risk_indicators.v1.ListUnitQuantityAnomalyYearsResponse
-	27, // 84: risk_indicators.v1.RiskIndicatorsService.ProcessUnitQuantityAnomalies:output_type -> risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse
-	29, // 85: risk_indicators.v1.RiskIndicatorsService.UpdateUnitQuantityAnomaly:output_type -> risk_indicators.v1.UpdateUnitQuantityAnomalyResponse
-	31, // 86: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultipliers:output_type -> risk_indicators.v1.ListPrePaymentSumMultipliersResponse
-	34, // 87: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultiplierYears:output_type -> risk_indicators.v1.ListPrePaymentSumMultiplierYearsResponse
-	36, // 88: risk_indicators.v1.RiskIndicatorsService.ProcessPrePaymentSumMultipliers:output_type -> risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse
-	38, // 89: risk_indicators.v1.RiskIndicatorsService.UpdatePrePaymentSumMultiplier:output_type -> risk_indicators.v1.UpdatePrePaymentSumMultiplierResponse
-	73, // [73:90] is the sub-list for method output_type
-	56, // [56:73] is the sub-list for method input_type
-	56, // [56:56] is the sub-list for extension type_name
-	56, // [56:56] is the sub-list for extension extendee
-	0,  // [0:56] is the sub-list for field type_name
+	52, // 9: risk_indicators.v1.ListSeasonalYearEndSpikesResponse.page:type_name -> shared.v1.PageDescriptor
+	47, // 10: risk_indicators.v1.ListSeasonalYearEndSpikesResponse.last_updated:type_name -> google.protobuf.Timestamp
+	53, // 11: risk_indicators.v1.SeasonalYearEndSpike.customer:type_name -> shared.v1.Customer
+	54, // 12: risk_indicators.v1.SeasonalYearEndSpike.supplier:type_name -> shared.v1.Supplier
+	44, // 13: risk_indicators.v1.SeasonalYearEndSpike.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
+	51, // 14: risk_indicators.v1.SeasonalYearEndSpike.status:type_name -> shared.v1.IndicatorStatus
+	42, // 15: risk_indicators.v1.SeasonalYearEndSpike.contracts:type_name -> risk_indicators.v1.SeasonalContractEvidence
+	47, // 16: risk_indicators.v1.ProcessSeasonalYearEndSpikesResponse.last_updated:type_name -> google.protobuf.Timestamp
+	51, // 17: risk_indicators.v1.UpdateSeasonalYearEndSpikeRequest.status:type_name -> shared.v1.IndicatorStatus
+	48, // 18: risk_indicators.v1.ListDuplicatePlanCostsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	49, // 19: risk_indicators.v1.ListDuplicatePlanCostsRequest.search_text:type_name -> shared.v1.SortOptions
+	50, // 20: risk_indicators.v1.ListDuplicatePlanCostsRequest.sort_criteria:type_name -> shared.v1.SortCriteria
+	51, // 21: risk_indicators.v1.ListDuplicatePlanCostsRequest.status:type_name -> shared.v1.IndicatorStatus
+	14, // 22: risk_indicators.v1.ListDuplicatePlanCostsResponse.duplicate_plan_costs:type_name -> risk_indicators.v1.DuplicatePlanCost
+	52, // 23: risk_indicators.v1.ListDuplicatePlanCostsResponse.page:type_name -> shared.v1.PageDescriptor
+	47, // 24: risk_indicators.v1.ListDuplicatePlanCostsResponse.last_updated:type_name -> google.protobuf.Timestamp
+	53, // 25: risk_indicators.v1.DuplicatePlanCost.customer:type_name -> shared.v1.Customer
+	54, // 26: risk_indicators.v1.DuplicatePlanCost.supplier:type_name -> shared.v1.Supplier
+	44, // 27: risk_indicators.v1.DuplicatePlanCost.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
+	51, // 28: risk_indicators.v1.DuplicatePlanCost.status:type_name -> shared.v1.IndicatorStatus
+	47, // 29: risk_indicators.v1.ProcessDuplicatePlanCostsResponse.last_updated:type_name -> google.protobuf.Timestamp
+	51, // 30: risk_indicators.v1.UpdateDuplicatePlanCostRequest.status:type_name -> shared.v1.IndicatorStatus
+	48, // 31: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.pagination:type_name -> shared.v1.PaginationRequest
+	49, // 32: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.search_text:type_name -> shared.v1.SortOptions
+	50, // 33: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.sort_criteria:type_name -> shared.v1.SortCriteria
+	51, // 34: risk_indicators.v1.ListUnitQuantityAnomaliesRequest.status:type_name -> shared.v1.IndicatorStatus
+	23, // 35: risk_indicators.v1.ListUnitQuantityAnomaliesResponse.unit_quantity_anomalies:type_name -> risk_indicators.v1.UnitQuantityAnomaly
+	52, // 36: risk_indicators.v1.ListUnitQuantityAnomaliesResponse.page:type_name -> shared.v1.PageDescriptor
+	47, // 37: risk_indicators.v1.ListUnitQuantityAnomaliesResponse.last_updated:type_name -> google.protobuf.Timestamp
+	53, // 38: risk_indicators.v1.UnitQuantityAnomaly.customer:type_name -> shared.v1.Customer
+	54, // 39: risk_indicators.v1.UnitQuantityAnomaly.supplier:type_name -> shared.v1.Supplier
+	44, // 40: risk_indicators.v1.UnitQuantityAnomaly.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
+	51, // 41: risk_indicators.v1.UnitQuantityAnomaly.status:type_name -> shared.v1.IndicatorStatus
+	48, // 42: risk_indicators.v1.GetUnitQuantityAnomalyComparisonRequest.pagination:type_name -> shared.v1.PaginationRequest
+	23, // 43: risk_indicators.v1.GetUnitQuantityAnomalyComparisonResponse.anomaly:type_name -> risk_indicators.v1.UnitQuantityAnomaly
+	26, // 44: risk_indicators.v1.GetUnitQuantityAnomalyComparisonResponse.positions:type_name -> risk_indicators.v1.UnitQuantityComparisonPosition
+	52, // 45: risk_indicators.v1.GetUnitQuantityAnomalyComparisonResponse.page:type_name -> shared.v1.PageDescriptor
+	53, // 46: risk_indicators.v1.UnitQuantityComparisonPosition.customer:type_name -> shared.v1.Customer
+	54, // 47: risk_indicators.v1.UnitQuantityComparisonPosition.supplier:type_name -> shared.v1.Supplier
+	47, // 48: risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse.last_updated:type_name -> google.protobuf.Timestamp
+	51, // 49: risk_indicators.v1.UpdateUnitQuantityAnomalyRequest.status:type_name -> shared.v1.IndicatorStatus
+	48, // 50: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.pagination:type_name -> shared.v1.PaginationRequest
+	49, // 51: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.search_text:type_name -> shared.v1.SortOptions
+	50, // 52: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.sort_criteria:type_name -> shared.v1.SortCriteria
+	51, // 53: risk_indicators.v1.ListPrePaymentSumMultipliersRequest.status:type_name -> shared.v1.IndicatorStatus
+	35, // 54: risk_indicators.v1.ListPrePaymentSumMultipliersResponse.pre_payment_sum_multipliers:type_name -> risk_indicators.v1.PrePaymentSumMultiplier
+	52, // 55: risk_indicators.v1.ListPrePaymentSumMultipliersResponse.page:type_name -> shared.v1.PageDescriptor
+	47, // 56: risk_indicators.v1.ListPrePaymentSumMultipliersResponse.last_updated:type_name -> google.protobuf.Timestamp
+	53, // 57: risk_indicators.v1.PrePaymentSumMultiplier.customer:type_name -> shared.v1.Customer
+	54, // 58: risk_indicators.v1.PrePaymentSumMultiplier.supplier:type_name -> shared.v1.Supplier
+	44, // 59: risk_indicators.v1.PrePaymentSumMultiplier.plan_evidence:type_name -> risk_indicators.v1.RiskIndicatorPlanEvidence
+	51, // 60: risk_indicators.v1.PrePaymentSumMultiplier.status:type_name -> shared.v1.IndicatorStatus
+	47, // 61: risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse.last_updated:type_name -> google.protobuf.Timestamp
+	51, // 62: risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest.status:type_name -> shared.v1.IndicatorStatus
+	43, // 63: risk_indicators.v1.SeasonalContractEvidence.payments:type_name -> risk_indicators.v1.SeasonalPayment
+	0,  // 64: risk_indicators.v1.RiskIndicatorsService.ListIndicatorAccessFlags:input_type -> risk_indicators.v1.ListIndicatorAccessFlagsRequest
+	3,  // 65: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikes:input_type -> risk_indicators.v1.ListSeasonalYearEndSpikesRequest
+	6,  // 66: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikeYears:input_type -> risk_indicators.v1.ListSeasonalYearEndSpikeYearsRequest
+	8,  // 67: risk_indicators.v1.RiskIndicatorsService.ProcessSeasonalYearEndSpikes:input_type -> risk_indicators.v1.ProcessSeasonalYearEndSpikesRequest
+	10, // 68: risk_indicators.v1.RiskIndicatorsService.UpdateSeasonalYearEndSpike:input_type -> risk_indicators.v1.UpdateSeasonalYearEndSpikeRequest
+	12, // 69: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCosts:input_type -> risk_indicators.v1.ListDuplicatePlanCostsRequest
+	15, // 70: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCostYears:input_type -> risk_indicators.v1.ListDuplicatePlanCostYearsRequest
+	17, // 71: risk_indicators.v1.RiskIndicatorsService.ProcessDuplicatePlanCosts:input_type -> risk_indicators.v1.ProcessDuplicatePlanCostsRequest
+	19, // 72: risk_indicators.v1.RiskIndicatorsService.UpdateDuplicatePlanCost:input_type -> risk_indicators.v1.UpdateDuplicatePlanCostRequest
+	21, // 73: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalies:input_type -> risk_indicators.v1.ListUnitQuantityAnomaliesRequest
+	27, // 74: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalyYears:input_type -> risk_indicators.v1.ListUnitQuantityAnomalyYearsRequest
+	29, // 75: risk_indicators.v1.RiskIndicatorsService.ProcessUnitQuantityAnomalies:input_type -> risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest
+	24, // 76: risk_indicators.v1.RiskIndicatorsService.GetUnitQuantityAnomalyComparison:input_type -> risk_indicators.v1.GetUnitQuantityAnomalyComparisonRequest
+	31, // 77: risk_indicators.v1.RiskIndicatorsService.UpdateUnitQuantityAnomaly:input_type -> risk_indicators.v1.UpdateUnitQuantityAnomalyRequest
+	33, // 78: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultipliers:input_type -> risk_indicators.v1.ListPrePaymentSumMultipliersRequest
+	36, // 79: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultiplierYears:input_type -> risk_indicators.v1.ListPrePaymentSumMultiplierYearsRequest
+	38, // 80: risk_indicators.v1.RiskIndicatorsService.ProcessPrePaymentSumMultipliers:input_type -> risk_indicators.v1.ProcessPrePaymentSumMultipliersRequest
+	40, // 81: risk_indicators.v1.RiskIndicatorsService.UpdatePrePaymentSumMultiplier:input_type -> risk_indicators.v1.UpdatePrePaymentSumMultiplierRequest
+	2,  // 82: risk_indicators.v1.RiskIndicatorsService.ListIndicatorAccessFlags:output_type -> risk_indicators.v1.ListIndicatorAccessFlagsResponse
+	4,  // 83: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikes:output_type -> risk_indicators.v1.ListSeasonalYearEndSpikesResponse
+	7,  // 84: risk_indicators.v1.RiskIndicatorsService.ListSeasonalYearEndSpikeYears:output_type -> risk_indicators.v1.ListSeasonalYearEndSpikeYearsResponse
+	9,  // 85: risk_indicators.v1.RiskIndicatorsService.ProcessSeasonalYearEndSpikes:output_type -> risk_indicators.v1.ProcessSeasonalYearEndSpikesResponse
+	11, // 86: risk_indicators.v1.RiskIndicatorsService.UpdateSeasonalYearEndSpike:output_type -> risk_indicators.v1.UpdateSeasonalYearEndSpikeResponse
+	13, // 87: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCosts:output_type -> risk_indicators.v1.ListDuplicatePlanCostsResponse
+	16, // 88: risk_indicators.v1.RiskIndicatorsService.ListDuplicatePlanCostYears:output_type -> risk_indicators.v1.ListDuplicatePlanCostYearsResponse
+	18, // 89: risk_indicators.v1.RiskIndicatorsService.ProcessDuplicatePlanCosts:output_type -> risk_indicators.v1.ProcessDuplicatePlanCostsResponse
+	20, // 90: risk_indicators.v1.RiskIndicatorsService.UpdateDuplicatePlanCost:output_type -> risk_indicators.v1.UpdateDuplicatePlanCostResponse
+	22, // 91: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalies:output_type -> risk_indicators.v1.ListUnitQuantityAnomaliesResponse
+	28, // 92: risk_indicators.v1.RiskIndicatorsService.ListUnitQuantityAnomalyYears:output_type -> risk_indicators.v1.ListUnitQuantityAnomalyYearsResponse
+	30, // 93: risk_indicators.v1.RiskIndicatorsService.ProcessUnitQuantityAnomalies:output_type -> risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse
+	25, // 94: risk_indicators.v1.RiskIndicatorsService.GetUnitQuantityAnomalyComparison:output_type -> risk_indicators.v1.GetUnitQuantityAnomalyComparisonResponse
+	32, // 95: risk_indicators.v1.RiskIndicatorsService.UpdateUnitQuantityAnomaly:output_type -> risk_indicators.v1.UpdateUnitQuantityAnomalyResponse
+	34, // 96: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultipliers:output_type -> risk_indicators.v1.ListPrePaymentSumMultipliersResponse
+	37, // 97: risk_indicators.v1.RiskIndicatorsService.ListPrePaymentSumMultiplierYears:output_type -> risk_indicators.v1.ListPrePaymentSumMultiplierYearsResponse
+	39, // 98: risk_indicators.v1.RiskIndicatorsService.ProcessPrePaymentSumMultipliers:output_type -> risk_indicators.v1.ProcessPrePaymentSumMultipliersResponse
+	41, // 99: risk_indicators.v1.RiskIndicatorsService.UpdatePrePaymentSumMultiplier:output_type -> risk_indicators.v1.UpdatePrePaymentSumMultiplierResponse
+	82, // [82:100] is the sub-list for method output_type
+	64, // [64:82] is the sub-list for method input_type
+	64, // [64:64] is the sub-list for extension type_name
+	64, // [64:64] is the sub-list for extension extendee
+	0,  // [0:64] is the sub-list for field type_name
 }
 
 func init() { file_risk_indicators_v1_risk_indicators_proto_init() }
@@ -3118,17 +3567,18 @@ func file_risk_indicators_v1_risk_indicators_proto_init() {
 	file_risk_indicators_v1_risk_indicators_proto_msgTypes[14].OneofWrappers = []any{}
 	file_risk_indicators_v1_risk_indicators_proto_msgTypes[19].OneofWrappers = []any{}
 	file_risk_indicators_v1_risk_indicators_proto_msgTypes[23].OneofWrappers = []any{}
-	file_risk_indicators_v1_risk_indicators_proto_msgTypes[28].OneofWrappers = []any{}
-	file_risk_indicators_v1_risk_indicators_proto_msgTypes[32].OneofWrappers = []any{}
-	file_risk_indicators_v1_risk_indicators_proto_msgTypes[37].OneofWrappers = []any{}
-	file_risk_indicators_v1_risk_indicators_proto_msgTypes[39].OneofWrappers = []any{}
+	file_risk_indicators_v1_risk_indicators_proto_msgTypes[26].OneofWrappers = []any{}
+	file_risk_indicators_v1_risk_indicators_proto_msgTypes[31].OneofWrappers = []any{}
+	file_risk_indicators_v1_risk_indicators_proto_msgTypes[35].OneofWrappers = []any{}
+	file_risk_indicators_v1_risk_indicators_proto_msgTypes[40].OneofWrappers = []any{}
+	file_risk_indicators_v1_risk_indicators_proto_msgTypes[44].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_risk_indicators_v1_risk_indicators_proto_rawDesc), len(file_risk_indicators_v1_risk_indicators_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   40,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -55,6 +57,33 @@ func NewService(queries *db.Queries, configRepo ConfigRepository) *Service {
 		queries:    queries,
 		configRepo: configRepo,
 	}
+}
+
+func (s *Service) AccessibleIndicators(ctx context.Context) (map[string]bool, error) {
+	const op = "risk_indicators.Service.AccessibleIndicators"
+
+	if s.queries == nil {
+		return nil, errMissingQueries
+	}
+
+	roles, err := rolesFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	if !roles.IsAdmin() {
+		return map[string]bool{}, nil
+	}
+
+	rows, err := s.queries.CheckIndicatorAccessFlags(ctx, roleIDs(roles))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	accessible := make(map[string]bool, len(rows))
+	for _, row := range rows {
+		accessible[row.Indicator] = row.Accessible
+	}
+	return accessible, nil
 }
 
 func (s *Service) ListIndicatorAccessFlags(ctx context.Context) ([]*pb.IndicatorAccessFlag, error) {
@@ -298,6 +327,87 @@ func (s *Service) ListUnitQuantityAnomalies(
 	}
 
 	return items, int(count), timeToProto(lastUpdated), nil
+}
+
+func (s *Service) GetUnitQuantityAnomalyComparison(
+	ctx context.Context,
+	anomalyID int64,
+	page, limit int32,
+	regionIDs []int32,
+) (*pb.UnitQuantityAnomaly, []*pb.UnitQuantityComparisonPosition, int, error) {
+	const op = "risk_indicators.Service.GetUnitQuantityAnomalyComparison"
+
+	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
+		return nil, nil, 0, err
+	}
+	row, err := s.queries.GetUnitQuantityAnomalyForComparison(
+		ctx,
+		db.GetUnitQuantityAnomalyForComparisonParams{
+			AnomalyID: anomalyID,
+			RegionIds: regionIDs,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil, 0, human_error.NotFound(err, "Аномалия не найдена")
+		}
+		return nil, nil, 0, fmt.Errorf("%s: anomaly: %w", op, err)
+	}
+	anomaly := unitQuantityComparisonAnomalyToProto(row)
+	total, err := s.queries.CountUnitQuantityAnomalyComparison(
+		ctx,
+		db.CountUnitQuantityAnomalyComparisonParams{
+			AnomalyID: anomalyID,
+			RegionIds: regionIDs,
+		},
+	)
+	if err != nil {
+		return nil, nil, 0, fmt.Errorf("%s: count positions: %w", op, err)
+	}
+	rows, err := s.queries.ListUnitQuantityAnomalyComparison(
+		ctx,
+		db.ListUnitQuantityAnomalyComparisonParams{
+			AnomalyID:   anomalyID,
+			RegionIds:   regionIDs,
+			OffsetCount: (page - 1) * limit,
+			LimitCount:  limit,
+		},
+	)
+	if err != nil {
+		return nil, nil, 0, fmt.Errorf("%s: positions: %w", op, err)
+	}
+	positions := make([]*pb.UnitQuantityComparisonPosition, 0, len(rows))
+	for _, item := range rows {
+		name := item.RefEnstruName
+		positions = append(positions, &pb.UnitQuantityComparisonPosition{
+			ContractId:     item.ContractID,
+			ContractPlanId: item.ContractPlanID,
+			Customer: customer(
+				item.CustomerBin,
+				item.CustomerName,
+				item.CustomerFullName,
+				item.CustomerNameKk,
+				item.CustomerFullNameKk,
+			),
+			Supplier: supplier(
+				item.SupplierBin,
+				item.SupplierName,
+				item.SupplierFullName,
+				item.SupplierNameKk,
+				item.SupplierFullNameKk,
+			),
+			RegionId:      item.RegionID,
+			Year:          item.Year,
+			RefEnstruCode: item.RefEnstruCode,
+			RefEnstruName: &name,
+			RefUnitsCode:  item.RefUnitsCode,
+			Quantity:      item.Quantity,
+			Amount:        item.Amount,
+			UnitPrice:     item.UnitPrice,
+			Suspicious:    item.Suspicious,
+		})
+	}
+	return anomaly, positions, int(total), nil
 }
 
 func (s *Service) ProcessSeasonalYearEndSpikes(
@@ -699,6 +809,21 @@ type UpdateRequest struct {
 	AssignedTo *string
 }
 
+type seasonalPaymentEvidence struct {
+	Sum  float64 `json:"sum"`
+	Date string  `json:"date"`
+}
+
+type seasonalContractEvidence struct {
+	ContractID        int64                     `json:"contract_id"`
+	ContractNumberSys string                    `json:"contract_number_sys"`
+	PaymentSum        float64                   `json:"payment_sum"`
+	Payments          []seasonalPaymentEvidence `json:"payments"`
+	PlanSum           float64                   `json:"plan_sum"`
+	PlanCreatedAt     string                    `json:"plan_created_at"`
+	Description       string                    `json:"normalized_description"`
+}
+
 type planEvidence struct {
 	ContractID            int64    `json:"contract_id"`
 	ContractPlanID        int64    `json:"contract_plan_id"`
@@ -803,9 +928,21 @@ func roleIDsToProto(roleIDs []int32) []pbshared.UserRole {
 
 func seasonalYearEndSpikeToProto(row db.ListSeasonalYearEndSpikesRow) *pb.SeasonalYearEndSpike {
 	return &pb.SeasonalYearEndSpike{
-		Id:              row.ID,
-		Customer:        customer(row.CustomerBin),
-		Supplier:        supplier(row.SupplierBin),
+		Id: row.ID,
+		Customer: customer(
+			row.CustomerBin,
+			row.CustomerName,
+			row.CustomerFullName,
+			row.CustomerNameKk,
+			row.CustomerFullNameKk,
+		),
+		Supplier: supplier(
+			row.SupplierBin,
+			row.SupplierName,
+			row.SupplierFullName,
+			row.SupplierNameKk,
+			row.SupplierFullNameKk,
+		),
 		RegionId:        row.RegionID,
 		Year:            row.Year,
 		SpikeMonth:      12,
@@ -814,7 +951,8 @@ func seasonalYearEndSpikeToProto(row db.ListSeasonalYearEndSpikesRow) *pb.Season
 		SpikeRatio:      row.DecemberShare,
 		YearTotalSum:    row.TotalSum,
 		ContractCount:   row.ContractCount,
-		PlanEvidence:    evidenceList(row.Evidence),
+		PlanEvidence:    nil,
+		Contracts:       seasonalContracts(row.Evidence),
 		Status:          pbshared.IndicatorStatus(row.Status),
 		Reason:          row.Reason,
 		AssignedTo:      row.AssignedTo,
@@ -824,9 +962,21 @@ func seasonalYearEndSpikeToProto(row db.ListSeasonalYearEndSpikesRow) *pb.Season
 
 func duplicatePlanCostToProto(row db.ListDuplicatePlanCostsRow) *pb.DuplicatePlanCost {
 	return &pb.DuplicatePlanCost{
-		Id:             row.ID,
-		Customer:       customer(row.CustomerBin),
-		Supplier:       supplier(row.SupplierBin),
+		Id: row.ID,
+		Customer: customer(
+			row.CustomerBin,
+			row.CustomerName,
+			row.CustomerFullName,
+			row.CustomerNameKk,
+			row.CustomerFullNameKk,
+		),
+		Supplier: supplier(
+			row.SupplierBin,
+			row.SupplierName,
+			row.SupplierFullName,
+			row.SupplierNameKk,
+			row.SupplierFullNameKk,
+		),
 		RegionId:       row.RegionID,
 		Year:           row.Year,
 		RefEnstruCode:  row.RefEnstruCode,
@@ -843,11 +993,25 @@ func duplicatePlanCostToProto(row db.ListDuplicatePlanCostsRow) *pb.DuplicatePla
 	}
 }
 
-func unitQuantityAnomalyToProto(row db.ListUnitQuantityAnomaliesRow) *pb.UnitQuantityAnomaly {
+func unitQuantityComparisonAnomalyToProto(
+	row db.GetUnitQuantityAnomalyForComparisonRow,
+) *pb.UnitQuantityAnomaly {
 	return &pb.UnitQuantityAnomaly{
-		Id:                   row.ID,
-		Customer:             customer(row.CustomerBin),
-		Supplier:             supplier(row.SupplierBin),
+		Id: row.ID,
+		Customer: customer(
+			row.CustomerBin,
+			row.CustomerName,
+			row.CustomerFullName,
+			row.CustomerNameKk,
+			row.CustomerFullNameKk,
+		),
+		Supplier: supplier(
+			row.SupplierBin,
+			row.SupplierName,
+			row.SupplierFullName,
+			row.SupplierNameKk,
+			row.SupplierFullNameKk,
+		),
 		RegionId:             row.RegionID,
 		Year:                 row.Year,
 		RefEnstruCode:        row.RefEnstruCode,
@@ -868,12 +1032,103 @@ func unitQuantityAnomalyToProto(row db.ListUnitQuantityAnomaliesRow) *pb.UnitQua
 	}
 }
 
-func customer(bin string) *pbshared.Customer {
-	return &pbshared.Customer{Bin: bin}
+func unitQuantityAnomalyToProto(row db.ListUnitQuantityAnomaliesRow) *pb.UnitQuantityAnomaly {
+	return &pb.UnitQuantityAnomaly{
+		Id: row.ID,
+		Customer: customer(
+			row.CustomerBin,
+			row.CustomerName,
+			row.CustomerFullName,
+			row.CustomerNameKk,
+			row.CustomerFullNameKk,
+		),
+		Supplier: supplier(
+			row.SupplierBin,
+			row.SupplierName,
+			row.SupplierFullName,
+			row.SupplierNameKk,
+			row.SupplierFullNameKk,
+		),
+		RegionId:             row.RegionID,
+		Year:                 row.Year,
+		RefEnstruCode:        row.RefEnstruCode,
+		RefEnstruName:        row.RefEnstruName,
+		RefUnitsCode:         row.RefUnitsCode,
+		PlanEvidence:         firstEvidence(row.Evidence),
+		Status:               pbshared.IndicatorStatus(row.Status),
+		Reason:               row.Reason,
+		AssignedTo:           row.AssignedTo,
+		AssignedToName:       row.AssignedToName,
+		Quantity:             row.Quantity,
+		Amount:               row.Amount,
+		UnitPrice:            row.UnitPrice,
+		GroupAvgUnitPrice:    row.GroupAvgUnitPrice,
+		GroupStddevUnitPrice: row.GroupStddevUnitPrice,
+		Zscore:               row.Zscore,
+		GroupSize:            row.GroupSize,
+	}
 }
 
-func supplier(bin string) *pbshared.Supplier {
-	return &pbshared.Supplier{Bin: bin}
+func customer(bin, name, fullName, nameKK, fullNameKK string) *pbshared.Customer {
+	return &pbshared.Customer{
+		Bin:        bin,
+		Name:       name,
+		FullName:   fullName,
+		NameKk:     nameKK,
+		FullNameKk: fullNameKK,
+	}
+}
+
+func supplier(bin, name, fullName, nameKK, fullNameKK string) *pbshared.Supplier {
+	return &pbshared.Supplier{
+		Bin:        bin,
+		Name:       name,
+		FullName:   fullName,
+		NameKk:     nameKK,
+		FullNameKk: fullNameKK,
+	}
+}
+
+func seasonalContracts(raw []byte) []*pb.SeasonalContractEvidence {
+	if len(raw) == 0 {
+		return nil
+	}
+	var items []seasonalContractEvidence
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return nil
+	}
+	result := make([]*pb.SeasonalContractEvidence, 0, len(items))
+	byID := make(map[int64]*pb.SeasonalContractEvidence, len(items))
+	for _, item := range items {
+		contract := byID[item.ContractID]
+		if contract == nil {
+			number := item.ContractNumberSys
+			if number == "" {
+				number = strings.TrimPrefix(item.Description, "Payment for contract ")
+			}
+			contract = &pb.SeasonalContractEvidence{
+				ContractId:        item.ContractID,
+				ContractNumberSys: number,
+			}
+			byID[item.ContractID] = contract
+			result = append(result, contract)
+		}
+		payments := item.Payments
+		if len(payments) == 0 && (item.PlanSum != 0 || item.PlanCreatedAt != "") {
+			payments = []seasonalPaymentEvidence{{Sum: item.PlanSum, Date: item.PlanCreatedAt}}
+		}
+		for _, payment := range payments {
+			contract.Payments = append(
+				contract.Payments,
+				&pb.SeasonalPayment{Sum: payment.Sum, Date: payment.Date},
+			)
+			contract.PaymentSum += payment.Sum
+		}
+		if len(payments) == 0 {
+			contract.PaymentSum += item.PaymentSum
+		}
+	}
+	return result
 }
 
 func evidenceList(raw []byte) []*pb.RiskIndicatorPlanEvidence {

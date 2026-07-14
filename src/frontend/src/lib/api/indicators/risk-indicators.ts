@@ -1,8 +1,10 @@
 import type {
   DuplicatePlanCost,
   RiskIndicatorPlanEvidence,
+  SeasonalContractEvidence,
   SeasonalYearEndSpike,
   UnitQuantityAnomaly,
+  UnitQuantityComparisonPosition,
 } from "@proto/risk_indicators/v1/risk_indicators_pb";
 import { RiskIndicatorsService } from "@proto/risk_indicators/v1/risk_indicators_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +28,7 @@ export type RiskIndicatorFilters = {
   year: number;
   status?: number;
   sortCriteria?: SortCriteriaInput[];
+  truCode?: string;
 };
 
 type UpdateRiskIndicatorInput = {
@@ -37,8 +40,10 @@ type UpdateRiskIndicatorInput = {
 export type {
   DuplicatePlanCost,
   RiskIndicatorPlanEvidence,
+  SeasonalContractEvidence,
   SeasonalYearEndSpike,
   UnitQuantityAnomaly,
+  UnitQuantityComparisonPosition,
 };
 
 export const listIndicatorAccessFlagsFn = createServerFn({
@@ -203,6 +208,39 @@ export function useUnitQuantityAnomalyYears() {
     queryKey: privateKey(QK, "unit-quantity-anomalies", "years"),
     queryFn: () => listUnitQuantityAnomalyYears(),
     staleTime: Infinity,
+  });
+}
+
+type UnitQuantityComparisonInput = {
+  anomalyId: bigint;
+  pagination: PaginationInput;
+};
+
+export const getUnitQuantityAnomalyComparisonFn = createServerFn({
+  method: "POST",
+})
+  .inputValidator((data: UnitQuantityComparisonInput) => data)
+  .handler(async ({ data }) => {
+    const client = createGoClient(RiskIndicatorsService);
+    return client.getUnitQuantityAnomalyComparison(data);
+  });
+
+export function useUnitQuantityAnomalyComparison(
+  req: UnitQuantityComparisonInput | null,
+) {
+  const getComparison = useServerFn(getUnitQuantityAnomalyComparisonFn);
+  return useQuery({
+    queryKey: privateKey(
+      QK,
+      "unit-quantity-anomalies",
+      "comparison",
+      req?.anomalyId.toString(),
+      req?.pagination.page,
+      req?.pagination.limit,
+    ),
+    queryFn: () => getComparison({ data: req! }),
+    enabled: !!req,
+    placeholderData: (prev) => prev,
   });
 }
 

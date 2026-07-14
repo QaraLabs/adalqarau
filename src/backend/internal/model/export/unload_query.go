@@ -105,7 +105,7 @@ func (i Indicator) GetIndicatorName() string {
 	case IndicatorMinimalDumpingContracts:
 		return "Минимальные демпинговые договора"
 	case IndicatorFrequentCobidders:
-		return "Частые совместные участники"
+		return "Совместные участия в тендерах"
 	case IndicatorAnomalousPrices:
 		return "Аномальные цены"
 	case IndicatorContractFragmentation:

@@ -21,6 +21,15 @@ func (impl *Implementation) GetIndicatorsByRegion(
 	if err != nil {
 		return nil, err
 	}
+	access, err := impl.resolveVisualizationAccess(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
 
 	result, err := impl.svc.GetIndicatorsByRegion(ctx, year)
 	if err != nil {
@@ -32,6 +41,7 @@ func (impl *Implementation) GetIndicatorsByRegion(
 		)
 	}
 
+	result = filterRegionIndicators(result, access)
 	regions := lo.Map(result, func(r homesvc.RegionIndicatorData, _ int) *pb.RegionIndicatorData {
 		return &pb.RegionIndicatorData{
 			RegionId:   r.RegionID,
