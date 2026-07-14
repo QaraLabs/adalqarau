@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.0...backend-v1.48.1) (2026-07-14)
+
+
+### Performance Improvements
+
+* **risk-indicators:** bound comparison query work ([b707edd](https://github.com/QaraLabs/adalqarau/commit/b707edd1bb62705f1d1a3ac36653382be0d8ce6f))
+
 ## [1.48.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.47.2...backend-v1.48.0) (2026-07-14)
 
 
