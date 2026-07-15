@@ -108,6 +108,20 @@ function createAuthenticatedTransport(session: AuthSession) {
   });
 }
 
+type AuthenticatedApiFixtures = {
+  session: AuthSession;
+  transport: ReturnType<typeof createAuthenticatedTransport>;
+};
+
+const authenticatedTest = test.extend<AuthenticatedApiFixtures>({
+  session: async ({ request }, use) => {
+    await use(await loginViaApi(request));
+  },
+  transport: async ({ session }, use) => {
+    await use(createAuthenticatedTransport(session));
+  },
+});
+
 async function findSearchSeed(
   companies: ReturnType<typeof createClient<typeof CompanyIndicatorsService>>,
 ) {
@@ -249,165 +263,185 @@ function suspiciousListRequest() {
   };
 }
 
-test("backend service APIs return structured payloads", async ({ request }) => {
-  const session = await loginViaApi(request);
-  const transport = createAuthenticatedTransport(session);
+authenticatedTest(
+  "home APIs return structured payloads within the duration bound",
+  async ({ transport }) => {
+    const home = createClient(HomeService, transport);
 
-  const companies = createClient(CompanyIndicatorsService, transport);
-  const home = createClient(HomeService, transport);
-  const visualization = createClient(VisualizationService, transport);
-  const suspicious = createClient(SuspiciousContractsService, transport);
+    const homeSummary = await expectCompletesWithin(
+      "home.getIndicatorsSummary",
+      () => home.getIndicatorsSummary({ year: new Date().getFullYear() }),
+    );
+    assertResponsePayload(homeSummary, "HomeService.getIndicatorsSummary");
 
-  const homeSummary = await expectCompletesWithin(
-    "home.getIndicatorsSummary",
-    () => home.getIndicatorsSummary({ year: new Date().getFullYear() }),
-  );
-  assertResponsePayload(homeSummary, "HomeService.getIndicatorsSummary");
+    const myTasks = await expectCompletesWithin("home.getMyTasks", () =>
+      home.getMyTasks({ limit: 10 }),
+    );
+    assertResponsePayload(myTasks, "HomeService.getMyTasks");
 
-  const myTasks = await expectCompletesWithin("home.getMyTasks", () =>
-    home.getMyTasks({ limit: 10 }),
-  );
-  assertResponsePayload(myTasks, "HomeService.getMyTasks");
+    const recentDecisions = await expectCompletesWithin(
+      "home.getRecentDecisions",
+      () => home.getRecentDecisions({ limit: 10 }),
+    );
+    assertResponsePayload(recentDecisions, "HomeService.getRecentDecisions");
+  },
+);
 
-  const recentDecisions = await expectCompletesWithin(
-    "home.getRecentDecisions",
-    () => home.getRecentDecisions({ limit: 10 }),
-  );
-  assertResponsePayload(recentDecisions, "HomeService.getRecentDecisions");
+authenticatedTest(
+  "visualization APIs return structured payloads within the duration bound",
+  async ({ transport }) => {
+    const visualization = createClient(VisualizationService, transport);
 
-  const vizMarket = await expectCompletesWithin(
-    "visualization.getMarketStats",
-    () =>
-      visualization.getMarketStats({
-        fromYear: 2016,
-        toYear: 2026,
-      }),
-  );
-  assertResponsePayload(vizMarket, "VisualizationService.getMarketStats");
+    const vizMarket = await expectCompletesWithin(
+      "visualization.getMarketStats",
+      () => visualization.getMarketStats({ fromYear: 2016, toYear: 2026 }),
+    );
+    assertResponsePayload(vizMarket, "VisualizationService.getMarketStats");
 
-  const vizCompetition = await expectCompletesWithin(
-    "visualization.getTenderCompetition",
-    () =>
-      visualization.getTenderCompetition({
-        fromYear: 2016,
-        toYear: 2026,
-      }),
-  );
-  assertResponsePayload(
-    vizCompetition,
-    "VisualizationService.getTenderCompetition",
-  );
+    const vizCompetition = await expectCompletesWithin(
+      "visualization.getTenderCompetition",
+      () =>
+        visualization.getTenderCompetition({ fromYear: 2016, toYear: 2026 }),
+    );
+    assertResponsePayload(
+      vizCompetition,
+      "VisualizationService.getTenderCompetition",
+    );
 
-  const vizDistribution = await expectCompletesWithin(
-    "visualization.getTenderDistribution",
-    () =>
-      visualization.getTenderDistribution({
-        year: new Date().getFullYear(),
-        maxParticipants: 10,
-        excludeDirectProcurement: false,
-      }),
-  );
-  assertResponsePayload(
-    vizDistribution,
-    "VisualizationService.getTenderDistribution",
-  );
+    const vizDistribution = await expectCompletesWithin(
+      "visualization.getTenderDistribution",
+      () =>
+        visualization.getTenderDistribution({
+          year: new Date().getFullYear(),
+          maxParticipants: 10,
+          excludeDirectProcurement: false,
+        }),
+    );
+    assertResponsePayload(
+      vizDistribution,
+      "VisualizationService.getTenderDistribution",
+    );
 
-  const vizByRegion = await expectCompletesWithin(
-    "visualization.getIndicatorsByRegion",
-    () =>
-      visualization.getIndicatorsByRegion({ year: new Date().getFullYear() }),
-  );
-  assertResponsePayload(
-    vizByRegion,
-    "VisualizationService.getIndicatorsByRegion",
-  );
+    const vizByRegion = await expectCompletesWithin(
+      "visualization.getIndicatorsByRegion",
+      () =>
+        visualization.getIndicatorsByRegion({
+          year: new Date().getFullYear(),
+        }),
+    );
+    assertResponsePayload(
+      vizByRegion,
+      "VisualizationService.getIndicatorsByRegion",
+    );
 
-  const vizByYear = await expectCompletesWithin(
-    "visualization.getIndicatorsByYear",
-    () =>
-      visualization.getIndicatorsByYear({
-        fromYear: 2016,
-        toYear: 2026,
-      }),
-  );
-  assertResponsePayload(vizByYear, "VisualizationService.getIndicatorsByYear");
+    const vizByYear = await expectCompletesWithin(
+      "visualization.getIndicatorsByYear",
+      () => visualization.getIndicatorsByYear({ fromYear: 2016, toYear: 2026 }),
+    );
+    assertResponsePayload(
+      vizByYear,
+      "VisualizationService.getIndicatorsByYear",
+    );
+  },
+);
 
-  const suspiciousList = await expectCompletesWithin(
-    "suspicious_contracts.getSuspiciousContracts",
-    () =>
-      suspicious.getSuspiciousContracts({
-        ...suspiciousListRequest(),
-      }),
-  );
-  assertResponsePayload(
-    suspiciousList,
-    "SuspiciousContractsService.getSuspiciousContracts",
-  );
+authenticatedTest(
+  "suspicious contracts APIs return structured payloads within the duration bound",
+  async ({ transport }) => {
+    const suspicious = createClient(SuspiciousContractsService, transport);
 
-  const suspiciousWeights = await expectCompletesWithin(
-    "suspicious_contracts.getIndicatorWeights",
-    () => suspicious.getIndicatorWeights({}),
-  );
-  assertResponsePayload(
-    suspiciousWeights,
-    "SuspiciousContractsService.getIndicatorWeights",
-  );
+    const suspiciousList = await expectCompletesWithin(
+      "suspicious_contracts.getSuspiciousContracts",
+      () => suspicious.getSuspiciousContracts(suspiciousListRequest()),
+    );
+    assertResponsePayload(
+      suspiciousList,
+      "SuspiciousContractsService.getSuspiciousContracts",
+    );
 
-  const topBin = await findSearchSeed(companies);
+    const suspiciousWeights = await expectCompletesWithin(
+      "suspicious_contracts.getIndicatorWeights",
+      () => suspicious.getIndicatorWeights({}),
+    );
+    assertResponsePayload(
+      suspiciousWeights,
+      "SuspiciousContractsService.getIndicatorWeights",
+    );
+  },
+);
 
-  const companySummary = await expectCompletesWithin(
-    "company_indicators.getCompanyIndicatorsSummary",
-    () =>
-      companies.getCompanyIndicatorsSummary({
-        bin: topBin,
-        year: new Date().getFullYear(),
-      }),
-  );
-  assertResponsePayload(
-    companySummary,
-    "CompanyIndicatorsService.getCompanyIndicatorsSummary",
-  );
+authenticatedTest(
+  "company indicator APIs return structured payloads within the duration bound",
+  async ({ transport }) => {
+    const companies = createClient(CompanyIndicatorsService, transport);
+    const topBin = await findSearchSeed(companies);
 
-  const companyIndicators = await expectCompletesWithin(
-    "company_indicators.getCompanyIndicators",
-    () =>
-      companies.getCompanyIndicators({
-        bin: topBin,
-        year: new Date().getFullYear(),
-        pagination: { page: 1, limit: 20 },
-      }),
-  );
-  assertResponsePayload(
-    companyIndicators,
-    "CompanyIndicatorsService.getCompanyIndicators",
-  );
+    const companySummary = await expectCompletesWithin(
+      "company_indicators.getCompanyIndicatorsSummary",
+      () =>
+        companies.getCompanyIndicatorsSummary({
+          bin: topBin,
+          year: new Date().getFullYear(),
+        }),
+    );
+    assertResponsePayload(
+      companySummary,
+      "CompanyIndicatorsService.getCompanyIndicatorsSummary",
+    );
 
-  if (readE2EEnv().allowProductionMutations) {
+    const companyIndicators = await expectCompletesWithin(
+      "company_indicators.getCompanyIndicators",
+      () =>
+        companies.getCompanyIndicators({
+          bin: topBin,
+          year: new Date().getFullYear(),
+          pagination: { page: 1, limit: 20 },
+        }),
+    );
+    assertResponsePayload(
+      companyIndicators,
+      "CompanyIndicatorsService.getCompanyIndicators",
+    );
+  },
+);
+
+authenticatedTest(
+  "company report generation enforces mutation permissions",
+  async ({ session, transport }) => {
+    authenticatedTest.skip(
+      !readE2EEnv().allowProductionMutations,
+      "company report generation requires production mutation opt-in",
+    );
+
+    const companies = createClient(CompanyIndicatorsService, transport);
+    const topBin = await findSearchSeed(companies);
+
     if (isViewerOnly(session)) {
       await expect(
-        companies.generateCompanyReport({
-          bin: topBin,
-        }),
+        companies.generateCompanyReport({ bin: topBin }),
       ).rejects.toMatchObject({
         code: Code.PermissionDenied,
       } satisfies Partial<ConnectError>);
-    } else {
-      const companyReport = await expectCompletesWithin(
-        "company_indicators.generateCompanyReport",
-        () =>
-          companies.generateCompanyReport({
-            bin: topBin,
-          }),
-      );
-      expect(typeof companyReport.url).toBe("string");
+      return;
     }
-  }
 
-  for (const probe of buildIndicatorServiceMatrix(transport)) {
-    const response = await expectCompletesWithin(
-      `indicators.${probe.name}`,
-      probe.run,
+    const companyReport = await expectCompletesWithin(
+      "company_indicators.generateCompanyReport",
+      () => companies.generateCompanyReport({ bin: topBin }),
     );
-    assertResponsePayload(response, `Indicator service ${probe.name}`);
-  }
-});
+    expect(typeof companyReport.url).toBe("string");
+  },
+);
+
+authenticatedTest(
+  "indicator service matrix returns structured payloads within the duration bound",
+  async ({ transport }) => {
+    for (const probe of buildIndicatorServiceMatrix(transport)) {
+      const response = await expectCompletesWithin(
+        `indicators.${probe.name}`,
+        probe.run,
+      );
+      assertResponsePayload(response, `Indicator service ${probe.name}`);
+    }
+  },
+);

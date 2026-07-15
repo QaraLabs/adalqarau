@@ -1,169 +1,91 @@
 package telegram_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram/mocks"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestService_NotifyUnloadCreated(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx    context.Context
-		unload export.Unload
+	unload := export.Unload{
+		ID:        1,
+		Author:    "testuser",
+		Indicator: export.IndicatorContractDiff,
+		Status:    export.UnloadStatusCreated,
 	}
 
-	tests := []struct {
-		name    string
-		args    args
-		prepare func(mc *minimock.Controller) *mocks.AdapterMock
-		wantErr assert.ErrorAssertionFunc
-	}{
-		{
-			name: "successful notification of unload created",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					ID:        1,
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(nil)
-				return adapter
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "telegram adapter error",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					ID:        1,
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(errors.New("telegram error"))
-				return adapter
-			},
-			wantErr: assert.Error,
-		},
-		{
-			name: "notify with different indicator types",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					ID:        2,
-					Author:    "adminuser",
-					Indicator: export.IndicatorDumpingContracts,
-					Status:    export.UnloadStatusCreated,
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(nil)
-				return adapter
-			},
-			wantErr: assert.NoError,
-		},
-	}
+	t.Run("sends unload fields to the unloads topic", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+		service, sent := newNotificationService(t, telegram.TopicIDs{Unloads: 5}, nil)
 
-			mc := minimock.NewController(t)
-			adapter := tt.prepare(mc)
-			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{Unloads: 5})
+		err := service.NotifyUnloadCreated(t.Context(), unload)
 
-			err := service.NotifyUnloadCreated(tt.args.ctx, tt.args.unload)
+		require.NoError(t, err)
+		require.NotNil(t, sent.topicID)
+		assert.Equal(t, 5, *sent.topicID)
+		assert.Contains(t, sent.text, "Логин пользователя: testuser")
+		assert.Contains(t, sent.text, "Индикатор: Увеличение суммы договора")
+		assert.Contains(t, sent.text, "Статус: Создана")
+	})
 
-			tt.wantErr(t, err)
-		})
-	}
+	t.Run("wraps adapter errors", func(t *testing.T) {
+		t.Parallel()
+
+		adapterErr := errors.New("telegram error")
+		service, _ := newNotificationService(t, telegram.TopicIDs{Unloads: 5}, adapterErr)
+
+		err := service.NotifyUnloadCreated(t.Context(), unload)
+
+		require.Error(t, err)
+		assert.ErrorIs(t, err, adapterErr)
+		assert.ErrorContains(t, err, "telegram.Service.NotifyUnloadCreated")
+	})
 }
 
 func TestService_NotifyUnloadCompleted(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx    context.Context
-		unload export.Unload
+	unload := export.Unload{
+		ID:        1,
+		Author:    "testuser",
+		Indicator: export.IndicatorDumpingContracts,
+		Status:    export.UnloadStatusCompleted,
+		URL:       "https://example.com/file.xlsx",
 	}
 
-	tests := []struct {
-		name    string
-		args    args
-		prepare func(mc *minimock.Controller) *mocks.AdapterMock
-		wantErr assert.ErrorAssertionFunc
-	}{
-		{
-			name: "successful notification of unload completed",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					ID:        1,
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCompleted,
-					URL:       "https://example.com/file.xlsx",
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(nil)
-				return adapter
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "telegram adapter error",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					ID:        1,
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCompleted,
-					URL:       "https://example.com/file.xlsx",
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(errors.New("telegram error"))
-				return adapter
-			},
-			wantErr: assert.Error,
-		},
-	}
+	t.Run("sends completion fields and URL to the unloads topic", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+		service, sent := newNotificationService(t, telegram.TopicIDs{Unloads: 5}, nil)
 
-			mc := minimock.NewController(t)
-			adapter := tt.prepare(mc)
-			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{Unloads: 5})
+		err := service.NotifyUnloadCompleted(t.Context(), unload)
 
-			err := service.NotifyUnloadCompleted(tt.args.ctx, tt.args.unload)
+		require.NoError(t, err)
+		require.NotNil(t, sent.topicID)
+		assert.Equal(t, 5, *sent.topicID)
+		assert.Contains(t, sent.text, "Логин пользователя: testuser")
+		assert.Contains(t, sent.text, "Индикатор: Сверх демпинговые договора")
+		assert.Contains(t, sent.text, "Статус: Завершена")
+		assert.Contains(t, sent.text, "Ссылка на выгрузку: https://example.com/file.xlsx")
+	})
 
-			tt.wantErr(t, err)
-		})
-	}
+	t.Run("wraps adapter errors", func(t *testing.T) {
+		t.Parallel()
+
+		adapterErr := errors.New("telegram error")
+		service, _ := newNotificationService(t, telegram.TopicIDs{Unloads: 5}, adapterErr)
+
+		err := service.NotifyUnloadCompleted(t.Context(), unload)
+
+		require.Error(t, err)
+		assert.ErrorIs(t, err, adapterErr)
+		assert.ErrorContains(t, err, "telegram.Service.NotifyUnloadCompleted")
+	})
 }

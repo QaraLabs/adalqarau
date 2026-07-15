@@ -1,126 +1,88 @@
 package telegram_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 	"time"
 
-	"github.com/samber/lo"
-
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram/mocks"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestService_NotifyCloseIndicator(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx       context.Context
-		updateReq common.UpdateRequest
+	baseRequest := common.UpdateRequest{
+		Login:       "testuser",
+		Indicator:   export.IndicatorContractDiff,
+		IndicatorID: 123,
+		Status:      common.InProgress,
+		CreatedAt:   time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC),
 	}
 
-	tests := []struct {
-		name    string
-		args    args
-		prepare func(mc *minimock.Controller) *mocks.AdapterMock
-		wantErr assert.ErrorAssertionFunc
-	}{
-		{
-			name: "successful notification of close indicator",
-			args: args{
-				ctx: t.Context(),
-				updateReq: common.UpdateRequest{
-					Login:       "testuser",
-					Indicator:   export.IndicatorContractDiff,
-					IndicatorID: 123,
-					Status:      common.Done,
-					CreatedAt:   time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC),
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(nil)
-				return adapter
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "notification with reason",
-			args: args{
-				ctx: t.Context(),
-				updateReq: common.UpdateRequest{
-					Login:       "testuser",
-					Indicator:   export.IndicatorContractDiff,
-					IndicatorID: 123,
-					Status:      common.Cancelled,
-					CreatedAt:   time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC),
-					Reason:      lo.ToPtr("Duplicate entry"),
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(nil)
-				return adapter
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "telegram adapter error is ignored",
-			args: args{
-				ctx: t.Context(),
-				updateReq: common.UpdateRequest{
-					Login:       "testuser",
-					Indicator:   export.IndicatorContractDiff,
-					IndicatorID: 123,
-					Status:      common.Done,
-					CreatedAt:   time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC),
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(errors.New("telegram error"))
-				return adapter
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "notification with different statuses",
-			args: args{
-				ctx: t.Context(),
-				updateReq: common.UpdateRequest{
-					Login:       "testuser",
-					Indicator:   export.IndicatorDumpingContracts,
-					IndicatorID: 456,
-					Status:      common.InProgress,
-					CreatedAt:   time.Date(2023, 2, 1, 10, 30, 0, 0, time.UTC),
-				},
-			},
-			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
-				adapter := mocks.NewAdapterMock(mc)
-				adapter.SendMessageMock.Return(nil)
-				return adapter
-			},
-			wantErr: assert.NoError,
-		},
-	}
+	t.Run("sends indicator details and status to the user actions topic", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+		service, sent := newNotificationService(t, telegram.TopicIDs{UserActions: 8}, nil)
 
-			mc := minimock.NewController(t)
-			adapter := tt.prepare(mc)
-			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{UserActions: 8})
+		err := service.NotifyCloseIndicator(t.Context(), baseRequest)
 
-			err := service.NotifyCloseIndicator(tt.args.ctx, tt.args.updateReq)
+		require.NoError(t, err)
+		require.NotNil(t, sent.topicID)
+		assert.Equal(t, 8, *sent.topicID)
+		assert.Contains(t, sent.text, "Логин пользователя: testuser")
+		assert.Contains(t, sent.text, "Индикатор: Увеличение суммы договора")
+		assert.Contains(t, sent.text, "ID: 123")
+		assert.Contains(t, sent.text, "Статус: В работе")
+		assert.NotContains(t, sent.text, "Причина:")
+	})
 
-			tt.wantErr(t, err)
-		})
-	}
+	t.Run("includes only non-empty reasons", func(t *testing.T) {
+		t.Parallel()
+
+		tests := []struct {
+			name           string
+			reason         *string
+			expectedReason string
+		}{
+			{name: "present", reason: stringPtr("Duplicate entry"), expectedReason: "Причина: Duplicate entry"},
+			{name: "empty", reason: stringPtr("")},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
+				request := baseRequest
+				request.Status = common.Cancelled
+				request.Reason = tt.reason
+				service, sent := newNotificationService(t, telegram.TopicIDs{UserActions: 8}, nil)
+
+				err := service.NotifyCloseIndicator(t.Context(), request)
+
+				require.NoError(t, err)
+				assert.Contains(t, sent.text, "Статус: Отменено")
+				if tt.expectedReason == "" {
+					assert.NotContains(t, sent.text, "Причина:")
+				} else {
+					assert.Contains(t, sent.text, tt.expectedReason)
+				}
+			})
+		}
+	})
+
+	t.Run("ignores adapter errors", func(t *testing.T) {
+		t.Parallel()
+
+		adapterErr := errors.New("telegram error")
+		service, sent := newNotificationService(t, telegram.TopicIDs{UserActions: 8}, adapterErr)
+
+		err := service.NotifyCloseIndicator(t.Context(), baseRequest)
+
+		require.NoError(t, err)
+		assert.NotEmpty(t, sent.text)
+	})
 }
