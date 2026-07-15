@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.49.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.0...backend-v1.49.1) (2026-07-15)
+
+
+### Bug Fixes
+
+* **backend:** apply mixed-role access in middleware ([9a97ac9](https://github.com/QaraLabs/adalqarau/commit/9a97ac963c3cc1af4ed5e518de46c58413739856))
+
 ## [1.49.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.3...backend-v1.49.0) (2026-07-15)
 
 
