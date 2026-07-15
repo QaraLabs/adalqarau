@@ -1,50 +1,5 @@
 # Changelog
 
-## [5.37.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.36.1...frontend-v5.37.0) (2026-07-15)
-
-
-### Features
-
-* **frontend:** make live E2E rollback-safe ([bb2cea1](https://github.com/QaraLabs/adalqarau/commit/bb2cea18abc2c102827ee62be7e91587dec20748))
-
-
-### Bug Fixes
-
-* **frontend:** isolate SSR query clients ([9bddeab](https://github.com/QaraLabs/adalqarau/commit/9bddeab4ca97f55d7e9728e9863ed8092fcfc395))
-
-
-### Documentation
-
-* align architecture and test conventions ([1b300f4](https://github.com/QaraLabs/adalqarau/commit/1b300f439e71f8bd1c86a0b544d9e81a44d68b2f))
-
-
-### Miscellaneous Chores
-
-* **build:** stop tracking generated and Nix files ([cfbfdda](https://github.com/QaraLabs/adalqarau/commit/cfbfdda70105e6bfef986a0e121ae812900c9151))
-
-
-### Code Refactoring
-
-* **backend:** keep cron composition in bootstrap ([a26bc2d](https://github.com/QaraLabs/adalqarau/commit/a26bc2d1a2deb4770418a2c8be50c4fe4a4b95f9))
-* **frontend:** decompose company search route ([659ae34](https://github.com/QaraLabs/adalqarau/commit/659ae34a05d9c15206acf8198adde6d6fd42b0f0))
-* **frontend:** decompose remaining indicator routes ([2a87ac0](https://github.com/QaraLabs/adalqarau/commit/2a87ac0d13ac093d1e004a1b6fc0ab07ec79f46d))
-* **frontend:** decompose suspicious contracts route ([71cb9c4](https://github.com/QaraLabs/adalqarau/commit/71cb9c41a3e0ad42a2b8aa9569f4a24459c9752c))
-* **frontend:** exclude route support modules ([0ffd855](https://github.com/QaraLabs/adalqarau/commit/0ffd85562d95c7150af9e6f08f3f7bfb7b32802f))
-* **frontend:** isolate admin tab orchestration ([946aeaf](https://github.com/QaraLabs/adalqarau/commit/946aeaf7b83cd2e9ffbf3dd98aa204b394062d80))
-* **frontend:** split landing visualization models ([c4800a7](https://github.com/QaraLabs/adalqarau/commit/c4800a72f821325ee8e8ab4e249474ea98a7773b))
-* **frontend:** split large analyst route models ([f8a13de](https://github.com/QaraLabs/adalqarau/commit/f8a13de938fb759675eda6b9acb7c25d413d4773))
-* **frontend:** split visualization dashboard tabs ([b8268d3](https://github.com/QaraLabs/adalqarau/commit/b8268d3b47c6f2d3ba8be82de78ca7a443fbb617))
-
-
-### Tests
-
-* tighten service and API probe contracts ([8c38c23](https://github.com/QaraLabs/adalqarau/commit/8c38c236b47b451c6fa17e5d94a55c6d98920b1c))
-
-
-### Continuous Integration
-
-* enforce generation and full test gates ([2f3ae27](https://github.com/QaraLabs/adalqarau/commit/2f3ae27243a009c8bbd81e66f42924097c964a37))
-
 ## [5.36.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.36.0...frontend-v5.36.1) (2026-07-14)
 
 
