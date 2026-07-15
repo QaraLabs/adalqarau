@@ -84,10 +84,7 @@ func (r *Repository) RecalculateWeights(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	phase := model.IndicatorLearningPhasePrecision
-	if totalVerdicts >= logisticVerdictThreshold {
-		phase = model.IndicatorLearningPhaseLogistic
-	}
+	phase := learningPhase(totalVerdicts)
 
 	aggregates, err := r.loadFeedbackAggregates(ctx)
 	if err != nil {
@@ -115,56 +112,18 @@ func (r *Repository) RecalculateWeights(
 	}()
 	txQueries := r.queriesForTx(tx)
 
-	defaults := defaultIndicatorWeights(cfg)
-	for indicatorID, baseWeight := range defaults {
-		record := current[indicatorID]
-		agg := aggregates[indicatorID]
-		precision := calculatePrecision(agg.Confirmed, agg.Irrelevant)
-		candidate := baseWeight
-		if agg.FeedbackCount >= minimumFeedbackToLearn &&
-			agg.DistinctUsers >= minimumDistinctUsersToLearn {
-			if phase == model.IndicatorLearningPhaseLogistic {
-				if logisticWeight, ok := trained[indicatorID]; ok {
-					candidate = logisticWeight
-				}
-			} else {
-				candidate = clampFloat(
-					baseWeight+((precision-0.5)*learningRate),
-					minimumLearnedWeight,
-					maximumLearnedWeight,
-				)
-			}
-		}
-
-		learnedWeight := blendWeight(baseWeight, candidate, agg.FeedbackCount)
-		updatedAt := time.Now().UTC()
-
-		if err = txQueries.UpdateSuspiciousIndicatorWeight(ctx, db.UpdateSuspiciousIndicatorWeightParams{
-			IndicatorID: indicatorID, BaseWeight: baseWeight,
-			PreviousLearnedWeight: record.LearnedWeight, LearnedWeight: learnedWeight,
-			FeedbackCount: int32(agg.FeedbackCount), Precision: precision,
-			Phase: string(phase), UpdatedAt: pgtype.Timestamptz{Time: updatedAt, Valid: true},
-		}); err != nil {
-			return fmt.Errorf("%s: failed updating indicator weight %s: %w", op, indicatorID, err)
-		}
-
-		if math.Abs(record.LearnedWeight-learnedWeight) > weightDiffEpsilon ||
-			record.FeedbackCount != agg.FeedbackCount ||
-			record.Phase != phase {
-			reason := buildWeightHistoryReason(phase, agg, precision, candidate, learnedWeight)
-			if err = txQueries.InsertSuspiciousIndicatorWeightHistory(ctx, db.InsertSuspiciousIndicatorWeightHistoryParams{
-				IndicatorID: indicatorID, BaseWeight: baseWeight,
-				PreviousLearnedWeight: record.LearnedWeight, LearnedWeight: learnedWeight,
-				FeedbackCount: int32(agg.FeedbackCount), Precision: precision,
-				Phase: string(phase), Reason: reason,
-				CreatedAt: pgtype.Timestamptz{Time: updatedAt, Valid: true},
-			}); err != nil {
-				return fmt.Errorf(
-					"failed inserting indicator weight history %s: %w",
-					indicatorID,
-					err,
-				)
-			}
+	for indicatorID, baseWeight := range defaultIndicatorWeights(cfg) {
+		update := buildWeightUpdate(
+			indicatorID,
+			baseWeight,
+			current[indicatorID],
+			aggregates[indicatorID],
+			trained,
+			phase,
+			time.Now().UTC(),
+		)
+		if err = persistWeightUpdate(ctx, txQueries, update); err != nil {
+			return fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
@@ -172,6 +131,89 @@ func (r *Repository) RecalculateWeights(
 		return fmt.Errorf("%s: failed to commit indicator weights recalculation: %w", op, err)
 	}
 
+	return nil
+}
+
+func learningPhase(totalVerdicts int) model.IndicatorLearningPhase {
+	if totalVerdicts >= logisticVerdictThreshold {
+		return model.IndicatorLearningPhaseLogistic
+	}
+	return model.IndicatorLearningPhasePrecision
+}
+
+type weightUpdate struct {
+	indicatorID     string
+	baseWeight      float64
+	previousLearned float64
+	learnedWeight   float64
+	feedbackCount   int
+	precision       float64
+	phase           model.IndicatorLearningPhase
+	updatedAt       time.Time
+	writeHistory    bool
+	historyReason   string
+}
+
+func buildWeightUpdate(
+	indicatorID string,
+	baseWeight float64,
+	record indicatorWeightRecord,
+	agg feedbackAggregate,
+	trained map[string]float64,
+	phase model.IndicatorLearningPhase,
+	updatedAt time.Time,
+) weightUpdate {
+	precision := calculatePrecision(agg.Confirmed, agg.Irrelevant)
+	candidate := baseWeight
+	if agg.FeedbackCount >= minimumFeedbackToLearn &&
+		agg.DistinctUsers >= minimumDistinctUsersToLearn {
+		if phase == model.IndicatorLearningPhaseLogistic {
+			if logisticWeight, ok := trained[indicatorID]; ok {
+				candidate = logisticWeight
+			}
+		} else {
+			candidate = clampFloat(
+				baseWeight+((precision-0.5)*learningRate),
+				minimumLearnedWeight,
+				maximumLearnedWeight,
+			)
+		}
+	}
+	learnedWeight := blendWeight(baseWeight, candidate, agg.FeedbackCount)
+	writeHistory := math.Abs(record.LearnedWeight-learnedWeight) > weightDiffEpsilon ||
+		record.FeedbackCount != agg.FeedbackCount ||
+		record.Phase != phase
+	return weightUpdate{
+		indicatorID: indicatorID, baseWeight: baseWeight,
+		previousLearned: record.LearnedWeight, learnedWeight: learnedWeight,
+		feedbackCount: agg.FeedbackCount, precision: precision, phase: phase,
+		updatedAt: updatedAt, writeHistory: writeHistory,
+		historyReason: buildWeightHistoryReason(phase, agg, precision, candidate, learnedWeight),
+	}
+}
+
+func persistWeightUpdate(ctx context.Context, queries Queries, update weightUpdate) error {
+	timestamp := pgtype.Timestamptz{Time: update.updatedAt, Valid: true}
+	if err := queries.UpdateSuspiciousIndicatorWeight(ctx, db.UpdateSuspiciousIndicatorWeightParams{
+		IndicatorID: update.indicatorID, BaseWeight: update.baseWeight,
+		PreviousLearnedWeight: update.previousLearned, LearnedWeight: update.learnedWeight,
+		FeedbackCount: int32(update.feedbackCount), Precision: update.precision,
+		Phase: string(update.phase), UpdatedAt: timestamp,
+	}); err != nil {
+		return fmt.Errorf("failed updating indicator weight %s: %w", update.indicatorID, err)
+	}
+	if !update.writeHistory {
+		return nil
+	}
+	if err := queries.InsertSuspiciousIndicatorWeightHistory(ctx, db.InsertSuspiciousIndicatorWeightHistoryParams{
+		IndicatorID: update.indicatorID, BaseWeight: update.baseWeight,
+		PreviousLearnedWeight: update.previousLearned, LearnedWeight: update.learnedWeight,
+		FeedbackCount: int32(update.feedbackCount), Precision: update.precision,
+		Phase: string(update.phase), Reason: update.historyReason,
+		CreatedAt: timestamp,
+	}); err != nil {
+		return fmt.Errorf("failed inserting indicator weight history %s: %w", update.indicatorID, err)
+	}
 	return nil
 }
 

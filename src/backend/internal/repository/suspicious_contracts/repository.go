@@ -120,168 +120,55 @@ func (r *Repository) RecalculateScores(
 		cfg.PreventiveStatusIds,
 		func(id int, _ int) int64 { return int64(id) },
 	)
-
-	usePreventive := len(preventiveStatusIDs) > 0
-	contractScopedIndicators := []int32{
-		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE),
-		int32(pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS),
-		int32(pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING),
-		int32(pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING),
-		int32(pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES),
-		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION),
+	params := db.ListSuspiciousRecalcCandidatesWithPartnershipParams{
+		UsePreventive:       len(preventiveStatusIDs) > 0,
+		PreventiveStatusIds: preventiveStatusIDs,
+		FinalStatusIds:      finalStatusIDs,
+		LookbackDays:        recalculationLookbackDays,
+		LimitCount:          recalculationBatchLimit,
+		ContractScopedIndicators: []int32{
+			int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE),
+			int32(pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS),
+			int32(pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING),
+			int32(pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING),
+			int32(pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES),
+			int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION),
+		},
 	}
 
 	hasPartnershipIntensity, err := r.hasPartnershipIntensityTable(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: detect partnership_intensity_years table: %w", op, err)
 	}
-
 	weightRecords, err := r.loadIndicatorWeights(ctx, cfg)
 	if err != nil {
 		return fmt.Errorf("%s: failed to load indicator weights: %w", op, err)
 	}
-
-	params := db.ListSuspiciousRecalcCandidatesWithPartnershipParams{
-		UsePreventive:            usePreventive,
-		PreventiveStatusIds:      preventiveStatusIDs,
-		FinalStatusIds:           finalStatusIDs,
-		LookbackDays:             recalculationLookbackDays,
-		LimitCount:               recalculationBatchLimit,
-		ContractScopedIndicators: contractScopedIndicators,
-	}
-	candidates := make([]recalcCandidate, 0)
-	if hasPartnershipIntensity {
-		rows, queryErr := r.queries.ListSuspiciousRecalcCandidatesWithPartnership(ctx, params)
-		if queryErr != nil {
-			return fmt.Errorf("%s: failed to load candidate contracts: %w", op, queryErr)
-		}
-		for _, row := range rows {
-			candidates = append(candidates, recalcCandidate{
-				row.ID, row.ContractNumber, row.TrdBuyID, row.CustomerBin, row.SupplierBin,
-				row.ContractSum, row.FaktSum, row.StatusID, row.LastUpdateDate.Time,
-				int(
-					row.ParticipantCount,
-				), int(row.SiblingsCount), row.Concentration, int(row.EventsCount),
-			})
-		}
-	} else {
-		logger.Warn(ctx, "partnership_intensity_years table is missing; link concentration factor will be zero", "op", op)
-		rows, queryErr := r.queries.ListSuspiciousRecalcCandidatesWithoutPartnership(
-			ctx,
-			db.ListSuspiciousRecalcCandidatesWithoutPartnershipParams(params),
-		)
-		if queryErr != nil {
-			return fmt.Errorf("%s: failed to load candidate contracts: %w", op, queryErr)
-		}
-		for _, row := range rows {
-			candidates = append(candidates, recalcCandidate{
-				row.ID, row.ContractNumber, row.TrdBuyID, row.CustomerBin, row.SupplierBin,
-				row.ContractSum, row.FaktSum, row.StatusID, row.LastUpdateDate.Time,
-				int(row.ParticipantCount), int(row.SiblingsCount), row.Concentration, int(row.EventsCount),
-			})
-		}
+	candidates, err := r.loadRecalculationCandidates(ctx, params, hasPartnershipIntensity)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: failed to open transaction: %w", op, err)
 	}
-	defer func() {
-		_ = tx.Rollback(ctx)
-	}()
+	defer func() { _ = tx.Rollback(ctx) }()
 
-	updated := 0
 	txQueries := r.queriesForTx(tx)
 	for _, candidate := range candidates {
-		contractID := candidate.contractID
-		contractNumber := candidate.contractNumber
-		trdBuyID := candidate.trdBuyID
-		contractSum := candidate.contractSum
-		faktSum := candidate.faktSum
-		statusID := candidate.statusID
-		lastUpdateDate := candidate.lastUpdateDate
-		participants := candidate.participants
-		siblingsCount := candidate.siblingsCount
-		concentration := candidate.concentration
-		eventsCount := candidate.eventsCount
-
-		score, riskLevel, breakdown, topReasons := calculateScore(
-			cfg,
-			weightRecords,
-			contractSum,
-			faktSum,
-			trdBuyID,
-			participants,
-			siblingsCount,
-			concentration,
-			eventsCount,
-		)
-
-		breakdownJSON, marshalErr := json.Marshal(breakdown)
-		if marshalErr != nil {
-			return fmt.Errorf("%s: failed to marshal factor breakdown: %w", op, marshalErr)
+		if err = persistCandidateScore(ctx, txQueries, candidate, cfg, weightRecords); err != nil {
+			return fmt.Errorf("%s: %w", op, err)
 		}
-		reasonsJSON, marshalErr := json.Marshal(topReasons)
-		if marshalErr != nil {
-			return fmt.Errorf("%s: failed to marshal top reasons: %w", op, marshalErr)
-		}
-
-		var prevScore int32
-		var prevRisk string
-		if snapshot, snapshotErr := txQueries.GetSuspiciousScoreSnapshot(ctx, contractID); snapshotErr == nil {
-			prevScore, prevRisk = snapshot.Score, snapshot.RiskLevel
-		}
-
-		if execErr := txQueries.UpsertSuspiciousContractScore(ctx, db.UpsertSuspiciousContractScoreParams{
-			ContractID: contractID, Score: int32(score), RiskLevel: riskLevel,
-			FactorBreakdown: breakdownJSON, TopReasons: reasonsJSON,
-		}); execErr != nil {
-			return fmt.Errorf("%s: failed to upsert suspicious score: %w", op, execErr)
-		}
-
-		if execErr := txQueries.InsertSuspiciousScoreHistory(ctx, db.InsertSuspiciousScoreHistoryParams{
-			ContractID: contractID, Score: int32(score), RiskLevel: riskLevel,
-		}); execErr != nil {
-			return fmt.Errorf("%s: failed to insert score history: %w", op, execErr)
-		}
-
-		if math.Abs(float64(int32(score)-prevScore)) >= largeScoreChangeThreshold ||
-			(prevRisk != "" && prevRisk != riskLevel) {
-			logger.Info(ctx,
-				"Suspicious score changed significantly",
-				"op", op,
-				"contract_id", contractID,
-				"contract_number", contractNumber,
-				"status_id", statusID,
-				"previous_score", prevScore,
-				"new_score", score,
-				"previous_risk", prevRisk,
-				"new_risk", riskLevel,
-				"last_update_date", lastUpdateDate.UTC().Format(time.RFC3339),
-			)
-		}
-
-		updated++
 	}
-
-	if len(preventiveStatusIDs) > 0 {
-		if err = txQueries.DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx, preventiveStatusIDs); err != nil {
-			return fmt.Errorf("%s: failed cleaning non-preventive rows: %w", op, err)
-		}
-	} else if err = txQueries.DeleteSuspiciousScoresInFinalStatuses(ctx, finalStatusIDs); err != nil {
-		return fmt.Errorf("%s: failed cleaning finalized rows: %w", op, err)
+	if err = finalizeRecalculation(ctx, txQueries, preventiveStatusIDs, finalStatusIDs); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
-
-	if err = txQueries.UpsertSuspiciousCronInfo(ctx, db.UpsertSuspiciousCronInfoParams{
-		EntityType: suspiciousCronEntityType, LastProcessedID: suspiciousCronCheckpoint,
-	}); err != nil {
-		return fmt.Errorf("%s: failed updating cron_info: %w", op, err)
-	}
-
 	if err = tx.Commit(ctx); err != nil {
 		return fmt.Errorf("%s: failed to commit suspicious scores transaction: %w", op, err)
 	}
 
+	updated := len(candidates)
 	logger.Info(ctx,
 		"Suspicious score recalculation completed",
 		"op", op,
@@ -296,12 +183,148 @@ func (r *Repository) RecalculateScores(
 			"op", op,
 			"excluded_final_statuses", len(finalStatusIDs),
 		)
-
 		cfgWithoutFinalStatuses := cfg
 		cfgWithoutFinalStatuses.FinalStatusIds = nil
 		return r.RecalculateScores(ctx, cfgWithoutFinalStatuses)
 	}
 
+	return nil
+}
+
+func (r *Repository) loadRecalculationCandidates(
+	ctx context.Context,
+	params db.ListSuspiciousRecalcCandidatesWithPartnershipParams,
+	hasPartnershipIntensity bool,
+) ([]recalcCandidate, error) {
+	if hasPartnershipIntensity {
+		rows, queryErr := r.queries.ListSuspiciousRecalcCandidatesWithPartnership(ctx, params)
+		if queryErr != nil {
+			return nil, fmt.Errorf("failed to load candidate contracts: %w", queryErr)
+		}
+		candidates := make([]recalcCandidate, 0, len(rows))
+		for _, row := range rows {
+			candidates = append(candidates, mapPartnershipCandidate(row))
+		}
+		return candidates, nil
+	}
+
+	logger.Warn(ctx, "partnership_intensity_years table is missing; link concentration factor will be zero", "op", "suspicious_contracts.Repository.RecalculateScores")
+	rows, err := r.queries.ListSuspiciousRecalcCandidatesWithoutPartnership(
+		ctx,
+		db.ListSuspiciousRecalcCandidatesWithoutPartnershipParams(params),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load candidate contracts: %w", err)
+	}
+	candidates := make([]recalcCandidate, 0, len(rows))
+	for _, row := range rows {
+		candidates = append(candidates, mapNonPartnershipCandidate(row))
+	}
+	return candidates, nil
+}
+
+func mapPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithPartnershipRow) recalcCandidate {
+	return recalcCandidate{
+		contractID: row.ID, contractNumber: row.ContractNumber, trdBuyID: row.TrdBuyID,
+		customerBIN: row.CustomerBin, supplierBIN: row.SupplierBin,
+		contractSum: row.ContractSum, faktSum: row.FaktSum, statusID: row.StatusID,
+		lastUpdateDate: row.LastUpdateDate.Time, participants: int(row.ParticipantCount),
+		siblingsCount: int(row.SiblingsCount), concentration: row.Concentration,
+		eventsCount: int(row.EventsCount),
+	}
+}
+
+func mapNonPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithoutPartnershipRow) recalcCandidate {
+	return recalcCandidate{
+		contractID: row.ID, contractNumber: row.ContractNumber, trdBuyID: row.TrdBuyID,
+		customerBIN: row.CustomerBin, supplierBIN: row.SupplierBin,
+		contractSum: row.ContractSum, faktSum: row.FaktSum, statusID: row.StatusID,
+		lastUpdateDate: row.LastUpdateDate.Time, participants: int(row.ParticipantCount),
+		siblingsCount: int(row.SiblingsCount), concentration: row.Concentration,
+		eventsCount: int(row.EventsCount),
+	}
+}
+
+func persistCandidateScore(
+	ctx context.Context,
+	queries Queries,
+	candidate recalcCandidate,
+	cfg config.ConfigSuspiciousContracts,
+	weightRecords map[string]indicatorWeightRecord,
+) error {
+	score, riskLevel, breakdown, topReasons := calculateScore(
+		cfg,
+		weightRecords,
+		candidate.contractSum,
+		candidate.faktSum,
+		candidate.trdBuyID,
+		candidate.participants,
+		candidate.siblingsCount,
+		candidate.concentration,
+		candidate.eventsCount,
+	)
+	breakdownJSON, err := json.Marshal(breakdown)
+	if err != nil {
+		return fmt.Errorf("failed to marshal factor breakdown: %w", err)
+	}
+	reasonsJSON, err := json.Marshal(topReasons)
+	if err != nil {
+		return fmt.Errorf("failed to marshal top reasons: %w", err)
+	}
+
+	var prevScore int32
+	var prevRisk string
+	if snapshot, snapshotErr := queries.GetSuspiciousScoreSnapshot(ctx, candidate.contractID); snapshotErr == nil {
+		prevScore, prevRisk = snapshot.Score, snapshot.RiskLevel
+	}
+	if err = queries.UpsertSuspiciousContractScore(ctx, db.UpsertSuspiciousContractScoreParams{
+		ContractID: candidate.contractID, Score: int32(score), RiskLevel: riskLevel,
+		FactorBreakdown: breakdownJSON, TopReasons: reasonsJSON,
+	}); err != nil {
+		return fmt.Errorf("failed to upsert suspicious score: %w", err)
+	}
+	if err = queries.InsertSuspiciousScoreHistory(ctx, db.InsertSuspiciousScoreHistoryParams{
+		ContractID: candidate.contractID, Score: int32(score), RiskLevel: riskLevel,
+	}); err != nil {
+		return fmt.Errorf("failed to insert score history: %w", err)
+	}
+
+	if math.Abs(float64(int32(score)-prevScore)) >= largeScoreChangeThreshold ||
+		(prevRisk != "" && prevRisk != riskLevel) {
+		logger.Info(ctx,
+			"Suspicious score changed significantly",
+			"op", "suspicious_contracts.Repository.RecalculateScores",
+			"contract_id", candidate.contractID,
+			"contract_number", candidate.contractNumber,
+			"status_id", candidate.statusID,
+			"previous_score", prevScore,
+			"new_score", score,
+			"previous_risk", prevRisk,
+			"new_risk", riskLevel,
+			"last_update_date", candidate.lastUpdateDate.UTC().Format(time.RFC3339),
+		)
+	}
+	return nil
+}
+
+func finalizeRecalculation(
+	ctx context.Context,
+	queries Queries,
+	preventiveStatusIDs []int64,
+	finalStatusIDs []int64,
+) error {
+	if len(preventiveStatusIDs) > 0 {
+		if err := queries.DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx, preventiveStatusIDs); err != nil {
+			return fmt.Errorf("failed cleaning non-preventive rows: %w", err)
+		}
+	} else if err := queries.DeleteSuspiciousScoresInFinalStatuses(ctx, finalStatusIDs); err != nil {
+		return fmt.Errorf("failed cleaning finalized rows: %w", err)
+	}
+	if err := queries.UpsertSuspiciousCronInfo(ctx, db.UpsertSuspiciousCronInfoParams{
+		EntityType: suspiciousCronEntityType, LastProcessedID: suspiciousCronCheckpoint,
+	}); err != nil {
+		return fmt.Errorf("failed updating cron_info: %w", err)
+	}
 	return nil
 }
 
@@ -326,6 +349,38 @@ func (r *Repository) ListContracts(
 ) ([]suspicious_contracts.Contract, int64, *time.Time, error) {
 	const op = "suspicious_contracts.Repository.ListContracts"
 
+	params, pageSize, offset := buildListContractsParams(filter, preventiveStatusIDs, finalStatusIDs)
+	rows, err := r.queries.ListSuspiciousContracts(ctx, params)
+	if err != nil {
+		return nil, 0, nil, fmt.Errorf("%s: failed listing suspicious contracts: %w", op, err)
+	}
+	items := make([]suspicious_contracts.Contract, 0, pageSize)
+	for _, row := range rows {
+		item, decodeErr := decodeSuspiciousContractRow(row)
+		if decodeErr != nil {
+			return nil, 0, nil, fmt.Errorf("%s: %w", op, decodeErr)
+		}
+		if len(items) < pageSize {
+			items = append(items, item)
+		}
+	}
+
+	freshness, err := r.resolveFreshness(ctx)
+	if err != nil {
+		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
+	}
+	total := int64(offset + len(items))
+	if len(items) == pageSize {
+		total++
+	}
+	return items, total, freshness, nil
+}
+
+func buildListContractsParams(
+	filter suspicious_contracts.ListFilter,
+	preventiveStatusIDs []int64,
+	finalStatusIDs []int64,
+) (db.ListSuspiciousContractsParams, int, int) {
 	page := filter.Page
 	if page <= 0 {
 		page = 1
@@ -338,7 +393,6 @@ func (r *Repository) ListContracts(
 		pageSize = maxPageSize
 	}
 	offset := (page - 1) * pageSize
-
 	params := db.ListSuspiciousContractsParams{
 		InReviewVerdict:     string(suspicious_contracts.ContractVerdictInReview),
 		UsePreventive:       len(preventiveStatusIDs) > 0,
@@ -351,7 +405,8 @@ func (r *Repository) ListContracts(
 		ContractID:          filter.ContractID,
 		SortBy:              filter.SortBy,
 		SortAscending:       strings.EqualFold(filter.SortOrder, "asc"),
-		OffsetCount:         int32(offset), LimitCount: int32(pageSize + 1),
+		OffsetCount:         int32(offset),
+		LimitCount:          int32(pageSize + 1),
 	}
 	if filter.RegionID != nil {
 		value := int64(*filter.RegionID)
@@ -380,61 +435,50 @@ func (r *Repository) ListContracts(
 	if filter.FaktTradeMethod != "" {
 		params.FaktTradeMethod = &filter.FaktTradeMethod
 	}
+	return params, pageSize, offset
+}
 
-	rows, err := r.queries.ListSuspiciousContracts(ctx, params)
+func decodeSuspiciousContractRow(row db.ListSuspiciousContractsRow) (suspicious_contracts.Contract, error) {
+	item := suspicious_contracts.Contract{
+		ContractID: row.ID, ContractNumber: row.ContractNumber, TrdBuyID: row.TrdBuyID,
+		CustomerBIN: row.CustomerBin, CustomerName: row.CustomerName, CustomerPID: row.CustomerPid,
+		SupplierBIN: row.SupplierBin, SupplierName: row.SupplierName, SupplierPID: row.SupplierPid,
+		ContractSum: row.ContractSum, StatusID: row.StatusID, LastUpdateDate: row.LastUpdateDate.Time,
+		Score: int(row.Score), RiskLevel: row.RiskLevel,
+		ContractVerdict: normalizeContractVerdict(row.ContractVerdict),
+		VerdictComment:  row.VerdictComment, VerdictUpdatedBy: row.VerdictUpdatedBy,
+		VerdictUpdatedByName: row.VerdictUpdatedByName,
+	}
+	if row.VerdictUpdatedAt.Valid {
+		item.VerdictUpdatedAt = &row.VerdictUpdatedAt.Time
+	}
+	if err := json.Unmarshal(row.Participants, &item.Participants); err != nil {
+		return suspicious_contracts.Contract{}, fmt.Errorf("decode participants: %w", err)
+	}
+	if err := json.Unmarshal(row.TopReasons, &item.TopReasons); err != nil {
+		return suspicious_contracts.Contract{}, fmt.Errorf("decode top reasons: %w", err)
+	}
+	if err := json.Unmarshal(row.FactorBreakdown, &item.FactorBreakdown); err != nil {
+		return suspicious_contracts.Contract{}, fmt.Errorf("decode breakdown: %w", err)
+	}
+	if err := json.Unmarshal(row.VerdictHistory, &item.VerdictHistory); err != nil {
+		return suspicious_contracts.Contract{}, fmt.Errorf("decode verdict history: %w", err)
+	}
+	if err := json.Unmarshal(row.IndicatorFeedback, &item.IndicatorFeedback); err != nil {
+		return suspicious_contracts.Contract{}, fmt.Errorf("decode feedback: %w", err)
+	}
+	return item, nil
+}
+
+func (r *Repository) resolveFreshness(ctx context.Context) (*time.Time, error) {
+	updatedAt, err := r.queries.GetSuspiciousContractScoresLastUpdated(ctx)
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: failed listing suspicious contracts: %w", op, err)
+		return nil, fmt.Errorf("load freshness: %w", err)
 	}
-	items := make([]suspicious_contracts.Contract, 0, pageSize)
-	for _, row := range rows {
-		item := suspicious_contracts.Contract{
-			ContractID: row.ID, ContractNumber: row.ContractNumber, TrdBuyID: row.TrdBuyID,
-			CustomerBIN: row.CustomerBin, CustomerName: row.CustomerName, CustomerPID: row.CustomerPid,
-			SupplierBIN: row.SupplierBin, SupplierName: row.SupplierName, SupplierPID: row.SupplierPid,
-			ContractSum: row.ContractSum, StatusID: row.StatusID, LastUpdateDate: row.LastUpdateDate.Time,
-			Score: int(row.Score), RiskLevel: row.RiskLevel,
-			ContractVerdict: normalizeContractVerdict(row.ContractVerdict),
-			VerdictComment:  row.VerdictComment, VerdictUpdatedBy: row.VerdictUpdatedBy,
-			VerdictUpdatedByName: row.VerdictUpdatedByName,
-		}
-		if row.VerdictUpdatedAt.Valid {
-			item.VerdictUpdatedAt = &row.VerdictUpdatedAt.Time
-		}
-		if err = json.Unmarshal(row.Participants, &item.Participants); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: decode participants: %w", op, err)
-		}
-		if err = json.Unmarshal(row.TopReasons, &item.TopReasons); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: decode top reasons: %w", op, err)
-		}
-		if err = json.Unmarshal(row.FactorBreakdown, &item.FactorBreakdown); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: decode breakdown: %w", op, err)
-		}
-		if err = json.Unmarshal(row.VerdictHistory, &item.VerdictHistory); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: decode verdict history: %w", op, err)
-		}
-		if err = json.Unmarshal(row.IndicatorFeedback, &item.IndicatorFeedback); err != nil {
-			return nil, 0, nil, fmt.Errorf("%s: decode feedback: %w", op, err)
-		}
-		if len(items) < pageSize {
-			items = append(items, item)
-		}
+	if !updatedAt.Valid {
+		return nil, nil
 	}
-
-	updatedAt, freshnessErr := r.queries.GetSuspiciousContractScoresLastUpdated(ctx)
-	if freshnessErr != nil {
-		return nil, 0, nil, fmt.Errorf("%s: load freshness: %w", op, freshnessErr)
-	}
-	var freshness *time.Time
-	if updatedAt.Valid {
-		freshness = &updatedAt.Time
-	}
-
-	total := int64(offset + len(items))
-	if len(items) == pageSize {
-		total++
-	}
-
-	return items, total, freshness, nil
+	return &updatedAt.Time, nil
 }
 
 func (r *Repository) GetScoreHistory(
