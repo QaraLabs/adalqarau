@@ -62,5 +62,5 @@ E2E_AUTHULA_SESSION_COOKIE=<raw-adalqarau.authula-cookie-value>
 E2E_EXPECTED_USERNAME=<expected-account-email>
 E2E_ALLOW_PRODUCTION_MUTATIONS=1
 E2E_ALLOW_SUSPICIOUS_FINAL_VERDICTS=1
-PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/run/current-system/sw/bin/google-chrome-stable
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
 ```

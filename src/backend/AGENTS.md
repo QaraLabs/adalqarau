@@ -14,7 +14,9 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 - `internal/service/<domain>` contains business logic.
 - `internal/repository/<domain>` contains database access.
 - `internal/model/<domain>` contains domain types.
-- `internal/pb` and `internal/db` are generated. Do not edit them manually.
+- `internal/pb` and sqlc output in `internal/db` are generated locally and
+  ignored by Git. Do not edit them manually; `internal/db/schema_test.go` is
+  handwritten and version-controlled.
 - `queries/*.sql` are sqlc query sources; `migrations/*.sql` are goose
   migrations.
 
@@ -23,18 +25,21 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 Run from the repository root:
 
 ```bash
-just backend-generate   # proto, sqlc, RPC stubs, config, go generate
-just backend-test       # tests with coverage
-just backend-lint       # golangci-lint, squawk, buf lint, protolint
-just backend-build      # api, runtime, sync worker, telegram bot binaries
-just backend-format     # gofmt, goimports, golines, go mod tidy
+just backend-generate   # proto, sqlc, RPC stubs, config, go generate, format
+just backend-test       # generate, then test with coverage
+just backend-lint       # generate, then golangci-lint, squawk, buf, protolint
+just backend-build      # generate, then build all backend binaries
+just backend-format     # format handwritten Go, then go mod tidy
 ```
 
-If generator tools are missing:
+On a fresh checkout, install pinned generation and Go lint tools before running
+build, test, or lint recipes:
 
 ```bash
 just backend-install-tools
 ```
+
+Full linting additionally requires `protolint` and `squawk` on `PATH`.
 
 For a narrow package check:
 

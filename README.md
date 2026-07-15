@@ -19,11 +19,15 @@ adalqarau/
 
 ## Requirements
 
-- Go 1.24+
+- Go 1.26.1+
 - Node.js 25+
 - pnpm 11+
 - Docker and Docker Compose
 - `just` for repository-level commands
+
+Install the pinned backend generation and Go lint tools with
+`just backend-install-tools`. Full backend linting also requires `protolint` and
+`squawk` on `PATH`.
 
 ## Quick Start
 
@@ -64,12 +68,12 @@ Common scoped commands:
 
 | Command                    | Description                                      |
 | -------------------------- | ------------------------------------------------ |
-| `just backend-generate`    | Regenerate backend protobuf, sqlc, config, stubs |
-| `just backend-build`       | Build API, runtime, sync worker, and Telegram bot |
-| `just backend-test`        | Run backend tests with coverage                  |
-| `just backend-test-race`   | Run backend tests with the race detector         |
-| `just backend-lint`        | Run Go, SQL, protobuf, and protolint checks      |
-| `just backend-format`      | Run Go formatters and `go mod tidy`              |
+| `just backend-generate`    | Regenerate and format backend generated code     |
+| `just backend-build`       | Generate, then build all backend binaries        |
+| `just backend-test`        | Generate, then run backend tests with coverage   |
+| `just backend-test-race`   | Generate, then run tests with the race detector  |
+| `just backend-lint`        | Generate, then run Go, SQL, and protobuf linting |
+| `just backend-format`      | Format handwritten Go and run `go mod tidy`      |
 | `just frontend-dev`        | Start the frontend dev server                    |
 | `just frontend-generate`   | Generate Connect client types and Paraglide data |
 | `just frontend-type-check` | Generate route/i18n data and run TypeScript      |
@@ -128,8 +132,12 @@ src/backend/
 └── sqlc.yaml
 ```
 
-Generated directories such as `internal/db` and `internal/pb` are produced by
-`just backend-generate` and should not be edited by hand.
+`internal/db` sqlc output and all files under `internal/pb` are generated
+locally by `just backend-generate`, ignored by Git, and should not be edited by
+hand. The handwritten `internal/db/schema_test.go` remains version-controlled.
+Backend build, test, and lint recipes run generation first, so install the
+backend tools before using them on a fresh checkout. Docker and CI also generate
+these packages before compiling.
 
 ### Backend Environment
 

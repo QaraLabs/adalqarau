@@ -31,10 +31,6 @@ function chromiumExecutablePath() {
     "/usr/bin/chromium-browser",
     "/usr/bin/google-chrome",
     "/usr/bin/google-chrome-stable",
-    "/run/current-system/sw/bin/chromium",
-    "/run/current-system/sw/bin/google-chrome-stable",
-    path.join(process.env.HOME ?? "", ".nix-profile/bin/chromium"),
-    path.join(process.env.HOME ?? "", ".nix-profile/bin/google-chrome-stable"),
   ];
 
   return candidates.find((candidate) => candidate && fs.existsSync(candidate));

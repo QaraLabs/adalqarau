@@ -1,6 +1,5 @@
 # Environment variables with sensitive data
 .env
-.direnv/
 
 # OS files
 .DS_Store

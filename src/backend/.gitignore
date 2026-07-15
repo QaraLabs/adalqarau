@@ -27,7 +27,10 @@ go.work.sum
 /bin/
 
 # Generated files
-buf.gen.yaml
+/internal/db/*.sql.go
+/internal/db/db.go
+/internal/db/models.go
+/internal/pb/
 
 .DS_Store
 

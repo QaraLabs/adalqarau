@@ -134,8 +134,10 @@ jobs:
         with:
           tool: just@${{ env.JUST_VERSION }}
 
-      - name: Install pinned backend lint tools
-        run: just backend-install-lint-tools
+      - name: Install backend generation and lint tools
+        run: just backend-install-tools
+      - name: Generate backend code
+        run: just backend-generate
       - name: Go lint
         run: cd src/backend && bin/golangci-lint run --config=.golangci.pipeline.yaml ./...
       - name: SQLC validation

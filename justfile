@@ -60,7 +60,7 @@ LDFLAGS := "-X '" + VERSION_PKG + ".Version=" + GIT_VERSION + "' -X '" + VERSION
 # Generate all code, then apply canonical backend and frontend formatting
 [group('combined')]
 generate: backend-generate frontend-generate
-    just format
+    just frontend-format
     @echo "✓ All code generation and formatting complete"
 
 # Lint all code (backend + frontend)
@@ -92,10 +92,11 @@ release: generate lint test build
 # Backend Commands
 # ==============================================================================
 
-# Generate all backend code (proto + SQLC + stubs + config)
+# Generate and format all backend code (proto + SQLC + stubs + config)
 [group('backend')]
 backend-generate: _buf-gen _fix-imports _sqlc-gen _gen-stubs _gen-config _go-generate
-    @echo "✓ Backend code generation complete"
+    just backend-format
+    @echo "✓ Backend code generation and formatting complete"
 
 # Install pinned backend lint and SQLC tools locally into src/backend/bin
 [group('backend')]
@@ -122,9 +123,9 @@ backend-install-tools: backend-install-lint-tools
     GOBIN="{{BIN_DIR}}" go install golang.org/x/tools/cmd/goimports@{{GOIMPORTS_VERSION}}
     echo "✓ Backend generation tools installed to {{BIN_DIR}}"
 
-# Build backend binaries
+# Generate code and build backend binaries
 [group('backend')]
-backend-build:
+backend-build: backend-generate
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
@@ -138,9 +139,9 @@ backend-build:
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-telegram-bot ./cmd/telegram_bot
     echo "✓ Backend build complete (version: {{GIT_VERSION}}, commit: {{GIT_COMMIT}})"
 
-# Run all backend tests with coverage
+# Generate code and run all backend tests with coverage
 [group('backend')]
-backend-test:
+backend-test: backend-generate
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
@@ -149,9 +150,9 @@ backend-test:
     go tool cover -func=coverage/coverage.out | tail -1
     go tool cover -html=coverage/coverage.out -o coverage/coverage.html
 
-# Run backend tests with race detector
+# Generate code and run backend tests with race detector
 [group('backend')]
-backend-test-race:
+backend-test-race: backend-generate
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
@@ -175,9 +176,9 @@ backend-test-contract-sync from='' to='' limit='200' timeout='5m':
     fi
     go run ./tests/contract_sync "${ARGS[@]}"
 
-# Run backend linters
+# Generate code and run backend linters
 [group('backend')]
-backend-lint:
+backend-lint: backend-generate
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ROOT_DIR}}"
@@ -196,15 +197,15 @@ backend-lint:
     $BUF lint "{{PROTO_DIR}}"
     $PROTOLINT lint "{{PROTO_DIR}}/api"
 
-# Format backend code
+# Format handwritten backend code
 [group('backend')]
 backend-format:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    gofmt -s -w .
+    find . -type d \( -path ./internal/db -o -path ./internal/pb \) -prune -o -type f -name '*.go' -exec gofmt -s -w {} +
     GOIMPORTS=$(if [ -x "{{BIN_DIR}}/goimports" ]; then echo "{{BIN_DIR}}/goimports"; else command -v goimports; fi)
-    "$GOIMPORTS" -w .
+    find . -type d \( -path ./internal/db -o -path ./internal/pb \) -prune -o -type f -name '*.go' -exec "$GOIMPORTS" -w {} +
     go mod tidy
 
 # Clean backend build artifacts
