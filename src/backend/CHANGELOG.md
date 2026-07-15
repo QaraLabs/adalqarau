@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.49.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.1...backend-v1.49.2) (2026-07-15)
+
+
+### Bug Fixes
+
+* **backend:** pass E2E marker configuration ([e3f9669](https://github.com/QaraLabs/adalqarau/commit/e3f96697524671bca4e2b09042aa3afefafca55f))
+* **backend:** retain E2E marker configuration ([3d108fb](https://github.com/QaraLabs/adalqarau/commit/3d108fb54aad0df81f5768ae40e5660e2305f690))
+
+
+### Miscellaneous Chores
+
+* **frontend:** restore 5.37.0 release metadata ([3ba0fc0](https://github.com/QaraLabs/adalqarau/commit/3ba0fc0efb4bb19410fe65eeb3d4ae6404295567))
+
 ## [1.49.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.0...backend-v1.49.1) (2026-07-15)
 
 
