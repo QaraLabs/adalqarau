@@ -54,6 +54,12 @@ func TestViewerAccessMiddleware(t *testing.T) {
 			method:     http.MethodDelete,
 			wantStatus: http.StatusOK,
 		},
+		{
+			name:       "Admin with viewer POST allowed",
+			roles:      auth.UserRoles{auth.UserRoleAdmin, auth.UserRoleViewer},
+			method:     http.MethodPost,
+			wantStatus: http.StatusOK,
+		},
 	}
 
 	for _, tt := range tests {

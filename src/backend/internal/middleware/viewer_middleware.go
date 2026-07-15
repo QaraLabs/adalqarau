@@ -12,7 +12,7 @@ func ViewerAccessMiddleware(next http.Handler) http.Handler {
 	const op = "middleware.ViewerAccessMiddleware"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		roles, ok := context_info.GetRoles(r.Context())
-		if ok && roles.IsViewer() {
+		if ok && roles.IsViewerOnly() {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				human_error.SetHTTPError(
 					w,

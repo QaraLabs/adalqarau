@@ -290,7 +290,7 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 				return next(ctx, req)
 			}
 
-			if !ctxInfo.Roles.IsViewer() {
+			if !ctxInfo.Roles.IsViewerOnly() {
 				return next(ctx, req)
 			}
 
