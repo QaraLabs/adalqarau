@@ -1,6 +1,6 @@
 {
   "src/backend": "1.49.1",
   "src/backend+FILLER": "0.0.0",
-  "src/frontend": "5.37.0",
+  "src/frontend": "5.37.1",
   "src/frontend+FILLER": "0.0.0"
 }
