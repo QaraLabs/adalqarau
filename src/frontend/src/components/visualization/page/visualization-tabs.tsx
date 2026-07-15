@@ -1,0 +1,72 @@
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useIndicatorsByYear, useMarketStats } from "@/lib/api/visualization";
+import type {
+  VisualizationCopy,
+  VisualizationPageTab,
+} from "./visualization-model";
+import { MethodsTab } from "./methods-tab";
+import { NetworksTab } from "./networks-tab";
+import { OverviewTab } from "./overview-tab";
+import { RegionsTab } from "./regions-tab";
+import { RiskTab } from "./risk-tab";
+import { VISUALIZATION_PAGE_TABS } from "./visualization-model";
+
+type VisualizationTabsProps = {
+  activeTab: VisualizationPageTab;
+  copy: VisualizationCopy;
+  currentYear: number;
+  onTabChange: (tab: VisualizationPageTab) => void;
+  showCurrentYear: boolean;
+};
+
+export function VisualizationTabs({
+  activeTab,
+  copy,
+  currentYear,
+  onTabChange,
+  showCurrentYear,
+}: VisualizationTabsProps) {
+  const marketQuery = useMarketStats();
+  const indicatorsByYearQuery = useIndicatorsByYear();
+
+  return (
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => onTabChange(value as VisualizationPageTab)}
+    >
+      <TabsList>
+        {VISUALIZATION_PAGE_TABS.map((pageTab) => (
+          <TabsTrigger key={pageTab} value={pageTab}>
+            {copy.pageTabs[pageTab]}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+
+      <OverviewTab
+        copy={copy}
+        currentYear={currentYear}
+        marketQuery={marketQuery}
+        showCurrentYear={showCurrentYear}
+      />
+      <RiskTab
+        copy={copy}
+        currentYear={currentYear}
+        indicatorsByYearQuery={indicatorsByYearQuery}
+        marketQuery={marketQuery}
+        showCurrentYear={showCurrentYear}
+      />
+      <RegionsTab
+        copy={copy}
+        currentYear={currentYear}
+        indicatorsByYearQuery={indicatorsByYearQuery}
+        showCurrentYear={showCurrentYear}
+      />
+      <MethodsTab
+        copy={copy}
+        currentYear={currentYear}
+        showCurrentYear={showCurrentYear}
+      />
+      <NetworksTab copy={copy} />
+    </Tabs>
+  );
+}

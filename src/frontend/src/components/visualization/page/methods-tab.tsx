@@ -1,0 +1,271 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, FileText, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { TabsContent } from "@/components/ui/tabs";
+import { useProcurementByTradeMethod } from "@/lib/api/visualization";
+import { formatNumber } from "@/lib/formatters";
+import { getLocale } from "@/paraglide/runtime.js";
+import type { VisualizationCopy } from "./visualization-model";
+import {
+  buildTradeMethodAreaChart,
+  buildTradeMethodStackedBarChart,
+  CHART_COLORS,
+  generateDistinctColor,
+  getTopTradeMethod,
+  getTradeMethodDisplayName,
+  sumYearCounts,
+} from "./visualization-model";
+import {
+  ActionSummaryCard,
+  ChartCard,
+  SectionTitle,
+} from "./visualization-shared";
+
+type MethodsTabProps = {
+  copy: VisualizationCopy;
+  currentYear: number;
+  showCurrentYear: boolean;
+};
+
+export function MethodsTab({
+  copy,
+  currentYear,
+  showCurrentYear,
+}: MethodsTabProps) {
+  const locale = getLocale();
+  const [selectedMethods, setSelectedMethods] = useState<
+    Record<string, boolean>
+  >({});
+  const [initializedMethodSelection, setInitializedMethodSelection] =
+    useState(false);
+  const { data: tradeMethod, isLoading: tradeLoading } =
+    useProcurementByTradeMethod();
+
+  useEffect(() => {
+    if (!tradeMethod?.tradeMethods.length || initializedMethodSelection) return;
+    const sorted = [...tradeMethod.tradeMethods].sort(
+      (a, b) =>
+        sumYearCounts(b.years, true, currentYear) -
+        sumYearCounts(a.years, true, currentYear),
+    );
+    const nextSelection: Record<string, boolean> = {};
+    sorted.slice(0, 10).forEach((item) => {
+      if (item.tradeMethod) nextSelection[item.tradeMethod] = true;
+    });
+    setSelectedMethods(nextSelection);
+    setInitializedMethodSelection(true);
+  }, [tradeMethod, initializedMethodSelection, currentYear]);
+
+  const allTradeMethods =
+    tradeMethod?.tradeMethods
+      .map((item) => item.tradeMethod)
+      .filter((item): item is string => Boolean(item))
+      .sort() ?? [];
+  const tradeMethodLabels = new Map(
+    (tradeMethod?.tradeMethods ?? [])
+      .filter((item) => item.tradeMethod)
+      .map((item) => [
+        item.tradeMethod,
+        getTradeMethodDisplayName(item, locale),
+      ]),
+  );
+  const selectedMethodsCount =
+    Object.values(selectedMethods).filter(Boolean).length;
+  const methodBadgeText =
+    selectedMethodsCount === 0
+      ? "0"
+      : selectedMethodsCount === allTradeMethods.length
+        ? copy.all
+        : `${selectedMethodsCount}/${allTradeMethods.length}`;
+  const methodColorMap = new Map(
+    allTradeMethods.map((method, index) => [
+      method,
+      generateDistinctColor(index, allTradeMethods.length),
+    ]),
+  );
+  const filteredTradeMethods =
+    tradeMethod?.tradeMethods.filter(
+      (item) => item.tradeMethod && selectedMethods[item.tradeMethod],
+    ) ?? [];
+  const topTradeMethod = getTopTradeMethod(
+    filteredTradeMethods,
+    showCurrentYear,
+    currentYear,
+    locale,
+  );
+
+  return (
+    <TabsContent value="methods" className="mt-4 space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <SectionTitle icon={FileText} title={copy.tradeMethodsSection} />
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline">
+              {copy.tradeMethodsSection}
+              <Badge
+                variant={
+                  selectedMethodsCount === allTradeMethods.length
+                    ? "default"
+                    : "secondary"
+                }
+                className="ml-2"
+              >
+                {methodBadgeText}
+              </Badge>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 p-0" align="end">
+            <div className="flex items-center justify-between border-b p-3">
+              <span className="text-sm font-medium">{copy.chooseMethods}</span>
+              <div className="flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="px-2"
+                  onClick={() =>
+                    setSelectedMethods(
+                      Object.fromEntries(
+                        allTradeMethods.map((method) => [method, true]),
+                      ),
+                    )
+                  }
+                >
+                  {copy.all}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="px-2"
+                  onClick={() =>
+                    setSelectedMethods(
+                      Object.fromEntries(
+                        allTradeMethods.map((method) => [method, false]),
+                      ),
+                    )
+                  }
+                >
+                  {copy.clear}
+                </Button>
+              </div>
+            </div>
+            <div className="max-h-[300px] overflow-y-auto p-2">
+              {allTradeMethods.map((method) => (
+                <label
+                  key={method}
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+                >
+                  <Checkbox
+                    checked={Boolean(selectedMethods[method])}
+                    onCheckedChange={() =>
+                      setSelectedMethods((prev) => ({
+                        ...prev,
+                        [method]: !prev[method],
+                      }))
+                    }
+                  />
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-sm"
+                    style={{
+                      backgroundColor:
+                        methodColorMap.get(method) ?? CHART_COLORS.gray,
+                    }}
+                  />
+                  <span className="truncate text-sm">
+                    {tradeMethodLabels.get(method) ?? method}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChartCard
+          title={copy.partnershipsByMethodTitle}
+          description={copy.partnershipsByMethodDescription}
+          option={buildTradeMethodStackedBarChart(
+            filteredTradeMethods,
+            methodColorMap,
+            showCurrentYear,
+            currentYear,
+            locale,
+            copy,
+          )}
+          height="400px"
+          loading={tradeLoading}
+        />
+        <ChartCard
+          title={copy.methodShareTitle}
+          description={copy.methodShareDescription}
+          option={buildTradeMethodAreaChart(
+            filteredTradeMethods,
+            methodColorMap,
+            showCurrentYear,
+            currentYear,
+            locale,
+            copy,
+          )}
+          height="400px"
+          loading={tradeLoading}
+        />
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <ActionSummaryCard
+          icon={FileText}
+          title={copy.topTradeMethodTitle}
+          description={
+            topTradeMethod
+              ? `${topTradeMethod.displayName}: ${copy.signalCount(formatNumber(topTradeMethod.count))}`
+              : copy.noTradeMethodSelected
+          }
+          meta={
+            topTradeMethod
+              ? copy.tradeMethodPeak(topTradeMethod.year)
+              : copy.tradeMethodFilterMeta
+          }
+          action={
+            topTradeMethod ? (
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/suspicious-contracts"
+                  search={{
+                    faktTradeMethod: topTradeMethod.tradeMethod,
+                    sortBy: "score",
+                    sortOrder: "desc",
+                  }}
+                >
+                  {copy.contracts}
+                  <ArrowRight data-icon="inline-end" />
+                </Link>
+              </Button>
+            ) : null
+          }
+        />
+        <ActionSummaryCard
+          icon={Users}
+          title={copy.jointBiddersTitle}
+          description={copy.jointBiddersDescription}
+          meta={copy.jointBiddersMeta}
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link to="/indicators/joint-bidders" search={{}}>
+                {copy.open}
+                <ArrowRight data-icon="inline-end" />
+              </Link>
+            </Button>
+          }
+        />
+      </div>
+    </TabsContent>
+  );
+}
