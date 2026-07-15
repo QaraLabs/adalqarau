@@ -20,12 +20,12 @@ func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload)
 	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
-	message := fmt.Sprintf(
+	message := markE2ENotification(unload.Author, fmt.Sprintf(
 		"Логин пользователя: %s\nИндикатор: %s\nСтатус: %s",
 		unload.Author,
 		indicatorName,
 		statusName,
-	)
+	))
 
 	err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID())
 	if err != nil {
@@ -41,13 +41,13 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unloa
 	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
-	message := fmt.Sprintf(
+	message := markE2ENotification(unload.Author, fmt.Sprintf(
 		"Логин пользователя: %s\nИндикатор: %s\nСтатус: %s\nСсылка на выгрузку: %s",
 		unload.Author,
 		indicatorName,
 		statusName,
 		unload.URL,
-	)
+	))
 
 	err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID())
 	if err != nil {

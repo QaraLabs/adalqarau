@@ -39,6 +39,7 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.Upd
 	if updateReq.Reason != nil && *updateReq.Reason != "" {
 		message += fmt.Sprintf("\nПричина: %s", *updateReq.Reason)
 	}
+	message = markE2ENotification(updateReq.Login, message)
 
 	notifyCtx, cancel := context.WithTimeout(
 		context.WithoutCancel(ctx),

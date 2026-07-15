@@ -24,12 +24,12 @@ func (s *Service) NotifyCompanyReportGenerated(
 	b := strings.TrimSpace(bin)
 	reportURL := strings.TrimSpace(url)
 
-	adminMessage := fmt.Sprintf(
+	adminMessage := markE2ENotification(login, fmt.Sprintf(
 		"Логин пользователя: %s\nТип выгрузки: Отчет по компании\nБИН: %s\nСсылка на выгрузку: %s",
 		login,
 		b,
 		reportURL,
-	)
+	))
 
 	if err := s.telegram.SendMessage(ctx, adminMessage, s.getUnloadTopicID()); err != nil {
 		return fmt.Errorf("%s: send admin notification: %w", op, err)

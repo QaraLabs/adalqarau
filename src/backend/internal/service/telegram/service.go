@@ -108,7 +108,11 @@ func (s *Service) SendNotificationToUser(
 	// Create a temporary adapter for this specific user
 	userAdapter := telegram.New(s.telegram.GetToken(), *user.TelegramID)
 
-	err = userAdapter.SendMessage(ctx, message, nil)
+	err = userAdapter.SendMessage(
+		ctx,
+		markE2ENotification(username, message),
+		nil,
+	)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
