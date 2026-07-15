@@ -47,19 +47,66 @@ func reportIndicatorsInOrder() []pbshared.SortIndicator {
 	}
 }
 
+type companyReportPlan struct {
+	bin                string
+	year               int32
+	selectedIndicators []pbshared.SortIndicator
+	author             string
+	reportDate         time.Time
+	regionsScope       string
+	indicatorsScope    string
+	bucket             string
+}
+
 func (s *Service) GenerateCompanyReport(
 	ctx context.Context,
 	req *pb.GenerateCompanyReportRequest,
 ) (*pb.GenerateCompanyReportResponse, error) {
 	const op = "company_indicators.Service.GenerateCompanyReport"
 
+	plan, err := s.normalizeCompanyReportRequest(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	cachedResp, foundInCache, err := s.tryGetCachedCompanyReport(
+		ctx,
+		plan.bin,
+		plan.author,
+		plan.reportDate,
+		plan.regionsScope,
+		plan.indicatorsScope,
+		plan.bucket,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	if foundInCache {
+		return cachedResp, nil
+	}
+
+	reportURL, err := s.generateAndStoreCompanyReport(ctx, plan)
+	if err != nil {
+		return nil, err
+	}
+
+	s.notifyCompanyReportGenerated(ctx, plan.author, plan.bin, reportURL)
+	return &pb.GenerateCompanyReportResponse{Url: reportURL}, nil
+}
+
+func (s *Service) normalizeCompanyReportRequest(
+	ctx context.Context,
+	req *pb.GenerateCompanyReportRequest,
+) (companyReportPlan, error) {
+	const op = "company_indicators.Service.GenerateCompanyReport"
+
 	if s.reportStorage == nil {
-		return nil, human_error.Internal(nil, "Хранилище отчетов не настроено")
+		return companyReportPlan{}, human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
 
 	bin := strings.TrimSpace(req.GetBin())
 	if bin == "" {
-		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
+		return companyReportPlan{}, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
 	requestedIndicators := normalizeRequestedIndicators(nil)
@@ -69,113 +116,110 @@ func (s *Service) GenerateCompanyReport(
 		year = req.GetBody().GetYear()
 	}
 	if year <= 0 {
-		return nil, human_error.BadRequest(nil, "Необходимо указать год")
+		return companyReportPlan{}, human_error.BadRequest(nil, "Необходимо указать год")
 	}
 
 	selectedIndicators, accessScope, err := s.effectiveReportIndicators(ctx, requestedIndicators)
 	if err != nil {
-		return nil, fmt.Errorf("%s: indicator access: %w", op, err)
+		return companyReportPlan{}, fmt.Errorf("%s: indicator access: %w", op, err)
 	}
 	if len(selectedIndicators) == 0 {
-		return nil, human_error.AccessDenied(
+		return companyReportPlan{}, human_error.AccessDenied(
 			nil,
 			"Запрошенные индикаторы недоступны для вашей роли",
 		)
 	}
 
 	author, regionsScope := reportRequestContext(ctx)
-	indicatorsScope := fmt.Sprintf(
-		"%d:%s:%s",
-		year,
-		accessScope,
-		indicatorsScopeKey(selectedIndicators),
-	)
-	reportDate := currentUTCDate()
-	defaultBucket := s.reportStorage.GetBucket()
+	return companyReportPlan{
+		bin:                bin,
+		year:               year,
+		selectedIndicators: selectedIndicators,
+		author:             author,
+		reportDate:         currentUTCDate(),
+		regionsScope:       regionsScope,
+		indicatorsScope: fmt.Sprintf(
+			"%d:%s:%s",
+			year,
+			accessScope,
+			indicatorsScopeKey(selectedIndicators),
+		),
+		bucket: s.reportStorage.GetBucket(),
+	}, nil
+}
 
-	cachedResp, foundInCache, err := s.tryGetCachedCompanyReport(
-		ctx,
-		bin,
-		author,
-		reportDate,
-		regionsScope,
-		indicatorsScope,
-		defaultBucket,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	if foundInCache {
-		return cachedResp, nil
-	}
+func (s *Service) generateAndStoreCompanyReport(
+	ctx context.Context,
+	plan companyReportPlan,
+) (string, error) {
+	const op = "company_indicators.Service.GenerateCompanyReport"
 
 	summaryResp, err := s.GetCompanyIndicatorsSummary(
 		ctx,
-		&pb.GetCompanyIndicatorsSummaryRequest{Bin: bin, Year: &year},
+		&pb.GetCompanyIndicatorsSummaryRequest{Bin: plan.bin, Year: &plan.year},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
-	appearances, err := s.getAllAppearancesForReport(ctx, bin, year, selectedIndicators)
+	appearances, err := s.getAllAppearancesForReport(
+		ctx,
+		plan.bin,
+		plan.year,
+		plan.selectedIndicators,
+	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
 	reportBytes, err := buildCompanyReportDOCX(
 		summaryResp,
 		appearances,
-		author,
-		selectedIndicators,
+		plan.author,
+		plan.selectedIndicators,
 	)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось сформировать DOCX-отчет")
+		return "", human_error.Internal(err, "Не удалось сформировать DOCX-отчет")
 	}
 
-	bucket := defaultBucket
-	dateKey := reportDate.Format("20060102")
-	scopeHash := reportScopeHash(regionsScope, indicatorsScope)
+	dateKey := plan.reportDate.Format("20060102")
 	createdAt := time.Now().UTC()
 	key := fmt.Sprintf(
 		"reports/company/%s/%s/company_report_%s_%s_%s_%d.docx",
-		bin,
+		plan.bin,
 		dateKey,
-		bin,
+		plan.bin,
 		dateKey,
-		scopeHash,
+		reportScopeHash(plan.regionsScope, plan.indicatorsScope),
 		createdAt.Unix(),
 	)
 
 	if _, err = s.reportStorage.UploadFile(
 		ctx,
-		bucket,
+		plan.bucket,
 		key,
 		reportBytes,
 		reportContentTypeDOCX,
 	); err != nil {
-		return nil, human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
+		return "", human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
 	}
 
 	s.saveCompanyReportCache(
 		ctx,
-		bin,
-		reportDate,
-		regionsScope,
-		indicatorsScope,
-		bucket,
+		plan.bin,
+		plan.reportDate,
+		plan.regionsScope,
+		plan.indicatorsScope,
+		plan.bucket,
 		key,
-		author,
+		plan.author,
 	)
 
-	url, err := s.reportStorage.GetPermanentFileURL(bucket, key)
+	reportURL, err := s.reportStorage.GetPermanentFileURL(plan.bucket, key)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить ссылку на DOCX-отчет")
+		return "", human_error.Internal(err, "Не удалось получить ссылку на DOCX-отчет")
 	}
-	url = appendCreatedAtUnix(url, createdAt)
-
-	s.notifyCompanyReportGenerated(ctx, author, bin, url)
-
-	return &pb.GenerateCompanyReportResponse{Url: url}, nil
+	return appendCreatedAtUnix(reportURL, createdAt), nil
 }
 
 func (s *Service) tryGetCachedCompanyReport(

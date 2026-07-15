@@ -15,6 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
@@ -485,82 +487,43 @@ func (s *Service) handleProblematicContracts(
 	return reader, fileName, nil
 }
 
+type allIndicatorsRequests struct {
+	base           export.GetIndicatorFilter
+	contractDiff   export.GetIndicatorFilter
+	pair           export.GetIndicatorFilter
+	problematic    export.GetIndicatorFilter
+	dumping        export.GetIndicatorFilter
+	minimalDumping export.GetIndicatorFilter
+}
+
+type allIndicatorsExportData struct {
+	contractDiffs           []analysis.ContractDiff
+	pairs                   []analysis.CustomerSupplierPair
+	problematicContracts    []analysis.ProblematicContract
+	dumpingContracts        []analysis.DumpingContract
+	minimalDumpingContracts []analysis.MinimalDumpingContract
+	contracts               []modelcontract.Contract
+	contractPayments        []modelcontract.Payment
+}
+
 func (s *Service) handlerAllIndicators(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	baseRequest := unload.Request
-	baseRequest.Hidden = true
-
-	// Create service-specific requests with cleared sort criteria to avoid table alias conflicts
-	contractDiffRequest := baseRequest
-	contractDiffRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
-
-	customerSupplierPairRequest := baseRequest
-	customerSupplierPairRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
-
-	problematicContractsRequest := baseRequest
-	problematicContractsRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
-
-	dumpingContractsRequest := baseRequest
-	dumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
-
-	minimalDumpingContractsRequest := baseRequest
-	minimalDumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
-
-	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, contractDiffRequest)
+	data, err := s.loadAllIndicatorsExportData(ctx, planAllIndicatorsRequests(unload.Request))
 	if err != nil {
-		return nil, "", fmt.Errorf("get contract diffs: %w", err)
-	}
-
-	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(
-		ctx,
-		customerSupplierPairRequest,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("get customer supplier pairs: %w", err)
-	}
-
-	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(
-		ctx,
-		problematicContractsRequest,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("get problematic contracts: %w", err)
-	}
-
-	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, dumpingContractsRequest)
-	if err != nil {
-		return nil, "", fmt.Errorf("get dumping contracts: %w", err)
-	}
-
-	minimalDumpingContracts, _, err := s.minimalDumpingContracts.GetMinimalDumpingContracts(
-		ctx,
-		minimalDumpingContractsRequest,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("get minimal dumping contracts: %w", err)
-	}
-
-	contracts, _, err := s.contract.GetContracts(ctx, baseRequest)
-	if err != nil {
-		return nil, "", fmt.Errorf("get contracts: %w", err)
-	}
-
-	contractPayments, _, err := s.contract.GetContractPayments(ctx)
-	if err != nil {
-		return nil, "", fmt.Errorf("get contract payments: %w", err)
+		return nil, "", err
 	}
 
 	reader, err := excel.GenerateAllIndicatorsExcelStream(
 		ctx,
-		contractDiffs,
-		pairs,
-		problematicContracts,
-		dumpingContracts,
-		minimalDumpingContracts,
-		contracts,
-		contractPayments,
+		data.contractDiffs,
+		data.pairs,
+		data.problematicContracts,
+		data.dumpingContracts,
+		data.minimalDumpingContracts,
+		data.contracts,
+		data.contractPayments,
 	)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for all indicators: %w", err)
@@ -571,6 +534,72 @@ func (s *Service) handlerAllIndicators(
 		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
+}
+
+func planAllIndicatorsRequests(base export.GetIndicatorFilter) allIndicatorsRequests {
+	base.Hidden = true
+	withoutSort := base
+	withoutSort.SortCriteria = []string{}
+
+	return allIndicatorsRequests{
+		base:           base,
+		contractDiff:   withoutSort,
+		pair:           withoutSort,
+		problematic:    withoutSort,
+		dumping:        withoutSort,
+		minimalDumping: withoutSort,
+	}
+}
+
+func (s *Service) loadAllIndicatorsExportData(
+	ctx context.Context,
+	requests allIndicatorsRequests,
+) (allIndicatorsExportData, error) {
+	var data allIndicatorsExportData
+	var err error
+
+	data.contractDiffs, _, err = s.contractDiff.GetContractDiffs(ctx, requests.contractDiff)
+	if err != nil {
+		return data, fmt.Errorf("get contract diffs: %w", err)
+	}
+
+	data.pairs, _, err = s.customerSupplierPair.GetCustomerSupplierPairs(ctx, requests.pair)
+	if err != nil {
+		return data, fmt.Errorf("get customer supplier pairs: %w", err)
+	}
+
+	data.problematicContracts, _, err = s.problematicContracts.GetProblematicContracts(
+		ctx,
+		requests.problematic,
+	)
+	if err != nil {
+		return data, fmt.Errorf("get problematic contracts: %w", err)
+	}
+
+	data.dumpingContracts, _, err = s.dumpingContracts.GetDumpingContracts(ctx, requests.dumping)
+	if err != nil {
+		return data, fmt.Errorf("get dumping contracts: %w", err)
+	}
+
+	data.minimalDumpingContracts, _, err = s.minimalDumpingContracts.GetMinimalDumpingContracts(
+		ctx,
+		requests.minimalDumping,
+	)
+	if err != nil {
+		return data, fmt.Errorf("get minimal dumping contracts: %w", err)
+	}
+
+	data.contracts, _, err = s.contract.GetContracts(ctx, requests.base)
+	if err != nil {
+		return data, fmt.Errorf("get contracts: %w", err)
+	}
+
+	data.contractPayments, _, err = s.contract.GetContractPayments(ctx)
+	if err != nil {
+		return data, fmt.Errorf("get contract payments: %w", err)
+	}
+
+	return data, nil
 }
 
 func (s *Service) handleDumpingContracts(

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -17,13 +18,20 @@ const (
 	defaultPageLimit = 20
 )
 
+type indicatorDetailsRequest struct {
+	bin           string
+	year          int32
+	indicatorType *pbshared.SortIndicator
+	page          int32
+	limit         int32
+}
+
 func (s *Service) GetCompanyIndicators(
 	ctx context.Context,
 	req *pb.GetCompanyIndicatorsRequest,
 ) (*pb.GetCompanyIndicatorsResponse, error) {
 	const op = "company_indicators.Service.GetCompanyIndicators"
 
-	// Validate BIN
 	if req.GetBin() == "" {
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
@@ -37,7 +45,54 @@ func (s *Service) GetCompanyIndicators(
 		}
 	}
 
-	// Set pagination defaults
+	normalized, err := normalizeIndicatorDetailsRequest(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	appearances, err := s.repo.GetCompanyIndicators(
+		ctx,
+		normalized.bin,
+		normalized.year,
+		normalized.indicatorType,
+		uint64(normalized.limit),
+		uint64((normalized.page-1)*normalized.limit),
+	)
+	if err != nil {
+		return nil, human_error.Internal(
+			err,
+			"Не удалось получить появления компании в индикаторах",
+		)
+	}
+
+	pbAppearances, err := s.enrichAppearancesWithCounterparties(ctx, appearances)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, normalized.bin, normalized.year)
+	if err != nil {
+		return nil, human_error.Internal(err, "Не удалось получить сводку по компании")
+	}
+
+	lastUpdated, ok := s.cachedLastUpdated()
+	if !ok {
+		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
+	}
+
+	return s.buildCompanyIndicatorsResponse(
+		companyInfo,
+		pbAppearances,
+		summary,
+		normalized,
+		lastUpdated,
+	), nil
+}
+
+func normalizeIndicatorDetailsRequest(
+	ctx context.Context,
+	req *pb.GetCompanyIndicatorsRequest,
+) (indicatorDetailsRequest, error) {
 	page := int32(1)
 	limit := int32(defaultPageLimit)
 	if req.GetPagination() != nil {
@@ -50,19 +105,17 @@ func (s *Service) GetCompanyIndicators(
 	}
 
 	if req.Year == nil || req.GetYear() <= 0 {
-		return nil, human_error.BadRequest(nil, "Необходимо указать год")
+		return indicatorDetailsRequest{}, human_error.BadRequest(nil, "Необходимо указать год")
 	}
-	year := req.GetYear()
 
-	bin := req.GetBin()
 	var indicatorType *pbshared.SortIndicator
 	if req.GetIndicatorType() != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED {
-		it := req.GetIndicatorType()
-		indicatorType = &it
-		if isAdminGatedCompanyIndicator(it) {
+		indicator := req.GetIndicatorType()
+		indicatorType = &indicator
+		if isAdminGatedCompanyIndicator(indicator) {
 			roles, rolesFound := context_info.GetRoles(ctx)
 			if !rolesFound || !roles.IsAdmin() {
-				return nil, human_error.AccessDenied(
+				return indicatorDetailsRequest{}, human_error.AccessDenied(
 					nil,
 					"Индикатор доступен только администратору",
 				)
@@ -70,48 +123,24 @@ func (s *Service) GetCompanyIndicators(
 		}
 	}
 
-	// Get appearances from repository
-	appearances, err := s.repo.GetCompanyIndicators(
-		ctx,
-		bin,
-		year,
-		indicatorType,
-		uint64(limit),
-		uint64((page-1)*limit),
-	)
-	if err != nil {
-		return nil, human_error.Internal(
-			err,
-			"Не удалось получить появления компании в индикаторах",
-		)
-	}
+	return indicatorDetailsRequest{
+		bin:           req.GetBin(),
+		year:          req.GetYear(),
+		indicatorType: indicatorType,
+		page:          page,
+		limit:         limit,
+	}, nil
+}
 
-	// Prepare response with counterparty information
-	pbAppearances, err := s.enrichAppearancesWithCounterparties(ctx, appearances)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	// Get total count for pagination
-	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, bin, year)
-	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить сводку по компании")
-	}
-
-	totalCount := s.calculateTotalCount(summary, indicatorType)
-	totalPages := (int(totalCount) + int(limit) - 1) / int(limit)
-
-	pageDescriptor := &pbshared.PageDescriptor{
-		CurrentPage:  page,
-		TotalPages:   int32(totalPages),
-		TotalCount:   totalCount,
-		CurrentLimit: limit,
-	}
-
-	lastUpdated, ok := s.cachedLastUpdated()
-	if !ok {
-		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
-	}
+func (s *Service) buildCompanyIndicatorsResponse(
+	companyInfo *company.Company,
+	appearances []*pb.IndicatorAppearance,
+	summary *company_indicators.IndicatorSummary,
+	req indicatorDetailsRequest,
+	lastUpdated *time.Time,
+) *pb.GetCompanyIndicatorsResponse {
+	totalCount := s.calculateTotalCount(summary, req.indicatorType)
+	totalPages := (int(totalCount) + int(req.limit) - 1) / int(req.limit)
 
 	return &pb.GetCompanyIndicatorsResponse{
 		Company: &pb.CompanyInfo{
@@ -120,10 +149,15 @@ func (s *Service) GetCompanyIndicators(
 			FullName: companyInfo.FullNameRu,
 			Pid:      companyInfo.PID,
 		},
-		Appearances: pbAppearances,
-		Page:        pageDescriptor,
+		Appearances: appearances,
+		Page: &pbshared.PageDescriptor{
+			CurrentPage:  req.page,
+			TotalPages:   int32(totalPages),
+			TotalCount:   totalCount,
+			CurrentLimit: req.limit,
+		},
 		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
-	}, nil
+	}
 }
 
 // enrichAppearancesWithCounterparties enriches appearances with counterparty information.
