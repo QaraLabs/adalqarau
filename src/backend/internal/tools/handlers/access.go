@@ -12,7 +12,7 @@ import (
 func EnsureNotViewer(ctx context.Context, message string) error {
 	const op = "handlers.EnsureNotViewer"
 
-	if roles, ok := context_info.GetRoles(ctx); ok && roles.IsViewer() {
+	if roles, ok := context_info.GetRoles(ctx); ok && roles.IsViewerOnly() {
 		return human_error.AccessDenied(fmt.Errorf("%s: viewer access denied", op), message)
 	}
 

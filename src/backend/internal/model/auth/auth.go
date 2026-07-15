@@ -122,6 +122,18 @@ func (roles UserRoles) IsViewer() bool {
 	return roles.HasRole(UserRoleViewer)
 }
 
+func (roles UserRoles) IsViewerOnly() bool {
+	if len(roles) == 0 {
+		return false
+	}
+	for _, role := range roles {
+		if role != UserRoleViewer {
+			return false
+		}
+	}
+	return true
+}
+
 // Strings возвращает строковые представления всех ролей.
 func (roles UserRoles) Strings() []string {
 	return lo.Map(roles, func(r UserRole, _ int) string { return r.String() })

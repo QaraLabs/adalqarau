@@ -158,6 +158,16 @@ func TestUserRoles_HasRole(t *testing.T) {
 	}
 }
 
+func TestUserRoles_IsViewerOnly(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, auth.UserRoles{auth.UserRoleViewer}.IsViewerOnly())
+	assert.True(t, auth.UserRoles{auth.UserRoleViewer, auth.UserRoleViewer}.IsViewerOnly())
+	assert.False(t, auth.UserRoles{}.IsViewerOnly())
+	assert.False(t, auth.UserRoles{auth.UserRoleAdmin, auth.UserRoleViewer}.IsViewerOnly())
+	assert.False(t, auth.UserRoles{auth.UserRoleUser, auth.UserRoleViewer}.IsViewerOnly())
+}
+
 func TestUserRoles_Overlaps(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
