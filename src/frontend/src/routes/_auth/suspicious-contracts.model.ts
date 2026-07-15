@@ -7,6 +7,13 @@ import {
 export const QUEUE_MODES = ["risk", "review", "fresh", "amount"] as const;
 export type QueueMode = (typeof QUEUE_MODES)[number];
 
+export const CONTRACT_STATUS_OPTIONS = [
+  { value: "active", statusIds: [190, 290, 310] },
+  { value: "changed", statusIds: [455] },
+  { value: "extra_agreement", statusIds: [450] },
+  { value: "termination_pending", statusIds: [345] },
+] as const;
+
 export type SuspiciousContractsSearch = {
   page?: number;
   pageSize?: number;
