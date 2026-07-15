@@ -1,0 +1,157 @@
+import type { CompanyWithIndicators } from "@proto/company_indicators/v1/company_indicators_pb";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useIndicatorLabels } from "@/lib/bindings";
+import { cn } from "@/lib/utils";
+import { useCompanySearchColumns } from "./-company-search-list-columns";
+import { CompanySearchEmptyState } from "./-company-search-list-filters";
+import {
+  COMPANY_SEARCH_COPY,
+  INDICATOR_CONFIG
+  
+} from "./-company-search.config";
+import type {IndicatorKey} from "./-company-search.config";
+
+type PageInfo = { totalPages: number } | undefined;
+
+type CompanySearchResultsProps = {
+  locale: keyof typeof COMPANY_SEARCH_COPY;
+  companies: CompanyWithIndicators[];
+  pageInfo: PageInfo;
+  page: number;
+  setPage: React.Dispatch<React.SetStateAction<number>>;
+  enabled: Set<IndicatorKey>;
+  expandedRows: Set<number>;
+  setExpandedRows: React.Dispatch<React.SetStateAction<Set<number>>>;
+  queryEnabled: boolean;
+  hasInput: boolean;
+  isQueryValid: boolean;
+  isPending: boolean;
+  onOpenIndicators: (bin: string) => void;
+};
+
+export function CompanySearchResults({
+  locale,
+  companies,
+  pageInfo,
+  page,
+  setPage,
+  enabled,
+  expandedRows,
+  setExpandedRows,
+  queryEnabled,
+  hasInput,
+  isQueryValid,
+  isPending,
+  onOpenIndicators,
+}: CompanySearchResultsProps) {
+  const copy = COMPANY_SEARCH_COPY[locale];
+  const indicatorLabels = useIndicatorLabels();
+
+  function toggleRow(index: number) {
+    setExpandedRows((previous) => {
+      const next = new Set(previous);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
+  const columns = useCompanySearchColumns({
+    locale,
+    expandedRows,
+    toggleRow,
+    onOpenIndicators,
+  });
+
+  return (
+    <>
+      {!queryEnabled && enabled.size === 0 ? (
+        <CompanySearchEmptyState message={copy.selectIndicator} />
+      ) : hasInput && !isQueryValid ? (
+        <CompanySearchEmptyState message={copy.minTwoCharsSearch} />
+      ) : queryEnabled && isPending ? (
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={companies}
+          getRowId={(company, index) =>
+            `${company.company?.bin ?? "company"}-${index}`
+          }
+          emptyMessage={copy.companiesNotFound}
+          className="min-w-0 [&_table]:table-fixed"
+          getRowClassName={(row) =>
+            cn("cursor-pointer", expandedRows.has(row.index) && "bg-muted/40")
+          }
+          onRowClick={(row) => toggleRow(row.index)}
+          renderSubRow={(row) => {
+            if (!expandedRows.has(row.index)) return null;
+            return (
+              <div className="grid grid-cols-2 gap-2 bg-muted/20 p-4 sm:grid-cols-4">
+                {INDICATOR_CONFIG.filter((config) =>
+                  enabled.has(config.key),
+                ).map((config) => {
+                  const label = indicatorLabels[config.labelKey];
+                  const count =
+                    row.original.indicatorCounts?.[
+                      config.key as keyof typeof row.original.indicatorCounts
+                    ] ?? 0;
+                  const numericCount = Number(count);
+                  return (
+                    <div
+                      key={config.key}
+                      className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
+                    >
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                        <config.icon />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{label}</p>
+                      </div>
+                      <Badge
+                        variant={numericCount > 0 ? "default" : "secondary"}
+                      >
+                        {numericCount}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }}
+        />
+      )}
+
+      {(pageInfo?.totalPages ?? 0) > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-1">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((current) => current - 1)}
+          >
+            {copy.previous}
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {page} / {pageInfo?.totalPages ?? 1}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= (pageInfo?.totalPages ?? 1)}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            {copy.next}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
