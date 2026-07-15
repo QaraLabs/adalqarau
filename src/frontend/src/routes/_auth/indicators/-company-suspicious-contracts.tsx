@@ -14,7 +14,7 @@ import { RiskLevel } from "@/lib/api/company-indicators";
 import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
-import type { CompanySuspiciousContract } from "./company-search.model";
+import type { CompanySuspiciousContract } from "./-company-search.model";
 import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
 export function CompanySuspiciousContracts({

@@ -24,17 +24,17 @@ import { useAuth } from "@/lib/auth-context";
 import { ALL_REGIONS, useRegionLabels } from "@/lib/bindings";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import type { VerdictDialogState } from "./suspicious-contracts-verdict-dialog";
+import type { VerdictDialogState } from "./-suspicious-contracts-verdict-dialog";
 import type {
   QueueMode,
   SuspiciousContractsSearch,
   SuspiciousContractsSearchPatch,
-} from "./suspicious-contracts.model";
-import { SuspiciousContractsDetailSheet } from "./suspicious-contracts-detail-sheet";
-import { SuspiciousContractsFilters } from "./suspicious-contracts-filters";
-import { SuspiciousContractsTable } from "./suspicious-contracts-table";
-import { SuspiciousContractsVerdictDialog } from "./suspicious-contracts-verdict-dialog";
-import { getSuspiciousContractsCopy } from "./suspicious-contracts.copy";
+} from "./-suspicious-contracts.model";
+import { SuspiciousContractsDetailSheet } from "./-suspicious-contracts-detail-sheet";
+import { SuspiciousContractsFilters } from "./-suspicious-contracts-filters";
+import { SuspiciousContractsTable } from "./-suspicious-contracts-table";
+import { SuspiciousContractsVerdictDialog } from "./-suspicious-contracts-verdict-dialog";
+import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   CONTRACT_STATUS_OPTIONS,
   QUEUE_MODES,
@@ -43,8 +43,8 @@ import {
   filterQueueItems,
   getQueueModeConfig,
   isPendingReview,
-} from "./suspicious-contracts.model";
-import { formatCount } from "./suspicious-contracts.view-model";
+} from "./-suspicious-contracts.model";
+import { formatCount } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
   validateSearch: z.object({

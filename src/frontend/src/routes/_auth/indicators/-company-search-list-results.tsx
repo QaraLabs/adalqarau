@@ -5,14 +5,13 @@ import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIndicatorLabels } from "@/lib/bindings";
 import { cn } from "@/lib/utils";
+import type { IndicatorKey } from "./-company-search.config";
 import { useCompanySearchColumns } from "./-company-search-list-columns";
 import { CompanySearchEmptyState } from "./-company-search-list-filters";
 import {
   COMPANY_SEARCH_COPY,
-  INDICATOR_CONFIG
-  
+  INDICATOR_CONFIG,
 } from "./-company-search.config";
-import type {IndicatorKey} from "./-company-search.config";
 
 type PageInfo = { totalPages: number } | undefined;
 

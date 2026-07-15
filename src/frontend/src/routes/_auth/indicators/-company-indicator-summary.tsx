@@ -20,16 +20,15 @@ import { isTestingSortIndicator, useIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
+import type { SummaryCard } from "./-company-search.config";
 import {
   COMPANY_SEARCH_COPY,
-  COMPANY_SUMMARY_CARD_CONFIG
-  
+  COMPANY_SUMMARY_CARD_CONFIG,
 } from "./-company-search.config";
-import type {SummaryCard} from "./-company-search.config";
 import {
   findCompanySummaryStat,
   getCompanySummaryCount,
-} from "./company-search.model";
+} from "./-company-search.model";
 
 export function useCompanySummaryCards(
   summary: IndicatorSummary | undefined,

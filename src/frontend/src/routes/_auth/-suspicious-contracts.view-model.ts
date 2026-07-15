@@ -1,7 +1,7 @@
 import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
 import { formatTimestamp } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
-import type { SuspiciousContractsCopy } from "./suspicious-contracts.copy";
+import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 
 const intlLocales: Record<Locale, string> = {
   ru: "ru-RU",

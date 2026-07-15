@@ -17,8 +17,8 @@ import {
   DEFAULT_COMPANY_YEAR,
   YEARS,
 } from "./-company-search.config";
+import { mergeCompanySuspiciousContracts } from "./-company-search.model";
 import { CompanySuspiciousContracts } from "./-company-suspicious-contracts";
-import { mergeCompanySuspiciousContracts } from "./company-search.model";
 
 export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const locale = getLocale();

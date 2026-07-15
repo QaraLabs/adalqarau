@@ -38,15 +38,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { SuspiciousContractsCopy } from "./suspicious-contracts.copy";
+import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import type {
   QueueMode,
   SuspiciousContractsSearchPatch,
-} from "./suspicious-contracts.model";
+} from "./-suspicious-contracts.model";
 import {
   CONTRACT_STATUS_OPTIONS,
   QUEUE_MODES,
-} from "./suspicious-contracts.model";
+} from "./-suspicious-contracts.model";
 
 export type SuspiciousContractsFiltersViewModel = {
   copy: SuspiciousContractsCopy;

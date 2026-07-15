@@ -19,12 +19,11 @@ import { CompanySearchSort } from "@/lib/api/company-indicators";
 import { useIndicatorLabels } from "@/lib/bindings";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
+import type { IndicatorKey } from "./-company-search.config";
 import {
   COMPANY_SEARCH_COPY,
-  INDICATOR_CONFIG
-  
+  INDICATOR_CONFIG,
 } from "./-company-search.config";
-import type {IndicatorKey} from "./-company-search.config";
 
 type CompanySearchFiltersProps = {
   locale: keyof typeof COMPANY_SEARCH_COPY;

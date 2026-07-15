@@ -13,12 +13,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
 import { ContractVerdict } from "@/lib/api/suspicious-contracts";
-import type { SuspiciousContractsCopy } from "./suspicious-contracts.copy";
+import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   formatContribution,
   formatPrecision,
   getFactorLabel,
-} from "./suspicious-contracts.view-model";
+} from "./-suspicious-contracts.view-model";
 
 export type VerdictDialogState = {
   contract: SuspiciousContract;

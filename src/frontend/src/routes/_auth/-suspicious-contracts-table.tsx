@@ -23,7 +23,7 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
-import type { SuspiciousContractsCopy } from "./suspicious-contracts.copy";
+import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   customerName,
   formatContribution,
@@ -32,7 +32,7 @@ import {
   getRiskInfo,
   riskToneFromScore,
   supplierName,
-} from "./suspicious-contracts.view-model";
+} from "./-suspicious-contracts.view-model";
 
 export type SuspiciousContractsTableViewModel = {
   copy: SuspiciousContractsCopy;

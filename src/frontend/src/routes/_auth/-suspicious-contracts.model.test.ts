@@ -8,7 +8,7 @@ import {
   applySuspiciousContractsSearchPatch,
   buildVerdictPayload,
   getQueueModeConfig,
-} from "./suspicious-contracts.model";
+} from "./-suspicious-contracts.model";
 
 describe("suspicious contracts model", () => {
   it("applies search patches and resets only the page by default", () => {

@@ -4,14 +4,13 @@ import {
   useSearchCompanies,
 } from "@/lib/api/company-indicators";
 import { getLocale } from "@/paraglide/runtime.js";
+import type { IndicatorKey } from "./-company-search.config";
 import { CompanySearchFilters } from "./-company-search-list-filters";
 import { CompanySearchResults } from "./-company-search-list-results";
 import {
   COMPANY_SEARCH_COPY,
-  INDICATOR_CONFIG
-  
+  INDICATOR_CONFIG,
 } from "./-company-search.config";
-import type {IndicatorKey} from "./-company-search.config";
 
 export function CompanySearchTab({
   onOpenIndicators,

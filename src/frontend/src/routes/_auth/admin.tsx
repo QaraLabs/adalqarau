@@ -15,7 +15,11 @@ import {
 import type { IndicatorWeightInfo } from "@/lib/api/suspicious-contracts";
 import { formatTimestamp } from "@/lib/formatters";
 import { m } from "@/paraglide/messages.js";
-import { AdminActivityTab, AdminExportsTab, AdminUsersTab } from "./admin-tabs";
+import {
+  AdminActivityTab,
+  AdminExportsTab,
+  AdminUsersTab,
+} from "./-admin-tabs";
 
 export const Route = createFileRoute("/_auth/admin")({
   beforeLoad: async () => {
