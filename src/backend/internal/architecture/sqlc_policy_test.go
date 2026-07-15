@@ -20,11 +20,10 @@ const (
 )
 
 var allowedDBNewFiles = map[string]struct{}{
-	"cmd/api/main.go":            {},
-	"cmd/cron_runner/main.go":    {},
-	"cmd/cron_scheduler/main.go": {},
-	"cmd/sync_worker/main.go":    {},
-	"cmd/telegram_bot/main.go":   {},
+	"internal/bootstrap/api/run.go":                 {},
+	"internal/bootstrap/cronprocess/process.go":     {},
+	"internal/bootstrap/syncworker/syncworker.go":   {},
+	"internal/bootstrap/telegrambot/telegrambot.go": {},
 }
 
 var sqlExecutionMethods = map[string]struct{}{
@@ -139,7 +138,7 @@ func main() { _ = db.New(nil) }`
 		}
 	}
 
-	violations := inspectFile("cmd/cronjobs/arbitrary/main.go", file)
+	violations := inspectFile("internal/job/arbitrary/main.go", file)
 	if len(violations) != 1 || !strings.Contains(violations[0], "db.New outside an executable root") {
 		t.Fatalf("violations = %v, want one db.New executable-root violation", violations)
 	}

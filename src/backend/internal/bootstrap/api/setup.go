@@ -1,4 +1,4 @@
-package internal
+package api
 
 import (
 	"context"
@@ -27,6 +27,8 @@ import (
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
+	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
@@ -52,7 +54,6 @@ import (
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -69,34 +70,6 @@ const (
 	// DatabasePingTimeout defines the timeout for verifying database connectivity.
 	DatabasePingTimeout = 10 * time.Second
 )
-
-// parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
-func parseTelegramTopicIDs(
-	ctx context.Context,
-	topics config.ConfigTelegramTopics,
-) telegram.TopicIDs {
-	result := telegram.TopicIDs{}
-
-	if v, err := strconv.Atoi(topics.Errors); err == nil {
-		result.Errors = v
-	} else if topics.Errors != "" && topics.Errors != "0" {
-		logger.Warnf(ctx, "Error parsing telegram errors topic ID: %v", err)
-	}
-
-	if v, err := strconv.Atoi(topics.Unloads); err == nil {
-		result.Unloads = v
-	} else if topics.Unloads != "" && topics.Unloads != "0" {
-		logger.Warnf(ctx, "Error parsing telegram unloads topic ID: %v", err)
-	}
-
-	if v, err := strconv.Atoi(topics.UserActions); err == nil {
-		result.UserActions = v
-	} else if topics.UserActions != "" && topics.UserActions != "0" {
-		logger.Warnf(ctx, "Error parsing telegram user_actions topic ID: %v", err)
-	}
-
-	return result
-}
 
 type TxSource interface {
 	Begin(context.Context) (pgx.Tx, error)
@@ -195,39 +168,17 @@ func InitializeApp() (*config.Config, error) {
 }
 
 func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error) {
-	const op = "internal.SetupDatabase"
-
-	dsn := config.DatabaseDSN(cfg)
-
-	// Parse the DSN and configure timeouts
-	parseConfig, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		return nil, fmt.Errorf("%s: parse database config: %w", op, err)
-	}
-
-	// Configure connection pool timeouts
-	parseConfig.MaxConnLifetime = MaxConnectionLifetime
-	parseConfig.MaxConnIdleTime = MaxConnectionIdleTime
-	parseConfig.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
-	parseConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
-	if err = dbpool.ApplyEnv(parseConfig, dbpool.Options{
+	pool, err := bootstrappostgres.Open(ctx, &cfg, bootstrappostgres.Profile{
 		MaxConns:          8,
+		MaxConnLifetime:   MaxConnectionLifetime,
+		MaxConnIdleTime:   MaxConnectionIdleTime,
+		ConnectTimeout:    DatabaseConnectTimeout,
 		HealthCheckPeriod: time.Minute,
-	}); err != nil {
-		return nil, fmt.Errorf("%s: configure database pool: %w", op, err)
-	}
-
-	pool, err := pgxpool.NewWithConfig(ctx, parseConfig)
+		Ping:              true,
+		PingTimeout:       DatabasePingTimeout,
+	})
 	if err != nil {
-		return nil, fmt.Errorf("%s: create database pool: %w", op, err)
-	}
-
-	pingCtx, cancel := context.WithTimeout(ctx, DatabasePingTimeout)
-	defer cancel()
-	pingErr := pool.Ping(pingCtx)
-	if pingErr != nil {
-		pool.Close()
-		return nil, fmt.Errorf("%s: ping database: %w", op, pingErr)
+		return nil, fmt.Errorf("internal.SetupDatabase: %w", err)
 	}
 	return pool, nil
 }
@@ -345,7 +296,7 @@ func setupServices(
 		chatID = 0
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
-	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
+	topicIDs := telegramconfig.TopicIDs(ctx, cfg.Telegram.Topics)
 	telegramSvc := telegram.New(telegramAdapter, queries, kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 

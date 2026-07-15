@@ -1,2 +1,2 @@
 // Package internal contains package internal.
-package internal
+package api

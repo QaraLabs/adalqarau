@@ -1,4 +1,4 @@
-package main
+package syncworker
 
 import (
 	contract "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
