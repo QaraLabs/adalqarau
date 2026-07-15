@@ -1,3 +1,4 @@
+import type { UnloadInfo } from "@proto/unload_excel/v1/unload_excel_pb";
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, List, Loader2, RotateCcw, X } from "lucide-react";
@@ -297,40 +298,11 @@ function getRequestChips(
   return chips.length ? chips : [{ label: copy.noExtraFilters }];
 }
 
-function UnloadsPage() {
-  const copy = getUnloadsCopy();
-  const indicatorLabels = useIndicatorLabels();
-  const sortIndicatorLabels = useSortIndicatorLabels();
-  const unloadIndicatorTokenLabels = useUnloadIndicatorTokenLabels();
-  const unloadIndicatorLabels = buildUnloadIndicatorLabels(
-    copy,
-    indicatorLabels,
-  );
-  const user = useAuth().user;
-  const isViewer = useAuth().isViewer;
-  const [createOpen, setCreateOpen] = useState(false);
-  const [selectedIndicator, setSelectedIndicator] = useState<string>("4");
-  const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
-    null,
-  );
-
-  const { data: unloadData, isLoading: unloadsLoading } = useUnloadList(
-    user?.username ?? "",
-    true,
-  );
-  const { data: reportsData, isLoading: reportsLoading } =
-    useListMyCompanyReports(true);
-  const createMutation = useCreateUnload({
-    onSuccess: () => setCreateOpen(false),
-  });
-  const cancelMutation = useCancelUnload();
-  const downloadMutation = useDownloadUnload();
-
-  const unloads = unloadData?.unloads ?? [];
-  const reports = reportsData?.reports ?? [];
-  const isEmpty =
-    !unloads.length && !reports.length && !unloadsLoading && !reportsLoading;
-  const reportColumns: ColumnDef<MyCompanyReport>[] = [
+function createCompanyReportColumns(
+  copy: UnloadsCopy,
+  onSelectReport: (report: MyCompanyReport) => void,
+): ColumnDef<MyCompanyReport>[] {
+  return [
     {
       accessorKey: "companyName",
       header: copy.name,
@@ -377,7 +349,7 @@ function UnloadsPage() {
             size="sm"
             className="h-7 gap-2"
             disabled={!report.url}
-            onClick={() => setSelectedReport(report)}
+            onClick={() => onSelectReport(report)}
           >
             <List className="h-4 w-4" />
             {copy.show}
@@ -408,7 +380,32 @@ function UnloadsPage() {
         ) : null,
     },
   ];
-  const unloadColumns: ColumnDef<(typeof unloads)[number]>[] = [
+}
+
+function createDataUnloadColumns({
+  copy,
+  unloadIndicatorLabels,
+  sortIndicatorLabels,
+  isViewer,
+  createPending,
+  cancelPending,
+  downloadPending,
+  onRepeat,
+  onCancel,
+  onDownload,
+}: {
+  copy: UnloadsCopy;
+  unloadIndicatorLabels: Readonly<Partial<Record<number, string>>>;
+  sortIndicatorLabels: ReturnType<typeof useSortIndicatorLabels>;
+  isViewer: boolean;
+  createPending: boolean;
+  cancelPending: boolean;
+  downloadPending: boolean;
+  onRepeat: (unload: UnloadInfo) => void;
+  onCancel: (id: bigint) => void;
+  onDownload: (id: bigint) => void;
+}): ColumnDef<UnloadInfo>[] {
+  return [
     {
       accessorKey: "indicator",
       header: copy.indicator,
@@ -508,8 +505,8 @@ function UnloadsPage() {
                 size="sm"
                 variant="outline"
                 className="h-7 text-xs"
-                onClick={() => downloadMutation.mutate(unload.unloadId)}
-                disabled={downloadMutation.isPending}
+                onClick={() => onDownload(unload.unloadId)}
+                disabled={downloadPending}
               >
                 <Download className="mr-1 h-3 w-3" />
                 {copy.download}
@@ -520,8 +517,8 @@ function UnloadsPage() {
                 size="sm"
                 variant="ghost"
                 className="h-7 text-xs text-muted-foreground"
-                onClick={() => cancelMutation.mutate(unload.unloadId)}
-                disabled={cancelMutation.isPending}
+                onClick={() => onCancel(unload.unloadId)}
+                disabled={cancelPending}
               >
                 <X className="mr-1 h-3 w-3" />
                 {copy.cancel}
@@ -532,24 +529,8 @@ function UnloadsPage() {
                 size="sm"
                 variant="ghost"
                 className="h-7 text-xs"
-                onClick={() =>
-                  createMutation.mutate({
-                    indicator: unload.indicator,
-                    author: user?.username ?? "",
-                    request: {
-                      page: unload.request?.page,
-                      limit: unload.request?.limit,
-                      isFetchAll: unload.request?.isFetchAll ?? true,
-                      searchText: unload.request?.searchText,
-                      sortCriteria: unload.request?.sortCriteria,
-                      year:
-                        unload.request?.year && unload.request.year > 0
-                          ? unload.request.year
-                          : DEFAULT_UNLOAD_YEAR,
-                    },
-                  })
-                }
-                disabled={createMutation.isPending}
+                onClick={() => onRepeat(unload)}
+                disabled={createPending}
               >
                 <RotateCcw className="mr-1 h-3 w-3" />
                 {copy.repeat}
@@ -560,6 +541,245 @@ function UnloadsPage() {
       },
     },
   ];
+}
+
+function CompanyReportsSection({
+  copy,
+  reports,
+  columns,
+}: {
+  copy: UnloadsCopy;
+  reports: MyCompanyReport[];
+  columns: ColumnDef<MyCompanyReport>[];
+}) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-3">
+        <h3 className="text-base font-medium">{copy.companyReports}</h3>
+        <Badge variant="secondary">{reports.length}</Badge>
+      </div>
+      <DataTable
+        columns={columns}
+        data={reports}
+        getRowId={(report) => String(report.id)}
+        emptyMessage={copy.noCompanyReports}
+      />
+    </section>
+  );
+}
+
+function DataUnloadsSection({
+  copy,
+  unloads,
+  columns,
+}: {
+  copy: UnloadsCopy;
+  unloads: UnloadInfo[];
+  columns: ColumnDef<UnloadInfo>[];
+}) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-3">
+        <h3 className="text-base font-medium">{copy.dataUnloads}</h3>
+        <Badge variant="secondary">{unloads.length}</Badge>
+      </div>
+      <DataTable
+        columns={columns}
+        data={unloads}
+        getRowId={(unload) => String(unload.unloadId)}
+        emptyMessage={copy.noDataUnloads}
+      />
+    </section>
+  );
+}
+
+function CompanyReportDetailsDialog({
+  report,
+  copy,
+  indicatorLabels,
+  unloadIndicatorTokenLabels,
+  onClose,
+}: {
+  report: MyCompanyReport | null;
+  copy: UnloadsCopy;
+  indicatorLabels: ReturnType<typeof useIndicatorLabels>;
+  unloadIndicatorTokenLabels: ReturnType<typeof useUnloadIndicatorTokenLabels>;
+  onClose: () => void;
+}) {
+  const items = report
+    ? reportIndicators(
+        report,
+        copy,
+        indicatorLabels,
+        unloadIndicatorTokenLabels,
+      )
+    : [];
+
+  return (
+    <Dialog open={!!report} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{copy.reportIndicatorsTitle}</DialogTitle>
+        </DialogHeader>
+        {report && (
+          <div className="space-y-3">
+            <div className="space-y-1 rounded-md bg-muted/60 p-3 text-sm">
+              <div>
+                <span className="text-muted-foreground">{copy.name}: </span>
+                {reportDisplayName(report, copy)}
+              </div>
+              <div>
+                <span className="text-muted-foreground">{copy.bin}: </span>
+                {report.bin}
+              </div>
+            </div>
+            {items.length === 0 ? (
+              <div className="py-4 text-center text-sm text-muted-foreground">
+                {copy.noIndicatorData}
+              </div>
+            ) : (
+              <div className="max-h-[50vh] space-y-2 overflow-y-auto pr-1">
+                {items.map((item, index) => (
+                  <div
+                    key={`${item.name}-${index}`}
+                    className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+                  >
+                    <span className="mr-3 flex min-w-0 items-center gap-2">
+                      <span>{item.name}</span>
+                      {item.testing ? <TestingFeatureBadge compact /> : null}
+                    </span>
+                    <Badge variant="secondary">{item.count}</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CreateUnloadDialog({
+  open,
+  copy,
+  unloadIndicatorLabels,
+  isPending,
+  onOpenChange,
+  onCreate,
+}: {
+  open: boolean;
+  copy: UnloadsCopy;
+  unloadIndicatorLabels: Readonly<Partial<Record<number, string>>>;
+  isPending: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreate: (indicator: Indicator) => void;
+}) {
+  const [selectedIndicator, setSelectedIndicator] = useState<string>("4");
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{copy.createUnload}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">{copy.indicator}</label>
+            <Select
+              value={selectedIndicator}
+              onValueChange={setSelectedIndicator}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CREATE_UNLOAD_INDICATORS.map((indicator) => (
+                  <SelectItem key={indicator} value={String(indicator)}>
+                    {unloadIndicatorLabels[indicator]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {copy.cancel}
+          </Button>
+          <Button
+            onClick={() => onCreate(Number(selectedIndicator))}
+            disabled={isPending}
+          >
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isPending ? copy.creating : copy.create}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function UnloadsPage() {
+  const copy = getUnloadsCopy();
+  const indicatorLabels = useIndicatorLabels();
+  const sortIndicatorLabels = useSortIndicatorLabels();
+  const unloadIndicatorTokenLabels = useUnloadIndicatorTokenLabels();
+  const unloadIndicatorLabels = buildUnloadIndicatorLabels(
+    copy,
+    indicatorLabels,
+  );
+  const user = useAuth().user;
+  const isViewer = useAuth().isViewer;
+  const [createOpen, setCreateOpen] = useState(false);
+  const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
+    null,
+  );
+
+  const { data: unloadData, isLoading: unloadsLoading } = useUnloadList(
+    user?.username ?? "",
+    true,
+  );
+  const { data: reportsData, isLoading: reportsLoading } =
+    useListMyCompanyReports(true);
+  const createMutation = useCreateUnload({
+    onSuccess: () => setCreateOpen(false),
+  });
+  const cancelMutation = useCancelUnload();
+  const downloadMutation = useDownloadUnload();
+
+  const unloads = unloadData?.unloads ?? [];
+  const reports = reportsData?.reports ?? [];
+  const isEmpty =
+    !unloads.length && !reports.length && !unloadsLoading && !reportsLoading;
+  const reportColumns = createCompanyReportColumns(copy, setSelectedReport);
+  const unloadColumns = createDataUnloadColumns({
+    copy,
+    unloadIndicatorLabels,
+    sortIndicatorLabels,
+    isViewer,
+    createPending: createMutation.isPending,
+    cancelPending: cancelMutation.isPending,
+    downloadPending: downloadMutation.isPending,
+    onCancel: (id) => cancelMutation.mutate(id),
+    onDownload: (id) => downloadMutation.mutate(id),
+    onRepeat: (unload) =>
+      createMutation.mutate({
+        indicator: unload.indicator,
+        author: user?.username ?? "",
+        request: {
+          page: unload.request?.page,
+          limit: unload.request?.limit,
+          isFetchAll: unload.request?.isFetchAll ?? true,
+          searchText: unload.request?.searchText,
+          sortCriteria: unload.request?.sortCriteria,
+          year:
+            unload.request?.year && unload.request.year > 0
+              ? unload.request.year
+              : DEFAULT_UNLOAD_YEAR,
+        },
+      }),
+  });
 
   return (
     <Page>
@@ -590,144 +810,40 @@ function UnloadsPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <section className="space-y-3">
-            <div className="flex items-center gap-3">
-              <h3 className="text-base font-medium">{copy.companyReports}</h3>
-              <Badge variant="secondary">{reports.length}</Badge>
-            </div>
-            <DataTable
-              columns={reportColumns}
-              data={reports}
-              getRowId={(report) => String(report.id)}
-              emptyMessage={copy.noCompanyReports}
-            />
-          </section>
-
-          <section className="space-y-3">
-            <div className="flex items-center gap-3">
-              <h3 className="text-base font-medium">{copy.dataUnloads}</h3>
-              <Badge variant="secondary">{unloads.length}</Badge>
-            </div>
-            <DataTable
-              columns={unloadColumns}
-              data={unloads}
-              getRowId={(unload) => String(unload.unloadId)}
-              emptyMessage={copy.noDataUnloads}
-            />
-          </section>
+          <CompanyReportsSection
+            copy={copy}
+            reports={reports}
+            columns={reportColumns}
+          />
+          <DataUnloadsSection
+            copy={copy}
+            unloads={unloads}
+            columns={unloadColumns}
+          />
         </div>
       )}
 
-      <Dialog
-        open={!!selectedReport}
-        onOpenChange={(open) => !open && setSelectedReport(null)}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{copy.reportIndicatorsTitle}</DialogTitle>
-          </DialogHeader>
-          {selectedReport &&
-            (() => {
-              const items = reportIndicators(
-                selectedReport,
-                copy,
-                indicatorLabels,
-                unloadIndicatorTokenLabels,
-              );
-              return (
-                <div className="space-y-3">
-                  <div className="space-y-1 rounded-md bg-muted/60 p-3 text-sm">
-                    <div>
-                      <span className="text-muted-foreground">
-                        {copy.name}:{" "}
-                      </span>
-                      {reportDisplayName(selectedReport, copy)}
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">
-                        {copy.bin}:{" "}
-                      </span>
-                      {selectedReport.bin}
-                    </div>
-                  </div>
-                  {items.length === 0 ? (
-                    <div className="py-4 text-center text-sm text-muted-foreground">
-                      {copy.noIndicatorData}
-                    </div>
-                  ) : (
-                    <div className="max-h-[50vh] space-y-2 overflow-y-auto pr-1">
-                      {items.map((item, i) => (
-                        <div
-                          key={i}
-                          className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
-                        >
-                          <span className="mr-3 flex min-w-0 items-center gap-2">
-                            <span>{item.name}</span>
-                            {item.testing ? (
-                              <TestingFeatureBadge compact />
-                            ) : null}
-                          </span>
-                          <Badge variant="secondary">{item.count}</Badge>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{copy.createUnload}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">{copy.indicator}</label>
-              <Select
-                value={selectedIndicator}
-                onValueChange={setSelectedIndicator}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CREATE_UNLOAD_INDICATORS.map((indicator) => (
-                    <SelectItem key={indicator} value={String(indicator)}>
-                      {unloadIndicatorLabels[indicator]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              {copy.cancel}
-            </Button>
-            <Button
-              onClick={() =>
-                createMutation.mutate({
-                  indicator: Number(selectedIndicator),
-                  author: user?.username ?? "",
-                  request: {
-                    isFetchAll: true,
-                    year: DEFAULT_UNLOAD_YEAR,
-                  },
-                })
-              }
-              disabled={createMutation.isPending}
-            >
-              {createMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              {createMutation.isPending ? copy.creating : copy.create}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CompanyReportDetailsDialog
+        report={selectedReport}
+        copy={copy}
+        indicatorLabels={indicatorLabels}
+        unloadIndicatorTokenLabels={unloadIndicatorTokenLabels}
+        onClose={() => setSelectedReport(null)}
+      />
+      <CreateUnloadDialog
+        open={createOpen}
+        copy={copy}
+        unloadIndicatorLabels={unloadIndicatorLabels}
+        isPending={createMutation.isPending}
+        onOpenChange={setCreateOpen}
+        onCreate={(indicator) =>
+          createMutation.mutate({
+            indicator,
+            author: user?.username ?? "",
+            request: { isFetchAll: true, year: DEFAULT_UNLOAD_YEAR },
+          })
+        }
+      />
     </Page>
   );
 }

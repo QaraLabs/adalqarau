@@ -1,3 +1,4 @@
+import type { AnomalousPrice } from "@proto/anomalous_prices/v1/anomalous_prices_pb";
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -49,7 +50,7 @@ import {
   useUpdateAnomalousPrice,
 } from "@/lib/api/indicators/anomalous-prices";
 import type { AnomalousPricesFilters } from "@/lib/api/indicators/anomalous-prices";
-import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
+import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
@@ -57,6 +58,11 @@ import {
   getLatestAvailableYear,
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
+import {
+  buildIndicatorSearchOptions,
+  getIndicatorRouteStatus,
+  updateIndicatorSearch,
+} from "@/lib/indicator-route-state";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { m } from "@/paraglide/messages.js";
@@ -362,90 +368,28 @@ function AnomalousPriceComparisonDialog({
   );
 }
 
-function AnomalousPricesPage() {
-  const isViewer = useAuth().isViewer;
-  const locale = getLocale();
-  const copy = useIndicatorCopy();
-  const extremeCopy = getExtremeCopy();
-  const navigate = useNavigate({ from: Route.fullPath });
-  const {
-    page = 1,
-    searchText = "",
-    searchVariant = "customer",
-    year,
-    status,
-    sort = "",
-    truCode = "",
-    deviationType = DeviationType.UNSPECIFIED,
-    hideExtreme,
-    extremeThreshold,
-  } = Route.useSearch();
-  const [truCodeInput, setTruCodeInput] = useState(truCode);
-  const [extremeThresholdInput, setExtremeThresholdInput] = useState(
-    (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
-  );
-
-  useEffect(() => {
-    setExtremeThresholdInput(
-      (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
-    );
-  }, [extremeThreshold]);
-
-  function update(updates: Record<string, unknown>, resetPage = true) {
-    void navigate({
-      search: (prev: Record<string, unknown>) => ({
-        ...prev,
-        ...updates,
-        ...(resetPage ? { page: undefined } : {}),
-      }),
-    });
-  }
-
-  const searchOptions: AnomalousPricesFilters["searchText"] = searchText
-    ? {
-        id: searchVariant === "id" ? searchText : "",
-        customer: searchVariant === "customer" ? searchText : "",
-        supplier: searchVariant === "supplier" ? searchText : "",
-      }
-    : undefined;
-
-  const { data: yearsData, isPending: yearsPending } =
-    useAnomalousPricesYears();
-  const years = getSortedYearsDesc(yearsData?.years);
-  const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
-  const activeExtremeThreshold = hideExtreme
-    ? (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD)
-    : undefined;
-  const { data, isLoading, isFetching } = useAnomalousPrices(
-    selectedYear
-      ? {
-          pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
-          truCode: truCode || undefined,
-          deviationType: deviationType || undefined,
-          extremeDeviationThreshold: activeExtremeThreshold,
-          sortCriteria: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
-        }
-      : null,
-  );
-  const updateMutation = useUpdateAnomalousPrice();
-
-  const items = data?.anomalousPrices ?? [];
-  const pagination = data?.page;
-  const isPageLoading = yearsPending || isLoading;
-  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
-  const columns: ColumnDef<(typeof items)[number]>[] = [
+function createAnomalousPriceColumns({
+  copy,
+  locale,
+  sort,
+  isViewer,
+  isUpdating,
+  onSort,
+  onStatusChange,
+}: {
+  copy: ReturnType<typeof useIndicatorCopy>;
+  locale: ReturnType<typeof getLocale>;
+  sort: string;
+  isViewer: boolean;
+  isUpdating: boolean;
+  onSort: (sort: string) => void;
+  onStatusChange: (id: bigint, status: number, reason?: string) => void;
+}): ColumnDef<AnomalousPrice>[] {
+  return [
     {
       id: "id",
       header: () => (
-        <SortableHeader
-          field="ID"
-          sort={sort}
-          onSort={(s) => update({ sort: s })}
-        >
+        <SortableHeader field="ID" sort={sort} onSort={onSort}>
           ID
         </SortableHeader>
       ),
@@ -531,7 +475,7 @@ function AnomalousPricesPage() {
         <SortableHeader
           field="ACTUAL_PRICE"
           sort={sort}
-          onSort={(s) => update({ sort: s })}
+          onSort={onSort}
           className="justify-end"
         >
           {copy.sum}
@@ -623,7 +567,7 @@ function AnomalousPricesPage() {
                 assignedToName={row.original.assignedToName}
               />
             ),
-          } satisfies ColumnDef<(typeof items)[number]>,
+          } satisfies ColumnDef<AnomalousPrice>,
           {
             id: "actions",
             header: copy.action,
@@ -635,32 +579,97 @@ function AnomalousPricesPage() {
               <StatusActions
                 currentStatus={row.original.status ?? 1}
                 onStatusChange={(status, reason) =>
-                  updateMutation.mutate({
-                    id: BigInt(row.original.id),
-                    status,
-                    reason,
-                  })
+                  onStatusChange(row.original.id, status, reason)
                 }
-                disabled={updateMutation.isPending}
+                disabled={isUpdating}
               />
             ),
-          } satisfies ColumnDef<(typeof items)[number]>,
+          } satisfies ColumnDef<AnomalousPrice>,
         ]
       : []),
-  ];
+  ] as ColumnDef<AnomalousPrice>[];
+}
 
-  const truFilter = (
-    <div className="flex flex-col gap-1">
+type AnomalousPricesSearch = ReturnType<typeof Route.useSearch>;
+
+type AnomalousPricesFiltersProps = {
+  copy: ReturnType<typeof useIndicatorCopy>;
+  deviationType: number;
+  truCode: string;
+  hideExtreme?: boolean;
+  extremeThreshold?: number;
+  onUpdate: (updates: Partial<AnomalousPricesSearch>) => void;
+};
+
+function AnomalousPricesFilters({
+  copy,
+  deviationType,
+  truCode,
+  hideExtreme,
+  extremeThreshold,
+  onUpdate,
+}: AnomalousPricesFiltersProps) {
+  const extremeCopy = getExtremeCopy();
+  const [truCodeInput, setTruCodeInput] = useState(truCode);
+  const [extremeThresholdInput, setExtremeThresholdInput] = useState(
+    (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
+  );
+
+  useEffect(() => {
+    setExtremeThresholdInput(
+      (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
+    );
+  }, [extremeThreshold]);
+
+  const commitExtremeThreshold = () => {
+    const value = normalizeExtremeThreshold(extremeThresholdInput);
+    const next = value ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD;
+    setExtremeThresholdInput(next.toString());
+    onUpdate({
+      extremeThreshold:
+        next === DEFAULT_EXTREME_DEVIATION_THRESHOLD ? undefined : next,
+      hideExtreme: true,
+    });
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <Select
+        value={deviationType.toString()}
+        onValueChange={(value) =>
+          onUpdate({
+            deviationType:
+              value === DeviationType.UNSPECIFIED.toString()
+                ? undefined
+                : Number(value),
+          })
+        }
+      >
+        <SelectTrigger className="w-52">
+          <SelectValue placeholder={copy.deviationType} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={DeviationType.UNSPECIFIED.toString()}>
+            {copy.all}
+          </SelectItem>
+          <SelectItem value={DeviationType.OVERPRICED.toString()}>
+            {copy.overpriced}
+          </SelectItem>
+          <SelectItem value={DeviationType.UNDERPRICED.toString()}>
+            {copy.underpriced}
+          </SelectItem>
+        </SelectContent>
+      </Select>
       <div className="flex items-center gap-1">
         <Input
           className="w-52 font-mono"
           placeholder={copy.truCodePlaceholder}
           value={truCodeInput}
-          onChange={(e) => setTruCodeInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              update({ truCode: truCodeInput.trim() || undefined });
+          onChange={(event) => setTruCodeInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onUpdate({ truCode: truCodeInput.trim() || undefined });
             }
           }}
         />
@@ -669,16 +678,127 @@ function AnomalousPricesPage() {
             className="h-8 rounded-2xl border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
               setTruCodeInput("");
-              update({ truCode: undefined });
+              onUpdate({ truCode: undefined });
             }}
           >
             ×
           </button>
         )}
       </div>
+      <Button
+        type="button"
+        variant={hideExtreme ? "secondary" : "outline"}
+        className="h-9 gap-2"
+        aria-pressed={hideExtreme ? "true" : "false"}
+        onClick={() => {
+          if (hideExtreme) {
+            onUpdate({ hideExtreme: undefined, extremeThreshold: undefined });
+            return;
+          }
+          setExtremeThresholdInput(
+            (
+              extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD
+            ).toString(),
+          );
+          onUpdate({ hideExtreme: true });
+        }}
+      >
+        <EyeOff className="h-4 w-4" />
+        {hideExtreme ? extremeCopy.showButton : extremeCopy.hideButton}
+      </Button>
+      {hideExtreme && (
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-muted-foreground">
+            {extremeCopy.threshold}
+          </label>
+          <Input
+            className="h-9 w-36"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            type="number"
+            value={extremeThresholdInput}
+            onChange={(event) => setExtremeThresholdInput(event.target.value)}
+            onBlur={commitExtremeThreshold}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}
+          />
+        </div>
+      )}
     </div>
   );
+}
 
+function AnomalousPricesPage() {
+  const isViewer = useAuth().isViewer;
+  const locale = getLocale();
+  const copy = useIndicatorCopy();
+  const extremeCopy = getExtremeCopy();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const {
+    page = 1,
+    searchText = "",
+    searchVariant = "customer",
+    year,
+    status,
+    sort = "",
+    truCode = "",
+    deviationType = DeviationType.UNSPECIFIED,
+    hideExtreme,
+    extremeThreshold,
+  } = Route.useSearch();
+  function update(updates: Partial<AnomalousPricesSearch>, resetPage = true) {
+    void navigate({
+      search: (previous: AnomalousPricesSearch) =>
+        updateIndicatorSearch(previous, updates, resetPage),
+    });
+  }
+
+  const searchOptions: AnomalousPricesFilters["searchText"] =
+    buildIndicatorSearchOptions(searchText, searchVariant);
+
+  const { data: yearsData, isPending: yearsPending } =
+    useAnomalousPricesYears();
+  const years = getSortedYearsDesc(yearsData?.years);
+  const selectedYear = year ?? getLatestAvailableYear(years);
+  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
+  const activeExtremeThreshold = hideExtreme
+    ? (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD)
+    : undefined;
+  const { data, isLoading, isFetching } = useAnomalousPrices(
+    selectedYear
+      ? {
+          pagination: { page, limit: PAGE_SIZE },
+          searchText: searchOptions,
+          year: selectedYear,
+          status: selectedStatus,
+          truCode: truCode || undefined,
+          deviationType: deviationType || undefined,
+          extremeDeviationThreshold: activeExtremeThreshold,
+          sortCriteria: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
+        }
+      : null,
+  );
+  const updateMutation = useUpdateAnomalousPrice();
+
+  const items = data?.anomalousPrices ?? [];
+  const pagination = data?.page;
+  const isPageLoading = yearsPending || isLoading;
+  const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
+  const columns = createAnomalousPriceColumns({
+    copy,
+    locale,
+    sort,
+    isViewer,
+    isUpdating: updateMutation.isPending,
+    onSort: (nextSort) => update({ sort: nextSort }),
+    onStatusChange: (id, nextStatus, reason) =>
+      updateMutation.mutate({ id, status: nextStatus, reason }),
+  });
   return (
     <IndicatorLayout
       label={copy.anomalousPrices}
@@ -696,94 +816,14 @@ function AnomalousPricesPage() {
         isViewer ? undefined : (v) => update({ status: v || undefined })
       }
       filters={
-        <div className="flex flex-wrap items-end gap-3">
-          <Select
-            value={deviationType.toString()}
-            onValueChange={(v) =>
-              update({
-                deviationType:
-                  v === DeviationType.UNSPECIFIED.toString()
-                    ? undefined
-                    : Number(v),
-              })
-            }
-          >
-            <SelectTrigger className="w-52">
-              <SelectValue placeholder={copy.deviationType} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={DeviationType.UNSPECIFIED.toString()}>
-                {copy.all}
-              </SelectItem>
-              <SelectItem value={DeviationType.OVERPRICED.toString()}>
-                {copy.overpriced}
-              </SelectItem>
-              <SelectItem value={DeviationType.UNDERPRICED.toString()}>
-                {copy.underpriced}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          {truFilter}
-          <Button
-            type="button"
-            variant={hideExtreme ? "secondary" : "outline"}
-            className="h-9 gap-2"
-            aria-pressed={hideExtreme ? "true" : "false"}
-            onClick={() => {
-              if (hideExtreme) {
-                update({ hideExtreme: undefined, extremeThreshold: undefined });
-                return;
-              }
-
-              setExtremeThresholdInput(
-                (
-                  extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD
-                ).toString(),
-              );
-              update({ hideExtreme: true });
-            }}
-          >
-            <EyeOff className="h-4 w-4" />
-            {hideExtreme ? extremeCopy.showButton : extremeCopy.hideButton}
-          </Button>
-          {hideExtreme && (
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                {extremeCopy.threshold}
-              </label>
-              <Input
-                className="h-9 w-36"
-                inputMode="numeric"
-                min={1}
-                step={1}
-                type="number"
-                value={extremeThresholdInput}
-                onChange={(e) => setExtremeThresholdInput(e.target.value)}
-                onBlur={() => {
-                  const value = normalizeExtremeThreshold(
-                    extremeThresholdInput,
-                  );
-                  const next =
-                    value == null ? DEFAULT_EXTREME_DEVIATION_THRESHOLD : value;
-                  setExtremeThresholdInput(next.toString());
-                  update({
-                    extremeThreshold:
-                      next === DEFAULT_EXTREME_DEVIATION_THRESHOLD
-                        ? undefined
-                        : next,
-                    hideExtreme: true,
-                  });
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.currentTarget.blur();
-                  }
-                }}
-              />
-            </div>
-          )}
-        </div>
+        <AnomalousPricesFilters
+          copy={copy}
+          deviationType={deviationType}
+          truCode={truCode}
+          hideExtreme={hideExtreme}
+          extremeThreshold={extremeThreshold}
+          onUpdate={update}
+        />
       }
       page={page}
       totalPages={pagination?.totalPages ?? 1}

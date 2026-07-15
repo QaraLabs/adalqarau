@@ -17,7 +17,7 @@ import {
   useUpdateAcceleratedPayment,
 } from "@/lib/api/indicators/accelerated-payments";
 import type { AcceleratedPaymentsFilters } from "@/lib/api/indicators/accelerated-payments";
-import { IndicatorStatus, SortIndicator } from "@/lib/api/proto";
+import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -25,6 +25,11 @@ import {
   getLatestAvailableYear,
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
+import {
+  buildIndicatorSearchOptions,
+  getIndicatorRouteStatus,
+  updateIndicatorSearch,
+} from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -57,29 +62,22 @@ function AcceleratedPaymentsPage() {
     sort = "",
   } = Route.useSearch();
 
-  function update(updates: Record<string, unknown>, resetPage = true) {
+  type RouteSearch = ReturnType<typeof Route.useSearch>;
+  function update(updates: Partial<RouteSearch>, resetPage = true) {
     void navigate({
-      search: (prev: Record<string, unknown>) => ({
-        ...prev,
-        ...updates,
-        ...(resetPage ? { page: undefined } : {}),
-      }),
+      search: (previous: RouteSearch) =>
+        updateIndicatorSearch(previous, updates, resetPage),
     });
   }
 
-  const searchOptions: AcceleratedPaymentsFilters["searchText"] = searchText
-    ? {
-        id: searchVariant === "id" ? searchText : "",
-        customer: searchVariant === "customer" ? searchText : "",
-        supplier: searchVariant === "supplier" ? searchText : "",
-      }
-    : undefined;
+  const searchOptions: AcceleratedPaymentsFilters["searchText"] =
+    buildIndicatorSearchOptions(searchText, searchVariant);
 
   const { data: yearsData, isPending: yearsPending } =
     useAcceleratedPaymentsYears();
   const years = getSortedYearsDesc(yearsData?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = isViewer ? IndicatorStatus.IN_REVIEW : status;
+  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const { data, isLoading, isFetching } = useAcceleratedPayments(
     selectedYear
       ? {
