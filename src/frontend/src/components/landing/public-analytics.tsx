@@ -29,13 +29,23 @@ import {
   usePublicProcurementByTradeMethod,
   usePublicRegionalTrends,
 } from "@/lib/api/visualization";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
-import type { Locale } from "@/lib/locale";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import type { ChartScaleMode } from "./public-analytics-chart-options";
+import {
+  buildIndicatorYearOption,
+  buildMarketOption,
+  buildRegionalTrendOption,
+  buildRegionOption,
+  buildTradeMethodOption,
+  colorByIndex,
+  localizeRegionName,
+} from "./public-analytics-chart-options";
+import {
+  usePublicAnalyticsRegionModel,
+  usePublicAnalyticsYearModel,
+} from "./public-analytics-model";
 
 const FIRST_PUBLIC_YEAR = PUBLIC_VISUALIZATION_RANGE.fromYear;
 const CURRENT_YEAR = new Date().getFullYear();
@@ -45,76 +55,16 @@ const YEARS = Array.from(
   (_, index) => FIRST_PUBLIC_YEAR + index,
 );
 
-const COLORS = {
-  blue: "#2563eb",
-  cyan: "#0891b2",
-  green: "#059669",
-  amber: "#d97706",
-  red: "#dc2626",
-  violet: "#7c3aed",
-  slate: "#475569",
-};
-
-const INDICATOR_COLORS: Record<string, string> = {
-  CONTRACT_SUM_INCREASE: COLORS.blue,
-  CONTRACT_FRAGMENTATION: COLORS.green,
-  SUPER_DUMPING: COLORS.red,
-  MINIMAL_DUMPING: COLORS.amber,
-  ACCELERATED_PAYMENTS: COLORS.violet,
-  ANOMALOUS_PRICES: COLORS.cyan,
-  PARTNERSHIP_INTENSITY: "#0f766e",
-  JOINT_BIDDERS: "#1d4ed8",
-};
-
 const DEFAULT_HIDDEN_YEAR_INDICATORS = ["Аномальные цены", "ANOMALOUS_PRICES"];
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
-const PUBLIC_REGION_EXCLUDED_INDICATORS = new Set(["JOINT_BIDDERS"]);
 
-type ChartScaleMode = "raw" | "normalized" | "log";
-type CountValue = bigint | number | string;
-
-type PublicAnalyticsCopy = {
-  openDataBadge: string;
-  publicTitle: string;
-  publicDescription: string;
-  publicResearchNote: string;
-  fullAccessTitle: (currentYear: number) => string;
-  fullAccessDescription: string;
-  contracts: string;
-  customers: string;
-  suppliers: string;
-  period: string;
-  chartMode: string;
-  chartModeDescription: string;
-  normalized: string;
-  logarithmic: string;
-  marketTitle: string;
-  marketDescription: string;
-  riskByYearTitle: string;
-  riskByYearDescription: string;
-  regionDetail: string;
-  regionTrends: string;
-  regionTrendsDescription: string;
-  yearSelector: string;
-  selectRegion: string;
-  regionFallback: (id: number) => string;
-  regionIndicatorsTitle: string;
-  regionIndicatorsDescription: string;
-  tradeMethodTitle: string;
-  tradeMethodDescription: string;
-  tooltipNormalized: string;
-  tooltipLog: string;
-  tooltipValue: string;
-};
-
-export function PublicAnalyticsSection() {
-  const locale = getLocale();
-  const copy: PublicAnalyticsCopy = {
+function getPublicAnalyticsCopy() {
+  return {
     openDataBadge: m.landing_analytics_open_data_badge(),
     publicTitle: m.landing_analytics_public_title(),
     publicDescription: m.landing_analytics_public_description(),
     publicResearchNote: m.landing_analytics_public_research_note(),
-    fullAccessTitle: (currentYear) =>
+    fullAccessTitle: (currentYear: number) =>
       m.landing_analytics_full_access_title({ currentYear }),
     fullAccessDescription: m.landing_analytics_full_access_description(),
     contracts: m.landing_analytics_contracts(),
@@ -134,7 +84,7 @@ export function PublicAnalyticsSection() {
     regionTrendsDescription: m.landing_analytics_region_trends_description(),
     yearSelector: m.landing_analytics_year_selector(),
     selectRegion: m.landing_analytics_select_region(),
-    regionFallback: (id) => m.landing_analytics_region_fallback({ id }),
+    regionFallback: (id: number) => m.landing_analytics_region_fallback({ id }),
     regionIndicatorsTitle: m.landing_analytics_region_indicators_title(),
     regionIndicatorsDescription:
       m.landing_analytics_region_indicators_description(),
@@ -144,9 +94,11 @@ export function PublicAnalyticsSection() {
     tooltipLog: m.landing_analytics_tooltip_log(),
     tooltipValue: m.landing_analytics_tooltip_value(),
   };
-  const [selectedYear, setSelectedYear] = useState<number>(
-    LATEST_COMPLETED_YEAR,
-  );
+}
+
+export function PublicAnalyticsSection() {
+  const locale = getLocale();
+  const copy = getPublicAnalyticsCopy();
   const chartScaleMode: ChartScaleMode = "raw";
 
   const { data: marketStats, isLoading: marketLoading } =
@@ -164,52 +116,28 @@ export function PublicAnalyticsSection() {
       ),
     [indicatorsByYear?.indicators],
   );
-  const latestPublicIndicatorYear =
-    getLatestAvailableYear(publicIndicatorYears);
-  const effectiveSelectedYear = publicIndicatorYears.includes(selectedYear)
-    ? selectedYear
-    : (latestPublicIndicatorYear ?? selectedYear);
+  const yearModel = usePublicAnalyticsYearModel(
+    LATEST_COMPLETED_YEAR,
+    publicIndicatorYears,
+  );
   const { data: indicatorsByRegion, isLoading: byRegionLoading } =
-    usePublicIndicatorsByRegion(effectiveSelectedYear);
+    usePublicIndicatorsByRegion(yearModel.selectedYear);
   const { data: procurementByTradeMethod, isLoading: tradeLoading } =
     usePublicProcurementByTradeMethod();
-
   const regionOptions = useMemo(
     () => indicatorsByRegion?.regions ?? [],
     [indicatorsByRegion?.regions],
   );
-  const [selectedRegionId, setSelectedRegionId] = useState<string>("");
-
-  useEffect(() => {
-    const latestAvailableYear = getLatestAvailableYear(publicIndicatorYears);
-    if (
-      latestAvailableYear != null &&
-      !publicIndicatorYears.includes(selectedYear)
-    ) {
-      setSelectedYear(latestAvailableYear);
-    }
-  }, [publicIndicatorYears, selectedYear]);
-
-  useEffect(() => {
-    if (regionOptions.length > 0 && !selectedRegionId) {
-      setSelectedRegionId(String(regionOptions[0]?.regionId ?? ""));
-    }
-  }, [regionOptions, selectedRegionId]);
-
-  useEffect(() => {
-    if (
-      selectedRegionId &&
-      !regionOptions.some(
-        (region) => String(region.regionId) === selectedRegionId,
-      )
-    ) {
-      setSelectedRegionId(String(regionOptions[0]?.regionId ?? ""));
-    }
-  }, [regionOptions, selectedRegionId]);
-
-  const numericRegionId = selectedRegionId
-    ? Number(selectedRegionId)
-    : undefined;
+  const regionIds = useMemo(
+    () => regionOptions.map((region) => region.regionId),
+    [regionOptions],
+  );
+  const regionModel = usePublicAnalyticsRegionModel(regionIds);
+  const selectedRegionId = regionModel.selectedRegionId;
+  const setSelectedRegionId = regionModel.setSelectedRegionId;
+  const setSelectedYear = yearModel.setSelectedYear;
+  const effectiveSelectedYear = yearModel.selectedYear;
+  const numericRegionId = regionModel.numericRegionId;
   const { data: regionalTrends, isLoading: regionalTrendsLoading } =
     usePublicRegionalTrends(numericRegionId);
 
@@ -224,198 +152,85 @@ export function PublicAnalyticsSection() {
       id: "public-market",
       label: copy.marketTitle,
       content: (
-        <AnalyticsBlock id="public-market">
-          <AnalyticsCopy>
-            <h3 className="text-xl font-semibold tracking-tight">
-              {copy.marketTitle}
-            </h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {copy.marketDescription}
-            </p>
-          </AnalyticsCopy>
-          <AnalyticsChart loading={marketLoading} height="420px">
-            <LegendAwareChart
-              option={buildMarketOption(
-                marketStats?.years ?? [],
-                chartScaleMode,
-                copy,
-                locale,
-              )}
-              className="w-full"
-              style={{ height: "420px" }}
-              getFallbackColor={colorByIndex}
-            />
-          </AnalyticsChart>
-        </AnalyticsBlock>
+        <PublicMarketPanel
+          title={copy.marketTitle}
+          description={copy.marketDescription}
+          loading={marketLoading}
+          height="420px"
+          option={buildMarketOption(
+            marketStats?.years ?? [],
+            chartScaleMode,
+            copy,
+            locale,
+          )}
+        />
       ),
     },
     {
       id: "public-risks",
       label: copy.riskByYearTitle,
       content: (
-        <AnalyticsBlock id="public-risks">
-          <AnalyticsCopy>
-            <h3 className="text-xl font-semibold tracking-tight">
-              {copy.riskByYearTitle}
-            </h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {copy.riskByYearDescription}
-            </p>
-          </AnalyticsCopy>
-          <AnalyticsChart loading={byYearLoading} height="520px">
-            <LegendAwareChart
-              option={buildIndicatorYearOption(
-                indicatorsByYear?.indicators ?? [],
-                chartScaleMode,
-                locale,
-                copy,
-              )}
-              className="w-full"
-              style={{ height: "520px" }}
-              getFallbackColor={colorByIndex}
-              defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
-            />
-          </AnalyticsChart>
-        </AnalyticsBlock>
+        <PublicRiskPanel
+          title={copy.riskByYearTitle}
+          description={copy.riskByYearDescription}
+          loading={byYearLoading}
+          option={buildIndicatorYearOption(
+            indicatorsByYear?.indicators ?? [],
+            chartScaleMode,
+            locale,
+            copy,
+          )}
+        />
       ),
     },
     {
       id: "public-regions",
       label: copy.regionTrends,
       content: (
-        <section
-          id="public-regions"
-          className="flex min-h-full scroll-mt-24 flex-col justify-center gap-6 py-8"
-        >
-          <div>
-            <div className="max-w-5xl space-y-3">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold tracking-tight">
-                  {copy.regionTrends}
-                </h3>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {copy.regionTrendsDescription}
-                </p>
-              </div>
-              <div className="grid max-w-4xl gap-3 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="public-year">{copy.yearSelector}</Label>
-                  <Select
-                    value={String(effectiveSelectedYear)}
-                    onValueChange={(value) => setSelectedYear(Number(value))}
-                  >
-                    <SelectTrigger id="public-year" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(publicIndicatorYears.length > 0
-                        ? publicIndicatorYears
-                        : YEARS
-                      ).map((year) => (
-                        <SelectItem key={year} value={String(year)}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>{copy.selectRegion}</Label>
-                  <Select
-                    value={selectedRegionId}
-                    onValueChange={setSelectedRegionId}
-                    disabled={regionOptions.length === 0}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder={copy.selectRegion} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {regionOptions.map((region) => (
-                        <SelectItem
-                          key={region.regionId}
-                          value={String(region.regionId)}
-                        >
-                          {localizeRegionName(
-                            region.regionName,
-                            region.regionId,
-                          ) || copy.regionFallback(region.regionId)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div>
-            <ChartFrame loading={regionalTrendsLoading} height="420px">
-              <LegendAwareChart
-                option={regionalTrendOption}
-                className="w-full"
-                style={{ height: "420px" }}
-                getFallbackColor={colorByIndex}
-                defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
-              />
-            </ChartFrame>
-          </div>
-        </section>
+        <PublicRegionalTrendPanel
+          copy={copy}
+          years={publicIndicatorYears.length > 0 ? publicIndicatorYears : YEARS}
+          selectedYear={effectiveSelectedYear}
+          onYearChange={setSelectedYear}
+          regions={regionOptions}
+          selectedRegionId={selectedRegionId}
+          onRegionChange={setSelectedRegionId}
+          loading={regionalTrendsLoading}
+          option={regionalTrendOption}
+        />
       ),
     },
     {
       id: "public-region-indicators",
       label: copy.regionIndicatorsTitle,
       content: (
-        <AnalyticsBlock id="public-region-indicators">
-          <AnalyticsCopy>
-            <h3 className="text-xl font-semibold tracking-tight">
-              {copy.regionIndicatorsTitle}
-            </h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {copy.regionIndicatorsDescription}
-            </p>
-          </AnalyticsCopy>
-          <AnalyticsChart loading={byRegionLoading} height="520px">
-            <LegendAwareChart
-              option={buildRegionOption(
-                indicatorsByRegion?.regions ?? [],
-                locale,
-                copy,
-              )}
-              className="w-full"
-              style={{ height: "520px" }}
-              getFallbackColor={colorByIndex}
-            />
-          </AnalyticsChart>
-        </AnalyticsBlock>
+        <PublicRegionIndicatorsPanel
+          title={copy.regionIndicatorsTitle}
+          description={copy.regionIndicatorsDescription}
+          loading={byRegionLoading}
+          option={buildRegionOption(
+            indicatorsByRegion?.regions ?? [],
+            locale,
+            copy,
+          )}
+        />
       ),
     },
     {
       id: "public-trade-methods",
       label: copy.tradeMethodTitle,
       content: (
-        <AnalyticsBlock id="public-trade-methods" reverse>
-          <AnalyticsCopy>
-            <h3 className="text-xl font-semibold tracking-tight">
-              {copy.tradeMethodTitle}
-            </h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {copy.tradeMethodDescription}
-            </p>
-          </AnalyticsCopy>
-          <AnalyticsChart loading={tradeLoading} height="520px">
-            <LegendAwareChart
-              option={buildTradeMethodOption(
-                procurementByTradeMethod?.tradeMethods ?? [],
-                chartScaleMode,
-                locale,
-                copy,
-              )}
-              className="w-full"
-              style={{ height: "520px" }}
-              getFallbackColor={colorByIndex}
-            />
-          </AnalyticsChart>
-        </AnalyticsBlock>
+        <PublicTradeMethodsPanel
+          title={copy.tradeMethodTitle}
+          description={copy.tradeMethodDescription}
+          loading={tradeLoading}
+          option={buildTradeMethodOption(
+            procurementByTradeMethod?.tradeMethods ?? [],
+            chartScaleMode,
+            locale,
+            copy,
+          )}
+        />
       ),
     },
   ] as const;
@@ -423,6 +238,159 @@ export function PublicAnalyticsSection() {
   return (
     <section id="open-data" className="space-y-8">
       <HorizontalAnalyticsPanels panels={analyticsPanels} />
+    </section>
+  );
+}
+
+type PublicChartPanelProps = {
+  title: string;
+  description: string;
+  loading: boolean;
+  option: echarts.EChartsOption;
+  height?: string;
+};
+
+function PublicChartPanel({
+  id,
+  title,
+  description,
+  loading,
+  option,
+  height = "520px",
+  defaultHiddenNames,
+}: PublicChartPanelProps & {
+  id: string;
+  defaultHiddenNames?: readonly string[];
+}) {
+  return (
+    <AnalyticsBlock id={id}>
+      <AnalyticsCopy>
+        <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+      </AnalyticsCopy>
+      <AnalyticsChart loading={loading} height={height}>
+        <LegendAwareChart
+          option={option}
+          className="w-full"
+          style={{ height }}
+          getFallbackColor={colorByIndex}
+          defaultHiddenNames={defaultHiddenNames}
+        />
+      </AnalyticsChart>
+    </AnalyticsBlock>
+  );
+}
+
+function PublicMarketPanel(props: PublicChartPanelProps) {
+  return <PublicChartPanel {...props} id="public-market" />;
+}
+
+function PublicRiskPanel(props: PublicChartPanelProps) {
+  return (
+    <PublicChartPanel
+      {...props}
+      id="public-risks"
+      defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
+    />
+  );
+}
+
+function PublicRegionIndicatorsPanel(props: PublicChartPanelProps) {
+  return <PublicChartPanel {...props} id="public-region-indicators" />;
+}
+
+function PublicTradeMethodsPanel(props: PublicChartPanelProps) {
+  return <PublicChartPanel {...props} id="public-trade-methods" />;
+}
+
+function PublicRegionalTrendPanel({
+  copy,
+  years,
+  selectedYear,
+  onYearChange,
+  regions,
+  selectedRegionId,
+  onRegionChange,
+  loading,
+  option,
+}: {
+  copy: ReturnType<typeof getPublicAnalyticsCopy>;
+  years: number[];
+  selectedYear: number;
+  onYearChange: (year: number) => void;
+  regions: Array<{ regionName: string; regionId: number }>;
+  selectedRegionId: string;
+  onRegionChange: (regionId: string) => void;
+  loading: boolean;
+  option: echarts.EChartsOption;
+}) {
+  return (
+    <section
+      id="public-regions"
+      className="flex min-h-full scroll-mt-24 flex-col justify-center gap-6 py-8"
+    >
+      <div className="max-w-5xl space-y-3">
+        <div className="space-y-2">
+          <h3 className="text-lg font-semibold tracking-tight">
+            {copy.regionTrends}
+          </h3>
+          <p className="text-sm leading-6 text-muted-foreground">
+            {copy.regionTrendsDescription}
+          </p>
+        </div>
+        <div className="grid max-w-4xl gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="public-year">{copy.yearSelector}</Label>
+            <Select
+              value={String(selectedYear)}
+              onValueChange={(value) => onYearChange(Number(value))}
+            >
+              <SelectTrigger id="public-year" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {years.map((year) => (
+                  <SelectItem key={year} value={String(year)}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.selectRegion}</Label>
+            <Select
+              value={selectedRegionId}
+              onValueChange={onRegionChange}
+              disabled={regions.length === 0}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={copy.selectRegion} />
+              </SelectTrigger>
+              <SelectContent>
+                {regions.map((region) => (
+                  <SelectItem
+                    key={region.regionId}
+                    value={String(region.regionId)}
+                  >
+                    {localizeRegionName(region.regionName, region.regionId) ||
+                      copy.regionFallback(region.regionId)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+      <ChartFrame loading={loading} height="420px">
+        <LegendAwareChart
+          option={option}
+          className="w-full"
+          style={{ height: "420px" }}
+          getFallbackColor={colorByIndex}
+          defaultHiddenNames={DEFAULT_HIDDEN_YEAR_INDICATORS}
+        />
+      </ChartFrame>
     </section>
   );
 }
@@ -749,694 +717,4 @@ function EChart({
   }, []);
 
   return <div ref={ref} className={className} style={style} />;
-}
-
-function buildBaseOption(): echarts.EChartsOption {
-  return {
-    animationDuration: 300,
-    backgroundColor: "transparent",
-    textStyle: { color: "#64748b", fontFamily: "inherit" },
-    tooltip: {
-      backgroundColor: "rgba(15,23,42,0.96)",
-      borderColor: "rgba(255,255,255,0.08)",
-      textStyle: { color: "#f8fafc" },
-    },
-    legend: {
-      type: "scroll",
-      top: 8,
-      icon: "roundRect",
-      itemGap: 12,
-      textStyle: { color: "#64748b", fontSize: 12 },
-    },
-    grid: {
-      top: 86,
-      left: "3%",
-      right: "4%",
-      bottom: 52,
-      containLabel: true,
-    },
-  };
-}
-
-function categoryAxis(values: Array<number | string>) {
-  return {
-    type: "category",
-    data: values,
-    axisLine: { lineStyle: { color: "#cbd5e1" } },
-    axisLabel: { color: "#64748b", fontSize: 11 },
-    axisTick: { show: false },
-  } as echarts.XAXisComponentOption;
-}
-
-function valueAxis(locale: Locale) {
-  return {
-    type: "value",
-    axisLine: { show: false },
-    axisTick: { show: false },
-    axisLabel: {
-      color: "#64748b",
-      fontSize: 11,
-      formatter: (value: number) => formatCompact(value, locale),
-    },
-    splitLine: { lineStyle: { color: "rgba(148,163,184,0.22)" } },
-  } as echarts.YAXisComponentOption;
-}
-
-function normalizedValueAxis() {
-  return {
-    type: "value",
-    min: 0,
-    max: 100,
-    axisLine: { show: false },
-    axisTick: { show: false },
-    axisLabel: { color: "#64748b", fontSize: 11, formatter: "{value}%" },
-    splitLine: { lineStyle: { color: "rgba(148,163,184,0.22)" } },
-  } as echarts.YAXisComponentOption;
-}
-
-function normalizeSeries(values: number[]) {
-  const max = Math.max(...values, 0);
-  if (max <= 0) {
-    return values.map(() => 0);
-  }
-  return values.map((value) => Number(((value / max) * 100).toFixed(1)));
-}
-
-function logarithmizeSeries(values: number[]) {
-  return values.map((value) => (value <= 0 ? 0 : value));
-}
-
-function scaleSeries(values: number[], mode: ChartScaleMode) {
-  if (mode === "normalized") {
-    return normalizeSeries(values);
-  }
-  if (mode === "log") {
-    return logarithmizeSeries(values);
-  }
-  return values;
-}
-
-function scaleAxis(mode: ChartScaleMode, locale: Locale) {
-  if (mode === "normalized") {
-    return normalizedValueAxis();
-  }
-  if (mode === "log") {
-    return {
-      type: "log",
-      min: 1,
-      logBase: 10,
-      axisLine: { show: false },
-      axisTick: { show: false },
-      axisLabel: {
-        color: "#64748b",
-        fontSize: 11,
-        formatter: (value: number) => formatCompact(value, locale),
-      },
-      splitLine: { lineStyle: { color: "rgba(148,163,184,0.22)" } },
-    } as echarts.YAXisComponentOption;
-  }
-  return valueAxis(locale);
-}
-
-function buildNormalizedTooltip(
-  labelsBySeries: Record<string, number[]>,
-  mode: ChartScaleMode,
-  locale: Locale,
-  copy: PublicAnalyticsCopy,
-  suffix = "",
-) {
-  const labelForMode = mode === "normalized" ? copy.tooltipNormalized : "";
-  return {
-    ...buildBaseOption().tooltip,
-    trigger: "axis",
-    confine: true,
-    formatter: (params: any) => {
-      const items = Array.isArray(params) ? params : [params];
-      const axisLabel = items[0]?.axisValueLabel ?? "";
-      const rows = items.map((item: any) => {
-        const raw = labelsBySeries[item.seriesName]?.[item.dataIndex];
-        const rawLabel = raw != null ? formatFull(raw, locale) : "—";
-        const valueLabel =
-          mode === "normalized" ? `${item.value}%` : `${rawLabel}${suffix}`;
-        if (mode === "normalized") {
-          return `${item.marker}${item.seriesName}: ${valueLabel} (${labelForMode}: ${rawLabel}${suffix})`;
-        }
-        return `${item.marker}${item.seriesName}: ${valueLabel}`;
-      });
-      return [axisLabel, ...rows].join("<br/>");
-    },
-  };
-}
-
-function buildMarketOption(
-  years: Array<{
-    year: number;
-    contractCount: bigint | number | string;
-    uniqueCustomers: bigint | number | string;
-    uniqueSuppliers: bigint | number | string;
-  }>,
-  mode: ChartScaleMode,
-  copy: PublicAnalyticsCopy,
-  locale: Locale,
-) {
-  const sorted = [...years].sort((a, b) => a.year - b.year);
-  const contracts = sorted.map((item) => Number(item.contractCount));
-  const customers = sorted.map((item) => Number(item.uniqueCustomers));
-  const suppliers = sorted.map((item) => Number(item.uniqueSuppliers));
-
-  return {
-    ...buildBaseOption(),
-    tooltip: buildNormalizedTooltip(
-      {
-        [copy.contracts]: contracts,
-        [copy.customers]: customers,
-        [copy.suppliers]: suppliers,
-      },
-      mode,
-      locale,
-      copy,
-    ),
-    legend: {
-      ...buildBaseOption().legend,
-      data: [copy.contracts, copy.customers, copy.suppliers],
-    },
-    xAxis: categoryAxis(sorted.map((item) => item.year)),
-    yAxis: scaleAxis(mode, locale),
-    series: [
-      {
-        name: copy.contracts,
-        type: "bar",
-        barMaxWidth: 44,
-        itemStyle: { color: COLORS.blue },
-        data: scaleSeries(contracts, mode).map((value) =>
-          mode === "log" && value <= 0 ? 1 : value,
-        ),
-      },
-      {
-        name: copy.customers,
-        type: "line",
-        smooth: true,
-        symbolSize: 8,
-        itemStyle: { color: COLORS.amber },
-        lineStyle: { width: 3, color: COLORS.amber },
-        data: scaleSeries(customers, mode).map((value) =>
-          mode === "log" && value <= 0 ? 1 : value,
-        ),
-      },
-      {
-        name: copy.suppliers,
-        type: "line",
-        smooth: true,
-        symbolSize: 8,
-        itemStyle: { color: COLORS.green },
-        lineStyle: { width: 3, color: COLORS.green },
-        data: scaleSeries(suppliers, mode).map((value) =>
-          mode === "log" && value <= 0 ? 1 : value,
-        ),
-      },
-    ],
-  } as echarts.EChartsOption;
-}
-
-function buildIndicatorYearOption(
-  indicators: Array<{
-    indicator: string;
-    label: string;
-    years: Array<{ year: number; count: CountValue }>;
-  }>,
-  mode: ChartScaleMode,
-  locale: Locale,
-  copy: PublicAnalyticsCopy,
-) {
-  const localizedIndicators = indicators.map((indicator) => ({
-    ...indicator,
-    label: localizeIndicatorLabel(indicator.label),
-  }));
-  const rawBySeries = Object.fromEntries(
-    localizedIndicators.map((indicator) => [
-      indicator.label,
-      YEARS.map((year) => {
-        const match = indicator.years.find((item) => item.year === year);
-        return Number(match?.count ?? 0);
-      }),
-    ]),
-  );
-
-  return {
-    ...buildBaseOption(),
-    tooltip: buildNormalizedTooltip(rawBySeries, mode, locale, copy),
-    legend: {
-      ...buildBaseOption().legend,
-      top: 10,
-      data: localizedIndicators.map((indicator) => indicator.label),
-    },
-    grid: {
-      ...buildBaseOption().grid,
-      top: 116,
-      bottom: 64,
-    },
-    xAxis: categoryAxis([...YEARS]),
-    yAxis: scaleAxis(mode, locale),
-    series: localizedIndicators.map((indicator) => ({
-      name: indicator.label,
-      type: "line" as const,
-      smooth: true,
-      symbolSize: 7,
-      lineStyle: {
-        width: 2.5,
-        color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
-      },
-      itemStyle: {
-        color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
-      },
-      data: scaleSeries(rawBySeries[indicator.label] ?? [], mode).map((value) =>
-        mode === "log" && value <= 0 ? 1 : value,
-      ),
-    })),
-  } as echarts.EChartsOption;
-}
-
-function buildRegionOption(
-  regions: Array<{
-    regionName: string;
-    regionId: number;
-    indicators: Array<{ label: string; count: CountValue; indicator: string }>;
-  }>,
-  locale: Locale,
-  copy: PublicAnalyticsCopy,
-) {
-  const publicRegions = regions.map((region) => ({
-    ...region,
-    indicators: region.indicators.filter(
-      (indicator) =>
-        !PUBLIC_REGION_EXCLUDED_INDICATORS.has(indicator.indicator),
-    ),
-  }));
-  const visible = publicRegions
-    .sort(
-      (left, right) => totalIndicatorCount(right) - totalIndicatorCount(left),
-    )
-    .slice(0, 10);
-
-  const labels = uniqueIndicatorLabels(visible).map((label) =>
-    localizeIndicatorLabel(label),
-  );
-  const regionNames = visible.map(
-    (region) =>
-      localizeRegionName(region.regionName, region.regionId) ||
-      copy.regionFallback(region.regionId),
-  );
-  const values = visible.flatMap((region, regionIndex) =>
-    labels.map((label, indicatorIndex) => {
-      const match = region.indicators.find(
-        (indicator) => localizeIndicatorLabel(indicator.label) === label,
-      );
-      const raw = Number(match?.count ?? 0);
-      return {
-        value: [
-          indicatorIndex,
-          regionIndex,
-          raw <= 0 ? 0 : Math.log10(raw + 1),
-        ],
-        raw,
-        indicator: label,
-        region: regionNames[regionIndex],
-      };
-    }),
-  );
-  const maxValue = Math.max(
-    ...values.map((item) => Number(item.value[2] ?? 0)),
-    1,
-  );
-
-  return {
-    ...buildBaseOption(),
-    tooltip: {
-      ...buildBaseOption().tooltip,
-      trigger: "item",
-      confine: true,
-      formatter: (params: any) => {
-        const data = params.data as
-          | { raw?: number; indicator?: string; region?: string }
-          | undefined;
-        if (!data) {
-          return "";
-        }
-        return [
-          data.region ?? "",
-          `${params.marker}${data.indicator ?? ""}: ${formatFull(data.raw ?? 0, locale)}`,
-        ].join("<br/>");
-      },
-    },
-    legend: { show: false },
-    grid: {
-      ...buildBaseOption().grid,
-      top: 96,
-      right: 48,
-      bottom: 112,
-      left: 156,
-    },
-    xAxis: {
-      type: "category",
-      data: labels,
-      axisLine: { lineStyle: { color: "#cbd5e1" } },
-      axisTick: { show: false },
-      axisLabel: {
-        color: "#64748b",
-        fontSize: 11,
-        interval: 0,
-        rotate: 28,
-        width: 120,
-        overflow: "truncate",
-      },
-    },
-    yAxis: {
-      type: "category",
-      data: regionNames,
-      axisLine: { lineStyle: { color: "#cbd5e1" } },
-      axisTick: { show: false },
-      axisLabel: { color: "#64748b", fontSize: 11 },
-    },
-    visualMap: {
-      min: 0,
-      max: maxValue,
-      show: false,
-      inRange: {
-        color: ["#0f172a", "#164e63", "#0891b2", "#f59e0b", "#dc2626"],
-      },
-    },
-    series: [
-      {
-        name: copy.regionIndicatorsTitle,
-        type: "heatmap",
-        data: values,
-        label: {
-          show: true,
-          color: "#f8fafc",
-          fontSize: 10,
-          formatter: (params: any) => {
-            const raw = Number(params.data?.raw ?? 0);
-            return raw > 0 ? formatCompact(raw, locale) : "";
-          },
-        },
-        emphasis: {
-          itemStyle: {
-            borderColor: "#f8fafc",
-            borderWidth: 1,
-          },
-        },
-      },
-    ],
-  } as echarts.EChartsOption;
-}
-
-function buildRegionalTrendOption(
-  regionalTrends:
-    | {
-        indicators: Array<{
-          label: string;
-          indicator: string;
-          years: Array<{ year: number; count: CountValue }>;
-        }>;
-        contractsByYears: Array<{ year: number; count: CountValue }>;
-      }
-    | undefined,
-  mode: ChartScaleMode,
-  locale: Locale,
-  copy: PublicAnalyticsCopy,
-) {
-  const rawContracts = YEARS.map((year) => {
-    const match = regionalTrends?.contractsByYears.find(
-      (item) => item.year === year,
-    );
-    return Number(match?.count ?? 0);
-  });
-  const shownIndicators = (regionalTrends?.indicators ?? []).slice(0, 5);
-  const rawBySeries = Object.fromEntries([
-    [copy.contracts, rawContracts],
-    ...shownIndicators.map((indicator) => [
-      localizeIndicatorLabel(indicator.label),
-      YEARS.map((year) => {
-        const match = indicator.years.find((item) => item.year === year);
-        return Number(match?.count ?? 0);
-      }),
-    ]),
-  ]);
-
-  return {
-    ...buildBaseOption(),
-    tooltip: buildNormalizedTooltip(rawBySeries, mode, locale, copy),
-    legend: {
-      ...buildBaseOption().legend,
-      data: [
-        copy.contracts,
-        ...shownIndicators.map((indicator) =>
-          localizeIndicatorLabel(indicator.label),
-        ),
-      ],
-    },
-    xAxis: categoryAxis([...YEARS]),
-    yAxis: [scaleAxis(mode, locale), scaleAxis(mode, locale)],
-    series: [
-      {
-        name: copy.contracts,
-        type: "bar" as const,
-        yAxisIndex: 1,
-        barMaxWidth: 34,
-        itemStyle: {
-          color: "rgba(37,99,235,0.2)",
-          borderColor: COLORS.blue,
-          borderWidth: 1,
-        },
-        data: scaleSeries(rawContracts, mode).map((value) =>
-          mode === "log" && value <= 0 ? 1 : value,
-        ),
-      },
-      ...(shownIndicators.map((indicator) => ({
-        name: localizeIndicatorLabel(indicator.label),
-        type: "line" as const,
-        smooth: true,
-        symbolSize: 6,
-        lineStyle: {
-          width: 2.5,
-          color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
-        },
-        itemStyle: {
-          color: INDICATOR_COLORS[indicator.indicator] ?? COLORS.slate,
-        },
-        data: scaleSeries(
-          (rawBySeries[localizeIndicatorLabel(indicator.label)] as
-            | number[]
-            | undefined) ?? [],
-          mode,
-        ).map((value) => (mode === "log" && value <= 0 ? 1 : value)),
-      })) ?? []),
-    ],
-  } as echarts.EChartsOption;
-}
-
-function buildTradeMethodOption(
-  methods: Array<{
-    tradeMethod: string;
-    tradeMethodKk?: string;
-    years: Array<{ year: number; count: CountValue }>;
-  }>,
-  mode: ChartScaleMode,
-  locale: Locale,
-  copy: PublicAnalyticsCopy,
-) {
-  const visible = [...methods]
-    .sort(
-      (left, right) => totalYearCount(right.years) - totalYearCount(left.years),
-    )
-    .slice(0, 6);
-  const rawBySeries = Object.fromEntries(
-    visible.map((method) => {
-      const label = localizeTradeMethod(method);
-      return [
-        label,
-        YEARS.map((year) => {
-          const match = method.years.find((item) => item.year === year);
-          return Number(match?.count ?? 0);
-        }),
-      ];
-    }),
-  );
-  const labels = visible.map((method) => localizeTradeMethod(method));
-
-  return {
-    ...buildBaseOption(),
-    tooltip: {
-      ...buildNormalizedTooltip(rawBySeries, mode, locale, copy),
-      axisPointer: { type: "shadow" },
-    },
-    legend: {
-      ...buildBaseOption().legend,
-      data: labels,
-    },
-    xAxis: categoryAxis([...YEARS]),
-    yAxis: scaleAxis(mode, locale),
-    series: visible.map((_, index) => ({
-      name: labels[index],
-      type: "bar",
-      stack: "trade-methods",
-      itemStyle: { color: colorByIndex(index) },
-      data: scaleSeries(rawBySeries[labels[index] ?? ""] ?? [], mode).map(
-        (value) => (mode === "log" && value <= 0 ? 1 : value),
-      ),
-    })),
-  } as echarts.EChartsOption;
-}
-
-function localizeTradeMethod(method: {
-  tradeMethod: string;
-  tradeMethodKk?: string;
-}) {
-  switch (method.tradeMethod.trim()) {
-    case "Из одного источника путем прямого заключения договора":
-      return m.trade_method_single_source_direct();
-    case "Запрос ценовых предложений":
-      return m.trade_method_price_request();
-    case "Из одного источника по несостоявшимся закупкам":
-      return m.trade_method_single_source_failed();
-    case "Открытый конкурс":
-      return m.trade_method_open_tender();
-    case "Аукцион (до 2022)":
-      return m.trade_method_auction_before_2022();
-    case "Через товарные биржи":
-      return m.trade_method_commodity_exchange();
-    default:
-      return method.tradeMethodKk || method.tradeMethod;
-  }
-}
-
-function totalIndicatorCount(region: {
-  indicators: Array<{ count: CountValue }>;
-}) {
-  return region.indicators.reduce(
-    (sum, indicator) => sum + Number(indicator.count),
-    0,
-  );
-}
-
-function uniqueIndicatorLabels(
-  regions: Array<{ indicators: Array<{ label: string }> }>,
-) {
-  return [
-    ...new Set(
-      regions.flatMap((region) =>
-        region.indicators.map((indicator) => indicator.label),
-      ),
-    ),
-  ];
-}
-
-function totalYearCount(years: Array<{ count: CountValue }>) {
-  return years.reduce((sum, item) => sum + Number(item.count), 0);
-}
-
-function colorByIndex(index: number) {
-  const palette = [
-    COLORS.blue,
-    COLORS.green,
-    COLORS.amber,
-    COLORS.violet,
-    COLORS.cyan,
-    COLORS.red,
-  ];
-  return palette[index % palette.length];
-}
-
-function formatCompact(value: number, locale: Locale = "ru") {
-  return new Intl.NumberFormat(intlLocale(locale), {
-    notation: value >= 10000 ? "compact" : "standard",
-    maximumFractionDigits: value >= 10000 ? 1 : 0,
-  }).format(value);
-}
-
-function formatFull(value: number, locale: Locale = "ru") {
-  return new Intl.NumberFormat(intlLocale(locale)).format(value);
-}
-
-function intlLocale(locale: Locale) {
-  if (locale === "kk") return "kk-KZ";
-  if (locale === "en") return "en-US";
-  return "ru-RU";
-}
-
-function localizeIndicatorLabel(label: string) {
-  switch (label.trim()) {
-    case "Изменение суммы контракта":
-    case "Увеличение суммы договора":
-      return m.indicator_contract_sum_increase();
-    case "Дробление контракта":
-    case "Фрагментация договора":
-      return m.indicator_contract_fragmentation();
-    case "Супер-демпинг":
-    case "Сверх демпинговые договора":
-      return m.indicator_super_dumping();
-    case "Минимальный демпинг":
-    case "Минимальные демпинговые договора":
-      return m.indicator_minimal_dumping();
-    case "Ускоренные платежи":
-    case "Ускоренное согласование оплаты":
-      return m.indicator_accelerated_payments();
-    case "Аномальные цены":
-      return m.indicator_anomalous_prices();
-    case "Интенсивность партнёрства":
-    case "Анализ интенсивности партнерства":
-      return m.indicator_partnership_intensity();
-    case "Совместные участники":
-    case "Частые совместные участники":
-      return m.indicator_joint_bidders();
-    default:
-      return label.trim();
-  }
-}
-
-function localizeRegionName(name: string, id: number) {
-  switch (id) {
-    case 1:
-      return m.region_astana();
-    case 2:
-      return m.region_almaty();
-    case 3:
-      return m.region_shymkent();
-    case 4:
-      return m.region_akmola();
-    case 5:
-      return m.region_aktobe();
-    case 6:
-      return m.region_almaty_region();
-    case 7:
-      return m.region_atyrau();
-    case 8:
-      return m.region_east_kazakhstan();
-    case 9:
-      return m.region_zhambyl();
-    case 10:
-      return m.region_west_kazakhstan();
-    case 11:
-      return m.region_karaganda();
-    case 12:
-      return m.region_kostanay();
-    case 13:
-      return m.region_kyzylorda();
-    case 14:
-      return m.region_mangystau();
-    case 15:
-      return m.region_pavlodar();
-    case 16:
-      return m.region_north_kazakhstan();
-    case 17:
-      return m.region_turkestan();
-    case 18:
-      return m.region_abai();
-    case 19:
-      return m.region_jetisu();
-    case 20:
-      return m.region_ulytau();
-    default:
-      return name;
-  }
 }

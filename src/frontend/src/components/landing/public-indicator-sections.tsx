@@ -433,88 +433,135 @@ function PublicContractFragmentationSection({
   );
 }
 
+function usePublicIndicatorListState(initialYear: number) {
+  const [page, setPage] = useState(1);
+  const [searchText, setSearchTextValue] = useState("");
+  const [searchVariant, setSearchVariantValue] =
+    useState<(typeof SEARCH_VARIANTS)[number]>("customer");
+  const [year, setYearValue] = useState<number | undefined>(initialYear);
+  const resetPage = () => setPage(1);
+  return {
+    page,
+    setPage,
+    searchText,
+    searchVariant,
+    year,
+    setSearchText(value: string) {
+      setSearchTextValue(value);
+      resetPage();
+    },
+    setSearchVariant(value: (typeof SEARCH_VARIANTS)[number]) {
+      setSearchVariantValue(value);
+      resetPage();
+    },
+    setYear(value: number | undefined) {
+      setYearValue(value);
+      resetPage();
+    },
+    resetPage,
+  };
+}
+
 function PublicSuperDumpingSection({ initialYear }: { initialYear: number }) {
+  const state = usePublicIndicatorListState(initialYear);
+  const [sort, setSort] = useState("");
+  const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
+  const methods = usePublicSuperDumpingFaktTradeMethods();
+  const query = usePublicSuperDumpingContracts({
+    pagination: { page: state.page, limit: PAGE_SIZE },
+    searchText: buildSearchOptions(state.searchText, state.searchVariant),
+    year: state.year ?? initialYear,
+    status: PUBLIC_INDICATOR_STATUS,
+    sortCriteria: buildSortCriteria(sort, SortIndicator.SUPER_DUMPING),
+    faktTradeMethod,
+  });
   return (
-    <PublicDumpingSection
+    <PublicDumpingTable
       label={m.indicator_super_dumping()}
-      initialYear={initialYear}
-      type="super"
+      state={state}
+      sort={sort}
+      onSort={setSort}
+      faktTradeMethod={faktTradeMethod}
+      onFaktTradeMethodChange={(value) => {
+        setFaktTradeMethod(value);
+        state.resetPage();
+      }}
+      methods={methods.data?.faktTradeMethods}
+      query={query}
     />
   );
 }
 
 function PublicMinimalDumpingSection({ initialYear }: { initialYear: number }) {
-  return (
-    <PublicDumpingSection
-      label={m.indicator_minimal_dumping()}
-      initialYear={initialYear}
-      type="minimal"
-    />
-  );
-}
-
-function PublicDumpingSection({
-  label,
-  initialYear,
-  type,
-}: {
-  label: string;
-  initialYear: number;
-  type: "super" | "minimal";
-}) {
-  const locale = getLocale();
-  const [page, setPage] = useState(1);
-  const [searchText, setSearchText] = useState("");
-  const [searchVariant, setSearchVariant] =
-    useState<(typeof SEARCH_VARIANTS)[number]>("customer");
-  const [year, setYear] = useState<number | undefined>(initialYear);
+  const state = usePublicIndicatorListState(initialYear);
   const [sort, setSort] = useState("");
   const [faktTradeMethod, setFaktTradeMethod] = useState<string | undefined>();
-  const superMethods = usePublicSuperDumpingFaktTradeMethods();
-  const minimalMethods = usePublicMinimalDumpingFaktTradeMethods();
-  const methods = type === "super" ? superMethods : minimalMethods;
-  const superQuery = usePublicSuperDumpingContracts({
-    pagination: { page, limit: PAGE_SIZE },
-    searchText: buildSearchOptions(searchText, searchVariant),
-    year: year ?? initialYear,
-    status: PUBLIC_INDICATOR_STATUS,
-    sortCriteria: buildSortCriteria(sort, SortIndicator.SUPER_DUMPING),
-    faktTradeMethod,
-  });
-  const minimalQuery = usePublicMinimalDumpingContracts({
-    pagination: { page, limit: PAGE_SIZE },
-    searchText: buildSearchOptions(searchText, searchVariant),
-    year: year ?? initialYear,
+  const methods = usePublicMinimalDumpingFaktTradeMethods();
+  const query = usePublicMinimalDumpingContracts({
+    pagination: { page: state.page, limit: PAGE_SIZE },
+    searchText: buildSearchOptions(state.searchText, state.searchVariant),
+    year: state.year ?? initialYear,
     status: PUBLIC_INDICATOR_STATUS,
     sortCriteria: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
     faktTradeMethod,
   });
-  const query = type === "super" ? superQuery : minimalQuery;
-  const items = query.data?.contracts ?? [];
+  return (
+    <PublicDumpingTable
+      label={m.indicator_minimal_dumping()}
+      state={state}
+      sort={sort}
+      onSort={setSort}
+      faktTradeMethod={faktTradeMethod}
+      onFaktTradeMethodChange={(value) => {
+        setFaktTradeMethod(value);
+        state.resetPage();
+      }}
+      methods={methods.data?.faktTradeMethods}
+      query={query}
+    />
+  );
+}
 
+type DumpingQuery =
+  | ReturnType<typeof usePublicSuperDumpingContracts>
+  | ReturnType<typeof usePublicMinimalDumpingContracts>;
+type PublicIndicatorListState = ReturnType<typeof usePublicIndicatorListState>;
+
+function PublicDumpingTable({
+  label,
+  state,
+  sort,
+  onSort,
+  faktTradeMethod,
+  onFaktTradeMethodChange,
+  methods,
+  query,
+}: {
+  label: string;
+  state: PublicIndicatorListState;
+  sort: string;
+  onSort: (value: string) => void;
+  faktTradeMethod?: string;
+  onFaktTradeMethodChange: (value: string | undefined) => void;
+  methods?: string[];
+  query: DumpingQuery;
+}) {
+  const locale = getLocale();
+  const items = query.data?.contracts ?? [];
   return (
     <IndicatorLayout
       label={label}
       totalCount={query.data?.page?.totalCount}
-      searchVariant={searchVariant}
-      searchText={searchText}
-      onSearchVariantChange={(v) => {
-        setSearchVariant(v);
-        setPage(1);
-      }}
-      onSearchTextChange={(v) => {
-        setSearchText(v);
-        setPage(1);
-      }}
+      searchVariant={state.searchVariant}
+      searchText={state.searchText}
+      onSearchVariantChange={state.setSearchVariant}
+      onSearchTextChange={state.setSearchText}
       years={PUBLIC_YEARS}
-      year={year}
-      onYearChange={(v) => {
-        setYear(v);
-        setPage(1);
-      }}
-      page={page}
+      year={state.year}
+      onYearChange={state.setYear}
+      page={state.page}
       totalPages={query.data?.page?.totalPages ?? 1}
-      onPageChange={setPage}
+      onPageChange={state.setPage}
       isLoading={query.isLoading}
       isFetching={query.isFetching}
       className="pt-4"
@@ -522,11 +569,8 @@ function PublicDumpingSection({
       filters={
         <MethodPicker
           value={faktTradeMethod}
-          onChange={(v) => {
-            setFaktTradeMethod(v);
-            setPage(1);
-          }}
-          methods={methods.data?.faktTradeMethods}
+          onChange={onFaktTradeMethodChange}
+          methods={methods}
           disableInternalFetch
         />
       }
@@ -536,7 +580,7 @@ function PublicDumpingSection({
           <TableHeader>
             <TableRow>
               <TableHead className="w-20 whitespace-nowrap">
-                <SortableHeader field="ID" sort={sort} onSort={setSort}>
+                <SortableHeader field="ID" sort={sort} onSort={onSort}>
                   ID
                 </SortableHeader>
               </TableHead>
@@ -546,7 +590,7 @@ function PublicDumpingSection({
                 <SortableHeader
                   field="TOTAL_PLANNED_SUM"
                   sort={sort}
-                  onSort={setSort}
+                  onSort={onSort}
                   className="justify-end"
                 >
                   {m.public_indicators_planned_sum()}
@@ -556,7 +600,7 @@ function PublicDumpingSection({
                 <SortableHeader
                   field="TOTAL_CONTRACT_SUM"
                   sort={sort}
-                  onSort={setSort}
+                  onSort={onSort}
                   className="justify-end"
                 >
                   {m.public_indicators_sum()}
@@ -566,7 +610,7 @@ function PublicDumpingSection({
                 <SortableHeader
                   field="DUMPING_PERCENTAGE"
                   sort={sort}
-                  onSort={setSort}
+                  onSort={onSort}
                   className="justify-end"
                 >
                   {m.public_indicators_dumping()}

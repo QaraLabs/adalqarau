@@ -1,16 +1,5 @@
-import type {
-  Simulation,
-  SimulationLinkDatum,
-  SimulationNodeDatum,
-} from "d3-force";
 import { GraphType } from "@proto/visualization/v1/visualization_pb";
 import { Link } from "@tanstack/react-router";
-import {
-  forceCenter,
-  forceLink,
-  forceManyBody,
-  forceSimulation,
-} from "d3-force";
 import { ExternalLink, Network, RotateCcw, ZoomIn } from "lucide-react";
 import {
   forwardRef,
@@ -55,23 +44,19 @@ import {
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
 import { m } from "@/paraglide/messages.js";
-
-interface NodeDatum extends SimulationNodeDatum {
-  id: string;
-  name: string;
-  nodeType: string;
-  value: number;
-  regionId: number;
-  degree: number;
-  customerContracts: number;
-  supplierContracts: number;
-  uniquePartners: number;
-}
-
-interface LinkDatum extends SimulationLinkDatum<NodeDatum> {
-  weight: number;
-  percentage: number;
-}
+import type {
+  GraphEdgeInput,
+  GraphNodeInput,
+  LinkDatum,
+  NodeDatum,
+} from "./graph-model";
+import {
+  buildGraphModel,
+  hasPosition,
+  hasResolvedEndpoints,
+} from "./graph-model";
+import { useForceGraphSimulation } from "./use-force-graph-simulation";
+import { fitBounds, hitTest, worldToScreen, zoomAroundPoint } from "./viewport";
 
 interface TooltipState {
   x: number;
@@ -521,34 +506,20 @@ function MetricCard({ label, value }: { label: string; value: number }) {
 const GraphCanvas = forwardRef<
   GraphCanvasHandle,
   {
-    nodes: Array<{
-      id: string;
-      name: string;
-      nodeType: string;
-      value: bigint;
-      regionId: number;
-      metadata?: {
-        customerContracts: bigint;
-        supplierContracts: bigint;
-        uniquePartners: bigint;
-      } | null;
-    }>;
-    edges: Array<{
-      source: string;
-      target: string;
-      weight: bigint;
-      percentage: number;
-    }>;
+    nodes: GraphNodeInput[];
+    edges: GraphEdgeInput[];
     onNodeClick?: (node: NodeDatum) => void;
   }
 >(function GraphCanvas({ nodes: rawNodes, edges: rawEdges, onNodeClick }, ref) {
   const copy = useCompanyGraphCopy();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const simRef = useRef<Simulation<NodeDatum, LinkDatum> | null>(null);
-  const rafRef = useRef<number>(0);
-  const nodesRef = useRef<NodeDatum[]>([]);
-  const linksRef = useRef<LinkDatum[]>([]);
+  const model = useMemo(
+    () => buildGraphModel(rawNodes, rawEdges),
+    [rawEdges, rawNodes],
+  );
+  const nodesRef = useRef<NodeDatum[]>(model.nodes);
+  const linksRef = useRef<LinkDatum[]>(model.links);
   const transformRef = useRef({ x: 0, y: 0, scale: 1 });
   const [dimensions, setDimensions] = useState({ width: 800, height: 700 });
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -564,13 +535,15 @@ const GraphCanvas = forwardRef<
     startY: 0,
   });
 
-  const toScreen = useCallback((x: number, y: number) => {
-    const transform = transformRef.current;
-    return {
-      x: x * transform.scale + transform.x,
-      y: y * transform.scale + transform.y,
-    };
-  }, []);
+  useEffect(() => {
+    nodesRef.current = model.nodes;
+    linksRef.current = model.links;
+  }, [model]);
+
+  const toScreen = useCallback(
+    (x: number, y: number) => worldToScreen({ x, y }, transformRef.current),
+    [],
+  );
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -588,16 +561,15 @@ const GraphCanvas = forwardRef<
 
     ctx.globalAlpha = 1;
     for (const link of linksRef.current) {
-      const source = link.source as NodeDatum;
-      const target = link.target as NodeDatum;
       if (
-        source.x == null ||
-        source.y == null ||
-        target.x == null ||
-        target.y == null
+        !hasResolvedEndpoints(link) ||
+        !hasPosition(link.source) ||
+        !hasPosition(link.target)
       ) {
         continue;
       }
+      const source = link.source;
+      const target = link.target;
       const start = toScreen(source.x, source.y);
       const end = toScreen(target.x, target.y);
       const normalizedWeight = Math.min(Math.max(link.weight / 12, 0.8), 3.8);
@@ -633,27 +605,9 @@ const GraphCanvas = forwardRef<
   }, [dimensions, toScreen]);
 
   const fit = useCallback(() => {
-    const points = nodesRef.current.filter(
-      (node) => node.x != null && node.y != null,
-    );
-    if (points.length === 0) return;
-    const minX = Math.min(...points.map((node) => node.x as number));
-    const maxX = Math.max(...points.map((node) => node.x as number));
-    const minY = Math.min(...points.map((node) => node.y as number));
-    const maxY = Math.max(...points.map((node) => node.y as number));
-    const graphWidth = Math.max(maxX - minX, 1);
-    const graphHeight = Math.max(maxY - minY, 1);
-    const padding = 36;
-    const scale = Math.min(
-      (dimensions.width - padding * 2) / graphWidth,
-      (dimensions.height - padding * 2) / graphHeight,
-      2.4,
-    );
-    transformRef.current = {
-      scale,
-      x: dimensions.width / 2 - ((minX + maxX) / 2) * scale,
-      y: dimensions.height / 2 - ((minY + maxY) / 2) * scale,
-    };
+    const nextTransform = fitBounds(nodesRef.current, dimensions);
+    if (!nextTransform) return;
+    transformRef.current = nextTransform;
     draw();
   }, [dimensions, draw]);
 
@@ -677,14 +631,10 @@ const GraphCanvas = forwardRef<
       centerX = dimensions.width / 2,
       centerY = dimensions.height / 2,
     ) => {
-      const prev = transformRef.current;
-      const nextScale = Math.min(Math.max(prev.scale * factor, 0.45), 8);
-      const scaleRatio = nextScale / prev.scale;
-      transformRef.current = {
-        scale: nextScale,
-        x: centerX - (centerX - prev.x) * scaleRatio,
-        y: centerY - (centerY - prev.y) * scaleRatio,
-      };
+      transformRef.current = zoomAroundPoint(transformRef.current, factor, {
+        x: centerX,
+        y: centerY,
+      });
       draw();
     },
     [dimensions, draw],
@@ -709,65 +659,18 @@ const GraphCanvas = forwardRef<
     [fit, focusNode, resetView, zoomIn, zoomOut],
   );
 
-  useEffect(() => {
-    const degreeMap: Record<string, number> = {};
-    for (const edge of rawEdges) {
-      degreeMap[edge.source] = (degreeMap[edge.source] ?? 0) + 1;
-      degreeMap[edge.target] = (degreeMap[edge.target] ?? 0) + 1;
-    }
-
-    const builtNodes: NodeDatum[] = rawNodes.map((node) => ({
-      id: node.id,
-      name: node.name,
-      nodeType: node.nodeType,
-      value: Number(node.value),
-      regionId: node.regionId,
-      degree: degreeMap[node.id] ?? 0,
-      customerContracts: Number(node.metadata?.customerContracts ?? 0),
-      supplierContracts: Number(node.metadata?.supplierContracts ?? 0),
-      uniquePartners: Number(node.metadata?.uniquePartners ?? 0),
-    }));
-
-    const nodeMap = new Map(builtNodes.map((node) => [node.id, node]));
-    const builtLinks: LinkDatum[] = rawEdges
-      .filter((edge) => nodeMap.has(edge.source) && nodeMap.has(edge.target))
-      .map((edge) => ({
-        source: nodeMap.get(edge.source)!,
-        target: nodeMap.get(edge.target)!,
-        weight: Number(edge.weight),
-        percentage: edge.percentage,
-      }));
-
-    nodesRef.current = builtNodes;
-    linksRef.current = builtLinks;
-    simRef.current?.stop();
-
-    const simulation = forceSimulation(builtNodes)
-      .force(
-        "link",
-        forceLink<NodeDatum, LinkDatum>(builtLinks)
-          .id((node) => node.id)
-          .distance(24)
-          .strength(0.7),
-      )
-      .force("charge", forceManyBody().strength(-26))
-      .force("center", forceCenter(dimensions.width / 2, dimensions.height / 2))
-      .alphaDecay(0.06)
-      .on("tick", () => {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = requestAnimationFrame(draw);
-      })
-      .on("end", () => {
-        fit();
-        draw();
-      });
-
-    simRef.current = simulation;
-    return () => {
-      simulation.stop();
-      cancelAnimationFrame(rafRef.current);
-    };
-  }, [dimensions, draw, fit, rawEdges, rawNodes]);
+  const handleSimulationEnd = useCallback(() => {
+    fit();
+    draw();
+  }, [draw, fit]);
+  const simulationRef = useForceGraphSimulation({
+    nodes: model.nodes,
+    links: model.links,
+    width: dimensions.width,
+    height: dimensions.height,
+    onTick: draw,
+    onEnd: handleSimulationEnd,
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -792,30 +695,16 @@ const GraphCanvas = forwardRef<
     draw();
   }, [dimensions, draw]);
 
-  const findNodeAtPoint = useCallback(
-    (clientX: number, clientY: number) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return null;
-      const rect = canvas.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
-      for (const node of nodesRef.current) {
-        if (node.x == null || node.y == null) continue;
-        const point = toScreen(node.x, node.y);
-        const radius = Math.max(
-          getNodeRadius(node.value) * transformRef.current.scale,
-          4,
-        );
-        const dx = point.x - x;
-        const dy = point.y - y;
-        if (dx * dx + dy * dy <= radius * radius) {
-          return node;
-        }
-      }
-      return null;
-    },
-    [toScreen],
-  );
+  const findNodeAtPoint = useCallback((clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    return hitTest(nodesRef.current, { x, y }, transformRef.current, (node) =>
+      getNodeRadius(node.value),
+    );
+  }, []);
 
   return (
     <div
@@ -845,7 +734,7 @@ const GraphCanvas = forwardRef<
         className="absolute top-4 right-4 z-10 bg-background/80"
         aria-label={copy.resetView}
         onClick={() => {
-          simRef.current?.alpha(1).restart();
+          simulationRef.current?.alpha(1).restart();
           resetView();
         }}
       >
