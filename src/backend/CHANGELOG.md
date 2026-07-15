@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.49.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.3...backend-v1.49.0) (2026-07-15)
+
+
+### Features
+
+* **backend:** mark test-account notifications ([dde78f1](https://github.com/QaraLabs/adalqarau/commit/dde78f1680d3eed9e881db707cfa49778303d617))
+
+
+### Bug Fixes
+
+* **backend:** preserve write access for mixed roles ([ff0da91](https://github.com/QaraLabs/adalqarau/commit/ff0da91c654720555de87baf6e73bc02d545feb0))
+
+
+### Documentation
+
+* align architecture and test conventions ([1b300f4](https://github.com/QaraLabs/adalqarau/commit/1b300f439e71f8bd1c86a0b544d9e81a44d68b2f))
+
+
+### Styles
+
+* **backend:** normalize cron bootstrap imports ([85771d5](https://github.com/QaraLabs/adalqarau/commit/85771d5d4611825aa9c786c7cab190ed2beb8d72))
+
+
+### Miscellaneous Chores
+
+* **build:** stop tracking generated and Nix files ([cfbfdda](https://github.com/QaraLabs/adalqarau/commit/cfbfdda70105e6bfef986a0e121ae812900c9151))
+
+
+### Code Refactoring
+
+* **backend:** extract oversized function responsibilities ([fde5690](https://github.com/QaraLabs/adalqarau/commit/fde5690a8867d396ccee852b16c761f702009fc7))
+* **backend:** isolate command bootstrap adapters ([c5af1bf](https://github.com/QaraLabs/adalqarau/commit/c5af1bf04b9089b8639800bda4000e20a8a68c24))
+* **backend:** keep cron composition in bootstrap ([a26bc2d](https://github.com/QaraLabs/adalqarau/commit/a26bc2d1a2deb4770418a2c8be50c4fe4a4b95f9))
+* **backend:** move unload wiring to bootstrap ([f530155](https://github.com/QaraLabs/adalqarau/commit/f5301550cad6219d0f9e663869b627ef50333126))
+* **backend:** simplify suspicious contract scoring ([1fcc381](https://github.com/QaraLabs/adalqarau/commit/1fcc38183a8b35e6fa940483889e503dbde04423))
+* **backend:** split company and unload workflows ([db891ae](https://github.com/QaraLabs/adalqarau/commit/db891aedf293ee942df6fbc88af89b38b432436e))
+
+
+### Tests
+
+* tighten service and API probe contracts ([8c38c23](https://github.com/QaraLabs/adalqarau/commit/8c38c236b47b451c6fa17e5d94a55c6d98920b1c))
+
 ## [1.48.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.2...backend-v1.48.3) (2026-07-15)
 
 
