@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/job/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"

@@ -117,9 +117,8 @@ src/backend/
 ├── internal/
 │   ├── adapter/             # Outbound adapters: goszakup, S3, Telegram, etc.
 │   ├── app/                 # Connect inbound adapters and protobuf conversion
-│   ├── bootstrap/           # Process lifecycle and composition roots
+│   ├── bootstrap/           # Process lifecycle, job wiring, and composition roots
 │   ├── db/                  # Generated sqlc code
-│   ├── job/                 # Scheduled inbound adapters and job registry
 │   ├── middleware/          # HTTP and Connect middleware
 │   ├── model/               # Domain models and policy
 │   ├── pb/                  # Generated protobuf and Connect code

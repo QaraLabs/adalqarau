@@ -39,6 +39,18 @@ describe("company graph viewport", () => {
     });
   });
 
+  test("fits large graphs below the interactive zoom floor", () => {
+    const model = buildGraphModel(rawNodes, []);
+    model.nodes[0].x = 0;
+    model.nodes[0].y = 0;
+    model.nodes[1].x = 4_000;
+    model.nodes[1].y = 2_000;
+
+    expect(fitBounds(model.nodes, { width: 800, height: 700 })?.scale).toBe(
+      0.182,
+    );
+  });
+
   test("roundtrips transforms and keeps cursor position fixed while zooming", () => {
     const transform = { x: 25, y: -10, scale: 2 };
     const world = { x: 12, y: 8 };

@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronprocess"
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/job/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"

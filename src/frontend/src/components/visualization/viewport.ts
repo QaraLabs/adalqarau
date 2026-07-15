@@ -74,13 +74,10 @@ export function fitBounds(
   const maxY = Math.max(...ys);
   const graphWidth = Math.max(maxX - minX, 1);
   const graphHeight = Math.max(maxY - minY, 1);
-  const scale = Math.max(
-    MIN_GRAPH_SCALE,
-    Math.min(
-      (size.width - padding * 2) / graphWidth,
-      (size.height - padding * 2) / graphHeight,
-      2.4,
-    ),
+  const scale = Math.min(
+    (size.width - padding * 2) / graphWidth,
+    (size.height - padding * 2) / graphHeight,
+    2.4,
   );
 
   return {

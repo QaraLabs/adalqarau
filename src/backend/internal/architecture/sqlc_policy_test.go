@@ -138,7 +138,7 @@ func main() { _ = db.New(nil) }`
 		}
 	}
 
-	violations := inspectFile("internal/job/arbitrary/main.go", file)
+	violations := inspectFile("internal/service/arbitrary/main.go", file)
 	if len(violations) != 1 || !strings.Contains(violations[0], "db.New outside an executable root") {
 		t.Fatalf("violations = %v, want one db.New executable-root violation", violations)
 	}

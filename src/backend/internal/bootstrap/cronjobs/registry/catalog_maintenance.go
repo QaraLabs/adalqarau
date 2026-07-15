@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/job/collect_enstru_prices"
+	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/collect_enstru_prices"
 )
 
 func maintenanceJobs(cfg *config.Config) []Job {

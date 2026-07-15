@@ -5,8 +5,8 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
-	processanalytics "github.com/QaraLabs/adalqarau/src/backend/internal/job/process_analytics"
-	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/internal/job/process_unload_requests"
+	processanalytics "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_analytics"
+	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_unload_requests"
 	"github.com/jackc/pgx/v5"
 )
 

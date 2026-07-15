@@ -9,8 +9,8 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 - `cmd/*` contains only thin executable adapters for the seven backend binaries.
 - `internal/bootstrap/<process>` owns process lifecycle and composition of ports,
   services, adapters, and infrastructure.
-- `internal/job/<name>` contains scheduled inbound adapters; these packages are
-  invoked through `internal/job/registry`, not built as standalone commands.
+- `internal/bootstrap/cronjobs/<name>` contains scheduled job composition and
+  handlers invoked through its registry; these are not standalone commands.
 - `internal/app/<domain>` contains Connect inbound adapters and protobuf conversion.
 - `internal/service/<domain>` contains application use cases and owned ports.
 - `internal/repository/<domain>` and `internal/adapter/<system>` implement outbound
