@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.48.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.2...backend-v1.48.3) (2026-07-15)
+
+
+### Bug Fixes
+
+* **backend:** harden startup and deployment ([a08da0d](https://github.com/QaraLabs/adalqarau/commit/a08da0d1b9c4415429250d339ec0746e89d04a61))
+* **backend:** harden unload job processing ([fc6f2fa](https://github.com/QaraLabs/adalqarau/commit/fc6f2fa11a19112b442e5db7ce39c5d6da4de4be))
+
+
+### Continuous Integration
+
+* enforce generation and full test gates ([2f3ae27](https://github.com/QaraLabs/adalqarau/commit/2f3ae27243a009c8bbd81e66f42924097c964a37))
+
 ## [1.48.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.1...backend-v1.48.2) (2026-07-14)
 
 

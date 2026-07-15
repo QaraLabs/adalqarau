@@ -137,7 +137,7 @@ services:
           memory: 256M
 
   adalqarau:
-    image: localhost:5000/adalqarau-backend:1.48.2 # x-release-please-version
+    image: localhost:5000/adalqarau-backend:1.48.3 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-adalqarau
     command: ./adalqarau-runtime
     ports:
@@ -162,7 +162,7 @@ services:
           memory: 1280M
 
   migrator:
-    image: localhost:5000/adalqarau-backend:1.48.2 # x-release-please-version
+    image: localhost:5000/adalqarau-backend:1.48.3 # x-release-please-version
     command: ./adalqarau-migrator
     profiles: ["migrations"]
     environment:
