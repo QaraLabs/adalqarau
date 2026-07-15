@@ -91,7 +91,7 @@ handles analyst workflows, and runs scheduled/background processing.
 
 | Component     | Technology                        |
 | ------------- | --------------------------------- |
-| Language      | Go 1.24+                          |
+| Language      | Go 1.26.1+                        |
 | API           | Connect RPC / gRPC                |
 | Database      | PostgreSQL with `pgx` and `sqlc`  |
 | Cache         | Valkey / Redis-compatible storage |
@@ -105,22 +105,26 @@ handles analyst workflows, and runs scheduled/background processing.
 
 ```text
 src/backend/
-├── cmd/
+├── cmd/                     # Thin executable adapters
 │   ├── api/                 # Connect API server
-│   ├── adalqarau_runtime/   # Background runtime entrypoint
-│   ├── cronjobs/            # Standalone scheduled job entrypoints
+│   ├── adalqarau_runtime/   # Production process supervisor
+│   ├── cron_runner/         # Manual one-shot job runner
+│   ├── cron_scheduler/      # Scheduled job process
+│   ├── migrator/            # One-shot database migrator
 │   ├── sync_worker/         # Contract sync worker
-│   └── telegram_bot/        # Telegram bot entrypoint
+│   └── telegram_bot/        # Telegram bot
 ├── config/                  # Configuration schema and templates
 ├── internal/
-│   ├── adapter/             # External systems: goszakup, S3, Telegram, etc.
-│   ├── app/                 # Connect handlers and protobuf conversion
+│   ├── adapter/             # Outbound adapters: goszakup, S3, Telegram, etc.
+│   ├── app/                 # Connect inbound adapters and protobuf conversion
+│   ├── bootstrap/           # Process lifecycle and composition roots
 │   ├── db/                  # Generated sqlc code
+│   ├── job/                 # Scheduled inbound adapters and job registry
 │   ├── middleware/          # HTTP and Connect middleware
-│   ├── model/               # Domain models
+│   ├── model/               # Domain models and policy
 │   ├── pb/                  # Generated protobuf and Connect code
-│   ├── repository/          # Data access layer
-│   ├── service/             # Business logic layer
+│   ├── repository/          # Persistence adapters
+│   ├── service/             # Application use cases and ports
 │   └── tools/               # Shared backend utilities
 ├── migrations/              # goose SQL migrations
 ├── queries/                 # sqlc query sources

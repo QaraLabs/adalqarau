@@ -6,14 +6,18 @@ Guidance for agents working in `src/backend/`.
 
 The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 
-- `cmd/api` wires config, database, migrations, repositories, services, handlers,
-  middleware, health checks, and reflection.
-- `cmd/sync_worker`, `cmd/telegram_bot`, and `cmd/cronjobs/*` are executable
-  entrypoints for background work.
-- `internal/app/<domain>` contains Connect handlers and protobuf conversion.
-- `internal/service/<domain>` contains business logic.
-- `internal/repository/<domain>` contains database access.
-- `internal/model/<domain>` contains domain types.
+- `cmd/*` contains only thin executable adapters for the seven backend binaries.
+- `internal/bootstrap/<process>` owns process lifecycle and composition of ports,
+  services, adapters, and infrastructure.
+- `internal/job/<name>` contains scheduled inbound adapters; these packages are
+  invoked through `internal/job/registry`, not built as standalone commands.
+- `internal/app/<domain>` contains Connect inbound adapters and protobuf conversion.
+- `internal/service/<domain>` contains application use cases and owned ports.
+- `internal/repository/<domain>` and `internal/adapter/<system>` implement outbound
+  persistence and external-system adapters.
+- `internal/model/<domain>` contains domain types and policy.
+- Core packages under `internal/model`, `internal/service`, and `internal/app`
+  must not import `cmd` or `internal/bootstrap`; composition points inward.
 - `internal/pb` and sqlc output in `internal/db` are generated locally and
   ignored by Git. Do not edit them manually; `internal/db/schema_test.go` is
   handwritten and version-controlled.

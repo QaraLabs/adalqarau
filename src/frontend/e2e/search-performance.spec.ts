@@ -114,11 +114,11 @@ type AuthenticatedApiFixtures = {
 };
 
 const authenticatedTest = test.extend<AuthenticatedApiFixtures>({
-  session: async ({ request }, use) => {
-    await use(await loginViaApi(request));
+  session: async ({ request }, provide) => {
+    await provide(await loginViaApi(request));
   },
-  transport: async ({ session }, use) => {
-    await use(createAuthenticatedTransport(session));
+  transport: async ({ session }, provide) => {
+    await provide(createAuthenticatedTransport(session));
   },
 });
 
