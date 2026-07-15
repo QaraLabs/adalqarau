@@ -118,6 +118,22 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 	}
 }
 
+func TestRepackGetIndicatorFilterFiltersMixedCriteriaInOrder(t *testing.T) {
+	t.Parallel()
+
+	got, err := filters.RepackGetIndicatorFilter(t.Context(), -1, 2000, []export.SortCriteria{
+		{SortField: "ignored", SortOrder: pbshared.SortOrder_SORT_ORDER_DESC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS},
+		{SortField: "contract_sum", SortOrder: pbshared.SortOrder_SORT_ORDER_DESC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
+		{SortField: "customer_name", SortOrder: pbshared.SortOrder_SORT_ORDER_ASC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
+	}, export.SortOption{}, nil, 0, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, "", 0)
+
+	assert.NoError(t, err)
+	assert.Equal(t, int32(1), got.Page)
+	assert.Equal(t, int32(1000), got.Limit)
+	assert.Zero(t, got.Offset)
+	assert.Equal(t, []string{"contract_sum DESC NULLS LAST", "customer_name ASC NULLS LAST"}, got.SortCriteria)
+}
+
 func TestExtractSortCriteria(t *testing.T) {
 	t.Parallel()
 

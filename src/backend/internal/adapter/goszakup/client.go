@@ -199,88 +199,81 @@ func parseHTMLReport(htmlContent string) ([]enstru_price_data.PriceRecord, error
 	if err != nil {
 		return nil, err
 	}
-
-	var records []enstru_price_data.PriceRecord
-	var table *html.Node
-
-	// Find the table with id="RepData"
-	var findTable func(*html.Node)
-	findTable = func(n *html.Node) {
-		if n.Type == html.ElementNode && n.Data == "table" {
-			for _, attr := range n.Attr {
-				if attr.Key == "id" && attr.Val == "RepData" {
-					table = n
-					return
-				}
-			}
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			findTable(c)
-		}
-	}
-	findTable(doc)
-
+	table := findElementByID(doc, "table", "RepData")
 	if table == nil {
 		return nil, errors.New("table with id='RepData' not found")
 	}
 
-	// Find all rows in the table
-	var rows []*html.Node
-	var findRows func(*html.Node)
-	findRows = func(n *html.Node) {
-		if n.Type == html.ElementNode && n.Data == "tr" {
-			rows = append(rows, n)
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			findRows(c)
-		}
-	}
-	findRows(table)
-
-	// Skip header rows (rows with th elements)
-	for _, row := range rows {
-		// Check if this row contains th elements (header row)
-		hasHeader := false
-		for c := row.FirstChild; c != nil; c = c.NextSibling {
-			if c.Type == html.ElementNode && c.Data == "th" {
-				hasHeader = true
-				break
-			}
-		}
-		if hasHeader {
-			continue
-		}
-
-		// Parse data row
-		cells := getCells(row)
-		if len(cells) < expectedCellCount {
-			continue
-		}
-
-		record := enstru_price_data.PriceRecord{
-			KtruCode:         strings.TrimSpace(cells[0]),
-			Name:             strings.TrimSpace(cells[1]),
-			Description:      strings.TrimSpace(cells[2]),
-			Unit:             strings.TrimSpace(cells[3]),
-			PlanItemsCount:   parseIntValue(cells[4]),
-			PlanItemsSum:     parseFloatValue(cells[5]),
-			PurchaseMethod:   strings.TrimSpace(cells[6]),
-			CustomerRegion:   strings.TrimSpace(cells[7]),
-			MinPrice:         parseNullableFloat(cells[8]),
-			MaxPrice:         parseNullableFloat(cells[9]),
-			AvgPricePlan:     parseNullableFloat(cells[10]),
-			AvgPriceSupplier: parseNullableFloat(cells[11]),
-			AvgPriceContract: parseNullableFloat(cells[12]),
-			ForecastPrice:    parseNullableFloat(cells[13]),
-		}
-
-		// Only add records with valid KTRU code
-		if record.KtruCode != "" {
+	var records []enstru_price_data.PriceRecord
+	for _, row := range tableDataRows(table) {
+		if record, ok := priceRecordFromCells(getCells(row)); ok {
 			records = append(records, record)
 		}
 	}
-
 	return records, nil
+}
+
+func findElementByID(root *html.Node, element, id string) *html.Node {
+	if root.Type == html.ElementNode && root.Data == element {
+		for _, attr := range root.Attr {
+			if attr.Key == "id" && attr.Val == id {
+				return root
+			}
+		}
+	}
+	for child := root.FirstChild; child != nil; child = child.NextSibling {
+		if found := findElementByID(child, element, id); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+func tableDataRows(table *html.Node) []*html.Node {
+	var rows []*html.Node
+	var visit func(*html.Node)
+	visit = func(node *html.Node) {
+		if node.Type == html.ElementNode && node.Data == "tr" && !rowHasHeader(node) {
+			rows = append(rows, node)
+		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			visit(child)
+		}
+	}
+	visit(table)
+	return rows
+}
+
+func rowHasHeader(row *html.Node) bool {
+	for child := row.FirstChild; child != nil; child = child.NextSibling {
+		if child.Type == html.ElementNode && child.Data == "th" {
+			return true
+		}
+	}
+	return false
+}
+
+func priceRecordFromCells(cells []string) (enstru_price_data.PriceRecord, bool) {
+	if len(cells) < expectedCellCount {
+		return enstru_price_data.PriceRecord{}, false
+	}
+	record := enstru_price_data.PriceRecord{
+		KtruCode:         strings.TrimSpace(cells[0]),
+		Name:             strings.TrimSpace(cells[1]),
+		Description:      strings.TrimSpace(cells[2]),
+		Unit:             strings.TrimSpace(cells[3]),
+		PlanItemsCount:   parseIntValue(cells[4]),
+		PlanItemsSum:     parseFloatValue(cells[5]),
+		PurchaseMethod:   strings.TrimSpace(cells[6]),
+		CustomerRegion:   strings.TrimSpace(cells[7]),
+		MinPrice:         parseNullableFloat(cells[8]),
+		MaxPrice:         parseNullableFloat(cells[9]),
+		AvgPricePlan:     parseNullableFloat(cells[10]),
+		AvgPriceSupplier: parseNullableFloat(cells[11]),
+		AvgPriceContract: parseNullableFloat(cells[12]),
+		ForecastPrice:    parseNullableFloat(cells[13]),
+	}
+	return record, record.KtruCode != ""
 }
 
 func getCells(row *html.Node) []string {

@@ -111,69 +111,67 @@ func (s *Service) GetCompanyGraph(
 	return result, nil
 }
 
-// buildGraphResult constructs nodes from edges and computes metadata.
+type graphNodeAccumulator struct {
+	customerContracts int64
+	supplierContracts int64
+	partners          map[string]struct{}
+	regionID          int32
+}
+
 func buildGraphResult(
 	edges []homerepo.CompanyGraphEdge,
 	params CompanyGraphParams,
 ) *CompanyGraphResult {
-	type nodeInfo struct {
-		customerContracts int64
-		supplierContracts int64
-		partners          map[string]struct{}
-		regionID          int32
+	nodeMap, graphEdges := accumulateGraph(edges)
+	nodes := projectGraphNodes(nodeMap)
+	return &CompanyGraphResult{
+		Nodes:    nodes,
+		Edges:    graphEdges,
+		Metadata: buildGraphMetadata(nodes, graphEdges, params),
 	}
+}
 
-	nodeMap := make(map[string]*nodeInfo)
-
-	ensureNode := func(bin string, regionID int32) *nodeInfo {
-		if n, ok := nodeMap[bin]; ok {
-			return n
+func accumulateGraph(
+	edges []homerepo.CompanyGraphEdge,
+) (map[string]*graphNodeAccumulator, []GraphEdge) {
+	nodeMap := make(map[string]*graphNodeAccumulator)
+	ensureNode := func(bin string, regionID int32) *graphNodeAccumulator {
+		if node, ok := nodeMap[bin]; ok {
+			return node
 		}
-		nodeMap[bin] = &nodeInfo{
-			partners: make(map[string]struct{}),
-			regionID: regionID,
-		}
+		nodeMap[bin] = &graphNodeAccumulator{partners: make(map[string]struct{}), regionID: regionID}
 		return nodeMap[bin]
 	}
 
 	graphEdges := make([]GraphEdge, 0, len(edges))
+	for _, edge := range edges {
+		source := ensureNode(edge.SourceBIN, edge.RegionID)
+		target := ensureNode(edge.TargetBIN, edge.RegionID)
+		source.customerContracts += edge.Count
+		source.partners[edge.TargetBIN] = struct{}{}
+		target.supplierContracts += edge.Count
+		target.partners[edge.SourceBIN] = struct{}{}
 
-	for _, e := range edges {
-		source := ensureNode(e.SourceBIN, e.RegionID)
-		target := ensureNode(e.TargetBIN, e.RegionID)
-
-		source.customerContracts += e.Count
-		source.partners[e.TargetBIN] = struct{}{}
-
-		target.supplierContracts += e.Count
-		target.partners[e.SourceBIN] = struct{}{}
-
-		riskLevel := "low"
-		pct := e.CustomerPercentage
-		if e.SupplierPercentage > pct {
-			pct = e.SupplierPercentage
+		percentage := edge.CustomerPercentage
+		if edge.SupplierPercentage > percentage {
+			percentage = edge.SupplierPercentage
 		}
-		if pct >= riskThresholdHigh {
-			riskLevel = "high"
-		} else if pct >= riskThresholdMedium {
-			riskLevel = "medium"
-		}
-
-		status := statusToString(e.Status)
-
 		graphEdges = append(graphEdges, GraphEdge{
-			Source:             e.SourceBIN,
-			Target:             e.TargetBIN,
-			Weight:             e.Count,
-			Percentage:         pct,
-			IndicatorID:        e.IndicatorID,
-			Status:             status,
-			RiskLevel:          riskLevel,
-			CustomerPercentage: e.CustomerPercentage,
-			SupplierPercentage: e.SupplierPercentage,
+			Source:             edge.SourceBIN,
+			Target:             edge.TargetBIN,
+			Weight:             edge.Count,
+			Percentage:         percentage,
+			IndicatorID:        edge.IndicatorID,
+			Status:             statusToString(edge.Status),
+			RiskLevel:          riskLevelForPercentage(percentage),
+			CustomerPercentage: edge.CustomerPercentage,
+			SupplierPercentage: edge.SupplierPercentage,
 		})
 	}
+	return nodeMap, graphEdges
+}
 
+func projectGraphNodes(nodeMap map[string]*graphNodeAccumulator) []GraphNode {
 	nodes := make([]GraphNode, 0, len(nodeMap))
 	for bin, info := range nodeMap {
 		nodeType := "both"
@@ -182,10 +180,9 @@ func buildGraphResult(
 		} else if info.supplierContracts > 0 && info.customerContracts == 0 {
 			nodeType = "supplier"
 		}
-
 		nodes = append(nodes, GraphNode{
 			ID:                bin,
-			Name:              bin, // Will be enriched with company name
+			Name:              bin,
 			NodeType:          nodeType,
 			Value:             info.customerContracts + info.supplierContracts,
 			RegionID:          info.regionID,
@@ -194,23 +191,34 @@ func buildGraphResult(
 			UniquePartners:    int64(len(info.partners)),
 		})
 	}
+	return nodes
+}
 
-	totalEdges := int64(len(graphEdges))
+func buildGraphMetadata(
+	nodes []GraphNode,
+	edges []GraphEdge,
+	params CompanyGraphParams,
+) GraphMetadata {
+	totalEdges := int64(len(edges))
 	totalNodes := int64(len(nodes))
-	truncated := params.MaxEdges > 0 && totalEdges >= int64(params.MaxEdges)
-
-	return &CompanyGraphResult{
-		Nodes: nodes,
-		Edges: graphEdges,
-		Metadata: GraphMetadata{
-			TotalEdges:    totalEdges,
-			ReturnedEdges: totalEdges,
-			TotalNodes:    totalNodes,
-			ReturnedNodes: totalNodes,
-			Truncated:     truncated,
-			UserRegionIDs: params.UserRegionIDs,
-		},
+	return GraphMetadata{
+		TotalEdges:    totalEdges,
+		ReturnedEdges: totalEdges,
+		TotalNodes:    totalNodes,
+		ReturnedNodes: totalNodes,
+		Truncated:     params.MaxEdges > 0 && totalEdges >= int64(params.MaxEdges),
+		UserRegionIDs: params.UserRegionIDs,
 	}
+}
+
+func riskLevelForPercentage(percentage float64) string {
+	if percentage >= riskThresholdHigh {
+		return "high"
+	}
+	if percentage >= riskThresholdMedium {
+		return "medium"
+	}
+	return "low"
 }
 
 // statusToString converts integer status to string.

@@ -94,6 +94,14 @@ type publicHTTPCacheEntry struct {
 	body       []byte
 }
 
+type publicCacheRequestMetadata struct {
+	indicator     string
+	endpoint      string
+	cacheKey      string
+	requestHash   string
+	canonicalJSON []byte
+}
+
 type publicHTTPRecorder struct {
 	header     http.Header
 	body       bytes.Buffer
@@ -112,106 +120,131 @@ type PublicHTTPCacheQueries interface {
 }
 
 func PublicHTTPCacheMiddleware(queries PublicHTTPCacheQueries) func(http.Handler) http.Handler {
-	const op = "middleware.PublicHTTPCacheMiddleware"
-
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			indicator, cacheable := _publicCacheableHTTPPaths[r.URL.Path]
-			if (r.Method != http.MethodGet && r.Method != http.MethodPost) ||
-				r.Header.Get("Authorization") != "" ||
-				!cacheable ||
-				queries == nil {
+			metadata, eligible := publicCacheRequest(r, queries != nil)
+			if !eligible {
 				next.ServeHTTP(w, r)
 				return
 			}
 
-			bodyBytes, err := io.ReadAll(r.Body)
-			if err != nil {
-				next.ServeHTTP(w, r)
+			if entry, ok := loadPublicCacheEntry(r.Context(), queries, metadata); ok {
+				writeCachedHTTPResponse(w, entry)
 				return
-			}
-			r.Body = io.NopCloser(bytes.NewReader(bodyBytes))
-
-			requestJSON := canonicalPublicHTTPRequest(r, bodyBytes)
-			requestHash := sha256.Sum256(requestJSON)
-			requestHashText := hex.EncodeToString(requestHash[:])
-			endpoint := r.URL.Path
-			cacheKey := indicator + ":" + endpoint + ":" + requestHashText
-			cached, err := queries.GetIndicatorResponseCache(r.Context(), cacheKey)
-			if err == nil {
-				entry, decodeErr := decodeCachedHTTPResponse(cached.Response)
-				if decodeErr != nil {
-					logger.Warn(r.Context(), "Public HTTP cache decode failed",
-						slog.String("operation", op),
-						slog.String("path", r.URL.Path),
-						logger.WithError(decodeErr),
-					)
-				} else {
-					logger.Debug(r.Context(), "Public HTTP cache hit",
-						slog.String("operation", op),
-						slog.String("path", r.URL.Path),
-						slog.String("cache_key", cacheKey),
-					)
-					writeCachedHTTPResponse(w, entry)
-					return
-				}
-			} else if !errors.Is(err, pgx.ErrNoRows) {
-				logger.Warn(r.Context(), "Public HTTP cache lookup failed",
-					slog.String("operation", op),
-					slog.String("path", r.URL.Path),
-					logger.WithError(err),
-				)
 			}
 
 			recorder := &publicHTTPRecorder{header: make(http.Header)}
 			next.ServeHTTP(recorder, r)
-
-			if recorder.statusCode >= http.StatusOK &&
-				recorder.statusCode < http.StatusMultipleChoices {
-				responseJSON, encodeErr := encodeCachedHTTPResponse(publicHTTPCacheEntry{
-					statusCode: recorder.statusCode,
-					header:     recorder.header,
-					body:       recorder.body.Bytes(),
-				})
-				if encodeErr == nil {
-					expiresAt := time.Now().UTC().Add(_indicatorResponseCacheTTL)
-					setErr := queries.UpsertIndicatorResponseCache(
-						r.Context(),
-						db.UpsertIndicatorResponseCacheParams{
-							CacheKey:    cacheKey,
-							Indicator:   indicator,
-							Endpoint:    endpoint,
-							RequestHash: requestHashText,
-							Request:     requestJSON,
-							Response:    responseJSON,
-							ExpiresAt: pgtype.Timestamptz{
-								Time:  expiresAt,
-								Valid: true,
-							},
-						},
-					)
-					if setErr != nil {
-						logger.Warn(r.Context(), "Public HTTP cache set failed",
-							slog.String("operation", op),
-							slog.String("path", r.URL.Path),
-							logger.WithError(setErr),
-						)
-					}
-				}
-				logger.Debug(r.Context(), "Public HTTP cache set",
-					slog.String("operation", op),
-					slog.String("path", r.URL.Path),
-					slog.String("cache_key", cacheKey),
-				)
-			}
-
-			writeCachedHTTPResponse(w, publicHTTPCacheEntry{
-				statusCode: recorder.statusCode,
-				header:     recorder.header,
-				body:       recorder.body.Bytes(),
-			})
+			storePublicCacheEntry(r.Context(), queries, metadata, recorder)
+			writeCachedHTTPResponse(w, recorder.entry())
 		})
 	}
+}
+
+func publicCacheRequest(r *http.Request, storeAvailable bool) (publicCacheRequestMetadata, bool) {
+	indicator, cacheable := _publicCacheableHTTPPaths[r.URL.Path]
+	if (r.Method != http.MethodGet && r.Method != http.MethodPost) ||
+		r.Header.Get("Authorization") != "" || !cacheable || !storeAvailable {
+		return publicCacheRequestMetadata{}, false
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return publicCacheRequestMetadata{}, false
+	}
+	r.Body = io.NopCloser(bytes.NewReader(body))
+
+	requestJSON := canonicalPublicHTTPRequest(r, body)
+	requestHash := sha256.Sum256(requestJSON)
+	requestHashText := hex.EncodeToString(requestHash[:])
+	endpoint := r.URL.Path
+	return publicCacheRequestMetadata{
+		indicator:     indicator,
+		endpoint:      endpoint,
+		cacheKey:      indicator + ":" + endpoint + ":" + requestHashText,
+		requestHash:   requestHashText,
+		canonicalJSON: requestJSON,
+	}, true
+}
+
+func loadPublicCacheEntry(
+	ctx context.Context,
+	queries PublicHTTPCacheQueries,
+	metadata publicCacheRequestMetadata,
+) (publicHTTPCacheEntry, bool) {
+	const op = "middleware.PublicHTTPCacheMiddleware"
+
+	cached, err := queries.GetIndicatorResponseCache(ctx, metadata.cacheKey)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			logger.Warn(ctx, "Public HTTP cache lookup failed",
+				slog.String("operation", op),
+				slog.String("path", metadata.endpoint),
+				logger.WithError(err),
+			)
+		}
+		return publicHTTPCacheEntry{}, false
+	}
+
+	entry, err := decodeCachedHTTPResponse(cached.Response)
+	if err != nil {
+		logger.Warn(ctx, "Public HTTP cache decode failed",
+			slog.String("operation", op),
+			slog.String("path", metadata.endpoint),
+			logger.WithError(err),
+		)
+		return publicHTTPCacheEntry{}, false
+	}
+	logger.Debug(ctx, "Public HTTP cache hit",
+		slog.String("operation", op),
+		slog.String("path", metadata.endpoint),
+		slog.String("cache_key", metadata.cacheKey),
+	)
+	return entry, true
+}
+
+func storePublicCacheEntry(
+	ctx context.Context,
+	queries PublicHTTPCacheQueries,
+	metadata publicCacheRequestMetadata,
+	recorder *publicHTTPRecorder,
+) {
+	const op = "middleware.PublicHTTPCacheMiddleware"
+
+	if recorder.statusCode < http.StatusOK || recorder.statusCode >= http.StatusMultipleChoices {
+		return
+	}
+	responseJSON, err := encodeCachedHTTPResponse(recorder.entry())
+	if err == nil {
+		err = queries.UpsertIndicatorResponseCache(ctx, db.UpsertIndicatorResponseCacheParams{
+			CacheKey:    metadata.cacheKey,
+			Indicator:   metadata.indicator,
+			Endpoint:    metadata.endpoint,
+			RequestHash: metadata.requestHash,
+			Request:     metadata.canonicalJSON,
+			Response:    responseJSON,
+			ExpiresAt: pgtype.Timestamptz{
+				Time:  time.Now().UTC().Add(_indicatorResponseCacheTTL),
+				Valid: true,
+			},
+		})
+		if err != nil {
+			logger.Warn(ctx, "Public HTTP cache set failed",
+				slog.String("operation", op),
+				slog.String("path", metadata.endpoint),
+				logger.WithError(err),
+			)
+		}
+	}
+	logger.Debug(ctx, "Public HTTP cache set",
+		slog.String("operation", op),
+		slog.String("path", metadata.endpoint),
+		slog.String("cache_key", metadata.cacheKey),
+	)
+}
+
+func (r *publicHTTPRecorder) entry() publicHTTPCacheEntry {
+	return publicHTTPCacheEntry{statusCode: r.statusCode, header: r.header, body: r.body.Bytes()}
 }
 
 func (r *publicHTTPRecorder) Header() http.Header {

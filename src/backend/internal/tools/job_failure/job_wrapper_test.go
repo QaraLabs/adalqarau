@@ -56,11 +56,3 @@ func TestFailureRecord_WithError(t *testing.T) {
 
 	assert.Equal(t, testErr, record.Error)
 }
-
-func TestJobExecutor_Type(t *testing.T) {
-	t.Parallel()
-
-	// Test that JobExecutor struct exists and can be created
-	executor := &job_failure.JobExecutor{}
-	assert.NotNil(t, executor)
-}

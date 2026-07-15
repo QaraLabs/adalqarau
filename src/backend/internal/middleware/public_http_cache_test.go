@@ -1,6 +1,9 @@
 package middleware_test
 
 import (
+	"context"
+	"encoding/base64"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -8,10 +11,100 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type publicCacheQueriesStub struct {
+	cached      db.IndicatorResponseCache
+	getErr      error
+	upsertCalls []db.UpsertIndicatorResponseCacheParams
+}
+
+func (s *publicCacheQueriesStub) GetIndicatorResponseCache(
+	context.Context,
+	string,
+) (db.IndicatorResponseCache, error) {
+	return s.cached, s.getErr
+}
+
+func (s *publicCacheQueriesStub) UpsertIndicatorResponseCache(
+	_ context.Context,
+	params db.UpsertIndicatorResponseCacheParams,
+) error {
+	s.upsertCalls = append(s.upsertCalls, params)
+	return nil
+}
+
+func TestPublicHTTPCacheMiddleware_CacheHitPreservesResponse(t *testing.T) {
+	t.Parallel()
+
+	queries := &publicCacheQueriesStub{cached: db.IndicatorResponseCache{Response: []byte(
+		`{"statusCode":201,"header":{"Set-Cookie":["a=1","b=2"],"Content-Length":["999"]},"body":"` +
+			base64.StdEncoding.EncodeToString([]byte("cached")) + `"}`,
+	)}}
+	var downstreamCalls atomic.Int32
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		downstreamCalls.Add(1)
+	}))
+
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil))
+
+	require.Zero(t, downstreamCalls.Load())
+	assert.Equal(t, http.StatusCreated, response.Code)
+	assert.Equal(t, "cached", response.Body.String())
+	assert.Equal(t, []string{"a=1", "b=2"}, response.Header().Values("Set-Cookie"))
+	assert.NotEqual(t, "999", response.Header().Get("Content-Length"))
+}
+
+func TestPublicHTTPCacheMiddleware_MissReplaysBodyAndStoresSuccess(t *testing.T) {
+	t.Parallel()
+
+	queries := &publicCacheQueriesStub{getErr: pgx.ErrNoRows}
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		w.Header().Add("X-Value", "one")
+		w.Header().Add("X-Value", "two")
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = w.Write(body)
+	}))
+	request := httptest.NewRequest(http.MethodPost,
+		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
+		strings.NewReader(`{"page":1}`))
+
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+
+	assert.Equal(t, http.StatusAccepted, response.Code)
+	assert.Equal(t, `{"page":1}`, response.Body.String())
+	assert.Equal(t, []string{"one", "two"}, response.Header().Values("X-Value"))
+	require.Len(t, queries.upsertCalls, 1)
+	assert.Equal(t, "contract_sum_increase", queries.upsertCalls[0].Indicator)
+	assert.True(t, queries.upsertCalls[0].ExpiresAt.Valid)
+}
+
+func TestPublicHTTPCacheMiddleware_CorruptHitFallsThroughAndNonSuccessIsNotStored(t *testing.T) {
+	t.Parallel()
+
+	queries := &publicCacheQueriesStub{cached: db.IndicatorResponseCache{Response: []byte(`not-json`)}}
+	var downstreamCalls atomic.Int32
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		downstreamCalls.Add(1)
+		http.Error(w, "failure", http.StatusBadGateway)
+	}))
+
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil))
+
+	assert.Equal(t, int32(1), downstreamCalls.Load())
+	assert.Equal(t, http.StatusBadGateway, response.Code)
+	assert.Empty(t, queries.upsertCalls)
+}
 
 func TestPublicHTTPCacheMiddleware_SkipsWhenStoreIsMissing(t *testing.T) {
 	t.Parallel()

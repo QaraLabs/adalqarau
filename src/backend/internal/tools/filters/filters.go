@@ -37,83 +37,10 @@ func RepackGetIndicatorFilter(
 ) (export.GetIndicatorFilter, error) {
 	const op = "filters.RepackGetIndicatorFilter"
 
-	// Validate and sanitize page parameter
-	if page < DefaultPage {
-		page = DefaultPage
-	}
-
-	// Validate and sanitize limit parameter
-	if limit < MinLimit {
-		limit = DefaultLimit
-	} else if limit > MaxLimit {
-		limit = MaxLimit
-	}
-
-	offset := (page - 1) * limit
-
-	// Filter sort criteria by indicator
-	var filteredSortCriteria []export.SortCriteria
-	logger.Debug(
-		ctx,
-		"Filtering sort criteria",
-		"operation",
-		op,
-		"originalCount",
-		len(sortCriteria),
-		"indicator",
-		indicator,
-	)
-
-	for _, criterion := range sortCriteria {
-		logger.Debug(
-			ctx,
-			"Checking criterion",
-			"operation",
-			op,
-			"field",
-			criterion.SortField,
-			"criterionIndicator",
-			criterion.Indicator,
-			"targetIndicator",
-			indicator,
-		)
-		if criterion.Indicator == indicator {
-			filteredSortCriteria = append(filteredSortCriteria, criterion)
-			logger.Debug(
-				ctx,
-				"Added criterion to filtered list",
-				"operation",
-				op,
-				"field",
-				criterion.SortField,
-			)
-		}
-	}
-
-	// If no relevant criteria found, use defaults
-	if len(filteredSortCriteria) == 0 {
-		logger.Debug(ctx, "No matching criteria found, using defaults", "operation", op)
-		defaultSorts := SelectDefaultSortCriteria(indicator)
-		if len(defaultSorts) > 0 {
-			filteredSortCriteria = defaultSorts
-			logger.Debug(ctx, "Applied default sorts", "operation", op, "count", len(defaultSorts))
-		}
-	}
-
-	sortCriteria = filteredSortCriteria
+	page, limit, offset := normalizePagination(page, limit)
+	sortCriteria = selectIndicatorSortCriteria(sortCriteria, indicator)
 	logger.Debug(ctx, "Final sort criteria", "operation", op, "count", len(sortCriteria))
-
-	var sortQueries []string
-	for _, sort := range sortCriteria {
-		order := "ASC NULLS LAST"
-		if sort.SortOrder == pbshared.SortOrder_SORT_ORDER_DESC {
-			order = "DESC NULLS LAST"
-		}
-
-		// Map frontend sort field names to actual database column names
-		sortField := mapSortField(sort.SortField, sort.Indicator)
-		sortQueries = append(sortQueries, fmt.Sprintf("%s %s", sortField, order))
-	}
+	sortQueries := renderSortQueries(sortCriteria)
 
 	return export.GetIndicatorFilter{
 		Page:            page,
@@ -127,6 +54,46 @@ func RepackGetIndicatorFilter(
 		FaktTradeMethod: faktTradeMethod,
 		Status:          status,
 	}, nil
+}
+
+func normalizePagination(page, limit int32) (int32, int32, int32) {
+	if page < DefaultPage {
+		page = DefaultPage
+	}
+	if limit < MinLimit {
+		limit = DefaultLimit
+	} else if limit > MaxLimit {
+		limit = MaxLimit
+	}
+	return page, limit, (page - 1) * limit
+}
+
+func selectIndicatorSortCriteria(
+	criteria []export.SortCriteria,
+	indicator pbshared.SortIndicator,
+) []export.SortCriteria {
+	filtered := make([]export.SortCriteria, 0, len(criteria))
+	for _, criterion := range criteria {
+		if criterion.Indicator == indicator {
+			filtered = append(filtered, criterion)
+		}
+	}
+	if len(filtered) == 0 {
+		return SelectDefaultSortCriteria(indicator)
+	}
+	return filtered
+}
+
+func renderSortQueries(criteria []export.SortCriteria) []string {
+	var queries []string
+	for _, criterion := range criteria {
+		order := "ASC NULLS LAST"
+		if criterion.SortOrder == pbshared.SortOrder_SORT_ORDER_DESC {
+			order = "DESC NULLS LAST"
+		}
+		queries = append(queries, fmt.Sprintf("%s %s", mapSortField(criterion.SortField, criterion.Indicator), order))
+	}
+	return queries
 }
 
 // SelectDefaultSortCriteria returns default sort criteria for different indicators.

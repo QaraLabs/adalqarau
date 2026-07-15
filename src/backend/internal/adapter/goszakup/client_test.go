@@ -54,6 +54,40 @@ func TestFetchPriceReportEncodesEntruDataOnce(t *testing.T) {
 	}
 }
 
+func TestParseHTMLReportExtractsDataRows(t *testing.T) {
+	t.Parallel()
+
+	records, err := parseHTMLReport(`<html><body><table id="RepData">
+		<tr><th>code</th></tr>
+		<tr><td><span> 12&nbsp;34 </span></td><td> Name <b>nested</b></td><td>desc</td><td>unit</td>
+		<td>1 234</td><td>1 234,5</td><td>method</td><td>region</td>
+		<td>10,5</td><td></td><td>NULL</td><td>20</td><td>30</td><td>40</td></tr>
+		<tr><td></td><td>ignored</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+		<tr><td>short</td></tr>
+	</table></body></html>`)
+
+	if err != nil {
+		t.Fatalf("parseHTMLReport() error = %v", err)
+	}
+	if len(records) != 1 {
+		t.Fatalf("len(records) = %d, want 1", len(records))
+	}
+	if records[0].KtruCode != "12\u00a034" || records[0].Name != "Name nested" {
+		t.Fatalf("record text fields = %#v", records[0])
+	}
+	if records[0].PlanItemsCount != 1234 || records[0].PlanItemsSum != 1234.5 {
+		t.Fatalf("record numeric fields = %#v", records[0])
+	}
+}
+
+func TestParseHTMLReportRequiresReportTable(t *testing.T) {
+	t.Parallel()
+
+	if _, err := parseHTMLReport(`<table id="other"></table>`); err == nil {
+		t.Fatal("parseHTMLReport() error = nil, want missing table error")
+	}
+}
+
 func TestWaitForContextStopsPromptlyWhenCanceled(t *testing.T) {
 	t.Parallel()
 
