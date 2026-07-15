@@ -11,11 +11,11 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
+	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
-	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -72,10 +72,10 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 	}
 	configRepository := serviceconfigsvc.NewService(queries)
 	svc := newSyncPipelineService(pool, configRepository, queries, queriesForTx)
-	unloadSvc, err := unloadexcelwiring.BuildService(ctx, cfg, unloadexcelwiring.Dependencies{
+	unloadSvc, err := unloadexcelbootstrap.BuildService(ctx, cfg, unloadexcelbootstrap.Dependencies{
 		TxSource: pool,
 		Queries:  queries,
-		QueriesForTx: func(tx pgx.Tx) unloadexcelwiring.Queries {
+		QueriesForTx: func(tx pgx.Tx) unloadexcelbootstrap.Queries {
 			return queriesForTx(tx)
 		},
 		WorkerID: workerID,

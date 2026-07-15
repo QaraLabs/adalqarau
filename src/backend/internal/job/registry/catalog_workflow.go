@@ -4,18 +4,18 @@ import (
 	"context"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	processanalytics "github.com/QaraLabs/adalqarau/src/backend/internal/job/process_analytics"
 	processunloadrequests "github.com/QaraLabs/adalqarau/src/backend/internal/job/process_unload_requests"
-	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/jackc/pgx/v5"
 )
 
 func workflowJobs(cfg *config.Config) []Job {
 	return []Job{
 		{Name: "process_unload_requests", Config: cfg.Cron.Jobs.ProcessUnloadRequests, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-			return processunloadrequests.RunProcessUnloadRequests(ctx, cfg, unloadexcelwiring.Dependencies{
+			return processunloadrequests.RunProcessUnloadRequests(ctx, cfg, unloadexcelbootstrap.Dependencies{
 				TxSource: deps.TxSource, Queries: deps.Queries,
-				QueriesForTx: func(tx pgx.Tx) unloadexcelwiring.Queries { return deps.QueriesForTx(tx) },
+				QueriesForTx: func(tx pgx.Tx) unloadexcelbootstrap.Queries { return deps.QueriesForTx(tx) },
 				WorkerID:     deps.WorkerID,
 			})
 		}},

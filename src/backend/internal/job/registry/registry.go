@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/job/collect_enstru_prices"
 	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/job/process_accelerated_payments"
 	processanalytics "github.com/QaraLabs/adalqarau/src/backend/internal/job/process_analytics"
@@ -22,7 +23,6 @@ import (
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
-	unloadexcelwiring "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/wiring"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 )
@@ -49,7 +49,7 @@ type Queries interface {
 	contractservice.Queries
 	serviceconfigsvc.Queries
 	syncpipelineservice.Queries
-	unloadexcelwiring.Queries
+	unloadexcelbootstrap.Queries
 	DeleteExpiredCacheBatch(context.Context, int32) (int64, error)
 	DeleteExpiredIndicatorResponseCacheBatch(context.Context, int32) (int64, error)
 }

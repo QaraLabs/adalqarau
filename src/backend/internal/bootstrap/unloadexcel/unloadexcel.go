@@ -1,4 +1,4 @@
-package wiring
+package unloadexcel
 
 import (
 	"context"
@@ -70,6 +70,58 @@ func BuildService(
 		return nil, fmt.Errorf("%s: worker ID is required", op)
 	}
 
+	services := buildAnalysisServices(cfg, deps)
+
+	s3, err := buildS3(ctx, cfg.Minio)
+	if err != nil {
+		return nil, fmt.Errorf("%s: create minio client: %w", op, err)
+	}
+
+	telegramSvc, err := buildTelegramService(ctx, cfg.Telegram, deps.Queries)
+	if err != nil {
+		return nil, fmt.Errorf("%s: parse telegram chat ID: %w", op, err)
+	}
+
+	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(
+		deps.TxSource,
+		deps.Queries,
+		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.QueriesForTx(tx) },
+	)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(
+		unloadExcelRepo,
+		services.contractDiff,
+		services.pair,
+		services.problematicContracts,
+		services.dumping,
+		services.minimalDumping,
+		services.frequentCobidders,
+		services.anomalousPrices,
+		services.contractFragmentation,
+		services.suspiciousContracts,
+		services.contract,
+		s3,
+		cfg.Minio,
+		telegramSvc,
+		cfg.AuthSecretKey,
+	)
+
+	return unloadExcelSvc.WithWorkerID(deps.WorkerID), nil
+}
+
+type analysisServices struct {
+	contractDiff          *contract_diff.Service
+	pair                  *pairservice.Service
+	problematicContracts  *problematicservice.Service
+	dumping               *dumpingservice.Service
+	minimalDumping        *minimaldumpingservice.Service
+	frequentCobidders     *frequentcobiddersservice.Service
+	anomalousPrices       *anomalouspricesservice.Service
+	contractFragmentation *contractfragmentationservice.Service
+	suspiciousContracts   *suspiciouscontractsservice.Service
+	contract              *contract.Service
+}
+
+func buildAnalysisServices(cfg *config.Config, deps Dependencies) analysisServices {
 	customerSupplierRepo := customersuppliersvc.NewService(deps.Queries)
 	configRepo := serviceconfigsvc.NewService(deps.Queries)
 
@@ -80,7 +132,6 @@ func BuildService(
 		nil,
 		nil,
 	)
-
 	contractDiffService := contract_diff.NewContractDiffService(
 		deps.Queries,
 		customerSupplierRepo,
@@ -88,7 +139,6 @@ func BuildService(
 		nil,
 		nil,
 	)
-
 	pairService := pairservice.NewCustomerSupplierPairService(
 		deps.Queries,
 		customerSupplierRepo,
@@ -96,14 +146,12 @@ func BuildService(
 		nil,
 		nil,
 	)
-
 	contractService := contract.NewContractService(
 		deps.Queries,
 		deps.TxSource,
 		func(tx pgx.Tx) contract.Queries { return deps.QueriesForTx(tx) },
 		configRepo,
 	)
-
 	dumpingService := dumpingservice.NewDumpingContractsService(
 		deps.Queries,
 		customerSupplierRepo,
@@ -111,7 +159,6 @@ func BuildService(
 		nil,
 		nil,
 	)
-
 	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
 		deps.Queries,
 		customerSupplierRepo,
@@ -119,7 +166,6 @@ func BuildService(
 		nil,
 		nil,
 	)
-
 	frequentCobiddersService := frequentcobiddersservice.NewService(
 		deps.Queries,
 		customerSupplierRepo,
@@ -127,7 +173,6 @@ func BuildService(
 		nil,
 		nil,
 	)
-
 	anomalousPricesService := anomalouspricesservice.NewService(
 		deps.Queries,
 		deps.TxSource,
@@ -137,7 +182,6 @@ func BuildService(
 		nil,
 		nil,
 	)
-
 	contractFragmentationService := contractfragmentationservice.NewContractFragmentationService(
 		deps.Queries,
 		customerSupplierRepo,
@@ -146,58 +190,54 @@ func BuildService(
 		nil,
 	)
 
-	suspiciousContractsRepo := suspiciouscontractsrepo.NewRepository(
+	return analysisServices{
+		contractDiff:          contractDiffService,
+		pair:                  pairService,
+		problematicContracts:  problematicContractService,
+		dumping:               dumpingService,
+		minimalDumping:        minimalDumpingService,
+		frequentCobidders:     frequentCobiddersService,
+		anomalousPrices:       anomalousPricesService,
+		contractFragmentation: contractFragmentationService,
+		suspiciousContracts:   buildSuspiciousContractsService(cfg, deps),
+		contract:              contractService,
+	}
+}
+
+func buildSuspiciousContractsService(
+	cfg *config.Config,
+	deps Dependencies,
+) *suspiciouscontractsservice.Service {
+	repo := suspiciouscontractsrepo.NewRepository(
 		deps.TxSource,
 		deps.Queries,
 		func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return deps.QueriesForTx(tx) },
 	)
-	suspiciousContractsSvc := suspiciouscontractsservice.NewService(
-		suspiciousContractsRepo,
-		cfg.SuspiciousContracts,
-	)
+	return suspiciouscontractsservice.NewService(repo, cfg.SuspiciousContracts)
+}
 
-	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
+func buildS3(ctx context.Context, cfg config.Minio) (unload_excel.S3, error) {
+	client, err := adapter.NewMinioClient(ctx, &cfg)
 	if err != nil {
-		return nil, fmt.Errorf("%s: create minio client: %w", op, err)
+		return nil, err
 	}
-	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
+	return adapter.NewAdapter(client, cfg.PublicUrl, cfg.Bucket), nil
+}
 
-	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
+func buildTelegramService(
+	ctx context.Context,
+	cfg config.ConfigTelegram,
+	queries Queries,
+) (unload_excel.TelegramService, error) {
+	chatID, err := strconv.ParseInt(cfg.ChatId, 10, 64)
 	if err != nil {
-		return nil, fmt.Errorf("%s: parse telegram chat ID: %w", op, err)
+		return nil, err
 	}
-	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
-
-	kvStore := postgreskv.NewClient(deps.Queries)
-
-	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, deps.Queries, kvStore, topicIDs)
-	telegramAppSvc := telegramimpl.New(telegramSvc)
-
-	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(
-		deps.TxSource,
-		deps.Queries,
-		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.QueriesForTx(tx) },
-	)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(
-		unloadExcelRepo,
-		contractDiffService,
-		pairService,
-		problematicContractService,
-		dumpingService,
-		minimalDumpingService,
-		frequentCobiddersService,
-		anomalousPricesService,
-		contractFragmentationService,
-		suspiciousContractsSvc,
-		contractService,
-		s3,
-		cfg.Minio,
-		telegramAppSvc,
-		cfg.AuthSecretKey,
-	)
-
-	return unloadExcelSvc.WithWorkerID(deps.WorkerID), nil
+	telegramAdapter := tgAdapter.New(cfg.Token, chatID)
+	kvStore := postgreskv.NewClient(queries)
+	topicIDs := parseTelegramTopicIDs(ctx, cfg.Topics)
+	telegramSvc := telegram.New(telegramAdapter, queries, kvStore, topicIDs)
+	return telegramimpl.New(telegramSvc), nil
 }
 
 // parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.

@@ -10,6 +10,13 @@ import (
 	"testing"
 )
 
+const backendImportPath = "github.com/QaraLabs/adalqarau/src/backend/"
+
+var forbiddenCoreImportPrefixes = []string{
+	backendImportPath + "cmd/",
+	backendImportPath + "internal/bootstrap/",
+}
+
 func TestCorePackagesDoNotDependOnCommandsOrBootstrap(t *testing.T) {
 	t.Parallel()
 	root := backendRoot(t)
@@ -28,7 +35,7 @@ func TestCorePackagesDoNotDependOnCommandsOrBootstrap(t *testing.T) {
 				if unquoteErr != nil {
 					return unquoteErr
 				}
-				if strings.Contains(importPath, "/src/backend/cmd/") || strings.Contains(importPath, "/src/backend/internal/bootstrap/") {
+				if isForbiddenCoreImport(importPath) {
 					rel, _ := filepath.Rel(root, path)
 					violations = append(violations, filepath.ToSlash(rel)+": imports "+importPath)
 				}
@@ -42,4 +49,34 @@ func TestCorePackagesDoNotDependOnCommandsOrBootstrap(t *testing.T) {
 	if len(violations) > 0 {
 		t.Fatalf("hexagonal dependency violations:\n%s", strings.Join(violations, "\n"))
 	}
+}
+
+func TestForbiddenCoreImports(t *testing.T) {
+	t.Parallel()
+	tests := map[string]struct {
+		importPath string
+		forbidden  bool
+	}{
+		"command":          {backendImportPath + "cmd/api", true},
+		"bootstrap":        {backendImportPath + "internal/bootstrap/unloadexcel", true},
+		"service":          {backendImportPath + "internal/service/unload_excel", false},
+		"external package": {"github.com/jackc/pgx/v5", false},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := isForbiddenCoreImport(tt.importPath); got != tt.forbidden {
+				t.Fatalf("isForbiddenCoreImport(%q) = %t, want %t", tt.importPath, got, tt.forbidden)
+			}
+		})
+	}
+}
+
+func isForbiddenCoreImport(importPath string) bool {
+	for _, prefix := range forbiddenCoreImportPrefixes {
+		if strings.HasPrefix(importPath, prefix) {
+			return true
+		}
+	}
+	return false
 }
