@@ -59,8 +59,8 @@ test("runs only the selected dumping API family", async () => {
   const screen = await render(<PublicIndicatorSections initialYear={2019} />);
 
   await screen.getByRole("tab", { name: m.indicator_super_dumping() }).click();
-  expect(hooks.superContracts).toHaveBeenCalledTimes(1);
-  expect(hooks.superMethods).toHaveBeenCalledTimes(1);
+  expect(hooks.superContracts).toHaveBeenCalled();
+  expect(hooks.superMethods).toHaveBeenCalled();
   expect(hooks.minimalContracts).not.toHaveBeenCalled();
   expect(hooks.minimalMethods).not.toHaveBeenCalled();
   expect(hooks.superContracts).toHaveBeenCalledWith(

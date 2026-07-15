@@ -1,7 +1,6 @@
-import type { ConnectError, Interceptor } from "@connectrpc/connect";
-import { Code, createClient } from "@connectrpc/connect";
+import type { Interceptor } from "@connectrpc/connect";
+import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { expect, test } from "@playwright/test";
 import type { AuthSession } from "./support/auth";
 import { AcceleratedPaymentsService } from "../proto/accelerated_payments/v1/accelerated_payments_pb";
 import {
@@ -19,12 +18,20 @@ import { IndicatorStatus } from "../proto/shared/v1/shared_pb";
 import { SuperDumpingService } from "../proto/super_dumping/v1/super_dumping_pb";
 import { SuspiciousContractsService } from "../proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { VisualizationService } from "../proto/visualization/v1/visualization_pb";
+import { generateCompanyReportRemotely } from "./support/api";
 import {
+  authenticatedUsername,
   AUTHULA_SESSION_COOKIE,
-  isViewerOnly,
   loginViaApi,
 } from "./support/auth";
+import {
+  captureCompanyReportsSnapshot,
+  expectCompanyReportCreated,
+  prepareCompanyReportMutation,
+  restoreCompanyReportsSnapshot,
+} from "./support/db";
 import { readE2EEnv } from "./support/env";
+import { expect, test } from "./support/mutation-test";
 
 const maxSearchDurationMs = 3_500;
 const maxApiSetupAttempts = 3;
@@ -406,30 +413,27 @@ authenticatedTest(
 );
 
 authenticatedTest(
-  "company report generation enforces mutation permissions",
-  async ({ session, transport }) => {
-    authenticatedTest.skip(
-      !readE2EEnv().allowProductionMutations,
-      "company report generation requires production mutation opt-in",
-    );
+  "company report generation rolls back database and object storage",
+  async ({ session, transport, rollback }) => {
+    authenticatedTest.setTimeout(600_000);
 
     const companies = createClient(CompanyIndicatorsService, transport);
     const topBin = await findSearchSeed(companies);
+    const username = authenticatedUsername(session);
+    const snapshot = await captureCompanyReportsSnapshot(username, topBin);
+    rollback.add(() => restoreCompanyReportsSnapshot(snapshot));
 
-    if (isViewerOnly(session)) {
-      await expect(
-        companies.generateCompanyReport({ bin: topBin }),
-      ).rejects.toMatchObject({
-        code: Code.PermissionDenied,
-      } satisfies Partial<ConnectError>);
-      return;
-    }
-
-    const companyReport = await expectCompletesWithin(
-      "company_indicators.generateCompanyReport",
-      () => companies.generateCompanyReport({ bin: topBin }),
+    await prepareCompanyReportMutation(snapshot);
+    const companyReport = await generateCompanyReportRemotely(
+      topBin,
+      new Date().getFullYear(),
+      session,
     );
-    expect(typeof companyReport.url).toBe("string");
+    await expectCompanyReportCreated(snapshot);
+    expect(
+      typeof companyReport.url === "string" ||
+        companyReport.connectionClosedAfterGeneration === true,
+    ).toBe(true);
   },
 );
 

@@ -222,9 +222,13 @@ Run from `src/frontend` when working directly in the frontend:
 pnpm install
 pnpm dev
 pnpm test
-pnpm test:e2e
+pnpm test:e2e # local frontend + SSH API tunnel + rollback-safe mutations
 pnpm build
 ```
+
+`just frontend-e2e` runs the same complete browser suite from the repository
+root. See [`src/frontend/e2e/README.md`](src/frontend/e2e/README.md) for the
+ignored local auth key/session configuration and SSH/MinIO rollback contract.
 
 ## Protobuf
 

@@ -1,5 +1,4 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "@playwright/test";
 import type { SuspiciousContractItem } from "./support/api";
 import type { AuthSession } from "./support/auth";
 import {
@@ -12,7 +11,6 @@ import {
   captureSuspiciousSnapshot,
   restoreSuspiciousSnapshot,
 } from "./support/db";
-import { readE2EEnv } from "./support/env";
 import {
   buildSuspiciousUrl,
   changeStatusFromRow,
@@ -22,6 +20,7 @@ import {
   openSuspiciousDetails,
   suspiciousDetails,
 } from "./support/indicators";
+import { expect, test } from "./support/mutation-test";
 
 async function getSuspiciousCandidate(
   session: AuthSession,
@@ -98,75 +97,52 @@ async function openCandidate(page: Page, contract: SuspiciousContractItem) {
 test("suspicious contracts use shared in-progress and review workflow", async ({
   page,
   request,
+  rollback,
 }) => {
-  const env = readE2EEnv();
-  test.skip(
-    !env.allowProductionMutations,
-    "Status mutation tests are opt-in in production mode",
-  );
+  test.setTimeout(300_000);
 
   const session = await authenticatePage(page, request);
   const contract = await getSuspiciousCandidate(session);
   const originalStatus = readSuspiciousStatus(contract);
+  const snapshot = await captureSuspiciousSnapshot(contract.contractId);
+  rollback.add(() => restoreSuspiciousSnapshot(snapshot));
 
-  try {
-    if (originalStatus !== STATUS.IN_REVIEW) {
-      await setSuspiciousVerdict(
-        contract.contractId,
-        STATUS.IN_REVIEW,
-        session,
-        "e2e prepare review",
-      );
-    }
-
-    let row = await openCandidate(page, contract);
-    await expectRowStatus(row, "На рассмотрении");
-    await expectSuspiciousDetailStatus(page, "На рассмотрении");
-
-    await changeStatusFromRow(row, "В работу");
-    row = await findSuspiciousRow(page, contract);
-    await expectRowStatus(row, "В работе");
-    await expectSuspiciousDetailStatus(page, "В работе");
-
-    await changeStatusFromRow(row, "На рассмотрение");
-    row = await findSuspiciousRow(page, contract);
-    await expectRowStatus(row, "На рассмотрении");
-    await expectSuspiciousDetailStatus(page, "На рассмотрении");
-  } finally {
+  if (originalStatus !== STATUS.IN_REVIEW) {
     await setSuspiciousVerdict(
       contract.contractId,
       STATUS.IN_REVIEW,
       session,
-      "e2e rollback",
+      "e2e prepare review",
     );
-    if (originalStatus !== STATUS.IN_REVIEW) {
-      await setSuspiciousVerdict(
-        contract.contractId,
-        originalStatus,
-        session,
-        "e2e restore original status",
-      );
-    }
   }
+
+  let row = await openCandidate(page, contract);
+  await expectRowStatus(row, "На рассмотрении");
+  await expectSuspiciousDetailStatus(page, "На рассмотрении");
+
+  await changeStatusFromRow(row, "В работу");
+  row = await findSuspiciousRow(page, contract);
+  await expectRowStatus(row, "В работе");
+  await expectSuspiciousDetailStatus(page, "В работе");
+
+  await changeStatusFromRow(row, "На рассмотрение");
+  row = await findSuspiciousRow(page, contract);
+  await expectRowStatus(row, "На рассмотрении");
+  await expectSuspiciousDetailStatus(page, "На рассмотрении");
 });
 
 test("suspicious final verdict flow restores learned state on isolated database", async ({
   page,
   request,
+  rollback,
 }) => {
-  test.setTimeout(300_000);
-
-  const env = readE2EEnv();
-  test.skip(
-    !env.allowProductionMutations ||
-      !env.allowSuspiciousFinalVerdicts ||
-      !env.dbUrl,
-    "Requires mutation opt-in and isolated database access for exact suspicious-contract rollback",
-  );
+  test.setTimeout(600_000);
 
   const session = await authenticatePage(page, request);
   const contract = await getSuspiciousCandidate(session, true);
   const originalStatus = readSuspiciousStatus(contract);
+  const snapshot = await captureSuspiciousSnapshot(contract.contractId);
+  rollback.add(() => restoreSuspiciousSnapshot(snapshot));
 
   if (originalStatus !== STATUS.IN_REVIEW) {
     await setSuspiciousVerdict(
@@ -177,40 +153,21 @@ test("suspicious final verdict flow restores learned state on isolated database"
     );
   }
 
-  const snapshot = await captureSuspiciousSnapshot(contract.contractId);
+  let row = await openCandidate(page, contract);
 
-  try {
-    let row = await openCandidate(page, contract);
+  await changeStatusFromRow(row, "Решено", "e2e suspicious done");
+  row = await findSuspiciousRow(page, contract);
+  await expectRowStatus(row, "Решено");
+  await expectSuspiciousDetailStatus(page, "Решено");
+  await expect(
+    suspiciousDetails(page).getByText("e2e suspicious done").first(),
+  ).toBeVisible();
 
-    await changeStatusFromRow(row, "Решено", "e2e suspicious done");
-    row = await findSuspiciousRow(page, contract);
-    await expectRowStatus(row, "Решено");
-    await expectSuspiciousDetailStatus(page, "Решено");
-    await expect(
-      suspiciousDetails(page).getByText("e2e suspicious done").first(),
-    ).toBeVisible();
-
-    await changeStatusFromRow(row, "Отменить", "e2e suspicious cancelled");
-    row = await findSuspiciousRow(page, contract);
-    await expectRowStatus(row, "Отклонено");
-    await expectSuspiciousDetailStatus(page, "Отклонено");
-    await expect(
-      suspiciousDetails(page).getByText("e2e suspicious cancelled").first(),
-    ).toBeVisible();
-  } finally {
-    await restoreSuspiciousSnapshot(snapshot);
-    await page.goto(buildSuspiciousUrl(contract));
-    await expectRowStatus(
-      await findSuspiciousRow(page, contract),
-      "На рассмотрении",
-    );
-    if (originalStatus !== STATUS.IN_REVIEW) {
-      await setSuspiciousVerdict(
-        contract.contractId,
-        originalStatus,
-        session,
-        "e2e restore original status",
-      );
-    }
-  }
+  await changeStatusFromRow(row, "Отменить", "e2e suspicious cancelled");
+  row = await findSuspiciousRow(page, contract);
+  await expectRowStatus(row, "Отклонено");
+  await expectSuspiciousDetailStatus(page, "Отклонено");
+  await expect(
+    suspiciousDetails(page).getByText("e2e suspicious cancelled").first(),
+  ).toBeVisible();
 });

@@ -81,7 +81,7 @@ const indicatorRoutes: RouteCoverage[] = [
   },
   {
     path: "/indicators/joint-bidders",
-    expectedText: ["Частые совместные участия в тендерах"],
+    expectedText: ["Совместные участия в тендерах"],
   },
 ];
 
@@ -169,10 +169,10 @@ test("admin route renders when role available", async ({ page, request }) => {
   const session = await authenticatePage(page, request);
   const roles = session.user.roles as readonly (number | string)[] | undefined;
 
-  test.skip(
-    !Array.isArray(roles) || !hasRole(roles, UserRole.ADMIN, "USER_ROLE_ADMIN"),
+  expect(
+    Array.isArray(roles) && hasRole(roles, UserRole.ADMIN, "USER_ROLE_ADMIN"),
     "Admin route requires admin credentials",
-  );
+  ).toBe(true);
 
   await expectRoute(page, {
     path: "/admin",

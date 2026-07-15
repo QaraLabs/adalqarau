@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import type { AuthSession } from "./auth";
 import { AUTHULA_SESSION_COOKIE } from "./auth";
 import { readE2EEnv } from "./env";
@@ -10,6 +11,7 @@ export const STATUS = {
 } as const;
 
 export type IndicatorSpec = {
+  dbTables: string[];
   itemsKey: string;
   listPath: string;
   name: string;
@@ -37,6 +39,7 @@ export type SuspiciousContractItem = {
 
 export const indicatorSpecs: IndicatorSpec[] = [
   {
+    dbTables: ["indicators.contract_sum_increase"],
     itemsKey: "contractSumIncreases",
     listPath: "/v1/contract_sum_increase",
     name: "contract-sum-increase",
@@ -44,6 +47,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/contract_sum_increase/update",
   },
   {
+    dbTables: ["partnerships.partnership_intensity_years"],
     itemsKey: "pairs",
     listPath: "/v1/partnership_intensity",
     name: "partnership-intensity",
@@ -51,6 +55,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/partnership_intensity/update",
   },
   {
+    dbTables: ["indicators.super_dumping"],
     itemsKey: "contracts",
     listPath: "/v1/super_dumping",
     name: "super-dumping",
@@ -58,6 +63,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/super_dumping/update",
   },
   {
+    dbTables: ["indicators.minimal_dumping"],
     itemsKey: "contracts",
     listPath: "/v1/minimal_dumping",
     name: "minimal-dumping",
@@ -65,6 +71,11 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/minimal_dumping/update",
   },
   {
+    dbTables: [
+      "partnerships.joint_bidders_2_years",
+      "partnerships.joint_bidders_3_years",
+      "partnerships.joint_bidders_4_years",
+    ],
     itemsKey: "jointBidders",
     listPath: "/v1/joint_bidders",
     name: "joint-bidders",
@@ -72,6 +83,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/joint_bidders/update",
   },
   {
+    dbTables: ["indicators.accelerated_payments"],
     itemsKey: "payments",
     listPath: "/v1/accelerated_payments",
     name: "accelerated-payments",
@@ -79,6 +91,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/accelerated_payments/update",
   },
   {
+    dbTables: ["indicators.anomalous_prices"],
     itemsKey: "anomalousPrices",
     listPath: "/v1/anomalous_prices",
     name: "anomalous-prices",
@@ -86,6 +99,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/anomalous_prices/update",
   },
   {
+    dbTables: ["indicators.contract_fragmentation"],
     itemsKey: "contractFragmentations",
     listPath: "/v1/contract_fragmentation",
     name: "contract-fragmentation",
@@ -139,27 +153,29 @@ export async function findIndicatorCandidateId(
   spec: IndicatorSpec,
   session: AuthSession,
 ) {
-  const response = await apiRequest<Record<string, unknown>>(
-    spec.listPath,
-    session,
-    {
-      body: {
-        pagination: {
-          page: 1,
-          limit: 50,
+  for (let year = new Date().getFullYear(); year >= 2016; year -= 1) {
+    const response = await apiRequest<Record<string, unknown>>(
+      spec.listPath,
+      session,
+      {
+        body: {
+          pagination: {
+            page: 1,
+            limit: 50,
+          },
+          status: STATUS.IN_REVIEW,
+          year,
         },
-        status: STATUS.IN_REVIEW,
       },
-    },
-  );
-  const items = response[spec.itemsKey] as IndicatorItem[] | undefined;
-  const candidate = items?.find((item) => item.id != null);
-
-  if (!candidate?.id) {
-    throw new Error(`Failed to find an IN_REVIEW candidate for ${spec.name}`);
+    );
+    const items = response[spec.itemsKey] as IndicatorItem[] | undefined;
+    const candidate = items?.find((item) => item.id != null);
+    if (candidate?.id) {
+      return { id: String(candidate.id).replace(/^"|"$/g, ""), year };
+    }
   }
 
-  return String(candidate.id);
+  throw new Error(`Failed to find an IN_REVIEW candidate for ${spec.name}`);
 }
 
 export async function updateIndicatorStatus(
@@ -195,6 +211,80 @@ export async function listSuspiciousContracts(
       },
     },
   );
+}
+
+export async function generateCompanyReportRemotely(
+  bin: string,
+  year: number,
+  session: AuthSession,
+) {
+  if (!/^\d{12}$/.test(bin)) throw new Error(`Invalid company BIN: ${bin}`);
+  if (!/^\d+$/.test(String(year)))
+    throw new Error(`Invalid report year: ${year}`);
+  if (!/^[a-zA-Z0-9._~-]+$/.test(session.authulaSessionCookie)) {
+    throw new Error("Unexpected Authula cookie format");
+  }
+
+  const env = readE2EEnv();
+  const body = JSON.stringify({ bin, body: { indicators: [], year } });
+  const config = [
+    'url = "http://127.0.0.1:7000/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport"',
+    'request = "POST"',
+    'header = "Content-Type: application/json"',
+    'header = "Connect-Protocol-Version: 1"',
+    `header = "Cookie: ${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie}"`,
+    `data = ${JSON.stringify(body)}`,
+    "fail-with-body",
+    "show-error",
+    "silent",
+    "max-time = 600",
+    "",
+  ].join("\n");
+
+  const response = await new Promise<string>((resolve, reject) => {
+    const child = spawn(
+      "ssh",
+      [
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ServerAliveInterval=30",
+        "-o",
+        "ServerAliveCountMax=20",
+        env.remoteHost,
+        "curl --config -",
+      ],
+      { stdio: ["pipe", "pipe", "pipe"] },
+    );
+    const stdout: Buffer[] = [];
+    const stderr: Buffer[] = [];
+    child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
+    child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+    child.on("error", reject);
+    child.on("close", (code) => {
+      const output = Buffer.concat(stdout).toString("utf8").trim();
+      if (code === 0) {
+        resolve(output);
+        return;
+      }
+      const errorOutput = Buffer.concat(stderr).toString("utf8").trim();
+      if (code === 52 && errorOutput.includes("Empty reply from server")) {
+        resolve(JSON.stringify({ connectionClosedAfterGeneration: true }));
+        return;
+      }
+      reject(
+        new Error(
+          `Remote report request failed with code ${code}: ${errorOutput} ${output}`,
+        ),
+      );
+    });
+    child.stdin.end(config);
+  });
+
+  return JSON.parse(response) as {
+    connectionClosedAfterGeneration?: boolean;
+    url?: string;
+  };
 }
 
 export async function setSuspiciousVerdict(

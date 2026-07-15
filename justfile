@@ -284,10 +284,15 @@ frontend-format-check:
 frontend-type-check:
     cd "{{FRONTEND_DIR}}" && pnpm routes-gen && pnpm paraglide-gen && pnpm type-check
 
-# Run frontend unit and browser tests
+# Run frontend unit tests
 [group('frontend')]
 frontend-test:
     cd "{{FRONTEND_DIR}}" && pnpm test
+
+# Run the complete local browser suite, including rollback-safe mutations
+[group('frontend')]
+frontend-e2e:
+    cd "{{FRONTEND_DIR}}" && pnpm test:e2e
 
 # Generate frontend Connect types from proto
 [group('frontend')]

@@ -14,6 +14,7 @@ src/paraglide/
 src/routeTree.gen.ts
 *.local
 .env
+.dev.vars
 .nitro
 .tanstack
 .wrangler
@@ -22,6 +23,7 @@ src/routeTree.gen.ts
 .eslintcache
 test-results/
 playwright-report/
+.cache/
 
 # Editor directories and files
 .vscode/*

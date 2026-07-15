@@ -18,21 +18,30 @@ interface MethodPickerProps {
 }
 
 export function MethodPicker({
+  methods,
+  disableInternalFetch = false,
+  ...props
+}: MethodPickerProps) {
+  if (disableInternalFetch || methods != null) {
+    return <MethodPickerSelect {...props} methods={methods ?? []} />;
+  }
+  return <InternalMethodPicker {...props} />;
+}
+
+function InternalMethodPicker(props: Omit<MethodPickerProps, "methods">) {
+  const { data } = useContractFragmentationFaktTradeMethods(true);
+  return (
+    <MethodPickerSelect {...props} methods={data?.faktTradeMethods ?? []} />
+  );
+}
+
+function MethodPickerSelect({
   value,
   onChange,
-  methods: externalMethods,
-  disableInternalFetch = false,
-}: MethodPickerProps) {
-  const shouldUseInternalMethods =
-    !disableInternalFetch && externalMethods == null;
-  const { data } = useContractFragmentationFaktTradeMethods(
-    shouldUseInternalMethods,
-  );
-  const methods = (externalMethods ?? data?.faktTradeMethods ?? []).filter(
-    Boolean,
-  );
-
-  if (!methods.length) return null;
+  methods,
+}: Pick<MethodPickerProps, "value" | "onChange"> & { methods: string[] }) {
+  const availableMethods = methods.filter(Boolean);
+  if (!availableMethods.length) return null;
 
   return (
     <div className="flex items-center gap-1">
@@ -45,9 +54,9 @@ export function MethodPicker({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{m.method_picker_all_methods()}</SelectItem>
-          {methods.map((m) => (
-            <SelectItem key={m} value={m}>
-              {m}
+          {availableMethods.map((method) => (
+            <SelectItem key={method} value={method}>
+              {method}
             </SelectItem>
           ))}
         </SelectContent>

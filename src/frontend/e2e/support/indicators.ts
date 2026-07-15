@@ -5,12 +5,13 @@ import { STATUS } from "./api";
 
 export function buildIndicatorUrl(
   spec: IndicatorSpec,
-  id: string,
+  candidate: { id: string; year: number },
   status?: number,
 ) {
   const url = new URL(spec.route, "http://127.0.0.1");
   url.searchParams.set("searchVariant", "id");
-  url.searchParams.set("searchText", id);
+  url.searchParams.set("searchText", candidate.id);
+  url.searchParams.set("year", String(candidate.year));
   if (status != null && status !== STATUS.IN_REVIEW) {
     url.searchParams.set("status", String(status));
   }
@@ -39,6 +40,7 @@ async function waitForStatusUpdate(page: Page) {
     if (candidate.request().method() !== "POST") return false;
 
     return (
+      url.includes("/_serverFn/") ||
       url.includes("/update") ||
       url.includes("/verdict") ||
       /\/(Set|Update)[A-Za-z]+$/.test(url)

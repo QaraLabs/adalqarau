@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, test as playwrightTest } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { UserRole } from "@proto/shared/v1/shared_pb";
 import { readE2EEnv } from "./env";
 
@@ -31,27 +31,39 @@ function decodeCookieValue(raw: string) {
   return raw.trim().replace(/^"|"$/g, "");
 }
 
-export async function loginViaApi(
+async function exchangeLocalAuthKey(request: APIRequestContext, key: string) {
+  const env = readE2EEnv();
+  const response = await request.post(
+    new URL("/api/dev-session", env.baseUrl).toString(),
+    { data: { key } },
+  );
+  if (!response.ok()) {
+    throw new Error(
+      `Local E2E key exchange failed with HTTP ${response.status()}: ${await response.text()}`,
+    );
+  }
+
+  const payload = (await response.json()) as { user?: Record<string, unknown> };
+  const storage = await request.storageState();
+  const cookie = storage.cookies.find(
+    (candidate) => candidate.name === AUTHULA_SESSION_COOKIE,
+  );
+  if (!cookie || !payload.user) {
+    throw new Error("Local E2E key exchange returned no authenticated session");
+  }
+
+  return {
+    authulaSessionCookie: cookie.value,
+    user: payload.user,
+  } satisfies AuthSession;
+}
+
+async function loginWithCookie(
   request: APIRequestContext,
+  rawCookie: string,
 ): Promise<AuthSession> {
   const env = readE2EEnv();
-  const isProductionMode =
-    env.mode === "production" || process.env.E2E_MODE === "production";
-
-  if (isProductionMode && !env.authulaSessionCookie) {
-    playwrightTest.skip(
-      true,
-      "Production e2e requires E2E_AUTHULA_SESSION_COOKIE",
-    );
-  }
-
-  if (!env.authulaSessionCookie) {
-    throw new Error(
-      "No authentication source available. Provide E2E_AUTHULA_SESSION_COOKIE.",
-    );
-  }
-
-  const authulaSessionCookie = decodeCookieValue(env.authulaSessionCookie);
+  const authulaSessionCookie = decodeCookieValue(rawCookie);
   const response = await request.get(
     new URL("/v1/auth/current-user", env.apiBaseUrl).toString(),
     {
@@ -62,13 +74,21 @@ export async function loginViaApi(
   );
 
   expect(response.ok()).toBeTruthy();
-
   const payload = (await response.json()) as Record<string, unknown>;
   const user = payload.user as Record<string, unknown> | undefined;
   if (!user) {
     throw new Error("Missing user in current-user response");
   }
-  const authenticatedIdentifiers = [user.username, user.googleEmail]
+
+  return { authulaSessionCookie, user };
+}
+
+function assertExpectedIdentity(session: AuthSession) {
+  const env = readE2EEnv();
+  const authenticatedIdentifiers = [
+    session.user.username,
+    session.user.googleEmail,
+  ]
     .filter((value): value is string => typeof value === "string")
     .map((value) => value.toLowerCase());
   if (
@@ -79,11 +99,33 @@ export async function loginViaApi(
       `Authenticated as ${authenticatedIdentifiers.join(" / ") || "unknown"}, expected ${env.expectedUsername}`,
     );
   }
+}
 
-  return {
-    authulaSessionCookie,
-    user,
-  };
+export async function loginViaApi(
+  request: APIRequestContext,
+): Promise<AuthSession> {
+  const env = readE2EEnv();
+  const session = env.authKey
+    ? await exchangeLocalAuthKey(request, env.authKey)
+    : env.authulaSessionCookie
+      ? await loginWithCookie(request, env.authulaSessionCookie)
+      : undefined;
+
+  if (!session) {
+    throw new Error(
+      "No E2E authentication source. Set E2E_AUTH_KEY and E2E_AUTHULA_SESSION_COOKIE in src/frontend/.env.e2e.local.",
+    );
+  }
+
+  assertExpectedIdentity(session);
+  return session;
+}
+
+export function authenticatedUsername(session: AuthSession) {
+  if (typeof session.user.username !== "string" || !session.user.username) {
+    throw new Error("Authenticated session has no username");
+  }
+  return session.user.username;
 }
 
 export function isViewerOnly(session: AuthSession) {

@@ -79,5 +79,6 @@ Node.js 25+ and pnpm 11+ are expected.
 - API wrapper, route, or shared component change: add `just frontend-lint`.
 - Build/runtime-sensitive change: add `just frontend-build`.
 - Component behavior with tests: run targeted `pnpm test`.
-- Login, navigation, i18n, indicator statuses, company search, or production
-  smoke flows: use Playwright e2e when practical.
+- Login, navigation, i18n, indicator statuses, or company search flows: use the
+  local-only Playwright suite. Mutable E2E tests must use the SSH snapshot/restore
+  helpers and clean newly-created MinIO objects in `finally` blocks.
