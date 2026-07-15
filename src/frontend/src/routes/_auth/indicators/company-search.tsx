@@ -1,4 +1,7 @@
-import type { CompanyWithIndicators } from "@proto/company_indicators/v1/company_indicators_pb";
+import type {
+  CompanyWithIndicators,
+  IndicatorSummary,
+} from "@proto/company_indicators/v1/company_indicators_pb";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -71,7 +74,6 @@ import type {
 } from "@/lib/api/company-indicators";
 import { SortIndicator } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
-import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
 import { useAuth } from "@/lib/auth-context";
 import {
   isTestingSortIndicator,
@@ -86,6 +88,11 @@ import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import {
+  findCompanySummaryStat,
+  getCompanySummaryCount,
+  mergeCompanySuspiciousContracts,
+} from "./company-search.model";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
   validateSearch: z.object({
@@ -1000,49 +1007,90 @@ type SummaryCard = {
   testing?: boolean;
 };
 
-const SUMMARY_CARD_TO_SORT_INDICATOR: Record<string, SortIndicator> = {
-  contract_diff: SortIndicator.CONTRACT_SUM_INCREASE,
-  problematic: SortIndicator.ACCELERATED_PAYMENTS,
-  customer_supplier: SortIndicator.PARTNERSHIP_INTENSITY,
-  dumping: SortIndicator.SUPER_DUMPING,
-  minimal_dumping: SortIndicator.MINIMAL_DUMPING,
-  frequent_cobidders: SortIndicator.JOINT_BIDDERS,
-  anomalous_prices: SortIndicator.ANOMALOUS_PRICES,
-  contract_fragmentation: SortIndicator.CONTRACT_FRAGMENTATION,
-  seasonal_year_end_spike: SortIndicator.SEASONAL_YEAR_END_SPIKE,
-  duplicate_plan_costs: SortIndicator.DUPLICATE_PLAN_COSTS,
-  unit_quantity_anomalies: SortIndicator.UNIT_QUANTITY_ANOMALIES,
+type CompanySummaryCardConfig = {
+  key: string;
+  indicator: SortIndicator;
+  labelKey: keyof ReturnType<typeof useIndicatorLabels>;
+  fallbackKey?: keyof IndicatorSummary;
+  icon: SummaryCard["icon"];
 };
 
-function findSummaryStat(
-  stats: IndicatorSummaryStat[],
-  indicator: SortIndicator,
-) {
-  return stats.find((stat) => stat.indicatorType === indicator);
-}
-
-function buildSummaryCard(params: {
-  key: string;
-  label: string;
-  fallbackCount: number;
-  stat?: IndicatorSummaryStat;
-  year?: number;
-  icon: SummaryCard["icon"];
-}): SummaryCard {
-  const totalCount = params.stat?.totalCount ?? params.fallbackCount;
-  const selectedYearCount = params.year
-    ? (params.stat?.selectedYearCount ?? params.fallbackCount)
-    : 0;
-
-  return {
-    key: params.key,
-    label: params.label,
-    count: params.year ? selectedYearCount : totalCount,
-    breakdown: params.stat?.breakdown ?? [],
-    icon: params.icon,
-    testing: isTestingSortIndicator(params.stat?.indicatorType ?? 0),
-  };
-}
+const COMPANY_SUMMARY_CARD_CONFIG: readonly CompanySummaryCardConfig[] = [
+  {
+    key: "contract_diff",
+    indicator: SortIndicator.CONTRACT_SUM_INCREASE,
+    labelKey: "contract_sum_increase",
+    fallbackKey: "contractDiffCount",
+    icon: ArrowDownUp,
+  },
+  {
+    key: "problematic",
+    indicator: SortIndicator.ACCELERATED_PAYMENTS,
+    labelKey: "accelerated_payments",
+    fallbackKey: "problematicContractsCount",
+    icon: AlertTriangle,
+  },
+  {
+    key: "customer_supplier",
+    indicator: SortIndicator.PARTNERSHIP_INTENSITY,
+    labelKey: "partnership_intensity",
+    fallbackKey: "customerSupplierPairCount",
+    icon: Users,
+  },
+  {
+    key: "dumping",
+    indicator: SortIndicator.SUPER_DUMPING,
+    labelKey: "super_dumping",
+    fallbackKey: "dumpingContractsCount",
+    icon: TrendingDown,
+  },
+  {
+    key: "minimal_dumping",
+    indicator: SortIndicator.MINIMAL_DUMPING,
+    labelKey: "minimal_dumping",
+    fallbackKey: "minimalDumpingContractsCount",
+    icon: FileWarning,
+  },
+  {
+    key: "frequent_cobidders",
+    indicator: SortIndicator.JOINT_BIDDERS,
+    labelKey: "joint_bidders",
+    fallbackKey: "frequentCobiddersCount",
+    icon: UserCheck,
+  },
+  {
+    key: "anomalous_prices",
+    indicator: SortIndicator.ANOMALOUS_PRICES,
+    labelKey: "anomalous_prices",
+    fallbackKey: "anomalousPricesCount",
+    icon: CircleDollarSign,
+  },
+  {
+    key: "contract_fragmentation",
+    indicator: SortIndicator.CONTRACT_FRAGMENTATION,
+    labelKey: "contract_fragmentation",
+    fallbackKey: "contractFragmentationCount",
+    icon: Scissors,
+  },
+  {
+    key: "seasonal_year_end_spike",
+    indicator: SortIndicator.SEASONAL_YEAR_END_SPIKE,
+    labelKey: "seasonal_year_end_spike",
+    icon: CalendarClock,
+  },
+  {
+    key: "duplicate_plan_costs",
+    indicator: SortIndicator.DUPLICATE_PLAN_COSTS,
+    labelKey: "duplicate_plan_costs",
+    icon: Copy,
+  },
+  {
+    key: "unit_quantity_anomalies",
+    indicator: SortIndicator.UNIT_QUANTITY_ANOMALIES,
+    labelKey: "unit_quantity_anomalies",
+    icon: Ruler,
+  },
+];
 
 type IndicatorRoutePath =
   | "/indicators/accelerated-payments"
@@ -1195,34 +1243,16 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
       : { page: 1, pageSize: 0 },
   );
 
-  const suspiciousContracts = useMemo(() => {
-    if (!isBinValid) return [];
-    const merged = new Map<
-      string,
-      { contract: SuspiciousContract; isCustomer: boolean; isSupplier: boolean }
-    >();
-    for (const c of suspCustomer?.items ?? []) {
-      merged.set(String(c.contractId), {
-        contract: c,
-        isCustomer: true,
-        isSupplier: false,
-      });
-    }
-    for (const c of suspSupplier?.items ?? []) {
-      const key = String(c.contractId);
-      const existing = merged.get(key);
-      if (existing) existing.isSupplier = true;
-      else
-        merged.set(key, { contract: c, isCustomer: false, isSupplier: true });
-    }
-    return Array.from(merged.values())
-      .sort(
-        (a, b) =>
-          (timestampToDate(b.contract.lastUpdateDate)?.getTime() ?? 0) -
-          (timestampToDate(a.contract.lastUpdateDate)?.getTime() ?? 0),
-      )
-      .slice(0, 20);
-  }, [suspCustomer, suspSupplier, isBinValid]);
+  const suspiciousContracts = useMemo(
+    () =>
+      isBinValid
+        ? mergeCompanySuspiciousContracts(
+            suspCustomer?.items ?? [],
+            suspSupplier?.items ?? [],
+          )
+        : [],
+    [suspCustomer, suspSupplier, isBinValid],
+  );
 
   const suspiciousTotal =
     Number(suspCustomer?.meta?.total ?? 0) +
@@ -1235,126 +1265,22 @@ function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const summaryCards = useMemo(() => {
     if (!summary) return [];
     const stats = summary.indicatorStats ?? [];
-    return [
-      buildSummaryCard({
-        key: "contract_diff",
-        label: indicatorLabels.contract_sum_increase,
-        fallbackCount: summary.contractDiffCount,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.contract_diff,
-        ),
-        icon: ArrowDownUp,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "problematic",
-        label: indicatorLabels.accelerated_payments,
-        fallbackCount: summary.problematicContractsCount,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.problematic,
-        ),
-        icon: AlertTriangle,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "customer_supplier",
-        label: indicatorLabels.partnership_intensity,
-        fallbackCount: summary.customerSupplierPairCount,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.customer_supplier,
-        ),
-        icon: Users,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "dumping",
-        label: indicatorLabels.super_dumping,
-        fallbackCount: summary.dumpingContractsCount,
-        stat: findSummaryStat(stats, SUMMARY_CARD_TO_SORT_INDICATOR.dumping),
-        icon: TrendingDown,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "minimal_dumping",
-        label: indicatorLabels.minimal_dumping,
-        fallbackCount: summary.minimalDumpingContractsCount,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.minimal_dumping,
-        ),
-        icon: FileWarning,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "frequent_cobidders",
-        label: indicatorLabels.joint_bidders,
-        fallbackCount: summary.frequentCobiddersCount,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.frequent_cobidders,
-        ),
-        icon: UserCheck,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "anomalous_prices",
-        label: indicatorLabels.anomalous_prices,
-        fallbackCount: summary.anomalousPricesCount,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.anomalous_prices,
-        ),
-        icon: CircleDollarSign,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "contract_fragmentation",
-        label: indicatorLabels.contract_fragmentation,
-        fallbackCount: summary.contractFragmentationCount,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.contract_fragmentation,
-        ),
-        icon: Scissors,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "seasonal_year_end_spike",
-        label: indicatorLabels.seasonal_year_end_spike,
-        fallbackCount: 0,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.seasonal_year_end_spike,
-        ),
-        icon: CalendarClock,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "duplicate_plan_costs",
-        label: indicatorLabels.duplicate_plan_costs,
-        fallbackCount: 0,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.duplicate_plan_costs,
-        ),
-        icon: Copy,
-        year: selectedYear,
-      }),
-      buildSummaryCard({
-        key: "unit_quantity_anomalies",
-        label: indicatorLabels.unit_quantity_anomalies,
-        fallbackCount: 0,
-        stat: findSummaryStat(
-          stats,
-          SUMMARY_CARD_TO_SORT_INDICATOR.unit_quantity_anomalies,
-        ),
-        icon: Ruler,
-        year: selectedYear,
-      }),
-    ].filter((c) => c.count > 0);
+    return COMPANY_SUMMARY_CARD_CONFIG.map((config): SummaryCard => {
+      const stat = findCompanySummaryStat(stats, config.indicator);
+      const fallbackValue = config.fallbackKey
+        ? summary[config.fallbackKey]
+        : 0;
+      const fallbackCount =
+        typeof fallbackValue === "number" ? fallbackValue : 0;
+      return {
+        key: config.key,
+        label: indicatorLabels[config.labelKey],
+        count: getCompanySummaryCount(stat, fallbackCount, selectedYear),
+        breakdown: stat?.breakdown ?? [],
+        icon: config.icon,
+        testing: isTestingSortIndicator(stat?.indicatorType ?? 0),
+      };
+    }).filter((card) => card.count > 0);
   }, [indicatorLabels, selectedYear, summary]);
 
   const selectedCardLabel = selectedCardKey

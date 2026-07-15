@@ -1,11 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
-  AlertTriangle,
   ArrowDown,
   ArrowUp,
-  ChevronLeft,
-  ChevronRight,
   Minus,
   RotateCcw,
   Settings,
@@ -86,6 +83,7 @@ import {
 } from "@/lib/bindings";
 import { formatDateTime, formatTimestamp } from "@/lib/formatters";
 import { m } from "@/paraglide/messages.js";
+import { AdminActivityTab, AdminExportsTab, AdminUsersTab } from "./admin-tabs";
 
 export const Route = createFileRoute("/_auth/admin")({
   beforeLoad: async () => {
@@ -490,7 +488,6 @@ function AdminPageContent() {
   const indicatorStatusLabels = useIndicatorStatusLabels();
   const sortIndicatorLabels = useSortIndicatorLabels();
   const unloadIndicatorLabels = useUnloadIndicatorTokenLabels();
-  const adminSearchInputClassName = "h-9 w-full sm:max-w-sm";
   const statusOptions = [
     {
       value: IndicatorStatus.IN_REVIEW,
@@ -868,159 +865,61 @@ function AdminPageContent() {
           <TabsTrigger value="exports">{copy.page.exports}</TabsTrigger>
         </TabsList>
 
-        {/* Users tab */}
-        <TabsContent value="users" className="mt-4 space-y-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              placeholder={copy.users.searchPlaceholder}
-              value={usersSearch}
-              onChange={(e) => setUsersSearch(e.target.value)}
-              className={adminSearchInputClassName}
-            />
-          </div>
-          {usersLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : (
-            <DataTable
-              columns={userColumns}
-              data={filteredUsers}
-              getRowId={(user) => user.username}
-              emptyMessage={copy.common.notFound}
-            />
-          )}
+        <TabsContent value="users" className="mt-4">
+          <AdminUsersTab
+            search={usersSearch}
+            onSearchChange={setUsersSearch}
+            searchPlaceholder={copy.users.searchPlaceholder}
+            loading={usersLoading}
+            columns={userColumns}
+            users={filteredUsers}
+            getRowId={(user) => user.username}
+            emptyMessage={copy.common.notFound}
+          />
         </TabsContent>
 
-        {/* Activity tab */}
-        <TabsContent value="activity" className="mt-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Input
-              placeholder={copy.activity.searchPlaceholder}
-              value={actionsSearch}
-              onChange={(e) => setActionsSearch(e.target.value)}
-              className={adminSearchInputClassName}
-            />
-          </div>
-          {actionsLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : (
-            <DataTable
-              columns={actionColumns}
-              data={userActions}
-              getRowId={(action) => String(action.id)}
-              emptyMessage={copy.common.noData}
-            />
-          )}
-          {actionsPagination && actionsPagination.totalPages > 1 && (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                {copy.activity.pageInfo(
-                  actionsPagination.currentPage,
-                  actionsPagination.totalPages,
-                  actionsPagination.totalCount,
-                )}
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 w-7 p-0"
-                  onClick={() => setActionsPage((p) => p - 1)}
-                  disabled={actionsPage <= 1}
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 w-7 p-0"
-                  onClick={() => setActionsPage((p) => p + 1)}
-                  disabled={actionsPage >= (actionsPagination.totalPages ?? 1)}
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
+        <TabsContent value="activity" className="mt-4">
+          <AdminActivityTab
+            search={actionsSearch}
+            onSearchChange={setActionsSearch}
+            searchPlaceholder={copy.activity.searchPlaceholder}
+            loading={actionsLoading}
+            columns={actionColumns}
+            actions={userActions}
+            emptyMessage={copy.common.noData}
+            pagination={actionsPagination}
+            page={actionsPage}
+            onPageChange={setActionsPage}
+            pageInfo={copy.activity.pageInfo}
+          />
         </TabsContent>
 
         <TabsContent value="weights" className="mt-4">
           <IndicatorWeightsTab />
         </TabsContent>
 
-        {/* Exports tab */}
-        <TabsContent value="exports" className="mt-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {copy.exports.description}
-            </p>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                if (confirm(copy.exports.clearConfirm)) {
-                  clearAllMutation.mutate();
-                }
-              }}
-              disabled={clearAllMutation.isPending}
-            >
-              <AlertTriangle className="mr-2 h-3.5 w-3.5" />
-              {copy.exports.clearAll}
-            </Button>
-          </div>
-
-          <section className="space-y-2">
-            <div>
-              <h3 className="text-base font-medium">{copy.exports.unloads}</h3>
-              <p className="text-sm text-muted-foreground">
-                {copy.exports.unloadsDescription}
-              </p>
-            </div>
-            {unloadsLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : (
-              <DataTable
-                columns={adminUnloadColumns}
-                data={adminUnloadRows}
-                getRowId={(unload) => String(unload.id)}
-                emptyMessage={copy.exports.noUnloads}
-              />
-            )}
-          </section>
-
-          <section className="space-y-2">
-            <div>
-              <h3 className="text-base font-medium">{copy.exports.reports}</h3>
-              <p className="text-sm text-muted-foreground">
-                {copy.exports.reportsDescription}
-              </p>
-            </div>
-            {reportsLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : (
-              <DataTable
-                columns={adminReportColumns}
-                data={adminReportRows}
-                getRowId={(report) => String(report.id)}
-                emptyMessage={copy.exports.noReports}
-              />
-            )}
-          </section>
+        <TabsContent value="exports" className="mt-4">
+          <AdminExportsTab
+            description={copy.exports.description}
+            clearLabel={copy.exports.clearAll}
+            clearConfirm={copy.exports.clearConfirm}
+            clearing={clearAllMutation.isPending}
+            onClear={() => clearAllMutation.mutate()}
+            unloadsTitle={copy.exports.unloads}
+            unloadsDescription={copy.exports.unloadsDescription}
+            unloadsLoading={unloadsLoading}
+            unloadColumns={adminUnloadColumns}
+            unloads={adminUnloadRows}
+            getUnloadRowId={(unload) => String(unload.id)}
+            noUnloads={copy.exports.noUnloads}
+            reportsTitle={copy.exports.reports}
+            reportsDescription={copy.exports.reportsDescription}
+            reportsLoading={reportsLoading}
+            reportColumns={adminReportColumns}
+            reports={adminReportRows}
+            getReportRowId={(report) => String(report.id)}
+            noReports={copy.exports.noReports}
+          />
         </TabsContent>
       </Tabs>
 

@@ -107,6 +107,18 @@ import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import type {
+  QueueMode,
+  SuspiciousContractsSearch,
+  SuspiciousContractsSearchPatch,
+} from "./suspicious-contracts.model";
+import {
+  applySuspiciousContractsSearchPatch,
+  buildVerdictPayload,
+  filterQueueItems,
+  getQueueModeConfig,
+  isPendingReview,
+} from "./suspicious-contracts.model";
 
 const CONTRACT_STATUS_OPTIONS = [
   { value: "active", statusIds: [190, 290, 310] },
@@ -124,8 +136,6 @@ const QUEUE_MODES = [
   { value: "fresh" },
   { value: "amount" },
 ] as const;
-
-type QueueMode = (typeof QUEUE_MODES)[number]["value"];
 
 const intlLocales: Record<Locale, string> = {
   ru: "ru-RU",
@@ -418,34 +428,6 @@ function participantSupplierName(
   );
 }
 
-function getQueueModeConfig(mode: QueueMode) {
-  if (mode === "review") {
-    return { sortBy: "score", sortOrder: "desc" as const, minScore: "60" };
-  }
-  if (mode === "fresh") {
-    return {
-      sortBy: "lastUpdateDate",
-      sortOrder: "desc" as const,
-      minScore: undefined,
-    };
-  }
-  if (mode === "amount") {
-    return {
-      sortBy: "contractSum",
-      sortOrder: "desc" as const,
-      minScore: undefined,
-    };
-  }
-  return { sortBy: "score", sortOrder: "desc" as const, minScore: undefined };
-}
-
-function isPendingReview(contract: SuspiciousContract) {
-  return (
-    contract.contractVerdict === ContractVerdict.UNSPECIFIED ||
-    contract.contractVerdict === ContractVerdict.IN_REVIEW
-  );
-}
-
 function SuspiciousContractsPage() {
   const { user, isViewer } = useAuth();
   const locale = getLocale();
@@ -481,13 +463,10 @@ function SuspiciousContractsPage() {
     Record<string, boolean>
   >({});
 
-  function update(updates: Record<string, unknown>, resetPage = true) {
+  function update(updates: SuspiciousContractsSearchPatch, resetPage = true) {
     void navigate({
-      search: (prev: Record<string, unknown>) => ({
-        ...prev,
-        ...updates,
-        ...(resetPage ? { page: undefined } : {}),
-      }),
+      search: (prev: SuspiciousContractsSearch) =>
+        applySuspiciousContractsSearchPatch(prev, updates, resetPage),
     });
   }
 
@@ -533,11 +512,7 @@ function SuspiciousContractsPage() {
   const activeQueueMode = QUEUE_MODES.some((mode) => mode.value === queueMode)
     ? queueMode
     : "risk";
-  const displayedItems = isViewer
-    ? items.filter(isPendingReview)
-    : activeQueueMode === "review"
-      ? items.filter(isPendingReview)
-      : items;
+  const displayedItems = filterQueueItems(items, isViewer, activeQueueMode);
 
   // Summary stats (from current page)
   const avgScore = displayedItems.length
@@ -947,18 +922,14 @@ function SuspiciousContractsPage() {
   async function submitVerdict() {
     if (!verdictDialog) return;
 
-    await setVerdictMutation.mutateAsync({
-      contractId: verdictDialog.contract.contractId,
-      verdict: verdictDialog.verdict,
-      comment: verdictComment.trim(),
-      indicatorVerdicts: verdictFactors.map((factor) => ({
-        indicatorId: factor.factor,
-        verdict: indicatorSelection[factor.factor]
-          ? IndicatorVerdict.CONFIRMED
-          : IndicatorVerdict.IRRELEVANT,
-        precision: factor.precision,
-      })),
-    });
+    await setVerdictMutation.mutateAsync(
+      buildVerdictPayload(
+        verdictDialog.contract,
+        verdictDialog.verdict,
+        verdictComment,
+        indicatorSelection,
+      ),
+    );
 
     setVerdictDialog(null);
     setVerdictComment("");
