@@ -31,6 +31,15 @@ x-app-env: &app-env
   BOT_DB_HOST: ${BOT_DB_HOST:-pgbouncer}
   BOT_DB_MAX_CONNS: ${BOT_DB_MAX_CONNS:-2}
   TELEGRAM_BOT_REQUIRED: ${TELEGRAM_BOT_REQUIRED:-true}
+  MIGRATION_DB_HOST: ${MIGRATION_DB_HOST:-db}
+  MIGRATION_DB_PORT: ${MIGRATION_DB_PORT:-5432}
+  MIGRATION_PATH: ${MIGRATION_PATH:-./migrations}
+  MIGRATION_OVERALL_TIMEOUT: ${MIGRATION_OVERALL_TIMEOUT:-}
+  MIGRATION_CONNECT_TIMEOUT: ${MIGRATION_CONNECT_TIMEOUT:-}
+  MIGRATION_DDL_LOCK_TIMEOUT: ${MIGRATION_DDL_LOCK_TIMEOUT:-}
+  MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
+  MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
+  MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
 
 x-app-depends: &app-depends
   db:
@@ -146,6 +155,7 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+    stop_grace_period: 45s
     networks:
       - daca-network
     deploy:
@@ -153,6 +163,32 @@ services:
         limits:
           cpus: "1.8"
           memory: 1280M
+
+  migrator:
+    build:
+      context: ../..
+      dockerfile: src/backend/Dockerfile
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    command: ./adalqarau-migrator
+    profiles: ["migrations"]
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_HOST: ${MIGRATION_DB_HOST:-db}
+      DB_PORT: ${MIGRATION_DB_PORT:-5432}
+      MIGRATION_PATH: ${MIGRATION_PATH:-./migrations}
+      MIGRATION_OVERALL_TIMEOUT: ${MIGRATION_OVERALL_TIMEOUT:-}
+      MIGRATION_CONNECT_TIMEOUT: ${MIGRATION_CONNECT_TIMEOUT:-}
+      MIGRATION_DDL_LOCK_TIMEOUT: ${MIGRATION_DDL_LOCK_TIMEOUT:-}
+      MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
+      MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
+      MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
+    restart: "no"
+    networks:
+      - daca-network
 
 volumes:
   db_data:

@@ -3,6 +3,7 @@ package internal
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 
 	"connectrpc.com/connect"
@@ -37,14 +38,14 @@ import (
 const ConnectPort = 7000
 
 // SetupConnectServer creates and configures the Connect server.
-func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, error) {
+func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, <-chan error, error) {
 	const op = "internal.SetupConnectServer"
 
 	mux := http.NewServeMux()
 
 	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
 	if err != nil {
-		return nil, fmt.Errorf("%s: setup authula: %w", op, err)
+		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
 	}
 	authulaSessionValidator := NewAuthulaSessionValidator(authulaAuth, deps.AuthSvc)
 
@@ -67,7 +68,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	// Create transcoder for REST support (reads google.api.http annotations)
 	transcoder, err := vanguard.NewTranscoder(services)
 	if err != nil {
-		return nil, fmt.Errorf("%s: create vanguard transcoder: %w", op, err)
+		return nil, nil, fmt.Errorf("%s: create vanguard transcoder: %w", op, err)
 	}
 
 	mux.Handle(authulaBasePath+"/", authulaHandler)
@@ -157,15 +158,26 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		IdleTimeout:       config.HTTPServerIdleTimeout,
 	}
 
-	go func() {
-		logger.Info(ctx, "Starting Connect server", "op", op, "port", ConnectPort)
-		if listenErr := server.ListenAndServe(); listenErr != nil &&
-			listenErr != http.ErrServerClosed {
-			logger.Error(ctx, "Connect server failed", "op", op, logger.WithError(listenErr))
-		}
-	}()
+	listener, serveErrors, err := startHTTPServer(server)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: bind listener: %w", op, err)
+	}
+	logger.Info(ctx, "Starting Connect server", "op", op, "port", listener.Addr().String())
+	return server, serveErrors, nil
+}
 
-	return server, nil
+func startHTTPServer(server *http.Server) (net.Listener, <-chan error, error) {
+	listener, err := net.Listen("tcp", server.Addr)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	serveErrors := make(chan error, 1)
+	go func() {
+		serveErrors <- server.Serve(listener)
+		close(serveErrors)
+	}()
+	return listener, serveErrors, nil
 }
 
 // createVanguardServices creates vanguard services for all handlers.

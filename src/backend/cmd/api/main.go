@@ -37,10 +37,14 @@ func main() {
 		logger.Fatal(ctx, "Dependency setup error", logger.WithError(err))
 	}
 
-	connectServer, err := internal.SetupConnectServer(ctx, deps)
+	connectServer, serveErrors, err := internal.SetupConnectServer(ctx, deps)
 	if err != nil {
 		logger.Fatal(ctx, "Connect server setup error", logger.WithError(err))
 	}
 
-	internal.ShutdownConnectServer(ctx, connectServer, deps)
+	shutdownErr := internal.ShutdownConnectServer(ctx, connectServer, serveErrors, deps)
+	if shutdownErr != nil {
+		logger.Error(ctx, "Connect server exited unexpectedly", logger.WithError(shutdownErr))
+		os.Exit(1)
+	}
 }

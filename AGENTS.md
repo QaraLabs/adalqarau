@@ -80,8 +80,8 @@ docker compose up -d --build
 
 - `trunk` is the development branch.
 - `frontend-production` and `backend-production` trigger deploys on push.
-- Manual backend deploy, when explicitly requested:
+- Manual backend deploy, when explicitly requested, runs the bounded locked migrator first and replaces only the API workload. It does not pull or recreate mutable `pgbouncer:latest`:
 
 ```bash
-ssh aq "cd ~/adalqarau && docker compose pull adalqarau pgbouncer && (docker stop daca-prod-api daca-prod-telegram-bot 2>/dev/null || true) && docker compose up -d --no-build pgbouncer adalqarau"
+ssh aq "cd ~/adalqarau && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations pull migrator adalqarau && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations run --rm --no-deps migrator && docker compose --project-directory ~/adalqarau -f docker-compose.yml up -d --no-deps --no-build adalqarau"
 ```

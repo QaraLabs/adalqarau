@@ -3,7 +3,6 @@ package internal
 import (
 	"context"
 	"fmt"
-	"net"
 	"strconv"
 	"time"
 
@@ -67,6 +66,8 @@ const (
 	MaxConnectionIdleTime = 5 * time.Minute
 	// DatabaseConnectTimeout defines the timeout for database connection attempts.
 	DatabaseConnectTimeout = 10 * time.Second
+	// DatabasePingTimeout defines the timeout for verifying database connectivity.
+	DatabasePingTimeout = 10 * time.Second
 )
 
 // parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
@@ -196,9 +197,7 @@ func InitializeApp() (*config.Config, error) {
 func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error) {
 	const op = "internal.SetupDatabase"
 
-	hostPort := net.JoinHostPort(cfg.Database.Host, cfg.Database.Port)
-	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
-		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
+	dsn := config.DatabaseDSN(cfg)
 
 	// Parse the DSN and configure timeouts
 	parseConfig, err := pgxpool.ParseConfig(dsn)
@@ -220,11 +219,15 @@ func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error
 
 	pool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
-		return nil, fmt.Errorf("%s: connect to database: %w", op, err)
+		return nil, fmt.Errorf("%s: create database pool: %w", op, err)
 	}
 
-	if err = RunMigrations(ctx, dsn); err != nil {
-		return nil, fmt.Errorf("%s: run migrations: %w", op, err)
+	pingCtx, cancel := context.WithTimeout(ctx, DatabasePingTimeout)
+	defer cancel()
+	pingErr := pool.Ping(pingCtx)
+	if pingErr != nil {
+		pool.Close()
+		return nil, fmt.Errorf("%s: ping database: %w", op, pingErr)
 	}
 	return pool, nil
 }

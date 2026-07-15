@@ -2,6 +2,8 @@ package internal
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -61,40 +63,32 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 	ctxShutdown, cancel := context.WithTimeout(ctx, serverShutdownTimeout)
 	defer cancel()
 
-	var wg sync.WaitGroup
-	for i, fn := range gsm.shutdownFunctions {
-		wg.Add(1)
-		go func(index int, shutdownFn func(ctx context.Context) error) {
-			defer wg.Done()
-			if err := shutdownFn(ctxShutdown); err != nil {
-				logger.Error(ctx, "Error during shutdown",
-					slog.String("op", op),
-					slog.Int("function_index", index),
-					logger.WithError(err))
-			}
-		}(i, fn)
-	}
+	gsm.mu.RLock()
+	functions := append([]func(context.Context) error(nil), gsm.shutdownFunctions...)
+	gsm.mu.RUnlock()
 
-	done := make(chan struct{})
-	go func() {
-		wg.Wait()
-		close(done)
-	}()
-
-	select {
-	case <-done:
-		logger.Info(ctx, "All services shut down gracefully", "op", op)
-	case <-ctxShutdown.Done():
-		logger.Warn(ctx, "Shutdown timeout reached, forcing exit", "op", op)
+	for i := len(functions) - 1; i >= 0; i-- {
+		if ctxShutdown.Err() != nil {
+			logger.Warn(ctx, "Shutdown timeout reached, forcing exit", "op", op)
+			return
+		}
+		if err := functions[i](ctxShutdown); err != nil {
+			logger.Error(ctx, "Error during shutdown",
+				slog.String("op", op),
+				slog.Int("function_index", i),
+				logger.WithError(err))
+		}
 	}
+	logger.Info(ctx, "All services shut down gracefully", "op", op)
 }
 
 // ShutdownConnectServer shuts down the Connect server and cleans up dependencies.
 func ShutdownConnectServer(
 	ctx context.Context,
 	connectServer *http.Server,
+	serveErrors <-chan error,
 	deps *Dependencies,
-) {
+) error {
 	const op = "internal.ShutdownConnectServer"
 
 	var shutdownManager *GracefulShutdownManager
@@ -131,11 +125,24 @@ func ShutdownConnectServer(
 	// Wait for termination signals
 	cancelApp := make(chan os.Signal, 1)
 	signal.Notify(cancelApp, os.Interrupt, syscall.SIGTERM)
-	<-cancelApp
+	defer signal.Stop(cancelApp)
+
+	var serveErr error
+	select {
+	case <-cancelApp:
+	case serveErr = <-serveErrors:
+		if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			logger.Error(ctx, "Connect server failed", "op", op, logger.WithError(serveErr))
+		}
+	}
 
 	// Execute graceful shutdown
 	shutdownManager.Shutdown(ctx)
 	logger.Info(ctx, "All services exited properly", "op", op)
+	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+		return fmt.Errorf("connect server: %w", serveErr)
+	}
+	return nil
 }
 
 // SetupDatabaseShutdown sets up proper database connection cleanup.

@@ -73,6 +73,8 @@ Run `just backend-generate` after changing:
 
 ## Security And Migrations
 
+- `cmd/migrator` owns bounded, PostgreSQL-advisory-locked Goose execution. The runtime gates child startup on the same idempotent migrator, so both deploy-time and restart-time migration paths remain defense in depth.
+- Migrations used by predeploy must follow backward-compatible expand/contract/forward-repair policy. Automated workload rollback never reverses database schema changes.
 - New public endpoints must be added deliberately to the relevant auth route maps.
 - Viewer and region access are context-based; do not trust request fields alone
   for protected data access.

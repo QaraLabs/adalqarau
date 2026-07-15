@@ -23,5 +23,6 @@ excluded_rules = [
     "ban-truncate-cascade",         # Intentional truncation during migration resets
     "constraint-missing-not-valid", # Tables are truncated before adding constraints
     "disallowed-unique-constraint", # Tables are truncated before adding constraints
-    "adding-field-with-default"     # Generated columns require table rewrite but are needed
+    "adding-field-with-default",     # Generated columns require table rewrite but are needed
+    "require-timeout-settings"       # Migration runner owns bounded PostgreSQL timeouts
 ]

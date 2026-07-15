@@ -56,6 +56,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     BUILD_TIME=$(date -u '+%Y-%m-%dT%H:%M:%SZ') && \
     LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-api ./cmd/api && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-migrator ./cmd/migrator && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/adalqarau_runtime && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-scheduler ./cmd/cron_scheduler && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-runner ./cmd/cron_runner && \
@@ -72,6 +73,7 @@ WORKDIR /app
 
 # Copy only the built binaries from builder stage
 COPY --from=builder /app/src/backend/adalqarau-api .
+COPY --from=builder /app/src/backend/adalqarau-migrator .
 COPY --from=builder /app/src/backend/adalqarau-runtime .
 COPY --from=builder /app/src/backend/adalqarau-cron-scheduler .
 COPY --from=builder /app/src/backend/adalqarau-cron-runner .

@@ -15,7 +15,10 @@ import (
 	"time"
 )
 
-const shutdownTimeout = 30 * time.Second
+const (
+	childShutdownTimeout = 40 * time.Second
+	migrationGateWait    = 5 * time.Second
+)
 
 type childSpec struct {
 	Name     string
@@ -54,6 +57,13 @@ func run() error {
 	)
 	defer stopSignals()
 
+	if err := runMigrationGate(ctx); err != nil {
+		if ctx.Err() != nil || errors.Is(err, context.Canceled) {
+			return nil
+		}
+		return err
+	}
+
 	children, exits, err := startChildren(childSpecs())
 	if err != nil {
 		return err
@@ -62,7 +72,7 @@ func run() error {
 	for {
 		select {
 		case <-ctx.Done():
-			stopChildren(children, shutdownTimeout)
+			stopChildren(children, childShutdownTimeout)
 			return nil
 		case exit := <-exits:
 			if !exit.required {
@@ -75,13 +85,64 @@ func run() error {
 				continue
 			}
 
-			stopChildren(children, shutdownTimeout)
+			stopChildren(children, childShutdownTimeout)
 			if exit.err != nil {
 				return fmt.Errorf("child %s exited: %w", exit.name, exit.err)
 			}
 			return fmt.Errorf("child %s exited", exit.name)
 		}
 	}
+}
+
+func runMigrationGate(ctx context.Context) error {
+	command := envOrDefault("MIGRATOR_COMMAND", "./adalqarau-migrator")
+	cmd := exec.CommandContext(ctx, command)
+	cmd.WaitDelay = migrationGateWait
+	cmd.Cancel = func() error {
+		if cmd.Process == nil {
+			return nil
+		}
+		return cmd.Process.Signal(syscall.SIGTERM)
+	}
+	cmd.Env = migrationEnv(os.Environ())
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return fmt.Errorf("migration gate canceled: %w", ctx.Err())
+		}
+		return fmt.Errorf("migration gate: %w", err)
+	}
+	if ctx.Err() != nil {
+		return fmt.Errorf("migration gate canceled: %w", ctx.Err())
+	}
+	_, _ = fmt.Fprintln(os.Stdout, "adalqarau-runtime: migrations complete")
+	return nil
+}
+
+func migrationEnv(base []string) []string {
+	allowed := map[string]struct{}{
+		"DB_USER": {}, "DB_PASSWORD": {}, "DB_NAME": {}, "DB_HOST": {}, "DB_PORT": {},
+		"MIGRATION_PATH": {}, "MIGRATION_OVERALL_TIMEOUT": {}, "MIGRATION_CONNECT_TIMEOUT": {},
+		"MIGRATION_DDL_LOCK_TIMEOUT": {}, "MIGRATION_LOCK_TIMEOUT": {}, "MIGRATION_STATEMENT_TIMEOUT": {},
+		"MIGRATION_UNLOCK_TIMEOUT": {}, "MIGRATOR_COMMAND": {}, "RUNTIME_TEST_HELPER": {},
+		"RUNTIME_HELPER_MODE": {}, "RUNTIME_HELPER_EXIT_CODE": {}, "RUNTIME_CHILD_EXIT_DELAY": {},
+		"RUNTIME_CHILD_EXIT_CODE": {},
+	}
+	filtered := make([]string, 0, len(base))
+	for _, item := range base {
+		key, _, ok := strings.Cut(item, "=")
+		if ok {
+			if _, keep := allowed[key]; keep {
+				filtered = append(filtered, item)
+			}
+		}
+	}
+	return mergeEnv(filtered, map[string]string{
+		"DB_HOST": envOrDefault("MIGRATION_DB_HOST", envOrDefault("DB_HOST", "db")),
+		"DB_PORT": envOrDefault("MIGRATION_DB_PORT", envOrDefault("DB_PORT", "5432")),
+	})
 }
 
 func childSpecs() []childSpec {
@@ -126,12 +187,12 @@ func childSpecs() []childSpec {
 }
 
 func startChildren(specs []childSpec) ([]*childProcess, <-chan childExit, error) {
-	exits := make(chan childExit, 1)
+	exits := make(chan childExit, len(specs))
 	children := make([]*childProcess, 0, len(specs))
 	for _, spec := range specs {
 		child, err := startChild(spec, exits)
 		if err != nil {
-			stopChildren(children, shutdownTimeout)
+			stopChildren(children, childShutdownTimeout)
 			return nil, nil, err
 		}
 		children = append(children, child)
@@ -170,10 +231,7 @@ func startChild(spec childSpec, exits chan<- childExit) (*childProcess, error) {
 		child.setErr(waitErr)
 		close(child.done)
 
-		select {
-		case exits <- childExit{name: spec.Name, required: spec.Required, err: waitErr}:
-		default:
-		}
+		exits <- childExit{name: spec.Name, required: spec.Required, err: waitErr}
 	}()
 
 	_, _ = fmt.Fprintf(os.Stdout, "adalqarau-runtime: started %s\n", spec.Name)

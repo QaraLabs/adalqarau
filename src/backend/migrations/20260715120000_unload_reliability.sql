@@ -1,7 +1,4 @@
--- +goose NO TRANSACTION
 -- +goose Up
-SET lock_timeout = '5s';
-SET statement_timeout = '30min';
 
 -- +goose StatementBegin
 DO $$
@@ -63,13 +60,7 @@ END
 $$;
 -- +goose StatementEnd
 
-DROP INDEX CONCURRENTLY IF EXISTS idx_unload_requests_retry_queue;
-CREATE INDEX CONCURRENTLY idx_unload_requests_retry_queue
-    ON unload_requests (status, retry_not_before, created_at);
-
 -- +goose Down
-DROP INDEX CONCURRENTLY IF EXISTS idx_unload_requests_retry_queue;
-
 ALTER TABLE unload_requests
     DROP COLUMN IF EXISTS retry_not_before,
     DROP COLUMN IF EXISTS lease_token,

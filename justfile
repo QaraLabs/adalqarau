@@ -130,6 +130,7 @@ backend-build:
     cd "{{BACKEND_DIR}}"
     mkdir -p bin
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-api ./cmd/api
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-migrator ./cmd/migrator
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-runtime ./cmd/adalqarau_runtime
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-cron-scheduler ./cmd/cron_scheduler
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-cron-runner ./cmd/cron_runner
