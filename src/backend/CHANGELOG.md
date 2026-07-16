@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.51.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.0...backend-v1.51.1) (2026-07-16)
+
+
+### Bug Fixes
+
+* **backend:** default disabled E2E auth safely ([#328](https://github.com/QaraLabs/adalqarau/issues/328)) ([d4f27b2](https://github.com/QaraLabs/adalqarau/commit/d4f27b2acc4d4b9df5537a6b08207aa562bc0690))
+* **visualization:** restore protected yearly series ([#325](https://github.com/QaraLabs/adalqarau/issues/325)) ([80f5b36](https://github.com/QaraLabs/adalqarau/commit/80f5b36f04271c9ec2a7d3e9f39a5138524c2d91))
+
+
+### Performance Improvements
+
+* **api:** enforce latency SLO guardrails ([#329](https://github.com/QaraLabs/adalqarau/issues/329)) ([1b17f91](https://github.com/QaraLabs/adalqarau/commit/1b17f9122d5a7a3ab56fe42917a179419bdd6bfc))
+
 ## [1.51.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.50.0...backend-v1.51.0) (2026-07-16)
 
 
