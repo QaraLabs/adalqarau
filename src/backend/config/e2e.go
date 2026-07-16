@@ -17,14 +17,22 @@ type E2EPasswordAuthSettings struct {
 }
 
 func (c Config) E2ESettings() (E2EPasswordAuthSettings, error) {
-	enabled, err := strconv.ParseBool(strings.TrimSpace(c.E2e.PasswordAuthEnabled))
-	if err != nil {
-		return E2EPasswordAuthSettings{}, fmt.Errorf("E2E_PASSWORD_AUTH_ENABLED must be true or false")
+	enabled := false
+	if raw := strings.TrimSpace(c.E2e.PasswordAuthEnabled); raw != "" {
+		var err error
+		enabled, err = strconv.ParseBool(raw)
+		if err != nil {
+			return E2EPasswordAuthSettings{}, fmt.Errorf("E2E_PASSWORD_AUTH_ENABLED must be true or false")
+		}
 	}
 
-	principalID64, err := strconv.ParseInt(strings.TrimSpace(c.E2e.PrincipalUserId), 10, 32)
-	if err != nil || principalID64 < 0 {
-		return E2EPasswordAuthSettings{}, fmt.Errorf("E2E_PRINCIPAL_USER_ID must be a non-negative integer")
+	principalID64 := int64(0)
+	if raw := strings.TrimSpace(c.E2e.PrincipalUserId); raw != "" {
+		var err error
+		principalID64, err = strconv.ParseInt(raw, 10, 32)
+		if err != nil || principalID64 < 0 {
+			return E2EPasswordAuthSettings{}, fmt.Errorf("E2E_PRINCIPAL_USER_ID must be a non-negative integer")
+		}
 	}
 
 	origin, err := parseE2EOrigin(c.E2e.PasswordAuthOrigin)

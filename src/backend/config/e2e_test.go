@@ -7,6 +7,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestE2ESettingsDefaultsToDisabled(t *testing.T) {
+	t.Parallel()
+
+	settings, err := (Config{}).E2ESettings()
+
+	require.NoError(t, err)
+	require.False(t, settings.Enabled)
+	require.Zero(t, settings.PrincipalID)
+}
+
 func TestE2ESettingsEnabled(t *testing.T) {
 	t.Parallel()
 
