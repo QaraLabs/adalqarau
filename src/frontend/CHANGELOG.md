@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.39.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.39.0...frontend-v5.39.1) (2026-07-16)
+
+
+### Bug Fixes
+
+* **visualization:** restore protected yearly series ([#325](https://github.com/QaraLabs/adalqarau/issues/325)) ([80f5b36](https://github.com/QaraLabs/adalqarau/commit/80f5b36f04271c9ec2a7d3e9f39a5138524c2d91))
+
+
+### Performance Improvements
+
+* **api:** enforce latency SLO guardrails ([#329](https://github.com/QaraLabs/adalqarau/issues/329)) ([1b17f91](https://github.com/QaraLabs/adalqarau/commit/1b17f9122d5a7a3ab56fe42917a179419bdd6bfc))
+
 ## [5.39.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.38.0...frontend-v5.39.0) (2026-07-16)
 
 
