@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.38.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.37.1...frontend-v5.38.0) (2026-07-16)
+
+
+### Features
+
+* **visualization:** secure admin-only indicators across analytics ([#319](https://github.com/QaraLabs/adalqarau/issues/319)) ([f8941a8](https://github.com/QaraLabs/adalqarau/commit/f8941a89270ec507a3ebed6ecac263db091b1a4e))
+
 ## [5.37.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.37.0...frontend-v5.37.1) (2026-07-15)
 
 
