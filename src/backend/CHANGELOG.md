@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.50.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.2...backend-v1.50.0) (2026-07-16)
+
+
+### Features
+
+* **visualization:** secure admin-only indicators across analytics ([#319](https://github.com/QaraLabs/adalqarau/issues/319)) ([f8941a8](https://github.com/QaraLabs/adalqarau/commit/f8941a89270ec507a3ebed6ecac263db091b1a4e))
+
 ## [1.49.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.1...backend-v1.49.2) (2026-07-15)
 
 
