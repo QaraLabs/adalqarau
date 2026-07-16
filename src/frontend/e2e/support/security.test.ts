@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { E2EEnv } from "./env";
 import { minioCleanupCommand, minioStatCommand } from "./db";
-import { validateRequiredE2ESuiteEnv } from "./env";
+import {
+  readOptionalE2EEnv,
+  validateRequiredE2ESuiteEnv,
+  validateRequiredLatencySLOEnv,
+} from "./env";
 import {
   startSuiteOwnerHeartbeat,
   stopSuiteOwnerHeartbeat,
@@ -16,7 +20,51 @@ function validEnv(): E2EEnv {
     expectedPrincipalId: 42,
     expectedUsername: "e2e.principal",
     frontendCommand: "unused",
+    latencySLOCompanyBin: "941240000193",
+    latencySLOCompanyName: "Береке",
+    latencySLOEnvironment: "replica",
+    latencySLOExpectedResults: {
+      "company_search.exact_bin": {
+        identitySha256: "a".repeat(64),
+        total: 1,
+      },
+      "company_search.numeric_prefix": {
+        identitySha256: "a".repeat(64),
+        total: 1,
+      },
+      "company_search.name": {
+        identitySha256: "a".repeat(64),
+        total: 605,
+      },
+      "company_search.empty.count.no_exclusions": {
+        identitySha256: "a".repeat(64),
+        total: 100,
+      },
+      "company_search.empty.risk.no_exclusions": {
+        identitySha256: "a".repeat(64),
+        total: 100,
+      },
+      "company_search.empty.count.with_exclusions": {
+        identitySha256: "a".repeat(64),
+        total: 90,
+      },
+      "company_search.empty.risk.with_exclusions": {
+        identitySha256: "a".repeat(64),
+        total: 90,
+      },
+      "unit_quantity.comparison.unrestricted.page1": {
+        identitySha256: "a".repeat(64),
+        total: 100,
+      },
+    },
+    latencySLOBaseURL: "http://127.0.0.1:7000",
+    latencySLOMode: "acceptance",
     latencySLOSampleCount: 30,
+    latencySLOSnapshot: "fixture-2026-07-16",
+    latencySLOSuspiciousRegionID: 71,
+    latencySLOSuspiciousTradeMethod: "open competition",
+    latencySLOUnitAnomalyID: 123n,
+    latencySLOUnitAnomalyMinGroupSize: 30,
     latencySLOWarmupCount: 5,
     password: "a".repeat(32),
     remoteApiContainer: "adalqarau-api",
@@ -50,6 +98,83 @@ describe("E2E local preflight", () => {
     env.remoteMinioAlias = "";
     expect(() => validateRequiredE2ESuiteEnv(env)).toThrow(
       /E2E_REMOTE_MINIO_ALIAS/,
+    );
+  });
+});
+
+describe("latency SLO preflight", () => {
+  function validLatencyEnv() {
+    const env = validEnv();
+    env.remoteHost = "replica-e2e";
+    env.remoteDbContainer = "replica-db";
+    env.remoteMutationsEnabled = false;
+    env.backendCommand = "";
+    env.skipBackend = true;
+    return env;
+  }
+
+  it("accepts an exact fixed-attempt acceptance configuration", () => {
+    expect(
+      validateRequiredLatencySLOEnv(validLatencyEnv()).latencySLOSampleCount,
+    ).toBe(30);
+  });
+
+  it("rejects replacement acceptance samples", () => {
+    const env = validLatencyEnv();
+    env.latencySLOSampleCount = 31;
+
+    expect(() => validateRequiredLatencySLOEnv(env)).toThrow(
+      /exactly 30 measured attempts/,
+    );
+  });
+
+  it("bounds characterization without warmups", () => {
+    const env = validLatencyEnv();
+    env.latencySLOMode = "characterization";
+    env.latencySLOSampleCount = 2;
+    env.latencySLOWarmupCount = 0;
+
+    expect(() => validateRequiredLatencySLOEnv(env)).toThrow(
+      /exactly 1 measured attempt/,
+    );
+  });
+
+  it("rejects incomplete frozen acceptance result JSON", () => {
+    vi.stubEnv("E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON", "{}");
+    try {
+      expect(() => readOptionalE2EEnv()).toThrow(
+        /must define every acceptance workload exactly once/,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("rejects missing frozen acceptance results", () => {
+    const env = validLatencyEnv();
+    env.latencySLOExpectedResults = undefined;
+
+    expect(() => validateRequiredLatencySLOEnv(env)).toThrow(
+      /E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON/,
+    );
+  });
+
+  it("rejects missing snapshot-specific severe fixtures", () => {
+    const env = validLatencyEnv();
+    env.latencySLOUnitAnomalyID = undefined;
+
+    expect(() => validateRequiredLatencySLOEnv(env)).toThrow(
+      /E2E_LATENCY_SLO_UNIT_ANOMALY_ID/,
+    );
+  });
+
+  it("rejects Playwright-managed backend commands", () => {
+    const env = validLatencyEnv();
+    env.skipBackend = false;
+    env.backendCommand = "ssh -N -L 7000:localhost:7000 replica-e2e";
+
+    expect(() => validateRequiredLatencySLOEnv(env)).toThrow(
+      /E2E_SKIP_BACKEND=1/,
     );
   });
 });

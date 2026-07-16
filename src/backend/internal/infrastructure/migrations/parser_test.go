@@ -128,6 +128,9 @@ func TestNewSQLMigrationsExecuteAsCompleteStatementsWithPinnedGoose(t *testing.T
 		{version: 20260716130400, wantDOBlocks: 2},
 		{version: 20260716130500, wantDOBlocks: 2},
 		{version: 20260716131000, wantDOBlocks: 1},
+		{version: 20260716150000, wantDOBlocks: 2},
+		{version: 20260716151000, wantDOBlocks: 2},
+		{version: 20260716152000, wantDOBlocks: 2},
 	}
 	for _, test := range tests {
 		recorder.reset()

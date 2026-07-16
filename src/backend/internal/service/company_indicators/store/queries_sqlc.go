@@ -32,6 +32,8 @@ type Queries interface {
 	ListLiveCompanyRiskTrend(ctx context.Context, arg db.ListLiveCompanyRiskTrendParams) ([]db.ListLiveCompanyRiskTrendRow, error)
 	ListSeasonalYearEndSpikeAppearances(ctx context.Context, arg db.ListSeasonalYearEndSpikeAppearancesParams) ([]db.ListSeasonalYearEndSpikeAppearancesRow, error)
 	ListTopCompaniesByCount(ctx context.Context, arg db.ListTopCompaniesByCountParams) ([]db.ListTopCompaniesByCountRow, error)
+	ListTopCompaniesByCountNoExclusions(ctx context.Context, arg db.ListTopCompaniesByCountNoExclusionsParams) ([]db.ListTopCompaniesByCountNoExclusionsRow, error)
+	ListTopCompaniesByCountWithoutContractSumIncrease(ctx context.Context, arg db.ListTopCompaniesByCountWithoutContractSumIncreaseParams) ([]db.ListTopCompaniesByCountWithoutContractSumIncreaseRow, error)
 	ListTopCompaniesByRisk(ctx context.Context, arg db.ListTopCompaniesByRiskParams) ([]db.ListTopCompaniesByRiskRow, error)
 	ListUnitQuantityAnomalyAppearances(ctx context.Context, arg db.ListUnitQuantityAnomalyAppearancesParams) ([]db.ListUnitQuantityAnomalyAppearancesRow, error)
 	ListUserCompanyReports(ctx context.Context, createdBy string) ([]db.ListUserCompanyReportsRow, error)

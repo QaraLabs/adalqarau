@@ -391,8 +391,10 @@ func (s *Service) GetUnitQuantityAnomalyComparison(
 		total, err = s.queries.CountUnitQuantityAnomalyComparison(
 			ctx,
 			db.CountUnitQuantityAnomalyComparisonParams{
-				AnomalyID: anomalyID,
-				RegionIds: regionIDs,
+				RefEnstruCode: row.RefEnstruCode,
+				RefUnitsCode:  row.RefUnitsCode,
+				Year:          row.Year,
+				RegionIds:     regionIDs,
 			},
 		)
 		if err != nil {
@@ -402,10 +404,14 @@ func (s *Service) GetUnitQuantityAnomalyComparison(
 	rows, err := s.queries.ListUnitQuantityAnomalyComparison(
 		ctx,
 		db.ListUnitQuantityAnomalyComparisonParams{
-			AnomalyID:   anomalyID,
-			RegionIds:   regionIDs,
-			OffsetCount: (page - 1) * limit,
-			LimitCount:  limit,
+			TargetContractPlanID: row.ContractPlanID,
+			TargetContractID:     row.ContractID,
+			RefEnstruCode:        row.RefEnstruCode,
+			RefUnitsCode:         row.RefUnitsCode,
+			Year:                 row.Year,
+			RegionIds:            regionIDs,
+			OffsetCount:          (int64(page) - 1) * int64(limit),
+			LimitCount:           int64(limit),
 		},
 	)
 	if err != nil {

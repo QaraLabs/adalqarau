@@ -2,6 +2,30 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+export const latencyAcceptanceWorkloads = [
+  "company_search.exact_bin",
+  "company_search.numeric_prefix",
+  "company_search.name",
+  "company_search.empty.count.no_exclusions",
+  "company_search.empty.risk.no_exclusions",
+  "company_search.empty.count.with_exclusions",
+  "company_search.empty.risk.with_exclusions",
+  "unit_quantity.comparison.unrestricted.page1",
+] as const;
+
+export type LatencyAcceptanceWorkload =
+  (typeof latencyAcceptanceWorkloads)[number];
+
+export type LatencyExpectedResult = {
+  identitySha256: string;
+  total: number;
+};
+
+export type LatencyExpectedResults = Record<
+  LatencyAcceptanceWorkload,
+  LatencyExpectedResult
+>;
+
 export type E2EEnv = {
   apiBaseUrl: string;
   backendCommand: string;
@@ -12,11 +36,17 @@ export type E2EEnv = {
   runId?: string;
   frontendCommand: string;
   latencySLOEnvironment?: "dev" | "replica";
+  latencySLOExpectedResults?: LatencyExpectedResults;
   latencySLOBaseURL?: string;
+  latencySLOCompanyBin?: string;
+  latencySLOCompanyName?: string;
+  latencySLOMode?: "characterization" | "acceptance";
   latencySLOSampleCount: number;
   latencySLOSnapshot?: string;
   latencySLOSuspiciousRegionID?: number;
   latencySLOSuspiciousTradeMethod?: string;
+  latencySLOUnitAnomalyID?: bigint;
+  latencySLOUnitAnomalyMinGroupSize?: number;
   latencySLOWarmupCount: number;
   password?: string;
   remoteApiContainer: string;
@@ -39,6 +69,20 @@ export type RequiredE2EAuthEnv = E2EEnv & {
 };
 
 export type RequiredE2EEnv = RequiredE2EAuthEnv;
+
+export type RequiredLatencySLOEnv = RequiredE2EAuthEnv & {
+  latencySLOEnvironment: "dev" | "replica";
+  latencySLOExpectedResults: LatencyExpectedResults;
+  latencySLOBaseURL: string;
+  latencySLOCompanyBin: string;
+  latencySLOCompanyName: string;
+  latencySLOMode: "characterization" | "acceptance";
+  latencySLOSnapshot: string;
+  latencySLOSuspiciousRegionID: number;
+  latencySLOSuspiciousTradeMethod: string;
+  latencySLOUnitAnomalyID: bigint;
+  latencySLOUnitAnomalyMinGroupSize: number;
+};
 
 const currentFile = fileURLToPath(import.meta.url);
 export const frontendDir = path.resolve(path.dirname(currentFile), "../..");
@@ -120,6 +164,7 @@ export function readOptionalE2EEnv(): E2EEnv {
   }
 
   const latencySLOBaseURL = readNonEmptyEnv("E2E_LATENCY_SLO_BASE_URL");
+  const latencySLOMode = parseLatencySLOMode(readEnv("E2E_LATENCY_SLO_MODE"));
   const apiBaseUrl =
     latencySLOBaseURL ??
     readNonEmptyEnv("E2E_LOCAL_API_BASE_URL") ??
@@ -151,11 +196,17 @@ export function readOptionalE2EEnv(): E2EEnv {
     latencySLOEnvironment: parseLatencySLOEnvironment(
       readEnv("E2E_LATENCY_SLO_SAFE_ENV"),
     ),
+    latencySLOExpectedResults: parseLatencyExpectedResults(
+      readEnv("E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON"),
+    ),
     latencySLOBaseURL,
+    latencySLOCompanyBin: readNonEmptyEnv("E2E_LATENCY_SLO_COMPANY_BIN"),
+    latencySLOCompanyName: readNonEmptyEnv("E2E_LATENCY_SLO_COMPANY_NAME"),
+    latencySLOMode,
     latencySLOSampleCount: parsePositiveInteger(
       "E2E_LATENCY_SLO_SAMPLE_COUNT",
       readEnv("E2E_LATENCY_SLO_SAMPLE_COUNT"),
-      30,
+      latencySLOMode === "characterization" ? 1 : 30,
     ),
     latencySLOSnapshot: readEnv("E2E_LATENCY_SLO_SNAPSHOT"),
     latencySLOSuspiciousRegionID: parseOptionalPositiveInteger(
@@ -165,10 +216,18 @@ export function readOptionalE2EEnv(): E2EEnv {
     latencySLOSuspiciousTradeMethod: readNonEmptyEnv(
       "E2E_LATENCY_SLO_SUSPICIOUS_TRADE_METHOD",
     ),
-    latencySLOWarmupCount: parsePositiveInteger(
+    latencySLOUnitAnomalyID: parseOptionalPositiveBigInt(
+      "E2E_LATENCY_SLO_UNIT_ANOMALY_ID",
+      readEnv("E2E_LATENCY_SLO_UNIT_ANOMALY_ID"),
+    ),
+    latencySLOUnitAnomalyMinGroupSize: parseOptionalPositiveInteger(
+      "E2E_LATENCY_SLO_UNIT_ANOMALY_MIN_GROUP_SIZE",
+      readEnv("E2E_LATENCY_SLO_UNIT_ANOMALY_MIN_GROUP_SIZE"),
+    ),
+    latencySLOWarmupCount: parseNonNegativeInteger(
       "E2E_LATENCY_SLO_WARMUP_COUNT",
       readEnv("E2E_LATENCY_SLO_WARMUP_COUNT"),
-      5,
+      latencySLOMode === "characterization" ? 0 : 5,
     ),
     password: readEnv("E2E_PASSWORD"),
     remoteApiContainer:
@@ -183,6 +242,16 @@ export function readOptionalE2EEnv(): E2EEnv {
     skipFrontend: readEnv("E2E_SKIP_FRONTEND") === "1",
     username,
   };
+}
+
+function parseLatencySLOMode(
+  value: string | undefined,
+): "characterization" | "acceptance" | undefined {
+  if (value == null || value === "") return undefined;
+  if (value === "characterization" || value === "acceptance") return value;
+  throw new Error(
+    "E2E_LATENCY_SLO_MODE must be characterization or acceptance",
+  );
 }
 
 function parseLatencySLOEnvironment(
@@ -206,6 +275,19 @@ function parsePositiveInteger(
   return parsed;
 }
 
+function parseNonNegativeInteger(
+  name: string,
+  value: string | undefined,
+  fallback: number,
+) {
+  if (value == null || value === "") return fallback;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    throw new Error(`${name} must be a non-negative integer`);
+  }
+  return parsed;
+}
+
 function parseOptionalPositiveInteger(name: string, value: string | undefined) {
   if (value == null || value.trim() === "") return undefined;
   const parsed = Number(value);
@@ -213,6 +295,68 @@ function parseOptionalPositiveInteger(name: string, value: string | undefined) {
     throw new Error(`${name} must be a positive integer`);
   }
   return parsed;
+}
+
+function parseOptionalPositiveBigInt(name: string, value: string | undefined) {
+  if (value == null || value.trim() === "") return undefined;
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`${name} must be a positive integer`);
+  }
+  const parsed = BigInt(value);
+  if (parsed <= 0n) throw new Error(`${name} must be a positive integer`);
+  return parsed;
+}
+
+function parseLatencyExpectedResults(
+  value: string | undefined,
+): LatencyExpectedResults | undefined {
+  if (!value?.trim()) return undefined;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new Error("E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON must be valid JSON");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON must be an object");
+  }
+
+  const record = parsed as Record<string, unknown>;
+  if (
+    Object.keys(record).length !== latencyAcceptanceWorkloads.length ||
+    latencyAcceptanceWorkloads.some((workload) => !(workload in record))
+  ) {
+    throw new Error(
+      "E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON must define every acceptance workload exactly once",
+    );
+  }
+
+  const results = {} as LatencyExpectedResults;
+  for (const workload of latencyAcceptanceWorkloads) {
+    const candidate = record[workload];
+    if (
+      !candidate ||
+      typeof candidate !== "object" ||
+      Array.isArray(candidate)
+    ) {
+      throw new Error(`${workload} expected result must be an object`);
+    }
+    const { identitySha256, total } = candidate as Record<string, unknown>;
+    if (
+      typeof identitySha256 !== "string" ||
+      !/^[0-9a-f]{64}$/.test(identitySha256) ||
+      typeof total !== "number" ||
+      !Number.isSafeInteger(total) ||
+      total <= 0
+    ) {
+      throw new Error(
+        `${workload} expected result requires a positive integer total and lowercase SHA-256 identity hash`,
+      );
+    }
+    results[workload] = { identitySha256, total };
+  }
+  return results;
 }
 
 export function readE2EEnv(): E2EEnv {
@@ -287,8 +431,13 @@ export function validateRequiredE2ESuiteEnv(env: E2EEnv): RequiredE2EEnv {
   return required;
 }
 
-export function requireLatencySLOEnv() {
-  const env = readE2EEnv();
+export function requireLatencySLOEnv(): RequiredLatencySLOEnv {
+  return validateRequiredLatencySLOEnv(readE2EEnv());
+}
+
+export function validateRequiredLatencySLOEnv(
+  env: E2EEnv,
+): RequiredLatencySLOEnv {
   if (!env.latencySLOEnvironment) {
     throw new Error(
       "Latency SLO tests require E2E_LATENCY_SLO_SAFE_ENV=dev or replica; production tunnels are forbidden.",
@@ -302,6 +451,42 @@ export function requireLatencySLOEnv() {
   if (!env.latencySLOBaseURL) {
     throw new Error(
       "Latency SLO tests require an explicit E2E_LATENCY_SLO_BASE_URL.",
+    );
+  }
+  if (!env.latencySLOMode) {
+    throw new Error(
+      "Latency SLO tests require E2E_LATENCY_SLO_MODE=characterization or acceptance.",
+    );
+  }
+  if (!env.latencySLOExpectedResults) {
+    throw new Error(
+      "Latency SLO tests require snapshot-attested E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON totals and identity hashes.",
+    );
+  }
+  if (!env.latencySLOCompanyBin || !/^\d{12}$/.test(env.latencySLOCompanyBin)) {
+    throw new Error(
+      "Latency SLO tests require a 12-digit E2E_LATENCY_SLO_COMPANY_BIN from the declared snapshot.",
+    );
+  }
+  if (
+    !env.latencySLOCompanyName ||
+    env.latencySLOCompanyName.length < 2 ||
+    env.latencySLOCompanyName.includes("\0") ||
+    env.latencySLOCompanyName.includes("\r") ||
+    env.latencySLOCompanyName.includes("\n")
+  ) {
+    throw new Error(
+      "Latency SLO tests require a safe E2E_LATENCY_SLO_COMPANY_NAME from the declared snapshot.",
+    );
+  }
+  if (!env.latencySLOUnitAnomalyID) {
+    throw new Error(
+      "Latency SLO tests require E2E_LATENCY_SLO_UNIT_ANOMALY_ID from the declared snapshot.",
+    );
+  }
+  if (!env.latencySLOUnitAnomalyMinGroupSize) {
+    throw new Error(
+      "Latency SLO tests require E2E_LATENCY_SLO_UNIT_ANOMALY_MIN_GROUP_SIZE from the declared snapshot.",
     );
   }
   if (!env.latencySLOSuspiciousRegionID) {
@@ -323,42 +508,45 @@ export function requireLatencySLOEnv() {
     );
   }
   assertNoKnownProductionRemoteTargets(env);
-  assertSafeLatencyBackendCommand(env.backendCommand);
-  if (env.latencySLOSampleCount < 30) {
-    throw new Error("E2E_LATENCY_SLO_SAMPLE_COUNT must be at least 30");
+  if (!env.skipBackend || env.backendCommand.trim() !== "") {
+    throw new Error(
+      "Latency SLO tests require E2E_SKIP_BACKEND=1 and an empty E2E_BACKEND_COMMAND; provision the loopback API endpoint outside Playwright",
+    );
   }
-  if (env.latencySLOWarmupCount < 5) {
-    throw new Error("E2E_LATENCY_SLO_WARMUP_COUNT must be at least 5");
+  if (env.latencySLOMode === "acceptance") {
+    if (env.latencySLOSampleCount !== 30) {
+      throw new Error(
+        "Acceptance latency SLO runs require exactly 30 measured attempts; failures are not replaced",
+      );
+    }
+    if (env.latencySLOWarmupCount < 5) {
+      throw new Error("Acceptance latency SLO runs require at least 5 warmups");
+    }
+  } else {
+    if (env.latencySLOSampleCount !== 1) {
+      throw new Error(
+        "Characterization latency SLO runs require exactly 1 measured attempt",
+      );
+    }
+    if (env.latencySLOWarmupCount !== 0) {
+      throw new Error("Characterization latency SLO runs require zero warmups");
+    }
   }
   const auth = validateRequiredE2EAuthEnv(env);
   return {
     ...auth,
     latencySLOEnvironment: env.latencySLOEnvironment,
+    latencySLOExpectedResults: env.latencySLOExpectedResults,
+    latencySLOBaseURL: env.latencySLOBaseURL,
+    latencySLOCompanyBin: env.latencySLOCompanyBin,
+    latencySLOCompanyName: env.latencySLOCompanyName,
+    latencySLOMode: env.latencySLOMode,
     latencySLOSnapshot: env.latencySLOSnapshot,
     latencySLOSuspiciousRegionID: env.latencySLOSuspiciousRegionID,
     latencySLOSuspiciousTradeMethod: env.latencySLOSuspiciousTradeMethod,
+    latencySLOUnitAnomalyID: env.latencySLOUnitAnomalyID,
+    latencySLOUnitAnomalyMinGroupSize: env.latencySLOUnitAnomalyMinGroupSize,
   };
-}
-
-function assertSafeLatencyBackendCommand(command: string) {
-  const normalized = command.trim().toLowerCase();
-  if (
-    /(?:^|\s)(?:[\w.-]+@)?aq(?=\s|$)/u.test(normalized) ||
-    normalized.includes("daca-prod-")
-  ) {
-    throw new Error(
-      "Latency SLO backend command references a known production target",
-    );
-  }
-  if (
-    /(?:^|\s)psql(?:\s|$)/u.test(normalized) ||
-    /(?:^|\s)mc(?:\s|$)/u.test(normalized) ||
-    /docker\s+(?:compose\s+)?exec(?:\s|$)/u.test(normalized)
-  ) {
-    throw new Error(
-      "Latency SLO backend command must not contain mutation-capable tools",
-    );
-  }
 }
 
 export function requireRemoteMutationEnv() {

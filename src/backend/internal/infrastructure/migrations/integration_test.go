@@ -12,8 +12,8 @@ import (
 
 const (
 	migrationRoundTripBaseline = int64(20260715140001)
-	migrationRoundTripLatest   = int64(20260716131000)
-	migrationRoundTripCount    = 6
+	migrationRoundTripLatest   = int64(20260716152000)
+	migrationRoundTripCount    = 9
 )
 
 func TestMigrationChainRoundTripOnEphemeralPostgres(t *testing.T) {

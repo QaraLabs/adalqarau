@@ -851,21 +851,13 @@ WHERE q.id = sqlc.arg('anomaly_id')::bigint
     AND (sqlc.narg('region_ids')::int[] IS NULL OR q.region_id = ANY(sqlc.narg('region_ids')));
 
 -- name: CountUnitQuantityAnomalyComparison :one
-WITH target AS (
-    SELECT ref_enstru_code, ref_units_code, year
-    FROM indicators.unit_quantity_anomalies
-    WHERE id = sqlc.arg('anomaly_id')::bigint
-        AND hidden = false
-        AND (sqlc.narg('region_ids')::int[] IS NULL OR region_id = ANY(sqlc.narg('region_ids')))
-)
 SELECT COUNT(*)::bigint
 FROM contract_plans cp
 INNER JOIN contracts c ON c.id = cp.contract_id
-INNER JOIN target t
-    ON t.ref_enstru_code = cp.ref_enstru_code
-    AND t.ref_units_code = cp.ref_units_code
-    AND t.year = c.fin_year
-WHERE c.id = c.root_id
+WHERE cp.ref_enstru_code = sqlc.arg('ref_enstru_code')::text
+    AND cp.ref_units_code = sqlc.arg('ref_units_code')::text
+    AND c.fin_year = sqlc.arg('year')::int
+    AND c.id = c.root_id
     AND c.parent_id = 0
     AND c.ref_contract_year_type_id = 1
     AND c.ref_contract_type_id = 1
@@ -876,14 +868,80 @@ WHERE c.id = c.root_id
     AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')));
 
 -- name: ListUnitQuantityAnomalyComparison :many
-WITH target AS MATERIALIZED (
-    SELECT contract_id, contract_plan_id, ref_enstru_code, ref_units_code, year
-    FROM indicators.unit_quantity_anomalies
-    WHERE id = sqlc.arg('anomaly_id')::bigint
-        AND hidden = false
-        AND (sqlc.narg('region_ids')::int[] IS NULL OR region_id = ANY(sqlc.narg('region_ids')))
+WITH suspicious AS MATERIALIZED (
+    SELECT
+        cp.id AS contract_plan_id,
+        cp.contract_id,
+        (
+            COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0)
+            / NULLIF(cp.count::numeric, 0)
+        )::double precision AS unit_price,
+        true AS suspicious
+    FROM contract_plans cp
+    INNER JOIN contracts c ON c.id = cp.contract_id
+    WHERE cp.id = sqlc.arg('target_contract_plan_id')::bigint
+        AND cp.contract_id = sqlc.arg('target_contract_id')::bigint
+        AND cp.ref_enstru_code = sqlc.arg('ref_enstru_code')::text
+        AND cp.ref_units_code = sqlc.arg('ref_units_code')::text
+        AND c.fin_year = sqlc.arg('year')::int
+        AND c.id = c.root_id
+        AND c.parent_id = 0
+        AND c.ref_contract_year_type_id = 1
+        AND c.ref_contract_type_id = 1
+        AND COALESCE(cp.is_deleted, 0) = 0
+        AND COALESCE(cp.is_active, 1) <> 0
+        AND cp.count IS NOT NULL AND cp.count > 0
+        AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
+        AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))
 ),
-candidates AS (
+suspicious_page AS MATERIALIZED (
+    SELECT *
+    FROM suspicious
+    WHERE sqlc.arg('offset_count')::bigint = 0
+),
+others AS MATERIALIZED (
+    SELECT
+        cp.id AS contract_plan_id,
+        cp.contract_id,
+        (
+            COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0)
+            / NULLIF(cp.count::numeric, 0)
+        )::double precision AS unit_price,
+        false AS suspicious
+    FROM contract_plans cp
+    INNER JOIN contracts c ON c.id = cp.contract_id
+    WHERE cp.ref_enstru_code = sqlc.arg('ref_enstru_code')::text
+        AND cp.ref_units_code = sqlc.arg('ref_units_code')::text
+        AND c.fin_year = sqlc.arg('year')::int
+        AND (cp.id, cp.contract_id) <> (
+            sqlc.arg('target_contract_plan_id')::bigint,
+            sqlc.arg('target_contract_id')::bigint
+        )
+        AND c.id = c.root_id
+        AND c.parent_id = 0
+        AND c.ref_contract_year_type_id = 1
+        AND c.ref_contract_type_id = 1
+        AND COALESCE(cp.is_deleted, 0) = 0
+        AND COALESCE(cp.is_active, 1) <> 0
+        AND cp.count IS NOT NULL AND cp.count > 0
+        AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
+        AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))
+    ORDER BY unit_price DESC, cp.id, cp.contract_id
+    LIMIT GREATEST(
+        sqlc.arg('limit_count')::bigint - (SELECT COUNT(*) FROM suspicious_page),
+        0
+    )
+    OFFSET GREATEST(
+        sqlc.arg('offset_count')::bigint - (SELECT COUNT(*) FROM suspicious),
+        0
+    )
+),
+page_ids AS MATERIALIZED (
+    SELECT * FROM suspicious_page
+    UNION ALL
+    SELECT * FROM others
+),
+page AS MATERIALIZED (
     SELECT
         c.id AS contract_id,
         cp.id AS contract_plan_id,
@@ -902,32 +960,13 @@ candidates AS (
         END AS ref_enstru_name,
         cp.count::numeric AS quantity,
         COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) AS amount,
-        (
-            COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0)
-            / NULLIF(cp.count::numeric, 0)
-        )::double precision AS unit_price,
-        CASE WHEN c.id = t.contract_id AND cp.id = t.contract_plan_id THEN true ELSE false END AS suspicious
-    FROM contract_plans cp
+        page_ids.unit_price,
+        page_ids.suspicious
+    FROM page_ids
+    INNER JOIN contract_plans cp
+        ON cp.id = page_ids.contract_plan_id
+        AND cp.contract_id = page_ids.contract_id
     INNER JOIN contracts c ON c.id = cp.contract_id
-    INNER JOIN target t
-        ON t.ref_enstru_code = cp.ref_enstru_code
-        AND t.ref_units_code = cp.ref_units_code
-        AND t.year = c.fin_year
-    WHERE c.id = c.root_id
-        AND c.parent_id = 0
-        AND c.ref_contract_year_type_id = 1
-        AND c.ref_contract_type_id = 1
-        AND COALESCE(cp.is_deleted, 0) = 0
-        AND COALESCE(cp.is_active, 1) <> 0
-        AND cp.count IS NOT NULL AND cp.count > 0
-        AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0
-        AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))
-),
-page AS MATERIALIZED (
-    SELECT *
-    FROM candidates
-    ORDER BY suspicious DESC, unit_price DESC, contract_plan_id, contract_id
-    LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count')
 )
 SELECT
     p.contract_id,

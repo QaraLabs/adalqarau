@@ -59,6 +59,35 @@ processes or logged. The canonical `just api-latency-slo` target validates this
 before Playwright can launch a server. Thirty samples are a regression guardrail,
 not a production-quality latency distribution.
 
+The severe-path suite has two explicit modes. `characterization` runs exactly
+one measured attempt with no warm-up, records successful timing separately from
+a deadline-censored call, and never asserts the one-second target. It exists to
+capture a bounded before state without repeating a known multi-minute query.
+`acceptance` runs exactly 30 post-warm-up attempts per required workload cell;
+any error, deadline, or missing timing header fails the cell and is never
+replaced by an extra successful attempt.
+
+The runner requires `E2E_SKIP_BACKEND=1` and an empty backend command; the
+operator provisions the attested non-production API on the explicit loopback
+URL outside Playwright. Loopback alone cannot prove the upstream destination,
+so the environment owner must attest that no production tunnel or proxy backs
+that URL before the run.
+
+Snapshot-specific fixtures are mandatory for exact BIN, company name, a
+high-cardinality unit-price anomaly and its verified minimum group size. A
+single JSON manifest freezes each workload's exact total and SHA-256 of ordered
+page identities. Company identities hash newline-separated `BIN:PID` values;
+comparison identities hash newline-separated `contract_id:contract_plan_id`
+values. The harness compares every measured response with that attested
+manifest rather than learning expected output from a warm-up.
+
+The acceptance matrix samples exact BIN, numeric prefix, name, empty count/risk
+ranking with and without representative exclusions, and unrestricted
+comparison page 1 independently. Region-scoped comparison SQL remains mandatory
+replica plan/correctness evidence until a dedicated scoped principal exists.
+Request/cache classes are reported separately rather than mixed into one
+percentile.
+
 ## Unary RPC inventory
 
 Unless listed in the class exceptions below, every method in this table is
@@ -111,26 +140,40 @@ inventory/header coverage but no representative latency distribution yet,
 including the `CreateUnload` job-start response. These are explicit SLO evidence
 gaps, not implicit passes.
 
-No representative production-sized dev/replica environment was available
-during this change. Therefore after-change P50, P95, and P99 values are
-unavailable. Test discovery/type checking proves that the performance
-specification compiles; it does not run handlers and is not performance
-evidence.
+The final query candidates were measured during an explicitly authorized,
+bounded production maintenance window after the API workload was stopped.
+Those measurements are single PostgreSQL executions, not P50/P95/P99 and not a
+substitute for the 30-attempt replica acceptance run. The optimized application
+code has not been deployed; production is serving the previous API image and
+was returned to a healthy state after maintenance.
 
 ## Before/after evidence boundary
 
 | Surface | Before evidence | After evidence in this worktree | Honest conclusion |
 | --- | --- | --- | --- |
-| Company search, `Береке` | Two pre-existing production single executions were reported as 12,179.583 ms for the page query and 12,221.490 ms for its count, with 605 matches. Dataset/cache/concurrency conditions were not preserved. These are not P50/P95/P99. | Query shape, deterministic pagination, wildcard escaping, validation, and result mapping are covered by focused tests. No representative database runtime was captured. | Correctness work is testable; latency improvement and the 1,000 ms SLO remain unproven until a representative run. |
+| Company search, empty count | The original materialize-and-sort statement took about 14.9 seconds in the maintenance baseline. | The final no-exclusion count plan executed in 305.105 ms. Count-with-contract-sum-increase-excluded executed in 291.381 ms. | Single warm database executions are below one second; P95 remains unproven until acceptance. |
+| Company search, empty risk | The original statements took 7.99 seconds without exclusions and 5.63 seconds with contract-sum-increase excluded when observed through the bounded SSH probe. | Final database plans executed in 345.544 ms and 359.217 ms respectively. | Page-1 database work is bounded; these are not percentiles. |
+| Company search, direct lookup | Prefix and `Береке` name plans initially executed in 1,566.419 ms and 3,153.820 ms. | With the validated lookup indexes, prefix executed in 37.253 ms, name in 354.219 ms, and exact BIN in 2.079 ms. | All required direct-search plan executions are below one second; API P95 remains unproven. |
+| Unit-quantity comparison, unrestricted page 1 | The original statement executed in about 51 seconds for the 95,887-row fixture. | The final semantics-preserving ordered-index plan executed in 779.930 ms under cold read pressure and returned the exact frozen page. | The national page-1 candidate is below one second in this single execution; acceptance is still required. |
+| Unit-quantity comparison, region-scoped total | The original shape was unbounded. | The exact scoped count exceeded the 30-second safety limit. An experimental 407 MB contract covering index still took 34.394 seconds and was removed. | This path remains a rollout blocker for scoped users and needs a maintained region/year projection or an approved API decision. |
 | Suspicious contracts | A pre-existing plain plan comparison reported page 101 at about 77 times the page-1 estimated cost and 13 correlated hydration subplans. Estimated cost is not elapsed time or a percentile. | Filtering/count/page IDs now share one statement and snapshot; detail, participants, history, and feedback hydrate only page IDs. No representative plan or runtime was captured after the rewrite. | The N-per-candidate hydration shape was removed, but before/after runtime and percentiles remain unavailable. |
 
-No production query was executed while preparing this record. Production
-investigation is limited to plain `EXPLAIN`, which plans without running the
-statement. `EXPLAIN ANALYZE`, `BUFFERS`, and repeated timing runs are allowed
-only on a safe replica or representative development clone. A before/after
-report must use identical SQL parameters, data snapshot, indexes, statistics,
-server settings, cache/warm-up policy, and concurrency. Otherwise its numbers
-must be labelled as non-comparable.
+Production `EXPLAIN (ANALYZE, BUFFERS)` in this investigation was limited to the
+explicitly authorized maintenance window, bounded with statement and lock
+timeouts, and used only to select and falsify physical designs. The reported
+numbers are isolated plan executions with declared cache conditions; they must
+not be described as percentiles. Normal policy remains replica/dev-only for
+repeated timings and acceptance sampling. A comparable before/after report must
+use identical SQL parameters, data snapshot, indexes, statistics, server
+settings, cache/warm-up policy, and concurrency.
+
+The maintenance correctness probes compared the complete reference and
+optimized rows, not only hashes. Company empty count/risk pages 1 and 2 matched
+exactly with and without the representative exclusion; the risk beyond-last
+page retained the exact total and empty-row sentinel. Unit comparison pages 1
+and 2 matched exactly, including suspicious placement, numeric values, names,
+and ordered identities. These checks cover the selected fixture only and do not
+replace snapshot-backed integration tests.
 
 For a safe replica/dev run, retain the complete plan, planning time, execution
 time, rows and loops at each node, buffers, temporary I/O, and settings. Run a
@@ -168,16 +211,19 @@ were discovered but not executed in this worktree.
 
 ## Query and migration rollout
 
-No company-search index is introduced. In particular, there is no speculative
-trigram or GIN index: no safe representative clone was available to validate
-write cost, size, planner selection, or benefit. Company name search remains
-match-first so it does not replace one sequential match pass with hundreds of
-thousands of random cache probes. Any future company index proposal must be
-validated with production plain `EXPLAIN` and safe-replica/dev
-`EXPLAIN ANALYZE`, created concurrently in a separately reviewed migration, and
-have an explicit concurrent drop rollback.
+Three non-transactional migrations introduce the selected latency indexes.
+`20260716150000` creates the 2.0 GB ordered partial expression index for live
+unit-quantity comparison without substituting `pln_point_year` for contract
+financial year. `20260716151000` creates a 560 KB positive-risk ordering index
+and a 10 MB expression index for the representative contract-sum exclusion.
+`20260716152000` creates an 8.6 MB BIN pattern index, a 15 MB Russian FTS index,
+and 28/32 MB Kazakh trigram indexes. Each migration creates concurrently,
+removes only invalid/unready retry artifacts before creation, validates exact
+catalog structure, and drops concurrently on rollback. The indexes were built
+and catalog-validated during maintenance; the migrations remain unapplied in
+the migration ledger until the new release is deployed.
 
-One new index is operational rather than a company-search optimization:
+One additional index is operational rather than a company-search optimization:
 `idx_unload_requests_creation_notification_queue` is a concurrently-created
 partial index over unsent notification rows. Notification rollout is split into
 three ordered migrations: `20260716130000` adds and catalog-validates columns,

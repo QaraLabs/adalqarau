@@ -1,9 +1,11 @@
 import type { DescService } from "@bufbuild/protobuf";
 import type { Interceptor } from "@connectrpc/connect";
-import { createClient } from "@connectrpc/connect";
+import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { expect, test } from "@playwright/test";
+import { createHash } from "node:crypto";
 import type { AuthSession } from "./support/auth";
+import type { LatencyAcceptanceWorkload } from "./support/env";
 import latencyPolicy from "../../../docs/api-latency-slo-policy.json" with { type: "json" };
 import { AcceleratedPaymentsService } from "../proto/accelerated_payments/v1/accelerated_payments_pb";
 import { AdminService } from "../proto/admin/v1/admin_pb";
@@ -12,7 +14,10 @@ import {
   AnomalousPricesService,
 } from "../proto/anomalous_prices/v1/anomalous_prices_pb";
 import { AuthService } from "../proto/auth/v1/auth_pb";
-import { CompanyIndicatorsService } from "../proto/company_indicators/v1/company_indicators_pb";
+import {
+  CompanyIndicatorsService,
+  CompanySearchSort,
+} from "../proto/company_indicators/v1/company_indicators_pb";
 import { ContractFragmentationService } from "../proto/contract_fragmentation/v1/contract_fragmentation_pb";
 import { ContractSumIncreaseService } from "../proto/contract_sum_increase/v1/contract_sum_increase_pb";
 import { HomeService } from "../proto/home/v1/home_pb";
@@ -20,7 +25,7 @@ import { JointBiddersService } from "../proto/joint_bidders/v1/joint_bidders_pb"
 import { MinimalDumpingService } from "../proto/minimal_dumping/v1/minimal_dumping_pb";
 import { PartnershipIntensityService } from "../proto/partnership_intensity/v1/partnership_intensity_pb";
 import { RiskIndicatorsService } from "../proto/risk_indicators/v1/risk_indicators_pb";
-import { IndicatorStatus } from "../proto/shared/v1/shared_pb";
+import { IndicatorStatus, SortIndicator } from "../proto/shared/v1/shared_pb";
 import { SuperDumpingService } from "../proto/super_dumping/v1/super_dumping_pb";
 import { SuspiciousContractsService } from "../proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { TelegramService } from "../proto/telegram/v1/telegram_pb";
@@ -141,6 +146,8 @@ async function expectCompletesWithin<T>(
   timings: ServerTimingCollector,
 ) {
   const sloEnv = requireLatencySLOEnv();
+  if (sloEnv.latencySLOMode === "characterization") return operation();
+
   for (let warmup = 0; warmup < sloEnv.latencySLOWarmupCount; warmup += 1) {
     await operation();
   }
@@ -160,7 +167,7 @@ async function expectCompletesWithin<T>(
   const p99 = percentile(samples, 0.99);
   test.info().annotations.push({
     type: "server-latency-slo",
-    description: `${label} env=${sloEnv.latencySLOEnvironment} snapshot=${sloEnv.latencySLOSnapshot} warmup=${sloEnv.latencySLOWarmupCount} n=${samples.length} p50=${p50.toFixed(3)}ms p95=${p95.toFixed(3)}ms p99=${p99.toFixed(3)}ms`,
+    description: `${label} mode=acceptance requestClass=authenticated-bypass cacheState=database-warm env=${sloEnv.latencySLOEnvironment} snapshot=${sloEnv.latencySLOSnapshot} warmup=${sloEnv.latencySLOWarmupCount} attempts=${sloEnv.latencySLOSampleCount} n=${samples.length} p50=${p50.toFixed(3)}ms p95=${p95.toFixed(3)}ms p99=${p99.toFixed(3)}ms`,
   });
 
   expect(
@@ -169,6 +176,69 @@ async function expectCompletesWithin<T>(
   ).toBeLessThanOrEqual(serverP95TargetMs);
 
   return result as T;
+}
+
+async function recordBoundedCharacterization<T>(
+  label: string,
+  operation: (signal: AbortSignal) => Promise<T>,
+  timings: ServerTimingCollector,
+) {
+  const sloEnv = requireLatencySLOEnv();
+  const firstSample = timings.samples.length;
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 130_000);
+  let completed = 0;
+  let censored = 0;
+  let serverErrors = 0;
+
+  try {
+    await operation(controller.signal);
+    completed = 1;
+  } catch (error) {
+    const connectError = ConnectError.from(error);
+    if (
+      controller.signal.aborted ||
+      connectError.code === Code.Canceled ||
+      connectError.code === Code.DeadlineExceeded
+    ) {
+      censored = 1;
+    } else if (connectError.code === Code.Internal) {
+      serverErrors = 1;
+    } else {
+      throw error;
+    }
+  } finally {
+    clearTimeout(deadline);
+  }
+
+  const samples = timings.samples.slice(firstSample);
+  if (completed === 1) {
+    expect(samples, `${label} successful characterization timing`).toHaveLength(
+      1,
+    );
+  }
+  test.info().annotations.push({
+    type: "server-latency-characterization",
+    description: `${label} mode=characterization requestClass=authenticated-bypass cacheState=declared-by-snapshot env=${sloEnv.latencySLOEnvironment} snapshot=${sloEnv.latencySLOSnapshot} attempts=1 completed=${completed} censored=${censored} serverErrors=${serverErrors} timed=${samples.length}`,
+  });
+  await test.info().attach(`${label}.characterization.json`, {
+    body: JSON.stringify({
+      attempts: 1,
+      censored,
+      completed,
+      label,
+      mode: "characterization",
+      requestClass: "authenticated-bypass",
+      samplesMs: samples,
+      serverErrors,
+      snapshot: sloEnv.latencySLOSnapshot,
+    }),
+    contentType: "application/json",
+  });
+}
+
+function identitySha256(identities: string[]) {
+  return createHash("sha256").update(identities.join("\n")).digest("hex");
 }
 
 function percentile(samples: number[], quantile: number) {
@@ -905,8 +975,13 @@ authenticatedTest(
 
 authenticatedTest(
   "Береке pagination and company-search semantics remain deterministic",
-  async ({ timings, transport }) => {
-    authenticatedTest.setTimeout(latencyTestTimeout(1, 9));
+  async ({ transport }) => {
+    const sloEnv = requireLatencySLOEnv();
+    authenticatedTest.skip(
+      sloEnv.latencySLOMode !== "acceptance",
+      "Deep company-search correctness runs only in acceptance mode",
+    );
+    authenticatedTest.setTimeout(latencyTestTimeout(0, 9));
     const companies = createClient(CompanyIndicatorsService, transport);
     const search = (query: string, page: number) =>
       companies.searchCompanies({
@@ -914,11 +989,7 @@ authenticatedTest(
         pagination: { page, limit: 20 },
       });
 
-    const firstPage = await expectCompletesWithin(
-      "company_indicators.searchCompanies.Береке.page1",
-      () => search("Береке", 1),
-      timings,
-    );
+    const firstPage = await search("Береке", 1);
     const page10 = await search("Береке", 10);
     const page10Again = await search("Береке", 10);
     const page31 = await search("Береке", 31);
@@ -961,24 +1032,183 @@ authenticatedTest(
         company?.pid.toString(),
       ]),
     );
+  },
+);
 
-    const top = await search("", 1);
-    const seedBin = top.companies[0]?.company?.bin;
-    expect(seedBin).toMatch(/^\d{12}$/);
-    const exact = await search(seedBin ?? "", 1);
-    expect(exact.companies.length).toBeGreaterThan(0);
+authenticatedTest(
+  "company-search acceptance workloads remain deterministic",
+  async ({ timings, transport }) => {
+    const sloEnv = requireLatencySLOEnv();
+    authenticatedTest.skip(
+      sloEnv.latencySLOMode !== "acceptance",
+      "The fixed-attempt workload matrix runs only in acceptance mode",
+    );
+    authenticatedTest.setTimeout(latencyTestTimeout(7, 2));
+    const companies = createClient(CompanyIndicatorsService, transport);
+    const prefix = sloEnv.latencySLOCompanyBin.slice(0, 6);
+
+    const stableSearch = (
+      label: LatencyAcceptanceWorkload,
+      request: Parameters<typeof companies.searchCompanies>[0],
+    ) => {
+      const expected = sloEnv.latencySLOExpectedResults[label];
+      return async () => {
+        const response = await companies.searchCompanies(request);
+        const identities = response.companies.map(
+          ({ company }) =>
+            `${company?.bin ?? ""}:${company?.pid.toString() ?? ""}`,
+        );
+        expect(response.page?.totalCount, `${label} frozen total`).toBe(
+          expected.total,
+        );
+        expect(
+          identitySha256(identities),
+          `${label} frozen ordered identities`,
+        ).toBe(expected.identitySha256);
+        return response;
+      };
+    };
+    const workload = (
+      label: LatencyAcceptanceWorkload,
+      request: Parameters<typeof companies.searchCompanies>[0],
+    ) => expectCompletesWithin(label, stableSearch(label, request), timings);
+    const pagination = { page: 1, limit: 20 };
+    const excludedIndicators = [SortIndicator.CONTRACT_SUM_INCREASE];
+
+    const exact = await workload("company_search.exact_bin", {
+      query: sloEnv.latencySLOCompanyBin,
+      pagination,
+    });
     expect(
-      exact.companies.every(({ company }) => company?.bin === seedBin),
-    ).toBe(true);
-    const prefix = await search((seedBin ?? "").slice(0, 6), 1);
-    expect(prefix.companies.length).toBeGreaterThan(0);
-    expect(
-      prefix.companies.every(({ company }) =>
-        company?.bin.startsWith((seedBin ?? "").slice(0, 6)),
+      exact.companies.every(
+        ({ company }) => company?.bin === sloEnv.latencySLOCompanyBin,
       ),
     ).toBe(true);
-    const wildcardLiteral = await search("%_", 1);
+
+    const byPrefix = await workload("company_search.numeric_prefix", {
+      query: prefix,
+      pagination,
+    });
+    expect(
+      byPrefix.companies.every(({ company }) =>
+        company?.bin.startsWith(prefix),
+      ),
+    ).toBe(true);
+
+    await workload("company_search.name", {
+      query: sloEnv.latencySLOCompanyName,
+      pagination,
+    });
+    await workload("company_search.empty.count.no_exclusions", {
+      query: "",
+      pagination,
+      sortBy: CompanySearchSort.TOTAL_INDICATORS,
+    });
+    await workload("company_search.empty.risk.no_exclusions", {
+      query: "",
+      pagination,
+      sortBy: CompanySearchSort.RISK_SCORE,
+    });
+    await workload("company_search.empty.count.with_exclusions", {
+      excludedIndicators,
+      query: "",
+      pagination,
+      sortBy: CompanySearchSort.TOTAL_INDICATORS,
+    });
+    await workload("company_search.empty.risk.with_exclusions", {
+      excludedIndicators,
+      query: "",
+      pagination,
+      sortBy: CompanySearchSort.RISK_SCORE,
+    });
+
+    const wildcardLiteral = await companies.searchCompanies({
+      query: "%_",
+      pagination,
+    });
     expect(wildcardLiteral.page?.totalCount).toBe(0);
+  },
+);
+
+authenticatedTest(
+  "unit-price comparison acceptance fixture returns a high-cardinality page",
+  async ({ timings, transport }) => {
+    const sloEnv = requireLatencySLOEnv();
+    authenticatedTest.skip(
+      sloEnv.latencySLOMode !== "acceptance",
+      "The fixed-attempt comparison cell runs only in acceptance mode",
+    );
+    authenticatedTest.setTimeout(latencyTestTimeout(1, 1));
+    const indicators = createClient(RiskIndicatorsService, transport);
+    const expected =
+      sloEnv.latencySLOExpectedResults[
+        "unit_quantity.comparison.unrestricted.page1"
+      ];
+    await expectCompletesWithin(
+      "unit_quantity.comparison.unrestricted.page1",
+      async () => {
+        const comparison = await indicators.getUnitQuantityAnomalyComparison({
+          anomalyId: sloEnv.latencySLOUnitAnomalyID,
+          pagination: { page: 1, limit: 100 },
+        });
+        expect(comparison.anomaly?.id).toBe(sloEnv.latencySLOUnitAnomalyID);
+        expect(comparison.anomaly?.groupSize).toBeGreaterThanOrEqual(
+          sloEnv.latencySLOUnitAnomalyMinGroupSize,
+        );
+        expect(comparison.positions.length).toBeGreaterThan(0);
+        expect(comparison.page?.totalCount).toBe(expected.total);
+        expect(
+          identitySha256(
+            comparison.positions.map(
+              ({ contractId, contractPlanId }) =>
+                `${contractId.toString()}:${contractPlanId.toString()}`,
+            ),
+          ),
+        ).toBe(expected.identitySha256);
+        return comparison;
+      },
+      timings,
+    );
+  },
+);
+
+authenticatedTest(
+  "critical pre-fix characterization is bounded and records censored calls",
+  async ({ timings, transport }) => {
+    const sloEnv = requireLatencySLOEnv();
+    authenticatedTest.skip(
+      sloEnv.latencySLOMode !== "characterization",
+      "Bounded characterization runs only before an accepted fix",
+    );
+    authenticatedTest.setTimeout(300_000);
+    const companies = createClient(CompanyIndicatorsService, transport);
+    const indicators = createClient(RiskIndicatorsService, transport);
+
+    await recordBoundedCharacterization(
+      "company_search.empty.count.no_exclusions",
+      (signal) =>
+        companies.searchCompanies(
+          {
+            query: "",
+            pagination: { page: 1, limit: 20 },
+            sortBy: CompanySearchSort.TOTAL_INDICATORS,
+          },
+          { signal },
+        ),
+      timings,
+    );
+    await recordBoundedCharacterization(
+      "unit_quantity.comparison.unrestricted.page1",
+      (signal) =>
+        indicators.getUnitQuantityAnomalyComparison(
+          {
+            anomalyId: sloEnv.latencySLOUnitAnomalyID,
+            pagination: { page: 1, limit: 100 },
+          },
+          { signal },
+        ),
+      timings,
+    );
   },
 );
 

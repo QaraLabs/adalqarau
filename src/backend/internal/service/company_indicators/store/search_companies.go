@@ -141,6 +141,44 @@ func (r *Repository) searchTopCompanies(
 	sortBy int32,
 	limitCount, offsetCount int64,
 ) (*SearchCompaniesResult, error) {
+	if sortBy != 2 && exclusions == (companyIndicatorExclusions{}) {
+		rows, err := r.queries.ListTopCompaniesByCountNoExclusions(
+			ctx,
+			db.ListTopCompaniesByCountNoExclusionsParams{
+				HighRiskThreshold:   companyRiskHighThreshold,
+				HighRiskLabel:       riskLevelHigh,
+				MediumRiskThreshold: companyRiskMediumThreshold,
+				MediumRiskLabel:     riskLevelMedium,
+				LowRiskLabel:        riskLevelLow,
+				OffsetCount:         offsetCount,
+				LimitCount:          limitCount,
+			},
+		)
+		if err != nil {
+			return nil, err
+		}
+		return topCountNoExclusionsRowsToResult(rows), nil
+	}
+
+	if sortBy != 2 && exclusions == (companyIndicatorExclusions{excludeContractSumIncrease: true}) {
+		rows, err := r.queries.ListTopCompaniesByCountWithoutContractSumIncrease(
+			ctx,
+			db.ListTopCompaniesByCountWithoutContractSumIncreaseParams{
+				HighRiskThreshold:   companyRiskHighThreshold,
+				HighRiskLabel:       riskLevelHigh,
+				MediumRiskThreshold: companyRiskMediumThreshold,
+				MediumRiskLabel:     riskLevelMedium,
+				LowRiskLabel:        riskLevelLow,
+				OffsetCount:         offsetCount,
+				LimitCount:          limitCount,
+			},
+		)
+		if err != nil {
+			return nil, err
+		}
+		return topCountWithoutContractSumIncreaseRowsToResult(rows), nil
+	}
+
 	if sortBy == 2 {
 		rows, err := r.queries.ListTopCompaniesByRisk(
 			ctx,
@@ -289,6 +327,34 @@ func searchNameRowsToResult(rows []db.SearchCompaniesByNameRow) *SearchCompanies
 	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
 }
 
+func topCountNoExclusionsRowsToResult(
+	rows []db.ListTopCompaniesByCountNoExclusionsRow,
+) *SearchCompaniesResult {
+	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
+	var totalCount int32
+	for _, row := range rows {
+		totalCount = row.ResultCount
+		if row.HasRow {
+			companies = append(companies, companyFromTopCountNoExclusionsRow(row))
+		}
+	}
+	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
+}
+
+func topCountWithoutContractSumIncreaseRowsToResult(
+	rows []db.ListTopCompaniesByCountWithoutContractSumIncreaseRow,
+) *SearchCompaniesResult {
+	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
+	var totalCount int32
+	for _, row := range rows {
+		totalCount = row.ResultCount
+		if row.HasRow {
+			companies = append(companies, companyFromTopCountWithoutContractSumIncreaseRow(row))
+		}
+	}
+	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
+}
+
 func topCountRowsToResult(rows []db.ListTopCompaniesByCountRow) *SearchCompaniesResult {
 	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
 	var totalCount int32
@@ -363,6 +429,54 @@ func companyFromSearchBinPrefixRow(
 
 func companyFromSearchNameRow(
 	row db.SearchCompaniesByNameRow,
+) company_indicators.CompanyWithIndicatorCounts {
+	return company_indicators.CompanyWithIndicatorCounts{
+		BIN:                   row.Bin,
+		NameRu:                row.NameRu,
+		FullNameRu:            row.FullNameRu,
+		NameKk:                row.NameKk,
+		FullNameKk:            row.FullNameKk,
+		PID:                   row.Pid,
+		RiskScore:             row.RiskScore,
+		RiskLevel:             row.RiskLevel,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}
+
+func companyFromTopCountNoExclusionsRow(
+	row db.ListTopCompaniesByCountNoExclusionsRow,
+) company_indicators.CompanyWithIndicatorCounts {
+	return company_indicators.CompanyWithIndicatorCounts{
+		BIN:                   row.Bin,
+		NameRu:                row.NameRu,
+		FullNameRu:            row.FullNameRu,
+		NameKk:                row.NameKk,
+		FullNameKk:            row.FullNameKk,
+		PID:                   row.Pid,
+		RiskScore:             row.RiskScore,
+		RiskLevel:             row.RiskLevel,
+		ContractSumIncrease:   row.ContractSumIncrease,
+		PartnershipIntensity:  row.PartnershipIntensity,
+		AcceleratedPayments:   row.AcceleratedPayments,
+		SuperDumping:          row.SuperDumping,
+		MinimalDumping:        row.MinimalDumping,
+		JointBidders:          row.JointBidders,
+		AnomalousPrices:       row.AnomalousPrices,
+		ContractFragmentation: row.ContractFragmentation,
+		TotalCount:            row.TotalCount,
+	}
+}
+
+func companyFromTopCountWithoutContractSumIncreaseRow(
+	row db.ListTopCompaniesByCountWithoutContractSumIncreaseRow,
 ) company_indicators.CompanyWithIndicatorCounts {
 	return company_indicators.CompanyWithIndicatorCounts{
 		BIN:                   row.Bin,

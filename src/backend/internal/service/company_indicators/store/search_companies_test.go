@@ -6,9 +6,82 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
+	t.Parallel()
+
+	pool := &statusFilterPoolStub{}
+	repository := NewCompanyIndicatorsRepository(db.New(pool))
+
+	_, err := repository.SearchCompanies(t.Context(), "", nil, 1, 20, 0)
+	require.NoError(t, err)
+	require.Len(t, pool.queryCalls, 1)
+	assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCountNoExclusions")
+
+	pool.queryCalls = nil
+	_, err = repository.SearchCompanies(
+		t.Context(),
+		"",
+		[]pbshared.SortIndicator{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
+		1,
+		20,
+		0,
+	)
+	require.NoError(t, err)
+	require.Len(t, pool.queryCalls, 1)
+	assert.Contains(
+		t,
+		pool.queryCalls[0].query,
+		"-- name: ListTopCompaniesByCountWithoutContractSumIncrease",
+	)
+
+	otherIndicators := []pbshared.SortIndicator{
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+	}
+	for _, indicator := range otherIndicators {
+		for _, excluded := range [][]pbshared.SortIndicator{
+			{indicator},
+			{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, indicator},
+		} {
+			pool.queryCalls = nil
+			_, err = repository.SearchCompanies(t.Context(), "", excluded, 1, 20, 0)
+			require.NoError(t, err)
+			require.Len(t, pool.queryCalls, 1)
+			assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCount")
+			assert.NotContains(
+				t,
+				pool.queryCalls[0].query,
+				"-- name: ListTopCompaniesByCountWithoutContractSumIncrease",
+			)
+		}
+	}
+
+	allIndicators := append(
+		[]pbshared.SortIndicator{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
+		otherIndicators...,
+	)
+	pool.queryCalls = nil
+	_, err = repository.SearchCompanies(t.Context(), "", allIndicators, 1, 20, 0)
+	require.NoError(t, err)
+	require.Len(t, pool.queryCalls, 1)
+	assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCount")
+	assert.NotContains(
+		t,
+		pool.queryCalls[0].query,
+		"-- name: ListTopCompaniesByCountWithoutContractSumIncrease",
+	)
+}
 
 func TestSearchCompaniesSQL_ExactBINUsesEquality(t *testing.T) {
 	t.Parallel()
@@ -57,11 +130,18 @@ func TestCompanySearchSQLKeepsTotalsOnEmptyPagesAndStablePIDOrdering(t *testing.
 
 	sql := readCompanyIndicatorsSQL(t)
 	assert.GreaterOrEqual(t, strings.Count(sql, "LEFT JOIN page p ON TRUE"), 5)
-	assert.GreaterOrEqual(t, strings.Count(sql, "name_ru, bin, pid"), 4)
+	assert.GreaterOrEqual(t, strings.Count(sql, "name_ru, bin, pid"), 3)
 	require.Contains(t, sql, "ORDER BY total_count DESC, risk_score DESC, name_ru, bin, pid")
-	require.Contains(t, sql, "ORDER BY risk_score DESC, total_count DESC, name_ru, bin, pid")
+	require.Contains(t, sql, "ORDER BY p.risk_score DESC, p.total_count DESC, p.name_ru, p.bin, p.pid")
 	require.Contains(t, sql, "LEFT JOIN company company_page ON company_page.pid = p.pid")
 	assert.NotContains(t, sql, "COUNT(*) OVER()")
+	require.Contains(t, sql, "-- name: ListTopCompaniesByCountNoExclusions :many")
+	require.Contains(t, sql, "-- name: ListTopCompaniesByCountWithoutContractSumIncrease :many")
+	require.Contains(t, sql, "positive_page AS MATERIALIZED")
+	require.Contains(t, sql, "zero_page AS MATERIALIZED")
+	require.Contains(t, sql, "WHERE cr.risk_score > 0")
+	require.Contains(t, sql, "WHERE ic.total_count > 0")
+	require.Contains(t, sql, "INNER JOIN company c ON c.bin = ic.bin")
 }
 
 func TestCompanyNameLiteralFallbackCoversRussianAndKazakhFields(t *testing.T) {

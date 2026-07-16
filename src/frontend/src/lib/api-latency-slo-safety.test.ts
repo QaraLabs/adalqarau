@@ -14,6 +14,33 @@ function setSafeLatencyEnvironment() {
   vi.stubEnv("E2E_LATENCY_SLO_SAFE_ENV", "dev");
   vi.stubEnv("E2E_LATENCY_SLO_SNAPSHOT", "fixture-2026-07-15");
   vi.stubEnv("E2E_LATENCY_SLO_BASE_URL", "http://127.0.0.1:7000");
+  vi.stubEnv("E2E_LATENCY_SLO_MODE", "characterization");
+  vi.stubEnv("E2E_LATENCY_SLO_SAMPLE_COUNT", "1");
+  vi.stubEnv("E2E_LATENCY_SLO_WARMUP_COUNT", "0");
+  vi.stubEnv("E2E_LATENCY_SLO_COMPANY_BIN", "941240000193");
+  vi.stubEnv("E2E_LATENCY_SLO_COMPANY_NAME", "Береке");
+  vi.stubEnv("E2E_LATENCY_SLO_UNIT_ANOMALY_ID", "123");
+  vi.stubEnv("E2E_LATENCY_SLO_UNIT_ANOMALY_MIN_GROUP_SIZE", "30");
+  vi.stubEnv(
+    "E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON",
+    JSON.stringify(
+      Object.fromEntries(
+        [
+          "company_search.exact_bin",
+          "company_search.numeric_prefix",
+          "company_search.name",
+          "company_search.empty.count.no_exclusions",
+          "company_search.empty.risk.no_exclusions",
+          "company_search.empty.count.with_exclusions",
+          "company_search.empty.risk.with_exclusions",
+          "unit_quantity.comparison.unrestricted.page1",
+        ].map((workload) => [
+          workload,
+          { identitySha256: "a".repeat(64), total: 1 },
+        ]),
+      ),
+    ),
+  );
   vi.stubEnv("E2E_LATENCY_SLO_SUSPICIOUS_REGION_ID", "71");
   vi.stubEnv(
     "E2E_LATENCY_SLO_SUSPICIOUS_TRADE_METHOD",
@@ -24,7 +51,8 @@ function setSafeLatencyEnvironment() {
   vi.stubEnv("E2E_REMOTE_API_CONTAINER", "");
   vi.stubEnv("E2E_REMOTE_DB_CONTAINER", "adalqarau-dev-db");
   vi.stubEnv("E2E_REMOTE_MINIO_CONTAINER", "");
-  vi.stubEnv("E2E_BACKEND_COMMAND", "go run ./cmd/api");
+  vi.stubEnv("E2E_SKIP_BACKEND", "1");
+  vi.stubEnv("E2E_BACKEND_COMMAND", "");
 }
 
 afterEach(() => {
@@ -94,7 +122,7 @@ describe("latency SLO environment safety", () => {
   ])("rejects unsafe backend command %s", (command) => {
     setSafeLatencyEnvironment();
     vi.stubEnv("E2E_BACKEND_COMMAND", command);
-    expect(() => requireLatencySLOEnv()).toThrow(/production|mutation-capable/);
+    expect(() => requireLatencySLOEnv()).toThrow(/empty E2E_BACKEND_COMMAND/);
   });
 });
 

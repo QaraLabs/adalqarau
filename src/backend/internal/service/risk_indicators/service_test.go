@@ -109,7 +109,10 @@ func (s *homeSummaryInvalidationSpy) InvalidateIndicatorSummaries() {
 }
 
 type comparisonRiskIndicatorDB struct {
-	listOffset int32
+	listArgs   []any
+	countArgs  []any
+	targetArgs []any
+	listOffset int64
 	countCalls int
 	groupSize  int32
 	anomalyErr error
@@ -131,21 +134,26 @@ func (d *comparisonRiskIndicatorDB) Query(
 	if !strings.Contains(query, "-- name: ListUnitQuantityAnomalyComparison") {
 		return nil, errors.New("unexpected Query")
 	}
-	listOffset, ok := args[2].(int32)
+	listOffset, ok := args[6].(int64)
 	if !ok {
 		return nil, errors.New("unexpected list offset type")
 	}
 	d.listOffset = listOffset
+	d.listArgs = append([]any(nil), args...)
 	return emptyRiskIndicatorRows{}, nil
 }
 
 func (d *comparisonRiskIndicatorDB) QueryRow(
 	_ context.Context,
 	query string,
-	_ ...interface{},
+	args ...interface{},
 ) pgx.Row {
 	if strings.Contains(query, "-- name: CountUnitQuantityAnomalyComparison") {
 		d.countCalls++
+		d.countArgs = append([]any(nil), args...)
+	}
+	if strings.Contains(query, "-- name: GetUnitQuantityAnomalyForComparison") {
+		d.targetArgs = append([]any(nil), args...)
 	}
 	return comparisonRiskIndicatorRow{
 		query:      query,
@@ -181,6 +189,19 @@ func (r comparisonRiskIndicatorRow) Scan(dest ...any) error {
 			reflect.ValueOf(value).Elem().SetZero()
 		}
 		if strings.Contains(r.query, "-- name: GetUnitQuantityAnomalyForComparison") {
+			contractID, contractOK := dest[3].(*int64)
+			contractPlanID, planOK := dest[4].(*int64)
+			year, yearOK := dest[15].(*int32)
+			refEnstruCode, codeOK := dest[18].(*string)
+			refUnitsCode, unitOK := dest[20].(*string)
+			if !contractOK || !planOK || !yearOK || !codeOK || !unitOK {
+				return errors.New("unexpected comparison target destination type")
+			}
+			*contractID = 101
+			*contractPlanID = 202
+			*year = 2023
+			*refEnstruCode = "test-code"
+			*refUnitsCode = "test-unit"
 			groupSize, ok := dest[27].(*int32)
 			if !ok {
 				return errors.New("unexpected group size destination type")
@@ -211,16 +232,19 @@ func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
 		UserID:   1,
 		Username: "admin",
 		Roles:    auth.UserRoles{auth.UserRoleAdmin},
-		Regions:  region.Regions{region.Unspecified},
+		Regions:  region.Regions{1},
 	})
 
-	_, _, _, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 50, nil)
+	_, _, _, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 50, []int32{1})
 
 	require.Error(t, err)
 	var humanErr *human_error.HumanError
 	require.ErrorAs(t, err, &humanErr)
 	assert.Equal(t, connect.CodeNotFound, humanErr.ConnectCode())
 	assert.Equal(t, "Аномалия не найдена", humanErr.Description())
+	assert.Equal(t, []any{int64(1), []int32{1}}, database.targetArgs)
+	assert.Zero(t, database.countCalls)
+	assert.Empty(t, database.listArgs)
 }
 
 func TestProtectedUpdatesInvalidateIndicatorPersistentAndHomeLocalCaches(t *testing.T) {
@@ -345,7 +369,51 @@ func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
 	assert.Empty(t, positions)
 	assert.Equal(t, 50, total)
 	assert.Equal(t, 1, database.countCalls)
-	assert.Equal(t, int32(100), database.listOffset)
+	assert.Equal(t, int64(100), database.listOffset)
+	require.Equal(t, []any{int64(1), []int32{1}}, database.targetArgs)
+	require.Equal(
+		t,
+		[]any{"test-code", "test-unit", int32(2023), []int32{1}},
+		database.countArgs,
+	)
+	require.Equal(
+		t,
+		[]any{
+			int64(202),
+			int64(101),
+			"test-code",
+			"test-unit",
+			int32(2023),
+			[]int32{1},
+			int64(100),
+			int64(100),
+		},
+		database.listArgs,
+	)
+}
+
+func TestUnitQuantityComparisonWidensPageBeforeOffsetMultiplication(t *testing.T) {
+	database := &comparisonRiskIndicatorDB{groupSize: 95887}
+	service := NewService(db.New(database), nil)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID:   1,
+		Username: "admin",
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		Regions:  region.Regions{region.Unspecified},
+	})
+
+	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(
+		ctx,
+		1,
+		2147483647,
+		100,
+		nil,
+	)
+
+	require.NoError(t, err)
+	assert.Empty(t, positions)
+	assert.Equal(t, 95887, total)
+	assert.Equal(t, int64(214748364600), database.listOffset)
 }
 
 func TestSeasonalPaymentWindowUsesNextBusinessMidnight(t *testing.T) {
@@ -548,19 +616,17 @@ func TestUnitQuantityComparisonSQLContract(t *testing.T) {
 	require.NotEqual(t, -1, end)
 	comparisonSQL := sql[start : start+end]
 
+	assert.NotContains(t, comparisonSQL, "FROM indicators.unit_quantity_anomalies")
+	assert.Contains(t, comparisonSQL, "suspicious AS MATERIALIZED")
+	assert.Contains(t, comparisonSQL, "suspicious_page AS MATERIALIZED")
+	assert.Contains(t, comparisonSQL, "page_ids AS MATERIALIZED")
 	assert.Contains(
 		t,
 		comparisonSQL,
-		"SELECT contract_id, contract_plan_id, ref_enstru_code, ref_units_code, year",
+		"ORDER BY unit_price DESC, cp.id, cp.contract_id",
 	)
-	assert.NotContains(t, comparisonSQL, "SELECT *\n    FROM indicators.unit_quantity_anomalies")
-	assert.Contains(
-		t,
-		comparisonSQL,
-		"CASE WHEN c.id = t.contract_id AND cp.id = t.contract_plan_id THEN true ELSE false END AS suspicious",
-	)
-	order := "ORDER BY suspicious DESC, unit_price DESC, contract_plan_id, contract_id"
-	assert.Equal(t, 1, strings.Count(comparisonSQL, order))
+	assert.Contains(t, comparisonSQL, "LIMIT GREATEST(")
+	assert.Contains(t, comparisonSQL, "OFFSET GREATEST(")
 	assert.Contains(
 		t,
 		comparisonSQL,
@@ -570,8 +636,8 @@ func TestUnitQuantityComparisonSQLContract(t *testing.T) {
 	companyIndex := strings.Index(comparisonSQL, "LEFT JOIN LATERAL")
 	assert.Greater(t, pageIndex, -1)
 	assert.Greater(t, companyIndex, pageIndex)
-	assert.Contains(t, comparisonSQL, "AND t.year = c.fin_year")
-	assert.Contains(t, comparisonSQL, "WHERE c.id = c.root_id")
+	assert.Contains(t, comparisonSQL, "AND c.fin_year = sqlc.arg('year')::int")
+	assert.Contains(t, comparisonSQL, "AND c.id = c.root_id")
 	assert.Contains(t, comparisonSQL, "AND c.parent_id = 0")
 	assert.Contains(t, comparisonSQL, "AND c.ref_contract_year_type_id = 1")
 	assert.Contains(t, comparisonSQL, "AND c.ref_contract_type_id = 1")

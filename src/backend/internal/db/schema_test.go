@@ -231,6 +231,133 @@ func TestUnloadCreationNotificationIndexMigrationIsRetrySafeAndExact(t *testing.
 	}
 }
 
+func TestUnitQuantityComparisonIndexMigrationIsConcurrentAndExact(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(
+		"..",
+		"..",
+		"migrations",
+		"20260716150000_unit_quantity_comparison_index.sql",
+	)
+	migration := readSchemaFile(t, path)
+	for _, required := range []string{
+		"-- +goose NO TRANSACTION",
+		"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contract_plans_unit_quantity_comparison",
+		"ON public.contract_plans",
+		"ref_enstru_code",
+		"ref_units_code",
+		"::double precision) DESC",
+		"index_catalog.indisvalid",
+		"index_catalog.indisready",
+		"index_catalog.indnkeyatts = 5",
+		"index_catalog.indnatts = 5",
+		"index_catalog.indexprs IS NOT NULL",
+		"index_catalog.indpred IS NOT NULL",
+		"index_catalog.indoption::text = '0 0 3 0 0'",
+		"pg_get_indexdef(index_catalog.indexrelid, 3, FALSE) = unit_price_expression",
+		"pg_get_expr(index_catalog.indpred, index_catalog.indrelid) = comparison_predicate",
+		"NOT index_catalog.indisvalid OR NOT index_catalog.indisready",
+		"RENAME TO idx_contract_plans_unit_quantity_comparison_retry",
+		"DROP INDEX CONCURRENTLY IF EXISTS public.idx_contract_plans_unit_quantity_comparison_retry",
+		"DROP INDEX CONCURRENTLY IF EXISTS public.idx_contract_plans_unit_quantity_comparison",
+		"RAISE EXCEPTION",
+	} {
+		if !strings.Contains(migration, required) {
+			t.Fatalf("unit quantity comparison index migration is missing guard %q", required)
+		}
+	}
+	if strings.Contains(migration, "pln_point_year") {
+		t.Fatal("unit quantity comparison index must preserve contract-year semantics without relying on plan-point year")
+	}
+	canonicalDrop := "DROP INDEX CONCURRENTLY IF EXISTS public.idx_contract_plans_unit_quantity_comparison;"
+	if strings.Index(migration, canonicalDrop) < strings.Index(migration, "-- +goose Down") {
+		t.Fatal("unit quantity comparison migration must not pre-drop a healthy index")
+	}
+}
+
+func TestCompanySearchOrderingIndexesAreConcurrentAndExact(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(
+		"..",
+		"..",
+		"migrations",
+		"20260716151000_company_search_ordering_indexes.sql",
+	)
+	migration := readSchemaFile(t, path)
+	for _, required := range []string{
+		"-- +goose NO TRANSACTION",
+		"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_mv_company_risk_score",
+		"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_analytics_company_indicator_without_contract_sum_increase",
+		"ON public.mv_company_risk",
+		"ON public.analytics_company_indicator_counts",
+		"index_catalog.indisvalid",
+		"index_catalog.indisready",
+		"index_catalog.indnkeyatts = 2",
+		"index_catalog.indnatts = 2",
+		"index_catalog.indoption::text = '3 0'",
+		"NOT index_catalog.indisvalid OR NOT index_catalog.indisready",
+		"ALTER INDEX public.%I RENAME TO %I",
+		"DROP INDEX CONCURRENTLY IF EXISTS public.idx_company_count_csi_retry",
+		"pg_get_indexdef(index_catalog.indexrelid, 1, FALSE) = count_expression",
+		"pg_get_expr(index_catalog.indpred, index_catalog.indrelid) = count_predicate",
+		"DROP INDEX CONCURRENTLY IF EXISTS public.idx_analytics_company_indicator_without_contract_sum_increase",
+		"DROP INDEX CONCURRENTLY IF EXISTS public.idx_mv_company_risk_score",
+		"RAISE EXCEPTION",
+	} {
+		if !strings.Contains(migration, required) {
+			t.Fatalf("company search ordering index migration is missing guard %q", required)
+		}
+	}
+	canonicalDrop := "DROP INDEX CONCURRENTLY IF EXISTS public.idx_mv_company_risk_score;"
+	if strings.Index(migration, canonicalDrop) < strings.Index(migration, "-- +goose Down") {
+		t.Fatal("company search ordering migration must not pre-drop healthy indexes")
+	}
+}
+
+func TestCompanySearchLookupIndexesAreConcurrentAndExact(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(
+		"..",
+		"..",
+		"migrations",
+		"20260716152000_company_search_lookup_indexes.sql",
+	)
+	migration := readSchemaFile(t, path)
+	for _, required := range []string{
+		"-- +goose NO TRANSACTION",
+		"CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public",
+		"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_company_bin_pattern",
+		"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_company_name_ru_search",
+		"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_company_name_kk_trgm",
+		"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_company_full_name_kk_trgm",
+		"text_pattern_ops",
+		"tsvector_ops",
+		"gin_trgm_ops",
+		"index_catalog.indisvalid",
+		"index_catalog.indisready",
+		"index_catalog.indnkeyatts = 1",
+		"index_catalog.indnatts = 1",
+		"NOT index_catalog.indisvalid OR NOT index_catalog.indisready",
+		"ALTER INDEX public.%I RENAME TO %I",
+		"DROP INDEX CONCURRENTLY IF EXISTS public.idx_company_name_ru_search_retry",
+		"pg_trgm must be installed in the public schema",
+		"pg_get_indexdef(index_catalog.indexrelid, 1, FALSE) = expected.key_definition",
+		"DROP INDEX CONCURRENTLY IF EXISTS public.idx_company_bin_pattern",
+		"RAISE EXCEPTION",
+	} {
+		if !strings.Contains(migration, required) {
+			t.Fatalf("company search lookup index migration is missing guard %q", required)
+		}
+	}
+	canonicalDrop := "DROP INDEX CONCURRENTLY IF EXISTS public.idx_company_bin_pattern;"
+	if strings.Index(migration, canonicalDrop) < strings.Index(migration, "-- +goose Down") {
+		t.Fatal("company search lookup migration must not pre-drop healthy indexes")
+	}
+}
+
 func TestMigrationAndSqlcSchemaIdsAreAutogenerated(t *testing.T) {
 	t.Parallel()
 
