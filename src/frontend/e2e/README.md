@@ -109,6 +109,48 @@ Optional harness overrides are:
 - `E2E_REMOTE_MINIO_CONTAINER`
 - `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`
 
+## API latency guardrail
+
+Run the performance specification only against an immutable, production-sized
+development or replica snapshot:
+
+```bash
+just api-latency-slo dev fixture-2026-07-15 http://127.0.0.1:7000 71 "snapshot trade method"
+```
+
+Optional final arguments override the default 30 samples and 5 warm-ups. The
+required region ID and trade method must identify nonempty suspicious-contract
+subsets in that exact immutable snapshot. The target validates the `dev|replica`
+label, explicit loopback API URL, disabled business mutations, sample counts,
+and known production targets before Playwright starts.
+
+The ignored E2E file supplies the dedicated username, password, immutable
+principal ID, and explicit non-production `E2E_REMOTE_HOST` and
+`E2E_REMOTE_DB_CONTAINER` used only for lifecycle ownership. The command
+generates a fresh run UUID and does not pass credentials, cookies, or tokens to
+SSH, database, browser, Vite, or backend child processes.
+
+Latency setup and teardown may write only the dedicated principal's suite-owner,
+run, lease, and session lifecycle rows. `E2E_REMOTE_MUTATIONS=0` remains a strict
+prohibition on business and MinIO mutations. Teardown verifies that the run owns
+no indicator journal/event, suspicious verdict/feedback, unload, report, or
+object rows before invalidating the session and finishing the run. A live owner
+blocks concurrent runs; an expired owner can be recovered only when the abandoned
+run passes the same no-business-state check. A read-only database or unavailable
+lifecycle target fails setup closed.
+
+The region and trade-method scenarios require a positive, strictly narrower
+total, stable repeated totals and ordered page IDs, and a page different from
+the unfiltered first page. The response does not expose either predicate, so
+the suite pairs the snapshot-specific narrowing proof with structural SQL
+predicate tests.
+
+The attached RPC/infrastructure inventory and authorization/timing-header probes
+are coverage evidence only. Only authenticated representative requests with
+warm-up and sampled executions contribute P50/P95/P99 evidence. No local result
+is a production SLO claim without a representative snapshot and declared
+concurrency policy.
+
 ## Authentication protections
 
 `POST /api/auth/e2e/sign-in` is registered only when the server feature is

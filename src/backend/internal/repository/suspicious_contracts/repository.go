@@ -3,6 +3,7 @@ package suspiciouscontracts
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -19,6 +20,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
 )
+
+var ErrHydrationLimitExceeded = errors.New("suspicious contract hydration limit exceeded")
 
 const (
 	defaultPageSize              = 50
@@ -349,29 +352,52 @@ func (r *Repository) ListContracts(
 ) ([]suspicious_contracts.Contract, int64, *time.Time, error) {
 	const op = "suspicious_contracts.Repository.ListContracts"
 
-	params, pageSize, offset := buildListContractsParams(filter, preventiveStatusIDs, finalStatusIDs)
+	params, pageSize, _ := buildListContractsParams(filter, preventiveStatusIDs, finalStatusIDs)
 	rows, err := r.queries.ListSuspiciousContracts(ctx, params)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: failed listing suspicious contracts: %w", op, err)
 	}
 	items := make([]suspicious_contracts.Contract, 0, pageSize)
+	var total int64
 	for _, row := range rows {
+		total = row.TotalCount
+		if !row.HasRow {
+			continue
+		}
+		if row.ParticipantsOverflow {
+			return nil, 0, nil, fmt.Errorf(
+				"%s: %w: contract %d has more than 500 participants",
+				op,
+				ErrHydrationLimitExceeded,
+				row.ID,
+			)
+		}
+		if row.VerdictHistoryOverflow {
+			return nil, 0, nil, fmt.Errorf(
+				"%s: %w: contract %d has more than 500 verdict history rows",
+				op,
+				ErrHydrationLimitExceeded,
+				row.ID,
+			)
+		}
+		if row.IndicatorFeedbackOverflow {
+			return nil, 0, nil, fmt.Errorf(
+				"%s: %w: contract %d has more than 500 indicator feedback rows",
+				op,
+				ErrHydrationLimitExceeded,
+				row.ID,
+			)
+		}
 		item, decodeErr := decodeSuspiciousContractRow(row)
 		if decodeErr != nil {
 			return nil, 0, nil, fmt.Errorf("%s: %w", op, decodeErr)
 		}
-		if len(items) < pageSize {
-			items = append(items, item)
-		}
+		items = append(items, item)
 	}
 
 	freshness, err := r.resolveFreshness(ctx)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
-	}
-	total := int64(offset + len(items))
-	if len(items) == pageSize {
-		total++
 	}
 	return items, total, freshness, nil
 }
@@ -380,7 +406,7 @@ func buildListContractsParams(
 	filter suspicious_contracts.ListFilter,
 	preventiveStatusIDs []int64,
 	finalStatusIDs []int64,
-) (db.ListSuspiciousContractsParams, int, int) {
+) (db.ListSuspiciousContractsParams, int, int64) {
 	page := filter.Page
 	if page <= 0 {
 		page = 1
@@ -392,7 +418,7 @@ func buildListContractsParams(
 	if pageSize > maxPageSize {
 		pageSize = maxPageSize
 	}
-	offset := (page - 1) * pageSize
+	offset := int64(page-1) * int64(pageSize)
 	params := db.ListSuspiciousContractsParams{
 		InReviewVerdict:     string(suspicious_contracts.ContractVerdictInReview),
 		UsePreventive:       len(preventiveStatusIDs) > 0,
@@ -405,8 +431,8 @@ func buildListContractsParams(
 		ContractID:          filter.ContractID,
 		SortBy:              filter.SortBy,
 		SortAscending:       strings.EqualFold(filter.SortOrder, "asc"),
-		OffsetCount:         int32(offset),
-		LimitCount:          int32(pageSize + 1),
+		OffsetCount:         offset,
+		LimitCount:          int64(pageSize),
 	}
 	if filter.RegionID != nil {
 		value := int64(*filter.RegionID)

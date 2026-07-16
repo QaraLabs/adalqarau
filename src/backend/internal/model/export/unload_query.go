@@ -24,6 +24,11 @@ type Unload struct {
 	E2ERunID        string             `json:"-"`
 }
 
+type UnloadCreationNotification struct {
+	Unload     Unload
+	LeaseToken string
+}
+
 func (u *Unload) ToProto() *pb.UnloadInfo {
 	return &pb.UnloadInfo{
 		UnloadId:  u.ID,

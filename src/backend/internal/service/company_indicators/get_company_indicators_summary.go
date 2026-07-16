@@ -41,6 +41,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 				human_error.NotFound(err, "Не удалось получить информацию о компании"),
 			)
 		}
+		s.cacheCompanyInfo(companyInfo)
 	}
 
 	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, req.GetBin(), year)

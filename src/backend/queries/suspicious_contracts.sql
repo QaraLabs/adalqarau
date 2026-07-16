@@ -397,8 +397,54 @@ SELECT
     sqlc.narg(e2e_run_id)::text::uuid, guard.e2e_actor_id
 FROM guard;
 
+-- name: InsertSuspiciousIndicatorFeedbackBatch :exec
+WITH guard AS (
+    SELECT e2e_begin_mutation(sqlc.narg(e2e_run_id)::text::uuid) AS e2e_actor_id
+)
+INSERT INTO indicator_feedback (
+    contract_id, indicator_id, contract_verdict, indicator_verdict, created_at, created_by,
+    e2e_run_id, e2e_actor_id
+)
+SELECT
+    sqlc.arg(contract_id)::bigint,
+    ids.indicator_id,
+    sqlc.arg(contract_verdict)::text,
+    verdicts.indicator_verdict,
+    sqlc.arg(created_at)::timestamptz,
+    sqlc.arg(created_by)::bigint,
+    sqlc.narg(e2e_run_id)::text::uuid,
+    guard.e2e_actor_id
+FROM guard
+CROSS JOIN UNNEST(sqlc.arg(indicator_ids)::text[]) WITH ORDINALITY AS ids(indicator_id, position)
+INNER JOIN UNNEST(sqlc.arg(indicator_verdicts)::text[]) WITH ORDINALITY AS verdicts(indicator_verdict, position)
+    USING (position);
+
 -- name: GetSuspiciousContractScoresLastUpdated :one
 SELECT MAX(calculated_at)::timestamptz FROM suspicious_contract_scores;
+
+-- name: RequestSuspiciousRecalculation :exec
+INSERT INTO suspicious_recalculation_state (
+	singleton,
+	requested_generation,
+	processed_generation,
+	updated_at
+)
+VALUES (TRUE, 1, 0, NOW())
+ON CONFLICT (singleton) DO UPDATE
+SET requested_generation = suspicious_recalculation_state.requested_generation + 1,
+	updated_at = NOW();
+
+-- name: GetSuspiciousRecalculationGeneration :one
+SELECT requested_generation
+FROM suspicious_recalculation_state
+WHERE singleton = TRUE;
+
+-- name: CompleteSuspiciousRecalculationGeneration :exec
+UPDATE suspicious_recalculation_state
+SET processed_generation = GREATEST(processed_generation, sqlc.arg('generation')::bigint),
+	updated_at = NOW()
+WHERE singleton = TRUE
+	AND requested_generation >= sqlc.arg('generation')::bigint;
 
 -- name: ListSuspiciousScoreHistory :many
 SELECT sch.score, sch.risk_level, sch.calculated_at
@@ -407,124 +453,292 @@ INNER JOIN contracts c ON c.id = sch.contract_id
 WHERE sch.contract_id = sqlc.arg(contract_id)::bigint
     AND (NOT sqlc.arg(use_region_filter)::bool OR c.region_id = ANY(sqlc.arg(allowed_region_ids)::bigint[]))
     AND (sqlc.narg(from_date)::timestamptz IS NULL OR sch.calculated_at >= sqlc.narg(from_date)::timestamptz)
-    AND (sqlc.narg(to_date)::timestamptz IS NULL OR sch.calculated_at <= sqlc.narg(to_date)::timestamptz)
-ORDER BY sch.calculated_at DESC
+    AND (sqlc.narg(to_date)::timestamptz IS NULL OR sch.calculated_at < sqlc.narg(to_date)::timestamptz)
+ORDER BY sch.calculated_at DESC, sch.id DESC
 LIMIT sqlc.arg(limit_count)::int;
 
 -- name: ListSuspiciousContracts :many
-SELECT
-    c.id,
-    COALESCE(c.contract_number_sys, '') AS contract_number,
-    COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
-    COALESCE(c.customer_bin, '') AS customer_bin,
-    COALESCE((
-        SELECT customer_company.name_ru FROM company customer_company
-        WHERE customer_company.bin = c.customer_bin
-        ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC LIMIT 1
-    ), '')::text AS customer_name,
-    COALESCE((
-        SELECT customer_company.pid FROM company customer_company
-        WHERE customer_company.bin = c.customer_bin
-        ORDER BY customer_company.year DESC NULLS LAST, customer_company.pid DESC LIMIT 1
-    ), 0)::bigint AS customer_pid,
-    COALESCE(c.supplier_bin, '') AS supplier_bin,
-    COALESCE((
-        SELECT supplier_company.name_ru FROM company supplier_company
-        WHERE supplier_company.bin = c.supplier_bin
-        ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC LIMIT 1
-    ), '')::text AS supplier_name,
-    COALESCE((
-        SELECT supplier_company.pid FROM company supplier_company
-        WHERE supplier_company.bin = c.supplier_bin
-        ORDER BY supplier_company.year DESC NULLS LAST, supplier_company.pid DESC LIMIT 1
-    ), 0)::bigint AS supplier_pid,
-    convert_to(COALESCE((
-        SELECT jsonb_agg(jsonb_build_object(
-            'supplierBin', participants.supplier_bin,
-            'supplierName', participants.supplier_name,
-            'supplierPid', participants.supplier_pid
-        ) ORDER BY participants.supplier_name, participants.supplier_bin)
-        FROM (
-            SELECT tp.supplier_bin,
-                COALESCE(NULLIF(MAX(tp.supplier_name), ''), MAX(tp.supplier_bin)) AS supplier_name,
-                COALESCE((
-                    SELECT company_participant.pid FROM company company_participant
-                    WHERE company_participant.bin = tp.supplier_bin
-                    ORDER BY company_participant.year DESC NULLS LAST, company_participant.pid DESC LIMIT 1
-                ), 0)::bigint AS supplier_pid
-            FROM tender_participants tp
-            WHERE tp.trd_buy_id = c.trd_buy_id
-            GROUP BY tp.supplier_bin
-        ) participants
-    ), '[]'::jsonb)::text, 'UTF8') AS participants,
-    COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
-    COALESCE(c.ref_contract_status_id, 0) AS status_id,
-    COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
-    scs.score,
-    scs.risk_level,
-    convert_to(scs.top_reasons::text, 'UTF8') AS top_reasons,
-    convert_to(scs.factor_breakdown::text, 'UTF8') AS factor_breakdown,
-    COALESCE((SELECT contract_verdict FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), sqlc.arg(in_review_verdict)::text)::text AS contract_verdict,
-    COALESCE((SELECT comment FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), '')::text AS verdict_comment,
-    (SELECT updated_at FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id) AS verdict_updated_at,
-    COALESCE((SELECT updated_by FROM suspicious_contract_verdicts scv WHERE scv.contract_id = c.id), 0)::bigint AS verdict_updated_by,
-    COALESCE((
-        SELECT COALESCE(NULLIF(u.name, ''), u.username)
-        FROM suspicious_contract_verdicts scv
-        INNER JOIN users u ON u.id = scv.updated_by
-        WHERE scv.contract_id = c.id
-    ), '')::text AS verdict_updated_by_name,
-    convert_to(COALESCE((
-        SELECT jsonb_agg(jsonb_build_object(
+WITH filtered_candidates AS MATERIALIZED (
+    SELECT
+        c.id,
+        COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
+        COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
+        scs.score
+    FROM contracts c
+    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    WHERE CASE WHEN sqlc.arg(use_preventive)::bool
+            THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
+            ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
+        END
+        AND (NOT sqlc.arg(use_status_filter)::bool OR c.ref_contract_status_id = ANY(sqlc.arg(status_ids)::bigint[]))
+        AND (NOT sqlc.arg(use_allowed_regions)::bool OR c.region_id = ANY(sqlc.arg(allowed_region_ids)::bigint[]))
+        AND (sqlc.narg(contract_id)::bigint IS NULL OR c.id = sqlc.narg(contract_id)::bigint)
+        AND (sqlc.narg(region_id)::bigint IS NULL OR c.region_id = sqlc.narg(region_id)::bigint)
+        AND (sqlc.narg(from_date)::timestamptz IS NULL OR COALESCE(c.last_update_date, c.crdate) >= sqlc.narg(from_date)::timestamptz)
+        AND (sqlc.narg(to_date)::timestamptz IS NULL OR COALESCE(c.last_update_date, c.crdate) < sqlc.narg(to_date)::timestamptz)
+        AND (sqlc.narg(min_score)::int IS NULL OR scs.score >= sqlc.narg(min_score)::int)
+        AND (sqlc.narg(risk_level)::text IS NULL OR scs.risk_level = sqlc.narg(risk_level)::text)
+        AND (sqlc.narg(customer_bin)::text IS NULL OR c.customer_bin = sqlc.narg(customer_bin)::text)
+        AND (sqlc.narg(supplier_bin)::text IS NULL OR c.supplier_bin = sqlc.narg(supplier_bin)::text)
+        AND (sqlc.narg(fakt_trade_method)::text IS NULL OR COALESCE(c.fakt_trade_name, '') = sqlc.narg(fakt_trade_method)::text)
+), total AS (
+    SELECT COUNT(*)::bigint AS total_count
+    FROM filtered_candidates
+), page_ids AS MATERIALIZED (
+    SELECT id, contract_sum, last_update_date, score
+    FROM filtered_candidates
+    ORDER BY
+        CASE WHEN sqlc.arg(sort_by)::text = 'lastUpdateDate' AND sqlc.arg(sort_ascending)::bool THEN last_update_date END ASC,
+        CASE WHEN sqlc.arg(sort_by)::text = 'lastUpdateDate' AND NOT sqlc.arg(sort_ascending)::bool THEN last_update_date END DESC,
+        CASE WHEN sqlc.arg(sort_by)::text = 'contractSum' AND sqlc.arg(sort_ascending)::bool THEN contract_sum END ASC,
+        CASE WHEN sqlc.arg(sort_by)::text = 'contractSum' AND NOT sqlc.arg(sort_ascending)::bool THEN contract_sum END DESC,
+        CASE WHEN sqlc.arg(sort_by)::text NOT IN ('lastUpdateDate', 'contractSum') AND sqlc.arg(sort_ascending)::bool THEN score END ASC,
+        CASE WHEN sqlc.arg(sort_by)::text NOT IN ('lastUpdateDate', 'contractSum') AND NOT sqlc.arg(sort_ascending)::bool THEN score END DESC,
+        last_update_date DESC,
+        id
+    LIMIT sqlc.arg(limit_count)::bigint
+    OFFSET sqlc.arg(offset_count)::bigint
+), candidate_page AS MATERIALIZED (
+    SELECT
+        c.id,
+        COALESCE(c.contract_number_sys, '') AS contract_number,
+        COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
+        COALESCE(c.customer_bin, '') AS customer_bin,
+        COALESCE(c.supplier_bin, '') AS supplier_bin,
+        page_ids.contract_sum,
+        COALESCE(c.ref_contract_status_id, 0) AS status_id,
+        page_ids.last_update_date,
+        page_ids.score,
+        scs.risk_level,
+        convert_to(scs.top_reasons::text, 'UTF8') AS top_reasons,
+        convert_to(scs.factor_breakdown::text, 'UTF8') AS factor_breakdown
+    FROM page_ids
+    INNER JOIN contracts c ON c.id = page_ids.id
+    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = page_ids.id
+), participant_rows AS MATERIALIZED (
+    SELECT
+        page_tenders.trd_buy_id,
+        limited.supplier_bin,
+        limited.supplier_name
+    FROM (
+        SELECT DISTINCT trd_buy_id
+        FROM candidate_page
+        WHERE trd_buy_id <> 0
+    ) page_tenders
+    INNER JOIN LATERAL (
+        SELECT
+            tp.supplier_bin,
+            COALESCE(NULLIF(MAX(tp.supplier_name), ''), MAX(tp.supplier_bin)) AS supplier_name
+        FROM tender_participants tp
+        WHERE tp.trd_buy_id = page_tenders.trd_buy_id
+        GROUP BY tp.supplier_bin
+        ORDER BY
+            COALESCE(NULLIF(MAX(tp.supplier_name), ''), MAX(tp.supplier_bin)),
+            tp.supplier_bin
+        LIMIT 501
+    ) limited ON TRUE
+), participant_payload AS (
+    SELECT
+        pr.trd_buy_id,
+        jsonb_agg(jsonb_build_object(
+            'supplierBin', pr.supplier_bin,
+            'supplierName', pr.supplier_name,
+            'supplierPid', COALESCE(participant_company.pid, 0)
+        ) ORDER BY pr.supplier_name, pr.supplier_bin)
+            FILTER (WHERE participant_position <= 500) AS participants,
+        COUNT(*) > 500 AS participants_overflow
+    FROM (
+        SELECT
+            participant_rows.*,
+            ROW_NUMBER() OVER (
+                PARTITION BY participant_rows.trd_buy_id
+                ORDER BY participant_rows.supplier_name, participant_rows.supplier_bin
+            ) AS participant_position
+        FROM participant_rows
+    ) pr
+    LEFT JOIN LATERAL (
+        SELECT company_participant.pid
+        FROM company company_participant
+        WHERE company_participant.bin = pr.supplier_bin
+        ORDER BY company_participant.year DESC NULLS LAST, company_participant.pid DESC
+        LIMIT 1
+    ) participant_company ON TRUE
+    GROUP BY pr.trd_buy_id
+), verdict_history_rows AS MATERIALIZED (
+    SELECT
+        page_contract.id AS contract_id,
+        limited.contract_verdict,
+        limited.comment,
+        limited.created_at,
+        limited.created_by,
+        limited.created_by_name,
+        limited.history_position
+    FROM candidate_page page_contract
+    INNER JOIN LATERAL (
+        SELECT
+            h.contract_verdict,
+            h.comment,
+            h.created_at,
+            h.created_by,
+            COALESCE(NULLIF(u.name, ''), u.username) AS created_by_name,
+            ROW_NUMBER() OVER (ORDER BY h.created_at DESC, h.id DESC) AS history_position
+        FROM suspicious_contract_verdict_history h
+        INNER JOIN users u ON u.id = h.created_by
+        WHERE h.contract_id = page_contract.id
+        ORDER BY h.created_at DESC, h.id DESC
+        LIMIT 501
+    ) limited ON TRUE
+), verdict_history AS (
+    SELECT
+        h.contract_id,
+        jsonb_agg(jsonb_build_object(
             'verdict', h.contract_verdict,
             'comment', h.comment,
             'createdAt', h.created_at,
             'createdBy', h.created_by,
-            'createdByName', COALESCE(NULLIF(u.name, ''), u.username)
-        ) ORDER BY h.created_at DESC, h.id DESC)
-        FROM suspicious_contract_verdict_history h
-        INNER JOIN users u ON u.id = h.created_by
-        WHERE h.contract_id = c.id
-    ), '[]'::jsonb)::text, 'UTF8') AS verdict_history,
-    convert_to(COALESCE((
-        SELECT jsonb_agg(jsonb_build_object(
-            'indicatorId', latest.indicator_id,
-            'verdict', latest.indicator_verdict,
-            'precision', COALESCE(iw.precision, 0)
-        ) ORDER BY latest.indicator_id)
+            'createdByName', h.created_by_name
+        ) ORDER BY h.history_position)
+            FILTER (WHERE h.history_position <= 500) AS history,
+        COUNT(*) > 500 AS history_overflow
+    FROM verdict_history_rows h
+    GROUP BY h.contract_id
+), indicator_feedback_rows AS MATERIALIZED (
+    SELECT
+        page_contract.id AS contract_id,
+        limited.indicator_id,
+        limited.indicator_verdict
+    FROM candidate_page page_contract
+    INNER JOIN LATERAL (
+        SELECT latest.indicator_id, latest.indicator_verdict
         FROM (
-            SELECT DISTINCT ON (f.indicator_id) f.indicator_id,
+            SELECT DISTINCT ON (f.indicator_id)
+                f.indicator_id,
                 COALESCE(f.indicator_verdict, '') AS indicator_verdict
             FROM indicator_feedback f
-            WHERE f.contract_id = c.id
+            WHERE f.contract_id = page_contract.id
             ORDER BY f.indicator_id, f.created_at DESC, f.id DESC
         ) latest
-        LEFT JOIN indicator_weights iw ON iw.indicator_id = latest.indicator_id
-    ), '[]'::jsonb)::text, 'UTF8') AS indicator_feedback
-FROM contracts c
-INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
-WHERE CASE WHEN sqlc.arg(use_preventive)::bool
-        THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
-        ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
-    END
-    AND (NOT sqlc.arg(use_status_filter)::bool OR c.ref_contract_status_id = ANY(sqlc.arg(status_ids)::bigint[]))
-    AND (NOT sqlc.arg(use_allowed_regions)::bool OR c.region_id = ANY(sqlc.arg(allowed_region_ids)::bigint[]))
-    AND (sqlc.narg(contract_id)::bigint IS NULL OR c.id = sqlc.narg(contract_id)::bigint)
-    AND (sqlc.narg(region_id)::bigint IS NULL OR c.region_id = sqlc.narg(region_id)::bigint)
-    AND (sqlc.narg(from_date)::timestamptz IS NULL OR COALESCE(c.last_update_date, c.crdate) >= sqlc.narg(from_date)::timestamptz)
-    AND (sqlc.narg(to_date)::timestamptz IS NULL OR COALESCE(c.last_update_date, c.crdate) <= sqlc.narg(to_date)::timestamptz)
-    AND (sqlc.narg(min_score)::int IS NULL OR scs.score >= sqlc.narg(min_score)::int)
-    AND (sqlc.narg(risk_level)::text IS NULL OR scs.risk_level = sqlc.narg(risk_level)::text)
-    AND (sqlc.narg(customer_bin)::text IS NULL OR c.customer_bin = sqlc.narg(customer_bin)::text)
-    AND (sqlc.narg(supplier_bin)::text IS NULL OR c.supplier_bin = sqlc.narg(supplier_bin)::text)
-    AND (sqlc.narg(fakt_trade_method)::text IS NULL OR COALESCE(c.fakt_trade_name, '') = sqlc.narg(fakt_trade_method)::text)
+        ORDER BY latest.indicator_id
+        LIMIT 501
+    ) limited ON TRUE
+), indicator_feedback_payload AS (
+    SELECT
+        ranked.contract_id,
+        jsonb_agg(jsonb_build_object(
+            'indicatorId', ranked.indicator_id,
+            'verdict', ranked.indicator_verdict,
+            'precision', COALESCE(iw.precision, 0)
+        ) ORDER BY ranked.indicator_id)
+            FILTER (WHERE ranked.feedback_position <= 500) AS feedback,
+        COUNT(*) > 500 AS feedback_overflow
+    FROM (
+        SELECT
+            indicator_feedback_rows.*,
+            ROW_NUMBER() OVER (
+                PARTITION BY indicator_feedback_rows.contract_id
+                ORDER BY indicator_feedback_rows.indicator_id
+            ) AS feedback_position
+        FROM indicator_feedback_rows
+    ) ranked
+    LEFT JOIN indicator_weights iw ON iw.indicator_id = ranked.indicator_id
+    GROUP BY ranked.contract_id
+), hydrated AS (
+SELECT
+    page_contract.id,
+    page_contract.contract_number,
+    page_contract.trd_buy_id,
+    page_contract.customer_bin,
+    COALESCE(customer_company.name_ru, '')::text AS customer_name,
+    COALESCE(customer_company.pid, 0)::bigint AS customer_pid,
+    page_contract.supplier_bin,
+    COALESCE(supplier_company.name_ru, '')::text AS supplier_name,
+    COALESCE(supplier_company.pid, 0)::bigint AS supplier_pid,
+    convert_to(COALESCE(participant_payload.participants, '[]'::jsonb)::text, 'UTF8') AS participants,
+	COALESCE(participant_payload.participants_overflow, FALSE)::boolean AS participants_overflow,
+    page_contract.contract_sum,
+    page_contract.status_id,
+    page_contract.last_update_date,
+    page_contract.score,
+    page_contract.risk_level,
+    page_contract.top_reasons,
+    page_contract.factor_breakdown,
+    COALESCE(scv.contract_verdict, sqlc.arg(in_review_verdict)::text)::text AS contract_verdict,
+    COALESCE(scv.comment, '')::text AS verdict_comment,
+    scv.updated_at AS verdict_updated_at,
+    COALESCE(scv.updated_by, 0)::bigint AS verdict_updated_by,
+    COALESCE(NULLIF(verdict_user.name, ''), verdict_user.username, '')::text AS verdict_updated_by_name,
+    convert_to(COALESCE(verdict_history.history, '[]'::jsonb)::text, 'UTF8') AS verdict_history,
+    COALESCE(verdict_history.history_overflow, FALSE)::boolean AS verdict_history_overflow,
+    convert_to(COALESCE(indicator_feedback_payload.feedback, '[]'::jsonb)::text, 'UTF8') AS indicator_feedback,
+	COALESCE(indicator_feedback_payload.feedback_overflow, FALSE)::boolean AS indicator_feedback_overflow
+FROM candidate_page page_contract
+LEFT JOIN LATERAL (
+    SELECT customer.name_ru, customer.pid
+    FROM company customer
+    WHERE customer.bin = page_contract.customer_bin
+    ORDER BY customer.year DESC NULLS LAST, customer.pid DESC
+    LIMIT 1
+) customer_company ON TRUE
+LEFT JOIN LATERAL (
+    SELECT supplier.name_ru, supplier.pid
+    FROM company supplier
+    WHERE supplier.bin = page_contract.supplier_bin
+    ORDER BY supplier.year DESC NULLS LAST, supplier.pid DESC
+    LIMIT 1
+) supplier_company ON TRUE
+LEFT JOIN participant_payload ON participant_payload.trd_buy_id = page_contract.trd_buy_id
+LEFT JOIN suspicious_contract_verdicts scv ON scv.contract_id = page_contract.id
+LEFT JOIN users verdict_user ON verdict_user.id = scv.updated_by
+LEFT JOIN verdict_history ON verdict_history.contract_id = page_contract.id
+LEFT JOIN indicator_feedback_payload ON indicator_feedback_payload.contract_id = page_contract.id
+)
+SELECT
+    COALESCE(hydrated.id, 0)::bigint AS id,
+    COALESCE(hydrated.contract_number, '')::text AS contract_number,
+    COALESCE(hydrated.trd_buy_id, 0)::bigint AS trd_buy_id,
+    COALESCE(hydrated.customer_bin, '')::text AS customer_bin,
+    COALESCE(hydrated.customer_name, '')::text AS customer_name,
+    COALESCE(hydrated.customer_pid, 0)::bigint AS customer_pid,
+    COALESCE(hydrated.supplier_bin, '')::text AS supplier_bin,
+    COALESCE(hydrated.supplier_name, '')::text AS supplier_name,
+    COALESCE(hydrated.supplier_pid, 0)::bigint AS supplier_pid,
+    COALESCE(hydrated.participants, convert_to('[]', 'UTF8')) AS participants,
+	COALESCE(hydrated.participants_overflow, FALSE)::boolean AS participants_overflow,
+    COALESCE(hydrated.contract_sum, 0)::double precision AS contract_sum,
+    COALESCE(hydrated.status_id, 0)::bigint AS status_id,
+    COALESCE(hydrated.last_update_date, NOW())::timestamptz AS last_update_date,
+    COALESCE(hydrated.score, 0)::int AS score,
+    COALESCE(hydrated.risk_level, '')::text AS risk_level,
+    COALESCE(hydrated.top_reasons, convert_to('[]', 'UTF8')) AS top_reasons,
+    COALESCE(hydrated.factor_breakdown, convert_to('[]', 'UTF8')) AS factor_breakdown,
+    COALESCE(hydrated.contract_verdict, sqlc.arg(in_review_verdict)::text)::text AS contract_verdict,
+    COALESCE(hydrated.verdict_comment, '')::text AS verdict_comment,
+    hydrated.verdict_updated_at,
+    COALESCE(hydrated.verdict_updated_by, 0)::bigint AS verdict_updated_by,
+    COALESCE(hydrated.verdict_updated_by_name, '')::text AS verdict_updated_by_name,
+    COALESCE(hydrated.verdict_history, convert_to('[]', 'UTF8')) AS verdict_history,
+    COALESCE(hydrated.verdict_history_overflow, FALSE)::boolean AS verdict_history_overflow,
+    COALESCE(hydrated.indicator_feedback, convert_to('[]', 'UTF8')) AS indicator_feedback,
+    COALESCE(hydrated.indicator_feedback_overflow, FALSE)::boolean AS indicator_feedback_overflow,
+    total.total_count,
+    CASE WHEN hydrated.id IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
+FROM total
+LEFT JOIN hydrated ON TRUE
 ORDER BY
-    CASE WHEN sqlc.arg(sort_by)::text = 'lastUpdateDate' AND sqlc.arg(sort_ascending)::bool THEN COALESCE(c.last_update_date, c.crdate) END ASC,
-    CASE WHEN sqlc.arg(sort_by)::text = 'lastUpdateDate' AND NOT sqlc.arg(sort_ascending)::bool THEN COALESCE(c.last_update_date, c.crdate) END DESC,
-    CASE WHEN sqlc.arg(sort_by)::text = 'contractSum' AND sqlc.arg(sort_ascending)::bool THEN c.contract_sum END ASC,
-    CASE WHEN sqlc.arg(sort_by)::text = 'contractSum' AND NOT sqlc.arg(sort_ascending)::bool THEN c.contract_sum END DESC,
-    CASE WHEN sqlc.arg(sort_by)::text NOT IN ('lastUpdateDate', 'contractSum') AND sqlc.arg(sort_ascending)::bool THEN scs.score END ASC,
-    CASE WHEN sqlc.arg(sort_by)::text NOT IN ('lastUpdateDate', 'contractSum') AND NOT sqlc.arg(sort_ascending)::bool THEN scs.score END DESC,
-    COALESCE(c.last_update_date, c.crdate) DESC
-LIMIT sqlc.arg(limit_count)::int
-OFFSET sqlc.arg(offset_count)::int;
+    CASE WHEN sqlc.arg(sort_by)::text = 'lastUpdateDate' AND sqlc.arg(sort_ascending)::bool THEN hydrated.last_update_date END ASC,
+    CASE WHEN sqlc.arg(sort_by)::text = 'lastUpdateDate' AND NOT sqlc.arg(sort_ascending)::bool THEN hydrated.last_update_date END DESC,
+    CASE WHEN sqlc.arg(sort_by)::text = 'contractSum' AND sqlc.arg(sort_ascending)::bool THEN hydrated.contract_sum END ASC,
+    CASE WHEN sqlc.arg(sort_by)::text = 'contractSum' AND NOT sqlc.arg(sort_ascending)::bool THEN hydrated.contract_sum END DESC,
+    CASE WHEN sqlc.arg(sort_by)::text NOT IN ('lastUpdateDate', 'contractSum') AND sqlc.arg(sort_ascending)::bool THEN hydrated.score END ASC,
+    CASE WHEN sqlc.arg(sort_by)::text NOT IN ('lastUpdateDate', 'contractSum') AND NOT sqlc.arg(sort_ascending)::bool THEN hydrated.score END DESC,
+    hydrated.last_update_date DESC,
+    hydrated.id;
+
+-- name: SuspiciousContractExistsForRegions :one
+SELECT EXISTS (
+    SELECT 1
+    FROM suspicious_contract_scores scs
+    INNER JOIN contracts c ON c.id = scs.contract_id
+    WHERE c.id = sqlc.arg(contract_id)::bigint
+        AND (NOT sqlc.arg(use_allowed_regions)::bool OR c.region_id = ANY(sqlc.arg(allowed_region_ids)::bigint[]))
+)::bool;

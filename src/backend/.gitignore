@@ -31,6 +31,7 @@ go.work.sum
 /internal/db/db.go
 /internal/db/models.go
 /internal/pb/
+/internal/service/**/mocks/*_mock.go
 
 .DS_Store
 

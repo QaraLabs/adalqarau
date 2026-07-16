@@ -3,6 +3,7 @@ package suspiciouscontracts
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -250,21 +251,58 @@ func (r *Repository) SetContractVerdict(
 		return fmt.Errorf("%s: failed inserting contract verdict history: %w", op, err)
 	}
 
-	for _, indicatorVerdict := range update.IndicatorVerdicts {
-		if err = txQueries.InsertSuspiciousIndicatorFeedback(ctx, db.InsertSuspiciousIndicatorFeedbackParams{
-			ContractID: update.ContractID, IndicatorID: indicatorVerdict.IndicatorID,
-			ContractVerdict: string(update.Verdict), IndicatorVerdict: string(indicatorVerdict.Verdict),
-			CreatedAt: timestamp, CreatedBy: update.CreatedBy,
-			E2eRunID: context_info.E2ERunIDPtr(ctx),
-		}); err != nil {
-			return fmt.Errorf("%s: failed inserting indicator feedback: %w", op, err)
+	if len(update.IndicatorVerdicts) > 0 {
+		indicatorIDs := make([]string, 0, len(update.IndicatorVerdicts))
+		indicatorVerdicts := make([]string, 0, len(update.IndicatorVerdicts))
+		for _, indicatorVerdict := range update.IndicatorVerdicts {
+			indicatorIDs = append(indicatorIDs, indicatorVerdict.IndicatorID)
+			indicatorVerdicts = append(indicatorVerdicts, string(indicatorVerdict.Verdict))
 		}
+		if err = txQueries.InsertSuspiciousIndicatorFeedbackBatch(
+			ctx,
+			db.InsertSuspiciousIndicatorFeedbackBatchParams{
+				ContractID:        update.ContractID,
+				ContractVerdict:   string(update.Verdict),
+				CreatedAt:         timestamp,
+				CreatedBy:         update.CreatedBy,
+				IndicatorIds:      indicatorIDs,
+				IndicatorVerdicts: indicatorVerdicts,
+			},
+		); err != nil {
+			return fmt.Errorf("%s: insert indicator feedback: %w", op, err)
+		}
+	}
+
+	if err = txQueries.RequestSuspiciousRecalculation(ctx); err != nil {
+		return fmt.Errorf("%s: request derived recalculation: %w", op, err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
 		return fmt.Errorf("%s: failed to commit verdict transaction: %w", op, err)
 	}
 
+	return nil
+}
+
+func (r *Repository) EnsureContractAccess(
+	ctx context.Context,
+	contractID int64,
+	allowedRegionIDs []int64,
+) error {
+	exists, err := r.queries.SuspiciousContractExistsForRegions(
+		ctx,
+		db.SuspiciousContractExistsForRegionsParams{
+			ContractID:        contractID,
+			UseAllowedRegions: len(allowedRegionIDs) > 0,
+			AllowedRegionIds:  allowedRegionIDs,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("check suspicious contract access: %w", err)
+	}
+	if !exists {
+		return errors.New("contract not found")
+	}
 	return nil
 }
 
@@ -297,7 +335,7 @@ func (r *Repository) GetIndicatorWeights(
 ) ([]model.IndicatorWeightInfo, error) {
 	const op = "suspicious_contracts.Repository.GetIndicatorWeights"
 
-	records, err := r.loadIndicatorWeights(ctx, cfg)
+	records, err := r.loadIndicatorWeightsReadOnly(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -371,6 +409,9 @@ func (r *Repository) ResetIndicatorWeight(
 	}); err != nil {
 		return nil, fmt.Errorf("%s: failed logging indicator reset: %w", op, err)
 	}
+	if err = txQueries.RequestSuspiciousRecalculation(ctx); err != nil {
+		return nil, fmt.Errorf("%s: request derived recalculation: %w", op, err)
+	}
 	if err = tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("%s: commit reset transaction: %w", op, err)
 	}
@@ -432,6 +473,13 @@ func (r *Repository) loadIndicatorWeights(
 	if err := r.ensureIndicatorWeights(ctx, cfg); err != nil {
 		return nil, err
 	}
+	return r.loadIndicatorWeightsReadOnly(ctx, cfg)
+}
+
+func (r *Repository) loadIndicatorWeightsReadOnly(
+	ctx context.Context,
+	cfg config.ConfigSuspiciousContracts,
+) (map[string]indicatorWeightRecord, error) {
 	return loadIndicatorWeights(ctx, cfg, r.queries)
 }
 
@@ -460,18 +508,9 @@ func loadIndicatorWeights(
 		records[record.IndicatorID] = record
 	}
 
-	for indicatorID, baseWeight := range defaultIndicatorWeights(cfg) {
-		if _, ok := records[indicatorID]; ok {
-			continue
-		}
-		records[indicatorID] = indicatorWeightRecord{
-			IndicatorID:     indicatorID,
-			Label:           labels[indicatorID],
-			BaseWeight:      baseWeight,
-			LearnedWeight:   baseWeight,
-			PreviousLearned: baseWeight,
-			Phase:           model.IndicatorLearningPhasePrecision,
-			Trend:           model.IndicatorWeightTrendStable,
+	for indicatorID := range defaultIndicatorWeights(cfg) {
+		if _, ok := records[indicatorID]; !ok {
+			return nil, fmt.Errorf("required indicator weight %q is missing", indicatorID)
 		}
 	}
 

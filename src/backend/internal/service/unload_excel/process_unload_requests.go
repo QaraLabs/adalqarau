@@ -71,7 +71,7 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				logger.Info(ctx, "No more unload requests to process", slog.String("operation", op))
-				return processed, nil
+				break
 			}
 			return processed, fmt.Errorf("%s: claim next unload request: %w", op, err)
 		}
@@ -97,6 +97,22 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		)
 		processed++
 	}
+
+	notificationCount, notificationErr := s.ProcessUnloadCreationNotificationsOnce(ctx)
+	processed += notificationCount
+	if notificationErr != nil {
+		logger.Error(
+			ctx,
+			"Unload creation notification processing failed",
+			slog.String("operation", op),
+			logger.WithError(notificationErr),
+		)
+	}
+	if err := ctx.Err(); err != nil {
+		return processed, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return processed, nil
 }
 
 func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {

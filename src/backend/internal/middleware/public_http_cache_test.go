@@ -22,14 +22,16 @@ type publicCacheQueriesStub struct {
 	cached      db.IndicatorResponseCache
 	getErr      error
 	getCalls    atomic.Int32
+	getKeys     []string
 	upsertCalls []db.UpsertIndicatorResponseCacheParams
 }
 
 func (s *publicCacheQueriesStub) GetIndicatorResponseCache(
-	context.Context,
-	string,
+	_ context.Context,
+	key string,
 ) (db.IndicatorResponseCache, error) {
 	s.getCalls.Add(1)
+	s.getKeys = append(s.getKeys, key)
 	return s.cached, s.getErr
 }
 
@@ -57,10 +59,14 @@ func TestPublicHTTPCacheMiddleware_CacheHitPreservesResponse(t *testing.T) {
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil))
 
 	require.Zero(t, downstreamCalls.Load())
+	require.Len(t, queries.getKeys, 1)
+	assert.True(t, strings.HasPrefix(queries.getKeys[0], "v2:"))
 	assert.Equal(t, http.StatusCreated, response.Code)
 	assert.Equal(t, "cached", response.Body.String())
-	assert.Equal(t, []string{"a=1", "b=2"}, response.Header().Values("Set-Cookie"))
+	assert.Empty(t, response.Header().Values("Set-Cookie"))
 	assert.NotEqual(t, "999", response.Header().Get("Content-Length"))
+	assert.Equal(t, "hit", response.Header().Get(middleware.CacheStatusHeader))
+	assert.Equal(t, "interactive", response.Header().Get(middleware.SLOClassHeader))
 }
 
 func TestPublicHTTPCacheMiddleware_MissReplaysBodyAndStoresSuccess(t *testing.T) {
@@ -328,6 +334,100 @@ func TestPublicHTTPCacheMiddleware_SkipsRoleVaryingPathsWithoutCacheIO(t *testin
 			assert.Empty(t, queries.upsertCalls)
 		})
 	}
+}
+
+func TestPublicHTTPCacheMiddleware_BypassesEverySessionCookie(t *testing.T) {
+	t.Parallel()
+
+	queries := &publicCacheQueriesStub{cached: db.IndicatorResponseCache{Response: []byte(
+		`{"statusCode":200,"header":{},"body":"Y2FjaGVk"}`,
+	)}}
+	var calls atomic.Int32
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte(strconv.FormatInt(int64(calls.Add(1)), 10)))
+		}),
+	)
+
+	cookies := []string{
+		"authula_session=alice-region-1",
+		"authula_session=bob-region-2",
+		"authula_session=invalid",
+	}
+	for _, cookie := range cookies {
+		request := httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil)
+		request.Header.Set("Cookie", cookie)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		assert.Equal(t, "bypass", response.Header().Get(middleware.CacheStatusHeader))
+	}
+
+	assert.Equal(t, int32(len(cookies)), calls.Load())
+	assert.Empty(t, queries.getKeys)
+	assert.Empty(t, queries.upsertCalls)
+}
+
+func TestPublicHTTPCacheMiddleware_StripsVolatileHeadersFromHit(t *testing.T) {
+	t.Parallel()
+
+	queries := &publicCacheQueriesStub{cached: db.IndicatorResponseCache{Response: []byte(
+		`{"statusCode":200,"header":{` +
+			`"Server-Timing":["app;dur=999.000"],` +
+			`"X-AdalQarau-SLO-Class":["interactive"],` +
+			`"X-Request-ID":["stale-request"],` +
+			`"X-Correlation-ID":["stale-correlation"],` +
+			`"traceparent":["stale-trace"],` +
+			`"X-Safe":["preserved"]},"body":"Y2FjaGVk"}`,
+	)}}
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(http.NotFoundHandler())
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(
+		response,
+		httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil),
+	)
+
+	assert.Empty(t, response.Header().Values(middleware.ServerTimingHeader))
+	assert.Equal(t, "interactive", response.Header().Get(middleware.SLOClassHeader))
+	assert.Empty(t, response.Header().Get(middleware.RequestIDHeader))
+	assert.Empty(t, response.Header().Get(middleware.CorrelationIDHeader))
+	assert.Empty(t, response.Header().Get("traceparent"))
+	assert.Equal(t, "preserved", response.Header().Get("X-Safe"))
+	assert.Equal(t, "hit", response.Header().Get(middleware.CacheStatusHeader))
+}
+
+func TestPublicHTTPCacheMiddleware_DoesNotPersistVolatileHeadersOnMiss(t *testing.T) {
+	t.Parallel()
+
+	queries := &publicCacheQueriesStub{getErr: pgx.ErrNoRows}
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set(middleware.ServerTimingHeader, `app;dur=1.000;desc="interactive"`)
+			w.Header().Set(middleware.SLOClassHeader, "interactive")
+			w.Header().Set(middleware.RequestIDHeader, "current-request")
+			w.Header().Set("Set-Cookie", "fresh-session=1")
+			w.Header().Set("traceparent", "current-trace")
+			w.Header().Set("X-Safe", "preserved")
+			_, _ = w.Write([]byte("fresh"))
+		},
+	))
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(
+		response,
+		httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil),
+	)
+
+	assert.Equal(t, "miss", response.Header().Get(middleware.CacheStatusHeader))
+	assert.NotEmpty(t, response.Header().Get(middleware.ServerTimingHeader))
+	assert.Equal(t, "current-request", response.Header().Get(middleware.RequestIDHeader))
+	assert.Equal(t, "fresh-session=1", response.Header().Get("Set-Cookie"))
+	require.Len(t, queries.upsertCalls, 1)
+	persisted := string(queries.upsertCalls[0].Response)
+	assert.NotContains(t, persisted, "Server-Timing")
+	assert.NotContains(t, persisted, "X-AdalQarau-SLO-Class")
+	assert.NotContains(t, persisted, "X-Request-ID")
+	assert.NotContains(t, persisted, "Set-Cookie")
+	assert.NotContains(t, persisted, "traceparent")
+	assert.Contains(t, persisted, "X-Safe")
 }
 
 func TestPublicHTTPCacheMiddleware_SkipsAnomalousPricesList(t *testing.T) {

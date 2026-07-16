@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -16,6 +17,218 @@ func readSchemaFile(t *testing.T, path string) string {
 	}
 
 	return string(b)
+}
+
+func TestLatencyMigrationsRetainStrictCatalogAndRolloutGuards(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join("..", "..")
+	tests := []struct {
+		name     string
+		path     string
+		required []string
+	}{
+		{
+			name: "recalculation generation",
+			path: filepath.Join(root, "migrations", "20260716130500_suspicious_recalculation_generation.sql"),
+			required: []string{
+				"requested_generation BIGINT NOT NULL",
+				"processed_generation BIGINT NOT NULL",
+				"i.indisprimary",
+				"i.indisvalid",
+				"i.indisready",
+				"processed_generation <= requested_generation",
+			},
+		},
+		{
+			name: "company risk materialized views",
+			path: filepath.Join(root, "migrations", "20260716131000_populate_company_risk_views.sql"),
+			required: []string{
+				"c.relkind = 'm'",
+				"c.relispopulated",
+				"i.indisunique",
+				"i.indisvalid",
+				"i.indisready",
+				"i.indpred IS NULL",
+				"index_namespace.nspname = 'public'",
+				"index_class.relkind = 'i'",
+				"access_method.amname = 'btree'",
+				"i.indexprs IS NULL",
+				"i.indnkeyatts = CARDINALITY(view_record.key_names)",
+				"i.indnatts = CARDINALITY(view_record.key_names)",
+				"key_attribute.attnum = i.indkey[key_position.position - 1]",
+				"key_attribute.attname IS DISTINCT FROM view_record.key_names[key_position.position]",
+				"REFRESH MATERIALIZED VIEW public.%I",
+				"RAISE EXCEPTION",
+			},
+		},
+		{
+			name: "indicator weight seed",
+			path: filepath.Join(root, "migrations", "20260716130400_seed_suspicious_indicator_weights.sql"),
+			required: []string{
+				"indicator_weights has incompatible catalog definitions",
+				"ON CONFLICT (indicator_id) DO NOTHING",
+				"weights.updated_at IS NULL",
+			},
+		},
+	}
+
+	for _, test := range tests {
+		test := test
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			migration := readSchemaFile(t, test.path)
+			for _, required := range test.required {
+				if !strings.Contains(migration, required) {
+					t.Fatalf("%s is missing rollout guard %q", test.path, required)
+				}
+			}
+		})
+	}
+}
+
+func TestYearScopeRegionMigrationAcceptsOnlyTheExactExistingConstraint(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(
+		"..",
+		"..",
+		"migrations",
+		"20260630160000_year_scope_indicators_by_region.sql",
+	)
+	migration := readSchemaFile(t, path)
+	for _, required := range []string{
+		"-- +goose StatementBegin",
+		"c.contype = 'u'",
+		"c.convalidated",
+		"NOT c.condeferrable",
+		"NOT c.condeferred",
+		"c.conkey = ARRAY[",
+		"a.attname = 'region_id'",
+		"a.attname = 'indicator'",
+		"a.attname = 'fin_year'",
+		"ADD CONSTRAINT analytics_indicators_by_region_region_id_indicator_fin_year_key",
+		"UNIQUE (region_id, indicator, fin_year)",
+		"RAISE EXCEPTION '% has an incompatible definition'",
+		"-- +goose StatementEnd",
+	} {
+		if !strings.Contains(migration, required) {
+			t.Fatalf("year-scope region migration is missing retry guard %q", required)
+		}
+	}
+}
+
+func TestUnloadCreationNotificationMigrationsSeparateDDLAndBackfill(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join("..", "..", "migrations")
+	ddl := readSchemaFile(
+		t,
+		filepath.Join(root, "20260716130000_unload_creation_notification.sql"),
+	)
+	backfill := readSchemaFile(
+		t,
+		filepath.Join(root, "20260716130001_backfill_unload_creation_notifications.sql"),
+	)
+
+	for _, required := range []string{
+		"ALTER TABLE public.unload_requests",
+		"ADD COLUMN IF NOT EXISTS created_notification_sent_at TIMESTAMPTZ DEFAULT NOW()",
+		"created_notification_sent_at SET DEFAULT NOW()",
+		"marker_default IS NULL",
+		"LOWER(REGEXP_REPLACE(marker_default, '[[:space:]]+', '', 'g')) NOT IN",
+		"'now()'",
+		"'current_timestamp'",
+		"created_notification_attempts must default to 0",
+		"created_notification_lease_expires_at",
+		"created_notification_retry_not_before",
+	} {
+		if !strings.Contains(ddl, required) {
+			t.Fatalf("notification DDL migration is missing %q", required)
+		}
+	}
+	if strings.Contains(ddl, "UPDATE public.unload_requests") {
+		t.Fatal("notification DDL migration must commit before the table backfill")
+	}
+	if strings.Contains(backfill, "ALTER TABLE") {
+		t.Fatal("notification backfill migration must not acquire the DDL lock")
+	}
+	for _, required := range []string{
+		"UPDATE public.unload_requests",
+		"WHERE created_notification_sent_at IS NULL",
+		"historical unload creation-notification backfill is incomplete",
+		"Historical rows must never become notification-eligible during rollback",
+	} {
+		if !strings.Contains(backfill, required) {
+			t.Fatalf("notification backfill migration is missing %q", required)
+		}
+	}
+}
+
+func TestCompanyRiskReadinessQueryRequiresExactPublicBtreeIndexes(t *testing.T) {
+	t.Parallel()
+
+	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "company_indicators.sql"))
+	for _, required := range []string{
+		"idx_namespace.nspname = sqlc.arg('schema_name')",
+		"idx.relkind = 'i'",
+		"access_method.amname = 'btree'",
+		"i.indisunique",
+		"i.indisvalid",
+		"i.indisready",
+		"i.indpred IS NULL",
+		"i.indexprs IS NULL",
+		"WHEN 'mv_company_risk' THEN 1",
+		"WHEN 'mv_company_risk_trend' THEN 2",
+		"i.indnatts = i.indnkeyatts",
+		"key_attribute.attnum = i.indkey[expected_key.position::integer - 1]",
+		"key_attribute.attname IS DISTINCT FROM expected_key.column_name",
+		"ARRAY['company_bin']::text[]",
+		"ARRAY['company_bin', 'period']::text[]",
+	} {
+		if !strings.Contains(query, required) {
+			t.Fatalf("company risk readiness query is missing exact index guard %q", required)
+		}
+	}
+}
+
+func TestUnloadCreationNotificationIndexMigrationIsRetrySafeAndExact(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(
+		"..",
+		"..",
+		"migrations",
+		"20260716130002_unload_creation_notification_index.sql",
+	)
+	migration := readSchemaFile(t, path)
+	drop := "DROP INDEX CONCURRENTLY IF EXISTS public.idx_unload_requests_creation_notification_queue"
+	create := "CREATE INDEX CONCURRENTLY idx_unload_requests_creation_notification_queue"
+	if dropPosition, createPosition := strings.Index(migration, drop), strings.Index(migration, create); dropPosition < 0 || createPosition < 0 || dropPosition > createPosition {
+		t.Fatal("notification index migration must concurrently drop a failed artifact before creating")
+	}
+	if strings.Count(migration, drop) != 2 {
+		t.Fatal("notification index migration must concurrently drop in both retry-safe Up and Down")
+	}
+	for _, required := range []string{
+		"-- +goose NO TRANSACTION",
+		"ON public.unload_requests (created_at, id)",
+		"WHERE created_notification_sent_at IS NULL",
+		"index_catalog.indisvalid",
+		"index_catalog.indisready",
+		"index_catalog.indnkeyatts = 2",
+		"index_catalog.indnatts = 2",
+		"index_catalog.indexprs IS NULL",
+		"index_catalog.indpred IS NOT NULL",
+		"pg_get_indexdef(index_catalog.indexrelid, 1, FALSE) = 'created_at'",
+		"pg_get_indexdef(index_catalog.indexrelid, 2, FALSE) = 'id'",
+		"created_notification_sent_atisnull",
+		"RAISE EXCEPTION",
+	} {
+		if !strings.Contains(migration, required) {
+			t.Fatalf("notification index migration is missing exact guard %q", required)
+		}
+	}
 }
 
 func TestMigrationAndSqlcSchemaIdsAreAutogenerated(t *testing.T) {

@@ -18,16 +18,19 @@ const testWorkerID = "test-worker"
 
 // MockRepository mocks the unload excel repository.
 type MockRepository struct {
-	createUnload           func(ctx context.Context, unload export.Unload) (int64, error)
-	getUnloadList          func(ctx context.Context) ([]export.Unload, error)
-	getUnloadListByLogin   func(ctx context.Context, login string) ([]export.Unload, error)
-	getDownloadURL         func(ctx context.Context, unloadID int64) (string, error)
-	cancelUnload           func(ctx context.Context, unloadID int64) error
-	claimNextUnloadRequest func(ctx context.Context, workerID string, leaseDuration time.Duration, maxAttempts, deadLetterBatchSize int, leaseExpiredDiagnostic string) (export.Unload, error)
-	claimUnloadRequestByID func(ctx context.Context, unloadID int64, workerID string, leaseDuration time.Duration, maxAttempts int, leaseExpiredDiagnostic string) (export.Unload, error)
-	renewUnloadLease       func(ctx context.Context, unloadID int64, workerID, leaseToken string, leaseDuration time.Duration) (bool, error)
-	failUnload             func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, maxAttempts int, retryDelay time.Duration) (export.Status, bool, error)
-	completeUnload         func(ctx context.Context, unloadID int64, url string, workerID, leaseToken string) (bool, error)
+	createUnload                 func(ctx context.Context, unload export.Unload) (int64, error)
+	getUnloadList                func(ctx context.Context) ([]export.Unload, error)
+	getUnloadListByLogin         func(ctx context.Context, login string) ([]export.Unload, error)
+	getDownloadURL               func(ctx context.Context, unloadID int64) (string, error)
+	cancelUnload                 func(ctx context.Context, unloadID int64) error
+	claimNextUnloadRequest       func(ctx context.Context, workerID string, leaseDuration time.Duration, maxAttempts, deadLetterBatchSize int, leaseExpiredDiagnostic string) (export.Unload, error)
+	claimUnloadRequestByID       func(ctx context.Context, unloadID int64, workerID string, leaseDuration time.Duration, maxAttempts int, leaseExpiredDiagnostic string) (export.Unload, error)
+	renewUnloadLease             func(ctx context.Context, unloadID int64, workerID, leaseToken string, leaseDuration time.Duration) (bool, error)
+	claimCreationNotification    func(ctx context.Context, workerID string, leaseDuration time.Duration) (export.UnloadCreationNotification, error)
+	completeCreationNotification func(ctx context.Context, unloadID int64, workerID, leaseToken string) (bool, error)
+	failCreationNotification     func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, retryDelay time.Duration) (bool, error)
+	failUnload                   func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, maxAttempts int, retryDelay time.Duration) (export.Status, bool, error)
+	completeUnload               func(ctx context.Context, unloadID int64, url string, workerID, leaseToken string) (bool, error)
 }
 
 func (m *MockRepository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
@@ -104,6 +107,41 @@ func (m *MockRepository) RenewUnloadLease(
 ) (bool, error) {
 	if m.renewUnloadLease != nil {
 		return m.renewUnloadLease(ctx, unloadID, workerID, leaseToken, leaseDuration)
+	}
+	return false, errors.New("not implemented")
+}
+
+func (m *MockRepository) ClaimNextUnloadCreationNotification(
+	ctx context.Context,
+	workerID string,
+	leaseDuration time.Duration,
+) (export.UnloadCreationNotification, error) {
+	if m.claimCreationNotification != nil {
+		return m.claimCreationNotification(ctx, workerID, leaseDuration)
+	}
+	return export.UnloadCreationNotification{}, errors.New("not implemented")
+}
+
+func (m *MockRepository) CompleteUnloadCreationNotification(
+	ctx context.Context,
+	unloadID int64,
+	workerID, leaseToken string,
+) (bool, error) {
+	if m.completeCreationNotification != nil {
+		return m.completeCreationNotification(ctx, unloadID, workerID, leaseToken)
+	}
+	return false, errors.New("not implemented")
+}
+
+func (m *MockRepository) FailUnloadCreationNotification(
+	ctx context.Context,
+	unloadID int64,
+	err error,
+	workerID, leaseToken string,
+	retryDelay time.Duration,
+) (bool, error) {
+	if m.failCreationNotification != nil {
+		return m.failCreationNotification(ctx, unloadID, err, workerID, leaseToken, retryDelay)
 	}
 	return false, errors.New("not implemented")
 }

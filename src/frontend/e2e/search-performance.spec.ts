@@ -1,12 +1,17 @@
+import type { DescService } from "@bufbuild/protobuf";
 import type { Interceptor } from "@connectrpc/connect";
 import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
+import { expect, test } from "@playwright/test";
 import type { AuthSession } from "./support/auth";
+import latencyPolicy from "../../../docs/api-latency-slo-policy.json" with { type: "json" };
 import { AcceleratedPaymentsService } from "../proto/accelerated_payments/v1/accelerated_payments_pb";
+import { AdminService } from "../proto/admin/v1/admin_pb";
 import {
   DeviationType,
   AnomalousPricesService,
 } from "../proto/anomalous_prices/v1/anomalous_prices_pb";
+import { AuthService } from "../proto/auth/v1/auth_pb";
 import { CompanyIndicatorsService } from "../proto/company_indicators/v1/company_indicators_pb";
 import { ContractFragmentationService } from "../proto/contract_fragmentation/v1/contract_fragmentation_pb";
 import { ContractSumIncreaseService } from "../proto/contract_sum_increase/v1/contract_sum_increase_pb";
@@ -14,32 +19,86 @@ import { HomeService } from "../proto/home/v1/home_pb";
 import { JointBiddersService } from "../proto/joint_bidders/v1/joint_bidders_pb";
 import { MinimalDumpingService } from "../proto/minimal_dumping/v1/minimal_dumping_pb";
 import { PartnershipIntensityService } from "../proto/partnership_intensity/v1/partnership_intensity_pb";
+import { RiskIndicatorsService } from "../proto/risk_indicators/v1/risk_indicators_pb";
 import { IndicatorStatus } from "../proto/shared/v1/shared_pb";
 import { SuperDumpingService } from "../proto/super_dumping/v1/super_dumping_pb";
 import { SuspiciousContractsService } from "../proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import { TelegramService } from "../proto/telegram/v1/telegram_pb";
+import { UnloadExcelService } from "../proto/unload_excel/v1/unload_excel_pb";
 import { VisualizationService } from "../proto/visualization/v1/visualization_pb";
-import { generateCompanyReportRemotely } from "./support/api";
-import {
-  authenticatedUsername,
-  AUTHULA_SESSION_COOKIE,
-  loginViaApi,
-} from "./support/auth";
-import {
-  captureCompanyReportsSnapshot,
-  expectCompanyReportCreated,
-  prepareCompanyReportMutation,
-  restoreCompanyReportsSnapshot,
-} from "./support/db";
-import { readE2EEnv } from "./support/env";
-import { expect, test } from "./support/mutation-test";
+import { AUTHULA_SESSION_COOKIE, loginViaApi } from "./support/auth";
+import { requireLatencySLOEnv } from "./support/env";
 
-const maxSearchDurationMs = 3_500;
+const serverP95TargetMs = latencyPolicy.p95TargetMs;
+const registeredUnaryServiceCount = latencyPolicy.registeredUnaryServiceCount;
+const registeredUnaryRpcCount = latencyPolicy.registeredUnaryRpcCount;
 const maxApiSetupAttempts = 3;
+const latencyTestSetupAllowanceMs = 60_000;
+
+const registeredServices: DescService[] = [
+  AcceleratedPaymentsService,
+  AdminService,
+  AnomalousPricesService,
+  AuthService,
+  CompanyIndicatorsService,
+  ContractFragmentationService,
+  ContractSumIncreaseService,
+  HomeService,
+  JointBiddersService,
+  MinimalDumpingService,
+  PartnershipIntensityService,
+  RiskIndicatorsService,
+  SuperDumpingService,
+  SuspiciousContractsService,
+  TelegramService,
+  UnloadExcelService,
+  VisualizationService,
+];
+
+const jobStartProcedures = new Set(latencyPolicy.jobStartProcedures);
+
+const longCompletionExclusions = new Set(
+  Object.keys(latencyPolicy.longCompletionExclusions),
+);
+
+const optionalAuthProcedures = new Set(latencyPolicy.auth.optionalProcedures);
+
+const representativeProcedures = new Set([
+  "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments",
+  "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices",
+  "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicators",
+  "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicatorsSummary",
+  "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies",
+  "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations",
+  "/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
+  "/home.v1.HomeService/GetIndicatorsSummary",
+  "/home.v1.HomeService/GetMyTasks",
+  "/home.v1.HomeService/GetRecentDecisions",
+  "/joint_bidders.v1.JointBiddersService/GetJointBidders",
+  "/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts",
+  "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities",
+  "/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts",
+  "/suspicious_contracts.v1.SuspiciousContractsService/GetIndicatorWeights",
+  "/suspicious_contracts.v1.SuspiciousContractsService/GetSuspiciousContracts",
+  "/visualization.v1.VisualizationService/GetIndicatorsByRegion",
+  "/visualization.v1.VisualizationService/GetIndicatorsByYear",
+  "/visualization.v1.VisualizationService/GetMarketStats",
+  "/visualization.v1.VisualizationService/GetTenderCompetition",
+  "/visualization.v1.VisualizationService/GetTenderDistribution",
+]);
+
+type ServerTimingCollector = {
+  samples: number[];
+};
 
 type ServiceProbe = {
   name: string;
   run: () => Promise<unknown>;
 };
+
+test.beforeEach(() => {
+  requireLatencySLOEnv();
+});
 
 function findFirstCollection(response: Record<string, unknown>) {
   const seen = new Set<unknown>();
@@ -65,20 +124,64 @@ function assertResponsePayload(response: unknown, label: string) {
   expect(collection, `${label} should return structured payload`).toBeTruthy();
 }
 
+function latencyTestTimeout(sampledProcedureCount: number, oneOffCalls = 0) {
+  const sloEnv = requireLatencySLOEnv();
+  const sampledCalls =
+    (sloEnv.latencySLOWarmupCount + sloEnv.latencySLOSampleCount) *
+    sampledProcedureCount;
+  return (
+    latencyTestSetupAllowanceMs +
+    (sampledCalls + oneOffCalls) * serverP95TargetMs
+  );
+}
+
 async function expectCompletesWithin<T>(
   label: string,
   operation: () => Promise<T>,
+  timings: ServerTimingCollector,
 ) {
-  const startedAt = performance.now();
-  const result = await operation();
-  const durationMs = performance.now() - startedAt;
+  const sloEnv = requireLatencySLOEnv();
+  for (let warmup = 0; warmup < sloEnv.latencySLOWarmupCount; warmup += 1) {
+    await operation();
+  }
+  const firstSample = timings.samples.length;
+  let result: T | undefined;
+  for (let sample = 0; sample < sloEnv.latencySLOSampleCount; sample += 1) {
+    result = await operation();
+  }
+
+  const samples = timings.samples.slice(firstSample);
+  expect(
+    samples,
+    `${label} should expose one server timing per call`,
+  ).toHaveLength(sloEnv.latencySLOSampleCount);
+  const p50 = percentile(samples, 0.5);
+  const p95 = percentile(samples, 0.95);
+  const p99 = percentile(samples, 0.99);
+  test.info().annotations.push({
+    type: "server-latency-slo",
+    description: `${label} env=${sloEnv.latencySLOEnvironment} snapshot=${sloEnv.latencySLOSnapshot} warmup=${sloEnv.latencySLOWarmupCount} n=${samples.length} p50=${p50.toFixed(3)}ms p95=${p95.toFixed(3)}ms p99=${p99.toFixed(3)}ms`,
+  });
 
   expect(
-    durationMs,
-    `${label} took ${Math.round(durationMs)}ms`,
-  ).toBeLessThanOrEqual(maxSearchDurationMs);
+    p95,
+    `${label} server p95=${p95.toFixed(3)}ms from ${samples.length} samples`,
+  ).toBeLessThanOrEqual(serverP95TargetMs);
 
-  return result;
+  return result as T;
+}
+
+function percentile(samples: number[], quantile: number) {
+  const sorted = [...samples].sort((left, right) => left - right);
+  const index = Math.ceil(quantile * sorted.length) - 1;
+  return sorted[Math.max(0, index)] ?? Number.NaN;
+}
+
+function parseServerDuration(header: string | null) {
+  const match = header?.match(/(?:^|,)\s*http;dur=([0-9]+(?:\.[0-9]+)?)/);
+  if (!match) return undefined;
+  const duration = Number(match[1]);
+  return Number.isFinite(duration) ? duration : undefined;
 }
 
 async function withApiSetupRetry<T>(operation: () => Promise<T>) {
@@ -99,8 +202,11 @@ async function withApiSetupRetry<T>(operation: () => Promise<T>) {
   throw lastError;
 }
 
-function createAuthenticatedTransport(session: AuthSession) {
-  const env = readE2EEnv();
+function createAuthenticatedTransport(
+  session: AuthSession,
+  timings: ServerTimingCollector,
+) {
+  const env = requireLatencySLOEnv();
   const authInterceptor: Interceptor = (next) => async (req) => {
     req.header.set(
       "Cookie",
@@ -108,15 +214,22 @@ function createAuthenticatedTransport(session: AuthSession) {
     );
     return next(req);
   };
+  const timingInterceptor: Interceptor = (next) => async (req) => {
+    const response = await next(req);
+    const duration = parseServerDuration(response.header.get("Server-Timing"));
+    if (duration != null) timings.samples.push(duration);
+    return response;
+  };
 
   return createConnectTransport({
     baseUrl: env.apiBaseUrl,
-    interceptors: [authInterceptor],
+    interceptors: [timingInterceptor, authInterceptor],
   });
 }
 
 type AuthenticatedApiFixtures = {
   session: AuthSession;
+  timings: ServerTimingCollector;
   transport: ReturnType<typeof createAuthenticatedTransport>;
 };
 
@@ -124,9 +237,175 @@ const authenticatedTest = test.extend<AuthenticatedApiFixtures>({
   session: async ({ request }, provide) => {
     await provide(await loginViaApi(request));
   },
-  transport: async ({ session }, provide) => {
-    await provide(createAuthenticatedTransport(session));
+  timings: async ({ request: _request }, provide) => {
+    await provide({ samples: [] });
   },
+  transport: async ({ session, timings }, provide) => {
+    await provide(createAuthenticatedTransport(session, timings));
+  },
+});
+
+test("coverage-only RPC inventory is complete and emits server timings", async ({
+  request,
+}) => {
+  test.setTimeout(
+    latencyTestTimeout(0, latencyPolicy.auth.protectedProcedureCount),
+  );
+  expect(latencyPolicy.version).toBe(1);
+  expect(serverP95TargetMs).toBe(1_000);
+  expect(registeredServices).toHaveLength(registeredUnaryServiceCount);
+  const procedures = registeredServices.flatMap((service) =>
+    service.methods.map((method) => ({
+      class: longCompletionExclusions.has(`/${service.typeName}/${method.name}`)
+        ? "long_completion_excluded"
+        : jobStartProcedures.has(`/${service.typeName}/${method.name}`)
+          ? "job_start"
+          : "interactive",
+      method,
+      procedure: `/${service.typeName}/${method.name}`,
+    })),
+  );
+  expect(procedures).toHaveLength(registeredUnaryRpcCount);
+  expect(procedures.every(({ method }) => method.methodKind === "unary")).toBe(
+    true,
+  );
+  expect(
+    procedures.filter(({ class: policyClass }) => policyClass === "job_start"),
+  ).toHaveLength(latencyPolicy.classes.jobStart);
+  expect(
+    procedures.filter(
+      ({ class: policyClass }) => policyClass === "interactive",
+    ),
+  ).toHaveLength(latencyPolicy.classes.interactive);
+  expect(
+    procedures.filter(
+      ({ class: policyClass }) => policyClass === "long_completion_excluded",
+    ),
+  ).toHaveLength(latencyPolicy.classes.longCompletionExcluded);
+  const procedureNames = new Set(procedures.map(({ procedure }) => procedure));
+  expect(optionalAuthProcedures.size).toBe(
+    latencyPolicy.auth.optionalProcedureCount,
+  );
+  expect(
+    [...optionalAuthProcedures].every((procedure) =>
+      procedureNames.has(procedure),
+    ),
+  ).toBe(true);
+  expect(
+    procedures.filter(
+      ({ procedure }) => !optionalAuthProcedures.has(procedure),
+    ),
+  ).toHaveLength(latencyPolicy.auth.protectedProcedureCount);
+  expect(
+    [...representativeProcedures].every((procedure) =>
+      procedureNames.has(procedure),
+    ),
+  ).toBe(true);
+
+  const sloEnv = requireLatencySLOEnv();
+  const baseUrl = sloEnv.apiBaseUrl.replace(/\/$/, "");
+  const inventory: Array<Record<string, unknown>> = [];
+  for (const { class: policyClass, procedure } of procedures) {
+    const commonEvidence = {
+      authMode: optionalAuthProcedures.has(procedure)
+        ? "optional"
+        : "protected",
+      class: policyClass,
+      evidenceState:
+        policyClass === "long_completion_excluded"
+          ? "excluded_unmeasured"
+          : "coverage_only_unproven",
+      exclusionReason:
+        latencyPolicy.longCompletionExclusions[
+          procedure as keyof typeof latencyPolicy.longCompletionExclusions
+        ] ?? null,
+      fixture: "none",
+      kind: "rpc",
+      latencyEvidence: false,
+      procedure,
+      representativeFixture: representativeProcedures.has(procedure),
+      rollback: "none; read-only authorization probe or inventory-only row",
+      sampleCount: 0,
+      snapshot: sloEnv.latencySLOSnapshot,
+      targetMs:
+        policyClass === "long_completion_excluded" ? null : serverP95TargetMs,
+    };
+
+    if (optionalAuthProcedures.has(procedure)) {
+      inventory.push({
+        ...commonEvidence,
+        expectedStatus: null,
+        observedClass: null,
+        probe: "inventory_only",
+        status: null,
+        timingMs: null,
+      });
+      continue;
+    }
+
+    const response = await request.post(`${baseUrl}${procedure}`, {
+      data: {},
+      headers: {
+        "Connect-Protocol-Version": "1",
+      },
+    });
+    const timingHeader = response.headers()["server-timing"];
+    const duration = parseServerDuration(timingHeader);
+    expect(
+      duration,
+      `${procedure} coverage probe must expose numeric server timing`,
+    ).toBeDefined();
+    expect(response.headers()["x-adalqarau-slo-class"]).toBe(policyClass);
+    expect(
+      response.status(),
+      `${procedure} must reject a missing session`,
+    ).toBe(401);
+    inventory.push({
+      ...commonEvidence,
+      expectedStatus: 401,
+      observedClass: response.headers()["x-adalqarau-slo-class"],
+      probe: "missing_session",
+      status: response.status(),
+      timingMs: duration,
+    });
+  }
+  for (const surface of latencyPolicy.infrastructure) {
+    inventory.push({
+      ...surface,
+      evidenceState:
+        surface.class === "long_completion_excluded"
+          ? "excluded_unmeasured"
+          : "missing_representative_fixture",
+      expectedStatus: null,
+      fixture: "none",
+      kind: "infrastructure",
+      latencyEvidence: false,
+      observedClass: null,
+      probe: "inventory_only",
+      requiredAuth: "surface-specific",
+      requiredRole: "infrastructure",
+      rollback: "none",
+      sampleCount: 0,
+      snapshot: sloEnv.latencySLOSnapshot,
+      status: null,
+      timingMs: null,
+    });
+  }
+
+  expect(inventory.filter(({ kind }) => kind === "rpc")).toHaveLength(
+    registeredUnaryRpcCount,
+  );
+  expect(
+    inventory.filter(({ kind }) => kind === "infrastructure"),
+  ).toHaveLength(latencyPolicy.infrastructure.length);
+  expect(inventory).toHaveLength(
+    registeredUnaryRpcCount + latencyPolicy.infrastructure.length,
+  );
+
+  await test.info().attach("rpc-latency-inventory.json", {
+    body: JSON.stringify(inventory, null, 2),
+    contentType: "application/json",
+  });
 });
 
 async function findSearchSeed(
@@ -270,25 +549,53 @@ function suspiciousListRequest() {
   };
 }
 
+type ProtoTimestamp = {
+  nanos: number;
+  seconds: bigint;
+};
+
+function timestampMillis(timestamp: ProtoTimestamp | undefined) {
+  if (!timestamp) throw new Error("expected timestamp");
+  return Number(timestamp.seconds) * 1_000 + timestamp.nanos / 1_000_000;
+}
+
+function almatyCalendarDate(timestamp: ProtoTimestamp | undefined) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "Asia/Almaty",
+    year: "numeric",
+  }).formatToParts(new Date(timestampMillis(timestamp)));
+  const values = Object.fromEntries(
+    parts.map(({ type, value }) => [type, value]),
+  );
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 authenticatedTest(
   "home APIs return structured payloads within the duration bound",
-  async ({ transport }) => {
+  async ({ timings, transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(3));
     const home = createClient(HomeService, transport);
 
     const homeSummary = await expectCompletesWithin(
       "home.getIndicatorsSummary",
       () => home.getIndicatorsSummary({ year: new Date().getFullYear() }),
+      timings,
     );
     assertResponsePayload(homeSummary, "HomeService.getIndicatorsSummary");
 
-    const myTasks = await expectCompletesWithin("home.getMyTasks", () =>
-      home.getMyTasks({ limit: 10 }),
+    const myTasks = await expectCompletesWithin(
+      "home.getMyTasks",
+      () => home.getMyTasks({ limit: 10 }),
+      timings,
     );
     assertResponsePayload(myTasks, "HomeService.getMyTasks");
 
     const recentDecisions = await expectCompletesWithin(
       "home.getRecentDecisions",
       () => home.getRecentDecisions({ limit: 10 }),
+      timings,
     );
     assertResponsePayload(recentDecisions, "HomeService.getRecentDecisions");
   },
@@ -296,12 +603,14 @@ authenticatedTest(
 
 authenticatedTest(
   "visualization APIs return structured payloads within the duration bound",
-  async ({ transport }) => {
+  async ({ timings, transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(5));
     const visualization = createClient(VisualizationService, transport);
 
     const vizMarket = await expectCompletesWithin(
       "visualization.getMarketStats",
       () => visualization.getMarketStats({ fromYear: 2016, toYear: 2026 }),
+      timings,
     );
     assertResponsePayload(vizMarket, "VisualizationService.getMarketStats");
 
@@ -309,6 +618,7 @@ authenticatedTest(
       "visualization.getTenderCompetition",
       () =>
         visualization.getTenderCompetition({ fromYear: 2016, toYear: 2026 }),
+      timings,
     );
     assertResponsePayload(
       vizCompetition,
@@ -323,6 +633,7 @@ authenticatedTest(
           maxParticipants: 10,
           excludeDirectProcurement: false,
         }),
+      timings,
     );
     assertResponsePayload(
       vizDistribution,
@@ -335,6 +646,7 @@ authenticatedTest(
         visualization.getIndicatorsByRegion({
           year: new Date().getFullYear(),
         }),
+      timings,
     );
     assertResponsePayload(
       vizByRegion,
@@ -344,6 +656,7 @@ authenticatedTest(
     const vizByYear = await expectCompletesWithin(
       "visualization.getIndicatorsByYear",
       () => visualization.getIndicatorsByYear({ fromYear: 2016, toYear: 2026 }),
+      timings,
     );
     assertResponsePayload(
       vizByYear,
@@ -354,12 +667,14 @@ authenticatedTest(
 
 authenticatedTest(
   "suspicious contracts APIs return structured payloads within the duration bound",
-  async ({ transport }) => {
+  async ({ timings, transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(2));
     const suspicious = createClient(SuspiciousContractsService, transport);
 
     const suspiciousList = await expectCompletesWithin(
       "suspicious_contracts.getSuspiciousContracts",
       () => suspicious.getSuspiciousContracts(suspiciousListRequest()),
+      timings,
     );
     assertResponsePayload(
       suspiciousList,
@@ -369,6 +684,7 @@ authenticatedTest(
     const suspiciousWeights = await expectCompletesWithin(
       "suspicious_contracts.getIndicatorWeights",
       () => suspicious.getIndicatorWeights({}),
+      timings,
     );
     assertResponsePayload(
       suspiciousWeights,
@@ -378,8 +694,181 @@ authenticatedTest(
 );
 
 authenticatedTest(
-  "company indicator APIs return structured payloads within the duration bound",
+  "suspicious pagination, filters, and sorts preserve exact totals",
   async ({ transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(0, 16));
+    const sloEnv = requireLatencySLOEnv();
+    const suspicious = createClient(SuspiciousContractsService, transport);
+    const firstPage = await suspicious.getSuspiciousContracts(
+      suspiciousListRequest(),
+    );
+    expect(firstPage.items).toHaveLength(20);
+    const total = firstPage.meta?.total;
+    expect(total).toBeGreaterThan(2_020n);
+    if (total == null) throw new Error("missing suspicious-contract total");
+    const basePageIDs = firstPage.items.map(({ contractId }) => contractId);
+
+    const page101 = await suspicious.getSuspiciousContracts({
+      ...suspiciousListRequest(),
+      page: 101,
+    });
+    const page101Again = await suspicious.getSuspiciousContracts({
+      ...suspiciousListRequest(),
+      page: 101,
+    });
+    const emptyLaterPage = await suspicious.getSuspiciousContracts({
+      ...suspiciousListRequest(),
+      page: 2_000_000_000,
+    });
+    expect(page101.meta?.total).toBe(total);
+    expect(page101Again.meta?.total).toBe(total);
+    expect(page101.items).toHaveLength(20);
+    expect(page101Again.items.map(({ contractId }) => contractId)).toEqual(
+      page101.items.map(({ contractId }) => contractId),
+    );
+    const firstPageIDs = new Set(
+      firstPage.items.map(({ contractId }) => contractId),
+    );
+    expect(
+      page101.items.every(({ contractId }) => !firstPageIDs.has(contractId)),
+    ).toBe(true);
+    expect(emptyLaterPage.meta?.total).toBe(total);
+    expect(emptyLaterPage.items).toHaveLength(0);
+
+    const assertSnapshotNarrowing = async (
+      label: string,
+      filter: { faktTradeMethod?: string; regionId?: number },
+    ) => {
+      const filtered = await suspicious.getSuspiciousContracts({
+        ...suspiciousListRequest(),
+        ...filter,
+      });
+      const repeated = await suspicious.getSuspiciousContracts({
+        ...suspiciousListRequest(),
+        ...filter,
+      });
+      const filteredTotal = filtered.meta?.total;
+      expect(
+        filtered.items.length,
+        `${label} should return rows`,
+      ).toBeGreaterThan(0);
+      expect(
+        filteredTotal,
+        `${label} should have a positive total`,
+      ).toBeGreaterThan(0n);
+      if (filteredTotal == null) throw new Error(`${label} returned no total`);
+      expect(
+        filteredTotal,
+        `${label} must strictly narrow the unfiltered snapshot`,
+      ).toBeLessThan(total);
+      expect(repeated.meta?.total).toBe(filteredTotal);
+      const filteredIDs = filtered.items.map(({ contractId }) => contractId);
+      expect(repeated.items.map(({ contractId }) => contractId)).toEqual(
+        filteredIDs,
+      );
+      expect(
+        filteredIDs,
+        `${label} fixture must not reproduce the unfiltered first page`,
+      ).not.toEqual(basePageIDs);
+    };
+
+    await assertSnapshotNarrowing("region filter", {
+      regionId: sloEnv.latencySLOSuspiciousRegionID,
+    });
+    await assertSnapshotNarrowing("trade-method filter", {
+      faktTradeMethod: sloEnv.latencySLOSuspiciousTradeMethod,
+    });
+
+    const seed = firstPage.items.find(
+      (item) =>
+        item.riskLevel.length > 0 &&
+        item.customerBin.length > 0 &&
+        item.supplierBin.length > 0 &&
+        item.statusId > 0n,
+    );
+    expect(seed).toBeDefined();
+    if (!seed) throw new Error("missing suspicious-contract filter seed");
+
+    const filteredRequests = [
+      {
+        assertItem: (item: typeof seed) => item.score >= seed.score,
+        request: { minScore: seed.score },
+      },
+      {
+        assertItem: (item: typeof seed) => item.riskLevel === seed.riskLevel,
+        request: { riskLevel: seed.riskLevel },
+      },
+      {
+        assertItem: (item: typeof seed) => item.statusId === seed.statusId,
+        request: { statusIds: [Number(seed.statusId)] },
+      },
+      {
+        assertItem: (item: typeof seed) =>
+          item.customerBin === seed.customerBin,
+        request: { customerBin: seed.customerBin },
+      },
+      {
+        assertItem: (item: typeof seed) =>
+          item.supplierBin === seed.supplierBin,
+        request: { supplierBin: seed.supplierBin },
+      },
+    ];
+    for (const { assertItem, request } of filteredRequests) {
+      const response = await suspicious.getSuspiciousContracts({
+        ...suspiciousListRequest(),
+        ...request,
+      });
+      expect(response.meta?.total).toBeGreaterThan(0n);
+      expect(response.items.length).toBeGreaterThan(0);
+      expect(response.items.every(assertItem)).toBe(true);
+    }
+
+    const seedDate = almatyCalendarDate(seed.lastUpdateDate);
+    const byDate = await suspicious.getSuspiciousContracts({
+      ...suspiciousListRequest(),
+      fromDate: seedDate,
+      toDate: seedDate,
+    });
+    expect(byDate.items.length).toBeGreaterThan(0);
+    expect(
+      byDate.items.every(
+        ({ lastUpdateDate }) => almatyCalendarDate(lastUpdateDate) === seedDate,
+      ),
+    ).toBe(true);
+
+    const byContractSum = await suspicious.getSuspiciousContracts({
+      ...suspiciousListRequest(),
+      sortBy: "contractSum",
+      sortOrder: "asc",
+    });
+    const byContractSumAgain = await suspicious.getSuspiciousContracts({
+      ...suspiciousListRequest(),
+      sortBy: "contractSum",
+      sortOrder: "asc",
+    });
+    expect(
+      byContractSumAgain.items.map(({ contractId }) => contractId),
+    ).toEqual(byContractSum.items.map(({ contractId }) => contractId));
+    for (let index = 1; index < byContractSum.items.length; index += 1) {
+      const previous = byContractSum.items[index - 1];
+      const current = byContractSum.items[index];
+      if (!previous || !current) throw new Error("missing sorted contract");
+      expect(previous.contractSum).toBeLessThanOrEqual(current.contractSum);
+      if (previous.contractSum !== current.contractSum) continue;
+      const previousUpdated = timestampMillis(previous.lastUpdateDate);
+      const currentUpdated = timestampMillis(current.lastUpdateDate);
+      expect(previousUpdated).toBeGreaterThanOrEqual(currentUpdated);
+      if (previousUpdated === currentUpdated) {
+        expect(previous.contractId).toBeLessThanOrEqual(current.contractId);
+      }
+    }
+  },
+);
+
+authenticatedTest(
+  "company indicator APIs return structured payloads within the duration bound",
+  async ({ timings, transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(2, 5));
     const companies = createClient(CompanyIndicatorsService, transport);
     const topBin = await findSearchSeed(companies);
 
@@ -390,6 +879,7 @@ authenticatedTest(
           bin: topBin,
           year: new Date().getFullYear(),
         }),
+      timings,
     );
     assertResponsePayload(
       companySummary,
@@ -404,6 +894,7 @@ authenticatedTest(
           year: new Date().getFullYear(),
           pagination: { page: 1, limit: 20 },
         }),
+      timings,
     );
     assertResponsePayload(
       companyIndicators,
@@ -413,37 +904,93 @@ authenticatedTest(
 );
 
 authenticatedTest(
-  "company report generation rolls back database and object storage",
-  async ({ session, transport, rollback }) => {
-    authenticatedTest.setTimeout(600_000);
-
+  "Береке pagination and company-search semantics remain deterministic",
+  async ({ timings, transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(1, 9));
     const companies = createClient(CompanyIndicatorsService, transport);
-    const topBin = await findSearchSeed(companies);
-    const username = authenticatedUsername(session);
-    const snapshot = await captureCompanyReportsSnapshot(username, topBin);
-    rollback.add(() => restoreCompanyReportsSnapshot(snapshot));
+    const search = (query: string, page: number) =>
+      companies.searchCompanies({
+        query,
+        pagination: { page, limit: 20 },
+      });
 
-    await prepareCompanyReportMutation(snapshot);
-    const companyReport = await generateCompanyReportRemotely(
-      topBin,
-      new Date().getFullYear(),
-      session,
+    const firstPage = await expectCompletesWithin(
+      "company_indicators.searchCompanies.Береке.page1",
+      () => search("Береке", 1),
+      timings,
     );
-    await expectCompanyReportCreated(snapshot);
+    const page10 = await search("Береке", 10);
+    const page10Again = await search("Береке", 10);
+    const page31 = await search("Береке", 31);
+    const page32 = await search("Береке", 32);
+    expect(firstPage.page?.totalCount).toBe(605);
+    expect(page10.page?.totalCount).toBe(605);
+    expect(page31.page?.totalCount).toBe(605);
+    expect(page32.page?.totalCount).toBe(605);
+    expect(firstPage.companies).toHaveLength(20);
+    expect(page10.companies).toHaveLength(20);
     expect(
-      typeof companyReport.url === "string" ||
-        companyReport.connectionClosedAfterGeneration === true,
+      page10Again.companies.map(({ company }) => [
+        company?.bin,
+        company?.pid.toString(),
+      ]),
+    ).toEqual(
+      page10.companies.map(({ company }) => [
+        company?.bin,
+        company?.pid.toString(),
+      ]),
+    );
+    const firstPagePIDs = new Set(
+      firstPage.companies.map(({ company }) => company?.pid),
+    );
+    expect(
+      page10.companies.every(({ company }) => !firstPagePIDs.has(company?.pid)),
     ).toBe(true);
+    expect(page31.companies).toHaveLength(5);
+    expect(page32.companies).toHaveLength(0);
+
+    const firstPageAgain = await search("Береке", 1);
+    expect(
+      firstPageAgain.companies.map(({ company }) => [
+        company?.bin,
+        company?.pid.toString(),
+      ]),
+    ).toEqual(
+      firstPage.companies.map(({ company }) => [
+        company?.bin,
+        company?.pid.toString(),
+      ]),
+    );
+
+    const top = await search("", 1);
+    const seedBin = top.companies[0]?.company?.bin;
+    expect(seedBin).toMatch(/^\d{12}$/);
+    const exact = await search(seedBin ?? "", 1);
+    expect(exact.companies.length).toBeGreaterThan(0);
+    expect(
+      exact.companies.every(({ company }) => company?.bin === seedBin),
+    ).toBe(true);
+    const prefix = await search((seedBin ?? "").slice(0, 6), 1);
+    expect(prefix.companies.length).toBeGreaterThan(0);
+    expect(
+      prefix.companies.every(({ company }) =>
+        company?.bin.startsWith((seedBin ?? "").slice(0, 6)),
+      ),
+    ).toBe(true);
+    const wildcardLiteral = await search("%_", 1);
+    expect(wildcardLiteral.page?.totalCount).toBe(0);
   },
 );
 
 authenticatedTest(
   "indicator service matrix returns structured payloads within the duration bound",
-  async ({ transport }) => {
+  async ({ timings, transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(8));
     for (const probe of buildIndicatorServiceMatrix(transport)) {
       const response = await expectCompletesWithin(
         `indicators.${probe.name}`,
         probe.run,
+        timings,
       );
       assertResponsePayload(response, `Indicator service ${probe.name}`);
     }

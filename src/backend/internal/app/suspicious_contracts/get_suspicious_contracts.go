@@ -2,6 +2,7 @@ package suspiciouscontracts
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -14,6 +15,11 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+)
+
+const (
+	defaultSuspiciousPageSize = 50
+	maxSuspiciousPageSize     = 100
 )
 
 func (impl *Implementation) GetSuspiciousContracts(
@@ -55,6 +61,9 @@ func (impl *Implementation) GetSuspiciousContracts(
 
 	items, total, freshness, stale, err := impl.svc.ListContracts(ctx, filter)
 	if err != nil {
+		if errors.Is(err, suspicious_contracts.ErrUnknownStatusID) {
+			return nil, human_error.BadRequest(err, "Указан неизвестный статус договора")
+		}
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
 			err,
@@ -102,19 +111,9 @@ func toProtoParticipants(
 func parseListFilter(
 	req *pb.GetSuspiciousContractsRequest,
 ) (suspicious_contracts.ListFilter, error) {
-	fromDate, hasFromDate, err := parseOptionalDate(req.GetFromDate())
+	fromDate, toDate, err := parseInclusiveDateRange(req.GetFromDate(), req.GetToDate())
 	if err != nil {
-		return suspicious_contracts.ListFilter{}, fmt.Errorf(
-			"invalid fromDate, expected YYYY-MM-DD: %w",
-			err,
-		)
-	}
-	toDate, hasToDate, err := parseOptionalDate(req.GetToDate())
-	if err != nil {
-		return suspicious_contracts.ListFilter{}, fmt.Errorf(
-			"invalid toDate, expected YYYY-MM-DD: %w",
-			err,
-		)
+		return suspicious_contracts.ListFilter{}, err
 	}
 
 	filter := suspicious_contracts.ListFilter{
@@ -125,7 +124,16 @@ func parseListFilter(
 		SupplierBIN:     strings.TrimSpace(req.GetSupplierBin()),
 		FaktTradeMethod: strings.TrimSpace(req.GetFaktTradeMethod()),
 		SortBy:          strings.TrimSpace(req.GetSortBy()),
-		SortOrder:       strings.TrimSpace(req.GetSortOrder()),
+		SortOrder:       strings.ToLower(strings.TrimSpace(req.GetSortOrder())),
+	}
+	if !isAllowedRiskLevel(filter.RiskLevel) {
+		return suspicious_contracts.ListFilter{}, fmt.Errorf("unknown riskLevel %q", filter.RiskLevel)
+	}
+	if !isAllowedSortBy(filter.SortBy) {
+		return suspicious_contracts.ListFilter{}, fmt.Errorf("unknown sortBy %q", filter.SortBy)
+	}
+	if filter.SortOrder != "" && filter.SortOrder != "asc" && filter.SortOrder != "desc" {
+		return suspicious_contracts.ListFilter{}, fmt.Errorf("unknown sortOrder %q", filter.SortOrder)
 	}
 
 	if len(req.GetStatusIds()) > 0 {
@@ -133,7 +141,7 @@ func parseListFilter(
 		seen := make(map[int64]struct{}, len(req.GetStatusIds()))
 		for _, statusID := range req.GetStatusIds() {
 			if statusID <= 0 {
-				continue
+				return suspicious_contracts.ListFilter{}, fmt.Errorf("invalid statusId %d", statusID)
 			}
 
 			id := int64(statusID)
@@ -165,14 +173,13 @@ func parseListFilter(
 		filter.Page = 1
 	}
 	if filter.PageSize <= 0 {
-		filter.PageSize = 50
+		filter.PageSize = defaultSuspiciousPageSize
 	}
-	if hasFromDate {
-		filter.FromDate = &fromDate
+	if filter.PageSize > maxSuspiciousPageSize {
+		filter.PageSize = maxSuspiciousPageSize
 	}
-	if hasToDate {
-		filter.ToDate = &toDate
-	}
+	filter.FromDate = fromDate
+	filter.ToDate = toDate
 
 	return filter, nil
 }
@@ -181,9 +188,56 @@ func parseOptionalDate(raw string) (time.Time, bool, error) {
 	if raw == "" {
 		return time.Time{}, false, nil
 	}
-	t, err := time.Parse(time.DateOnly, raw)
+	location, err := time.LoadLocation("Asia/Almaty")
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("load Asia/Almaty timezone: %w", err)
+	}
+	t, err := time.ParseInLocation(time.DateOnly, raw, location)
 	if err != nil {
 		return time.Time{}, false, err
 	}
 	return t, true, nil
+}
+
+func parseInclusiveDateRange(fromRaw, toRaw string) (*time.Time, *time.Time, error) {
+	fromDate, hasFromDate, err := parseOptionalDate(fromRaw)
+	if err != nil {
+		return nil, nil, fmt.Errorf("invalid fromDate, expected YYYY-MM-DD: %w", err)
+	}
+	toDate, hasToDate, err := parseOptionalDate(toRaw)
+	if err != nil {
+		return nil, nil, fmt.Errorf("invalid toDate, expected YYYY-MM-DD: %w", err)
+	}
+	if hasFromDate && hasToDate && fromDate.After(toDate) {
+		return nil, nil, errors.New("fromDate must not be after toDate")
+	}
+
+	var fromDatePtr *time.Time
+	if hasFromDate {
+		fromDatePtr = &fromDate
+	}
+	var toDateExclusivePtr *time.Time
+	if hasToDate {
+		toDateExclusive := toDate.AddDate(0, 0, 1)
+		toDateExclusivePtr = &toDateExclusive
+	}
+	return fromDatePtr, toDateExclusivePtr, nil
+}
+
+func isAllowedRiskLevel(riskLevel string) bool {
+	switch riskLevel {
+	case "", "low", "medium", "high":
+		return true
+	default:
+		return false
+	}
+}
+
+func isAllowedSortBy(sortBy string) bool {
+	switch sortBy {
+	case "", "score", "lastUpdateDate", "contractSum":
+		return true
+	default:
+		return false
+	}
 }

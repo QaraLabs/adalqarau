@@ -96,6 +96,7 @@ release: generate lint test build
 [group('backend')]
 backend-generate: _buf-gen _fix-imports _sqlc-gen _gen-stubs _gen-config _go-generate
     just backend-format
+    just _check-service-mock-tracking
     @echo "✓ Backend code generation and formatting complete"
 
 # Install pinned backend lint and SQLC tools locally into src/backend/bin
@@ -295,10 +296,47 @@ frontend-test:
 frontend-e2e:
     cd "{{FRONTEND_DIR}}" && pnpm test:e2e
 
+# Run the read-only API latency guardrail against an immutable dev/replica fixture
+[group('frontend')]
+api-latency-slo environment snapshot api_base_url suspicious_region_id suspicious_trade_method samples="30" warmups="5":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{environment}}" in
+      dev|replica) ;;
+      *) echo "environment must be dev or replica" >&2; exit 2 ;;
+    esac
+    test -n "{{snapshot}}" || { echo "snapshot must be non-empty" >&2; exit 2; }
+    test -n "{{api_base_url}}" || { echo "api_base_url must be non-empty" >&2; exit 2; }
+    case "{{suspicious_region_id}}" in
+      ''|*[!0-9]*) echo "suspicious_region_id must be a positive integer" >&2; exit 2 ;;
+    esac
+    test "{{suspicious_region_id}}" -gt 0 || { echo "suspicious_region_id must be positive" >&2; exit 2; }
+    test -n "{{suspicious_trade_method}}" || { echo "suspicious_trade_method must be non-empty" >&2; exit 2; }
+    cd "{{FRONTEND_DIR}}"
+    pnpm test:e2e:deps
+    run_id=$(< /proc/sys/kernel/random/uuid)
+    E2E_MODE= \
+      E2E_RUN_ID="$run_id" \
+      E2E_LATENCY_SLO_SAFE_ENV="{{environment}}" \
+      E2E_LATENCY_SLO_SNAPSHOT="{{snapshot}}" \
+      E2E_LATENCY_SLO_BASE_URL="{{api_base_url}}" \
+      E2E_LATENCY_SLO_SUSPICIOUS_REGION_ID="{{suspicious_region_id}}" \
+      E2E_LATENCY_SLO_SUSPICIOUS_TRADE_METHOD="{{suspicious_trade_method}}" \
+      E2E_LATENCY_SLO_SAMPLE_COUNT="{{samples}}" \
+      E2E_LATENCY_SLO_WARMUP_COUNT="{{warmups}}" \
+      E2E_REMOTE_MUTATIONS=0 \
+      E2E_REMOTE_API_CONTAINER= \
+      E2E_REMOTE_MINIO_CONTAINER= \
+      E2E_BACKEND_COMMAND= \
+      E2E_SKIP_BACKEND=1 \
+      E2E_SKIP_FRONTEND=1 \
+      E2E_AUTH_KEY= \
+      pnpm exec playwright test e2e/search-performance.spec.ts
+
 # Generate frontend Connect types from proto
 [group('frontend')]
 frontend-generate:
-    cd "{{FRONTEND_DIR}}" && pnpm grpc-gen && pnpm paraglide-gen
+    cd "{{FRONTEND_DIR}}" && PATH="{{BIN_DIR}}:$PATH" pnpm grpc-gen && pnpm paraglide-gen
 
 # Preview frontend build
 [group('frontend')]
@@ -368,3 +406,16 @@ _go-generate:
     grep -rl '//go:generate minimock.*-o ./mocks' internal/service --include="*.go" 2>/dev/null | \
     xargs -I{} dirname {} | sort -u | xargs -I{} mkdir -p {}/mocks || true
     PATH="{{BIN_DIR}}:$PATH" go generate ./...
+
+# Generated service minimocks must remain local build artifacts, not repository inputs
+[private]
+_check-service-mock-tracking:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ROOT_DIR}}"
+    tracked=$(git ls-files 'src/backend/internal/service/**/mocks/*_mock.go')
+    if [ -n "$tracked" ]; then
+      echo "Generated service minimocks must not be tracked:" >&2
+      echo "$tracked" >&2
+      exit 1
+    fi

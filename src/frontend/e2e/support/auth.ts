@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { Region, UserRole } from "@proto/shared/v1/shared_pb";
-import { requireE2ESuiteEnv } from "./env";
+import { requireE2EAuthEnv } from "./env";
 
 export const AUTHULA_SESSION_COOKIE = "adalqarau.authula";
 
@@ -81,7 +81,7 @@ function isViewerOnlyRole(roles: readonly (number | string)[] | undefined) {
 export async function loginViaApi(
   request: APIRequestContext,
 ): Promise<AuthSession> {
-  const env = requireE2ESuiteEnv();
+  const env = requireE2EAuthEnv();
 
   const response = await request.post(
     new URL("/api/auth/e2e/sign-in", env.apiBaseUrl).toString(),

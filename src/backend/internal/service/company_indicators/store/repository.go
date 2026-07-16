@@ -19,11 +19,9 @@ const (
 )
 
 type Repository struct {
-	queries                 Queries
-	riskViewsCheckMu        sync.RWMutex
-	riskViewsKnownPopulated bool
-	summaryCacheMu          sync.RWMutex
-	summaryCache            map[string]cachedIndicatorSummary
+	queries        Queries
+	summaryCacheMu sync.RWMutex
+	summaryCache   map[string]cachedIndicatorSummary
 }
 
 type cachedIndicatorSummary struct {

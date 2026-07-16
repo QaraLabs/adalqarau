@@ -49,6 +49,9 @@ func DefaultCORSConfig() *CORSConfig {
 		ExposedHeaders: []string{
 			RequestIDHeader,
 			CorrelationIDHeader,
+			ServerTimingHeader,
+			SLOClassHeader,
+			CacheStatusHeader,
 			"grpc-status",
 			"grpc-message",
 			"grpc-status-details-bin",

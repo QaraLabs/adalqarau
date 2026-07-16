@@ -21,7 +21,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const _indicatorResponseCacheTTL = 48 * time.Hour
+const (
+	_indicatorResponseCacheTTL = 48 * time.Hour
+	_publicCacheKeyVersion     = "v2"
+)
+
+var _volatileCachedResponseHeaders = map[string]struct{}{
+	strings.ToLower(ServerTimingHeader):  {},
+	strings.ToLower(SLOClassHeader):      {},
+	strings.ToLower(CacheStatusHeader):   {},
+	strings.ToLower(RequestIDHeader):     {},
+	strings.ToLower(CorrelationIDHeader): {},
+	"set-cookie":                         {},
+	"baggage":                            {},
+	"grpc-trace-bin":                     {},
+	"traceparent":                        {},
+	"tracestate":                         {},
+	"x-b3-flags":                         {},
+	"x-b3-parentspanid":                  {},
+	"x-b3-sampled":                       {},
+	"x-b3-spanid":                        {},
+	"x-b3-traceid":                       {},
+	"x-cloud-trace-context":              {},
+}
 
 var _publicCacheableHTTPPaths = map[string]string{
 	"/v1/accelerated_payments":                                                   "accelerated_payments",
@@ -118,11 +140,14 @@ func PublicHTTPCacheMiddleware(queries PublicHTTPCacheQueries) func(http.Handler
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			metadata, eligible := publicCacheRequest(r, queries != nil)
 			if !eligible {
+				w.Header().Set(CacheStatusHeader, "bypass")
 				next.ServeHTTP(w, r)
 				return
 			}
 
 			if entry, ok := loadPublicCacheEntry(r.Context(), queries, metadata); ok {
+				w.Header().Set(CacheStatusHeader, "hit")
+				w.Header().Set(SLOClassHeader, "interactive")
 				writeCachedHTTPResponse(w, entry)
 				return
 			}
@@ -130,6 +155,7 @@ func PublicHTTPCacheMiddleware(queries PublicHTTPCacheQueries) func(http.Handler
 			recorder := &publicHTTPRecorder{header: make(http.Header)}
 			next.ServeHTTP(recorder, r)
 			storePublicCacheEntry(r.Context(), queries, metadata, recorder)
+			w.Header().Set(CacheStatusHeader, "miss")
 			writeCachedHTTPResponse(w, recorder.entry())
 		})
 	}
@@ -156,7 +182,7 @@ func publicCacheRequest(r *http.Request, storeAvailable bool) (publicCacheReques
 	return publicCacheRequestMetadata{
 		indicator:     indicator,
 		endpoint:      endpoint,
-		cacheKey:      indicator + ":" + endpoint + ":" + requestHashText,
+		cacheKey:      _publicCacheKeyVersion + ":" + indicator + ":" + endpoint + ":" + requestHashText,
 		requestHash:   requestHashText,
 		canonicalJSON: requestJSON,
 	}, true
@@ -195,6 +221,7 @@ func loadPublicCacheEntry(
 		slog.String("path", metadata.endpoint),
 		slog.String("cache_key", metadata.cacheKey),
 	)
+	entry.header = cacheSafeResponseHeader(entry.header)
 	return entry, true
 }
 
@@ -239,7 +266,11 @@ func storePublicCacheEntry(
 }
 
 func (r *publicHTTPRecorder) entry() publicHTTPCacheEntry {
-	return publicHTTPCacheEntry{statusCode: r.statusCode, header: r.header, body: r.body.Bytes()}
+	return publicHTTPCacheEntry{
+		statusCode: r.statusCode,
+		header:     cloneHTTPHeader(r.header),
+		body:       r.body.Bytes(),
+	}
 }
 
 func (r *publicHTTPRecorder) Header() http.Header {
@@ -275,6 +306,19 @@ func writeCachedHTTPResponse(w http.ResponseWriter, entry publicHTTPCacheEntry) 
 		w.WriteHeader(entry.statusCode)
 	}
 	_, _ = w.Write(entry.body)
+}
+
+func cacheSafeResponseHeader(src http.Header) http.Header {
+	dst := make(http.Header, len(src))
+	for key, values := range src {
+		lowerKey := strings.ToLower(key)
+		if _, volatile := _volatileCachedResponseHeaders[lowerKey]; volatile ||
+			strings.HasPrefix(lowerKey, "x-b3-") {
+			continue
+		}
+		dst[key] = append([]string(nil), values...)
+	}
+	return dst
 }
 
 func cloneHTTPHeader(src http.Header) http.Header {
@@ -336,7 +380,7 @@ func canonicalBody(body []byte) any {
 func encodeCachedHTTPResponse(entry publicHTTPCacheEntry) ([]byte, error) {
 	return json.Marshal(cachedHTTPResponse{
 		StatusCode: entry.statusCode,
-		Header:     map[string][]string(cloneHTTPHeader(entry.header)),
+		Header:     map[string][]string(cacheSafeResponseHeader(entry.header)),
 		Body:       base64.StdEncoding.EncodeToString(entry.body),
 	})
 }

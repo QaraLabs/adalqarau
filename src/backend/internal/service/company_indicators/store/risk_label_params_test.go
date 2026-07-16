@@ -29,7 +29,6 @@ func TestSearchCompaniesPassesRiskLabelsToEveryQueryPath(t *testing.T) {
 
 			pool := &statusFilterPoolStub{}
 			repository := NewCompanyIndicatorsRepository(db.New(pool))
-			repository.riskViewsKnownPopulated = true
 
 			_, err := repository.SearchCompanies(t.Context(), test.query, nil, test.sortBy, 10, 0)
 			require.NoError(t, err)

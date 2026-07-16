@@ -2,6 +2,8 @@ package suspiciouscontracts
 
 import (
 	"context"
+	"errors"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -51,8 +53,8 @@ func TestBuildListContractsParams(t *testing.T) {
 	if pageSize != maxPageSize || offset != 2*maxPageSize {
 		t.Fatalf("unexpected pagination: pageSize=%d offset=%d", pageSize, offset)
 	}
-	if params.LimitCount != maxPageSize+1 || params.OffsetCount != int32(offset) {
-		t.Fatalf("sentinel pagination not preserved: %+v", params)
+	if params.LimitCount != maxPageSize || params.OffsetCount != offset {
+		t.Fatalf("bounded pagination not preserved: %+v", params)
 	}
 	if params.RegionID == nil || *params.RegionID != int64(regionID) ||
 		params.MinScore == nil || *params.MinScore != int32(minScore) ||
@@ -74,7 +76,7 @@ func TestBuildListContractsParams(t *testing.T) {
 
 func TestBuildListContractsParamsDefaults(t *testing.T) {
 	params, pageSize, offset := buildListContractsParams(model.ListFilter{}, nil, nil)
-	if pageSize != defaultPageSize || offset != 0 || params.LimitCount != defaultPageSize+1 {
+	if pageSize != defaultPageSize || offset != 0 || params.LimitCount != defaultPageSize {
 		t.Fatalf("unexpected defaults: pageSize=%d offset=%d params=%+v", pageSize, offset, params)
 	}
 	if params.UsePreventive || params.UseStatusFilter || params.UseAllowedRegions || params.SortAscending {
@@ -108,6 +110,79 @@ func TestDecodeSuspiciousContractRowAttributesJSONErrors(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestListContractsRejectsHydrationOverflow(t *testing.T) {
+	tests := []struct {
+		name string
+		row  db.ListSuspiciousContractsRow
+	}{
+		{
+			name: "participants",
+			row: db.ListSuspiciousContractsRow{
+				ID:                   42,
+				HasRow:               true,
+				ParticipantsOverflow: true,
+			},
+		},
+		{
+			name: "verdict history",
+			row: db.ListSuspiciousContractsRow{
+				ID:                     42,
+				HasRow:                 true,
+				VerdictHistoryOverflow: true,
+			},
+		},
+		{
+			name: "indicator feedback",
+			row: db.ListSuspiciousContractsRow{
+				ID:                        42,
+				HasRow:                    true,
+				IndicatorFeedbackOverflow: true,
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			repo := NewRepository(nil, &hydrationQueriesStub{rows: []db.ListSuspiciousContractsRow{test.row}}, nil)
+			_, _, _, err := repo.ListContracts(t.Context(), model.ListFilter{}, nil, nil)
+			if !errors.Is(err, ErrHydrationLimitExceeded) {
+				t.Fatalf("error = %v, want ErrHydrationLimitExceeded", err)
+			}
+		})
+	}
+}
+
+func TestSuspiciousContractHydrationIsBoundedBeforeAggregation(t *testing.T) {
+	query, err := os.ReadFile("../../../queries/suspicious_contracts.sql")
+	if err != nil {
+		t.Fatalf("read suspicious contracts query: %v", err)
+	}
+	text := string(query)
+	for _, required := range []string{
+		"LIMIT 501",
+		"participants_overflow",
+		"history_overflow",
+		"feedback_overflow",
+		"ORDER BY sch.calculated_at DESC, sch.id DESC",
+		"LIMIT sqlc.arg(limit_count)::int",
+	} {
+		if !strings.Contains(text, required) {
+			t.Fatalf("suspicious contracts query is missing bound %q", required)
+		}
+	}
+}
+
+type hydrationQueriesStub struct {
+	Queries
+	rows []db.ListSuspiciousContractsRow
+}
+
+func (queries *hydrationQueriesStub) ListSuspiciousContracts(
+	context.Context,
+	db.ListSuspiciousContractsParams,
+) ([]db.ListSuspiciousContractsRow, error) {
+	return queries.rows, nil
 }
 
 func TestFinalizeRecalculationCleanupAndCheckpointOrder(t *testing.T) {

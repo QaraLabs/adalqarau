@@ -1,6 +1,11 @@
 package suspiciouscontracts
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+var ErrUnknownStatusID = errors.New("unknown suspicious contract status ID")
 
 type FactorBreakdown struct {
 	Factor       string  `json:"factor"`

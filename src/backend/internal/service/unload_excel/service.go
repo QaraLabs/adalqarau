@@ -23,13 +23,17 @@ import (
 )
 
 const (
-	UnloadLeaseDuration          = 30 * time.Minute
-	UnloadLeaseRenewInterval     = UnloadLeaseDuration / 3
-	UnloadRetryDelay             = 10 * time.Second
-	UnloadMaxAttempts            = 3
-	UnloadDeadLetterBatchSize    = 100
-	UnloadLeaseRenewTimeout      = 5 * time.Second
-	UnloadLeaseExpiredDiagnostic = "unload lease expired after maximum attempts"
+	UnloadLeaseDuration                     = 30 * time.Minute
+	UnloadLeaseRenewInterval                = UnloadLeaseDuration / 3
+	UnloadRetryDelay                        = 10 * time.Second
+	UnloadMaxAttempts                       = 3
+	UnloadDeadLetterBatchSize               = 100
+	UnloadLeaseRenewTimeout                 = 5 * time.Second
+	UnloadLeaseExpiredDiagnostic            = "unload lease expired after maximum attempts"
+	UnloadCreationNotificationLeaseDuration = time.Minute
+	UnloadCreationNotificationRetryDelay    = time.Minute
+	UnloadCreationNotificationBatchSize     = 10
+	UnloadCreationNotificationBatchTimeout  = 10 * time.Second
 )
 
 type Service struct {
@@ -105,6 +109,23 @@ type Repository interface {
 	CompleteUnload(ctx context.Context, unloadID int64, url, workerID, leaseToken string) (bool, error)
 	TrackE2EObject(ctx context.Context, runID, bucket, objectKey string) error
 	MarkE2EObjectUploaded(ctx context.Context, runID, bucket, objectKey string) error
+	ClaimNextUnloadCreationNotification(
+		ctx context.Context,
+		workerID string,
+		leaseDuration time.Duration,
+	) (export.UnloadCreationNotification, error)
+	CompleteUnloadCreationNotification(
+		ctx context.Context,
+		unloadID int64,
+		workerID, leaseToken string,
+	) (bool, error)
+	FailUnloadCreationNotification(
+		ctx context.Context,
+		unloadID int64,
+		err error,
+		workerID, leaseToken string,
+		retryDelay time.Duration,
+	) (bool, error)
 }
 
 //go:generate minimock -i S3 -o ./mocks -s "_mock.go"

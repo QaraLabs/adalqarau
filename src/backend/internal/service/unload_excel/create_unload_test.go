@@ -29,7 +29,7 @@ func TestService_CreateUnload(t *testing.T) {
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
-			name: "successful create unload with telegram notification",
+			name: "successful create returns after durable repository insert",
 			args: args{
 				ctx: t.Context(),
 				unload: export.Unload{
@@ -47,37 +47,6 @@ func TestService_CreateUnload(t *testing.T) {
 					Indicator: export.IndicatorContractDiff,
 					Status:    export.UnloadStatusCreated,
 				}).Then(int64(123), nil)
-
-				telegramService.NotifyUnloadCreatedMock.Return(nil)
-
-				return repo, telegramService
-			},
-			wantID:  123,
-			wantErr: assert.NoError,
-		},
-		{
-			name: "successful create unload even with telegram notification failure",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				},
-			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				repo.CreateUnloadMock.When(t.Context(), export.Unload{
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				}).Then(int64(123), nil)
-
-				// Telegram notification fails but doesn't affect create
-				telegramService.NotifyUnloadCreatedMock.Return(errors.New("telegram error"))
-
 				return repo, telegramService
 			},
 			wantID:  123,
@@ -127,9 +96,6 @@ func TestService_CreateUnload(t *testing.T) {
 					Indicator: export.IndicatorDumpingContracts,
 					Status:    export.UnloadStatusCreated,
 				}).Then(int64(456), nil)
-
-				telegramService.NotifyUnloadCreatedMock.Return(nil)
-
 				return repo, telegramService
 			},
 			wantID:  456,

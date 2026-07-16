@@ -3,7 +3,6 @@ package companyindicators
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 	"unicode"
 
@@ -18,12 +17,6 @@ type SearchCompaniesResult struct {
 	TotalCount int32
 }
 
-const (
-	matViewCompanyRisk      = "mv_company_risk"
-	matViewCompanyRiskTrend = "mv_company_risk_trend"
-	materializedViewSchema  = "public"
-)
-
 // SearchCompanies searches for companies by BIN prefix or name (fuzzy search)
 // and returns them sorted by indicator count. If query is empty, returns top companies.
 // Uses pre-computed cache table analytics_company_indicator_counts for fast lookups.
@@ -35,10 +28,6 @@ func (r *Repository) SearchCompanies(
 	limit, offset uint64,
 ) (*SearchCompaniesResult, error) {
 	const op = "company_indicators.Repository.SearchCompanies"
-
-	if err := r.ensureCompanyRiskViewsPopulated(ctx); err != nil {
-		return nil, fmt.Errorf("%s: risk views refresh: %w", op, err)
-	}
 
 	exclusions := buildCompanyIndicatorExclusions(excludedIndicators)
 	limitCount := int64(limit)
@@ -125,6 +114,8 @@ func (r *Repository) SearchCompanies(
 				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
 				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
 				Query:                        query,
+				LikeQuery:                    escapeLikeContains(query),
+				UseLiteralMatch:              hasLikeMetacharacters(query),
 			},
 		)
 		if err != nil {
@@ -134,79 +125,10 @@ func (r *Repository) SearchCompanies(
 	}
 }
 
-func (r *Repository) ensureCompanyRiskViewsPopulated(ctx context.Context) error {
-	const op = "company_indicators.Repository.ensureCompanyRiskViewsPopulated"
-
-	r.riskViewsCheckMu.RLock()
-	if r.riskViewsKnownPopulated {
-		r.riskViewsCheckMu.RUnlock()
-		return nil
-	}
-	r.riskViewsCheckMu.RUnlock()
-
-	r.riskViewsCheckMu.Lock()
-	defer r.riskViewsCheckMu.Unlock()
-	if r.riskViewsKnownPopulated {
-		return nil
-	}
-
-	viewsToCheck := []string{matViewCompanyRisk, matViewCompanyRiskTrend}
-
-	rows, err := r.queries.ListCompanyRiskMaterializedViewStatus(
-		ctx,
-		db.ListCompanyRiskMaterializedViewStatusParams{
-			SchemaName: materializedViewSchema,
-			ViewNames:  viewsToCheck,
-		},
-	)
-	if err != nil {
-		return fmt.Errorf("%s: select status: %w", op, err)
-	}
-
-	populated := make(map[string]bool, len(viewsToCheck))
-	for _, viewName := range viewsToCheck {
-		populated[viewName] = false
-	}
-	for _, row := range rows {
-		populated[row.Matviewname] = row.Ispopulated
-	}
-
-	unpopulatedViews := make([]string, 0, len(viewsToCheck))
-	for _, view := range viewsToCheck {
-		if !populated[view] {
-			unpopulatedViews = append(unpopulatedViews, view)
-		}
-	}
-
-	if len(unpopulatedViews) == 0 {
-		r.riskViewsKnownPopulated = true
-		return nil
-	}
-
-	slices.Sort(unpopulatedViews)
-	for _, viewName := range unpopulatedViews {
-		var refreshErr error
-		switch viewName {
-		case matViewCompanyRisk:
-			refreshErr = r.queries.RefreshCompanyRiskMaterializedView(ctx)
-		case matViewCompanyRiskTrend:
-			refreshErr = r.queries.RefreshCompanyRiskTrendMaterializedView(ctx)
-		default:
-			return fmt.Errorf("%s: unsupported materialized view %s", op, viewName)
-		}
-		if refreshErr != nil {
-			return fmt.Errorf("%s: refresh %s: %w", op, viewName, refreshErr)
-		}
-	}
-
-	r.riskViewsKnownPopulated = true
-	return nil
-}
-
 // isNumericQuery checks if the query consists only of digits (BIN search).
 func isNumericQuery(query string) bool {
-	for _, r := range query {
-		if !unicode.IsDigit(r) {
+	for _, character := range query {
+		if !unicode.IsDigit(character) {
 			return false
 		}
 	}
@@ -313,18 +235,32 @@ func buildCompanyIndicatorExclusions(
 }
 
 func escapeLikePrefix(query string) string {
+	return escapeLike(query) + "%"
+}
+
+func escapeLikeContains(query string) string {
+	return "%" + escapeLike(query) + "%"
+}
+
+func escapeLike(query string) string {
 	escaped := strings.ReplaceAll(query, `\`, `\\`)
 	escaped = strings.ReplaceAll(escaped, "%", `\%`)
 	escaped = strings.ReplaceAll(escaped, "_", `\_`)
-	return escaped + "%"
+	return escaped
+}
+
+func hasLikeMetacharacters(query string) bool {
+	return strings.ContainsAny(query, `%_\`)
 }
 
 func searchExactBinRowsToResult(rows []db.SearchCompaniesByExactBinRow) *SearchCompaniesResult {
 	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
 	var totalCount int32
 	for _, row := range rows {
-		companies = append(companies, companyFromSearchExactBinRow(row))
 		totalCount = row.ResultCount
+		if row.HasRow {
+			companies = append(companies, companyFromSearchExactBinRow(row))
+		}
 	}
 	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
 }
@@ -333,8 +269,10 @@ func searchBinPrefixRowsToResult(rows []db.SearchCompaniesByBinPrefixRow) *Searc
 	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
 	var totalCount int32
 	for _, row := range rows {
-		companies = append(companies, companyFromSearchBinPrefixRow(row))
 		totalCount = row.ResultCount
+		if row.HasRow {
+			companies = append(companies, companyFromSearchBinPrefixRow(row))
+		}
 	}
 	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
 }
@@ -343,8 +281,10 @@ func searchNameRowsToResult(rows []db.SearchCompaniesByNameRow) *SearchCompanies
 	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
 	var totalCount int32
 	for _, row := range rows {
-		companies = append(companies, companyFromSearchNameRow(row))
 		totalCount = row.ResultCount
+		if row.HasRow {
+			companies = append(companies, companyFromSearchNameRow(row))
+		}
 	}
 	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
 }
@@ -353,8 +293,10 @@ func topCountRowsToResult(rows []db.ListTopCompaniesByCountRow) *SearchCompanies
 	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
 	var totalCount int32
 	for _, row := range rows {
-		companies = append(companies, companyFromTopCountRow(row))
 		totalCount = row.ResultCount
+		if row.HasRow {
+			companies = append(companies, companyFromTopCountRow(row))
+		}
 	}
 	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
 }
@@ -363,8 +305,10 @@ func topRiskRowsToResult(rows []db.ListTopCompaniesByRiskRow) *SearchCompaniesRe
 	companies := make([]company_indicators.CompanyWithIndicatorCounts, 0, len(rows))
 	var totalCount int32
 	for _, row := range rows {
-		companies = append(companies, companyFromTopRiskRow(row))
 		totalCount = row.ResultCount
+		if row.HasRow {
+			companies = append(companies, companyFromTopRiskRow(row))
+		}
 	}
 	return &SearchCompaniesResult{Companies: companies, TotalCount: totalCount}
 }

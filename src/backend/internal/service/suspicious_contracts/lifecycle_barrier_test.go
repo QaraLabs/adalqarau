@@ -19,7 +19,9 @@ func TestRecalculateScoresHoldsLifecycleBarrierAcrossFullPipeline(t *testing.T) 
 	if err := service.RecalculateScores(t.Context()); err != nil {
 		t.Fatalf("RecalculateScores() error = %v", err)
 	}
-	want := []string{"acquire", "weights", "scores", "cleanup", "refresh", "release"}
+	want := []string{
+		"acquire", "capture", "weights", "scores", "cleanup", "refresh", "complete", "release",
+	}
 	assertEvents(t, events, want)
 }
 
@@ -92,6 +94,16 @@ type barrierRepositoryStub struct {
 	events *[]string
 }
 
+func (s *barrierRepositoryStub) CaptureRecalculationGeneration(context.Context) (int64, error) {
+	*s.events = append(*s.events, "capture")
+	return 1, nil
+}
+
+func (s *barrierRepositoryStub) CompleteRecalculationGeneration(context.Context, int64) error {
+	*s.events = append(*s.events, "complete")
+	return nil
+}
+
 func (s *barrierRepositoryStub) RecalculateWeights(
 	context.Context,
 	config.ConfigSuspiciousContracts,
@@ -115,6 +127,15 @@ func (s *barrierRepositoryStub) CleanupHistory(context.Context, int) error {
 
 func (s *barrierRepositoryStub) RefreshCompanyRiskView(context.Context) error {
 	*s.events = append(*s.events, "refresh")
+	return nil
+}
+
+func (s *barrierRepositoryStub) EnsureContractAccess(
+	context.Context,
+	int64,
+	[]int64,
+) error {
+	*s.events = append(*s.events, "get")
 	return nil
 }
 

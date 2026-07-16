@@ -27,6 +27,12 @@ type AcquireE2ERunLeaseFunc func(
 	operationKind string,
 ) (func() error, error)
 
+type connectMessageError string
+
+func (err connectMessageError) Error() string {
+	return string(err)
+}
+
 // RequestIDConnectInterceptor adds request ID and correlation ID to Connect requests.
 func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 	const op = "middleware.RequestIDConnectInterceptor"
@@ -66,47 +72,47 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 	}
 }
 
+var _optionalAuthProcedures = map[string]struct{}{
+	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       {},
+	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       {},
+	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  {},
+	"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices":                                   {},
+	"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears":                              {},
+	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations":                {},
+	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationFaktTradeMethods": {},
+	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationYears":            {},
+	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases":                     {},
+	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseFaktTradeMethods":      {},
+	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseYears":                 {},
+	"/joint_bidders.v1.JointBiddersService/GetJointBidders":                                            {},
+	"/joint_bidders.v1.JointBiddersService/GetAvailableYears":                                          {},
+	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts":                             {},
+	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingFaktTradeMethods":                      {},
+	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingYears":                                 {},
+	"/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities":                  {},
+	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts":                                   {},
+	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingFaktTradeMethods":                            {},
+	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingYears":                                       {},
+	"/visualization.v1.VisualizationService/GetMarketStats":                                            {},
+	"/visualization.v1.VisualizationService/GetTenderCompetition":                                      {},
+	"/visualization.v1.VisualizationService/GetIndicatorsByRegion":                                     {},
+	"/visualization.v1.VisualizationService/GetIndicatorsByYear":                                       {},
+	"/visualization.v1.VisualizationService/GetRegionalTrends":                                         {},
+	"/visualization.v1.VisualizationService/GetProcurementByTradeMethod":                               {},
+	"/visualization.v1.VisualizationService/GetIndicatorStatusDistribution":                            {},
+}
+
 // AuthConnectInterceptor validates Authula session cookies for Connect requests.
 func AuthConnectInterceptor(
 	validateSession ValidateAuthulaSessionFunc,
 ) connect.UnaryInterceptorFunc {
-	optionalAuthProcedures := map[string]bool{
-		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       true,
-		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       true,
-		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  true,
-		"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices":                                   true,
-		"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears":                              true,
-		"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations":                true,
-		"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationFaktTradeMethods": true,
-		"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationYears":            true,
-		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases":                     true,
-		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseFaktTradeMethods":      true,
-		"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseYears":                 true,
-		"/joint_bidders.v1.JointBiddersService/GetJointBidders":                                            true,
-		"/joint_bidders.v1.JointBiddersService/GetAvailableYears":                                          true,
-		"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts":                             true,
-		"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingFaktTradeMethods":                      true,
-		"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingYears":                                 true,
-		"/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities":                  true,
-		"/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts":                                   true,
-		"/super_dumping.v1.SuperDumpingService/GetSuperDumpingFaktTradeMethods":                            true,
-		"/super_dumping.v1.SuperDumpingService/GetSuperDumpingYears":                                       true,
-		"/visualization.v1.VisualizationService/GetMarketStats":                                            true,
-		"/visualization.v1.VisualizationService/GetTenderCompetition":                                      true,
-		"/visualization.v1.VisualizationService/GetIndicatorsByRegion":                                     true,
-		"/visualization.v1.VisualizationService/GetIndicatorsByYear":                                       true,
-		"/visualization.v1.VisualizationService/GetRegionalTrends":                                         true,
-		"/visualization.v1.VisualizationService/GetProcurementByTradeMethod":                               true,
-		"/visualization.v1.VisualizationService/GetIndicatorStatusDistribution":                            true,
-	}
-
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			procedure := req.Spec().Procedure
 
 			cookieHeader := req.Header().Get("Cookie")
 			if cookieHeader == "" {
-				if optionalAuthProcedures[procedure] {
+				if _, optional := _optionalAuthProcedures[procedure]; optional {
 					return next(handlers.MarkPublicRequest(ctx), req)
 				}
 				return nil, connect.NewError(
@@ -214,6 +220,7 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 			resp, err := next(ctx, req)
 
 			duration := time.Since(start)
+			durationMillis := float64(duration.Microseconds()) / 1000
 
 			if err != nil {
 				if context_info.IsE2E(ctx) {
@@ -235,6 +242,7 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 					slog.String("procedure", req.Spec().Procedure),
 					slog.String("type", "connect"),
 					slog.String("duration", duration.String()),
+					slog.Float64("duration_ms", durationMillis),
 					slog.String("status", codeStr),
 					logger.WithError(err))
 			} else {
@@ -243,6 +251,7 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 					slog.String("procedure", req.Spec().Procedure),
 					slog.String("type", "connect"),
 					slog.String("duration", duration.String()),
+					slog.Float64("duration_ms", durationMillis),
 					slog.String("status", "ok"))
 			}
 
@@ -267,13 +276,21 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 			if errors.As(err, &humanErr) {
 				return resp, connect.NewError(
 					humanErr.ConnectCode(),
-					errors.New(humanErr.Description()),
+					connectMessageError(humanErr.Description()),
 				)
+			}
+
+			var connectErr *connect.Error
+			if errors.As(err, &connectErr) {
+				return resp, connectErr
 			}
 
 			// Client disconnected — not a server error.
 			if errors.Is(err, context.Canceled) {
-				return resp, human_error.Cancelled(err, human_error.MsgRequestCanceled)
+				return resp, connect.NewError(
+					connect.CodeCanceled,
+					connectMessageError(human_error.MsgRequestCanceled),
+				)
 			}
 
 			if context_info.IsE2E(ctx) {
@@ -287,8 +304,10 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 					slog.String("procedure", req.Spec().Procedure))
 			}
 
-			wrappedErr := human_error.Internal(err, human_error.MsgUnexpectedError)
-			return resp, wrappedErr
+			return resp, connect.NewError(
+				connect.CodeInternal,
+				connectMessageError(human_error.MsgUnexpectedError),
+			)
 		}
 	}
 }

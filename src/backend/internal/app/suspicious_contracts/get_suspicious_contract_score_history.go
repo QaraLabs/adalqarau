@@ -2,7 +2,6 @@ package suspiciouscontracts
 
 import (
 	"context"
-	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -22,22 +21,12 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 		return nil, human_error.BadRequest(nil, "contractId должен быть положительным")
 	}
 
-	fromDate, hasFromDate, err := parseOptionalDate(req.Msg.GetFromDate())
+	fromDate, toDate, err := parseInclusiveDateRange(
+		req.Msg.GetFromDate(),
+		req.Msg.GetToDate(),
+	)
 	if err != nil {
-		return nil, human_error.BadRequest(err, "Некорректный fromDate")
-	}
-	toDate, hasToDate, err := parseOptionalDate(req.Msg.GetToDate())
-	if err != nil {
-		return nil, human_error.BadRequest(err, "Некорректный toDate")
-	}
-
-	var fromDatePtr *time.Time
-	if hasFromDate {
-		fromDatePtr = &fromDate
-	}
-	var toDatePtr *time.Time
-	if hasToDate {
-		toDatePtr = &toDate
+		return nil, human_error.BadRequest(err, "Некорректный диапазон дат")
 	}
 
 	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
@@ -55,8 +44,8 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 	items, err := impl.svc.GetScoreHistory(
 		ctx,
 		req.Msg.GetContractId(),
-		fromDatePtr,
-		toDatePtr,
+		fromDate,
+		toDate,
 		int(req.Msg.GetLimit()),
 		allowedRegionIDs,
 	)

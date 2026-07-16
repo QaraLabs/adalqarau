@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -70,6 +72,8 @@ const (
 	DatabaseConnectTimeout = 10 * time.Second
 	// DatabasePingTimeout defines the timeout for verifying database connectivity.
 	DatabasePingTimeout = 10 * time.Second
+	// DatabaseReadinessTimeout bounds startup schema-readiness checks.
+	DatabaseReadinessTimeout = 10 * time.Second
 )
 
 type TxSource interface {
@@ -99,6 +103,7 @@ type Queries interface {
 	dumping.Queries
 	telegram.Queries
 	GetIndicatorResponseCache(context.Context, string) (db.IndicatorResponseCache, error)
+	IsUnloadCreationNotificationQueueIndexReady(context.Context) (bool, error)
 	UpsertIndicatorResponseCache(context.Context, db.UpsertIndicatorResponseCacheParams) error
 }
 
@@ -202,6 +207,15 @@ func SetupDependencies(
 	if err != nil {
 		return nil, fmt.Errorf("%s: e2e settings: %w", op, err)
 	}
+	err = ensureDatabaseReadiness(
+		ctx,
+		queries,
+		cfg.SuspiciousContracts,
+		DatabaseReadinessTimeout,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
 
 	// Create shutdown manager early
 	shutdownManager := NewGracefulShutdownManager()
@@ -264,6 +278,138 @@ func SetupDependencies(
 		HealthHandler:   healthHandler,
 		E2ELeaseManager: e2eLeaseManager,
 	}, nil
+}
+
+func ensureDatabaseReadiness(
+	ctx context.Context,
+	queries Queries,
+	suspiciousConfig config.ConfigSuspiciousContracts,
+	timeout time.Duration,
+) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	if err := ensureUnloadCreationNotificationQueueReady(ctx, queries); err != nil {
+		return err
+	}
+	if err := ensureCompanyRiskViewsReady(ctx, queries); err != nil {
+		return err
+	}
+	return ensureSuspiciousIndicatorWeightsReady(ctx, queries, suspiciousConfig)
+}
+
+func ensureUnloadCreationNotificationQueueReady(ctx context.Context, queries Queries) error {
+	ready, err := queries.IsUnloadCreationNotificationQueueIndexReady(ctx)
+	if err != nil {
+		return fmt.Errorf("check unload creation-notification queue index: %w", err)
+	}
+	if !ready {
+		return fmt.Errorf(
+			"unload creation-notification queue requires its exact ready, valid partial index; run the bounded migrator before starting the API",
+		)
+	}
+	return nil
+}
+
+func ensureCompanyRiskViewsReady(ctx context.Context, queries Queries) error {
+	const (
+		schemaName     = "public"
+		riskView       = "mv_company_risk"
+		trendView      = "mv_company_risk_trend"
+		riskViewIndex  = "idx_mv_company_risk_bin"
+		trendViewIndex = "idx_mv_company_risk_trend_company_period"
+	)
+
+	want := []string{riskView, trendView}
+	indexes := []string{riskViewIndex, trendViewIndex}
+	rows, err := queries.ListCompanyRiskMaterializedViewStatus(
+		ctx,
+		db.ListCompanyRiskMaterializedViewStatusParams{
+			SchemaName: schemaName,
+			ViewNames:  want,
+			IndexNames: indexes,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("check company risk materialized views: %w", err)
+	}
+	ready := make(map[string]db.ListCompanyRiskMaterializedViewStatusRow, len(rows))
+	for _, row := range rows {
+		ready[row.Matviewname] = row
+	}
+	for idx, viewName := range want {
+		row, ok := ready[viewName]
+		if !ok || !row.IsMaterializedView {
+			return fmt.Errorf(
+				"company risk object %q is missing or is not a materialized view; run the bounded migrator before starting the API",
+				viewName,
+			)
+		}
+		if !row.Ispopulated {
+			return fmt.Errorf(
+				"company risk materialized view %q is missing or unpopulated; run the bounded migrator before starting the API",
+				viewName,
+			)
+		}
+		if !row.HasExactReadyUniqueIndex || row.Indexname != indexes[idx] {
+			return fmt.Errorf(
+				"company risk materialized view %q requires exact public btree ready, valid, non-partial unique index %q with no expressions or included columns; run the bounded migrator before starting the API",
+				viewName,
+				indexes[idx],
+			)
+		}
+	}
+	return nil
+}
+
+func ensureSuspiciousIndicatorWeightsReady(
+	ctx context.Context,
+	queries Queries,
+	cfg config.ConfigSuspiciousContracts,
+) error {
+	rows, err := queries.ListSuspiciousIndicatorWeights(ctx)
+	if err != nil {
+		return fmt.Errorf("check suspicious indicator weights: %w", err)
+	}
+
+	defaults := suspiciousIndicatorWeightDefaults(cfg)
+	required := make(map[string]struct{}, len(defaults))
+	for indicatorID := range defaults {
+		required[indicatorID] = struct{}{}
+	}
+
+	for _, row := range rows {
+		if _, ok := required[row.IndicatorID]; !ok {
+			continue
+		}
+		if !row.UpdatedAt.Valid || row.UpdatedAt.Time.IsZero() {
+			return fmt.Errorf("suspicious indicator weight %q has no valid update timestamp", row.IndicatorID)
+		}
+		delete(required, row.IndicatorID)
+	}
+	if len(required) > 0 {
+		missing := make([]string, 0, len(required))
+		for indicatorID := range required {
+			missing = append(missing, indicatorID)
+		}
+		slices.Sort(missing)
+		return fmt.Errorf(
+			"required suspicious indicator weights are missing: %s; run the bounded migrator before starting the API",
+			strings.Join(missing, ", "),
+		)
+	}
+
+	return nil
+}
+
+func suspiciousIndicatorWeightDefaults(cfg config.ConfigSuspiciousContracts) map[string]int {
+	return map[string]int{
+		"fragmentation_risk": cfg.Score.Weights.FragmentationRisk,
+		"historical_issues":  cfg.Score.Weights.HistoricalIssues,
+		"link_concentration": cfg.Score.Weights.LinkConcentration,
+		"low_competition":    cfg.Score.Weights.LowCompetition,
+		"price_deviation":    cfg.Score.Weights.PriceDeviation,
+	}
 }
 
 func setupRepositories(

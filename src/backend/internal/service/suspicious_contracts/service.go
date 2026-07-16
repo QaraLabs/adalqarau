@@ -15,6 +15,8 @@ import (
 const defaultStaleAfter = 2 * time.Hour
 
 type Repository interface {
+	CaptureRecalculationGeneration(ctx context.Context) (int64, error)
+	CompleteRecalculationGeneration(ctx context.Context, generation int64) error
 	RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
 	RecalculateWeights(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
 	CleanupHistory(ctx context.Context, keepDays int) error
@@ -36,6 +38,11 @@ type Repository interface {
 	SetContractVerdict(
 		ctx context.Context,
 		update suspicious_contracts.ContractVerdictUpdate,
+	) error
+	EnsureContractAccess(
+		ctx context.Context,
+		contractID int64,
+		allowedRegionIDs []int64,
 	) error
 	GetContractByID(
 		ctx context.Context,
@@ -82,6 +89,10 @@ func (s *Service) RecalculateScores(ctx context.Context) (err error) {
 		err = errors.Join(err, release())
 	}()
 
+	generation, err := s.repo.CaptureRecalculationGeneration(ctx)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
 	if err = s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -92,6 +103,9 @@ func (s *Service) RecalculateScores(ctx context.Context) (err error) {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err = s.repo.RefreshCompanyRiskView(ctx); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if err = s.repo.CompleteRecalculationGeneration(ctx, generation); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
@@ -121,15 +135,16 @@ func (s *Service) ListContracts(
 
 		statusIDs := make([]int64, 0, len(filter.StatusIDs))
 		for _, id := range filter.StatusIDs {
-			if _, ok := allowed[id]; ok {
-				statusIDs = append(statusIDs, id)
+			if _, ok := allowed[id]; !ok {
+				return nil, 0, nil, false, fmt.Errorf(
+					"%w: %d",
+					suspicious_contracts.ErrUnknownStatusID,
+					id,
+				)
 			}
+			statusIDs = append(statusIDs, id)
 		}
 		filter.StatusIDs = statusIDs
-
-		if len(filter.StatusIDs) == 0 {
-			return []suspicious_contracts.Contract{}, 0, nil, false, nil
-		}
 	}
 
 	items, total, freshness, err := s.repo.ListContracts(
@@ -180,7 +195,7 @@ func (s *Service) SetContractVerdict(
 ) (contract *suspicious_contracts.Contract, err error) {
 	const op = "suspicious_contracts.Service.SetContractVerdict"
 
-	if _, err = s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs); err != nil {
+	if err = s.repo.EnsureContractAccess(ctx, update.ContractID, allowedRegionIDs); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	shouldLearn := !context_info.IsE2E(ctx) &&
@@ -244,9 +259,6 @@ func (s *Service) ResetIndicatorWeight(
 
 	item, err = s.repo.ResetIndicatorWeight(ctx, indicatorID, s.cfg)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	if err = s.repo.RecalculateScores(ctx, s.cfg); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	return item, nil

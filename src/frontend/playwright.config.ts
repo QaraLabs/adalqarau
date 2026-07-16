@@ -2,9 +2,14 @@ import { defineConfig, devices } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readOptionalE2EEnv } from "./e2e/support/env";
+import { readOptionalE2EEnv, requireLatencySLOEnv } from "./e2e/support/env";
 
-const env = readOptionalE2EEnv();
+const isLatencySLOInvocation = process.argv.some((argument) =>
+  argument.includes("search-performance.spec.ts"),
+);
+const env = isLatencySLOInvocation
+  ? requireLatencySLOEnv()
+  : readOptionalE2EEnv();
 const currentFile = fileURLToPath(import.meta.url);
 const frontendDir = path.dirname(currentFile);
 const backendDir = path.resolve(frontendDir, "../backend");
@@ -88,8 +93,12 @@ const webServers = [
 ];
 
 export default defineConfig({
-  globalSetup: "./e2e/global-setup.ts",
-  globalTeardown: "./e2e/global-teardown.ts",
+  globalSetup: isLatencySLOInvocation
+    ? "./e2e/latency-global-setup.ts"
+    : "./e2e/global-setup.ts",
+  globalTeardown: isLatencySLOInvocation
+    ? "./e2e/latency-global-teardown.ts"
+    : "./e2e/global-teardown.ts",
   testDir: "./e2e",
   timeout: 120_000,
   expect: {

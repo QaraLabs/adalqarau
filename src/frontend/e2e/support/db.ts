@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import type { IndicatorSpec } from "./api";
-import { requireRemoteMutationEnv } from "./env";
+import { requireLatencySLOEnv, requireRemoteMutationEnv } from "./env";
 
 type IndicatorRollback = {
   cacheName: string;
@@ -118,22 +118,44 @@ async function runProcess(command: string, args: string[], input = "") {
   });
 }
 
-async function runRemoteCommand(command: string, input = "") {
-  const env = requireRemoteMutationEnv();
+async function runRemoteCommandAt(
+  remoteHost: string,
+  command: string,
+  input = "",
+) {
   return runProcess(
     "ssh",
-    ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", env.remoteHost, command],
+    ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", remoteHost, command],
     input,
+  );
+}
+
+async function runRemoteCommand(command: string, input = "") {
+  const env = requireRemoteMutationEnv();
+  return runRemoteCommandAt(env.remoteHost, command, input);
+}
+
+async function runPsqlAt(
+  remoteHost: string,
+  remoteDbContainer: string,
+  sql: string,
+) {
+  const container = assertIdentifier(remoteDbContainer, "DB container");
+  return runRemoteCommandAt(
+    remoteHost,
+    `docker exec -i ${container} sh -lc 'exec psql -X --no-psqlrc -v ON_ERROR_STOP=1 -qAt -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`,
+    `${sql.trim()}\n`,
   );
 }
 
 async function runPsql(sql: string) {
   const env = requireRemoteMutationEnv();
-  const container = assertIdentifier(env.remoteDbContainer, "DB container");
-  return runRemoteCommand(
-    `docker exec -i ${container} sh -lc 'exec psql -X --no-psqlrc -v ON_ERROR_STOP=1 -qAt -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`,
-    `${sql.trim()}\n`,
-  );
+  return runPsqlAt(env.remoteHost, env.remoteDbContainer, sql);
+}
+
+async function runLatencyLifecycleSQL(sql: string) {
+  const env = requireLatencySLOEnv();
+  return runPsqlAt(env.remoteHost, env.remoteDbContainer, sql);
 }
 
 export async function assertRemoteMutationSafety(requireActiveRun = true) {
@@ -583,6 +605,117 @@ async function recoverRun(runId: string, actorId: number) {
   `);
   if (state !== "finished") {
     throw new Error("E2E recovery did not reach the finished state");
+  }
+}
+
+export async function claimLatencySLOSuiteOwner() {
+  const env = requireLatencySLOEnv();
+  const runId = assertUUID(env.runId, "latency SLO run ID");
+  const rows = await runLatencyLifecycleSQL(`
+    SELECT abandoned_run_id::text
+    FROM unnest(claim_e2e_test_suite_owner(
+      ${sqlLiteral(runId)}::uuid,
+      ${env.expectedPrincipalId},
+      ${sqlLiteral(suiteOwnerTTL)}::interval
+    )) abandoned_run_id;
+  `);
+  return rows
+    ? rows
+        .split("\n")
+        .map((value) => assertUUID(value, "abandoned latency SLO run ID"))
+    : [];
+}
+
+export async function heartbeatLatencySLOSuiteOwner() {
+  const env = requireLatencySLOEnv();
+  const runId = assertUUID(env.runId, "latency SLO run ID");
+  const result = await runLatencyLifecycleSQL(`
+    SELECT heartbeat_e2e_test_suite_owner(
+      ${sqlLiteral(runId)}::uuid,
+      ${env.expectedPrincipalId},
+      ${sqlLiteral(suiteOwnerTTL)}::interval
+    );
+  `);
+  if (result !== "t") {
+    throw new Error("The latency SLO suite owner lease was lost");
+  }
+}
+
+export async function ownsLatencySLOSuiteOwner() {
+  const env = requireLatencySLOEnv();
+  const runId = assertUUID(env.runId, "latency SLO run ID");
+  const result = await runLatencyLifecycleSQL(`
+    SELECT count(*)
+    FROM e2e_test_suite_owner
+    WHERE singleton
+      AND owner_run_id = ${sqlLiteral(runId)}::uuid
+      AND app_user_id = ${env.expectedPrincipalId};
+  `);
+  return result === "1";
+}
+
+export async function releaseLatencySLOSuiteOwner() {
+  const env = requireLatencySLOEnv();
+  const runId = assertUUID(env.runId, "latency SLO run ID");
+  const result = await runLatencyLifecycleSQL(`
+    SELECT release_e2e_test_suite_owner(
+      ${sqlLiteral(runId)}::uuid,
+      ${env.expectedPrincipalId}
+    );
+  `);
+  if (result !== "t") {
+    throw new Error("The latency SLO suite owner lease was not held");
+  }
+}
+
+export function readOnlyLatencyCleanupSQL(runId: string, actorId: number) {
+  const safeRunId = assertUUID(runId, "latency SLO run ID");
+  if (!Number.isSafeInteger(actorId) || actorId <= 0) {
+    throw new Error("Invalid latency SLO actor ID");
+  }
+  return `
+    DO $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(${lifecycleLockKey});
+      IF NOT EXISTS (
+        SELECT 1 FROM e2e_test_runs
+        WHERE run_id = ${sqlLiteral(safeRunId)}::uuid
+          AND app_user_id = ${actorId}
+      ) THEN
+        RETURN;
+      END IF;
+      IF EXISTS (SELECT 1 FROM e2e_indicator_rollback_journal WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM e2e_suspicious_rollback_journal WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM indicator_events WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM suspicious_contract_verdicts WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM suspicious_contract_verdict_history WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM indicator_feedback WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM unload_requests WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM e2e_company_reports WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
+        OR EXISTS (SELECT 1 FROM e2e_test_objects WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
+      THEN
+        RAISE EXCEPTION 'latency SLO run contains forbidden business or object mutations';
+      END IF;
+      PERFORM start_e2e_run_recovery(${sqlLiteral(safeRunId)}::uuid, ${actorId});
+      PERFORM complete_e2e_run_recovery(${sqlLiteral(safeRunId)}::uuid, ${actorId});
+    END
+    $$;
+  `;
+}
+
+export async function finishReadOnlyLatencySLORun(rawRunId?: string) {
+  const env = requireLatencySLOEnv();
+  const runId = assertUUID(rawRunId ?? env.runId, "latency SLO run ID");
+  await runLatencyLifecycleSQL(
+    readOnlyLatencyCleanupSQL(runId, env.expectedPrincipalId),
+  );
+  const state = await runLatencyLifecycleSQL(`
+    SELECT state FROM e2e_test_runs
+    WHERE run_id = ${sqlLiteral(runId)}::uuid
+      AND app_user_id = ${env.expectedPrincipalId};
+  `);
+  if (state && state !== "finished") {
+    throw new Error("The read-only latency SLO run did not finish cleanly");
   }
 }
 

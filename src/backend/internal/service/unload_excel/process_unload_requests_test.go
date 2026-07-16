@@ -12,6 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -69,6 +70,266 @@ func TestProcessSingleUnloadRequestRequiresLeaseToken(t *testing.T) {
 	err := service.ProcessSingleUnloadRequest(t.Context(), export.Unload{ID: 42})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "lease token is required")
+}
+
+func TestCreationNotificationFailureUsesIndependentRetryState(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	telegram := mocks.NewTelegramServiceMock(mc)
+	s3Mock := mocks.NewS3Mock(mc)
+	notificationErr := errors.New("temporary telegram failure")
+	telegram.NotifyUnloadCreatedMock.Expect(
+		minimock.AnyContext,
+		export.Unload{ID: 42},
+	).Return(notificationErr)
+	repo.FailUnloadCreationNotificationMock.Expect(
+		minimock.AnyContext,
+		int64(42),
+		notificationErr,
+		testWorkerID,
+		"notification-lease-42",
+		UnloadCreationNotificationRetryDelay,
+	).Return(true, nil)
+	service := NewUnloadExcelService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		s3Mock,
+		config.Minio{},
+		telegram,
+		"test-secret",
+	).WithWorkerID(testWorkerID)
+	err := service.processUnloadCreationNotification(t.Context(), export.UnloadCreationNotification{
+		Unload:     export.Unload{ID: 42},
+		LeaseToken: "notification-lease-42",
+	})
+	require.ErrorContains(t, err, "temporary telegram failure")
+}
+
+func TestCreationNotificationSuccessCompletesItsOwnLease(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	telegram := mocks.NewTelegramServiceMock(mc)
+	s3Mock := mocks.NewS3Mock(mc)
+	unload := export.Unload{ID: 42}
+	telegram.NotifyUnloadCreatedMock.Expect(minimock.AnyContext, unload).Return(nil)
+	repo.CompleteUnloadCreationNotificationMock.Expect(
+		minimock.AnyContext,
+		int64(42),
+		testWorkerID,
+		"notification-lease-42",
+	).Return(true, nil)
+	service := NewUnloadExcelService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		s3Mock,
+		config.Minio{},
+		telegram,
+		"test-secret",
+	).WithWorkerID(testWorkerID)
+
+	require.NoError(t, service.processUnloadCreationNotification(t.Context(), export.UnloadCreationNotification{
+		Unload:     unload,
+		LeaseToken: "notification-lease-42",
+	}))
+}
+
+func TestE2ECreationNotificationCompletesWithoutTelegramCall(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	telegram := mocks.NewTelegramServiceMock(mc)
+	s3Mock := mocks.NewS3Mock(mc)
+	repo.CompleteUnloadCreationNotificationMock.Expect(
+		minimock.AnyContext,
+		int64(42),
+		testWorkerID,
+		"notification-lease-42",
+	).Return(true, nil)
+	leaseReleased := false
+	leaseManager := e2eNotificationLeaseManagerStub{
+		acquire: func(ctx context.Context, actorID int32, runID, operationKind string) (func() error, error) {
+			require.True(t, context_info.IsE2E(ctx))
+			require.Equal(t, int32(7), actorID)
+			require.Equal(t, "00000000-0000-4000-8000-000000000001", runID)
+			require.Equal(t, "unload_creation_notification_worker", operationKind)
+			return func() error {
+				leaseReleased = true
+				return nil
+			}, nil
+		},
+	}
+	service := NewUnloadExcelService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		s3Mock,
+		config.Minio{},
+		telegram,
+		"test-secret",
+	).WithWorkerID(testWorkerID).WithE2ERunLeaseManager(leaseManager)
+
+	err := service.processUnloadCreationNotification(t.Context(), export.UnloadCreationNotification{
+		Unload: export.Unload{
+			ID:              42,
+			CreatedByUserID: 7,
+			E2ERunID:        "00000000-0000-4000-8000-000000000001",
+		},
+		LeaseToken: "notification-lease-42",
+	})
+	require.NoError(t, err)
+	require.True(t, leaseReleased)
+}
+
+type e2eNotificationLeaseManagerStub struct {
+	acquire func(context.Context, int32, string, string) (func() error, error)
+}
+
+func (stub e2eNotificationLeaseManagerStub) Acquire(
+	ctx context.Context,
+	actorID int32,
+	runID string,
+	operationKind string,
+) (func() error, error) {
+	return stub.acquire(ctx, actorID, runID, operationKind)
+}
+
+func TestProcessUnloadRequestsPrioritizesExportAndBoundsFailingNotificationBacklog(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	telegram := mocks.NewTelegramServiceMock(mc)
+	s3Mock := mocks.NewS3Mock(mc)
+	events := make([]string, 0, 2+UnloadCreationNotificationBatchSize)
+	exportClaims := 0
+	notificationClaims := 0
+	repo.ClaimNextUnloadRequestMock.Set(func(
+		context.Context,
+		string,
+		time.Duration,
+		int,
+		int,
+		string,
+	) (export.Unload, error) {
+		events = append(events, "export-claim")
+		exportClaims++
+		if exportClaims == 1 {
+			return export.Unload{
+				ID:         42,
+				Indicator:  export.IndicatorUnknown,
+				LeaseToken: "export-lease-42",
+			}, nil
+		}
+		return export.Unload{}, pgx.ErrNoRows
+	})
+	repo.FailUnloadMock.Set(func(
+		context.Context,
+		int64,
+		error,
+		string,
+		string,
+		int,
+		time.Duration,
+	) (export.Status, bool, error) {
+		events = append(events, "export-failed")
+		return export.UnloadStatusCreated, true, nil
+	})
+	repo.ClaimNextUnloadCreationNotificationMock.Set(func(
+		context.Context,
+		string,
+		time.Duration,
+	) (export.UnloadCreationNotification, error) {
+		events = append(events, "notification-claim")
+		notificationClaims++
+		return export.UnloadCreationNotification{
+			Unload:     export.Unload{ID: int64(100 + notificationClaims)},
+			LeaseToken: "notification-lease",
+		}, nil
+	})
+	notificationErr := errors.New("telegram unavailable")
+	telegram.NotifyUnloadCreatedMock.Set(func(context.Context, export.Unload) error {
+		return notificationErr
+	})
+	repo.FailUnloadCreationNotificationMock.Set(func(
+		context.Context,
+		int64,
+		error,
+		string,
+		string,
+		time.Duration,
+	) (bool, error) {
+		return true, nil
+	})
+	service := NewUnloadExcelService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		s3Mock,
+		config.Minio{},
+		telegram,
+		"test-secret",
+	).WithWorkerID(testWorkerID)
+
+	processed, err := service.ProcessUnloadRequestsOnce(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, 1+UnloadCreationNotificationBatchSize, processed)
+	require.Equal(t, UnloadCreationNotificationBatchSize, notificationClaims)
+	require.GreaterOrEqual(t, len(events), 3)
+	assert.Equal(t, []string{"export-claim", "export-failed", "export-claim"}, events[:3])
+}
+
+func TestCreationNotificationBatchStopsAtDeadline(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	telegram := mocks.NewTelegramServiceMock(mc)
+	s3Mock := mocks.NewS3Mock(mc)
+	repo.ClaimNextUnloadCreationNotificationMock.Set(func(
+		context.Context,
+		string,
+		time.Duration,
+	) (export.UnloadCreationNotification, error) {
+		return export.UnloadCreationNotification{
+			Unload:     export.Unload{ID: 42},
+			LeaseToken: "notification-lease-42",
+		}, nil
+	})
+	telegram.NotifyUnloadCreatedMock.Set(func(ctx context.Context, _ export.Unload) error {
+		<-ctx.Done()
+		return ctx.Err()
+	})
+	repo.FailUnloadCreationNotificationMock.Set(func(
+		ctx context.Context,
+		_ int64,
+		_ error,
+		_ string,
+		_ string,
+		_ time.Duration,
+	) (bool, error) {
+		return false, ctx.Err()
+	})
+	service := NewUnloadExcelService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		s3Mock,
+		config.Minio{},
+		telegram,
+		"test-secret",
+	).WithWorkerID(testWorkerID)
+
+	startedAt := time.Now()
+	processed, err := service.processUnloadCreationNotifications(
+		t.Context(),
+		UnloadCreationNotificationBatchSize,
+		20*time.Millisecond,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, 1, processed)
+	assert.Less(t, time.Since(startedAt), time.Second)
 }
 
 func TestProcessWithLeaseReturnsRenewalLoss(t *testing.T) {
@@ -375,6 +636,7 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 	repo := mocks.NewRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
 
 	// Return pgx.ErrNoRows to indicate no pending requests
 	repo.ClaimNextUnloadRequestMock.Expect(
@@ -407,7 +669,6 @@ func TestProcessUnloadRequests_RepositoryError(t *testing.T) {
 	repo := mocks.NewRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
-
 	expectedErr := errors.New("database connection failed")
 	repo.ClaimNextUnloadRequestMock.Expect(
 		minimock.AnyContext,
@@ -440,6 +701,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 	repo := mocks.NewRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
 
 	callCount := 0
 	repo.ClaimNextUnloadRequestMock.Set(func(_ context.Context, _ string, _ time.Duration, _ int, _ int, _ string) (export.Unload, error) {
@@ -479,6 +741,7 @@ func TestProcessUnloadRequests_CountFromErrors(t *testing.T) {
 	repo := mocks.NewRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
 
 	callCount := 0
 	repo.ClaimNextUnloadRequestMock.Set(func(_ context.Context, _ string, _ time.Duration, _ int, _ int, _ string) (export.Unload, error) {
@@ -517,6 +780,7 @@ func TestProcessUnloadRequests_NoRowsAfterClaim(t *testing.T) {
 	repo := mocks.NewRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
 
 	repo.ClaimNextUnloadRequestMock.Expect(
 		minimock.AnyContext,

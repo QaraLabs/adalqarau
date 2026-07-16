@@ -46,6 +46,7 @@ func (s *Service) GetCompanyIndicators(
 		if err != nil {
 			return nil, human_error.NotFound(err, "Не удалось получить информацию о компании")
 		}
+		s.cacheCompanyInfo(companyInfo)
 	}
 
 	normalized, err := normalizeIndicatorDetailsRequest(ctx, req)

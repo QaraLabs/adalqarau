@@ -11,16 +11,33 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/require"
 )
 
 type reliabilityQueriesStub struct {
-	claimParams    db.ClaimNextUnloadRequestParams
-	failParams     db.FailUnloadParams
-	completeParams db.CompleteUnloadParams
-	completeErr    error
-	renewErr       error
-	renewParams    db.RenewUnloadLeaseParams
+	claimParams                db.ClaimNextUnloadRequestParams
+	notificationClaimParams    db.ClaimNextUnloadCreationNotificationParams
+	notificationCompleteParams db.CompleteUnloadCreationNotificationParams
+	notificationFailParams     db.FailUnloadCreationNotificationParams
+	failParams                 db.FailUnloadParams
+	completeParams             db.CompleteUnloadParams
+	completeErr                error
+	renewErr                   error
+	renewParams                db.RenewUnloadLeaseParams
+}
+
+func (q *reliabilityQueriesStub) ClaimNextUnloadCreationNotification(
+	_ context.Context,
+	arg db.ClaimNextUnloadCreationNotificationParams,
+) (db.ClaimNextUnloadCreationNotificationRow, error) {
+	q.notificationClaimParams = arg
+	leaseToken := arg.LeaseToken
+	return db.ClaimNextUnloadCreationNotificationRow{
+		ID:                            42,
+		Request:                       []byte(`{}`),
+		CreatedNotificationLeaseToken: &leaseToken,
+	}, nil
 }
 
 func (q *reliabilityQueriesStub) ClaimNextUnloadRequest(_ context.Context, arg db.ClaimNextUnloadRequestParams) (db.ClaimNextUnloadRequestRow, error) {
@@ -63,6 +80,20 @@ func (q *reliabilityQueriesStub) ListUnloadRequests(context.Context) ([]db.ListU
 }
 func (q *reliabilityQueriesStub) ListUnloadRequestsByAuthor(context.Context, string) ([]db.ListUnloadRequestsByAuthorRow, error) {
 	return nil, errors.New("unexpected author list")
+}
+func (q *reliabilityQueriesStub) CompleteUnloadCreationNotification(
+	_ context.Context,
+	arg db.CompleteUnloadCreationNotificationParams,
+) (pgtype.Timestamptz, error) {
+	q.notificationCompleteParams = arg
+	return pgtype.Timestamptz{Time: time.Now(), Valid: true}, nil
+}
+func (q *reliabilityQueriesStub) FailUnloadCreationNotification(
+	_ context.Context,
+	arg db.FailUnloadCreationNotificationParams,
+) (int32, error) {
+	q.notificationFailParams = arg
+	return 1, nil
 }
 func (q *reliabilityQueriesStub) NotifyUnloadCreated(context.Context, db.NotifyUnloadCreatedParams) error {
 	return errors.New("unexpected notify")
@@ -114,6 +145,36 @@ func TestRepositoryClaimsUseUniqueLeaseTokens(t *testing.T) {
 	require.NotEmpty(t, second.LeaseToken)
 	require.NotEqual(t, first.LeaseToken, second.LeaseToken)
 	require.Equal(t, second.LeaseToken, queries.claimParams.LeaseToken)
+}
+
+func TestRepositoryCreationNotificationUsesIndependentLeaseAndRetry(t *testing.T) {
+	queries := &reliabilityQueriesStub{}
+	repo := NewUnloadExcelRepository(nil, queries, nil)
+
+	notification, err := repo.ClaimNextUnloadCreationNotification(
+		t.Context(),
+		"notification-worker",
+		2*time.Minute,
+	)
+	require.NoError(t, err)
+	require.Equal(t, int64(42), notification.Unload.ID)
+	require.NotEmpty(t, notification.LeaseToken)
+	require.Equal(t, "notification-worker", queries.notificationClaimParams.WorkerID)
+	require.Equal(t, int32(120), queries.notificationClaimParams.LeaseDurationSeconds)
+
+	failed, err := repo.FailUnloadCreationNotification(
+		t.Context(),
+		42,
+		errors.New("telegram unavailable"),
+		"notification-worker",
+		notification.LeaseToken,
+		45*time.Second,
+	)
+	require.NoError(t, err)
+	require.True(t, failed)
+	require.Equal(t, int32(45), queries.notificationFailParams.RetryDelaySeconds)
+	require.Equal(t, "telegram unavailable", queries.notificationFailParams.LastError)
+	require.Equal(t, notification.LeaseToken, queries.notificationFailParams.LeaseToken)
 }
 
 func TestRepositoryRenewPassesLeaseFence(t *testing.T) {

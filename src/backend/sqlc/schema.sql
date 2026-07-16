@@ -282,11 +282,28 @@ CREATE TABLE IF NOT EXISTS unload_requests (
     retry_not_before TIMESTAMPTZ,
     e2e_actor_id INTEGER,
     e2e_run_id UUID,
+    created_notification_sent_at TIMESTAMPTZ DEFAULT NOW(),
+    created_notification_attempts INTEGER NOT NULL DEFAULT 0,
+    created_notification_retry_not_before TIMESTAMPTZ,
+    created_notification_lease_token TEXT,
+    created_notification_lease_expires_at TIMESTAMPTZ,
+    created_notification_locked_by TEXT,
+    created_notification_last_error TEXT,
     CONSTRAINT unload_requests_e2e_provenance_chk CHECK (
         (e2e_run_id IS NULL) = (e2e_actor_id IS NULL)
     ),
     FOREIGN KEY (e2e_run_id, e2e_actor_id)
         REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS suspicious_recalculation_state (
+    singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
+    requested_generation BIGINT NOT NULL DEFAULT 0 CHECK (requested_generation >= 0),
+    processed_generation BIGINT NOT NULL DEFAULT 0 CHECK (
+        processed_generation >= 0 AND processed_generation <= requested_generation
+    ),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
 );
 
 CREATE INDEX IF NOT EXISTS unload_requests_e2e_run_id_idx

@@ -151,8 +151,8 @@ func (s *Service) WithCompanyReportNotifier(notifier CompanyReportNotifier) *Ser
 	return s
 }
 
-func (s *Service) cacheCompanyInfo(item company_indicators.CompanyWithIndicatorCounts) {
-	if item.BIN == "" {
+func (s *Service) cacheCompanyInfo(item *company.Company) {
+	if item == nil || item.BIN == "" {
 		return
 	}
 
@@ -161,14 +161,7 @@ func (s *Service) cacheCompanyInfo(item company_indicators.CompanyWithIndicatorC
 		s.companyByBINCache = make(map[string]cachedCompanyInfo)
 	}
 	s.companyByBINCache[item.BIN] = cachedCompanyInfo{
-		company: &company.Company{
-			PID:        item.PID,
-			BIN:        item.BIN,
-			NameRu:     item.NameRu,
-			FullNameRu: item.FullNameRu,
-			NameKk:     item.NameKk,
-			FullNameKk: item.FullNameKk,
-		},
+		company:   item,
 		expiresAt: time.Now().Add(summarySupportCacheTTL),
 	}
 	s.summaryCacheMu.Unlock()

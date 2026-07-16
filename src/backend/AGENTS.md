@@ -67,8 +67,9 @@ go test ./internal/<package>/...
   database rows into domain models.
 - Use `logger.Info/Warn/Error(ctx, ...)` and `logger.WithError(err)` instead of
   `log` or package-level `slog`.
-- Keep generated mocks under service package `mocks` directories and regenerate
-  them instead of editing manually.
+- Keep generated mocks under service package `mocks` directories, regenerate
+  them instead of editing manually, and never add their ignored `*_mock.go`
+  outputs to Git.
 
 ## Generation
 

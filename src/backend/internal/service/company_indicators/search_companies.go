@@ -18,6 +18,13 @@ const (
 	minQueryLength     = 2
 )
 
+type normalizedCompanySearch struct {
+	query  string
+	page   int32
+	limit  int32
+	offset uint64
+}
+
 // SearchCompanies searches for companies by BIN prefix or name and returns
 // them sorted by total indicator count. If query is empty, returns top companies.
 func (s *Service) SearchCompanies(
@@ -26,30 +33,10 @@ func (s *Service) SearchCompanies(
 ) (*connect.Response[pb.SearchCompaniesResponse], error) {
 	const op = "company_indicators.Service.SearchCompanies"
 
-	query := req.Msg.GetQuery()
-	// Allow empty query (returns top companies) or query with at least 2 chars
-	if query != "" && len(query) < minQueryLength {
-		return nil, connect.NewError(
-			connect.CodeInvalidArgument,
-			errors.New("query must be at least 2 characters"),
-		)
+	normalized, err := normalizeCompanySearch(req.Msg)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-
-	// Parse pagination
-	page := int32(1)
-	limit := int32(defaultSearchLimit)
-	if req.Msg.GetPagination() != nil {
-		if req.Msg.GetPagination().GetPage() > 0 {
-			page = req.Msg.GetPagination().GetPage()
-		}
-		if req.Msg.GetPagination().GetLimit() > 0 {
-			limit = req.Msg.GetPagination().GetLimit()
-		}
-	}
-	if limit > maxSearchLimit {
-		limit = maxSearchLimit
-	}
-	offset := (page - 1) * limit
 
 	// Get excluded indicators
 	excludedIndicators := req.Msg.GetExcludedIndicators()
@@ -57,11 +44,11 @@ func (s *Service) SearchCompanies(
 	// Search companies
 	result, err := s.repo.SearchCompanies(
 		ctx,
-		query,
+		normalized.query,
 		excludedIndicators,
 		int32(req.Msg.GetSortBy()),
-		uint64(limit),
-		uint64(offset),
+		uint64(normalized.limit),
+		normalized.offset,
 	)
 	if err != nil {
 		return nil, connect.NewError(
@@ -73,9 +60,6 @@ func (s *Service) SearchCompanies(
 	// Build response
 	companies := make([]*pb.CompanyWithIndicators, 0, len(result.Companies))
 	for _, c := range result.Companies {
-		if !context_info.IsE2E(ctx) {
-			s.cacheCompanyInfo(c)
-		}
 		companies = append(companies, &pb.CompanyWithIndicators{
 			Company: &pb.CompanyInfo{
 				Bin:        c.BIN,
@@ -101,26 +85,63 @@ func (s *Service) SearchCompanies(
 		})
 	}
 
-	totalPages := (result.TotalCount + limit - 1) / limit
-	if totalPages < 1 {
-		totalPages = 1
-	}
+	totalPages := companySearchTotalPages(result.TotalCount, normalized.limit)
 
-	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
-	if !context_info.IsE2E(ctx) {
-		s.cacheLastUpdated(lastUpdated)
+	lastUpdated, ok := s.cachedLastUpdated()
+	if context_info.IsE2E(ctx) || !ok {
+		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
+		if !context_info.IsE2E(ctx) {
+			s.cacheLastUpdated(lastUpdated)
+		}
 	}
 
 	resp := &pb.SearchCompaniesResponse{
 		Companies: companies,
 		Page: &pbshared.PageDescriptor{
-			CurrentPage:  page,
+			CurrentPage:  normalized.page,
 			TotalPages:   totalPages,
 			TotalCount:   result.TotalCount,
-			CurrentLimit: limit,
+			CurrentLimit: normalized.limit,
 		},
 		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
 	}
 
 	return connect.NewResponse(resp), nil
+}
+
+func companySearchTotalPages(totalCount, limit int32) int32 {
+	totalPages := int32((int64(totalCount) + int64(limit) - 1) / int64(limit))
+	if totalPages < 1 {
+		return 1
+	}
+	return totalPages
+}
+
+func normalizeCompanySearch(req *pb.SearchCompaniesRequest) (normalizedCompanySearch, error) {
+	query := req.GetQuery()
+	if query != "" && len(query) < minQueryLength {
+		return normalizedCompanySearch{}, errors.New("query must be at least 2 characters")
+	}
+
+	page := int32(1)
+	limit := int32(defaultSearchLimit)
+	if pagination := req.GetPagination(); pagination != nil {
+		if pagination.GetPage() > 0 {
+			page = pagination.GetPage()
+		}
+		if pagination.GetLimit() > 0 {
+			limit = pagination.GetLimit()
+		}
+	}
+	if limit > maxSearchLimit {
+		limit = maxSearchLimit
+	}
+
+	offset := uint64(int64(page-1) * int64(limit))
+	return normalizedCompanySearch{
+		query:  query,
+		page:   page,
+		limit:  limit,
+		offset: offset,
+	}, nil
 }

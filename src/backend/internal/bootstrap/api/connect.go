@@ -44,6 +44,10 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	const op = "internal.SetupConnectServer"
 
 	mux := http.NewServeMux()
+	latencyPolicies, err := rpcLatencyInventory()
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
+	}
 
 	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
 	if err != nil {
@@ -68,6 +72,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 
 	// Create interceptors chain
 	interceptors := connect.WithInterceptors(
+		middleware.ServerTimingConnectInterceptor(rpcSLOClassifier(latencyPolicies)),
 		middleware.RequestIDConnectInterceptor(),
 		middleware.AuthConnectInterceptor(authulaSessionValidator.ValidateCookieHeader),
 		middleware.E2ERunLeaseConnectInterceptor(deps.E2ELeaseManager.Acquire),
@@ -110,48 +115,12 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	mux.Handle("/", transcoder)
 
 	// Register health check
-	checker := grpchealth.NewStaticChecker(
-		authv1connect.AuthServiceName,
-		adminv1connect.AdminServiceName,
-		anomalous_pricesv1connect.AnomalousPricesServiceName,
-		accelerated_paymentsv1connect.AcceleratedPaymentsServiceName,
-		contract_fragmentationv1connect.ContractFragmentationServiceName,
-		contract_sum_increasev1connect.ContractSumIncreaseServiceName,
-		partnership_intensityv1connect.PartnershipIntensityServiceName,
-		super_dumpingv1connect.SuperDumpingServiceName,
-		minimal_dumpingv1connect.MinimalDumpingServiceName,
-		suspicious_contractsv1connect.SuspiciousContractsServiceName,
-		joint_biddersv1connect.JointBiddersServiceName,
-		telegramv1connect.TelegramServiceName,
-		company_indicatorsv1connect.CompanyIndicatorsServiceName,
-		visualizationv1connect.VisualizationServiceName,
-		homev1connect.HomeServiceName,
-		unload_excelv1connect.UnloadExcelServiceName,
-		risk_indicatorsv1connect.RiskIndicatorsServiceName,
-	)
+	checker := grpchealth.NewStaticChecker(registeredVanguardServiceNames()...)
 	healthPath, healthHandler := grpchealth.NewHandler(checker)
 	mux.Handle(healthPath, healthHandler)
 
 	// Register reflection (for grpcurl)
-	reflector := grpcreflect.NewStaticReflector(
-		authv1connect.AuthServiceName,
-		adminv1connect.AdminServiceName,
-		anomalous_pricesv1connect.AnomalousPricesServiceName,
-		accelerated_paymentsv1connect.AcceleratedPaymentsServiceName,
-		contract_fragmentationv1connect.ContractFragmentationServiceName,
-		contract_sum_increasev1connect.ContractSumIncreaseServiceName,
-		partnership_intensityv1connect.PartnershipIntensityServiceName,
-		super_dumpingv1connect.SuperDumpingServiceName,
-		minimal_dumpingv1connect.MinimalDumpingServiceName,
-		suspicious_contractsv1connect.SuspiciousContractsServiceName,
-		joint_biddersv1connect.JointBiddersServiceName,
-		telegramv1connect.TelegramServiceName,
-		company_indicatorsv1connect.CompanyIndicatorsServiceName,
-		visualizationv1connect.VisualizationServiceName,
-		homev1connect.HomeServiceName,
-		unload_excelv1connect.UnloadExcelServiceName,
-		risk_indicatorsv1connect.RiskIndicatorsServiceName,
-	)
+	reflector := grpcreflect.NewStaticReflector(registeredVanguardServiceNames()...)
 	reflectV1Path, reflectV1Handler := grpcreflect.NewHandlerV1(reflector)
 	mux.Handle(reflectV1Path, reflectV1Handler)
 	reflectV1AlphaPath, reflectV1AlphaHandler := grpcreflect.NewHandlerV1Alpha(reflector)
@@ -168,16 +137,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	})
 
 	// Apply HTTP middleware chain
-	corsConfig := middleware.ConfigFromEnv(deps.Config)
-	handler := middleware.CORSMiddleware(corsConfig)(
-		middleware.SecurityHeadersMiddleware(
-			middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())(
-				middleware.RequestIDHTTPMiddleware(
-					middleware.PublicHTTPCacheMiddleware(deps.Queries)(mux),
-				),
-			),
-		),
-	)
+	handler := connectHTTPHandler(*deps.Config, deps.Queries, mux)
 
 	// H2C handler for gRPC support without TLS
 	h2cHandler := h2c.NewHandler(handler, &http2.Server{})
@@ -199,6 +159,25 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	return server, serveErrors, nil
 }
 
+func connectHTTPHandler(
+	cfg config.Config,
+	queries middleware.PublicHTTPCacheQueries,
+	next http.Handler,
+) http.Handler {
+	corsConfig := middleware.ConfigFromEnv(&cfg)
+	return middleware.CORSMiddleware(corsConfig)(
+		middleware.SecurityHeadersMiddleware(
+			middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())(
+				middleware.RequestIDHTTPMiddleware(
+					middleware.ServerTimingHTTPMiddleware(
+						httpSLOClassifier(_nonUnaryLatencyInventory),
+					)(middleware.PublicHTTPCacheMiddleware(queries)(next)),
+				),
+			),
+		),
+	)
+}
+
 func startHTTPServer(server *http.Server) (net.Listener, <-chan error, error) {
 	listener, err := net.Listen("tcp", server.Addr)
 	if err != nil {
@@ -213,97 +192,79 @@ func startHTTPServer(server *http.Server) (net.Listener, <-chan error, error) {
 	return listener, serveErrors, nil
 }
 
-// createVanguardServices creates vanguard services for all handlers.
-// Vanguard provides REST transcoding using google.api.http annotations from proto files.
+type vanguardServiceFactory func(*Servers, []connect.HandlerOption) *vanguard.Service
+
+type vanguardServiceRegistration struct {
+	name    string
+	factory vanguardServiceFactory
+}
+
+var _vanguardServiceRegistrations = []vanguardServiceRegistration{
+	{name: authv1connect.AuthServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(authv1connect.NewAuthServiceHandler(s.Auth, opts...))
+	}},
+	{name: adminv1connect.AdminServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(adminv1connect.NewAdminServiceHandler(s.Admin, opts...))
+	}},
+	{name: anomalous_pricesv1connect.AnomalousPricesServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(anomalous_pricesv1connect.NewAnomalousPricesServiceHandler(s.AnomalousPrices, opts...))
+	}},
+	{name: accelerated_paymentsv1connect.AcceleratedPaymentsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(accelerated_paymentsv1connect.NewAcceleratedPaymentsServiceHandler(s.Problematic, opts...))
+	}},
+	{name: contract_fragmentationv1connect.ContractFragmentationServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(contract_fragmentationv1connect.NewContractFragmentationServiceHandler(s.ContractFragmentation, opts...))
+	}},
+	{name: contract_sum_increasev1connect.ContractSumIncreaseServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(contract_sum_increasev1connect.NewContractSumIncreaseServiceHandler(s.ContractDiff, opts...))
+	}},
+	{name: partnership_intensityv1connect.PartnershipIntensityServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(partnership_intensityv1connect.NewPartnershipIntensityServiceHandler(s.Pair, opts...))
+	}},
+	{name: super_dumpingv1connect.SuperDumpingServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(super_dumpingv1connect.NewSuperDumpingServiceHandler(s.Dumping, opts...))
+	}},
+	{name: minimal_dumpingv1connect.MinimalDumpingServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(minimal_dumpingv1connect.NewMinimalDumpingServiceHandler(s.MinimalDumping, opts...))
+	}},
+	{name: joint_biddersv1connect.JointBiddersServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(joint_biddersv1connect.NewJointBiddersServiceHandler(s.FrequentCobidders, opts...))
+	}},
+	{name: suspicious_contractsv1connect.SuspiciousContractsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(suspicious_contractsv1connect.NewSuspiciousContractsServiceHandler(s.SuspiciousContracts, opts...))
+	}},
+	{name: telegramv1connect.TelegramServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(telegramv1connect.NewTelegramServiceHandler(s.Telegram, opts...))
+	}},
+	{name: company_indicatorsv1connect.CompanyIndicatorsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(company_indicatorsv1connect.NewCompanyIndicatorsServiceHandler(s.CompanyIndicators, opts...))
+	}},
+	{name: visualizationv1connect.VisualizationServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(visualizationv1connect.NewVisualizationServiceHandler(s.Visualization, opts...))
+	}},
+	{name: homev1connect.HomeServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(homev1connect.NewHomeServiceHandler(s.Home, opts...))
+	}},
+	{name: unload_excelv1connect.UnloadExcelServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(unload_excelv1connect.NewUnloadExcelServiceHandler(s.UnloadExcel, opts...))
+	}},
+	{name: risk_indicatorsv1connect.RiskIndicatorsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(risk_indicatorsv1connect.NewRiskIndicatorsServiceHandler(s.RiskIndicators, opts...))
+	}},
+}
+
 func createVanguardServices(servers *Servers, opts ...connect.HandlerOption) []*vanguard.Service {
-	return []*vanguard.Service{
-		// Auth service
-		vanguard.NewService(
-			authv1connect.NewAuthServiceHandler(servers.Auth, opts...),
-		),
-		// Admin service
-		vanguard.NewService(
-			adminv1connect.NewAdminServiceHandler(servers.Admin, opts...),
-		),
-		// Anomalous prices service
-		vanguard.NewService(
-			anomalous_pricesv1connect.NewAnomalousPricesServiceHandler(
-				servers.AnomalousPrices,
-				opts...),
-		),
-		// Accelerated payments service
-		vanguard.NewService(
-			accelerated_paymentsv1connect.NewAcceleratedPaymentsServiceHandler(
-				servers.Problematic,
-				opts...),
-		),
-		// Contract fragmentation service
-		vanguard.NewService(
-			contract_fragmentationv1connect.NewContractFragmentationServiceHandler(
-				servers.ContractFragmentation,
-				opts...),
-		),
-		// Contract sum increase service
-		vanguard.NewService(
-			contract_sum_increasev1connect.NewContractSumIncreaseServiceHandler(
-				servers.ContractDiff,
-				opts...),
-		),
-		// Partnership intensity service
-		vanguard.NewService(
-			partnership_intensityv1connect.NewPartnershipIntensityServiceHandler(
-				servers.Pair,
-				opts...),
-		),
-		// Super dumping service
-		vanguard.NewService(
-			super_dumpingv1connect.NewSuperDumpingServiceHandler(servers.Dumping, opts...),
-		),
-		// Minimal dumping service
-		vanguard.NewService(
-			minimal_dumpingv1connect.NewMinimalDumpingServiceHandler(
-				servers.MinimalDumping,
-				opts...),
-		),
-		// Joint bidders service
-		vanguard.NewService(
-			joint_biddersv1connect.NewJointBiddersServiceHandler(
-				servers.FrequentCobidders,
-				opts...),
-		),
-		// Suspicious contracts service
-		vanguard.NewService(
-			suspicious_contractsv1connect.NewSuspiciousContractsServiceHandler(
-				servers.SuspiciousContracts,
-				opts...),
-		),
-		// Telegram service
-		vanguard.NewService(
-			telegramv1connect.NewTelegramServiceHandler(servers.Telegram, opts...),
-		),
-		// Company indicators service
-		vanguard.NewService(
-			company_indicatorsv1connect.NewCompanyIndicatorsServiceHandler(
-				servers.CompanyIndicators,
-				opts...),
-		),
-		// Visualization service
-		vanguard.NewService(
-			visualizationv1connect.NewVisualizationServiceHandler(servers.Visualization, opts...),
-		),
-		// Home service
-		vanguard.NewService(
-			homev1connect.NewHomeServiceHandler(servers.Home, opts...),
-		),
-		// Unload excel service
-		vanguard.NewService(
-			unload_excelv1connect.NewUnloadExcelServiceHandler(servers.UnloadExcel, opts...),
-		),
-		vanguard.NewService(
-			risk_indicatorsv1connect.NewRiskIndicatorsServiceHandler(
-				servers.RiskIndicators,
-				opts...,
-			),
-		),
+	services := make([]*vanguard.Service, 0, len(_vanguardServiceRegistrations))
+	for _, registration := range _vanguardServiceRegistrations {
+		services = append(services, registration.factory(servers, opts))
 	}
+	return services
+}
+
+func registeredVanguardServiceNames() []string {
+	names := make([]string, 0, len(_vanguardServiceRegistrations))
+	for _, registration := range _vanguardServiceRegistrations {
+		names = append(names, registration.name)
+	}
+	return names
 }

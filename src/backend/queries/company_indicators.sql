@@ -380,10 +380,10 @@ GROUP BY DATE_TRUNC('month', sch.calculated_at)
 ORDER BY DATE_TRUNC('month', sch.calculated_at);
 
 -- name: SearchCompaniesByExactBin :many
-WITH matched_companies AS (
+WITH matched_companies AS MATERIALIZED (
 	SELECT
 		c.bin,
-		c.name_ru,
+		COALESCE(c.name_ru, '') AS name_ru,
 		COALESCE(c.full_name_ru, '') AS full_name_ru,
 		COALESCE(c.name_kk, '') AS name_kk,
 		COALESCE(c.full_name_kk, '') AS full_name_kk,
@@ -403,73 +403,62 @@ WITH matched_companies AS (
 		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
 		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
 		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
-	FROM analytics_company_indicator_counts ic
-	INNER JOIN company c ON c.bin = ic.bin
+	FROM company c
+	INNER JOIN analytics_company_indicator_counts ic ON ic.bin = c.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
-	WHERE ic.bin = sqlc.arg(bin)::text
+	WHERE c.bin = sqlc.arg(bin)::text
+), eligible AS MATERIALIZED (
+	SELECT *
+	FROM matched_companies
+	WHERE total_count > 0
+), total AS (
+	SELECT COUNT(*)::int AS result_count
+	FROM eligible
+), page AS (
+	SELECT *
+	FROM eligible
+	ORDER BY bin, pid
+	LIMIT sqlc.arg(limit_count)::bigint
+	OFFSET sqlc.arg(offset_count)::bigint
 )
 SELECT
-	bin, name_ru, full_name_ru, name_kk, full_name_kk, pid, risk_score, risk_level,
-	contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping,
-	minimal_dumping, joint_bidders, anomalous_prices, contract_fragmentation, total_count,
-	COUNT(*) OVER()::int AS result_count
-FROM matched_companies
-WHERE total_count > 0
-LIMIT sqlc.arg(limit_count)::bigint
-OFFSET sqlc.arg(offset_count)::bigint;
+	COALESCE(p.bin, '')::text AS bin,
+	COALESCE(p.name_ru, '')::text AS name_ru,
+	COALESCE(p.full_name_ru, '')::text AS full_name_ru,
+	COALESCE(p.name_kk, '')::text AS name_kk,
+	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
+	COALESCE(p.pid, 0)::bigint AS pid,
+	COALESCE(p.risk_score, 0)::int AS risk_score,
+	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
+	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
+	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
+	COALESCE(p.super_dumping, 0)::int AS super_dumping,
+	COALESCE(p.minimal_dumping, 0)::int AS minimal_dumping,
+	COALESCE(p.joint_bidders, 0)::int AS joint_bidders,
+	COALESCE(p.anomalous_prices, 0)::int AS anomalous_prices,
+	COALESCE(p.contract_fragmentation, 0)::int AS contract_fragmentation,
+	COALESCE(p.total_count, 0)::int AS total_count,
+	t.result_count,
+	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
+FROM total t
+LEFT JOIN page p ON TRUE
+ORDER BY p.bin, p.pid;
 
 -- name: SearchCompaniesByBinPrefix :many
-WITH matched_companies AS (
+WITH matched_company_ids AS MATERIALIZED (
 	SELECT
 		c.bin,
-		c.name_ru,
+		c.pid,
+		COALESCE(c.name_ru, '') AS name_ru,
 		COALESCE(c.full_name_ru, '') AS full_name_ru,
 		COALESCE(c.name_kk, '') AS name_kk,
-		COALESCE(c.full_name_kk, '') AS full_name_kk,
-		c.pid,
-		COALESCE(cr.risk_score, 0)::int AS risk_score,
-		CASE
-			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
-			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
-			ELSE sqlc.arg(low_risk_label)::text
-		END AS risk_level,
-		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
-		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
-		COALESCE(ic.accelerated_payments, 0)::int AS accelerated_payments,
-		COALESCE(ic.super_dumping, 0)::int AS super_dumping,
-		COALESCE(ic.minimal_dumping, 0)::int AS minimal_dumping,
-		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
-		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
-		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
-		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+		COALESCE(c.full_name_kk, '') AS full_name_kk
 	FROM company c
-	INNER JOIN analytics_company_indicator_counts ic ON c.bin = ic.bin
-	LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
 	WHERE c.bin LIKE sqlc.arg(bin_prefix)::text ESCAPE '\'
-)
-SELECT
-	bin, name_ru, full_name_ru, name_kk, full_name_kk, pid, risk_score, risk_level,
-	contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping,
-	minimal_dumping, joint_bidders, anomalous_prices, contract_fragmentation, total_count,
-	COUNT(*) OVER()::int AS result_count
-FROM matched_companies
-WHERE total_count > 0
-ORDER BY
-	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN risk_score ELSE total_count END DESC,
-	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN total_count ELSE risk_score END DESC,
-	name_ru ASC
-LIMIT sqlc.arg(limit_count)::bigint
-OFFSET sqlc.arg(offset_count)::bigint;
-
--- name: SearchCompaniesByName :many
-WITH matched_companies AS (
+), matched_companies AS MATERIALIZED (
 	SELECT
-		c.bin,
-		c.name_ru,
-		COALESCE(c.full_name_ru, '') AS full_name_ru,
-		COALESCE(c.name_kk, '') AS name_kk,
-		COALESCE(c.full_name_kk, '') AS full_name_kk,
-		c.pid,
+		c.bin, c.name_ru, c.full_name_ru, c.name_kk, c.full_name_kk, c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
@@ -485,84 +474,138 @@ WITH matched_companies AS (
 		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
 		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
 		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
-	FROM company c
-	INNER JOIN analytics_company_indicator_counts ic ON c.bin = ic.bin
+	FROM matched_company_ids c
+	INNER JOIN analytics_company_indicator_counts ic ON ic.bin = c.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
-	WHERE (
-		to_tsvector('russian', c.name_ru || ' ' || COALESCE(c.full_name_ru, '')) @@
-			plainto_tsquery('russian', sqlc.arg(query)::text)
-		OR c.name_kk ILIKE '%' || sqlc.arg(query)::text || '%'
-		OR COALESCE(c.full_name_kk, '') ILIKE '%' || sqlc.arg(query)::text || '%'
-	)
-)
-SELECT
-	bin, name_ru, full_name_ru, name_kk, full_name_kk, pid, risk_score, risk_level,
-	contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping,
-	minimal_dumping, joint_bidders, anomalous_prices, contract_fragmentation, total_count,
-	COUNT(*) OVER()::int AS result_count
-FROM matched_companies
-WHERE total_count > 0
-ORDER BY
-	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN risk_score ELSE total_count END DESC,
-	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN total_count ELSE risk_score END DESC,
-	name_ru ASC
-LIMIT sqlc.arg(limit_count)::bigint
-OFFSET sqlc.arg(offset_count)::bigint;
-
--- name: ListTopCompaniesByCount :many
-WITH page AS (
-	SELECT
-		ic.bin,
-		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
-		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
-		COALESCE(ic.accelerated_payments, 0)::int AS accelerated_payments,
-		COALESCE(ic.super_dumping, 0)::int AS super_dumping,
-		COALESCE(ic.minimal_dumping, 0)::int AS minimal_dumping,
-		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
-		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
-		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
-		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
-	FROM analytics_company_indicator_counts ic
 	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
-	ORDER BY total_count DESC, ic.bin ASC
+), total AS (
+	SELECT COUNT(*)::int AS result_count
+	FROM matched_companies
+), page AS (
+	SELECT *
+	FROM matched_companies
+	ORDER BY
+		CASE WHEN sqlc.arg(sort_by)::int = 2 THEN risk_score ELSE total_count END DESC,
+		CASE WHEN sqlc.arg(sort_by)::int = 2 THEN total_count ELSE risk_score END DESC,
+		name_ru, bin, pid
 	LIMIT sqlc.arg(limit_count)::bigint
 	OFFSET sqlc.arg(offset_count)::bigint
-), total AS (
-	SELECT COUNT(*)::int AS cnt
-	FROM analytics_company_indicator_counts ic
-	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
 )
 SELECT
-	c.bin,
-	c.name_ru,
-	COALESCE(c.full_name_ru, '') AS full_name_ru,
-	COALESCE(c.name_kk, '') AS name_kk,
-	COALESCE(c.full_name_kk, '') AS full_name_kk,
-	c.pid,
-	COALESCE(cr.risk_score, 0)::int AS risk_score,
-	CASE
-		WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
-		WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
-		ELSE sqlc.arg(low_risk_label)::text
-	END AS risk_level,
-	p.contract_sum_increase,
-	p.partnership_intensity,
-	p.accelerated_payments,
-	p.super_dumping,
-	p.minimal_dumping,
-	p.joint_bidders,
-	p.anomalous_prices,
-	p.contract_fragmentation,
-	p.total_count,
-	t.cnt AS result_count
-FROM page p
-INNER JOIN company c ON c.bin = p.bin
-LEFT JOIN mv_company_risk cr ON cr.company_bin = p.bin
-CROSS JOIN total t
-ORDER BY p.total_count DESC, COALESCE(cr.risk_score, 0) DESC, c.name_ru ASC;
+	COALESCE(p.bin, '')::text AS bin,
+	COALESCE(p.name_ru, '')::text AS name_ru,
+	COALESCE(p.full_name_ru, '')::text AS full_name_ru,
+	COALESCE(p.name_kk, '')::text AS name_kk,
+	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
+	COALESCE(p.pid, 0)::bigint AS pid,
+	COALESCE(p.risk_score, 0)::int AS risk_score,
+	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
+	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
+	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
+	COALESCE(p.super_dumping, 0)::int AS super_dumping,
+	COALESCE(p.minimal_dumping, 0)::int AS minimal_dumping,
+	COALESCE(p.joint_bidders, 0)::int AS joint_bidders,
+	COALESCE(p.anomalous_prices, 0)::int AS anomalous_prices,
+	COALESCE(p.contract_fragmentation, 0)::int AS contract_fragmentation,
+	COALESCE(p.total_count, 0)::int AS total_count,
+	t.result_count,
+	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
+FROM total t
+LEFT JOIN page p ON TRUE
+ORDER BY
+	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN p.risk_score ELSE p.total_count END DESC,
+	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN p.total_count ELSE p.risk_score END DESC,
+	p.name_ru, p.bin, p.pid;
 
--- name: ListTopCompaniesByRisk :many
-WITH page AS (
+-- name: SearchCompaniesByName :many
+WITH matched_company_ids AS MATERIALIZED (
+	SELECT
+		c.bin,
+		c.pid,
+		COALESCE(c.name_ru, '') AS name_ru,
+		COALESCE(c.full_name_ru, '') AS full_name_ru,
+		COALESCE(c.name_kk, '') AS name_kk,
+		COALESCE(c.full_name_kk, '') AS full_name_kk
+	FROM company c
+	WHERE (
+		(sqlc.arg(use_literal_match)::bool AND (
+			COALESCE(c.name_ru, '') ILIKE sqlc.arg(like_query)::text ESCAPE '\'
+			OR COALESCE(c.full_name_ru, '') ILIKE sqlc.arg(like_query)::text ESCAPE '\'
+			OR COALESCE(c.name_kk, '') ILIKE sqlc.arg(like_query)::text ESCAPE '\'
+			OR COALESCE(c.full_name_kk, '') ILIKE sqlc.arg(like_query)::text ESCAPE '\'
+		))
+		OR (NOT sqlc.arg(use_literal_match)::bool AND (
+			to_tsvector('russian', COALESCE(c.name_ru, '') || ' ' || COALESCE(c.full_name_ru, '')) @@
+				plainto_tsquery('russian', sqlc.arg(query)::text)
+			OR COALESCE(c.name_kk, '') ILIKE sqlc.arg(like_query)::text ESCAPE '\'
+			OR COALESCE(c.full_name_kk, '') ILIKE sqlc.arg(like_query)::text ESCAPE '\'
+		))
+	)
+), matched_companies AS MATERIALIZED (
+	SELECT
+		c.bin, c.name_ru, c.full_name_ru, c.name_kk, c.full_name_kk, c.pid,
+		COALESCE(cr.risk_score, 0)::int AS risk_score,
+		CASE
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+			ELSE sqlc.arg(low_risk_label)::text
+		END AS risk_level,
+		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
+		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
+		COALESCE(ic.accelerated_payments, 0)::int AS accelerated_payments,
+		COALESCE(ic.super_dumping, 0)::int AS super_dumping,
+		COALESCE(ic.minimal_dumping, 0)::int AS minimal_dumping,
+		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
+		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
+		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
+		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+	FROM matched_company_ids c
+	INNER JOIN analytics_company_indicator_counts ic ON ic.bin = c.bin
+	LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
+	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
+), total AS (
+	SELECT COUNT(*)::int AS result_count
+	FROM matched_companies
+), page AS (
+	SELECT *
+	FROM matched_companies
+	ORDER BY
+		CASE WHEN sqlc.arg(sort_by)::int = 2 THEN risk_score ELSE total_count END DESC,
+		CASE WHEN sqlc.arg(sort_by)::int = 2 THEN total_count ELSE risk_score END DESC,
+		name_ru, bin, pid
+	LIMIT sqlc.arg(limit_count)::bigint
+	OFFSET sqlc.arg(offset_count)::bigint
+)
+SELECT
+	COALESCE(p.bin, '')::text AS bin,
+	COALESCE(p.name_ru, '')::text AS name_ru,
+	COALESCE(p.full_name_ru, '')::text AS full_name_ru,
+	COALESCE(p.name_kk, '')::text AS name_kk,
+	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
+	COALESCE(p.pid, 0)::bigint AS pid,
+	COALESCE(p.risk_score, 0)::int AS risk_score,
+	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
+	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
+	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
+	COALESCE(p.super_dumping, 0)::int AS super_dumping,
+	COALESCE(p.minimal_dumping, 0)::int AS minimal_dumping,
+	COALESCE(p.joint_bidders, 0)::int AS joint_bidders,
+	COALESCE(p.anomalous_prices, 0)::int AS anomalous_prices,
+	COALESCE(p.contract_fragmentation, 0)::int AS contract_fragmentation,
+	COALESCE(p.total_count, 0)::int AS total_count,
+	t.result_count,
+	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
+FROM total t
+LEFT JOIN page p ON TRUE
+ORDER BY
+	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN p.risk_score ELSE p.total_count END DESC,
+	CASE WHEN sqlc.arg(sort_by)::int = 2 THEN p.total_count ELSE p.risk_score END DESC,
+	p.name_ru, p.bin, p.pid;
+
+-- name: ListTopCompaniesByCount :many
+WITH eligible_bins AS MATERIALIZED (
 	SELECT
 		ic.bin,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
@@ -578,41 +621,108 @@ WITH page AS (
 	FROM analytics_company_indicator_counts ic
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
 	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
-	ORDER BY COALESCE(cr.risk_score, 0) DESC, total_count DESC, ic.bin ASC
-	LIMIT sqlc.arg(limit_count)::bigint
-	OFFSET sqlc.arg(offset_count)::bigint
+), eligible_ids AS MATERIALIZED (
+	SELECT bins.*, c.pid, COALESCE(c.name_ru, '') AS name_ru
+	FROM eligible_bins bins
+	INNER JOIN company c ON c.bin = bins.bin
 ), total AS (
 	SELECT COUNT(*)::int AS cnt
-	FROM analytics_company_indicator_counts ic
-	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
+	FROM eligible_ids
+), page AS (
+	SELECT *
+	FROM eligible_ids
+	ORDER BY total_count DESC, risk_score DESC, name_ru, bin, pid
+	LIMIT sqlc.arg(limit_count)::bigint
+	OFFSET sqlc.arg(offset_count)::bigint
 )
 SELECT
-	c.bin,
-	c.name_ru,
-	COALESCE(c.full_name_ru, '') AS full_name_ru,
-	COALESCE(c.name_kk, '') AS name_kk,
-	COALESCE(c.full_name_kk, '') AS full_name_kk,
-	c.pid,
-	p.risk_score,
+	COALESCE(p.bin, '')::text AS bin,
+	COALESCE(company_page.name_ru, '')::text AS name_ru,
+	COALESCE(company_page.full_name_ru, '')::text AS full_name_ru,
+	COALESCE(company_page.name_kk, '')::text AS name_kk,
+	COALESCE(company_page.full_name_kk, '')::text AS full_name_kk,
+	COALESCE(p.pid, 0)::bigint AS pid,
+	COALESCE(p.risk_score, 0)::int AS risk_score,
 	CASE
-		WHEN p.risk_score >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
-		WHEN p.risk_score >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 		ELSE sqlc.arg(low_risk_label)::text
 	END AS risk_level,
-	p.contract_sum_increase,
-	p.partnership_intensity,
-	p.accelerated_payments,
-	p.super_dumping,
-	p.minimal_dumping,
-	p.joint_bidders,
-	p.anomalous_prices,
-	p.contract_fragmentation,
-	p.total_count,
-	t.cnt AS result_count
-FROM page p
-INNER JOIN company c ON c.bin = p.bin
-CROSS JOIN total t
-ORDER BY p.risk_score DESC, p.total_count DESC, c.name_ru ASC;
+	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
+	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
+	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
+	COALESCE(p.super_dumping, 0)::int AS super_dumping,
+	COALESCE(p.minimal_dumping, 0)::int AS minimal_dumping,
+	COALESCE(p.joint_bidders, 0)::int AS joint_bidders,
+	COALESCE(p.anomalous_prices, 0)::int AS anomalous_prices,
+	COALESCE(p.contract_fragmentation, 0)::int AS contract_fragmentation,
+	COALESCE(p.total_count, 0)::int AS total_count,
+	t.cnt AS result_count,
+	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
+FROM total t
+LEFT JOIN page p ON TRUE
+LEFT JOIN company company_page ON company_page.pid = p.pid
+ORDER BY p.total_count DESC, p.risk_score DESC, p.name_ru, p.bin, p.pid;
+
+-- name: ListTopCompaniesByRisk :many
+WITH eligible_bins AS MATERIALIZED (
+	SELECT
+		ic.bin,
+		COALESCE(cr.risk_score, 0)::int AS risk_score,
+		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
+		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
+		COALESCE(ic.accelerated_payments, 0)::int AS accelerated_payments,
+		COALESCE(ic.super_dumping, 0)::int AS super_dumping,
+		COALESCE(ic.minimal_dumping, 0)::int AS minimal_dumping,
+		COALESCE(ic.joint_bidders, 0)::int AS joint_bidders,
+		COALESCE(ic.anomalous_prices, 0)::int AS anomalous_prices,
+		COALESCE(ic.contract_fragmentation, 0)::int AS contract_fragmentation,
+		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END)::int AS total_count
+	FROM analytics_company_indicator_counts ic
+	LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
+	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END) > 0
+), eligible_ids AS MATERIALIZED (
+	SELECT bins.*, c.pid, COALESCE(c.name_ru, '') AS name_ru
+	FROM eligible_bins bins
+	INNER JOIN company c ON c.bin = bins.bin
+), total AS (
+	SELECT COUNT(*)::int AS cnt
+	FROM eligible_ids
+), page AS (
+	SELECT *
+	FROM eligible_ids
+	ORDER BY risk_score DESC, total_count DESC, name_ru, bin, pid
+	LIMIT sqlc.arg(limit_count)::bigint
+	OFFSET sqlc.arg(offset_count)::bigint
+)
+SELECT
+	COALESCE(p.bin, '')::text AS bin,
+	COALESCE(company_page.name_ru, '')::text AS name_ru,
+	COALESCE(company_page.full_name_ru, '')::text AS full_name_ru,
+	COALESCE(company_page.name_kk, '')::text AS name_kk,
+	COALESCE(company_page.full_name_kk, '')::text AS full_name_kk,
+	COALESCE(p.pid, 0)::bigint AS pid,
+	COALESCE(p.risk_score, 0)::int AS risk_score,
+	CASE
+		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
+		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
+		ELSE sqlc.arg(low_risk_label)::text
+	END AS risk_level,
+	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
+	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
+	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
+	COALESCE(p.super_dumping, 0)::int AS super_dumping,
+	COALESCE(p.minimal_dumping, 0)::int AS minimal_dumping,
+	COALESCE(p.joint_bidders, 0)::int AS joint_bidders,
+	COALESCE(p.anomalous_prices, 0)::int AS anomalous_prices,
+	COALESCE(p.contract_fragmentation, 0)::int AS contract_fragmentation,
+	COALESCE(p.total_count, 0)::int AS total_count,
+	t.cnt AS result_count,
+	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
+FROM total t
+LEFT JOIN page p ON TRUE
+LEFT JOIN company company_page ON company_page.pid = p.pid
+ORDER BY p.risk_score DESC, p.total_count DESC, p.name_ru, p.bin, p.pid;
 
 -- name: ListActiveStandaloneIndicatorCounts :many
 SELECT active_indicators.indicator, active_indicators.year, COUNT(*)::int AS count
@@ -673,15 +783,56 @@ WHERE indicator = ANY(sqlc.arg('indicators')::text[])
     AND (CARDINALITY(allowed_role_ids) = 0 OR allowed_role_ids && sqlc.arg('role_ids')::integer[]);
 
 -- name: ListCompanyRiskMaterializedViewStatus :many
-SELECT c.relname::text AS matviewname, c.relispopulated AS ispopulated
-FROM pg_catalog.pg_class c
-INNER JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname = sqlc.arg('schema_name')
-    AND c.relkind = 'm'
-    AND c.relname = ANY(sqlc.arg('view_names')::text[]);
-
--- name: RefreshCompanyRiskMaterializedView :exec
-REFRESH MATERIALIZED VIEW mv_company_risk;
-
--- name: RefreshCompanyRiskTrendMaterializedView :exec
-REFRESH MATERIALIZED VIEW mv_company_risk_trend;
+WITH required(view_name, index_name) AS (
+	SELECT views.view_name, indexes.index_name
+	FROM UNNEST(sqlc.arg('view_names')::text[]) WITH ORDINALITY AS views(view_name, position)
+	INNER JOIN UNNEST(sqlc.arg('index_names')::text[]) WITH ORDINALITY AS indexes(index_name, position)
+		USING (position)
+)
+SELECT
+	required.view_name::text AS matviewname,
+	required.index_name::text AS indexname,
+	COALESCE(c.relkind = 'm', FALSE)::boolean AS is_materialized_view,
+	COALESCE(c.relispopulated, FALSE)::boolean AS ispopulated,
+	EXISTS (
+		SELECT 1
+		FROM pg_catalog.pg_index i
+		INNER JOIN pg_catalog.pg_class idx ON idx.oid = i.indexrelid
+		INNER JOIN pg_catalog.pg_namespace idx_namespace ON idx_namespace.oid = idx.relnamespace
+		INNER JOIN pg_catalog.pg_am access_method ON access_method.oid = idx.relam
+		WHERE i.indrelid = c.oid
+			AND idx_namespace.nspname = sqlc.arg('schema_name')
+			AND idx.relname = required.index_name
+			AND idx.relkind = 'i'
+			AND access_method.amname = 'btree'
+			AND i.indisunique
+			AND i.indisvalid
+			AND i.indisready
+			AND i.indpred IS NULL
+			AND i.indexprs IS NULL
+			AND i.indnkeyatts = CASE required.view_name
+				WHEN 'mv_company_risk' THEN 1
+				WHEN 'mv_company_risk_trend' THEN 2
+				ELSE 0
+			END
+			AND i.indnatts = i.indnkeyatts
+			AND NOT EXISTS (
+				SELECT 1
+				FROM UNNEST(CASE required.view_name
+					WHEN 'mv_company_risk' THEN ARRAY['company_bin']::text[]
+					WHEN 'mv_company_risk_trend' THEN ARRAY['company_bin', 'period']::text[]
+					ELSE ARRAY[]::text[]
+				END) WITH ORDINALITY AS expected_key(column_name, position)
+				LEFT JOIN pg_catalog.pg_attribute key_attribute
+					ON key_attribute.attrelid = i.indrelid
+					AND key_attribute.attnum = i.indkey[expected_key.position::integer - 1]
+					AND NOT key_attribute.attisdropped
+				WHERE key_attribute.attname IS DISTINCT FROM expected_key.column_name
+			)
+	)::boolean AS has_exact_ready_unique_index
+FROM required
+LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = sqlc.arg('schema_name')
+LEFT JOIN pg_catalog.pg_class c
+	ON c.relnamespace = n.oid
+	AND c.relname = required.view_name
+ORDER BY required.view_name;

@@ -35,8 +35,6 @@ type Queries interface {
 	ListTopCompaniesByRisk(ctx context.Context, arg db.ListTopCompaniesByRiskParams) ([]db.ListTopCompaniesByRiskRow, error)
 	ListUnitQuantityAnomalyAppearances(ctx context.Context, arg db.ListUnitQuantityAnomalyAppearancesParams) ([]db.ListUnitQuantityAnomalyAppearancesRow, error)
 	ListUserCompanyReports(ctx context.Context, createdBy string) ([]db.ListUserCompanyReportsRow, error)
-	RefreshCompanyRiskMaterializedView(ctx context.Context) error
-	RefreshCompanyRiskTrendMaterializedView(ctx context.Context) error
 	SearchCompaniesByBinPrefix(ctx context.Context, arg db.SearchCompaniesByBinPrefixParams) ([]db.SearchCompaniesByBinPrefixRow, error)
 	SearchCompaniesByExactBin(ctx context.Context, arg db.SearchCompaniesByExactBinParams) ([]db.SearchCompaniesByExactBinRow, error)
 	SearchCompaniesByName(ctx context.Context, arg db.SearchCompaniesByNameParams) ([]db.SearchCompaniesByNameRow, error)
