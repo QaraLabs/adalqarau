@@ -22,6 +22,7 @@ type Queries interface {
 	ListIndicatorStatusCounts(ctx context.Context, arg db.ListIndicatorStatusCountsParams) ([]db.ListIndicatorStatusCountsRow, error)
 	ListHomeIndicatorsByRegion(ctx context.Context, year int32) ([]db.ListHomeIndicatorsByRegionRow, error)
 	ListHomeIndicatorsByYear(ctx context.Context, arg db.ListHomeIndicatorsByYearParams) ([]db.ListHomeIndicatorsByYearRow, error)
+	ListProtectedHomeIndicatorsByYear(ctx context.Context, arg db.ListProtectedHomeIndicatorsByYearParams) ([]db.ListProtectedHomeIndicatorsByYearRow, error)
 	ListHomeJointBiddersGraphEdges(ctx context.Context, arg db.ListHomeJointBiddersGraphEdgesParams) ([]db.ListHomeJointBiddersGraphEdgesRow, error)
 	ListHomeMarketStats(ctx context.Context, arg db.ListHomeMarketStatsParams) ([]db.ListHomeMarketStatsRow, error)
 	ListHomeActivity(ctx context.Context, arg db.ListHomeActivityParams) ([]db.ListHomeActivityRow, error)

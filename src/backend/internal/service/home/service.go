@@ -25,6 +25,16 @@ const (
 	visualizationIndicatorsSummaryCacheTTL = 2 * time.Minute
 )
 
+type protectedIndicatorsByYearRepository interface {
+	GetProtectedIndicatorsByYear(
+		ctx context.Context,
+		fromYear, toYear int32,
+		allowedIndicatorIDs []string,
+	) ([]homerepo.IndicatorYearData, error)
+}
+
+var _ protectedIndicatorsByYearRepository = (*homerepo.Repository)(nil)
+
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	GetIndicatorsSummary(
@@ -127,6 +137,7 @@ type Repository interface {
 // Service provides business logic for home/dashboard functionality.
 type Service struct {
 	repo                      Repository
+	protectedIndicatorsByYear protectedIndicatorsByYearRepository
 	cache                     *cache.Cache
 	indicatorsSummaryCache    map[string]cachedIndicatorsSummary
 	indicatorsSummaryMu       sync.RWMutex
@@ -146,8 +157,10 @@ type cachedVisualizationSummary struct {
 
 // NewService creates a new home service instance.
 func NewService(repo Repository, cache *cache.Cache) *Service {
+	protectedRepo, _ := repo.(protectedIndicatorsByYearRepository)
 	return &Service{
 		repo:                      repo,
+		protectedIndicatorsByYear: protectedRepo,
 		cache:                     cache,
 		indicatorsSummaryCache:    make(map[string]cachedIndicatorsSummary),
 		visualizationSummaryCache: make(map[int32]cachedVisualizationSummary),
@@ -722,6 +735,37 @@ func (s *Service) GetIndicatorsByYear(
 	})
 
 	return result, nil
+}
+
+func (s *Service) GetProtectedIndicatorsByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+	allowedIndicatorIDs []string,
+) ([]IndicatorYearData, error) {
+	const op = "home.Service.GetProtectedIndicatorsByYear"
+	if s.protectedIndicatorsByYear == nil {
+		return nil, fmt.Errorf("%s: repository is unavailable", op)
+	}
+
+	data, err := s.protectedIndicatorsByYear.GetProtectedIndicatorsByYear(
+		ctx,
+		fromYear,
+		toYear,
+		allowedIndicatorIDs,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return lo.Map(data, func(item homerepo.IndicatorYearData, _ int) IndicatorYearData {
+		return IndicatorYearData{
+			Indicator: item.Indicator,
+			Label:     item.Label,
+			Years: lo.Map(item.Years, func(year homerepo.YearCount, _ int) YearCount {
+				return YearCount{Year: year.Year, Count: year.Count}
+			}),
+		}
+	}), nil
 }
 
 // GetIndicatorsByRegion returns aggregated indicator counts grouped by region.

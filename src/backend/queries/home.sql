@@ -486,6 +486,14 @@ FROM analytics_indicators_by_year
 WHERE fin_year >= sqlc.arg(from_year) AND fin_year <= sqlc.arg(to_year)
 ORDER BY indicator, fin_year;
 
+-- name: ListProtectedHomeIndicatorsByYear :many
+SELECT ((sqlc.arg(indicator_ids)::text[])[1])::text AS indicator, ((sqlc.arg(indicator_labels)::text[])[1])::text AS label, syes.year AS fin_year, COUNT(*)::bigint AS pending_count FROM indicators.seasonal_year_end_spike syes WHERE syes.hidden = false AND syes.status = sqlc.arg(status_pending)::int AND ((sqlc.arg(indicator_ids)::text[])[1]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND syes.year >= sqlc.arg(from_year) AND syes.year <= sqlc.arg(to_year) GROUP BY syes.year
+UNION ALL
+SELECT ((sqlc.arg(indicator_ids)::text[])[2])::text, ((sqlc.arg(indicator_labels)::text[])[2])::text, dpc.year, COUNT(*)::bigint FROM indicators.duplicate_plan_costs dpc WHERE dpc.hidden = false AND dpc.status = sqlc.arg(status_pending)::int AND ((sqlc.arg(indicator_ids)::text[])[2]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND dpc.year >= sqlc.arg(from_year) AND dpc.year <= sqlc.arg(to_year) GROUP BY dpc.year
+UNION ALL
+SELECT ((sqlc.arg(indicator_ids)::text[])[3])::text, ((sqlc.arg(indicator_labels)::text[])[3])::text, uqa.year, COUNT(*)::bigint FROM indicators.unit_quantity_anomalies uqa WHERE uqa.hidden = false AND uqa.status = sqlc.arg(status_pending)::int AND ((sqlc.arg(indicator_ids)::text[])[3]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND uqa.year >= sqlc.arg(from_year) AND uqa.year <= sqlc.arg(to_year) GROUP BY uqa.year
+ORDER BY indicator, fin_year;
+
 -- name: ListHomeIndicatorsByRegion :many
 SELECT region_id, region_name, indicator, label, pending_count, total_contracts,
     COALESCE(contracts_10m_count, 0)::bigint AS contracts_10m_count,

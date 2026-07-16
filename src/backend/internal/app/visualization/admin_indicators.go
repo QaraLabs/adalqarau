@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	regionmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
@@ -31,6 +32,7 @@ func (impl *Implementation) resolveVisualizationAccess(
 		return visualizationAccess{}, err
 	}
 	regions, ok := context_info.GetRegions(ctx)
+	regions = normalizeVisualizationRegions(regions)
 	return visualizationAccess{ViewerAccess: indicatormodel.ViewerAccess{
 		IsAdmin:            true,
 		AccessibleFeatures: accessible,
@@ -49,6 +51,54 @@ func (access visualizationAccess) canViewInRegion(indicator string, regionID int
 
 func (access visualizationAccess) canViewNational(indicator string) bool {
 	return access.CanViewNational(indicator)
+}
+
+func (access visualizationAccess) nationalProtectedIndicatorIDs() []string {
+	result := make([]string, 0, 3)
+	for _, definition := range indicatormodel.Catalog() {
+		if definition.Access == indicatormodel.AccessAdminFeature &&
+			access.canViewNational(definition.Indicator) {
+			result = append(result, definition.Indicator)
+		}
+	}
+	return result
+}
+
+func normalizeVisualizationRegions(regions regionmodel.Regions) regionmodel.Regions {
+	concrete := regionmodel.AllConcreteRegions()
+	if len(regions) != len(concrete) {
+		return regions
+	}
+	seen := make(map[regionmodel.Region]struct{}, len(regions))
+	for _, assigned := range regions {
+		if assigned == regionmodel.Unspecified || !assigned.IsValid() {
+			return regions
+		}
+		seen[assigned] = struct{}{}
+	}
+	if len(seen) != len(concrete) {
+		return regions
+	}
+	for _, expected := range concrete {
+		if _, ok := seen[expected]; !ok {
+			return regions
+		}
+	}
+	return regionmodel.Regions{regionmodel.Unspecified}
+}
+
+func replaceProtectedIndicatorYears(
+	cached, live []homesvc.IndicatorYearData,
+) []homesvc.IndicatorYearData {
+	result := make([]homesvc.IndicatorYearData, 0, len(cached)+len(live))
+	for _, value := range cached {
+		definition, ok := indicatormodel.Lookup(value.Indicator)
+		if ok && definition.Access == indicatormodel.AccessAdminFeature {
+			continue
+		}
+		result = append(result, value)
+	}
+	return append(result, live...)
 }
 
 func filterIndicatorYears(

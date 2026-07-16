@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Region, SortIndicator } from "@/lib/api/proto";
+import { CONCRETE_REGIONS } from "@/lib/bindings";
 import type { VisualizationAccess } from "./visualization-access";
 import {
   getScopedVisualizationRegion,
@@ -33,6 +34,16 @@ describe("visualization access sanitizer", () => {
     {
       name: "unrestricted admin with flags sees national protected series",
       access: { isAdmin: true, flags: allFlags, regions: [] },
+      scope: { type: "national" } as const,
+      expected: indicators.map((item) => item.indicator),
+    },
+    {
+      name: "an explicit complete region list grants national access",
+      access: {
+        isAdmin: true,
+        flags: allFlags,
+        regions: CONCRETE_REGIONS,
+      },
       scope: { type: "national" } as const,
       expected: indicators.map((item) => item.indicator),
     },
@@ -143,6 +154,7 @@ describe("visualization access sanitizer", () => {
 
     expect(getScopedVisualizationRegion([Region.ASTANA])).toBe(Region.ASTANA);
     expect(getScopedVisualizationRegion([])).toBeUndefined();
+    expect(getScopedVisualizationRegion(CONCRETE_REGIONS)).toBeUndefined();
     expect(getScopedVisualizationRegion([Region.UNSPECIFIED])).toBeUndefined();
     expect(
       getVisualizationAvailabilityYears(national, allowedRegional, true),

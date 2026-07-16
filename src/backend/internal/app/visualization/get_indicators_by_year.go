@@ -47,6 +47,25 @@ func (impl *Implementation) GetIndicatorsByYear(
 		)
 	}
 
+	protectedIndicatorIDs := access.nationalProtectedIndicatorIDs()
+	if len(protectedIndicatorIDs) > 0 {
+		protected, protectedErr := impl.svc.GetProtectedIndicatorsByYear(
+			ctx,
+			fromYear,
+			toYear,
+			protectedIndicatorIDs,
+		)
+		if protectedErr != nil {
+			return nil, human_error.GetHumanErrorOrWrap(
+				op,
+				protectedErr,
+				"Не удалось получить защищенные индикаторы по годам",
+				human_error.Internal,
+			)
+		}
+		result = replaceProtectedIndicatorYears(result, protected)
+	}
+
 	result = filterIndicatorYears(result, access.canViewNational)
 	indicators := lo.Map(result, func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
 		return &pb.IndicatorYearData{

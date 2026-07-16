@@ -1,6 +1,7 @@
 import { Region } from "@/lib/api/proto";
 import type { IndicatorAccessFlagLike } from "@/lib/bindings";
 import {
+  CONCRETE_REGIONS,
   getVisualizationIndicatorAccessPolicy,
   hasAccessibleIndicatorFlag,
 } from "@/lib/bindings";
@@ -44,9 +45,14 @@ export function sanitizeVisualizationIndicators<
 }
 
 function hasAllRegionsAccess(regions: readonly number[] | undefined) {
+  if (regions == null) return false;
+  if (regions.length === 0 || regions.includes(Region.UNSPECIFIED)) return true;
+  if (regions.length !== CONCRETE_REGIONS.length) return false;
+
+  const assigned = new Set(regions);
   return (
-    regions != null &&
-    (regions.length === 0 || regions.includes(Region.UNSPECIFIED))
+    assigned.size === CONCRETE_REGIONS.length &&
+    CONCRETE_REGIONS.every((region) => assigned.has(region))
   );
 }
 

@@ -520,6 +520,58 @@ func (r *Repository) GetIndicatorsByYear(
 	return result, nil
 }
 
+func (r *Repository) GetProtectedIndicatorsByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+	allowedIndicatorIDs []string,
+) ([]IndicatorYearData, error) {
+	definitions := indicatormodel.Catalog()
+	indicatorIDs := make([]string, 0, 3)
+	indicatorLabels := make([]string, 0, 3)
+	for _, definition := range definitions {
+		if definition.Access == indicatormodel.AccessAdminFeature {
+			indicatorIDs = append(indicatorIDs, definition.Indicator)
+			indicatorLabels = append(indicatorLabels, definition.Label)
+		}
+	}
+
+	rows, err := r.queries.ListProtectedHomeIndicatorsByYear(
+		ctx,
+		db.ListProtectedHomeIndicatorsByYearParams{
+			IndicatorIds:        indicatorIDs,
+			IndicatorLabels:     indicatorLabels,
+			StatusPending:       StatusPending,
+			AllowedIndicatorIds: allowedIndicatorIDs,
+			FromYear:            fromYear,
+			ToYear:              toYear,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("home.Repository.GetProtectedIndicatorsByYear: %w", err)
+	}
+
+	indicatorMap := make(map[string]*IndicatorYearData)
+	for _, row := range rows {
+		if _, ok := indicatorMap[row.Indicator]; !ok {
+			indicatorMap[row.Indicator] = &IndicatorYearData{
+				Indicator: row.Indicator,
+				Label:     row.Label,
+			}
+		}
+		indicatorMap[row.Indicator].Years = append(
+			indicatorMap[row.Indicator].Years,
+			YearCount{Year: row.FinYear, Count: row.PendingCount},
+		)
+	}
+	result := make([]IndicatorYearData, 0, len(indicatorMap))
+	for _, indicator := range indicatorIDs {
+		if item, ok := indicatorMap[indicator]; ok {
+			result = append(result, *item)
+		}
+	}
+	return result, nil
+}
+
 func (r *Repository) GetIndicatorsByRegion(
 	ctx context.Context,
 	year *int32,

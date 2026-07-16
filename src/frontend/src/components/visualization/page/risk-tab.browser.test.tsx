@@ -13,6 +13,7 @@ import type {
   useIndicatorsByYear,
   useMarketStats,
 } from "@/lib/api/visualization";
+import { CONCRETE_REGIONS } from "@/lib/bindings";
 import type { VisualizationAccess } from "./visualization-access";
 import { RiskTab } from "./risk-tab";
 import { getVisualizationCopy } from "./visualization-model";
@@ -89,22 +90,30 @@ async function renderRiskTab(access: VisualizationAccess) {
   return { copy, screen };
 }
 
-test("an enabled unrestricted admin sees every protected visualization series", async () => {
-  const { copy, screen } = await renderRiskTab({
-    isAdmin: true,
-    flags: allFlags,
-    regions: [],
-  });
+test.each([
+  { name: "empty unrestricted scope", regions: [] },
+  { name: "explicit complete region list", regions: CONCRETE_REGIONS },
+])(
+  "an enabled admin with $name sees every protected visualization series",
+  async ({ regions }) => {
+    const { copy, screen } = await renderRiskTab({
+      isAdmin: true,
+      flags: allFlags,
+      regions,
+    });
 
-  for (const indicator of protectedIndicators) {
-    await expect
-      .element(screen.getByRole("button", { name: copy.indicators[indicator] }))
-      .toBeInTheDocument();
-  }
-  expect(document.body.textContent).not.toContain(
-    "FUTURE_UNCLASSIFIED_INDICATOR",
-  );
-});
+    for (const indicator of protectedIndicators) {
+      await expect
+        .element(
+          screen.getByRole("button", { name: copy.indicators[indicator] }),
+        )
+        .toBeInTheDocument();
+    }
+    expect(document.body.textContent).not.toContain(
+      "FUTURE_UNCLASSIFIED_INDICATOR",
+    );
+  },
+);
 
 test.each([
   {
