@@ -43,6 +43,9 @@ func (s *Service) SetUserRoles(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	if err = s.ensureMutableUser(user); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
 
 	// Prevent admin from modifying their own roles (self-lockout protection)
 	if contextInfo.Username == username {

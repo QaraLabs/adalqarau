@@ -12,6 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -78,31 +79,6 @@ func (r *Repository) RecalculateWeights(
 	if err := r.ensureIndicatorWeights(ctx, cfg); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-
-	totalVerdicts, err := r.countFinalVerdicts(ctx)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	phase := learningPhase(totalVerdicts)
-
-	aggregates, err := r.loadFeedbackAggregates(ctx)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	current, err := r.loadIndicatorWeights(ctx, cfg)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	trained := map[string]float64{}
-	if phase == model.IndicatorLearningPhaseLogistic {
-		trained, err = r.trainLogisticWeights(ctx, cfg)
-		if err != nil {
-			return fmt.Errorf("%s: %w", op, err)
-		}
-	}
-
 	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: failed to begin weight recalculation transaction: %w", op, err)
@@ -111,6 +87,30 @@ func (r *Repository) RecalculateWeights(
 		_ = tx.Rollback(ctx)
 	}()
 	txQueries := r.queriesForTx(tx)
+
+	totalVerdicts, err := countFinalVerdicts(ctx, txQueries)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	phase := learningPhase(totalVerdicts)
+
+	aggregates, err := loadFeedbackAggregates(ctx, txQueries)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	current, err := loadIndicatorWeights(ctx, cfg, txQueries)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	trained := map[string]float64{}
+	if phase == model.IndicatorLearningPhaseLogistic {
+		trained, err = trainLogisticWeights(ctx, cfg, txQueries)
+		if err != nil {
+			return fmt.Errorf("%s: %w", op, err)
+		}
+	}
 
 	for indicatorID, baseWeight := range defaultIndicatorWeights(cfg) {
 		update := buildWeightUpdate(
@@ -237,6 +237,7 @@ func (r *Repository) SetContractVerdict(
 	if err = txQueries.UpsertSuspiciousContractVerdict(ctx, db.UpsertSuspiciousContractVerdictParams{
 		ContractID: update.ContractID, ContractVerdict: string(update.Verdict),
 		Comment: update.Comment, UpdatedAt: timestamp, UpdatedBy: update.CreatedBy,
+		E2eRunID: context_info.E2ERunIDPtr(ctx),
 	}); err != nil {
 		return fmt.Errorf("%s: failed upserting contract verdict: %w", op, err)
 	}
@@ -244,6 +245,7 @@ func (r *Repository) SetContractVerdict(
 	if err = txQueries.InsertSuspiciousContractVerdictHistory(ctx, db.InsertSuspiciousContractVerdictHistoryParams{
 		ContractID: update.ContractID, ContractVerdict: string(update.Verdict),
 		Comment: update.Comment, CreatedAt: timestamp, CreatedBy: update.CreatedBy,
+		E2eRunID: context_info.E2ERunIDPtr(ctx),
 	}); err != nil {
 		return fmt.Errorf("%s: failed inserting contract verdict history: %w", op, err)
 	}
@@ -253,6 +255,7 @@ func (r *Repository) SetContractVerdict(
 			ContractID: update.ContractID, IndicatorID: indicatorVerdict.IndicatorID,
 			ContractVerdict: string(update.Verdict), IndicatorVerdict: string(indicatorVerdict.Verdict),
 			CreatedAt: timestamp, CreatedBy: update.CreatedBy,
+			E2eRunID: context_info.E2ERunIDPtr(ctx),
 		}); err != nil {
 			return fmt.Errorf("%s: failed inserting indicator feedback: %w", op, err)
 		}
@@ -429,8 +432,15 @@ func (r *Repository) loadIndicatorWeights(
 	if err := r.ensureIndicatorWeights(ctx, cfg); err != nil {
 		return nil, err
 	}
+	return loadIndicatorWeights(ctx, cfg, r.queries)
+}
 
-	rows, err := r.queries.ListSuspiciousIndicatorWeights(ctx)
+func loadIndicatorWeights(
+	ctx context.Context,
+	cfg config.ConfigSuspiciousContracts,
+	queries Queries,
+) (map[string]indicatorWeightRecord, error) {
+	rows, err := queries.ListSuspiciousIndicatorWeights(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed loading indicator weights: %w", err)
 	}
@@ -468,10 +478,11 @@ func (r *Repository) loadIndicatorWeights(
 	return records, nil
 }
 
-func (r *Repository) loadFeedbackAggregates(
+func loadFeedbackAggregates(
 	ctx context.Context,
+	queries Queries,
 ) (map[string]feedbackAggregate, error) {
-	rows, err := r.queries.ListSuspiciousFeedbackAggregates(
+	rows, err := queries.ListSuspiciousFeedbackAggregates(
 		ctx,
 		db.ListSuspiciousFeedbackAggregatesParams{
 			ConfirmedVerdict:  string(model.IndicatorVerdictConfirmed),
@@ -493,20 +504,21 @@ func (r *Repository) loadFeedbackAggregates(
 	return aggregates, nil
 }
 
-func (r *Repository) countFinalVerdicts(ctx context.Context) (int, error) {
-	total, err := r.queries.CountSuspiciousFinalVerdicts(ctx, finalContractVerdicts())
+func countFinalVerdicts(ctx context.Context, queries Queries) (int, error) {
+	total, err := queries.CountSuspiciousFinalVerdicts(ctx, finalContractVerdicts())
 	if err != nil {
 		return 0, fmt.Errorf("failed counting final verdicts: %w", err)
 	}
 	return int(total), nil
 }
 
-func (r *Repository) trainLogisticWeights(
+func trainLogisticWeights(
 	ctx context.Context,
 	cfg config.ConfigSuspiciousContracts,
+	queries Queries,
 ) (map[string]float64, error) {
 	ordered := orderedIndicatorIDs(cfg)
-	rows, err := r.queries.ListSuspiciousLogisticSamples(ctx, finalContractVerdicts())
+	rows, err := queries.ListSuspiciousLogisticSamples(ctx, finalContractVerdicts())
 	if err != nil {
 		return nil, fmt.Errorf("failed loading logistic samples: %w", err)
 	}

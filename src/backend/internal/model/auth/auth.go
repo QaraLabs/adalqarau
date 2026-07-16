@@ -10,7 +10,10 @@ import (
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
-const ProviderGoogle = "google"
+const (
+	ProviderGoogle = "google"
+	ProviderE2E    = "e2e"
+)
 
 // UserRole представляет роль пользователя в системе.
 type UserRole int32
@@ -162,6 +165,8 @@ type User struct {
 	Name              string
 	Roles             UserRoles
 	TelegramConnected bool
+	IsE2E             bool
+	E2ERunID          string
 }
 
 // ToProto converts User to protobuf User.

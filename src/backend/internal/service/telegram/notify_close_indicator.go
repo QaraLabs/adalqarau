@@ -24,6 +24,14 @@ func (s *Service) getUserActionTopicID() *int {
 func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error {
 	const op = "telegram.Service.NotifyCloseIndicator"
 
+	suppress, err := s.shouldSuppressE2ETelegram(ctx, updateReq.Login)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if suppress {
+		return nil
+	}
+
 	indicatorName := updateReq.Indicator.GetIndicatorName()
 	statusName := s.getIndicatorStatusName(updateReq.Status)
 
@@ -39,15 +47,13 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.Upd
 	if updateReq.Reason != nil && *updateReq.Reason != "" {
 		message += fmt.Sprintf("\nПричина: %s", *updateReq.Reason)
 	}
-	message = markE2ENotification(updateReq.Login, message)
-
 	notifyCtx, cancel := context.WithTimeout(
 		context.WithoutCancel(ctx),
 		indicatorNotificationTimeout,
 	)
 	defer cancel()
 
-	err := s.telegram.SendMessage(notifyCtx, message, s.getUserActionTopicID())
+	err = s.telegram.SendMessage(notifyCtx, message, s.getUserActionTopicID())
 	if err != nil {
 		logger.Error(ctx, op, logger.WithError(err))
 	}

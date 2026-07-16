@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"path"
 	"strconv"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -99,6 +101,29 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 
 func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {
 	const op = "unload_excel.Service.ProcessSingleUnloadRequest"
+	if unload.E2ERunID != "" {
+		if unload.CreatedByUserID <= 0 {
+			return fmt.Errorf("%s: e2e provenance has no principal", op)
+		}
+		ctx = context_info.SetE2EProvenance(ctx, unload.CreatedByUserID, unload.E2ERunID)
+		if s.e2eRunLeaseManager == nil {
+			return fmt.Errorf("%s: e2e lifecycle manager is not configured", op)
+		}
+		release, err := s.e2eRunLeaseManager.Acquire(
+			ctx,
+			unload.CreatedByUserID,
+			unload.E2ERunID,
+			"unload_excel_worker",
+		)
+		if err != nil {
+			return fmt.Errorf("%s: acquire e2e run lease: %w", op, err)
+		}
+		defer func() {
+			if releaseErr := release(); releaseErr != nil {
+				logger.Error(ctx, "Failed to release E2E unload lease", logger.WithError(releaseErr))
+			}
+		}()
+	}
 
 	if unload.LeaseToken == "" {
 		return fmt.Errorf("%s: lease token is required", op)
@@ -249,17 +274,34 @@ func (s *Service) uploadAndCompleteUnload(
 	}()
 
 	bucket := s.s3.GetBucket()
+	objectKey := fileName
+	if unload.E2ERunID != "" {
+		objectKey = path.Join("e2e", unload.E2ERunID, "unloads", fileName)
+		if err := s.repo.TrackE2EObject(ctx, unload.E2ERunID, bucket, objectKey); err != nil {
+			return fmt.Errorf("track e2e unload object: %w", err)
+		}
+	}
 	// The manager/client retries individual parts; FailUnload retries the durable job.
 	// Retrying this consumed stream outside the manager would replay incomplete data.
 	key, err := s.s3.UploadObject(
 		ctx,
 		bucket,
-		fileName,
+		objectKey,
 		reader,
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	)
 	if err != nil {
 		return fmt.Errorf("upload file to S3: %w", err)
+	}
+	if unload.E2ERunID != "" {
+		if err = s.repo.MarkE2EObjectUploaded(
+			ctx,
+			unload.E2ERunID,
+			bucket,
+			objectKey,
+		); err != nil {
+			return fmt.Errorf("finalize e2e unload object: %w", err)
+		}
 	}
 
 	url, err := s.s3.GetPermanentFileURL(bucket, key)

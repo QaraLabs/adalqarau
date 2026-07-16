@@ -6,6 +6,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func (s *Service) UpdateCustomerSupplierPair(ctx context.Context, req common.UpdateRequest) error {
@@ -24,6 +25,7 @@ func (s *Service) UpdateCustomerSupplierPair(ctx context.Context, req common.Upd
 			InProgress:  int32(common.InProgress),
 			AssignedTo:  req.AssignedTo,
 			InReview:    int32(common.InReview),
+			E2eRunID:    context_info.E2ERunIDPtr(ctx),
 		},
 	)
 	if err != nil {

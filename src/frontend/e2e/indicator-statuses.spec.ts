@@ -106,4 +106,7 @@ test("indicator coverage list stays complete", () => {
     "/indicators/anomalous-prices",
     "/indicators/contract-fragmentation",
   ]);
+  expect(indicatorSpecs.map((spec) => spec.eventIndicator)).toEqual([
+    1, 2, 5, 6, 7, 3, 8, 9,
+  ]);
 });

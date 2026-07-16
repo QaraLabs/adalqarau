@@ -6,6 +6,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // UpdateFrequentCobidder updates the status and reason for a frequent co-bidder group.
@@ -19,14 +20,14 @@ func (s *Service) UpdateFrequentCobidder(
 	case 0, common.ParticipantCountPairs:
 		if err := s.queries.UpdateJointBiddersPairStatus(
 			ctx,
-			buildUpdateJointBiddersPairStatusParams(updateRequest),
+			buildUpdateJointBiddersPairStatusParams(ctx, updateRequest),
 		); err != nil {
 			return fmt.Errorf("%s: update pairs: %w", op, err)
 		}
 	case common.ParticipantCountTriples:
 		if err := s.queries.UpdateJointBiddersTripleStatus(
 			ctx,
-			buildUpdateJointBiddersTripleStatusParams(updateRequest),
+			buildUpdateJointBiddersTripleStatusParams(ctx, updateRequest),
 		); err != nil {
 			return fmt.Errorf("%s: update triples: %w", op, err)
 		}
@@ -51,6 +52,7 @@ func (s *Service) UpdateFrequentCobidder(
 }
 
 func buildUpdateJointBiddersPairStatusParams(
+	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) db.UpdateJointBiddersPairStatusParams {
 	return db.UpdateJointBiddersPairStatusParams{
@@ -63,10 +65,12 @@ func buildUpdateJointBiddersPairStatusParams(
 		ID:               updateRequest.IndicatorID,
 		Indicator:        int32(updateRequest.Indicator),
 		CreatedAt:        timestamptz(updateRequest.CreatedAt),
+		E2eRunID:         context_info.E2ERunIDPtr(ctx),
 	}
 }
 
 func buildUpdateJointBiddersTripleStatusParams(
+	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) db.UpdateJointBiddersTripleStatusParams {
 	return db.UpdateJointBiddersTripleStatusParams{
@@ -79,5 +83,6 @@ func buildUpdateJointBiddersTripleStatusParams(
 		ID:               updateRequest.IndicatorID,
 		Indicator:        int32(updateRequest.Indicator),
 		CreatedAt:        timestamptz(updateRequest.CreatedAt),
+		E2eRunID:         context_info.E2ERunIDPtr(ctx),
 	}
 }

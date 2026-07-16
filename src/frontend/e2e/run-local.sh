@@ -9,23 +9,26 @@ if [[ ! -f .env.e2e.local ]]; then
   exit 1
 fi
 
-created_dev_vars=0
-if [[ -e .dev.vars || -L .dev.vars ]]; then
-  if [[ ! -L .dev.vars || "$(readlink .dev.vars)" != ".env.e2e.local" ]]; then
-    echo "Refusing to replace existing src/frontend/.dev.vars." >&2
-    exit 1
-  fi
-else
-  ln -s .env.e2e.local .dev.vars
-  created_dev_vars=1
+env_mode=$(stat -c '%a' .env.e2e.local)
+if [[ "$env_mode" != "600" ]]; then
+  echo "src/frontend/.env.e2e.local must have mode 0600 (found $env_mode)." >&2
+  exit 1
 fi
 
-cleanup() {
-  if [[ "$created_dev_vars" == 1 ]]; then
-    rm -f .dev.vars
-  fi
-}
-trap cleanup EXIT INT TERM
+if [[ -e .dev.vars || -L .dev.vars ]]; then
+  echo "Refusing to run while src/frontend/.dev.vars exists; E2E credentials must not be exposed to Vite." >&2
+  exit 1
+fi
+
+export E2E_RUN_ID
+E2E_RUN_ID=$(< /proc/sys/kernel/random/uuid)
+
+node --experimental-strip-types --no-warnings -e \
+  'import("./e2e/support/env.ts").then(({ requireE2ESuiteEnv }) => requireE2ESuiteEnv())'
+
+unset E2E_USERNAME E2E_PASSWORD E2E_EXPECTED_PRINCIPAL_ID
+unset AUTHULA_SECRET AUTHULA_DATABASE_URL DB_PASSWORD GOOGLE_CLIENT_SECRET
+unset JWT_AUTH_KEY MINIO_SECRET MINIO_ROOT_PASSWORD TELEGRAM_BOT_TOKEN
 
 pnpm test:e2e:deps
 pnpm exec playwright test "$@"

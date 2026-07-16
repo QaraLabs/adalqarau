@@ -26,8 +26,10 @@ import (
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type TxSource interface {
@@ -53,10 +55,12 @@ type Queries interface {
 }
 
 type Dependencies struct {
-	TxSource     TxSource
-	Queries      Queries
-	QueriesForTx func(pgx.Tx) Queries
-	WorkerID     string
+	TxSource          TxSource
+	Queries           Queries
+	QueriesForTx      func(pgx.Tx) Queries
+	WorkerID          string
+	E2ELifecyclePool  *pgxpool.Pool
+	E2EQueriesForConn e2elifecycle.QueriesForConn
 }
 
 // BuildService constructs the unload excel service with all required dependencies.
@@ -69,8 +73,22 @@ func BuildService(
 	if deps.WorkerID == "" {
 		return nil, fmt.Errorf("%s: worker ID is required", op)
 	}
+	e2eSettings, err := cfg.E2ESettings()
+	if err != nil {
+		return nil, fmt.Errorf("%s: E2E settings: %w", op, err)
+	}
+	var e2eLeaseManager *e2elifecycle.Manager
+	if e2eSettings.Enabled {
+		if deps.E2ELifecyclePool == nil || deps.E2EQueriesForConn == nil {
+			return nil, fmt.Errorf("%s: E2E lifecycle database is required when password auth is enabled", op)
+		}
+		e2eLeaseManager = e2elifecycle.NewManager(
+			deps.E2ELifecyclePool,
+			deps.E2EQueriesForConn,
+		)
+	}
 
-	services := buildAnalysisServices(cfg, deps)
+	services := buildAnalysisServices(cfg, deps, e2eLeaseManager)
 
 	s3, err := buildS3(ctx, cfg.Minio)
 	if err != nil {
@@ -105,7 +123,8 @@ func BuildService(
 		cfg.AuthSecretKey,
 	)
 
-	return unloadExcelSvc.WithWorkerID(deps.WorkerID), nil
+	return unloadExcelSvc.WithWorkerID(deps.WorkerID).
+		WithE2ERunLeaseManager(e2eLeaseManager), nil
 }
 
 type analysisServices struct {
@@ -121,7 +140,11 @@ type analysisServices struct {
 	contract              *contract.Service
 }
 
-func buildAnalysisServices(cfg *config.Config, deps Dependencies) analysisServices {
+func buildAnalysisServices(
+	cfg *config.Config,
+	deps Dependencies,
+	e2eLifecycleManager *e2elifecycle.Manager,
+) analysisServices {
 	customerSupplierRepo := customersuppliersvc.NewService(deps.Queries)
 	configRepo := serviceconfigsvc.NewService(deps.Queries)
 
@@ -199,21 +222,27 @@ func buildAnalysisServices(cfg *config.Config, deps Dependencies) analysisServic
 		frequentCobidders:     frequentCobiddersService,
 		anomalousPrices:       anomalousPricesService,
 		contractFragmentation: contractFragmentationService,
-		suspiciousContracts:   buildSuspiciousContractsService(cfg, deps),
-		contract:              contractService,
+		suspiciousContracts: buildSuspiciousContractsService(
+			cfg,
+			deps,
+			e2eLifecycleManager,
+		),
+		contract: contractService,
 	}
 }
 
 func buildSuspiciousContractsService(
 	cfg *config.Config,
 	deps Dependencies,
+	e2eLifecycleManager *e2elifecycle.Manager,
 ) *suspiciouscontractsservice.Service {
 	repo := suspiciouscontractsrepo.NewRepository(
 		deps.TxSource,
 		deps.Queries,
 		func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return deps.QueriesForTx(tx) },
 	)
-	return suspiciouscontractsservice.NewService(repo, cfg.SuspiciousContracts)
+	return suspiciouscontractsservice.NewService(repo, cfg.SuspiciousContracts).
+		WithE2ELifecycleBarrier(e2eLifecycleManager)
 }
 
 func buildS3(ctx context.Context, cfg config.Minio) (unload_excel.S3, error) {

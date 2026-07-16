@@ -47,7 +47,7 @@ func analysisJobs(cfg *config.Config) []Job {
 			return processacceleratedpayments.RunProblematicContractsCron(ctx, cfg, deps.Queries)
 		}},
 		{Name: "process_suspicious_contracts", Config: cfg.Cron.Jobs.ProcessSuspiciousContracts, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-			return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(ctx, cfg, deps.TxSource, deps.Queries, func(tx pgx.Tx) processsuspiciouscontracts.Queries { return deps.QueriesForTx(tx) })
+			return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(ctx, cfg, deps.TxSource, deps.Queries, func(tx pgx.Tx) processsuspiciouscontracts.Queries { return deps.QueriesForTx(tx) }, deps.E2ELifecycleManager)
 		}},
 		{Name: "process_risk_indicators", Config: cfg.Cron.Jobs.ProcessRiskIndicators, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
 			return processriskindicators.RunProcessRiskIndicatorsCron(ctx, cfg, deps.Queries)

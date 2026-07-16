@@ -39,11 +39,14 @@ export default mergeConfig(
           test: {
             name: "unit",
             environment: "node",
-            include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+            include: [
+              "src/**/*.test.ts",
+              "src/**/*.test.tsx",
+              "e2e/support/**/*.test.ts",
+            ],
             exclude: [
               "src/**/*.browser.test.ts",
               "src/**/*.browser.test.tsx",
-              "e2e/**",
               "node_modules/**",
               "dist/**",
             ],

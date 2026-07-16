@@ -11,6 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
@@ -163,6 +164,7 @@ func (s *Service) updateDumpingContract(
 		InProgressStatus: int32(common.InProgress),
 		AssignedTo:       updateRequest.AssignedTo,
 		InReviewStatus:   int32(common.InReview),
+		E2eRunID:         context_info.E2ERunIDPtr(ctx),
 	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)

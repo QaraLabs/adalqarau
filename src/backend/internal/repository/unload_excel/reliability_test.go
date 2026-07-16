@@ -70,6 +70,18 @@ func (q *reliabilityQueriesStub) NotifyUnloadCreated(context.Context, db.NotifyU
 func (q *reliabilityQueriesStub) UpdateUnloadStatus(context.Context, db.UpdateUnloadStatusParams) error {
 	return errors.New("unexpected status")
 }
+func (q *reliabilityQueriesStub) TrackE2ETestObject(
+	context.Context,
+	db.TrackE2ETestObjectParams,
+) (int64, error) {
+	return 0, errors.New("unexpected e2e object tracking")
+}
+func (q *reliabilityQueriesStub) MarkE2ETestObjectUploaded(
+	context.Context,
+	db.MarkE2ETestObjectUploadedParams,
+) (int64, error) {
+	return 0, errors.New("unexpected e2e object upload marking")
+}
 
 func TestRepositoryClaimPassesLeasePolicy(t *testing.T) {
 	queries := &reliabilityQueriesStub{}

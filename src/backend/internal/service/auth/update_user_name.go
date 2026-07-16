@@ -45,6 +45,9 @@ func (s *Service) UpdateUserName(
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
+	if err = s.ensureMutableUser(user); err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
+	}
 
 	// Update the user's name
 	err = s.updateUserName(ctx, user.ID, name)

@@ -13,6 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -118,6 +119,7 @@ func (s *Service) updateContractDiff(
 		InProgress: int32(common.InProgress),
 		AssignedTo: updateRequest.AssignedTo,
 		InReview:   int32(common.InReview),
+		E2eRunID:   context_info.E2ERunIDPtr(ctx),
 	})
 	if err != nil {
 		return fmt.Errorf("%s: update contract diff and insert indicator event: %w", op, err)

@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { authenticatePage, isAdmin } from "./support/auth";
-import { readE2EEnv } from "./support/env";
 
 const adminIndicators = [
   {
@@ -27,25 +26,11 @@ async function requireAdmin(
   );
 }
 
-test("local session helper is Russian and rejects invalid cookies", async ({
-  page,
-}) => {
-  const hostname = new URL(readE2EEnv().baseUrl).hostname;
-  expect(["localhost", "127.0.0.1", "[::1]"]).toContain(hostname);
+test("ordinary sign-in remains Google-only", async ({ page }) => {
+  await page.goto("/login", { waitUntil: "domcontentloaded" });
 
-  await page.goto("/login/dev-session", { waitUntil: "domcontentloaded" });
-
-  await expect(
-    page.getByRole("heading", { name: "Локальная тестовая сессия" }),
-  ).toBeVisible();
-  await expect(
-    page.getByLabel("E2E-ключ или сессионный cookie"),
-  ).toHaveAttribute("type", "password");
-
-  const response = await page.request.post("/api/dev-session", {
-    data: { value: "invalid-test-session" },
-  });
-  expect(response.status()).toBe(401);
+  await expect(page.getByRole("button", { name: "Google" })).toBeVisible();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
 
 for (const indicator of adminIndicators) {

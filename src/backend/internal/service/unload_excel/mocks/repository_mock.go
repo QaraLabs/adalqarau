@@ -83,12 +83,26 @@ type RepositoryMock struct {
 	beforeGetUnloadListByLoginCounter uint64
 	GetUnloadListByLoginMock          mRepositoryMockGetUnloadListByLogin
 
+	funcMarkE2EObjectUploaded          func(ctx context.Context, runID string, bucket string, objectKey string) (err error)
+	funcMarkE2EObjectUploadedOrigin    string
+	inspectFuncMarkE2EObjectUploaded   func(ctx context.Context, runID string, bucket string, objectKey string)
+	afterMarkE2EObjectUploadedCounter  uint64
+	beforeMarkE2EObjectUploadedCounter uint64
+	MarkE2EObjectUploadedMock          mRepositoryMockMarkE2EObjectUploaded
+
 	funcRenewUnloadLease          func(ctx context.Context, unloadID int64, workerID string, leaseToken string, leaseDuration time.Duration) (b1 bool, err error)
 	funcRenewUnloadLeaseOrigin    string
 	inspectFuncRenewUnloadLease   func(ctx context.Context, unloadID int64, workerID string, leaseToken string, leaseDuration time.Duration)
 	afterRenewUnloadLeaseCounter  uint64
 	beforeRenewUnloadLeaseCounter uint64
 	RenewUnloadLeaseMock          mRepositoryMockRenewUnloadLease
+
+	funcTrackE2EObject          func(ctx context.Context, runID string, bucket string, objectKey string) (err error)
+	funcTrackE2EObjectOrigin    string
+	inspectFuncTrackE2EObject   func(ctx context.Context, runID string, bucket string, objectKey string)
+	afterTrackE2EObjectCounter  uint64
+	beforeTrackE2EObjectCounter uint64
+	TrackE2EObjectMock          mRepositoryMockTrackE2EObject
 }
 
 // NewRepositoryMock returns a mock for mm_unloadexcel.Repository
@@ -126,8 +140,14 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.GetUnloadListByLoginMock = mRepositoryMockGetUnloadListByLogin{mock: m}
 	m.GetUnloadListByLoginMock.callArgs = []*RepositoryMockGetUnloadListByLoginParams{}
 
+	m.MarkE2EObjectUploadedMock = mRepositoryMockMarkE2EObjectUploaded{mock: m}
+	m.MarkE2EObjectUploadedMock.callArgs = []*RepositoryMockMarkE2EObjectUploadedParams{}
+
 	m.RenewUnloadLeaseMock = mRepositoryMockRenewUnloadLease{mock: m}
 	m.RenewUnloadLeaseMock.callArgs = []*RepositoryMockRenewUnloadLeaseParams{}
+
+	m.TrackE2EObjectMock = mRepositoryMockTrackE2EObject{mock: m}
+	m.TrackE2EObjectMock.callArgs = []*RepositoryMockTrackE2EObjectParams{}
 
 	t.Cleanup(m.MinimockFinish)
 
@@ -3686,6 +3706,410 @@ func (m *RepositoryMock) MinimockGetUnloadListByLoginInspect() {
 	}
 }
 
+type mRepositoryMockMarkE2EObjectUploaded struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockMarkE2EObjectUploadedExpectation
+	expectations       []*RepositoryMockMarkE2EObjectUploadedExpectation
+
+	callArgs []*RepositoryMockMarkE2EObjectUploadedParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockMarkE2EObjectUploadedExpectation specifies expectation struct of the Repository.MarkE2EObjectUploaded
+type RepositoryMockMarkE2EObjectUploadedExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockMarkE2EObjectUploadedParams
+	paramPtrs          *RepositoryMockMarkE2EObjectUploadedParamPtrs
+	expectationOrigins RepositoryMockMarkE2EObjectUploadedExpectationOrigins
+	results            *RepositoryMockMarkE2EObjectUploadedResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockMarkE2EObjectUploadedParams contains parameters of the Repository.MarkE2EObjectUploaded
+type RepositoryMockMarkE2EObjectUploadedParams struct {
+	ctx       context.Context
+	runID     string
+	bucket    string
+	objectKey string
+}
+
+// RepositoryMockMarkE2EObjectUploadedParamPtrs contains pointers to parameters of the Repository.MarkE2EObjectUploaded
+type RepositoryMockMarkE2EObjectUploadedParamPtrs struct {
+	ctx       *context.Context
+	runID     *string
+	bucket    *string
+	objectKey *string
+}
+
+// RepositoryMockMarkE2EObjectUploadedResults contains results of the Repository.MarkE2EObjectUploaded
+type RepositoryMockMarkE2EObjectUploadedResults struct {
+	err error
+}
+
+// RepositoryMockMarkE2EObjectUploadedOrigins contains origins of expectations of the Repository.MarkE2EObjectUploaded
+type RepositoryMockMarkE2EObjectUploadedExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originRunID     string
+	originBucket    string
+	originObjectKey string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) Optional() *mRepositoryMockMarkE2EObjectUploaded {
+	mmMarkE2EObjectUploaded.optional = true
+	return mmMarkE2EObjectUploaded
+}
+
+// Expect sets up expected params for Repository.MarkE2EObjectUploaded
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) Expect(ctx context.Context, runID string, bucket string, objectKey string) *mRepositoryMockMarkE2EObjectUploaded {
+	if mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Set")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation = &RepositoryMockMarkE2EObjectUploadedExpectation{}
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by ExpectParams functions")
+	}
+
+	mmMarkE2EObjectUploaded.defaultExpectation.params = &RepositoryMockMarkE2EObjectUploadedParams{ctx, runID, bucket, objectKey}
+	mmMarkE2EObjectUploaded.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmMarkE2EObjectUploaded.expectations {
+		if minimock.Equal(e.params, mmMarkE2EObjectUploaded.defaultExpectation.params) {
+			mmMarkE2EObjectUploaded.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmMarkE2EObjectUploaded.defaultExpectation.params)
+		}
+	}
+
+	return mmMarkE2EObjectUploaded
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.MarkE2EObjectUploaded
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) ExpectCtxParam1(ctx context.Context) *mRepositoryMockMarkE2EObjectUploaded {
+	if mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Set")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation = &RepositoryMockMarkE2EObjectUploadedExpectation{}
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.params != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Expect")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs = &RepositoryMockMarkE2EObjectUploadedParamPtrs{}
+	}
+	mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs.ctx = &ctx
+	mmMarkE2EObjectUploaded.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmMarkE2EObjectUploaded
+}
+
+// ExpectRunIDParam2 sets up expected param runID for Repository.MarkE2EObjectUploaded
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) ExpectRunIDParam2(runID string) *mRepositoryMockMarkE2EObjectUploaded {
+	if mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Set")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation = &RepositoryMockMarkE2EObjectUploadedExpectation{}
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.params != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Expect")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs = &RepositoryMockMarkE2EObjectUploadedParamPtrs{}
+	}
+	mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs.runID = &runID
+	mmMarkE2EObjectUploaded.defaultExpectation.expectationOrigins.originRunID = minimock.CallerInfo(1)
+
+	return mmMarkE2EObjectUploaded
+}
+
+// ExpectBucketParam3 sets up expected param bucket for Repository.MarkE2EObjectUploaded
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) ExpectBucketParam3(bucket string) *mRepositoryMockMarkE2EObjectUploaded {
+	if mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Set")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation = &RepositoryMockMarkE2EObjectUploadedExpectation{}
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.params != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Expect")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs = &RepositoryMockMarkE2EObjectUploadedParamPtrs{}
+	}
+	mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs.bucket = &bucket
+	mmMarkE2EObjectUploaded.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
+
+	return mmMarkE2EObjectUploaded
+}
+
+// ExpectObjectKeyParam4 sets up expected param objectKey for Repository.MarkE2EObjectUploaded
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) ExpectObjectKeyParam4(objectKey string) *mRepositoryMockMarkE2EObjectUploaded {
+	if mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Set")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation = &RepositoryMockMarkE2EObjectUploadedExpectation{}
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.params != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Expect")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs = &RepositoryMockMarkE2EObjectUploadedParamPtrs{}
+	}
+	mmMarkE2EObjectUploaded.defaultExpectation.paramPtrs.objectKey = &objectKey
+	mmMarkE2EObjectUploaded.defaultExpectation.expectationOrigins.originObjectKey = minimock.CallerInfo(1)
+
+	return mmMarkE2EObjectUploaded
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.MarkE2EObjectUploaded
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) Inspect(f func(ctx context.Context, runID string, bucket string, objectKey string)) *mRepositoryMockMarkE2EObjectUploaded {
+	if mmMarkE2EObjectUploaded.mock.inspectFuncMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("Inspect function is already set for RepositoryMock.MarkE2EObjectUploaded")
+	}
+
+	mmMarkE2EObjectUploaded.mock.inspectFuncMarkE2EObjectUploaded = f
+
+	return mmMarkE2EObjectUploaded
+}
+
+// Return sets up results that will be returned by Repository.MarkE2EObjectUploaded
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) Return(err error) *RepositoryMock {
+	if mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Set")
+	}
+
+	if mmMarkE2EObjectUploaded.defaultExpectation == nil {
+		mmMarkE2EObjectUploaded.defaultExpectation = &RepositoryMockMarkE2EObjectUploadedExpectation{mock: mmMarkE2EObjectUploaded.mock}
+	}
+	mmMarkE2EObjectUploaded.defaultExpectation.results = &RepositoryMockMarkE2EObjectUploadedResults{err}
+	mmMarkE2EObjectUploaded.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmMarkE2EObjectUploaded.mock
+}
+
+// Set uses given function f to mock the Repository.MarkE2EObjectUploaded method
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) Set(f func(ctx context.Context, runID string, bucket string, objectKey string) (err error)) *RepositoryMock {
+	if mmMarkE2EObjectUploaded.defaultExpectation != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("Default expectation is already set for the Repository.MarkE2EObjectUploaded method")
+	}
+
+	if len(mmMarkE2EObjectUploaded.expectations) > 0 {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("Some expectations are already set for the Repository.MarkE2EObjectUploaded method")
+	}
+
+	mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded = f
+	mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploadedOrigin = minimock.CallerInfo(1)
+	return mmMarkE2EObjectUploaded.mock
+}
+
+// When sets expectation for the Repository.MarkE2EObjectUploaded which will trigger the result defined by the following
+// Then helper
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) When(ctx context.Context, runID string, bucket string, objectKey string) *RepositoryMockMarkE2EObjectUploadedExpectation {
+	if mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("RepositoryMock.MarkE2EObjectUploaded mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockMarkE2EObjectUploadedExpectation{
+		mock:               mmMarkE2EObjectUploaded.mock,
+		params:             &RepositoryMockMarkE2EObjectUploadedParams{ctx, runID, bucket, objectKey},
+		expectationOrigins: RepositoryMockMarkE2EObjectUploadedExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmMarkE2EObjectUploaded.expectations = append(mmMarkE2EObjectUploaded.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.MarkE2EObjectUploaded return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockMarkE2EObjectUploadedExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockMarkE2EObjectUploadedResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.MarkE2EObjectUploaded should be invoked
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) Times(n uint64) *mRepositoryMockMarkE2EObjectUploaded {
+	if n == 0 {
+		mmMarkE2EObjectUploaded.mock.t.Fatalf("Times of RepositoryMock.MarkE2EObjectUploaded mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmMarkE2EObjectUploaded.expectedInvocations, n)
+	mmMarkE2EObjectUploaded.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmMarkE2EObjectUploaded
+}
+
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) invocationsDone() bool {
+	if len(mmMarkE2EObjectUploaded.expectations) == 0 && mmMarkE2EObjectUploaded.defaultExpectation == nil && mmMarkE2EObjectUploaded.mock.funcMarkE2EObjectUploaded == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmMarkE2EObjectUploaded.mock.afterMarkE2EObjectUploadedCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmMarkE2EObjectUploaded.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// MarkE2EObjectUploaded implements mm_unloadexcel.Repository
+func (mmMarkE2EObjectUploaded *RepositoryMock) MarkE2EObjectUploaded(ctx context.Context, runID string, bucket string, objectKey string) (err error) {
+	mm_atomic.AddUint64(&mmMarkE2EObjectUploaded.beforeMarkE2EObjectUploadedCounter, 1)
+	defer mm_atomic.AddUint64(&mmMarkE2EObjectUploaded.afterMarkE2EObjectUploadedCounter, 1)
+
+	mmMarkE2EObjectUploaded.t.Helper()
+
+	if mmMarkE2EObjectUploaded.inspectFuncMarkE2EObjectUploaded != nil {
+		mmMarkE2EObjectUploaded.inspectFuncMarkE2EObjectUploaded(ctx, runID, bucket, objectKey)
+	}
+
+	mm_params := RepositoryMockMarkE2EObjectUploadedParams{ctx, runID, bucket, objectKey}
+
+	// Record call args
+	mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.mutex.Lock()
+	mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.callArgs = append(mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.callArgs, &mm_params)
+	mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.mutex.Unlock()
+
+	for _, e := range mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.Counter, 1)
+		mm_want := mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.params
+		mm_want_ptrs := mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockMarkE2EObjectUploadedParams{ctx, runID, bucket, objectKey}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmMarkE2EObjectUploaded.t.Errorf("RepositoryMock.MarkE2EObjectUploaded got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.runID != nil && !minimock.Equal(*mm_want_ptrs.runID, mm_got.runID) {
+				mmMarkE2EObjectUploaded.t.Errorf("RepositoryMock.MarkE2EObjectUploaded got unexpected parameter runID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.expectationOrigins.originRunID, *mm_want_ptrs.runID, mm_got.runID, minimock.Diff(*mm_want_ptrs.runID, mm_got.runID))
+			}
+
+			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
+				mmMarkE2EObjectUploaded.t.Errorf("RepositoryMock.MarkE2EObjectUploaded got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
+			}
+
+			if mm_want_ptrs.objectKey != nil && !minimock.Equal(*mm_want_ptrs.objectKey, mm_got.objectKey) {
+				mmMarkE2EObjectUploaded.t.Errorf("RepositoryMock.MarkE2EObjectUploaded got unexpected parameter objectKey, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.expectationOrigins.originObjectKey, *mm_want_ptrs.objectKey, mm_got.objectKey, minimock.Diff(*mm_want_ptrs.objectKey, mm_got.objectKey))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmMarkE2EObjectUploaded.t.Errorf("RepositoryMock.MarkE2EObjectUploaded got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmMarkE2EObjectUploaded.MarkE2EObjectUploadedMock.defaultExpectation.results
+		if mm_results == nil {
+			mmMarkE2EObjectUploaded.t.Fatal("No results are set for the RepositoryMock.MarkE2EObjectUploaded")
+		}
+		return (*mm_results).err
+	}
+	if mmMarkE2EObjectUploaded.funcMarkE2EObjectUploaded != nil {
+		return mmMarkE2EObjectUploaded.funcMarkE2EObjectUploaded(ctx, runID, bucket, objectKey)
+	}
+	mmMarkE2EObjectUploaded.t.Fatalf("Unexpected call to RepositoryMock.MarkE2EObjectUploaded. %v %v %v %v", ctx, runID, bucket, objectKey)
+	return
+}
+
+// MarkE2EObjectUploadedAfterCounter returns a count of finished RepositoryMock.MarkE2EObjectUploaded invocations
+func (mmMarkE2EObjectUploaded *RepositoryMock) MarkE2EObjectUploadedAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmMarkE2EObjectUploaded.afterMarkE2EObjectUploadedCounter)
+}
+
+// MarkE2EObjectUploadedBeforeCounter returns a count of RepositoryMock.MarkE2EObjectUploaded invocations
+func (mmMarkE2EObjectUploaded *RepositoryMock) MarkE2EObjectUploadedBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmMarkE2EObjectUploaded.beforeMarkE2EObjectUploadedCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.MarkE2EObjectUploaded.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmMarkE2EObjectUploaded *mRepositoryMockMarkE2EObjectUploaded) Calls() []*RepositoryMockMarkE2EObjectUploadedParams {
+	mmMarkE2EObjectUploaded.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockMarkE2EObjectUploadedParams, len(mmMarkE2EObjectUploaded.callArgs))
+	copy(argCopy, mmMarkE2EObjectUploaded.callArgs)
+
+	mmMarkE2EObjectUploaded.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockMarkE2EObjectUploadedDone returns true if the count of the MarkE2EObjectUploaded invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockMarkE2EObjectUploadedDone() bool {
+	if m.MarkE2EObjectUploadedMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.MarkE2EObjectUploadedMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.MarkE2EObjectUploadedMock.invocationsDone()
+}
+
+// MinimockMarkE2EObjectUploadedInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockMarkE2EObjectUploadedInspect() {
+	for _, e := range m.MarkE2EObjectUploadedMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.MarkE2EObjectUploaded at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterMarkE2EObjectUploadedCounter := mm_atomic.LoadUint64(&m.afterMarkE2EObjectUploadedCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.MarkE2EObjectUploadedMock.defaultExpectation != nil && afterMarkE2EObjectUploadedCounter < 1 {
+		if m.MarkE2EObjectUploadedMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.MarkE2EObjectUploaded at\n%s", m.MarkE2EObjectUploadedMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.MarkE2EObjectUploaded at\n%s with params: %#v", m.MarkE2EObjectUploadedMock.defaultExpectation.expectationOrigins.origin, *m.MarkE2EObjectUploadedMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcMarkE2EObjectUploaded != nil && afterMarkE2EObjectUploadedCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.MarkE2EObjectUploaded at\n%s", m.funcMarkE2EObjectUploadedOrigin)
+	}
+
+	if !m.MarkE2EObjectUploadedMock.invocationsDone() && afterMarkE2EObjectUploadedCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.MarkE2EObjectUploaded at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.MarkE2EObjectUploadedMock.expectedInvocations), m.MarkE2EObjectUploadedMock.expectedInvocationsOrigin, afterMarkE2EObjectUploadedCounter)
+	}
+}
+
 type mRepositoryMockRenewUnloadLease struct {
 	optional           bool
 	mock               *RepositoryMock
@@ -4122,6 +4546,410 @@ func (m *RepositoryMock) MinimockRenewUnloadLeaseInspect() {
 	}
 }
 
+type mRepositoryMockTrackE2EObject struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockTrackE2EObjectExpectation
+	expectations       []*RepositoryMockTrackE2EObjectExpectation
+
+	callArgs []*RepositoryMockTrackE2EObjectParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockTrackE2EObjectExpectation specifies expectation struct of the Repository.TrackE2EObject
+type RepositoryMockTrackE2EObjectExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockTrackE2EObjectParams
+	paramPtrs          *RepositoryMockTrackE2EObjectParamPtrs
+	expectationOrigins RepositoryMockTrackE2EObjectExpectationOrigins
+	results            *RepositoryMockTrackE2EObjectResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockTrackE2EObjectParams contains parameters of the Repository.TrackE2EObject
+type RepositoryMockTrackE2EObjectParams struct {
+	ctx       context.Context
+	runID     string
+	bucket    string
+	objectKey string
+}
+
+// RepositoryMockTrackE2EObjectParamPtrs contains pointers to parameters of the Repository.TrackE2EObject
+type RepositoryMockTrackE2EObjectParamPtrs struct {
+	ctx       *context.Context
+	runID     *string
+	bucket    *string
+	objectKey *string
+}
+
+// RepositoryMockTrackE2EObjectResults contains results of the Repository.TrackE2EObject
+type RepositoryMockTrackE2EObjectResults struct {
+	err error
+}
+
+// RepositoryMockTrackE2EObjectOrigins contains origins of expectations of the Repository.TrackE2EObject
+type RepositoryMockTrackE2EObjectExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originRunID     string
+	originBucket    string
+	originObjectKey string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) Optional() *mRepositoryMockTrackE2EObject {
+	mmTrackE2EObject.optional = true
+	return mmTrackE2EObject
+}
+
+// Expect sets up expected params for Repository.TrackE2EObject
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) Expect(ctx context.Context, runID string, bucket string, objectKey string) *mRepositoryMockTrackE2EObject {
+	if mmTrackE2EObject.mock.funcTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Set")
+	}
+
+	if mmTrackE2EObject.defaultExpectation == nil {
+		mmTrackE2EObject.defaultExpectation = &RepositoryMockTrackE2EObjectExpectation{}
+	}
+
+	if mmTrackE2EObject.defaultExpectation.paramPtrs != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by ExpectParams functions")
+	}
+
+	mmTrackE2EObject.defaultExpectation.params = &RepositoryMockTrackE2EObjectParams{ctx, runID, bucket, objectKey}
+	mmTrackE2EObject.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmTrackE2EObject.expectations {
+		if minimock.Equal(e.params, mmTrackE2EObject.defaultExpectation.params) {
+			mmTrackE2EObject.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmTrackE2EObject.defaultExpectation.params)
+		}
+	}
+
+	return mmTrackE2EObject
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.TrackE2EObject
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) ExpectCtxParam1(ctx context.Context) *mRepositoryMockTrackE2EObject {
+	if mmTrackE2EObject.mock.funcTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Set")
+	}
+
+	if mmTrackE2EObject.defaultExpectation == nil {
+		mmTrackE2EObject.defaultExpectation = &RepositoryMockTrackE2EObjectExpectation{}
+	}
+
+	if mmTrackE2EObject.defaultExpectation.params != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Expect")
+	}
+
+	if mmTrackE2EObject.defaultExpectation.paramPtrs == nil {
+		mmTrackE2EObject.defaultExpectation.paramPtrs = &RepositoryMockTrackE2EObjectParamPtrs{}
+	}
+	mmTrackE2EObject.defaultExpectation.paramPtrs.ctx = &ctx
+	mmTrackE2EObject.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmTrackE2EObject
+}
+
+// ExpectRunIDParam2 sets up expected param runID for Repository.TrackE2EObject
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) ExpectRunIDParam2(runID string) *mRepositoryMockTrackE2EObject {
+	if mmTrackE2EObject.mock.funcTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Set")
+	}
+
+	if mmTrackE2EObject.defaultExpectation == nil {
+		mmTrackE2EObject.defaultExpectation = &RepositoryMockTrackE2EObjectExpectation{}
+	}
+
+	if mmTrackE2EObject.defaultExpectation.params != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Expect")
+	}
+
+	if mmTrackE2EObject.defaultExpectation.paramPtrs == nil {
+		mmTrackE2EObject.defaultExpectation.paramPtrs = &RepositoryMockTrackE2EObjectParamPtrs{}
+	}
+	mmTrackE2EObject.defaultExpectation.paramPtrs.runID = &runID
+	mmTrackE2EObject.defaultExpectation.expectationOrigins.originRunID = minimock.CallerInfo(1)
+
+	return mmTrackE2EObject
+}
+
+// ExpectBucketParam3 sets up expected param bucket for Repository.TrackE2EObject
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) ExpectBucketParam3(bucket string) *mRepositoryMockTrackE2EObject {
+	if mmTrackE2EObject.mock.funcTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Set")
+	}
+
+	if mmTrackE2EObject.defaultExpectation == nil {
+		mmTrackE2EObject.defaultExpectation = &RepositoryMockTrackE2EObjectExpectation{}
+	}
+
+	if mmTrackE2EObject.defaultExpectation.params != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Expect")
+	}
+
+	if mmTrackE2EObject.defaultExpectation.paramPtrs == nil {
+		mmTrackE2EObject.defaultExpectation.paramPtrs = &RepositoryMockTrackE2EObjectParamPtrs{}
+	}
+	mmTrackE2EObject.defaultExpectation.paramPtrs.bucket = &bucket
+	mmTrackE2EObject.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
+
+	return mmTrackE2EObject
+}
+
+// ExpectObjectKeyParam4 sets up expected param objectKey for Repository.TrackE2EObject
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) ExpectObjectKeyParam4(objectKey string) *mRepositoryMockTrackE2EObject {
+	if mmTrackE2EObject.mock.funcTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Set")
+	}
+
+	if mmTrackE2EObject.defaultExpectation == nil {
+		mmTrackE2EObject.defaultExpectation = &RepositoryMockTrackE2EObjectExpectation{}
+	}
+
+	if mmTrackE2EObject.defaultExpectation.params != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Expect")
+	}
+
+	if mmTrackE2EObject.defaultExpectation.paramPtrs == nil {
+		mmTrackE2EObject.defaultExpectation.paramPtrs = &RepositoryMockTrackE2EObjectParamPtrs{}
+	}
+	mmTrackE2EObject.defaultExpectation.paramPtrs.objectKey = &objectKey
+	mmTrackE2EObject.defaultExpectation.expectationOrigins.originObjectKey = minimock.CallerInfo(1)
+
+	return mmTrackE2EObject
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.TrackE2EObject
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) Inspect(f func(ctx context.Context, runID string, bucket string, objectKey string)) *mRepositoryMockTrackE2EObject {
+	if mmTrackE2EObject.mock.inspectFuncTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("Inspect function is already set for RepositoryMock.TrackE2EObject")
+	}
+
+	mmTrackE2EObject.mock.inspectFuncTrackE2EObject = f
+
+	return mmTrackE2EObject
+}
+
+// Return sets up results that will be returned by Repository.TrackE2EObject
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) Return(err error) *RepositoryMock {
+	if mmTrackE2EObject.mock.funcTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Set")
+	}
+
+	if mmTrackE2EObject.defaultExpectation == nil {
+		mmTrackE2EObject.defaultExpectation = &RepositoryMockTrackE2EObjectExpectation{mock: mmTrackE2EObject.mock}
+	}
+	mmTrackE2EObject.defaultExpectation.results = &RepositoryMockTrackE2EObjectResults{err}
+	mmTrackE2EObject.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmTrackE2EObject.mock
+}
+
+// Set uses given function f to mock the Repository.TrackE2EObject method
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) Set(f func(ctx context.Context, runID string, bucket string, objectKey string) (err error)) *RepositoryMock {
+	if mmTrackE2EObject.defaultExpectation != nil {
+		mmTrackE2EObject.mock.t.Fatalf("Default expectation is already set for the Repository.TrackE2EObject method")
+	}
+
+	if len(mmTrackE2EObject.expectations) > 0 {
+		mmTrackE2EObject.mock.t.Fatalf("Some expectations are already set for the Repository.TrackE2EObject method")
+	}
+
+	mmTrackE2EObject.mock.funcTrackE2EObject = f
+	mmTrackE2EObject.mock.funcTrackE2EObjectOrigin = minimock.CallerInfo(1)
+	return mmTrackE2EObject.mock
+}
+
+// When sets expectation for the Repository.TrackE2EObject which will trigger the result defined by the following
+// Then helper
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) When(ctx context.Context, runID string, bucket string, objectKey string) *RepositoryMockTrackE2EObjectExpectation {
+	if mmTrackE2EObject.mock.funcTrackE2EObject != nil {
+		mmTrackE2EObject.mock.t.Fatalf("RepositoryMock.TrackE2EObject mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockTrackE2EObjectExpectation{
+		mock:               mmTrackE2EObject.mock,
+		params:             &RepositoryMockTrackE2EObjectParams{ctx, runID, bucket, objectKey},
+		expectationOrigins: RepositoryMockTrackE2EObjectExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmTrackE2EObject.expectations = append(mmTrackE2EObject.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.TrackE2EObject return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockTrackE2EObjectExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockTrackE2EObjectResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.TrackE2EObject should be invoked
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) Times(n uint64) *mRepositoryMockTrackE2EObject {
+	if n == 0 {
+		mmTrackE2EObject.mock.t.Fatalf("Times of RepositoryMock.TrackE2EObject mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmTrackE2EObject.expectedInvocations, n)
+	mmTrackE2EObject.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmTrackE2EObject
+}
+
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) invocationsDone() bool {
+	if len(mmTrackE2EObject.expectations) == 0 && mmTrackE2EObject.defaultExpectation == nil && mmTrackE2EObject.mock.funcTrackE2EObject == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmTrackE2EObject.mock.afterTrackE2EObjectCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmTrackE2EObject.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// TrackE2EObject implements mm_unloadexcel.Repository
+func (mmTrackE2EObject *RepositoryMock) TrackE2EObject(ctx context.Context, runID string, bucket string, objectKey string) (err error) {
+	mm_atomic.AddUint64(&mmTrackE2EObject.beforeTrackE2EObjectCounter, 1)
+	defer mm_atomic.AddUint64(&mmTrackE2EObject.afterTrackE2EObjectCounter, 1)
+
+	mmTrackE2EObject.t.Helper()
+
+	if mmTrackE2EObject.inspectFuncTrackE2EObject != nil {
+		mmTrackE2EObject.inspectFuncTrackE2EObject(ctx, runID, bucket, objectKey)
+	}
+
+	mm_params := RepositoryMockTrackE2EObjectParams{ctx, runID, bucket, objectKey}
+
+	// Record call args
+	mmTrackE2EObject.TrackE2EObjectMock.mutex.Lock()
+	mmTrackE2EObject.TrackE2EObjectMock.callArgs = append(mmTrackE2EObject.TrackE2EObjectMock.callArgs, &mm_params)
+	mmTrackE2EObject.TrackE2EObjectMock.mutex.Unlock()
+
+	for _, e := range mmTrackE2EObject.TrackE2EObjectMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.Counter, 1)
+		mm_want := mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.params
+		mm_want_ptrs := mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockTrackE2EObjectParams{ctx, runID, bucket, objectKey}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmTrackE2EObject.t.Errorf("RepositoryMock.TrackE2EObject got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.runID != nil && !minimock.Equal(*mm_want_ptrs.runID, mm_got.runID) {
+				mmTrackE2EObject.t.Errorf("RepositoryMock.TrackE2EObject got unexpected parameter runID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.expectationOrigins.originRunID, *mm_want_ptrs.runID, mm_got.runID, minimock.Diff(*mm_want_ptrs.runID, mm_got.runID))
+			}
+
+			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
+				mmTrackE2EObject.t.Errorf("RepositoryMock.TrackE2EObject got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
+			}
+
+			if mm_want_ptrs.objectKey != nil && !minimock.Equal(*mm_want_ptrs.objectKey, mm_got.objectKey) {
+				mmTrackE2EObject.t.Errorf("RepositoryMock.TrackE2EObject got unexpected parameter objectKey, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.expectationOrigins.originObjectKey, *mm_want_ptrs.objectKey, mm_got.objectKey, minimock.Diff(*mm_want_ptrs.objectKey, mm_got.objectKey))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmTrackE2EObject.t.Errorf("RepositoryMock.TrackE2EObject got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmTrackE2EObject.TrackE2EObjectMock.defaultExpectation.results
+		if mm_results == nil {
+			mmTrackE2EObject.t.Fatal("No results are set for the RepositoryMock.TrackE2EObject")
+		}
+		return (*mm_results).err
+	}
+	if mmTrackE2EObject.funcTrackE2EObject != nil {
+		return mmTrackE2EObject.funcTrackE2EObject(ctx, runID, bucket, objectKey)
+	}
+	mmTrackE2EObject.t.Fatalf("Unexpected call to RepositoryMock.TrackE2EObject. %v %v %v %v", ctx, runID, bucket, objectKey)
+	return
+}
+
+// TrackE2EObjectAfterCounter returns a count of finished RepositoryMock.TrackE2EObject invocations
+func (mmTrackE2EObject *RepositoryMock) TrackE2EObjectAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmTrackE2EObject.afterTrackE2EObjectCounter)
+}
+
+// TrackE2EObjectBeforeCounter returns a count of RepositoryMock.TrackE2EObject invocations
+func (mmTrackE2EObject *RepositoryMock) TrackE2EObjectBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmTrackE2EObject.beforeTrackE2EObjectCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.TrackE2EObject.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmTrackE2EObject *mRepositoryMockTrackE2EObject) Calls() []*RepositoryMockTrackE2EObjectParams {
+	mmTrackE2EObject.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockTrackE2EObjectParams, len(mmTrackE2EObject.callArgs))
+	copy(argCopy, mmTrackE2EObject.callArgs)
+
+	mmTrackE2EObject.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockTrackE2EObjectDone returns true if the count of the TrackE2EObject invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockTrackE2EObjectDone() bool {
+	if m.TrackE2EObjectMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.TrackE2EObjectMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.TrackE2EObjectMock.invocationsDone()
+}
+
+// MinimockTrackE2EObjectInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockTrackE2EObjectInspect() {
+	for _, e := range m.TrackE2EObjectMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.TrackE2EObject at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterTrackE2EObjectCounter := mm_atomic.LoadUint64(&m.afterTrackE2EObjectCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.TrackE2EObjectMock.defaultExpectation != nil && afterTrackE2EObjectCounter < 1 {
+		if m.TrackE2EObjectMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.TrackE2EObject at\n%s", m.TrackE2EObjectMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.TrackE2EObject at\n%s with params: %#v", m.TrackE2EObjectMock.defaultExpectation.expectationOrigins.origin, *m.TrackE2EObjectMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcTrackE2EObject != nil && afterTrackE2EObjectCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.TrackE2EObject at\n%s", m.funcTrackE2EObjectOrigin)
+	}
+
+	if !m.TrackE2EObjectMock.invocationsDone() && afterTrackE2EObjectCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.TrackE2EObject at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.TrackE2EObjectMock.expectedInvocations), m.TrackE2EObjectMock.expectedInvocationsOrigin, afterTrackE2EObjectCounter)
+	}
+}
+
 // MinimockFinish checks that all mocked methods have been called the expected number of times
 func (m *RepositoryMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
@@ -4144,7 +4972,11 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetUnloadListByLoginInspect()
 
+			m.MinimockMarkE2EObjectUploadedInspect()
+
 			m.MinimockRenewUnloadLeaseInspect()
+
+			m.MinimockTrackE2EObjectInspect()
 		}
 	})
 }
@@ -4177,5 +5009,7 @@ func (m *RepositoryMock) minimockDone() bool {
 		m.MinimockGetDownloadURLDone() &&
 		m.MinimockGetUnloadListDone() &&
 		m.MinimockGetUnloadListByLoginDone() &&
-		m.MinimockRenewUnloadLeaseDone()
+		m.MinimockMarkE2EObjectUploadedDone() &&
+		m.MinimockRenewUnloadLeaseDone() &&
+		m.MinimockTrackE2EObjectDone()
 }

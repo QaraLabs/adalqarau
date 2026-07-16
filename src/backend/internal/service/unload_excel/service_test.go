@@ -122,6 +122,14 @@ func (m *MockRepository) CompleteUnload(ctx context.Context, unloadID int64, url
 	return false, errors.New("not implemented")
 }
 
+func (m *MockRepository) TrackE2EObject(context.Context, string, string, string) error {
+	return nil
+}
+
+func (m *MockRepository) MarkE2EObjectUploaded(context.Context, string, string, string) error {
+	return nil
+}
+
 // MockS3 mocks the S3 interface.
 type MockS3 struct {
 	uploadObject        func(ctx context.Context, bucket, key string, body io.Reader, contentType string) (string, error)

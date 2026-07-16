@@ -20,6 +20,12 @@ import (
 )
 
 type ValidateAuthulaSessionFunc func(ctx context.Context, cookieHeader string) (auth.User, error)
+type AcquireE2ERunLeaseFunc func(
+	ctx context.Context,
+	actorID int32,
+	runID string,
+	operationKind string,
+) (func() error, error)
 
 // RequestIDConnectInterceptor adds request ID and correlation ID to Connect requests.
 func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
@@ -64,8 +70,6 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 func AuthConnectInterceptor(
 	validateSession ValidateAuthulaSessionFunc,
 ) connect.UnaryInterceptorFunc {
-	const op = "middleware.AuthConnectInterceptor"
-
 	optionalAuthProcedures := map[string]bool{
 		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       true,
 		"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       true,
@@ -105,17 +109,17 @@ func AuthConnectInterceptor(
 				if optionalAuthProcedures[procedure] {
 					return next(handlers.MarkPublicRequest(ctx), req)
 				}
-				return nil, human_error.Unauthorized(
-					fmt.Errorf("%s: missing authula session cookie", op),
-					human_error.MsgMissingAuthToken,
+				return nil, connect.NewError(
+					connect.CodeUnauthenticated,
+					fmt.Errorf("unauthenticated: %s", human_error.MsgMissingAuthToken),
 				)
 			}
 
 			user, err := validateSession(ctx, cookieHeader)
 			if err != nil || user.Username == "" {
-				return nil, human_error.Unauthorized(
-					fmt.Errorf("%s: %w", op, err),
-					human_error.MsgInvalidOrExpiredToken,
+				return nil, connect.NewError(
+					connect.CodeUnauthenticated,
+					fmt.Errorf("unauthenticated: %s", human_error.MsgInvalidOrExpiredToken),
 				)
 			}
 
@@ -125,9 +129,71 @@ func AuthConnectInterceptor(
 				Name:     user.Name,
 				Regions:  user.Regions,
 				Roles:    user.Roles,
+				IsE2E:    user.IsE2E,
+				E2ERunID: user.E2ERunID,
 			})
 
 			return next(ctx, req)
+		}
+	}
+}
+
+func E2ERunLeaseConnectInterceptor(
+	acquire AcquireE2ERunLeaseFunc,
+) connect.UnaryInterceptorFunc {
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			if !context_info.IsE2E(ctx) {
+				return next(ctx, req)
+			}
+			info, err := context_info.GetContextInfo(ctx)
+			if err != nil || info.E2ERunID == "" || acquire == nil {
+				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("invalid E2E session"))
+			}
+			release, err := acquire(ctx, info.UserID, info.E2ERunID, req.Spec().Procedure)
+			if err != nil {
+				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("inactive E2E run"))
+			}
+			defer func() {
+				if releaseErr := release(); releaseErr != nil {
+					logger.Error(ctx, "Failed to release E2E run lease", logger.WithError(releaseErr))
+				}
+			}()
+			return next(ctx, req)
+		}
+	}
+}
+
+func E2EAuditConnectInterceptor() connect.UnaryInterceptorFunc {
+	const op = "middleware.E2EAuditConnectInterceptor"
+
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			start := time.Now()
+			resp, err := next(ctx, req)
+			if !context_info.IsE2E(ctx) {
+				return resp, err
+			}
+
+			ctxInfo, infoErr := context_info.GetContextInfo(ctx)
+			if infoErr != nil {
+				return resp, err
+			}
+			outcome := "ok"
+			if err != nil {
+				outcome = connect.CodeOf(err).String()
+			}
+			logger.Info(ctx, "E2E principal audit",
+				slog.String("operation", op),
+				slog.String("event", "e2e_authenticated_request"),
+				slog.Int64("principal_id", int64(ctxInfo.UserID)),
+				slog.String("procedure", req.Spec().Procedure),
+				slog.String("outcome", outcome),
+				slog.String("request_id", GetRequestID(ctx)),
+				slog.String("correlation_id", GetCorrelationID(ctx)),
+				slog.Duration("duration", time.Since(start)),
+			)
+			return resp, err
 		}
 	}
 }
@@ -150,6 +216,15 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 			duration := time.Since(start)
 
 			if err != nil {
+				if context_info.IsE2E(ctx) {
+					logger.Error(ctx, "E2E Connect request completed with error",
+						slog.String("operation", op),
+						slog.String("procedure", req.Spec().Procedure),
+						slog.String("type", "connect"),
+						slog.String("duration", duration.String()),
+						slog.String("status", connect.CodeOf(err).String()))
+					return resp, err
+				}
 				var connectErr *connect.Error
 				codeStr := "unknown"
 				if errors.As(err, &connectErr) {
@@ -201,10 +276,16 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 				return resp, human_error.Cancelled(err, human_error.MsgRequestCanceled)
 			}
 
-			logger.Error(ctx, "Non-human error caught by interceptor",
-				logger.WithError(err),
-				slog.String("operation", op),
-				slog.String("procedure", req.Spec().Procedure))
+			if context_info.IsE2E(ctx) {
+				logger.Error(ctx, "E2E non-human error caught by interceptor",
+					slog.String("operation", op),
+					slog.String("procedure", req.Spec().Procedure))
+			} else {
+				logger.Error(ctx, "Non-human error caught by interceptor",
+					logger.WithError(err),
+					slog.String("operation", op),
+					slog.String("procedure", req.Spec().Procedure))
+			}
 
 			wrappedErr := human_error.Internal(err, human_error.MsgUnexpectedError)
 			return resp, wrappedErr
@@ -232,6 +313,13 @@ func ErrorNotificationConnectInterceptor(
 			resp, err := next(ctx, req)
 
 			if err != nil {
+				if context_info.IsE2E(ctx) {
+					logger.Error(ctx, "E2E Connect error occurred",
+						slog.String("operation", op),
+						slog.String("procedure", req.Spec().Procedure),
+						slog.String("status", connect.CodeOf(err).String()))
+					return resp, err
+				}
 				logger.Error(ctx, "Connect error occurred",
 					logger.WithError(err),
 					slog.String("operation", op),

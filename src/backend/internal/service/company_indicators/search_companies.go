@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
@@ -72,7 +73,9 @@ func (s *Service) SearchCompanies(
 	// Build response
 	companies := make([]*pb.CompanyWithIndicators, 0, len(result.Companies))
 	for _, c := range result.Companies {
-		s.cacheCompanyInfo(c)
+		if !context_info.IsE2E(ctx) {
+			s.cacheCompanyInfo(c)
+		}
 		companies = append(companies, &pb.CompanyWithIndicators{
 			Company: &pb.CompanyInfo{
 				Bin:        c.BIN,
@@ -104,7 +107,9 @@ func (s *Service) SearchCompanies(
 	}
 
 	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
-	s.cacheLastUpdated(lastUpdated)
+	if !context_info.IsE2E(ctx) {
+		s.cacheLastUpdated(lastUpdated)
+	}
 
 	resp := &pb.SearchCompaniesResponse{
 		Companies: companies,

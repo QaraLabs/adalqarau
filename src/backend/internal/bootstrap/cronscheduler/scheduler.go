@@ -13,6 +13,7 @@ import (
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronprocess"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 	robfigcron "github.com/robfig/cron/v3"
@@ -33,16 +34,28 @@ func Main() {
 		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
 	}
 	defer pool.Close()
+	e2eLifecyclePool, err := e2elifecycle.OpenConfiguredPool(ctx, cfg)
+	if err != nil {
+		logger.Fatal(ctx, "E2E lifecycle database setup error", logger.WithError(err))
+	}
+	if e2eLifecyclePool != nil {
+		defer e2eLifecyclePool.Close()
+	}
 
 	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err = run(runCtx, cfg, pool); err != nil {
+	if err = run(runCtx, cfg, pool, e2eLifecyclePool); err != nil {
 		logger.Fatal(ctx, "Cron scheduler stopped with error", logger.WithError(err))
 	}
 }
 
-func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
+func run(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+	e2eLifecyclePool *pgxpool.Pool,
+) error {
 	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
 	if err != nil {
 		return fmt.Errorf("load scheduler timezone: %w", err)
@@ -61,7 +74,7 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 				robfigcron.Descriptor,
 		)),
 	)
-	deps, lockManager := cronprocess.Dependencies(pool)
+	deps, lockManager := cronprocess.Dependencies(pool, e2eLifecyclePool)
 	semaphore := make(chan struct{}, maxConcurrentJobs(cfg))
 
 	for _, job := range cronjobs.All(cfg) {

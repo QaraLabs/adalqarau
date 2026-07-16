@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"time"
 
-	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -21,12 +21,18 @@ const (
 
 // Cache provides caching functionality using PostgreSQL.
 type Cache struct {
-	store *postgreskv.Client
+	store Store
 	ttl   time.Duration
 }
 
+type Store interface {
+	Get(context.Context, string) (string, error)
+	Set(context.Context, string, interface{}, time.Duration) error
+	DeletePattern(context.Context, string) error
+}
+
 // New creates a new cache service.
-func New(store *postgreskv.Client) *Cache {
+func New(store Store) *Cache {
 	return &Cache{
 		store: store,
 		ttl:   DefaultTTL,
@@ -38,7 +44,7 @@ func New(store *postgreskv.Client) *Cache {
 func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 	const op = "cache.Cache.Get"
 
-	if c == nil || c.store == nil {
+	if c == nil || c.store == nil || context_info.IsE2E(ctx) {
 		return false, nil
 	}
 
@@ -72,7 +78,7 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 func (c *Cache) Set(ctx context.Context, key string, value any) error {
 	const op = "cache.Cache.Set"
 
-	if c == nil || c.store == nil {
+	if c == nil || c.store == nil || context_info.IsE2E(ctx) {
 		return nil
 	}
 
@@ -102,7 +108,7 @@ func (c *Cache) Set(ctx context.Context, key string, value any) error {
 func (c *Cache) Invalidate(ctx context.Context, pattern string) error {
 	const op = "cache.Cache.Invalidate"
 
-	if c == nil || c.store == nil {
+	if c == nil || c.store == nil || context_info.IsE2E(ctx) {
 		return nil
 	}
 

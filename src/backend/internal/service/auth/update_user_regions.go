@@ -52,6 +52,9 @@ func (s *Service) UpdateUserRegions(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	if err = s.ensureMutableUser(user); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
 
 	// Update the user's regions
 	err = s.updateUserRegions(ctx, user.ID, regions)

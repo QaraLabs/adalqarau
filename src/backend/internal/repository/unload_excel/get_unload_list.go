@@ -27,6 +27,8 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error)
 			row.CreatedAt,
 			row.UpdatedAt,
 			row.Indicator,
+			row.E2eActorID,
+			row.E2eRunID,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)

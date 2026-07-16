@@ -848,17 +848,5 @@
   "faq_seasonal_year_end_spike_description": "Detects an unusual concentration of contracts and payments at year end that may indicate formal budget spending without actual delivery.",
   "faq_duplicate_plan_costs_description": "Finds repeated inclusion of the same goods, work, or materials across plan items and helps review possible artificial cost inflation.",
   "faq_unit_quantity_anomalies_description": "Compares the unit price with items sharing the same TRU, unit of measure, and year. A signal is created when the group contains at least 30 items and the price differs from the average by at least 3 standard deviations. It does not prove a unit substitution or overstated volume; those cases require document review.",
-  "risk_indicator_unit_price_anomaly_explanation": "The unit price is compared with items sharing the same TRU, unit of measure, and year. A positive deviation is above average and a negative one is below average. A signal requires a deviation of at least 3σ and a group of 30 or more items.",
-  "dev_session_title": "Local test session",
-  "dev_session_description": "Enter the local E2E key or a valid Authula cookie so the configured API can be used without Google sign-in.",
-  "dev_session_cookie_label": "E2E key or session cookie",
-  "dev_session_cookie_placeholder": "Paste the cookie value",
-  "dev_session_cookie_help": "Paste the adalqarau.authula value or full cookie line. The API validates the session before it is stored for the loopback origin only.",
-  "dev_session_missing_cookie": "Paste the adalqarau.authula value or cookie line.",
-  "dev_session_invalid_cookie": "The session could not be validated or saved.",
-  "dev_session_saved": "Session validated and saved for the local origin.",
-  "dev_session_cleared": "Local session cleared.",
-  "dev_session_save": "Validate and save",
-  "dev_session_clear": "Clear session",
-  "dev_session_back": "Back to sign in"
+  "risk_indicator_unit_price_anomaly_explanation": "The unit price is compared with items sharing the same TRU, unit of measure, and year. A positive deviation is above average and a negative one is below average. A signal requires a deviation of at least 3σ and a group of 30 or more items."
 }

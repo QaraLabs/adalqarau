@@ -1,14 +1,65 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import { UserRole } from "@proto/shared/v1/shared_pb";
-import { readE2EEnv } from "./env";
+import { Region, UserRole } from "@proto/shared/v1/shared_pb";
+import { requireE2ESuiteEnv } from "./env";
 
 export const AUTHULA_SESSION_COOKIE = "adalqarau.authula";
 
+type AuthCookie = Awaited<
+  ReturnType<APIRequestContext["storageState"]>
+>["cookies"][number];
+
 export type AuthSession = {
-  authulaSessionCookie: string;
+  authulaSessionCookie: AuthCookie;
+  principalId: number;
   user: Record<string, unknown>;
 };
+
+function enumNumber(value: unknown, values: Record<string, string | number>) {
+  if (typeof value === "number" && Number.isInteger(value)) return value;
+  if (typeof value !== "string") return undefined;
+  if (/^\d+$/.test(value)) return Number(value);
+  const mapped = values[value];
+  return typeof mapped === "number" ? mapped : undefined;
+}
+
+function assertDedicatedIdentity(
+  user: Record<string, unknown>,
+  expectedUsername: string,
+) {
+  if (
+    user.username !== expectedUsername ||
+    user.name !== "E2E test principal" ||
+    user.provider !== "e2e" ||
+    user.telegramConnected === true ||
+    (user.googleEmail !== undefined && user.googleEmail !== "")
+  ) {
+    throw new Error("E2E sign-in returned an invalid dedicated identity");
+  }
+
+  const roles = Array.isArray(user.roles)
+    ? user.roles.map((role) => enumNumber(role, UserRole))
+    : [];
+  if (roles.length !== 1 || roles[0] !== UserRole.ADMIN) {
+    throw new Error("E2E principal must have only the admin role");
+  }
+
+  const regions = Array.isArray(user.regions)
+    ? user.regions.map((region) => enumNumber(region, Region))
+    : [];
+  const expectedRegions = Array.from({ length: 20 }, (_, index) => index + 1);
+  if (
+    regions.length !== expectedRegions.length ||
+    regions.some((region) => region === undefined) ||
+    [...regions]
+      .sort((left, right) => (left ?? 0) - (right ?? 0))
+      .some((region, index) => region !== expectedRegions[index])
+  ) {
+    throw new Error(
+      "E2E principal must have every concrete region exactly once",
+    );
+  }
+}
 
 function hasRole(
   roles: readonly (number | string)[] | undefined,
@@ -27,98 +78,81 @@ function isViewerOnlyRole(roles: readonly (number | string)[] | undefined) {
   );
 }
 
-function decodeCookieValue(raw: string) {
-  return raw.trim().replace(/^"|"$/g, "");
-}
+export async function loginViaApi(
+  request: APIRequestContext,
+): Promise<AuthSession> {
+  const env = requireE2ESuiteEnv();
 
-async function exchangeLocalAuthKey(request: APIRequestContext, key: string) {
-  const env = readE2EEnv();
   const response = await request.post(
-    new URL("/api/dev-session", env.baseUrl).toString(),
-    { data: { key } },
+    new URL("/api/auth/e2e/sign-in", env.apiBaseUrl).toString(),
+    {
+      data: {
+        username: env.username,
+        password: env.password,
+        runId: env.runId,
+      },
+      headers: {
+        "Content-Type": "application/json",
+        Origin: new URL(env.baseUrl).origin,
+      },
+    },
   );
   if (!response.ok()) {
     throw new Error(
-      `Local E2E key exchange failed with HTTP ${response.status()}: ${await response.text()}`,
+      `E2E password sign-in failed with HTTP ${response.status()}`,
     );
   }
 
-  const payload = (await response.json()) as { user?: Record<string, unknown> };
+  const signIn = (await response.json()) as {
+    principalId?: number;
+    user?: Record<string, unknown>;
+  };
+  if (signIn.principalId !== env.expectedPrincipalId || !signIn.user) {
+    throw new Error("E2E password sign-in returned an unexpected principal");
+  }
+  assertDedicatedIdentity(signIn.user, env.username);
+
   const storage = await request.storageState();
   const cookie = storage.cookies.find(
     (candidate) => candidate.name === AUTHULA_SESSION_COOKIE,
   );
-  if (!cookie || !payload.user) {
-    throw new Error("Local E2E key exchange returned no authenticated session");
+  if (!cookie) {
+    throw new Error("E2E password sign-in returned no Authula session");
   }
-
-  return {
-    authulaSessionCookie: cookie.value,
-    user: payload.user,
-  } satisfies AuthSession;
-}
-
-async function loginWithCookie(
-  request: APIRequestContext,
-  rawCookie: string,
-): Promise<AuthSession> {
-  const env = readE2EEnv();
-  const authulaSessionCookie = decodeCookieValue(rawCookie);
-  const response = await request.get(
-    new URL("/v1/auth/current-user", env.apiBaseUrl).toString(),
-    {
-      headers: {
-        Cookie: `${AUTHULA_SESSION_COOKIE}=${authulaSessionCookie}`,
-      },
-    },
-  );
-
-  expect(response.ok()).toBeTruthy();
-  const payload = (await response.json()) as Record<string, unknown>;
-  const user = payload.user as Record<string, unknown> | undefined;
-  if (!user) {
-    throw new Error("Missing user in current-user response");
-  }
-
-  return { authulaSessionCookie, user };
-}
-
-function assertExpectedIdentity(session: AuthSession) {
-  const env = readE2EEnv();
-  const authenticatedIdentifiers = [
-    session.user.username,
-    session.user.googleEmail,
-  ]
-    .filter((value): value is string => typeof value === "string")
-    .map((value) => value.toLowerCase());
+  const remainingSeconds = cookie.expires - Date.now() / 1000;
   if (
-    env.expectedUsername &&
-    !authenticatedIdentifiers.includes(env.expectedUsername.toLowerCase())
+    !cookie.httpOnly ||
+    cookie.secure !== (new URL(env.apiBaseUrl).protocol === "https:") ||
+    cookie.sameSite !== "Strict" ||
+    remainingSeconds <= 0 ||
+    remainingSeconds > 3_605
   ) {
     throw new Error(
-      `Authenticated as ${authenticatedIdentifiers.join(" / ") || "unknown"}, expected ${env.expectedUsername}`,
+      "E2E session cookie does not meet the one-hour strict policy",
     );
   }
-}
 
-export async function loginViaApi(
-  request: APIRequestContext,
-): Promise<AuthSession> {
-  const env = readE2EEnv();
-  const session = env.authKey
-    ? await exchangeLocalAuthKey(request, env.authKey)
-    : env.authulaSessionCookie
-      ? await loginWithCookie(request, env.authulaSessionCookie)
-      : undefined;
-
-  if (!session) {
+  const currentUserResponse = await request.get(
+    new URL("/v1/auth/current-user", env.apiBaseUrl).toString(),
+  );
+  if (!currentUserResponse.ok()) {
     throw new Error(
-      "No E2E authentication source. Set E2E_AUTH_KEY and E2E_AUTHULA_SESSION_COOKIE in src/frontend/.env.e2e.local.",
+      `Authula session validation failed with HTTP ${currentUserResponse.status()}`,
     );
   }
+  const currentUserPayload = (await currentUserResponse.json()) as {
+    user?: Record<string, unknown>;
+  };
+  if (!currentUserPayload.user) {
+    throw new Error("Authula session validation returned no user");
+  }
+  assertDedicatedIdentity(currentUserPayload.user, env.username);
 
-  assertExpectedIdentity(session);
-  return session;
+  return {
+    authulaSessionCookie: cookie,
+    principalId: signIn.principalId,
+    user: currentUserPayload.user,
+  };
 }
 
 export function authenticatedUsername(session: AuthSession) {
@@ -146,20 +180,8 @@ export async function authenticatePage(
   page: Page,
   request: APIRequestContext,
 ): Promise<AuthSession> {
-  const env = readE2EEnv();
   const session = await loginViaApi(request);
-  const baseUrl = new URL(env.baseUrl);
-
-  await page.context().addCookies([
-    {
-      name: AUTHULA_SESSION_COOKIE,
-      value: session.authulaSessionCookie,
-      domain: baseUrl.hostname,
-      path: "/",
-      httpOnly: true,
-      secure: baseUrl.protocol === "https:",
-    },
-  ]);
+  await page.context().addCookies([session.authulaSessionCookie]);
 
   const target = isViewerOnly(session) ? "/visualization" : "/home";
   await page.goto(target, { waitUntil: "domcontentloaded" });

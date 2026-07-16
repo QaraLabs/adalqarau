@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
@@ -26,12 +29,26 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 	}()
 
 	queries := r.queriesForTx(tx)
+	var createdByUserID *int32
+	if unload.CreatedByUserID > 0 {
+		createdByUserID = &unload.CreatedByUserID
+	}
+	var e2eRunID pgtype.UUID
+	if unload.E2ERunID != "" {
+		parsedRunID, parseErr := uuid.Parse(unload.E2ERunID)
+		if parseErr != nil || createdByUserID == nil {
+			return 0, fmt.Errorf("%s: invalid e2e provenance", op)
+		}
+		e2eRunID = pgtype.UUID{Bytes: [16]byte(parsedRunID), Valid: true}
+	}
 	id, err := queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
-		Request:   string(requestJSON),
-		Status:    int32(unload.Status),
-		Url:       unload.URL,
-		Author:    unload.Author,
-		Indicator: int32(unload.Indicator),
+		Request:    string(requestJSON),
+		Status:     int32(unload.Status),
+		Url:        unload.URL,
+		Author:     unload.Author,
+		Indicator:  int32(unload.Indicator),
+		E2eActorID: createdByUserID,
+		E2eRunID:   e2eRunID,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: insert unload request: %w", op, err)

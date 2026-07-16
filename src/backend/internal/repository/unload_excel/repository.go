@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -54,6 +55,8 @@ func unloadFromDB(
 	createdAt pgtype.Timestamp,
 	updatedAt pgtype.Timestamp,
 	indicator int32,
+	createdByUserID *int32,
+	e2eRunID pgtype.UUID,
 ) (export.Unload, error) {
 	unload := export.Unload{
 		ID:        id,
@@ -63,6 +66,15 @@ func unloadFromDB(
 		CreatedAt: createdAt.Time,
 		UpdatedAt: updatedAt.Time,
 		Indicator: export.Indicator(indicator),
+	}
+	if createdByUserID != nil {
+		unload.CreatedByUserID = *createdByUserID
+	}
+	if e2eRunID.Valid {
+		if createdByUserID == nil {
+			return export.Unload{}, fmt.Errorf("e2e unload provenance has no principal")
+		}
+		unload.E2ERunID = uuid.UUID(e2eRunID.Bytes).String()
 	}
 
 	if err := unload.FromRequestJSONB(requestJSON); err != nil {

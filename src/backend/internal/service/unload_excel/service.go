@@ -53,6 +53,16 @@ type Service struct {
 	companyReportStorage    CompanyReportStorage
 	companyInfoRepo         CompanyInfoRepository
 	companySummaryRepo      CompanySummaryRepository
+	e2eRunLeaseManager      E2ERunLeaseManager
+}
+
+type E2ERunLeaseManager interface {
+	Acquire(
+		ctx context.Context,
+		actorID int32,
+		runID string,
+		operationKind string,
+	) (func() error, error)
 }
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -93,6 +103,8 @@ type Repository interface {
 		retryDelay time.Duration,
 	) (export.Status, bool, error)
 	CompleteUnload(ctx context.Context, unloadID int64, url, workerID, leaseToken string) (bool, error)
+	TrackE2EObject(ctx context.Context, runID, bucket, objectKey string) error
+	MarkE2EObjectUploaded(ctx context.Context, runID, bucket, objectKey string) error
 }
 
 //go:generate minimock -i S3 -o ./mocks -s "_mock.go"
@@ -193,5 +205,10 @@ func (s *Service) WithCompanyReports(
 	s.companyInfoRepo = companyInfoRepo
 	s.companySummaryRepo = companySummaryRepo
 
+	return s
+}
+
+func (s *Service) WithE2ERunLeaseManager(manager E2ERunLeaseManager) *Service {
+	s.e2eRunLeaseManager = manager
 	return s
 }

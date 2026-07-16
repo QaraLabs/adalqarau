@@ -468,6 +468,14 @@ func (s *stubReportCacheRepo) UpsertDailyCompanyReport(
 	return nil
 }
 
+func (s *stubReportCacheRepo) TrackE2EObject(context.Context, string, string) error {
+	return nil
+}
+
+func (s *stubReportCacheRepo) MarkE2EObjectUploaded(context.Context, string, string) error {
+	return nil
+}
+
 type stubRepository struct {
 	getCompanyIndicators func(
 		ctx context.Context,

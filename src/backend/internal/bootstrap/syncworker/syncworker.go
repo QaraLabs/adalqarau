@@ -16,6 +16,7 @@ import (
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -50,16 +51,28 @@ func Main() {
 		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
 	}
 	defer pool.Close()
+	e2eLifecyclePool, err := e2elifecycle.OpenConfiguredPool(ctx, cfg)
+	if err != nil {
+		logger.Fatal(ctx, "E2E lifecycle database setup error", logger.WithError(err))
+	}
+	if e2eLifecyclePool != nil {
+		defer e2eLifecyclePool.Close()
+	}
 
 	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err = run(runCtx, cfg, pool); err != nil {
+	if err = run(runCtx, cfg, pool, e2eLifecyclePool); err != nil {
 		logger.Fatal(ctx, "Sync worker stopped with error", logger.WithError(err))
 	}
 }
 
-func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
+func run(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+	e2eLifecyclePool *pgxpool.Pool,
+) error {
 	hostname, err := os.Hostname()
 	if err != nil {
 		hostname = "unknown"
@@ -78,7 +91,11 @@ func run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error {
 		QueriesForTx: func(tx pgx.Tx) unloadexcelbootstrap.Queries {
 			return queriesForTx(tx)
 		},
-		WorkerID: workerID,
+		WorkerID:         workerID,
+		E2ELifecyclePool: e2eLifecyclePool,
+		E2EQueriesForConn: func(conn *pgxpool.Conn) e2elifecycle.Queries {
+			return db.New(conn)
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("create unload excel service: %w", err)

@@ -49,6 +49,9 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
+	if err = s.ensureMutableUser(targetUser); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
 
 	// Delete user
 	err = s.deleteUser(ctx, targetUser.ID)

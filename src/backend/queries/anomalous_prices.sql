@@ -408,7 +408,12 @@ WHERE b.selected_median_price IS NOT NULL
     AND b.selected_deviation_pct IS NOT NULL;
 
 -- name: UpdateAnomalousPriceStatus :exec
-WITH updated AS (
+WITH guard AS (
+    SELECT e2e_begin_indicator_mutation(
+        sqlc.narg('e2e_run_id')::text::uuid,
+        sqlc.arg('indicator')::integer
+    ) AS e2e_actor_id
+), updated AS (
     UPDATE indicators.anomalous_prices
     SET
         status = sqlc.arg('status'),
@@ -422,21 +427,27 @@ WITH updated AS (
             WHEN sqlc.arg('status') = 1 THEN NULL
             ELSE assigned_to
         END
+    FROM guard
     WHERE id = sqlc.arg('id')
     RETURNING id
 ), last_event AS (
-    SELECT status, reason
+    SELECT status, reason, e2e_run_id
     FROM indicator_events
     WHERE indicator = sqlc.arg('indicator')
         AND indicator_id = sqlc.arg('id')
     ORDER BY id DESC
     LIMIT 1
 )
-INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
-SELECT sqlc.arg('indicator'), sqlc.arg('id'), sqlc.arg('status'), sqlc.arg('username'), NOW(), sqlc.narg('reason')
+INSERT INTO indicator_events (
+    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
+)
+SELECT sqlc.arg('indicator'), sqlc.arg('id'), sqlc.arg('status'), sqlc.arg('username'), NOW(),
+    sqlc.narg('reason'), sqlc.narg('e2e_run_id')::text::uuid, guard.e2e_actor_id
+FROM guard
 WHERE EXISTS (SELECT 1 FROM updated)
     AND NOT EXISTS (
         SELECT 1 FROM last_event
         WHERE last_event.status = sqlc.arg('status')
             AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason'), '')
+            AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
     );

@@ -20,6 +20,7 @@ type Queries interface {
 	GetCompanyIndicatorPartnershipIntensityAppearances(ctx context.Context, arg db.GetCompanyIndicatorPartnershipIntensityAppearancesParams) ([]db.GetCompanyIndicatorPartnershipIntensityAppearancesRow, error)
 	GetCompanyIndicatorSuperDumpingAppearances(ctx context.Context, arg db.GetCompanyIndicatorSuperDumpingAppearancesParams) ([]db.GetCompanyIndicatorSuperDumpingAppearancesRow, error)
 	GetDailyCompanyReport(ctx context.Context, arg db.GetDailyCompanyReportParams) (db.GetDailyCompanyReportRow, error)
+	GetDailyE2ECompanyReport(ctx context.Context, arg db.GetDailyE2ECompanyReportParams) (db.GetDailyE2ECompanyReportRow, error)
 	GetLastCompanyIndicatorsUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	GetLiveCompanyRiskSummary(ctx context.Context, arg db.GetLiveCompanyRiskSummaryParams) (db.GetLiveCompanyRiskSummaryRow, error)
 	ListAccessibleAdminGatedIndicators(ctx context.Context, arg db.ListAccessibleAdminGatedIndicatorsParams) ([]string, error)
@@ -40,4 +41,7 @@ type Queries interface {
 	SearchCompaniesByExactBin(ctx context.Context, arg db.SearchCompaniesByExactBinParams) ([]db.SearchCompaniesByExactBinRow, error)
 	SearchCompaniesByName(ctx context.Context, arg db.SearchCompaniesByNameParams) ([]db.SearchCompaniesByNameRow, error)
 	UpsertDailyCompanyReport(ctx context.Context, arg db.UpsertDailyCompanyReportParams) error
+	UpsertDailyE2ECompanyReport(ctx context.Context, arg db.UpsertDailyE2ECompanyReportParams) (int64, error)
+	TrackE2ETestObject(ctx context.Context, arg db.TrackE2ETestObjectParams) (int64, error)
+	MarkE2ETestObjectUploaded(ctx context.Context, arg db.MarkE2ETestObjectUploadedParams) (int64, error)
 }

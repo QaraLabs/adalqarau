@@ -1,50 +1,37 @@
-import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import type { IndicatorSpec } from "./api";
 import { requireRemoteMutationEnv } from "./env";
 
-type Row = Record<string, unknown>;
-type RowsSnapshot = {
-  raw: string;
-  rows: Row[];
-};
-
-type IndicatorSnapshot = {
-  eventMaxId: string;
-  indicatorId: string;
-  rows: Array<{ snapshot: RowsSnapshot; table: string }>;
-  username: string;
+type IndicatorRollback = {
   cacheName: string;
+  eventIndicator: number;
+  indicatorId: string;
+  relation: string;
 };
 
-type SuspiciousTablesSnapshot = {
+type SuspiciousRollback = {
   contractId: string;
-  indicatorFeedback: RowsSnapshot;
-  indicatorWeightHistory: RowsSnapshot;
-  indicatorWeights: RowsSnapshot;
-  suspiciousContractVerdicts: RowsSnapshot;
-  suspiciousContractVerdictHistory: RowsSnapshot;
 };
 
 type ObjectReference = {
+  actorId: number;
   bucket: string;
   objectKey: string;
+  resourceKind: "company_report" | "unload";
+  state: "reserved" | "uploaded" | "delete_pending";
 };
 
 export type CompanyReportsSnapshot = {
+  actorId: number;
   bin: string;
-  objects: ObjectReference[];
+  objectKeyPrefix: string;
   reportDate: string;
-  reports: RowsSnapshot;
-  username: string;
+  runId: string;
 };
 
+const lifecycleLockKey = "4995147045613917516";
+const suiteOwnerTTL = "90 seconds";
 const allowedTables = new Set([
-  "app_kv_store",
-  "company_reports",
-  "indicator_feedback",
-  "indicator_weight_history",
-  "indicator_weights",
   "indicators.accelerated_payments",
   "indicators.anomalous_prices",
   "indicators.contract_fragmentation",
@@ -52,14 +39,10 @@ const allowedTables = new Set([
   "indicators.minimal_dumping",
   "indicators.super_dumping",
   "partnerships.joint_bidders_2_years",
-  "partnerships.joint_bidders_3_years",
-  "partnerships.joint_bidders_4_years",
   "partnerships.partnership_intensity_years",
-  "suspicious_contract_verdict_history",
-  "suspicious_contract_verdicts",
 ]);
 
-let safetyCheck: Promise<void> | undefined;
+let activeSafetyCheck: Promise<void> | undefined;
 
 function assertIdentifier(value: string, label: string) {
   if (!/^[a-zA-Z0-9_.-]+$/.test(value)) {
@@ -75,29 +58,46 @@ function assertInteger(value: string, label: string) {
   return value;
 }
 
+function assertUUID(value: string, label: string) {
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  ) {
+    throw new Error(`Invalid ${label}: ${value}`);
+  }
+  return value.toLowerCase();
+}
+
 function sqlLiteral(value: string) {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
-function snapshotTag(raw: string) {
-  let suffix = 0;
-  while (raw.includes(`$e2e_snapshot_${suffix}$`)) suffix += 1;
-  return `$e2e_snapshot_${suffix}$`;
+function safeProcessEnv() {
+  const names = [
+    "HOME",
+    "LANG",
+    "PATH",
+    "SHELL",
+    "SSH_AUTH_SOCK",
+    "TMPDIR",
+    "USER",
+  ];
+  return Object.fromEntries(
+    names.flatMap((name) =>
+      process.env[name] ? [[name, process.env[name]]] : [],
+    ),
+  );
 }
 
-async function runProcess(
-  command: string,
-  args: string[],
-  input = "",
-): Promise<string> {
-  return new Promise((resolve, reject) => {
+async function runProcess(command: string, args: string[], input = "") {
+  return new Promise<string>((resolve, reject) => {
     const child = spawn(command, args, {
-      env: process.env,
+      env: safeProcessEnv(),
       stdio: ["pipe", "pipe", "pipe"],
     });
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
-
     child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
     child.on("error", reject);
@@ -114,7 +114,6 @@ async function runProcess(
         ),
       );
     });
-
     child.stdin.end(input);
   });
 }
@@ -137,209 +136,337 @@ async function runPsql(sql: string) {
   );
 }
 
-export async function assertRemoteMutationSafety() {
-  if (!safetyCheck) {
-    safetyCheck = (async () => {
+export async function assertRemoteMutationSafety(requireActiveRun = true) {
+  if (!activeSafetyCheck || !requireActiveRun) {
+    const check = (async () => {
       const env = requireRemoteMutationEnv();
-      const apiContainer = assertIdentifier(
-        env.remoteApiContainer,
-        "API container",
-      );
-      await runRemoteCommand(
-        `if docker inspect ${apiContainer} --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -qx 'SUSPICIOUS_CONTRACTS_SYNC_SCORE_RECALC_AFTER_VERDICT=1'; then echo 'synchronous suspicious score recalculation must be disabled for E2E rollback' >&2; exit 42; fi`,
-      );
-      const result = await runPsql(
-        `SELECT count(*) FROM users WHERE username = ${sqlLiteral(env.expectedUsername)};`,
-      );
+      const runId = assertUUID(env.runId, "E2E run ID");
+      const result = await runPsql(`
+        SELECT count(*)
+        FROM users u
+        JOIN e2e_test_credentials c ON c.app_user_id = u.id
+        JOIN e2e_test_runs r ON r.app_user_id = u.id
+        WHERE u.id = ${env.expectedPrincipalId}
+          AND u.username = ${sqlLiteral(env.expectedUsername)}
+          AND u.provider = 'e2e'
+          AND c.enabled
+          AND r.run_id = ${sqlLiteral(runId)}::uuid
+          ${requireActiveRun ? "AND r.state = 'active' AND r.expires_at > NOW()" : ""};
+      `);
       if (result !== "1") {
         throw new Error(
-          `Expected exactly one rollback-scoped user named ${env.expectedUsername}; found ${result || "0"}`,
+          `The E2E run is not bound to the expected dedicated principal${requireActiveRun ? " or is no longer active" : ""}`,
         );
       }
-    })().catch((error) => {
-      safetyCheck = undefined;
+    })();
+    if (!requireActiveRun) return check;
+    activeSafetyCheck = check.catch((error) => {
+      activeSafetyCheck = undefined;
       throw error;
     });
   }
-  return safetyCheck;
+  return activeSafetyCheck;
 }
 
-async function snapshotRows(query: string): Promise<RowsSnapshot> {
-  const raw =
-    (await runPsql(`
-      SELECT COALESCE(
-        jsonb_agg(to_jsonb(snapshot_row) ORDER BY to_jsonb(snapshot_row)::text),
-        '[]'::jsonb
-      )::text
-      FROM (${query}) AS snapshot_row;
-    `)) || "[]";
-  return { raw, rows: JSON.parse(raw) as Row[] };
-}
-
-function replaceRowsSql(
-  table: string,
-  snapshot: RowsSnapshot,
-  deletePredicate?: string,
-) {
-  if (!allowedTables.has(table))
-    throw new Error(`Table is not allowed: ${table}`);
-  const tag = snapshotTag(snapshot.raw);
-  return `
-    DELETE FROM ${table}${deletePredicate ? ` WHERE ${deletePredicate}` : ""};
-    INSERT INTO ${table}
-    SELECT * FROM json_populate_recordset(
-      NULL::${table},
-      ${tag}${snapshot.raw}${tag}::json
-    );
-  `;
-}
-
-async function assertSnapshotEquals(query: string, expected: RowsSnapshot) {
-  const actual = await snapshotRows(query);
-  assert.deepStrictEqual(actual.rows, expected.rows);
-}
-
-function cacheInvalidationSql(indicatorName?: string) {
+function cacheInvalidationSQL(indicatorName?: string) {
   const patterns = [
     "daca:visualization:%",
     "daca:home:%",
     ...(indicatorName ? [`daca:${indicatorName}:%`] : []),
   ];
-  return `DELETE FROM app_kv_store WHERE ${patterns
-    .map((pattern) => `kv_key LIKE ${sqlLiteral(pattern)}`)
-    .join(" OR ")};`;
+  return `
+    DELETE FROM indicator_response_cache
+    ${indicatorName ? `WHERE indicator = ${sqlLiteral(indicatorName)}` : ""};
+    DELETE FROM app_kv_store
+    WHERE ${patterns
+      .map((pattern) => `kv_key LIKE ${sqlLiteral(pattern)}`)
+      .join(" OR ")};
+  `;
 }
 
 export async function invalidateIndicatorCaches(spec: IndicatorSpec) {
-  const indicatorName = spec.name.replaceAll("-", "_");
-  await runPsql(`
-    DELETE FROM indicator_response_cache
-    WHERE indicator = ${sqlLiteral(indicatorName)};
-    ${cacheInvalidationSql(indicatorName)}
-  `);
+  await runPsql(cacheInvalidationSQL(spec.name.replaceAll("-", "_")));
 }
 
 export async function captureIndicatorSnapshot(
   spec: IndicatorSpec,
   indicatorId: string,
   username: string,
-): Promise<IndicatorSnapshot> {
+): Promise<IndicatorRollback> {
   await assertRemoteMutationSafety();
-  const id = assertInteger(indicatorId, "indicator ID");
-  const rows = await Promise.all(
-    spec.dbTables.map(async (table) => {
-      if (!allowedTables.has(table)) {
-        throw new Error(`Table is not allowed: ${table}`);
-      }
-      return {
-        table,
-        snapshot: await snapshotRows(`SELECT * FROM ${table} WHERE id = ${id}`),
-      };
-    }),
-  );
-  if (rows.reduce((count, row) => count + row.snapshot.rows.length, 0) !== 1) {
-    throw new Error(
-      `Expected one ${spec.name} row with id ${id} across ${spec.dbTables.join(", ")}`,
-    );
+  const env = requireRemoteMutationEnv();
+  if (username !== env.expectedUsername) {
+    throw new Error("Indicator mutation user is not the E2E principal");
   }
-  const eventMaxId =
-    (await runPsql(
-      "SELECT COALESCE(max(id), 0)::text FROM indicator_events;",
-    )) || "0";
-
+  const id = assertInteger(indicatorId, "indicator ID");
+  const relations = spec.dbTables.filter((table) => allowedTables.has(table));
+  if (relations.length !== spec.dbTables.length) {
+    throw new Error("Indicator relation is not allowlisted");
+  }
+  const counts = await Promise.all(
+    relations.map((table) =>
+      runPsql(`SELECT count(*) FROM ${table} WHERE id = ${id};`),
+    ),
+  );
+  const matching = relations.filter((_, index) => counts[index] === "1");
+  if (
+    matching.length !== 1 ||
+    counts.some((count) => count !== "0" && count !== "1")
+  ) {
+    throw new Error("Indicator rollback target is ambiguous");
+  }
+  const existingJournal = await runPsql(`
+    SELECT count(*)
+    FROM e2e_indicator_rollback_journal
+    WHERE run_id = ${sqlLiteral(env.runId)}::uuid
+      AND relation_name = ${sqlLiteral(matching[0])}::regclass
+      AND entity_id = ${id};
+  `);
+  if (existingJournal !== "0") {
+    throw new Error("Indicator target already has an E2E rollback journal");
+  }
   return {
-    eventMaxId: assertInteger(eventMaxId, "event max ID"),
-    indicatorId: id,
-    rows,
-    username,
     cacheName: spec.name.replaceAll("-", "_"),
+    eventIndicator: spec.eventIndicator,
+    indicatorId: id,
+    relation: matching[0],
   };
 }
 
-export async function restoreIndicatorSnapshot(snapshot: IndicatorSnapshot) {
-  const rowSql = snapshot.rows
-    .map(({ table, snapshot: row }) =>
-      replaceRowsSql(table, row, `id = ${snapshot.indicatorId}`),
-    )
-    .join("\n");
+export async function restoreIndicatorSnapshot(snapshot: IndicatorRollback) {
+  const env = requireRemoteMutationEnv();
+  const runId = assertUUID(env.runId, "E2E run ID");
+  if (!allowedTables.has(snapshot.relation)) {
+    throw new Error("Indicator relation is not allowlisted");
+  }
+  const indicator = assertInteger(String(snapshot.eventIndicator), "indicator");
   await runPsql(`
     BEGIN;
-    DELETE FROM indicator_events
-    WHERE id > ${snapshot.eventMaxId}
-      AND login = ${sqlLiteral(snapshot.username)};
-    ${rowSql}
-    ${cacheInvalidationSql(snapshot.cacheName)}
+    SELECT pg_advisory_xact_lock(${lifecycleLockKey});
+    SELECT rollback_e2e_indicator_entity(
+      ${sqlLiteral(runId)}::uuid,
+      ${sqlLiteral(snapshot.relation)}::regclass,
+      ${snapshot.indicatorId}
+    );
+    ${cacheInvalidationSQL(snapshot.cacheName)}
     COMMIT;
   `);
-
-  for (const row of snapshot.rows) {
-    await assertSnapshotEquals(
-      `SELECT * FROM ${row.table} WHERE id = ${snapshot.indicatorId}`,
-      row.snapshot,
-    );
+  const residue = await runPsql(`
+    SELECT
+      (SELECT count(*) FROM e2e_indicator_rollback_journal
+       WHERE run_id = ${sqlLiteral(runId)}::uuid
+         AND relation_name = ${sqlLiteral(snapshot.relation)}::regclass
+         AND entity_id = ${snapshot.indicatorId}),
+      (SELECT count(*) FROM indicator_events
+       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid
+         AND indicator = ${indicator}
+         AND indicator_id = ${snapshot.indicatorId});
+  `);
+  if (residue !== "0|0") {
+    throw new Error("Indicator rollback left run-owned state");
   }
 }
 
 export async function captureSuspiciousSnapshot(
   contractId: string,
-): Promise<SuspiciousTablesSnapshot> {
+): Promise<SuspiciousRollback> {
   await assertRemoteMutationSafety();
+  const env = requireRemoteMutationEnv();
   const id = assertInteger(contractId, "contract ID");
-  return {
-    contractId: id,
-    suspiciousContractVerdicts: await snapshotRows(
-      `SELECT * FROM suspicious_contract_verdicts WHERE contract_id = ${id}`,
-    ),
-    suspiciousContractVerdictHistory: await snapshotRows(
-      `SELECT * FROM suspicious_contract_verdict_history WHERE contract_id = ${id}`,
-    ),
-    indicatorFeedback: await snapshotRows(
-      `SELECT * FROM indicator_feedback WHERE contract_id = ${id}`,
-    ),
-    indicatorWeights: await snapshotRows("SELECT * FROM indicator_weights"),
-    indicatorWeightHistory: await snapshotRows(
-      "SELECT * FROM indicator_weight_history",
-    ),
-  };
+  const state = await runPsql(`
+    SELECT
+      (SELECT count(*) FROM e2e_suspicious_rollback_journal
+       WHERE run_id = ${sqlLiteral(env.runId)}::uuid AND contract_id = ${id}),
+      (SELECT count(*) FROM suspicious_contract_verdicts
+       WHERE contract_id = ${id} AND e2e_run_id IS NOT NULL);
+  `);
+  if (state !== "0|0") {
+    throw new Error("Suspicious-contract target is already E2E-owned");
+  }
+  return { contractId: id };
 }
 
-export async function restoreSuspiciousSnapshot(
-  snapshot: SuspiciousTablesSnapshot,
-) {
-  const id = snapshot.contractId;
+export async function restoreSuspiciousSnapshot(snapshot: SuspiciousRollback) {
+  const env = requireRemoteMutationEnv();
+  const runId = assertUUID(env.runId, "E2E run ID");
   await runPsql(`
     BEGIN;
-    ${replaceRowsSql("indicator_feedback", snapshot.indicatorFeedback, `contract_id = ${id}`)}
-    ${replaceRowsSql("suspicious_contract_verdict_history", snapshot.suspiciousContractVerdictHistory, `contract_id = ${id}`)}
-    ${replaceRowsSql("suspicious_contract_verdicts", snapshot.suspiciousContractVerdicts, `contract_id = ${id}`)}
-    ${replaceRowsSql("indicator_weight_history", snapshot.indicatorWeightHistory)}
-    ${replaceRowsSql("indicator_weights", snapshot.indicatorWeights)}
-    ${cacheInvalidationSql("suspicious_contracts")}
+    SELECT pg_advisory_xact_lock(${lifecycleLockKey});
+    SELECT rollback_e2e_suspicious_contract(
+      ${sqlLiteral(runId)}::uuid,
+      ${snapshot.contractId}
+    );
+    ${cacheInvalidationSQL("suspicious_contracts")}
     COMMIT;
   `);
+  const residue = await runPsql(`
+    SELECT
+      (SELECT count(*) FROM e2e_suspicious_rollback_journal
+       WHERE run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId}),
+      (SELECT count(*) FROM suspicious_contract_verdicts
+       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId}),
+      (SELECT count(*) FROM suspicious_contract_verdict_history
+       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId}),
+      (SELECT count(*) FROM indicator_feedback
+       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId});
+  `);
+  if (residue !== "0|0|0|0") {
+    throw new Error("Suspicious-contract rollback left run-owned state");
+  }
+}
 
-  await Promise.all([
-    assertSnapshotEquals(
-      `SELECT * FROM suspicious_contract_verdicts WHERE contract_id = ${id}`,
-      snapshot.suspiciousContractVerdicts,
-    ),
-    assertSnapshotEquals(
-      `SELECT * FROM suspicious_contract_verdict_history WHERE contract_id = ${id}`,
-      snapshot.suspiciousContractVerdictHistory,
-    ),
-    assertSnapshotEquals(
-      `SELECT * FROM indicator_feedback WHERE contract_id = ${id}`,
-      snapshot.indicatorFeedback,
-    ),
-    assertSnapshotEquals(
-      "SELECT * FROM indicator_weights",
-      snapshot.indicatorWeights,
-    ),
-    assertSnapshotEquals(
-      "SELECT * FROM indicator_weight_history",
-      snapshot.indicatorWeightHistory,
-    ),
-  ]);
+function parseObjects(raw: string): ObjectReference[] {
+  if (!raw) return [];
+  return raw.split("\n").map((line) => {
+    const [actorID, bucket, objectKey, resourceKind, state] = line.split("|");
+    const actorId = Number(actorID);
+    if (
+      !Number.isSafeInteger(actorId) ||
+      actorId <= 0 ||
+      !bucket ||
+      !objectKey ||
+      (resourceKind !== "company_report" && resourceKind !== "unload") ||
+      (state !== "reserved" &&
+        state !== "uploaded" &&
+        state !== "delete_pending")
+    ) {
+      throw new Error("E2E object registry contains an invalid row");
+    }
+    return { actorId, bucket, objectKey, resourceKind, state };
+  });
+}
+
+async function trackedObjects(
+  runId: string,
+  options: {
+    keyPrefix?: string;
+    resourceKind?: ObjectReference["resourceKind"];
+  } = {},
+) {
+  const predicates = [
+    `run_id = ${sqlLiteral(runId)}::uuid`,
+    "state <> 'deleted'",
+  ];
+  if (options.resourceKind) {
+    predicates.push(`resource_kind = ${sqlLiteral(options.resourceKind)}`);
+  }
+  if (options.keyPrefix) {
+    predicates.push(`object_key LIKE ${sqlLiteral(`${options.keyPrefix}%`)}`);
+  }
+  return parseObjects(
+    await runPsql(`
+      SELECT e2e_actor_id, bucket, object_key, resource_kind, state
+      FROM e2e_test_objects
+      WHERE ${predicates.join(" AND ")}
+      ORDER BY bucket, object_key;
+    `),
+  );
+}
+
+function validatedObjectTarget(reference: ObjectReference, runId: string) {
+  const bucket = assertIdentifier(reference.bucket, "MinIO bucket");
+  const expectedPrefix =
+    reference.resourceKind === "company_report"
+      ? `e2e/${runId}/reports/company/`
+      : `e2e/${runId}/unloads/`;
+  if (
+    !reference.objectKey.startsWith(expectedPrefix) ||
+    !/^[a-zA-Z0-9/_.-]+$/.test(reference.objectKey)
+  ) {
+    throw new Error("Refusing to access an unexpected E2E MinIO object");
+  }
+  return { bucket, objectKey: reference.objectKey };
+}
+
+export function minioStatCommand(
+  container: string,
+  alias: string,
+  bucket: string,
+  objectKey: string,
+) {
+  const target = `${alias}/${bucket}/${objectKey}`;
+  return `docker exec ${container} sh -lc 'if mc stat ${target} >/dev/null 2>&1; then printf present; else printf missing; fi'`;
+}
+
+export function minioCleanupCommand(
+  container: string,
+  alias: string,
+  bucket: string,
+  objectKey: string,
+) {
+  const target = `${alias}/${bucket}/${objectKey}`;
+  return `docker exec ${container} sh -lc 'mc rm --incomplete --force ${target} >/dev/null 2>&1 || true; mc rm --versions --force ${target} >/dev/null 2>&1 || true; test -z "$(mc ls --incomplete --json ${target} 2>/dev/null)"; test -z "$(mc ls --versions --json ${target} 2>/dev/null)"; ! mc stat ${target} >/dev/null 2>&1'`;
+}
+
+async function minioObjectExists(reference: ObjectReference, runId: string) {
+  const { bucket, objectKey } = validatedObjectTarget(reference, runId);
+  const env = requireRemoteMutationEnv();
+  const container = assertIdentifier(
+    env.remoteMinioContainer,
+    "MinIO container",
+  );
+  const alias = assertIdentifier(env.remoteMinioAlias, "MinIO alias");
+  const result = await runRemoteCommand(
+    minioStatCommand(container, alias, bucket, objectKey),
+  );
+  return result === "present";
+}
+
+async function deleteMinioObject(reference: ObjectReference, runId: string) {
+  const { bucket, objectKey } = validatedObjectTarget(reference, runId);
+  const env = requireRemoteMutationEnv();
+  const container = assertIdentifier(
+    env.remoteMinioContainer,
+    "MinIO container",
+  );
+  const alias = assertIdentifier(env.remoteMinioAlias, "MinIO alias");
+  await runRemoteCommand(
+    minioCleanupCommand(container, alias, bucket, objectKey),
+  );
+  if (await minioObjectExists(reference, runId)) {
+    throw new Error("Exact E2E MinIO object still exists after cleanup");
+  }
+}
+
+async function cleanupTrackedObjects(
+  runId: string,
+  actorId: number,
+  options: {
+    keyPrefix?: string;
+    resourceKind?: ObjectReference["resourceKind"];
+  } = {},
+) {
+  for (const reference of await trackedObjects(runId, options)) {
+    if (reference.actorId !== actorId) {
+      throw new Error("E2E object actor does not match the run principal");
+    }
+    await runPsql(`
+      UPDATE e2e_test_objects
+      SET state = 'delete_pending', last_error = NULL
+      WHERE run_id = ${sqlLiteral(runId)}::uuid
+        AND e2e_actor_id = ${actorId}
+        AND bucket = ${sqlLiteral(reference.bucket)}
+        AND object_key = ${sqlLiteral(reference.objectKey)}
+        AND state <> 'deleted';
+    `);
+    await deleteMinioObject(reference, runId);
+    const marked = await runPsql(`
+      WITH changed AS (
+        UPDATE e2e_test_objects
+        SET state = 'deleted', deleted_at = NOW(), last_error = NULL
+        WHERE run_id = ${sqlLiteral(runId)}::uuid
+          AND e2e_actor_id = ${actorId}
+          AND bucket = ${sqlLiteral(reference.bucket)}
+          AND object_key = ${sqlLiteral(reference.objectKey)}
+          AND state = 'delete_pending'
+        RETURNING 1
+      )
+      SELECT count(*) FROM changed;
+    `);
+    if (marked !== "1") {
+      throw new Error("Failed to mark an exact E2E object deleted");
+    }
+  }
 }
 
 export async function captureCompanyReportsSnapshot(
@@ -347,200 +474,194 @@ export async function captureCompanyReportsSnapshot(
   bin: string,
 ): Promise<CompanyReportsSnapshot> {
   await assertRemoteMutationSafety();
-  const reportDate = new Date().toISOString().slice(0, 10);
+  const env = requireRemoteMutationEnv();
+  if (username !== env.expectedUsername || !/^\d{12}$/.test(bin)) {
+    throw new Error("Invalid E2E company-report target");
+  }
+  const runId = assertUUID(env.runId, "E2E run ID");
+  const reportDate = await runPsql("SELECT CURRENT_DATE::text;");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) {
+    throw new Error("Remote database returned an invalid report date");
+  }
   return {
+    actorId: env.expectedPrincipalId,
     bin,
-    objects: await listCompanyReportObjects(bin, reportDate),
+    objectKeyPrefix: `e2e/${runId}/reports/company/${bin}/${reportDate.replaceAll("-", "")}/`,
     reportDate,
-    username,
-    reports: await snapshotRows(
-      `SELECT * FROM company_reports WHERE bin = ${sqlLiteral(bin)} AND report_date = ${sqlLiteral(reportDate)}::date`,
-    ),
+    runId,
   };
 }
 
 export async function prepareCompanyReportMutation(
   snapshot: CompanyReportsSnapshot,
 ) {
-  await runPsql(`
-    DELETE FROM company_reports
-    WHERE bin = ${sqlLiteral(snapshot.bin)}
-      AND report_date = ${sqlLiteral(snapshot.reportDate)}::date;
+  const state = await runPsql(`
+    SELECT
+      (SELECT count(*) FROM e2e_company_reports
+       WHERE run_id = ${sqlLiteral(snapshot.runId)}::uuid
+         AND bin = ${sqlLiteral(snapshot.bin)}
+         AND report_date = ${sqlLiteral(snapshot.reportDate)}::date),
+      (SELECT count(*) FROM e2e_test_objects
+       WHERE run_id = ${sqlLiteral(snapshot.runId)}::uuid
+         AND resource_kind = 'company_report'
+         AND object_key LIKE ${sqlLiteral(`${snapshot.objectKeyPrefix}%`)}
+         AND state <> 'deleted');
   `);
-  await new Promise((resolve) => setTimeout(resolve, 1_100));
-}
-
-function objectReferences(snapshot: RowsSnapshot): ObjectReference[] {
-  return snapshot.rows.flatMap((row) => {
-    if (typeof row.bucket !== "string" || typeof row.object_key !== "string") {
-      return [];
-    }
-    return [{ bucket: row.bucket, objectKey: row.object_key }];
-  });
-}
-
-async function minioBucket() {
-  const env = requireRemoteMutationEnv();
-  const apiContainer = assertIdentifier(
-    env.remoteApiContainer,
-    "API container",
-  );
-  const bucket = await runRemoteCommand(
-    `docker exec ${apiContainer} sh -lc 'printf %s "$MINIO_BUCKET"'`,
-  );
-  if (!/^[a-zA-Z0-9.-]+$/.test(bucket)) {
-    throw new Error("The remote API has no valid MINIO_BUCKET");
+  if (state !== "0|0") {
+    throw new Error("The E2E run already owns a company report for this scope");
   }
-  return bucket;
-}
-
-async function listCompanyReportObjects(
-  bin: string,
-  reportDate: string,
-): Promise<ObjectReference[]> {
-  if (!/^\d{12}$/.test(bin)) {
-    throw new Error(`Invalid company BIN for MinIO cleanup: ${bin}`);
-  }
-  const env = requireRemoteMutationEnv();
-  const container = assertIdentifier(
-    env.remoteMinioContainer,
-    "MinIO container",
-  );
-  const bucket = await minioBucket();
-  const dateKey = reportDate.replaceAll("-", "");
-  const prefix = `reports/company/${bin}/${dateKey}/`;
-  const output = await runRemoteCommand(
-    `docker exec ${container} sh -lc 'mc alias set e2e-cleanup http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc ls --recursive --json e2e-cleanup/${bucket}/${prefix}'`,
-  );
-
-  return output
-    .split("\n")
-    .filter(Boolean)
-    .flatMap((line): ObjectReference[] => {
-      const entry = JSON.parse(line) as { key?: string; status?: string };
-      if (entry.status !== "success" || typeof entry.key !== "string")
-        return [];
-      const normalizedKey = entry.key.startsWith(`${bucket}/`)
-        ? entry.key.slice(bucket.length + 1)
-        : entry.key;
-      const objectKey = normalizedKey.startsWith(prefix)
-        ? normalizedKey
-        : `${prefix}${normalizedKey.split("/").at(-1)}`;
-      if (
-        !/^reports\/company\/\d{12}\/\d{8}\/[a-zA-Z0-9_.-]+\.docx$/.test(
-          objectKey,
-        )
-      ) {
-        return [];
-      }
-      return [{ bucket, objectKey }];
-    });
-}
-
-async function deleteMinioObject(bucket: string, objectKey: string) {
-  if (!/^[a-zA-Z0-9.-]+$/.test(bucket)) {
-    throw new Error(`Invalid MinIO bucket: ${bucket}`);
-  }
-  if (
-    !objectKey.startsWith("reports/company/") ||
-    !/^[a-zA-Z0-9/_.-]+$/.test(objectKey)
-  ) {
-    throw new Error(`Refusing to delete unexpected MinIO object: ${objectKey}`);
-  }
-
-  const env = requireRemoteMutationEnv();
-  const container = assertIdentifier(
-    env.remoteMinioContainer,
-    "MinIO container",
-  );
-  const target = `e2e-cleanup/${bucket}/${objectKey}`;
-  await runRemoteCommand(
-    `docker exec ${container} sh -lc 'mc alias set e2e-cleanup http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc rm --force ${target}'`,
-  );
 }
 
 export async function expectCompanyReportCreated(
   snapshot: CompanyReportsSnapshot,
 ) {
-  const rowPredicate = `bin = ${sqlLiteral(snapshot.bin)} AND report_date = ${sqlLiteral(snapshot.reportDate)}::date`;
-  const originalObjects = new Set(
-    [...objectReferences(snapshot.reports), ...snapshot.objects].map(
-      ({ bucket, objectKey }) => `${bucket}\u0000${objectKey}`,
-    ),
-  );
-
   for (let attempt = 0; attempt < 12; attempt += 1) {
-    const currentRows = await snapshotRows(
-      `SELECT * FROM company_reports WHERE ${rowPredicate}`,
-    );
-    const currentObjects = [
-      ...objectReferences(currentRows),
-      ...(await listCompanyReportObjects(snapshot.bin, snapshot.reportDate)),
-    ];
+    const rowCount = await runPsql(`
+      SELECT count(*) FROM e2e_company_reports
+      WHERE run_id = ${sqlLiteral(snapshot.runId)}::uuid
+        AND bin = ${sqlLiteral(snapshot.bin)}
+        AND report_date = ${sqlLiteral(snapshot.reportDate)}::date;
+    `);
+    const objects = await trackedObjects(snapshot.runId, {
+      keyPrefix: snapshot.objectKeyPrefix,
+      resourceKind: "company_report",
+    });
     if (
-      currentObjects.some(
-        ({ bucket, objectKey }) =>
-          !originalObjects.has(`${bucket}\u0000${objectKey}`),
-      )
+      rowCount === "1" &&
+      objects.length === 1 &&
+      objects[0].state === "uploaded" &&
+      (await minioObjectExists(objects[0], snapshot.runId))
     ) {
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 5_000));
   }
-
   throw new Error(
-    "Company report generation created no DB row or MinIO object",
+    "Company report created no exact run-owned DB row and object",
   );
 }
 
 export async function restoreCompanyReportsSnapshot(
   snapshot: CompanyReportsSnapshot,
 ) {
-  const rowPredicate = `bin = ${sqlLiteral(snapshot.bin)} AND report_date = ${sqlLiteral(snapshot.reportDate)}::date`;
-  const current = await snapshotRows(
-    `SELECT * FROM company_reports WHERE ${rowPredicate}`,
-  );
-  const currentObjects = [
-    ...objectReferences(current),
-    ...(await listCompanyReportObjects(snapshot.bin, snapshot.reportDate)),
-  ];
-  const originalObjects = new Set(
-    [...objectReferences(snapshot.reports), ...snapshot.objects].map(
-      ({ bucket, objectKey }) => `${bucket}\u0000${objectKey}`,
-    ),
-  );
-  const createdObjects = currentObjects.filter(
-    ({ bucket, objectKey }, index, objects) =>
-      !originalObjects.has(`${bucket}\u0000${objectKey}`) &&
-      objects.findIndex(
-        (candidate) =>
-          candidate.bucket === bucket && candidate.objectKey === objectKey,
-      ) === index,
-  );
-
-  const cleanupResults = await Promise.allSettled(
-    createdObjects.map(({ bucket, objectKey }) =>
-      deleteMinioObject(bucket, objectKey),
-    ),
-  );
-
+  await cleanupTrackedObjects(snapshot.runId, snapshot.actorId, {
+    keyPrefix: snapshot.objectKeyPrefix,
+    resourceKind: "company_report",
+  });
   await runPsql(`
     BEGIN;
-    ${replaceRowsSql("company_reports", snapshot.reports, rowPredicate)}
+    SELECT pg_advisory_xact_lock(${lifecycleLockKey});
+    DELETE FROM e2e_company_reports
+    WHERE run_id = ${sqlLiteral(snapshot.runId)}::uuid
+      AND e2e_actor_id = ${snapshot.actorId}
+      AND bin = ${sqlLiteral(snapshot.bin)}
+      AND report_date = ${sqlLiteral(snapshot.reportDate)}::date;
     COMMIT;
   `);
-  await assertSnapshotEquals(
-    `SELECT * FROM company_reports WHERE ${rowPredicate}`,
-    snapshot.reports,
-  );
+}
 
-  const cleanupErrors = cleanupResults.flatMap((result) =>
-    result.status === "rejected" ? [result.reason] : [],
-  );
-  if (cleanupErrors.length > 0) {
-    throw new AggregateError(
-      cleanupErrors,
-      "Failed to clean generated MinIO reports",
+async function recoverRun(runId: string, actorId: number) {
+  await runPsql(`
+    BEGIN;
+    SELECT start_e2e_run_recovery(${sqlLiteral(runId)}::uuid, ${actorId});
+    COMMIT;
+  `);
+  await runPsql(`
+    BEGIN;
+    SELECT rollback_e2e_run_business_state(${sqlLiteral(runId)}::uuid, ${actorId});
+    COMMIT;
+  `);
+  await cleanupTrackedObjects(runId, actorId);
+  await runPsql(`
+    BEGIN;
+    SELECT complete_e2e_run_recovery(${sqlLiteral(runId)}::uuid, ${actorId});
+    COMMIT;
+  `);
+  const state = await runPsql(`
+    SELECT state FROM e2e_test_runs
+    WHERE run_id = ${sqlLiteral(runId)}::uuid AND app_user_id = ${actorId};
+  `);
+  if (state !== "finished") {
+    throw new Error("E2E recovery did not reach the finished state");
+  }
+}
+
+export async function claimE2ESuiteOwner() {
+  const env = requireRemoteMutationEnv();
+  const runId = assertUUID(env.runId, "E2E run ID");
+  const rows = await runPsql(`
+    SELECT abandoned_run_id::text
+    FROM unnest(claim_e2e_test_suite_owner(
+      ${sqlLiteral(runId)}::uuid,
+      ${env.expectedPrincipalId},
+      ${sqlLiteral(suiteOwnerTTL)}::interval
+    )) abandoned_run_id;
+  `);
+  return rows
+    ? rows.split("\n").map((value) => assertUUID(value, "abandoned E2E run ID"))
+    : [];
+}
+
+export async function heartbeatE2ESuiteOwner() {
+  const env = requireRemoteMutationEnv();
+  const runId = assertUUID(env.runId, "E2E run ID");
+  const result = await runPsql(`
+    SELECT heartbeat_e2e_test_suite_owner(
+      ${sqlLiteral(runId)}::uuid,
+      ${env.expectedPrincipalId},
+      ${sqlLiteral(suiteOwnerTTL)}::interval
+    );
+  `);
+  if (result !== "t") {
+    throw new Error("The E2E suite owner lease was lost");
+  }
+}
+
+export async function releaseE2ESuiteOwner() {
+  const env = requireRemoteMutationEnv();
+  const runId = assertUUID(env.runId, "E2E run ID");
+  const result = await runPsql(`
+    SELECT release_e2e_test_suite_owner(
+      ${sqlLiteral(runId)}::uuid,
+      ${env.expectedPrincipalId}
+    );
+  `);
+  if (result !== "t") {
+    throw new Error("The E2E suite owner lease was not held");
+  }
+}
+
+export async function ownsE2ESuiteOwner() {
+  const env = requireRemoteMutationEnv();
+  const runId = assertUUID(env.runId, "E2E run ID");
+  const result = await runPsql(`
+    SELECT count(*)
+    FROM e2e_test_suite_owner
+    WHERE singleton
+      AND owner_run_id = ${sqlLiteral(runId)}::uuid
+      AND app_user_id = ${env.expectedPrincipalId};
+  `);
+  return result === "1";
+}
+
+export async function recoverUnfinishedE2ERuns(runIDs: string[]) {
+  const env = requireRemoteMutationEnv();
+  for (const rawRunID of runIDs) {
+    await recoverRun(
+      assertUUID(rawRunID, "unfinished E2E run ID"),
+      env.expectedPrincipalId,
     );
   }
+}
+
+export async function finishE2ERun() {
+  const env = requireRemoteMutationEnv();
+  const runId = assertUUID(env.runId, "E2E run ID");
+  const state = await runPsql(`
+    SELECT state FROM e2e_test_runs
+    WHERE run_id = ${sqlLiteral(runId)}::uuid
+      AND app_user_id = ${env.expectedPrincipalId};
+  `);
+  if (!state || state === "finished") return;
+  await recoverRun(runId, env.expectedPrincipalId);
 }

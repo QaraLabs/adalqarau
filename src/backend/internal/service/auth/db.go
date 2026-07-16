@@ -46,8 +46,8 @@ func (s *Service) UpsertGoogleUser(
 	row, err := s.queries.UpsertGoogleUser(ctx, db.UpsertGoogleUserParams{
 		Username:    user.Username,
 		Provider:    authmodel.ProviderGoogle,
-		GoogleSub:   googleSub,
-		GoogleEmail: googleEmail,
+		GoogleSub:   &googleSub,
+		GoogleEmail: &googleEmail,
 		RegionID:    user.Regions.ToInt32s(),
 		Name:        &user.Name,
 		RoleIds:     roleIDs,
@@ -210,8 +210,8 @@ func userFromAuthUserRow(row db.GetAuthUserByUsernameRow) authmodel.User {
 		ID:                row.ID,
 		Username:          row.Username,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         row.GoogleSub,
-		GoogleEmail:       row.GoogleEmail,
+		GoogleSub:         lo.FromPtr(row.GoogleSub),
+		GoogleEmail:       lo.FromPtr(row.GoogleEmail),
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -224,8 +224,8 @@ func userFromListUsersRow(row db.ListUsersRow) authmodel.User {
 		ID:                row.ID,
 		Username:          row.Username,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         row.GoogleSub,
-		GoogleEmail:       row.GoogleEmail,
+		GoogleSub:         lo.FromPtr(row.GoogleSub),
+		GoogleEmail:       lo.FromPtr(row.GoogleEmail),
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -238,8 +238,8 @@ func userFromSearchUsersRow(row db.SearchUsersRow) authmodel.User {
 		ID:                row.ID,
 		Username:          row.Username,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         row.GoogleSub,
-		GoogleEmail:       row.GoogleEmail,
+		GoogleSub:         lo.FromPtr(row.GoogleSub),
+		GoogleEmail:       lo.FromPtr(row.GoogleEmail),
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -252,8 +252,8 @@ func userFromUpsertGoogleUserRow(row db.UpsertGoogleUserRow) authmodel.User {
 		ID:                row.ID,
 		Username:          row.Username,
 		Provider:          providerOrDefault(row.Provider),
-		GoogleSub:         row.GoogleSub,
-		GoogleEmail:       row.GoogleEmail,
+		GoogleSub:         lo.FromPtr(row.GoogleSub),
+		GoogleEmail:       lo.FromPtr(row.GoogleEmail),
 		Regions:           region.FromInt32s(row.RegionID),
 		Name:              lo.FromPtr(row.Name),
 		Roles:             rolesFromInt32s(row.RoleIds),
@@ -278,5 +278,5 @@ func providerOrDefault(provider string) string {
 
 func isSupportedAuthProvider(provider string) bool {
 	provider = strings.TrimSpace(provider)
-	return provider == "" || provider == authmodel.ProviderGoogle
+	return provider == "" || provider == authmodel.ProviderGoogle || provider == authmodel.ProviderE2E
 }

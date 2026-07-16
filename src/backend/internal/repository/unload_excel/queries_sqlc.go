@@ -18,4 +18,6 @@ type Queries interface {
 	ListUnloadRequestsByAuthor(ctx context.Context, author string) ([]db.ListUnloadRequestsByAuthorRow, error)
 	NotifyUnloadCreated(ctx context.Context, arg db.NotifyUnloadCreatedParams) error
 	UpdateUnloadStatus(ctx context.Context, arg db.UpdateUnloadStatusParams) error
+	TrackE2ETestObject(ctx context.Context, arg db.TrackE2ETestObjectParams) (int64, error)
+	MarkE2ETestObjectUploaded(ctx context.Context, arg db.MarkE2ETestObjectUploadedParams) (int64, error)
 }

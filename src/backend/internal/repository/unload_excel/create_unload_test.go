@@ -186,7 +186,7 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 	assert.Equal(t, int64(42), id)
 	assert.True(t, tx.committed)
 	assert.Contains(t, strings.ToLower(tx.query), "$1::text::jsonb")
-	require.Len(t, tx.args, 5)
+	require.Len(t, tx.args, 7)
 	assert.IsType(t, "", tx.args[0])
 	requestJSON, ok := tx.args[0].(string)
 	require.True(t, ok)

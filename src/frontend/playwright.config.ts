@@ -14,15 +14,30 @@ const fedoraDependencyRoot = path.join(
 );
 const fedoraLibraryPath = path.join(fedoraDependencyRoot, "usr/lib64");
 
-function webServerEnv(overrides: Record<string, string> = {}) {
-  return {
-    ...Object.fromEntries(
-      Object.entries(process.env).filter(
-        (entry): entry is [string, string] => entry[1] != null,
-      ),
+const safeChildEnvNames = [
+  "HOME",
+  "PATH",
+  "SHELL",
+  "SSH_AUTH_SOCK",
+  "TMPDIR",
+  "USER",
+  "XDG_CACHE_HOME",
+  "XDG_CONFIG_HOME",
+  "XDG_RUNTIME_DIR",
+] as const;
+
+function safeChildEnv(overrides: Record<string, string> = {}) {
+  const inherited = Object.fromEntries(
+    safeChildEnvNames.flatMap((name) =>
+      process.env[name] ? [[name, process.env[name]]] : [],
     ),
-    ...overrides,
-  };
+  );
+  for (const [name, value] of Object.entries(process.env)) {
+    if ((name === "LANG" || name.startsWith("LC_")) && value) {
+      inherited[name] = value;
+    }
+  }
+  return { ...inherited, ...overrides };
 }
 
 function chromiumExecutablePath() {
@@ -50,9 +65,9 @@ const webServers = [
           command: env.backendCommand,
           cwd: backendDir,
           url: env.backendHealthUrl,
-          reuseExistingServer: true,
+          reuseExistingServer: false,
           timeout: 180_000,
-          env: webServerEnv({ TELEGRAM_DISABLED: "1" }),
+          env: safeChildEnv({ TELEGRAM_DISABLED: "1" }),
         },
       ]),
   ...(env.skipFrontend
@@ -62,21 +77,19 @@ const webServers = [
           command: env.frontendCommand,
           cwd: frontendDir,
           url: env.baseUrl,
-          reuseExistingServer: true,
+          reuseExistingServer: false,
           timeout: 120_000,
-          env: webServerEnv({
+          env: safeChildEnv({
             API_BASE_URL: env.apiBaseUrl,
             VITE_API_BASE_URL: env.apiBaseUrl,
-            ...(env.authKey ? { E2E_AUTH_KEY: env.authKey } : {}),
-            ...(env.authulaSessionCookie
-              ? { E2E_AUTHULA_SESSION_COOKIE: env.authulaSessionCookie }
-              : {}),
           }),
         },
       ]),
 ];
 
 export default defineConfig({
+  globalSetup: "./e2e/global-setup.ts",
+  globalTeardown: "./e2e/global-teardown.ts",
   testDir: "./e2e",
   timeout: 120_000,
   expect: {
@@ -88,7 +101,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: env.baseUrl,
-    trace: "retain-on-failure",
+    trace: "off",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
@@ -101,11 +114,11 @@ export default defineConfig({
         launchOptions: {
           ...(executablePath ? { executablePath } : {}),
           env: {
-            ...Object.fromEntries(
-              Object.entries(process.env).filter(
-                (entry): entry is [string, string] => entry[1] != null,
-              ),
-            ),
+            ...safeChildEnv(),
+            ...(process.env.DISPLAY ? { DISPLAY: process.env.DISPLAY } : {}),
+            ...(process.env.WAYLAND_DISPLAY
+              ? { WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY }
+              : {}),
             LD_LIBRARY_PATH: [fedoraLibraryPath, process.env.LD_LIBRARY_PATH]
               .filter(Boolean)
               .join(":"),

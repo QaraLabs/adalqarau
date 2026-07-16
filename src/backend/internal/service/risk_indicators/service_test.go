@@ -256,6 +256,32 @@ func TestProtectedUpdatesInvalidateIndicatorPersistentAndHomeLocalCaches(t *test
 	assert.Equal(t, 3, homeSummary.calls)
 }
 
+func TestE2EProtectedUpdatesDoNotInvalidateOrdinaryCaches(t *testing.T) {
+	t.Parallel()
+
+	database := &updateRiskIndicatorDB{}
+	indicatorCache := &indicatorCacheInvalidationSpy{}
+	homeSummary := &homeSummaryInvalidationSpy{}
+	service := NewService(
+		db.New(database),
+		nil,
+		WithIndicatorCacheInvalidator(indicatorCache),
+		WithHomeSummaryInvalidator(homeSummary),
+	)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID:   1,
+		Username: "admin",
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		Regions:  region.Regions{region.Unspecified},
+		IsE2E:    true,
+		E2ERunID: "5d1c2c86-8529-44f7-8213-209059756f84",
+	})
+
+	require.NoError(t, service.UpdateSeasonalYearEndSpike(ctx, UpdateRequest{ID: 1}))
+	assert.Empty(t, indicatorCache.indicators)
+	assert.Zero(t, homeSummary.calls)
+}
+
 func TestProtectedUpdateFailureDoesNotInvalidateCaches(t *testing.T) {
 	t.Parallel()
 

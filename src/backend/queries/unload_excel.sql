@@ -1,18 +1,27 @@
 -- name: CreateUnloadRequest :one
-INSERT INTO unload_requests (request, status, url, author, created_at, updated_at, indicator)
-VALUES (sqlc.arg('request')::text::jsonb, sqlc.arg('status'), sqlc.arg('url'), sqlc.arg('author'), NOW(), NOW(), sqlc.arg('indicator'))
+INSERT INTO unload_requests (
+	request, status, url, author, created_at, updated_at, indicator,
+	e2e_actor_id, e2e_run_id
+)
+VALUES (
+	sqlc.arg('request')::text::jsonb, sqlc.arg('status'), sqlc.arg('url'),
+	sqlc.arg('author'), NOW(), NOW(), sqlc.arg('indicator'),
+	sqlc.narg('e2e_actor_id'), sqlc.narg('e2e_run_id')
+)
 RETURNING id::bigint;
 
 -- name: NotifyUnloadCreated :exec
 SELECT pg_notify(sqlc.arg('channel'), sqlc.arg('payload'));
 
 -- name: ListUnloadRequests :many
-SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
+SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
+	e2e_actor_id, e2e_run_id
 FROM unload_requests
 ORDER BY updated_at DESC;
 
 -- name: ListUnloadRequestsByAuthor :many
-SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
+SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
+	e2e_actor_id, e2e_run_id
 FROM unload_requests
 WHERE author = sqlc.arg('author')
 ORDER BY id DESC;
@@ -68,7 +77,7 @@ SET status = sqlc.arg('status_in_progress'),
 FROM next_request
 WHERE ur.id = next_request.id
 RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.created_at, ur.updated_at, ur.indicator,
-          ur.lease_token;
+		  ur.e2e_actor_id, ur.e2e_run_id, ur.lease_token;
 
 -- name: GetUnloadDownloadURL :one
 SELECT url
@@ -166,7 +175,8 @@ WHERE ur.id = sqlc.arg('id')
           AND (ur.locked_at IS NULL OR ur.locked_at <= NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int))
       )
   )
-RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.created_at, ur.updated_at, ur.indicator, ur.lease_token;
+RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.created_at, ur.updated_at, ur.indicator,
+	ur.e2e_actor_id, ur.e2e_run_id, ur.lease_token;
 
 -- name: RenewUnloadLease :one
 UPDATE unload_requests

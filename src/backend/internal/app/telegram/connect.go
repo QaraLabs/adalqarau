@@ -42,8 +42,7 @@ func (i *Service) Connect(
 	}
 
 	logger.Info(ctx, "Processing telegram connect request",
-		slog.String("username", contextInfo.Username),
-		slog.String("code", req.Msg.GetCode()))
+		slog.String("username", contextInfo.Username))
 
 	err = i.ConnectUser(ctx, req.Msg.GetCode(), contextInfo.Username)
 	if err != nil {

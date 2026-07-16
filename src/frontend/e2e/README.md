@@ -1,97 +1,163 @@
 # Local E2E
 
-The browser suite always runs a local frontend on `127.0.0.1`. By default,
-Playwright opens an SSH tunnel to the deployed API at `aq` and starts the local
-Vite server:
+The browser suite runs the frontend on loopback and, by default, opens an SSH
+tunnel to the deployed API. The complete suite has one entry point:
 
 ```bash
 just frontend-e2e
-# or: cd src/frontend && pnpm test:e2e
 ```
 
-There is no direct/live-site E2E mode. Both configured URLs must use loopback
-hostnames. The suite is serial (`workers: 1`) because mutable tests snapshot and
-restore shared state.
+The command generates a fresh UUID for the run, installs the Playwright browser
+when needed, starts the tunnel and local frontend, executes the serial suite,
+rolls back run-owned state, removes exact run-owned MinIO objects, invalidates
+the E2E session, and closes the run. There is no direct live-site mode; frontend
+and API URLs must both use a loopback hostname.
 
-## Local authentication without Google UI
+## Dedicated principal
 
-Create the ignored file `src/frontend/.env.e2e.local` with mode `0600`:
+The E2E identity is a singleton app principal with provider `e2e`, a fixed
+immutable app ID, the name `E2E test principal`, only the admin role, every
+concrete region, no Google identity, and no Telegram binding. Ordinary users
+continue to authenticate only with Google OAuth; password and signup plugins are
+not installed in the ordinary Authula handler.
 
-```dotenv
-E2E_AUTH_KEY=<random-local-key-at-least-16-characters>
-E2E_AUTHULA_SESSION_COOKIE=<short-lived-raw-adalqarau.authula-cookie>
-E2E_EXPECTED_USERNAME=<exact-authula-user.username>
-E2E_REMOTE_MUTATIONS=1
+Build the operator with `just backend-build`. Run it in an environment that has
+the same application and Authula database configuration as the API. Passwords
+are accepted only on stdin and must contain 32–64 bytes:
+
+```bash
+read -rs E2E_PASSWORD
+printf '%s' "$E2E_PASSWORD" | ./src/backend/bin/adalqarau-e2e-principal provision \
+  --username e2e.test --password-stdin
+unset E2E_PASSWORD
 ```
 
-Generate the local key with `openssl rand -hex 32`. The Authula cookie remains
-server-side: Playwright sends the local key to `/api/dev-session`, the local
-Vite server validates the configured cookie against the API, and only then sets
-an HttpOnly browser cookie. Neither the key nor the raw Authula cookie is
-committed or logged. The endpoint exists only in a development build on a
-loopback hostname. `/login/dev-session` accepts the same local key for manual
-testing.
+The command prints the immutable `principal_id` but never the username,
+password, hash, Authula ID, session, or secret. Existing mutable role, region,
+name, or Telegram drift is repaired only after the immutable app/Authula binding
+and supplied password have been verified.
 
-A live Authula cookie is still required because the deployed API remains the
-authority for the test account. Refresh only the ignored local value when the
-session expires; Google OAuth is not part of the test flow.
+Credential lifecycle commands are:
 
-The account must be a dedicated admin E2E account. `E2E_EXPECTED_USERNAME` must
-match its Authula `user.username`, not merely an alternate Google email.
+```bash
+read -rs E2E_PASSWORD
+printf '%s' "$E2E_PASSWORD" | ./src/backend/bin/adalqarau-e2e-principal rotate \
+  --principal-id 123 --password-stdin
+unset E2E_PASSWORD
 
-## Mutation rollback
-
-Mutable tests fail rather than skip when `E2E_REMOTE_MUTATIONS=1` or the scoped
-username is missing. Cleanup connects with `ssh aq`, runs `psql` inside the
-configured PostgreSQL container, and executes in `finally` blocks.
-
-The harness:
-
-- restores the complete original indicator row and removes only newly-created
-  `indicator_events` for the E2E username;
-- restores suspicious verdict, verdict history, factor feedback, all learned
-  weights, and weight history;
-- rejects final-verdict testing if synchronous global score recalculation is
-  enabled on the API process;
-- invalidates affected PostgreSQL-backed API caches after direct restoration;
-- snapshots current-day company report cache rows for the tested BIN, forces a
-  cache miss, restores those rows, and verifies the restored snapshots;
-- diffs the report's MinIO prefix and deletes every newly-created DOCX, including
-  an object left behind if generation fails before the DB upsert.
-
-Sequence values are intentionally not rewound: doing so would be unsafe with
-concurrent production inserts. The dedicated account and serial worker prevent
-E2E activity from overlapping itself. Do not use the E2E account manually while
-the suite runs.
-
-Telegram delivery is external and cannot be rolled back. Configure the deployed
-API and unload worker with the authenticated username:
-
-```dotenv
-E2E_TEST_USERNAMES=<exact-authula-user.username>
+./src/backend/bin/adalqarau-e2e-principal status --principal-id 123
+./src/backend/bin/adalqarau-e2e-principal disable --principal-id 123
 ```
 
-Its status, report, and unload notifications are prefixed with `[E2E TEST]`.
-Ordinary users' messages are unchanged. A locally-run API can instead suppress
-all Telegram calls with `TELEGRAM_DISABLED=1`.
+Rotation and disable operations share the login advisory lock, revoke Authula
+sessions, and delete durable session bindings. They refuse to run while any E2E
+run is unfinished; recover that run with the browser harness before changing the
+credential. If Authula revocation fails during rotation, the new credential
+remains disabled.
 
-## Overrides
+## Configuration
 
-```dotenv
-E2E_LOCAL_API_BASE_URL=http://127.0.0.1:7000
-E2E_LOCAL_BASE_URL=http://127.0.0.1:3000
-E2E_BACKEND_COMMAND=ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -N -L 7000:localhost:7000 aq
-E2E_BACKEND_HEALTH_URL=http://127.0.0.1:7000/health
-E2E_FRONTEND_COMMAND=pnpm dev --host 127.0.0.1
-E2E_SKIP_BACKEND=1
-E2E_SKIP_FRONTEND=1
-E2E_REMOTE_HOST=aq
-E2E_REMOTE_DB_CONTAINER=daca-prod-db
-E2E_REMOTE_API_CONTAINER=daca-prod-adalqarau
-E2E_REMOTE_MINIO_CONTAINER=daca-prod-minio
-PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
-```
+The API reads these keys:
 
-On Fedora, `pnpm test:e2e:deps` installs Chromium and extracts missing runtime
-RPM libraries into the ignored `src/frontend/.cache` directory without sudo.
-Playwright receives the corresponding `LD_LIBRARY_PATH` automatically.
+- `E2E_PASSWORD_AUTH_ENABLED`
+- `E2E_PRINCIPAL_USER_ID`
+- `E2E_PASSWORD_AUTH_ORIGIN`
+- `E2E_TRUSTED_PROXY_CIDRS`
+- `E2E_INSECURE_LOOPBACK_HTTP`
+- `E2E_LIFECYCLE_DATABASE_URL` (must connect directly to PostgreSQL, never PgBouncer)
+- `E2E_LIFECYCLE_DB_MAX_CONNS` (minimum 4; default 8)
+
+Startup also probes the PgBouncer admin database and `SHOW pool_mode`; it
+rejects every PgBouncer endpoint, including session mode. The ordinary API may
+remain behind transaction-mode PgBouncer, but lifecycle locks use the dedicated
+direct PostgreSQL pool.
+
+The origin must exactly match the local frontend origin used by the browser.
+Trusted proxy entries are optional IP addresses or CIDRs; forwarded addresses
+are ignored unless the direct peer is trusted. HTTPS is required for the E2E
+origin, Authula base URL, and frontend origin. Local `http://localhost` or
+`http://127.0.0.1` is accepted only when `E2E_INSECURE_LOOPBACK_HTTP` is
+explicitly enabled; non-loopback HTTP is always rejected.
+
+Copy `src/frontend/.env.e2e.example` to the ignored
+`src/frontend/.env.e2e.local`, fill it locally, and set its mode to `0600`. The
+required harness keys are:
+
+- `E2E_USERNAME`
+- `E2E_PASSWORD`
+- `E2E_EXPECTED_PRINCIPAL_ID`
+- `E2E_REMOTE_MUTATIONS`
+- `E2E_REMOTE_MINIO_ALIAS`
+
+The runner refuses to start if `.dev.vars` exists, does not source the secret
+file into the process environment, and passes an allowlist of non-secret
+variables to Vite, browser, SSH, and curl child processes. It never writes a raw
+session cookie. `E2E_RUN_ID` is generated by the runner and must not be stored in
+the local file.
+
+Optional harness overrides are:
+
+- `E2E_LOCAL_API_BASE_URL`
+- `E2E_LOCAL_BASE_URL`
+- `E2E_BACKEND_COMMAND`
+- `E2E_BACKEND_HEALTH_URL`
+- `E2E_FRONTEND_COMMAND`
+- `E2E_SKIP_BACKEND`
+- `E2E_SKIP_FRONTEND`
+- `E2E_REMOTE_HOST`
+- `E2E_REMOTE_DB_CONTAINER`
+- `E2E_REMOTE_MINIO_CONTAINER`
+- `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`
+
+## Authentication protections
+
+`POST /api/auth/e2e/sign-in` is registered only when the server feature is
+enabled. It requires the exact configured `Origin` and JSON media type, rejects
+unknown or oversized input, performs constant-shape password verification, and
+uses shared PostgreSQL global and per-client failure windows behind an advisory
+lock. A second run cannot use the singleton principal concurrently.
+
+Successful login revokes the principal's previous Authula session and creates a
+single one-hour session bound durably to the principal ID, credential version,
+and run UUID. The cookie is HttpOnly, SameSite Strict, and Secure when the
+loopback HTTP exception is disabled. Every authenticated request reclassifies
+the durable E2E binding before the ordinary-user cache, acquires a run lease,
+and rejects disabled, rotated, expired, finished, or orphaned bindings.
+
+Global setup claims the singleton suite owner and renews its heartbeat every 15
+seconds without overlapping requests. A live owner blocks another suite;
+recovery is allowed only after the previous owner and run have expired.
+
+## Rollback and external effects
+
+Mutable indicator tests record the run UUID in `indicator_events`. Rollback
+locks the business row and uses a field-scoped journal. It restores the baseline
+only while the run still owns the latest state; if an ordinary writer committed
+later, that state is preserved. Unexplained post-image drift fails closed. The
+rollback deletes only that run's events and never rewinds sequences.
+
+Suspicious-contract rollback uses the same ownership check on the current
+verdict, deletes only run-owned history and feedback, and does not snapshot or
+replace global learned weights. E2E final verdicts do not trigger global weight
+or score recalculation.
+
+Company-report cache rows use a run-specific cache scope, leaving the shared
+daily cache untouched. Company reports and unloads persist the principal/run
+provenance. Async unload workers reconstruct that context before processing.
+Every E2E object is registered before upload and stored below `e2e/<run-id>/`;
+cleanup accepts and deletes only those exact registered keys, then records their
+deletion. `E2E_REMOTE_MINIO_ALIAS` must already exist inside the MinIO container
+and use a dedicated cleanup identity limited to the configured bucket and
+`e2e/*` keys. It needs exact-object stat/list, multipart list/abort, version list,
+and object/version delete permissions. The harness never reads root credentials
+or creates an alias.
+
+All E2E-aware notification paths return before calling the Telegram adapter,
+and the adapter itself also rejects E2E context. Global teardown takes the
+exclusive lifecycle lock, waits for request and async-worker leases to drain,
+invalidates the run, rolls back run-owned business rows, deletes exact registered
+objects, and only then marks the run finished. Any cleanup failure leaves the run
+in `recovery_required` for the next invocation instead of claiming success.
+
+On Fedora, the dependency helper extracts missing browser runtime libraries into
+the ignored `src/frontend/.cache` directory without sudo.

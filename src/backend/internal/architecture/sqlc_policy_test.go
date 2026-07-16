@@ -20,6 +20,7 @@ const (
 )
 
 var allowedDBNewFiles = map[string]struct{}{
+	"cmd/e2e_principal/main.go":                     {},
 	"internal/bootstrap/api/run.go":                 {},
 	"internal/bootstrap/cronprocess/process.go":     {},
 	"internal/bootstrap/syncworker/syncworker.go":   {},

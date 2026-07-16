@@ -2,12 +2,14 @@ package suspiciouscontracts
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 const defaultStaleAfter = 2 * time.Hour
@@ -52,27 +54,44 @@ type Repository interface {
 }
 
 type Service struct {
-	repo Repository
-	cfg  config.ConfigSuspiciousContracts
+	repo             Repository
+	cfg              config.ConfigSuspiciousContracts
+	lifecycleBarrier LifecycleBarrier
+}
+
+type LifecycleBarrier interface {
+	AcquireExclusive(context.Context) (func() error, error)
 }
 
 func NewService(repo Repository, cfg config.ConfigSuspiciousContracts) *Service {
 	return &Service{repo: repo, cfg: cfg}
 }
 
-func (s *Service) RecalculateScores(ctx context.Context) error {
-	const op = "suspicious_contracts.Service.RecalculateScores"
+func (s *Service) WithE2ELifecycleBarrier(barrier LifecycleBarrier) *Service {
+	s.lifecycleBarrier = barrier
+	return s
+}
 
-	if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
+func (s *Service) RecalculateScores(ctx context.Context) (err error) {
+	const op = "suspicious_contracts.Service.RecalculateScores"
+	release, err := s.acquireLearningBarrier(ctx, op)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		err = errors.Join(err, release())
+	}()
+
+	if err = s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
+	if err = s.repo.RecalculateScores(ctx, s.cfg); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if err := s.repo.CleanupHistory(ctx, s.cfg.History.RetentionDays); err != nil {
+	if err = s.repo.CleanupHistory(ctx, s.cfg.History.RetentionDays); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if err := s.repo.RefreshCompanyRiskView(ctx); err != nil {
+	if err = s.repo.RefreshCompanyRiskView(ctx); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
@@ -158,27 +177,39 @@ func (s *Service) SetContractVerdict(
 	ctx context.Context,
 	update suspicious_contracts.ContractVerdictUpdate,
 	allowedRegionIDs []int64,
-) (*suspicious_contracts.Contract, error) {
+) (contract *suspicious_contracts.Contract, err error) {
 	const op = "suspicious_contracts.Service.SetContractVerdict"
 
-	if _, err := s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs); err != nil {
+	if _, err = s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	if err := s.repo.SetContractVerdict(ctx, update); err != nil {
+	shouldLearn := !context_info.IsE2E(ctx) &&
+		(update.Verdict == suspicious_contracts.ContractVerdictDone ||
+			update.Verdict == suspicious_contracts.ContractVerdictCancelled)
+	release := func() error { return nil }
+	if shouldLearn {
+		release, err = s.acquireLearningBarrier(ctx, op)
+		if err != nil {
+			return nil, err
+		}
+	}
+	defer func() {
+		err = errors.Join(err, release())
+	}()
+	if err = s.repo.SetContractVerdict(ctx, update); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	if update.Verdict == suspicious_contracts.ContractVerdictDone ||
-		update.Verdict == suspicious_contracts.ContractVerdictCancelled {
-		if err := s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
+	if shouldLearn {
+		if err = s.repo.RecalculateWeights(ctx, s.cfg); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		if os.Getenv("SUSPICIOUS_CONTRACTS_SYNC_SCORE_RECALC_AFTER_VERDICT") == "1" {
-			if err := s.repo.RecalculateScores(ctx, s.cfg); err != nil {
+			if err = s.repo.RecalculateScores(ctx, s.cfg); err != nil {
 				return nil, fmt.Errorf("%s: %w", op, err)
 			}
 		}
 	}
-	contract, err := s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs)
+	contract, err = s.repo.GetContractByID(ctx, update.ContractID, allowedRegionIDs)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -201,10 +232,17 @@ func (s *Service) GetIndicatorWeights(
 func (s *Service) ResetIndicatorWeight(
 	ctx context.Context,
 	indicatorID string,
-) (*suspicious_contracts.IndicatorWeightInfo, error) {
+) (item *suspicious_contracts.IndicatorWeightInfo, err error) {
 	const op = "suspicious_contracts.Service.ResetIndicatorWeight"
+	release, err := s.acquireLearningBarrier(ctx, op)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		err = errors.Join(err, release())
+	}()
 
-	item, err := s.repo.ResetIndicatorWeight(ctx, indicatorID, s.cfg)
+	item, err = s.repo.ResetIndicatorWeight(ctx, indicatorID, s.cfg)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -212,6 +250,20 @@ func (s *Service) ResetIndicatorWeight(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	return item, nil
+}
+
+func (s *Service) acquireLearningBarrier(
+	ctx context.Context,
+	op string,
+) (func() error, error) {
+	if s.lifecycleBarrier == nil {
+		return func() error { return nil }, nil
+	}
+	release, err := s.lifecycleBarrier.AcquireExclusive(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: acquire E2E lifecycle barrier: %w", op, err)
+	}
+	return release, nil
 }
 
 func parseDurationOrDefault(raw string, fallback time.Duration) time.Duration {

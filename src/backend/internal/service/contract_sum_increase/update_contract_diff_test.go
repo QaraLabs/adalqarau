@@ -54,13 +54,14 @@ func TestService_UpdateContractDiff(t *testing.T) {
 	err := service.UpdateContractDiff(t.Context(), updateReq)
 
 	require.NoError(t, err)
-	require.Len(t, gotArgs, 9)
+	require.Len(t, gotArgs, 10)
 	assert.Equal(t, int32(export.IndicatorContractDiff), gotArgs[0])
 	assert.Equal(t, int32(common.Done), gotArgs[1])
 	assert.Equal(t, "analyst", gotArgs[2])
 	assert.Equal(t, pgtype.Timestamptz{Time: createdAt, Valid: true}, gotArgs[3])
 	assert.Equal(t, lo.ToPtr("Resolved issue"), gotArgs[4])
-	assert.Equal(t, int64(123), gotArgs[8])
+	assert.Nil(t, gotArgs[5])
+	assert.Equal(t, int64(123), gotArgs[9])
 }
 
 func TestService_UpdateContractDiff_DBError(t *testing.T) {

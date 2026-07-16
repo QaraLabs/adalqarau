@@ -12,6 +12,7 @@ export const STATUS = {
 
 export type IndicatorSpec = {
   dbTables: string[];
+  eventIndicator: number;
   itemsKey: string;
   listPath: string;
   name: string;
@@ -40,6 +41,7 @@ export type SuspiciousContractItem = {
 export const indicatorSpecs: IndicatorSpec[] = [
   {
     dbTables: ["indicators.contract_sum_increase"],
+    eventIndicator: 1,
     itemsKey: "contractSumIncreases",
     listPath: "/v1/contract_sum_increase",
     name: "contract-sum-increase",
@@ -48,6 +50,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
   },
   {
     dbTables: ["partnerships.partnership_intensity_years"],
+    eventIndicator: 2,
     itemsKey: "pairs",
     listPath: "/v1/partnership_intensity",
     name: "partnership-intensity",
@@ -56,6 +59,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
   },
   {
     dbTables: ["indicators.super_dumping"],
+    eventIndicator: 5,
     itemsKey: "contracts",
     listPath: "/v1/super_dumping",
     name: "super-dumping",
@@ -64,6 +68,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
   },
   {
     dbTables: ["indicators.minimal_dumping"],
+    eventIndicator: 6,
     itemsKey: "contracts",
     listPath: "/v1/minimal_dumping",
     name: "minimal-dumping",
@@ -71,11 +76,8 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/minimal_dumping/update",
   },
   {
-    dbTables: [
-      "partnerships.joint_bidders_2_years",
-      "partnerships.joint_bidders_3_years",
-      "partnerships.joint_bidders_4_years",
-    ],
+    dbTables: ["partnerships.joint_bidders_2_years"],
+    eventIndicator: 7,
     itemsKey: "jointBidders",
     listPath: "/v1/joint_bidders",
     name: "joint-bidders",
@@ -84,6 +86,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
   },
   {
     dbTables: ["indicators.accelerated_payments"],
+    eventIndicator: 3,
     itemsKey: "payments",
     listPath: "/v1/accelerated_payments",
     name: "accelerated-payments",
@@ -92,6 +95,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
   },
   {
     dbTables: ["indicators.anomalous_prices"],
+    eventIndicator: 8,
     itemsKey: "anomalousPrices",
     listPath: "/v1/anomalous_prices",
     name: "anomalous-prices",
@@ -100,6 +104,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
   },
   {
     dbTables: ["indicators.contract_fragmentation"],
+    eventIndicator: 9,
     itemsKey: "contractFragmentations",
     listPath: "/v1/contract_fragmentation",
     name: "contract-fragmentation",
@@ -129,7 +134,7 @@ async function apiRequest<TResponse>(
   const response = await fetch(url, {
     method: init?.method ?? (init?.body ? "POST" : "GET"),
     headers: {
-      Cookie: `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie}`,
+      Cookie: `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie.value}`,
       "Content-Type": "application/json",
     },
     body: init?.body == null ? undefined : JSON.stringify(init.body),
@@ -221,7 +226,7 @@ export async function generateCompanyReportRemotely(
   if (!/^\d{12}$/.test(bin)) throw new Error(`Invalid company BIN: ${bin}`);
   if (!/^\d+$/.test(String(year)))
     throw new Error(`Invalid report year: ${year}`);
-  if (!/^[a-zA-Z0-9._~-]+$/.test(session.authulaSessionCookie)) {
+  if (!/^[a-zA-Z0-9._~-]+$/.test(session.authulaSessionCookie.value)) {
     throw new Error("Unexpected Authula cookie format");
   }
 
@@ -232,7 +237,7 @@ export async function generateCompanyReportRemotely(
     'request = "POST"',
     'header = "Content-Type: application/json"',
     'header = "Connect-Protocol-Version: 1"',
-    `header = "Cookie: ${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie}"`,
+    `header = "Cookie: ${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie.value}"`,
     `data = ${JSON.stringify(body)}`,
     "fail-with-body",
     "show-error",
@@ -254,7 +259,7 @@ export async function generateCompanyReportRemotely(
         env.remoteHost,
         "curl --config -",
       ],
-      { stdio: ["pipe", "pipe", "pipe"] },
+      { env: safeProcessEnv(), stdio: ["pipe", "pipe", "pipe"] },
     );
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
@@ -285,6 +290,23 @@ export async function generateCompanyReportRemotely(
     connectionClosedAfterGeneration?: boolean;
     url?: string;
   };
+}
+
+function safeProcessEnv() {
+  const names = [
+    "HOME",
+    "LANG",
+    "PATH",
+    "SHELL",
+    "SSH_AUTH_SOCK",
+    "TMPDIR",
+    "USER",
+  ];
+  return Object.fromEntries(
+    names.flatMap((name) =>
+      process.env[name] ? [[name, process.env[name]]] : [],
+    ),
+  );
 }
 
 export async function setSuspiciousVerdict(

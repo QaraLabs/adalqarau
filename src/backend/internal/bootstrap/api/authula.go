@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -30,8 +32,22 @@ func setupAuthulaHandler(
 ) (http.Handler, *authula.Auth, error) {
 	const op = "internal.setupAuthulaHandler"
 
-	baseURL := strings.TrimRight(envOrDefault("AUTHULA_BASE_URL", authulaFrontendOrigin), "/")
-	frontendOrigin := strings.TrimRight(envOrDefault("FRONTEND_ORIGIN", baseURL), "/")
+	baseURL, secureCookies, err := validatedExternalOrigin(
+		cfg,
+		"AUTHULA_BASE_URL",
+		envOrDefault("AUTHULA_BASE_URL", authulaFrontendOrigin),
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", op, err)
+	}
+	frontendOrigin, _, err := validatedExternalOrigin(
+		cfg,
+		"FRONTEND_ORIGIN",
+		envOrDefault("FRONTEND_ORIGIN", baseURL),
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", op, err)
+	}
 	clientID := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID"))
 	clientSecret := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET"))
 
@@ -53,7 +69,7 @@ func setupAuthulaHandler(
 			ExpiresIn:          24 * time.Hour,
 			UpdateAge:          5 * time.Minute,
 			CookieMaxAge:       24 * time.Hour,
-			Secure:             strings.HasPrefix(baseURL, "https://"),
+			Secure:             secureCookies,
 			HttpOnly:           true,
 			SameSite:           "lax",
 			AutoCleanup:        true,
@@ -110,6 +126,42 @@ func setupAuthulaHandler(
 	return authulaAliasHandler(auth.Handler()), auth, nil
 }
 
+func validatedExternalOrigin(
+	cfg config.Config,
+	name string,
+	value string,
+) (string, bool, error) {
+	raw := strings.TrimSpace(value)
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" ||
+		parsed.Fragment != "" || (parsed.Path != "" && parsed.Path != "/") {
+		return "", false, fmt.Errorf("%s must be an HTTP(S) origin without credentials or a path", name)
+	}
+	if parsed.Scheme == "https" {
+		return parsed.Scheme + "://" + parsed.Host, true, nil
+	}
+	settings, settingsErr := cfg.E2ESettings()
+	if settingsErr != nil {
+		return "", false, settingsErr
+	}
+	if parsed.Scheme != "http" || !settings.InsecureLoopbackHTTP ||
+		!isLoopbackExternalHostname(parsed.Hostname()) {
+		return "", false, fmt.Errorf(
+			"%s must use HTTPS unless loopback HTTP is explicitly enabled",
+			name,
+		)
+	}
+	return parsed.Scheme + "://" + parsed.Host, false, nil
+}
+
+func isLoopbackExternalHostname(hostname string) bool {
+	if strings.EqualFold(strings.TrimSpace(hostname), "localhost") {
+		return true
+	}
+	address, err := netip.ParseAddr(hostname)
+	return err == nil && address.IsLoopback()
+}
+
 func appSessionHook(authSvc *authsvc.Service, auth *authula.Auth) authulamodels.HookHandler {
 	return func(reqCtx *authulamodels.RequestContext) error {
 		authSuccess, ok := reqCtx.Values[authulamodels.ContextAuthSuccess.String()].(bool)
@@ -125,6 +177,21 @@ func appSessionHook(authSvc *authsvc.Service, auth *authula.Auth) authulamodels.
 			return fmt.Errorf("get authula user: empty result")
 		}
 		authulaUser := me.User
+		if authsvc.IsMarkedE2EAuthulaMetadata(authulaUser.Metadata) {
+			_ = auth.CoreServices().SessionService.DeleteAllByUserID(
+				reqCtx.Request.Context(),
+				authulaUser.ID,
+			)
+			return fmt.Errorf("e2e principal cannot authenticate through oauth")
+		}
+		isE2E, bindingErr := authSvc.IsE2EAuthulaUser(reqCtx.Request.Context(), authulaUser.ID)
+		if bindingErr != nil {
+			return fmt.Errorf("check e2e binding: %w", bindingErr)
+		}
+		if isE2E {
+			_ = auth.CoreServices().SessionService.DeleteAllByUserID(reqCtx.Request.Context(), authulaUser.ID)
+			return fmt.Errorf("e2e principal cannot authenticate through oauth")
+		}
 
 		_, syncErr := authSvc.UpsertGoogleUser(
 			reqCtx.Request.Context(),

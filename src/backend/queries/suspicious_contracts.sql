@@ -54,6 +54,7 @@ indicator_counts AS (
     SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
     FROM indicator_events
     WHERE indicator = ANY(sqlc.arg(contract_scoped_indicators)::int[])
+		AND e2e_run_id IS NULL
         AND indicator_id::bigint IN (SELECT id FROM candidate_contracts)
     GROUP BY indicator_id
 )
@@ -207,12 +208,14 @@ SELECT
     COUNT(*) FILTER (WHERE indicator_verdict IS NOT NULL)::int AS feedback_count,
     COUNT(DISTINCT created_by)::int AS distinct_users
 FROM indicator_feedback
+WHERE e2e_run_id IS NULL
 GROUP BY indicator_id;
 
 -- name: CountSuspiciousFinalVerdicts :one
 SELECT COUNT(*)::int
 FROM suspicious_contract_verdicts
-WHERE contract_verdict = ANY(sqlc.arg(final_verdicts)::text[]);
+WHERE e2e_run_id IS NULL
+    AND contract_verdict = ANY(sqlc.arg(final_verdicts)::text[]);
 
 -- name: ListSuspiciousLogisticSamples :many
 WITH latest_feedback AS (
@@ -221,6 +224,7 @@ WITH latest_feedback AS (
         f.indicator_id,
         COALESCE(f.indicator_verdict, '') AS indicator_verdict
     FROM indicator_feedback f
+    WHERE f.e2e_run_id IS NULL
     ORDER BY f.contract_id, f.indicator_id, f.created_at DESC, f.id DESC
 )
 SELECT
@@ -236,7 +240,8 @@ SELECT
     ) AS feedback
 FROM suspicious_contract_verdicts v
 LEFT JOIN latest_feedback lf ON lf.contract_id = v.contract_id
-WHERE v.contract_verdict = ANY(sqlc.arg(final_verdicts)::text[])
+WHERE v.e2e_run_id IS NULL
+    AND v.contract_verdict = ANY(sqlc.arg(final_verdicts)::text[])
 GROUP BY v.contract_id, v.contract_verdict;
 
 -- name: UpdateSuspiciousIndicatorWeight :exec
@@ -327,6 +332,7 @@ WITH candidate_contracts AS (
     SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
     FROM indicator_events
     WHERE indicator = ANY(sqlc.arg(contract_scoped_indicators)::int[])
+		AND e2e_run_id IS NULL
         AND indicator_id::bigint IN (SELECT id FROM candidate_contracts)
     GROUP BY indicator_id
 )
@@ -344,34 +350,52 @@ LEFT JOIN indicator_counts ie ON ie.contract_id = cc.id
 ORDER BY cc.last_update_date DESC;
 
 -- name: UpsertSuspiciousContractVerdict :exec
-INSERT INTO suspicious_contract_verdicts (
-    contract_id, contract_verdict, comment, updated_at, updated_by
-) VALUES (
-    sqlc.arg(contract_id)::bigint, sqlc.arg(contract_verdict)::text,
-    sqlc.arg(comment)::text, sqlc.arg(updated_at)::timestamptz, sqlc.arg(updated_by)::bigint
+WITH guard AS (
+    SELECT e2e_begin_mutation(sqlc.narg(e2e_run_id)::text::uuid) AS e2e_actor_id
 )
+INSERT INTO suspicious_contract_verdicts (
+    contract_id, contract_verdict, comment, updated_at, updated_by, e2e_run_id, e2e_actor_id
+)
+SELECT
+    sqlc.arg(contract_id)::bigint, sqlc.arg(contract_verdict)::text,
+    sqlc.arg(comment)::text, sqlc.arg(updated_at)::timestamptz, sqlc.arg(updated_by)::bigint,
+    sqlc.narg(e2e_run_id)::text::uuid, guard.e2e_actor_id
+FROM guard
 ON CONFLICT (contract_id) DO UPDATE SET
     contract_verdict = EXCLUDED.contract_verdict,
     comment = EXCLUDED.comment,
     updated_at = EXCLUDED.updated_at,
-    updated_by = EXCLUDED.updated_by;
+    updated_by = EXCLUDED.updated_by,
+    e2e_run_id = EXCLUDED.e2e_run_id,
+    e2e_actor_id = EXCLUDED.e2e_actor_id;
 
 -- name: InsertSuspiciousContractVerdictHistory :exec
+WITH guard AS (
+    SELECT e2e_begin_mutation(sqlc.narg(e2e_run_id)::text::uuid) AS e2e_actor_id
+)
 INSERT INTO suspicious_contract_verdict_history (
-    contract_id, contract_verdict, comment, created_at, created_by
-) VALUES (
+    contract_id, contract_verdict, comment, created_at, created_by, e2e_run_id, e2e_actor_id
+)
+SELECT
     sqlc.arg(contract_id)::bigint, sqlc.arg(contract_verdict)::text,
-    sqlc.arg(comment)::text, sqlc.arg(created_at)::timestamptz, sqlc.arg(created_by)::bigint
-);
+    sqlc.arg(comment)::text, sqlc.arg(created_at)::timestamptz, sqlc.arg(created_by)::bigint,
+    sqlc.narg(e2e_run_id)::text::uuid, guard.e2e_actor_id
+FROM guard;
 
 -- name: InsertSuspiciousIndicatorFeedback :exec
+WITH guard AS (
+    SELECT e2e_begin_mutation(sqlc.narg(e2e_run_id)::text::uuid) AS e2e_actor_id
+)
 INSERT INTO indicator_feedback (
-    contract_id, indicator_id, contract_verdict, indicator_verdict, created_at, created_by
-) VALUES (
+    contract_id, indicator_id, contract_verdict, indicator_verdict, created_at, created_by,
+    e2e_run_id, e2e_actor_id
+)
+SELECT
     sqlc.arg(contract_id)::bigint, sqlc.arg(indicator_id)::text,
     sqlc.arg(contract_verdict)::text, sqlc.arg(indicator_verdict)::text,
-    sqlc.arg(created_at)::timestamptz, sqlc.arg(created_by)::bigint
-);
+    sqlc.arg(created_at)::timestamptz, sqlc.arg(created_by)::bigint,
+    sqlc.narg(e2e_run_id)::text::uuid, guard.e2e_actor_id
+FROM guard;
 
 -- name: GetSuspiciousContractScoresLastUpdated :one
 SELECT MAX(calculated_at)::timestamptz FROM suspicious_contract_scores;

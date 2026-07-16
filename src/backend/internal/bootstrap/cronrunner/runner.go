@@ -14,6 +14,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronprocess"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -55,11 +56,18 @@ func run() error {
 		return fmt.Errorf("setup database: %w", err)
 	}
 	defer pool.Close()
+	e2eLifecyclePool, err := e2elifecycle.OpenConfiguredPool(ctx, cfg)
+	if err != nil {
+		return fmt.Errorf("setup E2E lifecycle database: %w", err)
+	}
+	if e2eLifecyclePool != nil {
+		defer e2eLifecyclePool.Close()
+	}
 
 	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	deps, lockManager := cronprocess.Dependencies(pool)
+	deps, lockManager := cronprocess.Dependencies(pool, e2eLifecyclePool)
 	lock, acquired, err := lockManager.TryAcquireJobLock(runCtx, job.Name)
 	if err != nil {
 		return fmt.Errorf("acquire cron lock: %w", err)

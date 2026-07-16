@@ -234,6 +234,11 @@ WITH input AS (
         sqlc.arg('login')::text AS login,
         sqlc.arg('created_at')::timestamptz AS created_at,
         sqlc.narg('reason')::text AS reason,
+		sqlc.narg('e2e_run_id')::text::uuid AS e2e_run_id,
+		e2e_begin_indicator_mutation(
+			sqlc.narg('e2e_run_id')::text::uuid,
+			sqlc.arg('indicator')::integer
+		) AS e2e_actor_id,
         sqlc.arg('in_progress_status')::integer AS in_progress_status,
         sqlc.narg('assigned_to')::text AS assigned_to,
         sqlc.arg('in_review_status')::integer AS in_review_status
@@ -262,7 +267,7 @@ updated AS (
     RETURNING cf.id AS updated_id
 ),
 last_event AS (
-    SELECT ie.status, ie.reason
+    SELECT ie.status, ie.reason, ie.e2e_run_id
     FROM indicator_events ie
     CROSS JOIN input
     WHERE ie.indicator = input.indicator
@@ -270,14 +275,19 @@ last_event AS (
     ORDER BY ie.id DESC
     LIMIT 1
 )
-INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+INSERT INTO indicator_events (
+	indicator, indicator_id, status, login, created_at, reason,
+	e2e_run_id, e2e_actor_id
+)
 SELECT
     input.indicator,
     updated.updated_id,
     input.status,
     input.login,
     input.created_at,
-    input.reason
+    input.reason,
+	input.e2e_run_id,
+	input.e2e_actor_id
 FROM updated
 CROSS JOIN input
 WHERE NOT EXISTS (
@@ -285,6 +295,7 @@ WHERE NOT EXISTS (
     FROM last_event
     WHERE last_event.status = input.status
         AND COALESCE(last_event.reason, '') = COALESCE(input.reason, '')
+        AND last_event.e2e_run_id IS NOT DISTINCT FROM input.e2e_run_id
 );
 
 -- name: ProcessContractFragmentations :one

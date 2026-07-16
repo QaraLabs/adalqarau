@@ -54,6 +54,7 @@ import (
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -76,6 +77,7 @@ type TxSource interface {
 }
 
 type Queries interface {
+	e2eQueries
 	postgreskv.Queries
 	homerepo.Queries
 	suspiciouscontractsrepo.Queries
@@ -111,8 +113,10 @@ type Dependencies struct {
 	ShutdownManager *GracefulShutdownManager
 	Pool            *pgxpool.Pool
 	Queries         Queries
+	QueriesForTx    func(pgx.Tx) Queries
 	HealthChecker   *health.Checker
 	HealthHandler   *health.Handler
+	E2ELeaseManager *e2elifecycle.Manager
 }
 
 type Services struct {
@@ -189,8 +193,15 @@ func SetupDependencies(
 	pool *pgxpool.Pool,
 	queries Queries,
 	queriesForTx func(pgx.Tx) Queries,
+	e2eLifecyclePool *pgxpool.Pool,
+	e2eQueriesForConn e2elifecycle.QueriesForConn,
 ) (*Dependencies, error) {
 	const op = "internal.SetupDependencies"
+
+	e2eSettings, err := cfg.E2ESettings()
+	if err != nil {
+		return nil, fmt.Errorf("%s: e2e settings: %w", op, err)
+	}
 
 	// Create shutdown manager early
 	shutdownManager := NewGracefulShutdownManager()
@@ -205,9 +216,27 @@ func SetupDependencies(
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
 	kvStore := postgreskv.NewClient(queries)
+	var e2eLeaseManager *e2elifecycle.Manager
+	if e2eSettings.Enabled {
+		if e2eLifecyclePool == nil || e2eQueriesForConn == nil {
+			return nil, fmt.Errorf("%s: E2E lifecycle database is required when password auth is enabled", op)
+		}
+		e2eLeaseManager = e2elifecycle.NewManager(e2eLifecyclePool, e2eQueriesForConn)
+	}
 
 	repos := setupRepositories(pool, queries, queriesForTx)
-	services := setupServices(ctx, cfg, pool, queries, queriesForTx, repos, s3, kvStore)
+	services := setupServices(
+		ctx,
+		cfg,
+		pool,
+		queries,
+		queriesForTx,
+		repos,
+		s3,
+		kvStore,
+		e2eSettings.PrincipalID,
+		e2eLeaseManager,
+	)
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
@@ -230,8 +259,10 @@ func SetupDependencies(
 		ShutdownManager: shutdownManager,
 		Pool:            pool,
 		Queries:         queries,
+		QueriesForTx:    queriesForTx,
 		HealthChecker:   healthChecker,
 		HealthHandler:   healthHandler,
+		E2ELeaseManager: e2eLeaseManager,
 	}, nil
 }
 
@@ -288,6 +319,8 @@ func setupServices(
 	},
 	s3 *adapter.Adapter,
 	kvStore *postgreskv.Client,
+	e2ePrincipalID int32,
+	e2eLeaseManager *e2elifecycle.Manager,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -331,7 +364,7 @@ func setupServices(
 		telegramSvc,
 		cacheSvc,
 	)
-	authSvc := auth.NewAuthService(queries)
+	authSvc := auth.NewAuthService(queries, e2ePrincipalID)
 	contractSvc := contract.NewContractService(
 		queries,
 		txSource,
@@ -380,7 +413,7 @@ func setupServices(
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
 		repos.SuspiciousContracts,
 		cfg.SuspiciousContracts,
-	)
+	).WithE2ELifecycleBarrier(e2eLeaseManager)
 	homeService := homesvc.NewService(repos.Home, cacheSvc)
 	riskIndicatorsSvc := riskindicators.NewService(
 		queries,
@@ -412,7 +445,7 @@ func setupServices(
 		s3,
 		repos.CustomerSupplier,
 		repos.CompanyIndicators,
-	)
+	).WithE2ERunLeaseManager(e2eLeaseManager)
 
 	return &Services{
 		Admin:                 adminSvc,

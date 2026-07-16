@@ -310,7 +310,12 @@ FROM indicators.seasonal_year_end_spike
 WHERE hidden = false;
 
 -- name: UpdateSeasonalYearEndSpikeStatus :exec
-WITH updated AS (
+WITH guard AS (
+    SELECT e2e_begin_indicator_mutation(
+        sqlc.narg('e2e_run_id')::text::uuid,
+        sqlc.arg('indicator')::integer
+    ) AS e2e_actor_id
+), updated AS (
     UPDATE indicators.seasonal_year_end_spike
     SET status = sqlc.arg('status')::integer,
         assigned_to = CASE
@@ -323,31 +328,38 @@ WITH updated AS (
             WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
             ELSE COALESCE(sqlc.narg('reason')::text, reason)
         END
+    FROM guard
     WHERE id = sqlc.arg('id')::bigint
     RETURNING id
 ),
 last_event AS (
-    SELECT status, reason
+    SELECT status, reason, e2e_run_id
     FROM indicator_events
     WHERE indicator = sqlc.arg('indicator')::integer
         AND indicator_id = sqlc.arg('id')::bigint
     ORDER BY id DESC
     LIMIT 1
 )
-INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+INSERT INTO indicator_events (
+    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
+)
 SELECT
     sqlc.arg('indicator')::integer,
     updated.id,
     sqlc.arg('event_status')::integer,
     sqlc.arg('login')::text,
     sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text
+    sqlc.narg('reason')::text,
+    sqlc.narg('e2e_run_id')::text::uuid,
+    guard.e2e_actor_id
 FROM updated
+CROSS JOIN guard
 WHERE NOT EXISTS (
     SELECT 1
     FROM last_event
     WHERE last_event.status = sqlc.arg('event_status')::integer
         AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
+        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
 );
 
 -- name: ListDuplicatePlanCostYears :many
@@ -640,7 +652,12 @@ FROM indicators.duplicate_plan_costs
 WHERE hidden = false;
 
 -- name: UpdateDuplicatePlanCostStatus :exec
-WITH updated AS (
+WITH guard AS (
+    SELECT e2e_begin_indicator_mutation(
+        sqlc.narg('e2e_run_id')::text::uuid,
+        sqlc.arg('indicator')::integer
+    ) AS e2e_actor_id
+), updated AS (
     UPDATE indicators.duplicate_plan_costs
     SET status = sqlc.arg('status')::integer,
         assigned_to = CASE
@@ -653,31 +670,38 @@ WITH updated AS (
             WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
             ELSE COALESCE(sqlc.narg('reason')::text, reason)
         END
+    FROM guard
     WHERE id = sqlc.arg('id')::bigint
     RETURNING id
 ),
 last_event AS (
-    SELECT status, reason
+    SELECT status, reason, e2e_run_id
     FROM indicator_events
     WHERE indicator = sqlc.arg('indicator')::integer
         AND indicator_id = sqlc.arg('id')::bigint
     ORDER BY id DESC
     LIMIT 1
 )
-INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+INSERT INTO indicator_events (
+    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
+)
 SELECT
     sqlc.arg('indicator')::integer,
     updated.id,
     sqlc.arg('event_status')::integer,
     sqlc.arg('login')::text,
     sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text
+    sqlc.narg('reason')::text,
+    sqlc.narg('e2e_run_id')::text::uuid,
+    guard.e2e_actor_id
 FROM updated
+CROSS JOIN guard
 WHERE NOT EXISTS (
     SELECT 1
     FROM last_event
     WHERE last_event.status = sqlc.arg('event_status')::integer
         AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
+        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
 );
 
 -- name: ListUnitQuantityAnomalyYears :many
@@ -1133,7 +1157,12 @@ FROM indicators.unit_quantity_anomalies
 WHERE hidden = false;
 
 -- name: UpdateUnitQuantityAnomalyStatus :exec
-WITH updated AS (
+WITH guard AS (
+    SELECT e2e_begin_indicator_mutation(
+        sqlc.narg('e2e_run_id')::text::uuid,
+        sqlc.arg('indicator')::integer
+    ) AS e2e_actor_id
+), updated AS (
     UPDATE indicators.unit_quantity_anomalies
     SET status = sqlc.arg('status')::integer,
         assigned_to = CASE
@@ -1146,29 +1175,36 @@ WITH updated AS (
             WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
             ELSE COALESCE(sqlc.narg('reason')::text, reason)
         END
+    FROM guard
     WHERE id = sqlc.arg('id')::bigint
     RETURNING id
 ),
 last_event AS (
-    SELECT status, reason
+    SELECT status, reason, e2e_run_id
     FROM indicator_events
     WHERE indicator = sqlc.arg('indicator')::integer
         AND indicator_id = sqlc.arg('id')::bigint
     ORDER BY id DESC
     LIMIT 1
 )
-INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+INSERT INTO indicator_events (
+    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
+)
 SELECT
     sqlc.arg('indicator')::integer,
     updated.id,
     sqlc.arg('event_status')::integer,
     sqlc.arg('login')::text,
     sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text
+    sqlc.narg('reason')::text,
+    sqlc.narg('e2e_run_id')::text::uuid,
+    guard.e2e_actor_id
 FROM updated
+CROSS JOIN guard
 WHERE NOT EXISTS (
     SELECT 1
     FROM last_event
     WHERE last_event.status = sqlc.arg('event_status')::integer
         AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
+        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
 );

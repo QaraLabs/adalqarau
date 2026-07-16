@@ -104,7 +104,7 @@ function createAuthenticatedTransport(session: AuthSession) {
   const authInterceptor: Interceptor = (next) => async (req) => {
     req.header.set(
       "Cookie",
-      `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie}`,
+      `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie.value}`,
     );
     return next(req);
   };

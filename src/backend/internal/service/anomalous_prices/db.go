@@ -11,6 +11,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -161,6 +162,7 @@ func (s *Service) updateStatus(
 		Username:  username,
 		Reason:    reason,
 		ReasonSet: reason != nil,
+		E2eRunID:  context_info.E2ERunIDPtr(ctx),
 	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)

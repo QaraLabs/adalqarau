@@ -37,6 +37,9 @@ func (s *Service) GetCompanyIndicators(
 	}
 
 	companyInfo, ok := s.cachedCompanyInfo(req.GetBin())
+	if context_info.IsE2E(ctx) {
+		ok = false
+	}
 	if !ok {
 		var err error
 		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
@@ -76,6 +79,9 @@ func (s *Service) GetCompanyIndicators(
 	}
 
 	lastUpdated, ok := s.cachedLastUpdated()
+	if context_info.IsE2E(ctx) {
+		ok = false
+	}
 	if !ok {
 		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
 	}

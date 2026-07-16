@@ -8,11 +8,13 @@ import (
 )
 
 type Queries interface {
+	AcquireE2EAdvisoryLock(ctx context.Context, lockKey int64) error
 	CleanupSuspiciousScoreHistory(ctx context.Context, keepDays int32) error
 	CountSuspiciousFinalVerdicts(ctx context.Context, finalVerdicts []string) (int32, error)
 	DeleteSuspiciousScoresInFinalStatuses(ctx context.Context, finalStatusIDs []int64) error
 	DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx context.Context, preventiveStatusIDs []int64) error
 	EnsureSuspiciousIndicatorWeight(ctx context.Context, arg db.EnsureSuspiciousIndicatorWeightParams) error
+	E2EWeightLearningAllowed(ctx context.Context) (bool, error)
 	GetSuspiciousContractScoresLastUpdated(ctx context.Context) (pgtype.Timestamptz, error)
 	GetSuspiciousScoreSnapshot(ctx context.Context, contractID int64) (db.GetSuspiciousScoreSnapshotRow, error)
 	HasPartnershipIntensityTable(ctx context.Context, arg db.HasPartnershipIntensityTableParams) (bool, error)

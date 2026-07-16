@@ -681,6 +681,7 @@ func (s *Service) UpdateSeasonalYearEndSpike(ctx context.Context, req UpdateRequ
 			AssignedTo:  req.AssignedTo,
 			InReview:    int32(common.InReview),
 			ID:          req.ID,
+			E2eRunID:    context_info.E2ERunIDPtr(ctx),
 		},
 	)
 	if updateErr != nil {
@@ -716,6 +717,7 @@ func (s *Service) UpdateDuplicatePlanCost(ctx context.Context, req UpdateRequest
 			AssignedTo:  req.AssignedTo,
 			InReview:    int32(common.InReview),
 			ID:          req.ID,
+			E2eRunID:    context_info.E2ERunIDPtr(ctx),
 		},
 	)
 	if updateErr != nil {
@@ -751,6 +753,7 @@ func (s *Service) UpdateUnitQuantityAnomaly(ctx context.Context, req UpdateReque
 			AssignedTo:  req.AssignedTo,
 			InReview:    int32(common.InReview),
 			ID:          req.ID,
+			E2eRunID:    context_info.E2ERunIDPtr(ctx),
 		},
 	)
 	if updateErr != nil {
@@ -762,6 +765,9 @@ func (s *Service) UpdateUnitQuantityAnomaly(ctx context.Context, req UpdateReque
 }
 
 func (s *Service) invalidateIndicatorSummaries(ctx context.Context, indicator string) {
+	if context_info.IsE2E(ctx) {
+		return
+	}
 	if s.indicatorCache != nil {
 		s.indicatorCache.InvalidateIndicator(ctx, indicator)
 	}

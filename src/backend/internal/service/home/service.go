@@ -12,6 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 const (
@@ -238,12 +239,14 @@ func (s *Service) GetIndicatorsSummary(
 	const op = "home.Service.GetIndicatorsSummary"
 
 	cacheKey := indicatorsSummaryCacheKey(regions, year)
-	if result := s.getCachedIndicatorsSummary(cacheKey); result != nil {
-		return result, nil
-	}
-	if result := s.getPersistentIndicatorsSummary(ctx, cacheKey); result != nil {
-		s.setCachedIndicatorsSummary(cacheKey, result)
-		return result, nil
+	if !context_info.IsE2E(ctx) {
+		if result := s.getCachedIndicatorsSummary(cacheKey); result != nil {
+			return result, nil
+		}
+		if result := s.getPersistentIndicatorsSummary(ctx, cacheKey); result != nil {
+			s.setCachedIndicatorsSummary(cacheKey, result)
+			return result, nil
+		}
 	}
 
 	var (
@@ -291,8 +294,10 @@ func (s *Service) GetIndicatorsSummary(
 		),
 		AvailableYears: years,
 	}
-	s.setCachedIndicatorsSummary(cacheKey, result)
-	_ = s.cache.Set(ctx, cacheKey, result)
+	if !context_info.IsE2E(ctx) {
+		s.setCachedIndicatorsSummary(cacheKey, result)
+		_ = s.cache.Set(ctx, cacheKey, result)
+	}
 
 	return result, nil
 }
@@ -302,8 +307,10 @@ func (s *Service) GetVisualizationIndicatorsSummary(
 	year int32,
 ) ([]IndicatorSummary, error) {
 	const op = "home.Service.GetVisualizationIndicatorsSummary"
-	if result := s.getCachedVisualizationSummary(year); result != nil {
-		return result, nil
+	if !context_info.IsE2E(ctx) {
+		if result := s.getCachedVisualizationSummary(year); result != nil {
+			return result, nil
+		}
 	}
 
 	summaries, err := s.repo.GetVisualizationIndicatorsSummary(ctx, year)
@@ -324,7 +331,9 @@ func (s *Service) GetVisualizationIndicatorsSummary(
 			}
 		},
 	)
-	s.setCachedVisualizationSummary(year, result)
+	if !context_info.IsE2E(ctx) {
+		s.setCachedVisualizationSummary(year, result)
+	}
 	return cloneIndicatorSummaries(result), nil
 }
 

@@ -17,10 +17,11 @@ CREATE TABLE IF NOT EXISTS users (
     role_ids INTEGER[] NOT NULL DEFAULT '{1}',
     telegram_id BIGINT,
     provider TEXT NOT NULL DEFAULT 'google',
-    google_sub TEXT NOT NULL,
-    google_email TEXT NOT NULL,
-    CONSTRAINT users_google_backed_chk CHECK (
-        provider = 'google' AND google_sub <> '' AND google_email <> ''
+    google_sub TEXT,
+    google_email TEXT,
+    CONSTRAINT users_auth_provider_chk CHECK (
+        (provider = 'google' AND google_sub IS NOT NULL AND google_sub <> '' AND google_email IS NOT NULL AND google_email <> '')
+        OR (provider = 'e2e' AND google_sub IS NULL AND google_email IS NULL)
     )
 );
 
@@ -36,6 +37,126 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_provider_google_sub_idx
 CREATE UNIQUE INDEX IF NOT EXISTS users_provider_google_email_idx
     ON users (provider, google_email)
     WHERE google_email IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_e2e_singleton_idx
+    ON users ((TRUE))
+    WHERE provider = 'e2e';
+
+CREATE TABLE IF NOT EXISTS e2e_test_credentials (
+    app_user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE RESTRICT,
+    authula_user_id TEXT NOT NULL UNIQUE CHECK (BTRIM(authula_user_id) <> ''),
+    password_hash TEXT NOT NULL CHECK (BTRIM(password_hash) <> ''),
+    enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    credential_version BIGINT NOT NULL DEFAULT 1 CHECK (credential_version > 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS e2e_test_credentials_singleton_idx
+    ON e2e_test_credentials ((TRUE));
+
+CREATE TABLE IF NOT EXISTS e2e_test_suite_owner (
+    singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
+    owner_run_id UUID NOT NULL UNIQUE,
+    app_user_id INTEGER NOT NULL REFERENCES e2e_test_credentials(app_user_id) ON DELETE RESTRICT,
+    acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    CHECK (expires_at > heartbeat_at)
+);
+
+CREATE TABLE IF NOT EXISTS e2e_test_runs (
+    run_id UUID PRIMARY KEY,
+    app_user_id INTEGER NOT NULL REFERENCES e2e_test_credentials(app_user_id) ON DELETE RESTRICT,
+    state TEXT NOT NULL DEFAULT 'active' CHECK (
+        state IN ('active', 'closing', 'recovery_required', 'finished')
+    ),
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    closing_at TIMESTAMPTZ,
+    recovery_required_at TIMESTAMPTZ,
+    finished_at TIMESTAMPTZ,
+    cleanup_attempts INTEGER NOT NULL DEFAULT 0 CHECK (cleanup_attempts >= 0),
+    cleanup_error TEXT,
+    CHECK (expires_at > started_at),
+    CHECK (heartbeat_at >= started_at),
+    CHECK (finished_at IS NULL OR finished_at >= started_at),
+    UNIQUE (run_id, app_user_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS e2e_test_runs_one_unfinished_principal_idx
+    ON e2e_test_runs (app_user_id)
+    WHERE state <> 'finished';
+
+CREATE TABLE IF NOT EXISTS e2e_test_sessions (
+    authula_session_id TEXT PRIMARY KEY CHECK (BTRIM(authula_session_id) <> ''),
+    app_user_id INTEGER NOT NULL UNIQUE,
+    run_id UUID NOT NULL,
+    credential_version BIGINT NOT NULL CHECK (credential_version > 0),
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    FOREIGN KEY (run_id, app_user_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT,
+    FOREIGN KEY (app_user_id)
+        REFERENCES e2e_test_credentials(app_user_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS e2e_test_run_leases (
+    lease_id UUID PRIMARY KEY,
+    run_id UUID NOT NULL,
+    app_user_id INTEGER NOT NULL,
+    backend_pid INTEGER NOT NULL CHECK (backend_pid > 0),
+    operation_kind TEXT NOT NULL CHECK (BTRIM(operation_kind) <> ''),
+    acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    FOREIGN KEY (run_id, app_user_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS e2e_login_rate_limits (
+    scope TEXT NOT NULL CHECK (scope IN ('global', 'client')),
+    subject_hash TEXT NOT NULL CHECK (BTRIM(subject_hash) <> ''),
+    window_started_at TIMESTAMPTZ NOT NULL,
+    attempts INTEGER NOT NULL CHECK (attempts > 0),
+    PRIMARY KEY (scope, subject_hash)
+);
+
+CREATE TABLE IF NOT EXISTS e2e_test_objects (
+    run_id UUID NOT NULL,
+    e2e_actor_id INTEGER NOT NULL,
+    bucket TEXT NOT NULL CHECK (BTRIM(bucket) <> ''),
+    object_key TEXT NOT NULL CHECK (BTRIM(object_key) <> ''),
+    resource_kind TEXT NOT NULL CHECK (resource_kind IN ('company_report', 'unload')),
+    state TEXT NOT NULL DEFAULT 'reserved' CHECK (
+        state IN ('reserved', 'uploaded', 'delete_pending', 'deleted')
+    ),
+    reserved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    uploaded_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
+    last_error TEXT,
+    PRIMARY KEY (run_id, bucket, object_key),
+    FOREIGN KEY (run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS e2e_company_reports (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    run_id UUID NOT NULL,
+    e2e_actor_id INTEGER NOT NULL,
+    bin TEXT NOT NULL,
+    report_date DATE NOT NULL,
+    regions_scope TEXT NOT NULL,
+    indicators_scope TEXT NOT NULL,
+    bucket TEXT NOT NULL,
+    object_key TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (run_id, bin, report_date, regions_scope, indicators_scope),
+    FOREIGN KEY (run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
+);
 
 CREATE TABLE IF NOT EXISTS service_config (
     key TEXT PRIMARY KEY,
@@ -158,8 +279,19 @@ CREATE TABLE IF NOT EXISTS unload_requests (
     lease_token TEXT,
     attempts INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
-    retry_not_before TIMESTAMPTZ
+    retry_not_before TIMESTAMPTZ,
+    e2e_actor_id INTEGER,
+    e2e_run_id UUID,
+    CONSTRAINT unload_requests_e2e_provenance_chk CHECK (
+        (e2e_run_id IS NULL) = (e2e_actor_id IS NULL)
+    ),
+    FOREIGN KEY (e2e_run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
 );
+
+CREATE INDEX IF NOT EXISTS unload_requests_e2e_run_id_idx
+    ON unload_requests (e2e_run_id)
+    WHERE e2e_run_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS company_reports (
     id BIGSERIAL PRIMARY KEY,
@@ -334,7 +466,12 @@ CREATE TABLE IF NOT EXISTS suspicious_contract_verdicts (
     contract_verdict TEXT NOT NULL DEFAULT 'PENDING',
     comment TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_by BIGINT NOT NULL REFERENCES users(id)
+    updated_by BIGINT NOT NULL REFERENCES users(id),
+    e2e_actor_id INTEGER,
+    e2e_run_id UUID,
+    CHECK ((e2e_run_id IS NULL) = (e2e_actor_id IS NULL)),
+    FOREIGN KEY (e2e_run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS suspicious_contract_verdict_history (
@@ -343,8 +480,17 @@ CREATE TABLE IF NOT EXISTS suspicious_contract_verdict_history (
     contract_verdict TEXT NOT NULL,
     comment TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    created_by BIGINT NOT NULL REFERENCES users(id)
+    created_by BIGINT NOT NULL REFERENCES users(id),
+    e2e_actor_id INTEGER,
+    e2e_run_id UUID,
+    CHECK ((e2e_run_id IS NULL) = (e2e_actor_id IS NULL)),
+    FOREIGN KEY (e2e_run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
 );
+
+CREATE INDEX IF NOT EXISTS suspicious_contract_verdict_history_e2e_run_id_idx
+    ON suspicious_contract_verdict_history (e2e_run_id)
+    WHERE e2e_run_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS indicator_feedback (
     id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
@@ -353,8 +499,17 @@ CREATE TABLE IF NOT EXISTS indicator_feedback (
     contract_verdict TEXT NOT NULL,
     indicator_verdict TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    created_by BIGINT NOT NULL REFERENCES users(id)
+    created_by BIGINT NOT NULL REFERENCES users(id),
+    e2e_actor_id INTEGER,
+    e2e_run_id UUID,
+    CHECK ((e2e_run_id IS NULL) = (e2e_actor_id IS NULL)),
+    FOREIGN KEY (e2e_run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
 );
+
+CREATE INDEX IF NOT EXISTS indicator_feedback_e2e_run_id_idx
+    ON indicator_feedback (e2e_run_id)
+    WHERE e2e_run_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS indicator_weights (
     indicator_id TEXT PRIMARY KEY,
@@ -845,7 +1000,47 @@ CREATE TABLE IF NOT EXISTS indicator_events (
     status INTEGER NOT NULL,
     login TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    reason TEXT
+    reason TEXT,
+    e2e_actor_id INTEGER,
+    e2e_run_id UUID,
+    CHECK ((e2e_run_id IS NULL) = (e2e_actor_id IS NULL)),
+    FOREIGN KEY (e2e_run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS indicator_events_e2e_run_id_idx
+    ON indicator_events (e2e_run_id)
+    WHERE e2e_run_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS e2e_indicator_rollback_journal (
+    run_id UUID NOT NULL,
+    e2e_actor_id INTEGER NOT NULL,
+    relation_name REGCLASS NOT NULL,
+    indicator INTEGER NOT NULL,
+    entity_id BIGINT NOT NULL,
+    before_fields JSONB NOT NULL,
+    expected_after_fields JSONB NOT NULL,
+    baseline_event_id BIGINT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (run_id, relation_name, entity_id),
+    FOREIGN KEY (run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS e2e_suspicious_rollback_journal (
+    run_id UUID NOT NULL,
+    e2e_actor_id INTEGER NOT NULL,
+    contract_id BIGINT NOT NULL,
+    existed_before BOOLEAN NOT NULL,
+    before_fields JSONB NOT NULL,
+    expected_after_fields JSONB NOT NULL,
+    baseline_history_id BIGINT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (run_id, contract_id),
+    FOREIGN KEY (run_id, e2e_actor_id)
+        REFERENCES e2e_test_runs(run_id, app_user_id) ON DELETE RESTRICT
 );
 
 CREATE UNLOGGED TABLE IF NOT EXISTS cache (
@@ -884,3 +1079,13 @@ CREATE INDEX IF NOT EXISTS idx_duplicate_plan_costs_region_year_status
 CREATE INDEX IF NOT EXISTS idx_unit_quantity_anomalies_region_year_status
     ON indicators.unit_quantity_anomalies (region_id, year, status)
     WHERE hidden = false;
+
+CREATE FUNCTION e2e_begin_mutation(UUID)
+RETURNS INTEGER
+LANGUAGE sql
+AS $$ SELECT NULL::INTEGER $$;
+
+CREATE FUNCTION e2e_begin_indicator_mutation(UUID, INTEGER)
+RETURNS INTEGER
+LANGUAGE sql
+AS $$ SELECT NULL::INTEGER $$;

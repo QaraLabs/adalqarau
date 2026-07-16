@@ -279,7 +279,12 @@ SELECT
     (SELECT COUNT(*) FROM inserted) AS upserted_count;
 
 -- name: UpdateContractDiff :exec
-WITH updated AS (
+WITH guard AS (
+    SELECT e2e_begin_indicator_mutation(
+        sqlc.narg('e2e_run_id')::text::uuid,
+        sqlc.arg('indicator')::integer
+    ) AS e2e_actor_id
+), updated AS (
     UPDATE indicators.contract_sum_increase
     SET status = sqlc.arg('status')::integer,
         assigned_to = CASE
@@ -292,25 +297,32 @@ WITH updated AS (
             WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
             ELSE COALESCE(sqlc.narg('reason')::text, reason)
         END
+    FROM guard
     WHERE indicators.contract_sum_increase.id = sqlc.arg('id')
     RETURNING indicators.contract_sum_increase.id
 ),
 last_event AS (
-    SELECT status, reason FROM indicator_events
+    SELECT status, reason, e2e_run_id FROM indicator_events
     WHERE indicator = sqlc.arg('indicator') AND indicator_id = sqlc.arg('id')
     ORDER BY id DESC LIMIT 1
 )
-INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+INSERT INTO indicator_events (
+    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
+)
 SELECT
     sqlc.arg('indicator'),
     updated.id,
     sqlc.arg('status')::integer,
     sqlc.arg('login'),
     sqlc.arg('created_at'),
-    sqlc.narg('reason')::text
+    sqlc.narg('reason')::text,
+    sqlc.narg('e2e_run_id')::text::uuid,
+    guard.e2e_actor_id
 FROM updated
+CROSS JOIN guard
 WHERE NOT EXISTS (
     SELECT 1 FROM last_event
     WHERE last_event.status = sqlc.arg('status')::integer
         AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
+        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
 );
