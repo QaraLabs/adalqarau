@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.50.0...backend-v1.51.0) (2026-07-16)
+
+
+### Features
+
+* **e2e:** add isolated password-auth test harness ([#322](https://github.com/QaraLabs/adalqarau/issues/322)) ([e0a8368](https://github.com/QaraLabs/adalqarau/commit/e0a836897dcf1ec59fe83a1ba918f54ae64d9475))
+
 ## [1.50.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.2...backend-v1.50.0) (2026-07-16)
 
 
