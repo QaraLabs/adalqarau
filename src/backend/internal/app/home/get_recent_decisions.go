@@ -28,8 +28,22 @@ func (impl *Implementation) GetRecentDecisions(
 			human_error.Unauthorized,
 		)
 	}
+	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
 
-	items, err := impl.svc.GetRecentDecisions(ctx, ctxInfo.Regions, req.Msg.GetLimit())
+	items, err := impl.svc.GetRecentDecisions(
+		ctx,
+		ctxInfo.Regions,
+		access.LegacyEventIDs(),
+		req.Msg.GetLimit(),
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

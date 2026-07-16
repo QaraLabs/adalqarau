@@ -2,22 +2,17 @@ package visualization
 
 import (
 	"context"
+	"errors"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	riskindicatorssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
-var adminOnlyVisualizationIndicators = map[string]string{
-	"SEASONAL_YEAR_END_SPIKE": riskindicatorssvc.IndicatorSeasonalYearEndSpike,
-	"DUPLICATE_PLAN_COSTS":    riskindicatorssvc.IndicatorDuplicatePlanCosts,
-	"UNIT_QUANTITY_ANOMALIES": riskindicatorssvc.IndicatorUnitQuantityAnomalies,
-}
+var errIndicatorAccessServiceUnavailable = errors.New("indicator access service is unavailable")
 
 type visualizationAccess struct {
-	accessibleIndicators map[string]bool
-	regions              region.Regions
+	indicatormodel.ViewerAccess
 }
 
 func (impl *Implementation) resolveVisualizationAccess(
@@ -25,7 +20,10 @@ func (impl *Implementation) resolveVisualizationAccess(
 ) (visualizationAccess, error) {
 	roles, ok := context_info.GetRoles(ctx)
 	if !ok || !roles.IsAdmin() {
-		return visualizationAccess{accessibleIndicators: map[string]bool{}}, nil
+		return visualizationAccess{}, nil
+	}
+	if impl.riskIndicators == nil {
+		return visualizationAccess{}, errIndicatorAccessServiceUnavailable
 	}
 
 	accessible, err := impl.riskIndicators.AccessibleIndicators(ctx)
@@ -33,42 +31,24 @@ func (impl *Implementation) resolveVisualizationAccess(
 		return visualizationAccess{}, err
 	}
 	regions, ok := context_info.GetRegions(ctx)
-	if !ok {
-		return visualizationAccess{accessibleIndicators: map[string]bool{}}, nil
-	}
-	return visualizationAccess{accessibleIndicators: accessible, regions: regions}, nil
+	return visualizationAccess{ViewerAccess: indicatormodel.ViewerAccess{
+		IsAdmin:            true,
+		AccessibleFeatures: accessible,
+		Regions:            regions,
+		RegionsKnown:       ok,
+	}}, nil
 }
 
 func (access visualizationAccess) canView(indicator string) bool {
-	accessFlag, protected := adminOnlyVisualizationIndicators[indicator]
-	return !protected || access.accessibleIndicators[accessFlag]
+	return access.CanView(indicator)
 }
 
 func (access visualizationAccess) canViewInRegion(indicator string, regionID int32) bool {
-	if !access.canView(indicator) {
-		return false
-	}
-	if _, protected := adminOnlyVisualizationIndicators[indicator]; !protected {
-		return true
-	}
-	allowedRegionIDs, hasAllRegionsAccess := access.regions.AccessFilterInt64s()
-	if hasAllRegionsAccess {
-		return true
-	}
-	for _, allowedRegionID := range allowedRegionIDs {
-		if int64(regionID) == allowedRegionID {
-			return true
-		}
-	}
-	return false
+	return access.CanViewRegion(indicator, regionID)
 }
 
 func (access visualizationAccess) canViewNational(indicator string) bool {
-	if _, protected := adminOnlyVisualizationIndicators[indicator]; !protected {
-		return true
-	}
-	_, hasAllRegionsAccess := access.regions.AccessFilterInt64s()
-	return hasAllRegionsAccess && access.canView(indicator)
+	return access.CanViewNational(indicator)
 }
 
 func filterIndicatorYears(

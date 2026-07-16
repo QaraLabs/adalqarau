@@ -21,9 +21,9 @@ type RepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcGetAllTasks          func(ctx context.Context, regions region.Regions, assignedTo *string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)
+	funcGetAllTasks          func(ctx context.Context, regions region.Regions, allowedIndicatorIDs []string, assignedTo *string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)
 	funcGetAllTasksOrigin    string
-	inspectFuncGetAllTasks   func(ctx context.Context, regions region.Regions, assignedTo *string, limit int32)
+	inspectFuncGetAllTasks   func(ctx context.Context, regions region.Regions, allowedIndicatorIDs []string, assignedTo *string, limit int32)
 	afterGetAllTasksCounter  uint64
 	beforeGetAllTasksCounter uint64
 	GetAllTasksMock          mRepositoryMockGetAllTasks
@@ -98,16 +98,16 @@ type RepositoryMock struct {
 	beforeGetMarketStatsByYearCounter uint64
 	GetMarketStatsByYearMock          mRepositoryMockGetMarketStatsByYear
 
-	funcGetMyActivity          func(ctx context.Context, username string, limit int32) (aa1 []homerepo.ActivityItem, err error)
+	funcGetMyActivity          func(ctx context.Context, username string, regions region.Regions, indicatorIDs []int32, limit int32) (aa1 []homerepo.ActivityItem, err error)
 	funcGetMyActivityOrigin    string
-	inspectFuncGetMyActivity   func(ctx context.Context, username string, limit int32)
+	inspectFuncGetMyActivity   func(ctx context.Context, username string, regions region.Regions, indicatorIDs []int32, limit int32)
 	afterGetMyActivityCounter  uint64
 	beforeGetMyActivityCounter uint64
 	GetMyActivityMock          mRepositoryMockGetMyActivity
 
-	funcGetMyTasks          func(ctx context.Context, username string, regions region.Regions, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)
+	funcGetMyTasks          func(ctx context.Context, username string, regions region.Regions, allowedIndicatorIDs []string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)
 	funcGetMyTasksOrigin    string
-	inspectFuncGetMyTasks   func(ctx context.Context, username string, regions region.Regions, limit int32)
+	inspectFuncGetMyTasks   func(ctx context.Context, username string, regions region.Regions, allowedIndicatorIDs []string, limit int32)
 	afterGetMyTasksCounter  uint64
 	beforeGetMyTasksCounter uint64
 	GetMyTasksMock          mRepositoryMockGetMyTasks
@@ -126,16 +126,16 @@ type RepositoryMock struct {
 	beforeGetPartnershipGraphEdgesCounter uint64
 	GetPartnershipGraphEdgesMock          mRepositoryMockGetPartnershipGraphEdges
 
-	funcGetRecentDecisions          func(ctx context.Context, regions region.Regions, limit int32) (da1 []homerepo.DecisionItem, err error)
+	funcGetRecentDecisions          func(ctx context.Context, regions region.Regions, indicatorIDs []int32, limit int32) (da1 []homerepo.DecisionItem, err error)
 	funcGetRecentDecisionsOrigin    string
-	inspectFuncGetRecentDecisions   func(ctx context.Context, regions region.Regions, limit int32)
+	inspectFuncGetRecentDecisions   func(ctx context.Context, regions region.Regions, indicatorIDs []int32, limit int32)
 	afterGetRecentDecisionsCounter  uint64
 	beforeGetRecentDecisionsCounter uint64
 	GetRecentDecisionsMock          mRepositoryMockGetRecentDecisions
 
-	funcGetTeamActivity          func(ctx context.Context, username *string, limit int32) (aa1 []homerepo.ActivityItem, err error)
+	funcGetTeamActivity          func(ctx context.Context, username *string, regions region.Regions, indicatorIDs []int32, limit int32) (aa1 []homerepo.ActivityItem, err error)
 	funcGetTeamActivityOrigin    string
-	inspectFuncGetTeamActivity   func(ctx context.Context, username *string, limit int32)
+	inspectFuncGetTeamActivity   func(ctx context.Context, username *string, regions region.Regions, indicatorIDs []int32, limit int32)
 	afterGetTeamActivityCounter  uint64
 	beforeGetTeamActivityCounter uint64
 	GetTeamActivityMock          mRepositoryMockGetTeamActivity
@@ -153,6 +153,13 @@ type RepositoryMock struct {
 	afterGetTenderParticipantDistributionCounter  uint64
 	beforeGetTenderParticipantDistributionCounter uint64
 	GetTenderParticipantDistributionMock          mRepositoryMockGetTenderParticipantDistribution
+
+	funcGetVisualizationIndicatorsSummary          func(ctx context.Context, year int32) (ia1 []homerepo.IndicatorSummary, err error)
+	funcGetVisualizationIndicatorsSummaryOrigin    string
+	inspectFuncGetVisualizationIndicatorsSummary   func(ctx context.Context, year int32)
+	afterGetVisualizationIndicatorsSummaryCounter  uint64
+	beforeGetVisualizationIndicatorsSummaryCounter uint64
+	GetVisualizationIndicatorsSummaryMock          mRepositoryMockGetVisualizationIndicatorsSummary
 }
 
 // NewRepositoryMock returns a mock for mm_home.Repository
@@ -220,6 +227,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.GetTenderParticipantDistributionMock = mRepositoryMockGetTenderParticipantDistribution{mock: m}
 	m.GetTenderParticipantDistributionMock.callArgs = []*RepositoryMockGetTenderParticipantDistributionParams{}
 
+	m.GetVisualizationIndicatorsSummaryMock = mRepositoryMockGetVisualizationIndicatorsSummary{mock: m}
+	m.GetVisualizationIndicatorsSummaryMock.callArgs = []*RepositoryMockGetVisualizationIndicatorsSummaryParams{}
+
 	t.Cleanup(m.MinimockFinish)
 
 	return m
@@ -251,18 +261,20 @@ type RepositoryMockGetAllTasksExpectation struct {
 
 // RepositoryMockGetAllTasksParams contains parameters of the Repository.GetAllTasks
 type RepositoryMockGetAllTasksParams struct {
-	ctx        context.Context
-	regions    region.Regions
-	assignedTo *string
-	limit      int32
+	ctx                 context.Context
+	regions             region.Regions
+	allowedIndicatorIDs []string
+	assignedTo          *string
+	limit               int32
 }
 
 // RepositoryMockGetAllTasksParamPtrs contains pointers to parameters of the Repository.GetAllTasks
 type RepositoryMockGetAllTasksParamPtrs struct {
-	ctx        *context.Context
-	regions    *region.Regions
-	assignedTo **string
-	limit      *int32
+	ctx                 *context.Context
+	regions             *region.Regions
+	allowedIndicatorIDs *[]string
+	assignedTo          **string
+	limit               *int32
 }
 
 // RepositoryMockGetAllTasksResults contains results of the Repository.GetAllTasks
@@ -274,11 +286,12 @@ type RepositoryMockGetAllTasksResults struct {
 
 // RepositoryMockGetAllTasksOrigins contains origins of expectations of the Repository.GetAllTasks
 type RepositoryMockGetAllTasksExpectationOrigins struct {
-	origin           string
-	originCtx        string
-	originRegions    string
-	originAssignedTo string
-	originLimit      string
+	origin                    string
+	originCtx                 string
+	originRegions             string
+	originAllowedIndicatorIDs string
+	originAssignedTo          string
+	originLimit               string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -292,7 +305,7 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) Optional() *mRepositoryMockGetA
 }
 
 // Expect sets up expected params for Repository.GetAllTasks
-func (mmGetAllTasks *mRepositoryMockGetAllTasks) Expect(ctx context.Context, regions region.Regions, assignedTo *string, limit int32) *mRepositoryMockGetAllTasks {
+func (mmGetAllTasks *mRepositoryMockGetAllTasks) Expect(ctx context.Context, regions region.Regions, allowedIndicatorIDs []string, assignedTo *string, limit int32) *mRepositoryMockGetAllTasks {
 	if mmGetAllTasks.mock.funcGetAllTasks != nil {
 		mmGetAllTasks.mock.t.Fatalf("RepositoryMock.GetAllTasks mock is already set by Set")
 	}
@@ -305,7 +318,7 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) Expect(ctx context.Context, reg
 		mmGetAllTasks.mock.t.Fatalf("RepositoryMock.GetAllTasks mock is already set by ExpectParams functions")
 	}
 
-	mmGetAllTasks.defaultExpectation.params = &RepositoryMockGetAllTasksParams{ctx, regions, assignedTo, limit}
+	mmGetAllTasks.defaultExpectation.params = &RepositoryMockGetAllTasksParams{ctx, regions, allowedIndicatorIDs, assignedTo, limit}
 	mmGetAllTasks.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetAllTasks.expectations {
 		if minimock.Equal(e.params, mmGetAllTasks.defaultExpectation.params) {
@@ -362,8 +375,31 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectRegionsParam2(regions reg
 	return mmGetAllTasks
 }
 
-// ExpectAssignedToParam3 sets up expected param assignedTo for Repository.GetAllTasks
-func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectAssignedToParam3(assignedTo *string) *mRepositoryMockGetAllTasks {
+// ExpectAllowedIndicatorIDsParam3 sets up expected param allowedIndicatorIDs for Repository.GetAllTasks
+func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectAllowedIndicatorIDsParam3(allowedIndicatorIDs []string) *mRepositoryMockGetAllTasks {
+	if mmGetAllTasks.mock.funcGetAllTasks != nil {
+		mmGetAllTasks.mock.t.Fatalf("RepositoryMock.GetAllTasks mock is already set by Set")
+	}
+
+	if mmGetAllTasks.defaultExpectation == nil {
+		mmGetAllTasks.defaultExpectation = &RepositoryMockGetAllTasksExpectation{}
+	}
+
+	if mmGetAllTasks.defaultExpectation.params != nil {
+		mmGetAllTasks.mock.t.Fatalf("RepositoryMock.GetAllTasks mock is already set by Expect")
+	}
+
+	if mmGetAllTasks.defaultExpectation.paramPtrs == nil {
+		mmGetAllTasks.defaultExpectation.paramPtrs = &RepositoryMockGetAllTasksParamPtrs{}
+	}
+	mmGetAllTasks.defaultExpectation.paramPtrs.allowedIndicatorIDs = &allowedIndicatorIDs
+	mmGetAllTasks.defaultExpectation.expectationOrigins.originAllowedIndicatorIDs = minimock.CallerInfo(1)
+
+	return mmGetAllTasks
+}
+
+// ExpectAssignedToParam4 sets up expected param assignedTo for Repository.GetAllTasks
+func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectAssignedToParam4(assignedTo *string) *mRepositoryMockGetAllTasks {
 	if mmGetAllTasks.mock.funcGetAllTasks != nil {
 		mmGetAllTasks.mock.t.Fatalf("RepositoryMock.GetAllTasks mock is already set by Set")
 	}
@@ -385,8 +421,8 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectAssignedToParam3(assigned
 	return mmGetAllTasks
 }
 
-// ExpectLimitParam4 sets up expected param limit for Repository.GetAllTasks
-func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectLimitParam4(limit int32) *mRepositoryMockGetAllTasks {
+// ExpectLimitParam5 sets up expected param limit for Repository.GetAllTasks
+func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectLimitParam5(limit int32) *mRepositoryMockGetAllTasks {
 	if mmGetAllTasks.mock.funcGetAllTasks != nil {
 		mmGetAllTasks.mock.t.Fatalf("RepositoryMock.GetAllTasks mock is already set by Set")
 	}
@@ -409,7 +445,7 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) ExpectLimitParam4(limit int32) 
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetAllTasks
-func (mmGetAllTasks *mRepositoryMockGetAllTasks) Inspect(f func(ctx context.Context, regions region.Regions, assignedTo *string, limit int32)) *mRepositoryMockGetAllTasks {
+func (mmGetAllTasks *mRepositoryMockGetAllTasks) Inspect(f func(ctx context.Context, regions region.Regions, allowedIndicatorIDs []string, assignedTo *string, limit int32)) *mRepositoryMockGetAllTasks {
 	if mmGetAllTasks.mock.inspectFuncGetAllTasks != nil {
 		mmGetAllTasks.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetAllTasks")
 	}
@@ -434,7 +470,7 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) Return(ma1 []homerepo.MyTask, i
 }
 
 // Set uses given function f to mock the Repository.GetAllTasks method
-func (mmGetAllTasks *mRepositoryMockGetAllTasks) Set(f func(ctx context.Context, regions region.Regions, assignedTo *string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)) *RepositoryMock {
+func (mmGetAllTasks *mRepositoryMockGetAllTasks) Set(f func(ctx context.Context, regions region.Regions, allowedIndicatorIDs []string, assignedTo *string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)) *RepositoryMock {
 	if mmGetAllTasks.defaultExpectation != nil {
 		mmGetAllTasks.mock.t.Fatalf("Default expectation is already set for the Repository.GetAllTasks method")
 	}
@@ -450,14 +486,14 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) Set(f func(ctx context.Context,
 
 // When sets expectation for the Repository.GetAllTasks which will trigger the result defined by the following
 // Then helper
-func (mmGetAllTasks *mRepositoryMockGetAllTasks) When(ctx context.Context, regions region.Regions, assignedTo *string, limit int32) *RepositoryMockGetAllTasksExpectation {
+func (mmGetAllTasks *mRepositoryMockGetAllTasks) When(ctx context.Context, regions region.Regions, allowedIndicatorIDs []string, assignedTo *string, limit int32) *RepositoryMockGetAllTasksExpectation {
 	if mmGetAllTasks.mock.funcGetAllTasks != nil {
 		mmGetAllTasks.mock.t.Fatalf("RepositoryMock.GetAllTasks mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetAllTasksExpectation{
 		mock:               mmGetAllTasks.mock,
-		params:             &RepositoryMockGetAllTasksParams{ctx, regions, assignedTo, limit},
+		params:             &RepositoryMockGetAllTasksParams{ctx, regions, allowedIndicatorIDs, assignedTo, limit},
 		expectationOrigins: RepositoryMockGetAllTasksExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetAllTasks.expectations = append(mmGetAllTasks.expectations, expectation)
@@ -492,17 +528,17 @@ func (mmGetAllTasks *mRepositoryMockGetAllTasks) invocationsDone() bool {
 }
 
 // GetAllTasks implements mm_home.Repository
-func (mmGetAllTasks *RepositoryMock) GetAllTasks(ctx context.Context, regions region.Regions, assignedTo *string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error) {
+func (mmGetAllTasks *RepositoryMock) GetAllTasks(ctx context.Context, regions region.Regions, allowedIndicatorIDs []string, assignedTo *string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error) {
 	mm_atomic.AddUint64(&mmGetAllTasks.beforeGetAllTasksCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetAllTasks.afterGetAllTasksCounter, 1)
 
 	mmGetAllTasks.t.Helper()
 
 	if mmGetAllTasks.inspectFuncGetAllTasks != nil {
-		mmGetAllTasks.inspectFuncGetAllTasks(ctx, regions, assignedTo, limit)
+		mmGetAllTasks.inspectFuncGetAllTasks(ctx, regions, allowedIndicatorIDs, assignedTo, limit)
 	}
 
-	mm_params := RepositoryMockGetAllTasksParams{ctx, regions, assignedTo, limit}
+	mm_params := RepositoryMockGetAllTasksParams{ctx, regions, allowedIndicatorIDs, assignedTo, limit}
 
 	// Record call args
 	mmGetAllTasks.GetAllTasksMock.mutex.Lock()
@@ -521,7 +557,7 @@ func (mmGetAllTasks *RepositoryMock) GetAllTasks(ctx context.Context, regions re
 		mm_want := mmGetAllTasks.GetAllTasksMock.defaultExpectation.params
 		mm_want_ptrs := mmGetAllTasks.GetAllTasksMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetAllTasksParams{ctx, regions, assignedTo, limit}
+		mm_got := RepositoryMockGetAllTasksParams{ctx, regions, allowedIndicatorIDs, assignedTo, limit}
 
 		if mm_want_ptrs != nil {
 
@@ -533,6 +569,11 @@ func (mmGetAllTasks *RepositoryMock) GetAllTasks(ctx context.Context, regions re
 			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
 				mmGetAllTasks.t.Errorf("RepositoryMock.GetAllTasks got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmGetAllTasks.GetAllTasksMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+			if mm_want_ptrs.allowedIndicatorIDs != nil && !minimock.Equal(*mm_want_ptrs.allowedIndicatorIDs, mm_got.allowedIndicatorIDs) {
+				mmGetAllTasks.t.Errorf("RepositoryMock.GetAllTasks got unexpected parameter allowedIndicatorIDs, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetAllTasks.GetAllTasksMock.defaultExpectation.expectationOrigins.originAllowedIndicatorIDs, *mm_want_ptrs.allowedIndicatorIDs, mm_got.allowedIndicatorIDs, minimock.Diff(*mm_want_ptrs.allowedIndicatorIDs, mm_got.allowedIndicatorIDs))
 			}
 
 			if mm_want_ptrs.assignedTo != nil && !minimock.Equal(*mm_want_ptrs.assignedTo, mm_got.assignedTo) {
@@ -557,9 +598,9 @@ func (mmGetAllTasks *RepositoryMock) GetAllTasks(ctx context.Context, regions re
 		return (*mm_results).ma1, (*mm_results).i1, (*mm_results).err
 	}
 	if mmGetAllTasks.funcGetAllTasks != nil {
-		return mmGetAllTasks.funcGetAllTasks(ctx, regions, assignedTo, limit)
+		return mmGetAllTasks.funcGetAllTasks(ctx, regions, allowedIndicatorIDs, assignedTo, limit)
 	}
-	mmGetAllTasks.t.Fatalf("Unexpected call to RepositoryMock.GetAllTasks. %v %v %v %v", ctx, regions, assignedTo, limit)
+	mmGetAllTasks.t.Fatalf("Unexpected call to RepositoryMock.GetAllTasks. %v %v %v %v %v", ctx, regions, allowedIndicatorIDs, assignedTo, limit)
 	return
 }
 
@@ -4273,16 +4314,20 @@ type RepositoryMockGetMyActivityExpectation struct {
 
 // RepositoryMockGetMyActivityParams contains parameters of the Repository.GetMyActivity
 type RepositoryMockGetMyActivityParams struct {
-	ctx      context.Context
-	username string
-	limit    int32
+	ctx          context.Context
+	username     string
+	regions      region.Regions
+	indicatorIDs []int32
+	limit        int32
 }
 
 // RepositoryMockGetMyActivityParamPtrs contains pointers to parameters of the Repository.GetMyActivity
 type RepositoryMockGetMyActivityParamPtrs struct {
-	ctx      *context.Context
-	username *string
-	limit    *int32
+	ctx          *context.Context
+	username     *string
+	regions      *region.Regions
+	indicatorIDs *[]int32
+	limit        *int32
 }
 
 // RepositoryMockGetMyActivityResults contains results of the Repository.GetMyActivity
@@ -4293,10 +4338,12 @@ type RepositoryMockGetMyActivityResults struct {
 
 // RepositoryMockGetMyActivityOrigins contains origins of expectations of the Repository.GetMyActivity
 type RepositoryMockGetMyActivityExpectationOrigins struct {
-	origin         string
-	originCtx      string
-	originUsername string
-	originLimit    string
+	origin             string
+	originCtx          string
+	originUsername     string
+	originRegions      string
+	originIndicatorIDs string
+	originLimit        string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -4310,7 +4357,7 @@ func (mmGetMyActivity *mRepositoryMockGetMyActivity) Optional() *mRepositoryMock
 }
 
 // Expect sets up expected params for Repository.GetMyActivity
-func (mmGetMyActivity *mRepositoryMockGetMyActivity) Expect(ctx context.Context, username string, limit int32) *mRepositoryMockGetMyActivity {
+func (mmGetMyActivity *mRepositoryMockGetMyActivity) Expect(ctx context.Context, username string, regions region.Regions, indicatorIDs []int32, limit int32) *mRepositoryMockGetMyActivity {
 	if mmGetMyActivity.mock.funcGetMyActivity != nil {
 		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by Set")
 	}
@@ -4323,7 +4370,7 @@ func (mmGetMyActivity *mRepositoryMockGetMyActivity) Expect(ctx context.Context,
 		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by ExpectParams functions")
 	}
 
-	mmGetMyActivity.defaultExpectation.params = &RepositoryMockGetMyActivityParams{ctx, username, limit}
+	mmGetMyActivity.defaultExpectation.params = &RepositoryMockGetMyActivityParams{ctx, username, regions, indicatorIDs, limit}
 	mmGetMyActivity.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetMyActivity.expectations {
 		if minimock.Equal(e.params, mmGetMyActivity.defaultExpectation.params) {
@@ -4380,8 +4427,54 @@ func (mmGetMyActivity *mRepositoryMockGetMyActivity) ExpectUsernameParam2(userna
 	return mmGetMyActivity
 }
 
-// ExpectLimitParam3 sets up expected param limit for Repository.GetMyActivity
-func (mmGetMyActivity *mRepositoryMockGetMyActivity) ExpectLimitParam3(limit int32) *mRepositoryMockGetMyActivity {
+// ExpectRegionsParam3 sets up expected param regions for Repository.GetMyActivity
+func (mmGetMyActivity *mRepositoryMockGetMyActivity) ExpectRegionsParam3(regions region.Regions) *mRepositoryMockGetMyActivity {
+	if mmGetMyActivity.mock.funcGetMyActivity != nil {
+		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by Set")
+	}
+
+	if mmGetMyActivity.defaultExpectation == nil {
+		mmGetMyActivity.defaultExpectation = &RepositoryMockGetMyActivityExpectation{}
+	}
+
+	if mmGetMyActivity.defaultExpectation.params != nil {
+		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by Expect")
+	}
+
+	if mmGetMyActivity.defaultExpectation.paramPtrs == nil {
+		mmGetMyActivity.defaultExpectation.paramPtrs = &RepositoryMockGetMyActivityParamPtrs{}
+	}
+	mmGetMyActivity.defaultExpectation.paramPtrs.regions = &regions
+	mmGetMyActivity.defaultExpectation.expectationOrigins.originRegions = minimock.CallerInfo(1)
+
+	return mmGetMyActivity
+}
+
+// ExpectIndicatorIDsParam4 sets up expected param indicatorIDs for Repository.GetMyActivity
+func (mmGetMyActivity *mRepositoryMockGetMyActivity) ExpectIndicatorIDsParam4(indicatorIDs []int32) *mRepositoryMockGetMyActivity {
+	if mmGetMyActivity.mock.funcGetMyActivity != nil {
+		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by Set")
+	}
+
+	if mmGetMyActivity.defaultExpectation == nil {
+		mmGetMyActivity.defaultExpectation = &RepositoryMockGetMyActivityExpectation{}
+	}
+
+	if mmGetMyActivity.defaultExpectation.params != nil {
+		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by Expect")
+	}
+
+	if mmGetMyActivity.defaultExpectation.paramPtrs == nil {
+		mmGetMyActivity.defaultExpectation.paramPtrs = &RepositoryMockGetMyActivityParamPtrs{}
+	}
+	mmGetMyActivity.defaultExpectation.paramPtrs.indicatorIDs = &indicatorIDs
+	mmGetMyActivity.defaultExpectation.expectationOrigins.originIndicatorIDs = minimock.CallerInfo(1)
+
+	return mmGetMyActivity
+}
+
+// ExpectLimitParam5 sets up expected param limit for Repository.GetMyActivity
+func (mmGetMyActivity *mRepositoryMockGetMyActivity) ExpectLimitParam5(limit int32) *mRepositoryMockGetMyActivity {
 	if mmGetMyActivity.mock.funcGetMyActivity != nil {
 		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by Set")
 	}
@@ -4404,7 +4497,7 @@ func (mmGetMyActivity *mRepositoryMockGetMyActivity) ExpectLimitParam3(limit int
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetMyActivity
-func (mmGetMyActivity *mRepositoryMockGetMyActivity) Inspect(f func(ctx context.Context, username string, limit int32)) *mRepositoryMockGetMyActivity {
+func (mmGetMyActivity *mRepositoryMockGetMyActivity) Inspect(f func(ctx context.Context, username string, regions region.Regions, indicatorIDs []int32, limit int32)) *mRepositoryMockGetMyActivity {
 	if mmGetMyActivity.mock.inspectFuncGetMyActivity != nil {
 		mmGetMyActivity.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetMyActivity")
 	}
@@ -4429,7 +4522,7 @@ func (mmGetMyActivity *mRepositoryMockGetMyActivity) Return(aa1 []homerepo.Activ
 }
 
 // Set uses given function f to mock the Repository.GetMyActivity method
-func (mmGetMyActivity *mRepositoryMockGetMyActivity) Set(f func(ctx context.Context, username string, limit int32) (aa1 []homerepo.ActivityItem, err error)) *RepositoryMock {
+func (mmGetMyActivity *mRepositoryMockGetMyActivity) Set(f func(ctx context.Context, username string, regions region.Regions, indicatorIDs []int32, limit int32) (aa1 []homerepo.ActivityItem, err error)) *RepositoryMock {
 	if mmGetMyActivity.defaultExpectation != nil {
 		mmGetMyActivity.mock.t.Fatalf("Default expectation is already set for the Repository.GetMyActivity method")
 	}
@@ -4445,14 +4538,14 @@ func (mmGetMyActivity *mRepositoryMockGetMyActivity) Set(f func(ctx context.Cont
 
 // When sets expectation for the Repository.GetMyActivity which will trigger the result defined by the following
 // Then helper
-func (mmGetMyActivity *mRepositoryMockGetMyActivity) When(ctx context.Context, username string, limit int32) *RepositoryMockGetMyActivityExpectation {
+func (mmGetMyActivity *mRepositoryMockGetMyActivity) When(ctx context.Context, username string, regions region.Regions, indicatorIDs []int32, limit int32) *RepositoryMockGetMyActivityExpectation {
 	if mmGetMyActivity.mock.funcGetMyActivity != nil {
 		mmGetMyActivity.mock.t.Fatalf("RepositoryMock.GetMyActivity mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetMyActivityExpectation{
 		mock:               mmGetMyActivity.mock,
-		params:             &RepositoryMockGetMyActivityParams{ctx, username, limit},
+		params:             &RepositoryMockGetMyActivityParams{ctx, username, regions, indicatorIDs, limit},
 		expectationOrigins: RepositoryMockGetMyActivityExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetMyActivity.expectations = append(mmGetMyActivity.expectations, expectation)
@@ -4487,17 +4580,17 @@ func (mmGetMyActivity *mRepositoryMockGetMyActivity) invocationsDone() bool {
 }
 
 // GetMyActivity implements mm_home.Repository
-func (mmGetMyActivity *RepositoryMock) GetMyActivity(ctx context.Context, username string, limit int32) (aa1 []homerepo.ActivityItem, err error) {
+func (mmGetMyActivity *RepositoryMock) GetMyActivity(ctx context.Context, username string, regions region.Regions, indicatorIDs []int32, limit int32) (aa1 []homerepo.ActivityItem, err error) {
 	mm_atomic.AddUint64(&mmGetMyActivity.beforeGetMyActivityCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetMyActivity.afterGetMyActivityCounter, 1)
 
 	mmGetMyActivity.t.Helper()
 
 	if mmGetMyActivity.inspectFuncGetMyActivity != nil {
-		mmGetMyActivity.inspectFuncGetMyActivity(ctx, username, limit)
+		mmGetMyActivity.inspectFuncGetMyActivity(ctx, username, regions, indicatorIDs, limit)
 	}
 
-	mm_params := RepositoryMockGetMyActivityParams{ctx, username, limit}
+	mm_params := RepositoryMockGetMyActivityParams{ctx, username, regions, indicatorIDs, limit}
 
 	// Record call args
 	mmGetMyActivity.GetMyActivityMock.mutex.Lock()
@@ -4516,7 +4609,7 @@ func (mmGetMyActivity *RepositoryMock) GetMyActivity(ctx context.Context, userna
 		mm_want := mmGetMyActivity.GetMyActivityMock.defaultExpectation.params
 		mm_want_ptrs := mmGetMyActivity.GetMyActivityMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetMyActivityParams{ctx, username, limit}
+		mm_got := RepositoryMockGetMyActivityParams{ctx, username, regions, indicatorIDs, limit}
 
 		if mm_want_ptrs != nil {
 
@@ -4528,6 +4621,16 @@ func (mmGetMyActivity *RepositoryMock) GetMyActivity(ctx context.Context, userna
 			if mm_want_ptrs.username != nil && !minimock.Equal(*mm_want_ptrs.username, mm_got.username) {
 				mmGetMyActivity.t.Errorf("RepositoryMock.GetMyActivity got unexpected parameter username, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmGetMyActivity.GetMyActivityMock.defaultExpectation.expectationOrigins.originUsername, *mm_want_ptrs.username, mm_got.username, minimock.Diff(*mm_want_ptrs.username, mm_got.username))
+			}
+
+			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
+				mmGetMyActivity.t.Errorf("RepositoryMock.GetMyActivity got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMyActivity.GetMyActivityMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+			if mm_want_ptrs.indicatorIDs != nil && !minimock.Equal(*mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs) {
+				mmGetMyActivity.t.Errorf("RepositoryMock.GetMyActivity got unexpected parameter indicatorIDs, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMyActivity.GetMyActivityMock.defaultExpectation.expectationOrigins.originIndicatorIDs, *mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs, minimock.Diff(*mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs))
 			}
 
 			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
@@ -4547,9 +4650,9 @@ func (mmGetMyActivity *RepositoryMock) GetMyActivity(ctx context.Context, userna
 		return (*mm_results).aa1, (*mm_results).err
 	}
 	if mmGetMyActivity.funcGetMyActivity != nil {
-		return mmGetMyActivity.funcGetMyActivity(ctx, username, limit)
+		return mmGetMyActivity.funcGetMyActivity(ctx, username, regions, indicatorIDs, limit)
 	}
-	mmGetMyActivity.t.Fatalf("Unexpected call to RepositoryMock.GetMyActivity. %v %v %v", ctx, username, limit)
+	mmGetMyActivity.t.Fatalf("Unexpected call to RepositoryMock.GetMyActivity. %v %v %v %v %v", ctx, username, regions, indicatorIDs, limit)
 	return
 }
 
@@ -4647,18 +4750,20 @@ type RepositoryMockGetMyTasksExpectation struct {
 
 // RepositoryMockGetMyTasksParams contains parameters of the Repository.GetMyTasks
 type RepositoryMockGetMyTasksParams struct {
-	ctx      context.Context
-	username string
-	regions  region.Regions
-	limit    int32
+	ctx                 context.Context
+	username            string
+	regions             region.Regions
+	allowedIndicatorIDs []string
+	limit               int32
 }
 
 // RepositoryMockGetMyTasksParamPtrs contains pointers to parameters of the Repository.GetMyTasks
 type RepositoryMockGetMyTasksParamPtrs struct {
-	ctx      *context.Context
-	username *string
-	regions  *region.Regions
-	limit    *int32
+	ctx                 *context.Context
+	username            *string
+	regions             *region.Regions
+	allowedIndicatorIDs *[]string
+	limit               *int32
 }
 
 // RepositoryMockGetMyTasksResults contains results of the Repository.GetMyTasks
@@ -4670,11 +4775,12 @@ type RepositoryMockGetMyTasksResults struct {
 
 // RepositoryMockGetMyTasksOrigins contains origins of expectations of the Repository.GetMyTasks
 type RepositoryMockGetMyTasksExpectationOrigins struct {
-	origin         string
-	originCtx      string
-	originUsername string
-	originRegions  string
-	originLimit    string
+	origin                    string
+	originCtx                 string
+	originUsername            string
+	originRegions             string
+	originAllowedIndicatorIDs string
+	originLimit               string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -4688,7 +4794,7 @@ func (mmGetMyTasks *mRepositoryMockGetMyTasks) Optional() *mRepositoryMockGetMyT
 }
 
 // Expect sets up expected params for Repository.GetMyTasks
-func (mmGetMyTasks *mRepositoryMockGetMyTasks) Expect(ctx context.Context, username string, regions region.Regions, limit int32) *mRepositoryMockGetMyTasks {
+func (mmGetMyTasks *mRepositoryMockGetMyTasks) Expect(ctx context.Context, username string, regions region.Regions, allowedIndicatorIDs []string, limit int32) *mRepositoryMockGetMyTasks {
 	if mmGetMyTasks.mock.funcGetMyTasks != nil {
 		mmGetMyTasks.mock.t.Fatalf("RepositoryMock.GetMyTasks mock is already set by Set")
 	}
@@ -4701,7 +4807,7 @@ func (mmGetMyTasks *mRepositoryMockGetMyTasks) Expect(ctx context.Context, usern
 		mmGetMyTasks.mock.t.Fatalf("RepositoryMock.GetMyTasks mock is already set by ExpectParams functions")
 	}
 
-	mmGetMyTasks.defaultExpectation.params = &RepositoryMockGetMyTasksParams{ctx, username, regions, limit}
+	mmGetMyTasks.defaultExpectation.params = &RepositoryMockGetMyTasksParams{ctx, username, regions, allowedIndicatorIDs, limit}
 	mmGetMyTasks.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetMyTasks.expectations {
 		if minimock.Equal(e.params, mmGetMyTasks.defaultExpectation.params) {
@@ -4781,8 +4887,31 @@ func (mmGetMyTasks *mRepositoryMockGetMyTasks) ExpectRegionsParam3(regions regio
 	return mmGetMyTasks
 }
 
-// ExpectLimitParam4 sets up expected param limit for Repository.GetMyTasks
-func (mmGetMyTasks *mRepositoryMockGetMyTasks) ExpectLimitParam4(limit int32) *mRepositoryMockGetMyTasks {
+// ExpectAllowedIndicatorIDsParam4 sets up expected param allowedIndicatorIDs for Repository.GetMyTasks
+func (mmGetMyTasks *mRepositoryMockGetMyTasks) ExpectAllowedIndicatorIDsParam4(allowedIndicatorIDs []string) *mRepositoryMockGetMyTasks {
+	if mmGetMyTasks.mock.funcGetMyTasks != nil {
+		mmGetMyTasks.mock.t.Fatalf("RepositoryMock.GetMyTasks mock is already set by Set")
+	}
+
+	if mmGetMyTasks.defaultExpectation == nil {
+		mmGetMyTasks.defaultExpectation = &RepositoryMockGetMyTasksExpectation{}
+	}
+
+	if mmGetMyTasks.defaultExpectation.params != nil {
+		mmGetMyTasks.mock.t.Fatalf("RepositoryMock.GetMyTasks mock is already set by Expect")
+	}
+
+	if mmGetMyTasks.defaultExpectation.paramPtrs == nil {
+		mmGetMyTasks.defaultExpectation.paramPtrs = &RepositoryMockGetMyTasksParamPtrs{}
+	}
+	mmGetMyTasks.defaultExpectation.paramPtrs.allowedIndicatorIDs = &allowedIndicatorIDs
+	mmGetMyTasks.defaultExpectation.expectationOrigins.originAllowedIndicatorIDs = minimock.CallerInfo(1)
+
+	return mmGetMyTasks
+}
+
+// ExpectLimitParam5 sets up expected param limit for Repository.GetMyTasks
+func (mmGetMyTasks *mRepositoryMockGetMyTasks) ExpectLimitParam5(limit int32) *mRepositoryMockGetMyTasks {
 	if mmGetMyTasks.mock.funcGetMyTasks != nil {
 		mmGetMyTasks.mock.t.Fatalf("RepositoryMock.GetMyTasks mock is already set by Set")
 	}
@@ -4805,7 +4934,7 @@ func (mmGetMyTasks *mRepositoryMockGetMyTasks) ExpectLimitParam4(limit int32) *m
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetMyTasks
-func (mmGetMyTasks *mRepositoryMockGetMyTasks) Inspect(f func(ctx context.Context, username string, regions region.Regions, limit int32)) *mRepositoryMockGetMyTasks {
+func (mmGetMyTasks *mRepositoryMockGetMyTasks) Inspect(f func(ctx context.Context, username string, regions region.Regions, allowedIndicatorIDs []string, limit int32)) *mRepositoryMockGetMyTasks {
 	if mmGetMyTasks.mock.inspectFuncGetMyTasks != nil {
 		mmGetMyTasks.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetMyTasks")
 	}
@@ -4830,7 +4959,7 @@ func (mmGetMyTasks *mRepositoryMockGetMyTasks) Return(ma1 []homerepo.MyTask, i1 
 }
 
 // Set uses given function f to mock the Repository.GetMyTasks method
-func (mmGetMyTasks *mRepositoryMockGetMyTasks) Set(f func(ctx context.Context, username string, regions region.Regions, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)) *RepositoryMock {
+func (mmGetMyTasks *mRepositoryMockGetMyTasks) Set(f func(ctx context.Context, username string, regions region.Regions, allowedIndicatorIDs []string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error)) *RepositoryMock {
 	if mmGetMyTasks.defaultExpectation != nil {
 		mmGetMyTasks.mock.t.Fatalf("Default expectation is already set for the Repository.GetMyTasks method")
 	}
@@ -4846,14 +4975,14 @@ func (mmGetMyTasks *mRepositoryMockGetMyTasks) Set(f func(ctx context.Context, u
 
 // When sets expectation for the Repository.GetMyTasks which will trigger the result defined by the following
 // Then helper
-func (mmGetMyTasks *mRepositoryMockGetMyTasks) When(ctx context.Context, username string, regions region.Regions, limit int32) *RepositoryMockGetMyTasksExpectation {
+func (mmGetMyTasks *mRepositoryMockGetMyTasks) When(ctx context.Context, username string, regions region.Regions, allowedIndicatorIDs []string, limit int32) *RepositoryMockGetMyTasksExpectation {
 	if mmGetMyTasks.mock.funcGetMyTasks != nil {
 		mmGetMyTasks.mock.t.Fatalf("RepositoryMock.GetMyTasks mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetMyTasksExpectation{
 		mock:               mmGetMyTasks.mock,
-		params:             &RepositoryMockGetMyTasksParams{ctx, username, regions, limit},
+		params:             &RepositoryMockGetMyTasksParams{ctx, username, regions, allowedIndicatorIDs, limit},
 		expectationOrigins: RepositoryMockGetMyTasksExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetMyTasks.expectations = append(mmGetMyTasks.expectations, expectation)
@@ -4888,17 +5017,17 @@ func (mmGetMyTasks *mRepositoryMockGetMyTasks) invocationsDone() bool {
 }
 
 // GetMyTasks implements mm_home.Repository
-func (mmGetMyTasks *RepositoryMock) GetMyTasks(ctx context.Context, username string, regions region.Regions, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error) {
+func (mmGetMyTasks *RepositoryMock) GetMyTasks(ctx context.Context, username string, regions region.Regions, allowedIndicatorIDs []string, limit int32) (ma1 []homerepo.MyTask, i1 int64, err error) {
 	mm_atomic.AddUint64(&mmGetMyTasks.beforeGetMyTasksCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetMyTasks.afterGetMyTasksCounter, 1)
 
 	mmGetMyTasks.t.Helper()
 
 	if mmGetMyTasks.inspectFuncGetMyTasks != nil {
-		mmGetMyTasks.inspectFuncGetMyTasks(ctx, username, regions, limit)
+		mmGetMyTasks.inspectFuncGetMyTasks(ctx, username, regions, allowedIndicatorIDs, limit)
 	}
 
-	mm_params := RepositoryMockGetMyTasksParams{ctx, username, regions, limit}
+	mm_params := RepositoryMockGetMyTasksParams{ctx, username, regions, allowedIndicatorIDs, limit}
 
 	// Record call args
 	mmGetMyTasks.GetMyTasksMock.mutex.Lock()
@@ -4917,7 +5046,7 @@ func (mmGetMyTasks *RepositoryMock) GetMyTasks(ctx context.Context, username str
 		mm_want := mmGetMyTasks.GetMyTasksMock.defaultExpectation.params
 		mm_want_ptrs := mmGetMyTasks.GetMyTasksMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetMyTasksParams{ctx, username, regions, limit}
+		mm_got := RepositoryMockGetMyTasksParams{ctx, username, regions, allowedIndicatorIDs, limit}
 
 		if mm_want_ptrs != nil {
 
@@ -4934,6 +5063,11 @@ func (mmGetMyTasks *RepositoryMock) GetMyTasks(ctx context.Context, username str
 			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
 				mmGetMyTasks.t.Errorf("RepositoryMock.GetMyTasks got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmGetMyTasks.GetMyTasksMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+			if mm_want_ptrs.allowedIndicatorIDs != nil && !minimock.Equal(*mm_want_ptrs.allowedIndicatorIDs, mm_got.allowedIndicatorIDs) {
+				mmGetMyTasks.t.Errorf("RepositoryMock.GetMyTasks got unexpected parameter allowedIndicatorIDs, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMyTasks.GetMyTasksMock.defaultExpectation.expectationOrigins.originAllowedIndicatorIDs, *mm_want_ptrs.allowedIndicatorIDs, mm_got.allowedIndicatorIDs, minimock.Diff(*mm_want_ptrs.allowedIndicatorIDs, mm_got.allowedIndicatorIDs))
 			}
 
 			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
@@ -4953,9 +5087,9 @@ func (mmGetMyTasks *RepositoryMock) GetMyTasks(ctx context.Context, username str
 		return (*mm_results).ma1, (*mm_results).i1, (*mm_results).err
 	}
 	if mmGetMyTasks.funcGetMyTasks != nil {
-		return mmGetMyTasks.funcGetMyTasks(ctx, username, regions, limit)
+		return mmGetMyTasks.funcGetMyTasks(ctx, username, regions, allowedIndicatorIDs, limit)
 	}
-	mmGetMyTasks.t.Fatalf("Unexpected call to RepositoryMock.GetMyTasks. %v %v %v %v", ctx, username, regions, limit)
+	mmGetMyTasks.t.Fatalf("Unexpected call to RepositoryMock.GetMyTasks. %v %v %v %v %v", ctx, username, regions, allowedIndicatorIDs, limit)
 	return
 }
 
@@ -5770,16 +5904,18 @@ type RepositoryMockGetRecentDecisionsExpectation struct {
 
 // RepositoryMockGetRecentDecisionsParams contains parameters of the Repository.GetRecentDecisions
 type RepositoryMockGetRecentDecisionsParams struct {
-	ctx     context.Context
-	regions region.Regions
-	limit   int32
+	ctx          context.Context
+	regions      region.Regions
+	indicatorIDs []int32
+	limit        int32
 }
 
 // RepositoryMockGetRecentDecisionsParamPtrs contains pointers to parameters of the Repository.GetRecentDecisions
 type RepositoryMockGetRecentDecisionsParamPtrs struct {
-	ctx     *context.Context
-	regions *region.Regions
-	limit   *int32
+	ctx          *context.Context
+	regions      *region.Regions
+	indicatorIDs *[]int32
+	limit        *int32
 }
 
 // RepositoryMockGetRecentDecisionsResults contains results of the Repository.GetRecentDecisions
@@ -5790,10 +5926,11 @@ type RepositoryMockGetRecentDecisionsResults struct {
 
 // RepositoryMockGetRecentDecisionsOrigins contains origins of expectations of the Repository.GetRecentDecisions
 type RepositoryMockGetRecentDecisionsExpectationOrigins struct {
-	origin        string
-	originCtx     string
-	originRegions string
-	originLimit   string
+	origin             string
+	originCtx          string
+	originRegions      string
+	originIndicatorIDs string
+	originLimit        string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -5807,7 +5944,7 @@ func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Optional() *mRepo
 }
 
 // Expect sets up expected params for Repository.GetRecentDecisions
-func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Expect(ctx context.Context, regions region.Regions, limit int32) *mRepositoryMockGetRecentDecisions {
+func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Expect(ctx context.Context, regions region.Regions, indicatorIDs []int32, limit int32) *mRepositoryMockGetRecentDecisions {
 	if mmGetRecentDecisions.mock.funcGetRecentDecisions != nil {
 		mmGetRecentDecisions.mock.t.Fatalf("RepositoryMock.GetRecentDecisions mock is already set by Set")
 	}
@@ -5820,7 +5957,7 @@ func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Expect(ctx contex
 		mmGetRecentDecisions.mock.t.Fatalf("RepositoryMock.GetRecentDecisions mock is already set by ExpectParams functions")
 	}
 
-	mmGetRecentDecisions.defaultExpectation.params = &RepositoryMockGetRecentDecisionsParams{ctx, regions, limit}
+	mmGetRecentDecisions.defaultExpectation.params = &RepositoryMockGetRecentDecisionsParams{ctx, regions, indicatorIDs, limit}
 	mmGetRecentDecisions.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetRecentDecisions.expectations {
 		if minimock.Equal(e.params, mmGetRecentDecisions.defaultExpectation.params) {
@@ -5877,8 +6014,31 @@ func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) ExpectRegionsPara
 	return mmGetRecentDecisions
 }
 
-// ExpectLimitParam3 sets up expected param limit for Repository.GetRecentDecisions
-func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) ExpectLimitParam3(limit int32) *mRepositoryMockGetRecentDecisions {
+// ExpectIndicatorIDsParam3 sets up expected param indicatorIDs for Repository.GetRecentDecisions
+func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) ExpectIndicatorIDsParam3(indicatorIDs []int32) *mRepositoryMockGetRecentDecisions {
+	if mmGetRecentDecisions.mock.funcGetRecentDecisions != nil {
+		mmGetRecentDecisions.mock.t.Fatalf("RepositoryMock.GetRecentDecisions mock is already set by Set")
+	}
+
+	if mmGetRecentDecisions.defaultExpectation == nil {
+		mmGetRecentDecisions.defaultExpectation = &RepositoryMockGetRecentDecisionsExpectation{}
+	}
+
+	if mmGetRecentDecisions.defaultExpectation.params != nil {
+		mmGetRecentDecisions.mock.t.Fatalf("RepositoryMock.GetRecentDecisions mock is already set by Expect")
+	}
+
+	if mmGetRecentDecisions.defaultExpectation.paramPtrs == nil {
+		mmGetRecentDecisions.defaultExpectation.paramPtrs = &RepositoryMockGetRecentDecisionsParamPtrs{}
+	}
+	mmGetRecentDecisions.defaultExpectation.paramPtrs.indicatorIDs = &indicatorIDs
+	mmGetRecentDecisions.defaultExpectation.expectationOrigins.originIndicatorIDs = minimock.CallerInfo(1)
+
+	return mmGetRecentDecisions
+}
+
+// ExpectLimitParam4 sets up expected param limit for Repository.GetRecentDecisions
+func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) ExpectLimitParam4(limit int32) *mRepositoryMockGetRecentDecisions {
 	if mmGetRecentDecisions.mock.funcGetRecentDecisions != nil {
 		mmGetRecentDecisions.mock.t.Fatalf("RepositoryMock.GetRecentDecisions mock is already set by Set")
 	}
@@ -5901,7 +6061,7 @@ func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) ExpectLimitParam3
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetRecentDecisions
-func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Inspect(f func(ctx context.Context, regions region.Regions, limit int32)) *mRepositoryMockGetRecentDecisions {
+func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Inspect(f func(ctx context.Context, regions region.Regions, indicatorIDs []int32, limit int32)) *mRepositoryMockGetRecentDecisions {
 	if mmGetRecentDecisions.mock.inspectFuncGetRecentDecisions != nil {
 		mmGetRecentDecisions.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetRecentDecisions")
 	}
@@ -5926,7 +6086,7 @@ func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Return(da1 []home
 }
 
 // Set uses given function f to mock the Repository.GetRecentDecisions method
-func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Set(f func(ctx context.Context, regions region.Regions, limit int32) (da1 []homerepo.DecisionItem, err error)) *RepositoryMock {
+func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Set(f func(ctx context.Context, regions region.Regions, indicatorIDs []int32, limit int32) (da1 []homerepo.DecisionItem, err error)) *RepositoryMock {
 	if mmGetRecentDecisions.defaultExpectation != nil {
 		mmGetRecentDecisions.mock.t.Fatalf("Default expectation is already set for the Repository.GetRecentDecisions method")
 	}
@@ -5942,14 +6102,14 @@ func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) Set(f func(ctx co
 
 // When sets expectation for the Repository.GetRecentDecisions which will trigger the result defined by the following
 // Then helper
-func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) When(ctx context.Context, regions region.Regions, limit int32) *RepositoryMockGetRecentDecisionsExpectation {
+func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) When(ctx context.Context, regions region.Regions, indicatorIDs []int32, limit int32) *RepositoryMockGetRecentDecisionsExpectation {
 	if mmGetRecentDecisions.mock.funcGetRecentDecisions != nil {
 		mmGetRecentDecisions.mock.t.Fatalf("RepositoryMock.GetRecentDecisions mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetRecentDecisionsExpectation{
 		mock:               mmGetRecentDecisions.mock,
-		params:             &RepositoryMockGetRecentDecisionsParams{ctx, regions, limit},
+		params:             &RepositoryMockGetRecentDecisionsParams{ctx, regions, indicatorIDs, limit},
 		expectationOrigins: RepositoryMockGetRecentDecisionsExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetRecentDecisions.expectations = append(mmGetRecentDecisions.expectations, expectation)
@@ -5984,17 +6144,17 @@ func (mmGetRecentDecisions *mRepositoryMockGetRecentDecisions) invocationsDone()
 }
 
 // GetRecentDecisions implements mm_home.Repository
-func (mmGetRecentDecisions *RepositoryMock) GetRecentDecisions(ctx context.Context, regions region.Regions, limit int32) (da1 []homerepo.DecisionItem, err error) {
+func (mmGetRecentDecisions *RepositoryMock) GetRecentDecisions(ctx context.Context, regions region.Regions, indicatorIDs []int32, limit int32) (da1 []homerepo.DecisionItem, err error) {
 	mm_atomic.AddUint64(&mmGetRecentDecisions.beforeGetRecentDecisionsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetRecentDecisions.afterGetRecentDecisionsCounter, 1)
 
 	mmGetRecentDecisions.t.Helper()
 
 	if mmGetRecentDecisions.inspectFuncGetRecentDecisions != nil {
-		mmGetRecentDecisions.inspectFuncGetRecentDecisions(ctx, regions, limit)
+		mmGetRecentDecisions.inspectFuncGetRecentDecisions(ctx, regions, indicatorIDs, limit)
 	}
 
-	mm_params := RepositoryMockGetRecentDecisionsParams{ctx, regions, limit}
+	mm_params := RepositoryMockGetRecentDecisionsParams{ctx, regions, indicatorIDs, limit}
 
 	// Record call args
 	mmGetRecentDecisions.GetRecentDecisionsMock.mutex.Lock()
@@ -6013,7 +6173,7 @@ func (mmGetRecentDecisions *RepositoryMock) GetRecentDecisions(ctx context.Conte
 		mm_want := mmGetRecentDecisions.GetRecentDecisionsMock.defaultExpectation.params
 		mm_want_ptrs := mmGetRecentDecisions.GetRecentDecisionsMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetRecentDecisionsParams{ctx, regions, limit}
+		mm_got := RepositoryMockGetRecentDecisionsParams{ctx, regions, indicatorIDs, limit}
 
 		if mm_want_ptrs != nil {
 
@@ -6025,6 +6185,11 @@ func (mmGetRecentDecisions *RepositoryMock) GetRecentDecisions(ctx context.Conte
 			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
 				mmGetRecentDecisions.t.Errorf("RepositoryMock.GetRecentDecisions got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmGetRecentDecisions.GetRecentDecisionsMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+			if mm_want_ptrs.indicatorIDs != nil && !minimock.Equal(*mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs) {
+				mmGetRecentDecisions.t.Errorf("RepositoryMock.GetRecentDecisions got unexpected parameter indicatorIDs, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetRecentDecisions.GetRecentDecisionsMock.defaultExpectation.expectationOrigins.originIndicatorIDs, *mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs, minimock.Diff(*mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs))
 			}
 
 			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
@@ -6044,9 +6209,9 @@ func (mmGetRecentDecisions *RepositoryMock) GetRecentDecisions(ctx context.Conte
 		return (*mm_results).da1, (*mm_results).err
 	}
 	if mmGetRecentDecisions.funcGetRecentDecisions != nil {
-		return mmGetRecentDecisions.funcGetRecentDecisions(ctx, regions, limit)
+		return mmGetRecentDecisions.funcGetRecentDecisions(ctx, regions, indicatorIDs, limit)
 	}
-	mmGetRecentDecisions.t.Fatalf("Unexpected call to RepositoryMock.GetRecentDecisions. %v %v %v", ctx, regions, limit)
+	mmGetRecentDecisions.t.Fatalf("Unexpected call to RepositoryMock.GetRecentDecisions. %v %v %v %v", ctx, regions, indicatorIDs, limit)
 	return
 }
 
@@ -6144,16 +6309,20 @@ type RepositoryMockGetTeamActivityExpectation struct {
 
 // RepositoryMockGetTeamActivityParams contains parameters of the Repository.GetTeamActivity
 type RepositoryMockGetTeamActivityParams struct {
-	ctx      context.Context
-	username *string
-	limit    int32
+	ctx          context.Context
+	username     *string
+	regions      region.Regions
+	indicatorIDs []int32
+	limit        int32
 }
 
 // RepositoryMockGetTeamActivityParamPtrs contains pointers to parameters of the Repository.GetTeamActivity
 type RepositoryMockGetTeamActivityParamPtrs struct {
-	ctx      *context.Context
-	username **string
-	limit    *int32
+	ctx          *context.Context
+	username     **string
+	regions      *region.Regions
+	indicatorIDs *[]int32
+	limit        *int32
 }
 
 // RepositoryMockGetTeamActivityResults contains results of the Repository.GetTeamActivity
@@ -6164,10 +6333,12 @@ type RepositoryMockGetTeamActivityResults struct {
 
 // RepositoryMockGetTeamActivityOrigins contains origins of expectations of the Repository.GetTeamActivity
 type RepositoryMockGetTeamActivityExpectationOrigins struct {
-	origin         string
-	originCtx      string
-	originUsername string
-	originLimit    string
+	origin             string
+	originCtx          string
+	originUsername     string
+	originRegions      string
+	originIndicatorIDs string
+	originLimit        string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -6181,7 +6352,7 @@ func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Optional() *mRepository
 }
 
 // Expect sets up expected params for Repository.GetTeamActivity
-func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Expect(ctx context.Context, username *string, limit int32) *mRepositoryMockGetTeamActivity {
+func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Expect(ctx context.Context, username *string, regions region.Regions, indicatorIDs []int32, limit int32) *mRepositoryMockGetTeamActivity {
 	if mmGetTeamActivity.mock.funcGetTeamActivity != nil {
 		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by Set")
 	}
@@ -6194,7 +6365,7 @@ func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Expect(ctx context.Cont
 		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by ExpectParams functions")
 	}
 
-	mmGetTeamActivity.defaultExpectation.params = &RepositoryMockGetTeamActivityParams{ctx, username, limit}
+	mmGetTeamActivity.defaultExpectation.params = &RepositoryMockGetTeamActivityParams{ctx, username, regions, indicatorIDs, limit}
 	mmGetTeamActivity.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetTeamActivity.expectations {
 		if minimock.Equal(e.params, mmGetTeamActivity.defaultExpectation.params) {
@@ -6251,8 +6422,54 @@ func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) ExpectUsernameParam2(us
 	return mmGetTeamActivity
 }
 
-// ExpectLimitParam3 sets up expected param limit for Repository.GetTeamActivity
-func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) ExpectLimitParam3(limit int32) *mRepositoryMockGetTeamActivity {
+// ExpectRegionsParam3 sets up expected param regions for Repository.GetTeamActivity
+func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) ExpectRegionsParam3(regions region.Regions) *mRepositoryMockGetTeamActivity {
+	if mmGetTeamActivity.mock.funcGetTeamActivity != nil {
+		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by Set")
+	}
+
+	if mmGetTeamActivity.defaultExpectation == nil {
+		mmGetTeamActivity.defaultExpectation = &RepositoryMockGetTeamActivityExpectation{}
+	}
+
+	if mmGetTeamActivity.defaultExpectation.params != nil {
+		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by Expect")
+	}
+
+	if mmGetTeamActivity.defaultExpectation.paramPtrs == nil {
+		mmGetTeamActivity.defaultExpectation.paramPtrs = &RepositoryMockGetTeamActivityParamPtrs{}
+	}
+	mmGetTeamActivity.defaultExpectation.paramPtrs.regions = &regions
+	mmGetTeamActivity.defaultExpectation.expectationOrigins.originRegions = minimock.CallerInfo(1)
+
+	return mmGetTeamActivity
+}
+
+// ExpectIndicatorIDsParam4 sets up expected param indicatorIDs for Repository.GetTeamActivity
+func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) ExpectIndicatorIDsParam4(indicatorIDs []int32) *mRepositoryMockGetTeamActivity {
+	if mmGetTeamActivity.mock.funcGetTeamActivity != nil {
+		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by Set")
+	}
+
+	if mmGetTeamActivity.defaultExpectation == nil {
+		mmGetTeamActivity.defaultExpectation = &RepositoryMockGetTeamActivityExpectation{}
+	}
+
+	if mmGetTeamActivity.defaultExpectation.params != nil {
+		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by Expect")
+	}
+
+	if mmGetTeamActivity.defaultExpectation.paramPtrs == nil {
+		mmGetTeamActivity.defaultExpectation.paramPtrs = &RepositoryMockGetTeamActivityParamPtrs{}
+	}
+	mmGetTeamActivity.defaultExpectation.paramPtrs.indicatorIDs = &indicatorIDs
+	mmGetTeamActivity.defaultExpectation.expectationOrigins.originIndicatorIDs = minimock.CallerInfo(1)
+
+	return mmGetTeamActivity
+}
+
+// ExpectLimitParam5 sets up expected param limit for Repository.GetTeamActivity
+func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) ExpectLimitParam5(limit int32) *mRepositoryMockGetTeamActivity {
 	if mmGetTeamActivity.mock.funcGetTeamActivity != nil {
 		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by Set")
 	}
@@ -6275,7 +6492,7 @@ func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) ExpectLimitParam3(limit
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTeamActivity
-func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Inspect(f func(ctx context.Context, username *string, limit int32)) *mRepositoryMockGetTeamActivity {
+func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Inspect(f func(ctx context.Context, username *string, regions region.Regions, indicatorIDs []int32, limit int32)) *mRepositoryMockGetTeamActivity {
 	if mmGetTeamActivity.mock.inspectFuncGetTeamActivity != nil {
 		mmGetTeamActivity.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTeamActivity")
 	}
@@ -6300,7 +6517,7 @@ func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Return(aa1 []homerepo.A
 }
 
 // Set uses given function f to mock the Repository.GetTeamActivity method
-func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Set(f func(ctx context.Context, username *string, limit int32) (aa1 []homerepo.ActivityItem, err error)) *RepositoryMock {
+func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Set(f func(ctx context.Context, username *string, regions region.Regions, indicatorIDs []int32, limit int32) (aa1 []homerepo.ActivityItem, err error)) *RepositoryMock {
 	if mmGetTeamActivity.defaultExpectation != nil {
 		mmGetTeamActivity.mock.t.Fatalf("Default expectation is already set for the Repository.GetTeamActivity method")
 	}
@@ -6316,14 +6533,14 @@ func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) Set(f func(ctx context.
 
 // When sets expectation for the Repository.GetTeamActivity which will trigger the result defined by the following
 // Then helper
-func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) When(ctx context.Context, username *string, limit int32) *RepositoryMockGetTeamActivityExpectation {
+func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) When(ctx context.Context, username *string, regions region.Regions, indicatorIDs []int32, limit int32) *RepositoryMockGetTeamActivityExpectation {
 	if mmGetTeamActivity.mock.funcGetTeamActivity != nil {
 		mmGetTeamActivity.mock.t.Fatalf("RepositoryMock.GetTeamActivity mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetTeamActivityExpectation{
 		mock:               mmGetTeamActivity.mock,
-		params:             &RepositoryMockGetTeamActivityParams{ctx, username, limit},
+		params:             &RepositoryMockGetTeamActivityParams{ctx, username, regions, indicatorIDs, limit},
 		expectationOrigins: RepositoryMockGetTeamActivityExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetTeamActivity.expectations = append(mmGetTeamActivity.expectations, expectation)
@@ -6358,17 +6575,17 @@ func (mmGetTeamActivity *mRepositoryMockGetTeamActivity) invocationsDone() bool 
 }
 
 // GetTeamActivity implements mm_home.Repository
-func (mmGetTeamActivity *RepositoryMock) GetTeamActivity(ctx context.Context, username *string, limit int32) (aa1 []homerepo.ActivityItem, err error) {
+func (mmGetTeamActivity *RepositoryMock) GetTeamActivity(ctx context.Context, username *string, regions region.Regions, indicatorIDs []int32, limit int32) (aa1 []homerepo.ActivityItem, err error) {
 	mm_atomic.AddUint64(&mmGetTeamActivity.beforeGetTeamActivityCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTeamActivity.afterGetTeamActivityCounter, 1)
 
 	mmGetTeamActivity.t.Helper()
 
 	if mmGetTeamActivity.inspectFuncGetTeamActivity != nil {
-		mmGetTeamActivity.inspectFuncGetTeamActivity(ctx, username, limit)
+		mmGetTeamActivity.inspectFuncGetTeamActivity(ctx, username, regions, indicatorIDs, limit)
 	}
 
-	mm_params := RepositoryMockGetTeamActivityParams{ctx, username, limit}
+	mm_params := RepositoryMockGetTeamActivityParams{ctx, username, regions, indicatorIDs, limit}
 
 	// Record call args
 	mmGetTeamActivity.GetTeamActivityMock.mutex.Lock()
@@ -6387,7 +6604,7 @@ func (mmGetTeamActivity *RepositoryMock) GetTeamActivity(ctx context.Context, us
 		mm_want := mmGetTeamActivity.GetTeamActivityMock.defaultExpectation.params
 		mm_want_ptrs := mmGetTeamActivity.GetTeamActivityMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetTeamActivityParams{ctx, username, limit}
+		mm_got := RepositoryMockGetTeamActivityParams{ctx, username, regions, indicatorIDs, limit}
 
 		if mm_want_ptrs != nil {
 
@@ -6399,6 +6616,16 @@ func (mmGetTeamActivity *RepositoryMock) GetTeamActivity(ctx context.Context, us
 			if mm_want_ptrs.username != nil && !minimock.Equal(*mm_want_ptrs.username, mm_got.username) {
 				mmGetTeamActivity.t.Errorf("RepositoryMock.GetTeamActivity got unexpected parameter username, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmGetTeamActivity.GetTeamActivityMock.defaultExpectation.expectationOrigins.originUsername, *mm_want_ptrs.username, mm_got.username, minimock.Diff(*mm_want_ptrs.username, mm_got.username))
+			}
+
+			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
+				mmGetTeamActivity.t.Errorf("RepositoryMock.GetTeamActivity got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTeamActivity.GetTeamActivityMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+			if mm_want_ptrs.indicatorIDs != nil && !minimock.Equal(*mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs) {
+				mmGetTeamActivity.t.Errorf("RepositoryMock.GetTeamActivity got unexpected parameter indicatorIDs, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTeamActivity.GetTeamActivityMock.defaultExpectation.expectationOrigins.originIndicatorIDs, *mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs, minimock.Diff(*mm_want_ptrs.indicatorIDs, mm_got.indicatorIDs))
 			}
 
 			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
@@ -6418,9 +6645,9 @@ func (mmGetTeamActivity *RepositoryMock) GetTeamActivity(ctx context.Context, us
 		return (*mm_results).aa1, (*mm_results).err
 	}
 	if mmGetTeamActivity.funcGetTeamActivity != nil {
-		return mmGetTeamActivity.funcGetTeamActivity(ctx, username, limit)
+		return mmGetTeamActivity.funcGetTeamActivity(ctx, username, regions, indicatorIDs, limit)
 	}
-	mmGetTeamActivity.t.Fatalf("Unexpected call to RepositoryMock.GetTeamActivity. %v %v %v", ctx, username, limit)
+	mmGetTeamActivity.t.Fatalf("Unexpected call to RepositoryMock.GetTeamActivity. %v %v %v %v %v", ctx, username, regions, indicatorIDs, limit)
 	return
 }
 
@@ -7302,6 +7529,349 @@ func (m *RepositoryMock) MinimockGetTenderParticipantDistributionInspect() {
 	}
 }
 
+type mRepositoryMockGetVisualizationIndicatorsSummary struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetVisualizationIndicatorsSummaryExpectation
+	expectations       []*RepositoryMockGetVisualizationIndicatorsSummaryExpectation
+
+	callArgs []*RepositoryMockGetVisualizationIndicatorsSummaryParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetVisualizationIndicatorsSummaryExpectation specifies expectation struct of the Repository.GetVisualizationIndicatorsSummary
+type RepositoryMockGetVisualizationIndicatorsSummaryExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetVisualizationIndicatorsSummaryParams
+	paramPtrs          *RepositoryMockGetVisualizationIndicatorsSummaryParamPtrs
+	expectationOrigins RepositoryMockGetVisualizationIndicatorsSummaryExpectationOrigins
+	results            *RepositoryMockGetVisualizationIndicatorsSummaryResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetVisualizationIndicatorsSummaryParams contains parameters of the Repository.GetVisualizationIndicatorsSummary
+type RepositoryMockGetVisualizationIndicatorsSummaryParams struct {
+	ctx  context.Context
+	year int32
+}
+
+// RepositoryMockGetVisualizationIndicatorsSummaryParamPtrs contains pointers to parameters of the Repository.GetVisualizationIndicatorsSummary
+type RepositoryMockGetVisualizationIndicatorsSummaryParamPtrs struct {
+	ctx  *context.Context
+	year *int32
+}
+
+// RepositoryMockGetVisualizationIndicatorsSummaryResults contains results of the Repository.GetVisualizationIndicatorsSummary
+type RepositoryMockGetVisualizationIndicatorsSummaryResults struct {
+	ia1 []homerepo.IndicatorSummary
+	err error
+}
+
+// RepositoryMockGetVisualizationIndicatorsSummaryOrigins contains origins of expectations of the Repository.GetVisualizationIndicatorsSummary
+type RepositoryMockGetVisualizationIndicatorsSummaryExpectationOrigins struct {
+	origin     string
+	originCtx  string
+	originYear string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) Optional() *mRepositoryMockGetVisualizationIndicatorsSummary {
+	mmGetVisualizationIndicatorsSummary.optional = true
+	return mmGetVisualizationIndicatorsSummary
+}
+
+// Expect sets up expected params for Repository.GetVisualizationIndicatorsSummary
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) Expect(ctx context.Context, year int32) *mRepositoryMockGetVisualizationIndicatorsSummary {
+	if mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummary != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by Set")
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation == nil {
+		mmGetVisualizationIndicatorsSummary.defaultExpectation = &RepositoryMockGetVisualizationIndicatorsSummaryExpectation{}
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation.paramPtrs != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by ExpectParams functions")
+	}
+
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.params = &RepositoryMockGetVisualizationIndicatorsSummaryParams{ctx, year}
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetVisualizationIndicatorsSummary.expectations {
+		if minimock.Equal(e.params, mmGetVisualizationIndicatorsSummary.defaultExpectation.params) {
+			mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetVisualizationIndicatorsSummary.defaultExpectation.params)
+		}
+	}
+
+	return mmGetVisualizationIndicatorsSummary
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetVisualizationIndicatorsSummary
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetVisualizationIndicatorsSummary {
+	if mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummary != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by Set")
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation == nil {
+		mmGetVisualizationIndicatorsSummary.defaultExpectation = &RepositoryMockGetVisualizationIndicatorsSummaryExpectation{}
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation.params != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by Expect")
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation.paramPtrs == nil {
+		mmGetVisualizationIndicatorsSummary.defaultExpectation.paramPtrs = &RepositoryMockGetVisualizationIndicatorsSummaryParamPtrs{}
+	}
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetVisualizationIndicatorsSummary
+}
+
+// ExpectYearParam2 sets up expected param year for Repository.GetVisualizationIndicatorsSummary
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) ExpectYearParam2(year int32) *mRepositoryMockGetVisualizationIndicatorsSummary {
+	if mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummary != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by Set")
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation == nil {
+		mmGetVisualizationIndicatorsSummary.defaultExpectation = &RepositoryMockGetVisualizationIndicatorsSummaryExpectation{}
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation.params != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by Expect")
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation.paramPtrs == nil {
+		mmGetVisualizationIndicatorsSummary.defaultExpectation.paramPtrs = &RepositoryMockGetVisualizationIndicatorsSummaryParamPtrs{}
+	}
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.paramPtrs.year = &year
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.expectationOrigins.originYear = minimock.CallerInfo(1)
+
+	return mmGetVisualizationIndicatorsSummary
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetVisualizationIndicatorsSummary
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) Inspect(f func(ctx context.Context, year int32)) *mRepositoryMockGetVisualizationIndicatorsSummary {
+	if mmGetVisualizationIndicatorsSummary.mock.inspectFuncGetVisualizationIndicatorsSummary != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetVisualizationIndicatorsSummary")
+	}
+
+	mmGetVisualizationIndicatorsSummary.mock.inspectFuncGetVisualizationIndicatorsSummary = f
+
+	return mmGetVisualizationIndicatorsSummary
+}
+
+// Return sets up results that will be returned by Repository.GetVisualizationIndicatorsSummary
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) Return(ia1 []homerepo.IndicatorSummary, err error) *RepositoryMock {
+	if mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummary != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by Set")
+	}
+
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation == nil {
+		mmGetVisualizationIndicatorsSummary.defaultExpectation = &RepositoryMockGetVisualizationIndicatorsSummaryExpectation{mock: mmGetVisualizationIndicatorsSummary.mock}
+	}
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.results = &RepositoryMockGetVisualizationIndicatorsSummaryResults{ia1, err}
+	mmGetVisualizationIndicatorsSummary.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetVisualizationIndicatorsSummary.mock
+}
+
+// Set uses given function f to mock the Repository.GetVisualizationIndicatorsSummary method
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) Set(f func(ctx context.Context, year int32) (ia1 []homerepo.IndicatorSummary, err error)) *RepositoryMock {
+	if mmGetVisualizationIndicatorsSummary.defaultExpectation != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("Default expectation is already set for the Repository.GetVisualizationIndicatorsSummary method")
+	}
+
+	if len(mmGetVisualizationIndicatorsSummary.expectations) > 0 {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("Some expectations are already set for the Repository.GetVisualizationIndicatorsSummary method")
+	}
+
+	mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummary = f
+	mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummaryOrigin = minimock.CallerInfo(1)
+	return mmGetVisualizationIndicatorsSummary.mock
+}
+
+// When sets expectation for the Repository.GetVisualizationIndicatorsSummary which will trigger the result defined by the following
+// Then helper
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) When(ctx context.Context, year int32) *RepositoryMockGetVisualizationIndicatorsSummaryExpectation {
+	if mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummary != nil {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("RepositoryMock.GetVisualizationIndicatorsSummary mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetVisualizationIndicatorsSummaryExpectation{
+		mock:               mmGetVisualizationIndicatorsSummary.mock,
+		params:             &RepositoryMockGetVisualizationIndicatorsSummaryParams{ctx, year},
+		expectationOrigins: RepositoryMockGetVisualizationIndicatorsSummaryExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetVisualizationIndicatorsSummary.expectations = append(mmGetVisualizationIndicatorsSummary.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetVisualizationIndicatorsSummary return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetVisualizationIndicatorsSummaryExpectation) Then(ia1 []homerepo.IndicatorSummary, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetVisualizationIndicatorsSummaryResults{ia1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetVisualizationIndicatorsSummary should be invoked
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) Times(n uint64) *mRepositoryMockGetVisualizationIndicatorsSummary {
+	if n == 0 {
+		mmGetVisualizationIndicatorsSummary.mock.t.Fatalf("Times of RepositoryMock.GetVisualizationIndicatorsSummary mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetVisualizationIndicatorsSummary.expectedInvocations, n)
+	mmGetVisualizationIndicatorsSummary.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetVisualizationIndicatorsSummary
+}
+
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) invocationsDone() bool {
+	if len(mmGetVisualizationIndicatorsSummary.expectations) == 0 && mmGetVisualizationIndicatorsSummary.defaultExpectation == nil && mmGetVisualizationIndicatorsSummary.mock.funcGetVisualizationIndicatorsSummary == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetVisualizationIndicatorsSummary.mock.afterGetVisualizationIndicatorsSummaryCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetVisualizationIndicatorsSummary.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetVisualizationIndicatorsSummary implements mm_home.Repository
+func (mmGetVisualizationIndicatorsSummary *RepositoryMock) GetVisualizationIndicatorsSummary(ctx context.Context, year int32) (ia1 []homerepo.IndicatorSummary, err error) {
+	mm_atomic.AddUint64(&mmGetVisualizationIndicatorsSummary.beforeGetVisualizationIndicatorsSummaryCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetVisualizationIndicatorsSummary.afterGetVisualizationIndicatorsSummaryCounter, 1)
+
+	mmGetVisualizationIndicatorsSummary.t.Helper()
+
+	if mmGetVisualizationIndicatorsSummary.inspectFuncGetVisualizationIndicatorsSummary != nil {
+		mmGetVisualizationIndicatorsSummary.inspectFuncGetVisualizationIndicatorsSummary(ctx, year)
+	}
+
+	mm_params := RepositoryMockGetVisualizationIndicatorsSummaryParams{ctx, year}
+
+	// Record call args
+	mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.mutex.Lock()
+	mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.callArgs = append(mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.callArgs, &mm_params)
+	mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.mutex.Unlock()
+
+	for _, e := range mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ia1, e.results.err
+		}
+	}
+
+	if mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation.params
+		mm_want_ptrs := mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetVisualizationIndicatorsSummaryParams{ctx, year}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetVisualizationIndicatorsSummary.t.Errorf("RepositoryMock.GetVisualizationIndicatorsSummary got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.year != nil && !minimock.Equal(*mm_want_ptrs.year, mm_got.year) {
+				mmGetVisualizationIndicatorsSummary.t.Errorf("RepositoryMock.GetVisualizationIndicatorsSummary got unexpected parameter year, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation.expectationOrigins.originYear, *mm_want_ptrs.year, mm_got.year, minimock.Diff(*mm_want_ptrs.year, mm_got.year))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetVisualizationIndicatorsSummary.t.Errorf("RepositoryMock.GetVisualizationIndicatorsSummary got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetVisualizationIndicatorsSummary.GetVisualizationIndicatorsSummaryMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetVisualizationIndicatorsSummary.t.Fatal("No results are set for the RepositoryMock.GetVisualizationIndicatorsSummary")
+		}
+		return (*mm_results).ia1, (*mm_results).err
+	}
+	if mmGetVisualizationIndicatorsSummary.funcGetVisualizationIndicatorsSummary != nil {
+		return mmGetVisualizationIndicatorsSummary.funcGetVisualizationIndicatorsSummary(ctx, year)
+	}
+	mmGetVisualizationIndicatorsSummary.t.Fatalf("Unexpected call to RepositoryMock.GetVisualizationIndicatorsSummary. %v %v", ctx, year)
+	return
+}
+
+// GetVisualizationIndicatorsSummaryAfterCounter returns a count of finished RepositoryMock.GetVisualizationIndicatorsSummary invocations
+func (mmGetVisualizationIndicatorsSummary *RepositoryMock) GetVisualizationIndicatorsSummaryAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetVisualizationIndicatorsSummary.afterGetVisualizationIndicatorsSummaryCounter)
+}
+
+// GetVisualizationIndicatorsSummaryBeforeCounter returns a count of RepositoryMock.GetVisualizationIndicatorsSummary invocations
+func (mmGetVisualizationIndicatorsSummary *RepositoryMock) GetVisualizationIndicatorsSummaryBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetVisualizationIndicatorsSummary.beforeGetVisualizationIndicatorsSummaryCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetVisualizationIndicatorsSummary.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetVisualizationIndicatorsSummary *mRepositoryMockGetVisualizationIndicatorsSummary) Calls() []*RepositoryMockGetVisualizationIndicatorsSummaryParams {
+	mmGetVisualizationIndicatorsSummary.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetVisualizationIndicatorsSummaryParams, len(mmGetVisualizationIndicatorsSummary.callArgs))
+	copy(argCopy, mmGetVisualizationIndicatorsSummary.callArgs)
+
+	mmGetVisualizationIndicatorsSummary.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetVisualizationIndicatorsSummaryDone returns true if the count of the GetVisualizationIndicatorsSummary invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetVisualizationIndicatorsSummaryDone() bool {
+	if m.GetVisualizationIndicatorsSummaryMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetVisualizationIndicatorsSummaryMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetVisualizationIndicatorsSummaryMock.invocationsDone()
+}
+
+// MinimockGetVisualizationIndicatorsSummaryInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetVisualizationIndicatorsSummaryInspect() {
+	for _, e := range m.GetVisualizationIndicatorsSummaryMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetVisualizationIndicatorsSummary at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetVisualizationIndicatorsSummaryCounter := mm_atomic.LoadUint64(&m.afterGetVisualizationIndicatorsSummaryCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetVisualizationIndicatorsSummaryMock.defaultExpectation != nil && afterGetVisualizationIndicatorsSummaryCounter < 1 {
+		if m.GetVisualizationIndicatorsSummaryMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetVisualizationIndicatorsSummary at\n%s", m.GetVisualizationIndicatorsSummaryMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetVisualizationIndicatorsSummary at\n%s with params: %#v", m.GetVisualizationIndicatorsSummaryMock.defaultExpectation.expectationOrigins.origin, *m.GetVisualizationIndicatorsSummaryMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetVisualizationIndicatorsSummary != nil && afterGetVisualizationIndicatorsSummaryCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetVisualizationIndicatorsSummary at\n%s", m.funcGetVisualizationIndicatorsSummaryOrigin)
+	}
+
+	if !m.GetVisualizationIndicatorsSummaryMock.invocationsDone() && afterGetVisualizationIndicatorsSummaryCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetVisualizationIndicatorsSummary at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetVisualizationIndicatorsSummaryMock.expectedInvocations), m.GetVisualizationIndicatorsSummaryMock.expectedInvocationsOrigin, afterGetVisualizationIndicatorsSummaryCounter)
+	}
+}
+
 // MinimockFinish checks that all mocked methods have been called the expected number of times
 func (m *RepositoryMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
@@ -7343,6 +7913,8 @@ func (m *RepositoryMock) MinimockFinish() {
 			m.MinimockGetTenderCompetitionByYearInspect()
 
 			m.MinimockGetTenderParticipantDistributionInspect()
+
+			m.MinimockGetVisualizationIndicatorsSummaryInspect()
 		}
 	})
 }
@@ -7384,5 +7956,6 @@ func (m *RepositoryMock) minimockDone() bool {
 		m.MinimockGetRecentDecisionsDone() &&
 		m.MinimockGetTeamActivityDone() &&
 		m.MinimockGetTenderCompetitionByYearDone() &&
-		m.MinimockGetTenderParticipantDistributionDone()
+		m.MinimockGetTenderParticipantDistributionDone() &&
+		m.MinimockGetVisualizationIndicatorsSummaryDone()
 }

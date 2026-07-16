@@ -14,6 +14,7 @@ import { Page } from "@/components/page-shell";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useIndicatorAccessFlags } from "@/lib/api/indicators/risk-indicators";
+import { isIndicatorAccessVerified } from "@/lib/api/query-keys";
 import { useAuth } from "@/lib/auth-context";
 import { getIndicatorRouteAccess } from "@/lib/bindings";
 import { m } from "@/paraglide/messages.js";
@@ -76,7 +77,11 @@ function IndicatorAccessBoundary({ children }: { children: React.ReactNode }) {
   });
   const { isAdmin } = useAuth();
   const flagsQuery = useIndicatorAccessFlags();
-  const access = getIndicatorRouteAccess(pathname, flagsQuery.data?.flags);
+  const verified = isIndicatorAccessVerified(flagsQuery);
+  const access = getIndicatorRouteAccess(
+    pathname,
+    verified ? flagsQuery.data?.flags : undefined,
+  );
   const accessible = access.accessible && (!access.adminOnly || isAdmin);
 
   if (accessible) {
@@ -88,7 +93,7 @@ function IndicatorAccessBoundary({ children }: { children: React.ReactNode }) {
       <Page.Header>
         <Page.Heading>{access.label}</Page.Heading>
         <Page.Description>
-          {flagsQuery.isPending
+          {isAdmin && !flagsQuery.isError && !verified
             ? m.common_loading()
             : m.risk_indicators_access_required()}
         </Page.Description>

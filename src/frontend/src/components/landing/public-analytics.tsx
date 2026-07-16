@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { sanitizeVisualizationIndicators } from "@/components/visualization/page/visualization-access";
 import {
   PUBLIC_VISUALIZATION_RANGE,
   usePublicIndicatorsByRegion,
@@ -105,16 +106,25 @@ export function PublicAnalyticsSection() {
     usePublicMarketStats();
   const { data: indicatorsByYear, isLoading: byYearLoading } =
     usePublicIndicatorsByYear();
+  const publicIndicatorsByYear = useMemo(
+    () =>
+      sanitizeVisualizationIndicators(
+        indicatorsByYear?.indicators ?? [],
+        { isAdmin: false, flags: [], regions: [] },
+        { type: "national" },
+      ),
+    [indicatorsByYear?.indicators],
+  );
   const publicIndicatorYears = useMemo(
     () =>
       getSortedYearsDesc(
-        indicatorsByYear?.indicators.flatMap((indicator) =>
+        publicIndicatorsByYear.flatMap((indicator) =>
           indicator.years
             .filter((item) => Number(item.count) > 0)
             .map((item) => item.year),
         ),
       ),
-    [indicatorsByYear?.indicators],
+    [publicIndicatorsByYear],
   );
   const yearModel = usePublicAnalyticsYearModel(
     LATEST_COMPLETED_YEAR,
@@ -175,7 +185,7 @@ export function PublicAnalyticsSection() {
           description={copy.riskByYearDescription}
           loading={byYearLoading}
           option={buildIndicatorYearOption(
-            indicatorsByYear?.indicators ?? [],
+            publicIndicatorsByYear,
             chartScaleMode,
             locale,
             copy,

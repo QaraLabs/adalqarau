@@ -52,9 +52,6 @@ var _publicCacheableHTTPPaths = map[string]string{
 	"/v1/visualization/tender-distribution":                                      "visualization",
 	"/v1/visualization/procurement-by-trade-method":                              "visualization",
 	"/v1/visualization/high-risk-cobidders":                                      "visualization",
-	"/v1/visualization/indicator-status-distribution":                            "visualization",
-	"/v1/visualization/company-graph":                                            "visualization",
-	"/v1/home/indicators-summary":                                                "home",
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments": "accelerated_payments",
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       "accelerated_payments",
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  "accelerated_payments",
@@ -83,9 +80,6 @@ var _publicCacheableHTTPPaths = map[string]string{
 	"/visualization.v1.VisualizationService/GetTenderDistribution":                                     "visualization",
 	"/visualization.v1.VisualizationService/GetProcurementByTradeMethod":                               "visualization",
 	"/visualization.v1.VisualizationService/GetHighRiskCobidders":                                      "visualization",
-	"/visualization.v1.VisualizationService/GetIndicatorStatusDistribution":                            "visualization",
-	"/visualization.v1.VisualizationService/GetCompanyGraph":                                           "visualization",
-	"/home.v1.HomeService/GetIndicatorsSummary":                                                        "home",
 }
 
 type publicHTTPCacheEntry struct {
@@ -144,7 +138,8 @@ func PublicHTTPCacheMiddleware(queries PublicHTTPCacheQueries) func(http.Handler
 func publicCacheRequest(r *http.Request, storeAvailable bool) (publicCacheRequestMetadata, bool) {
 	indicator, cacheable := _publicCacheableHTTPPaths[r.URL.Path]
 	if (r.Method != http.MethodGet && r.Method != http.MethodPost) ||
-		r.Header.Get("Authorization") != "" || !cacheable || !storeAvailable {
+		r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" ||
+		!cacheable || !storeAvailable {
 		return publicCacheRequestMetadata{}, false
 	}
 

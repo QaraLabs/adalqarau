@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ErrorState } from "@/components/data-state";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCompanyGraph, useIndicatorsByYear } from "@/lib/api/visualization";
+import {
+  useCompanyGraph,
+  usePublicIndicatorsByYear,
+} from "@/lib/api/visualization";
 import {
   getLatestAvailableYear,
   getSortedYearsDesc,
@@ -95,6 +99,7 @@ function useCompanyGraphCopy() {
     fit: m.company_graph_fit(),
     resetView: m.company_graph_reset_view(),
     empty: m.company_graph_empty(),
+    loadError: m.company_graph_load_error(),
     customer: m.company_graph_customer(),
     supplier: m.company_graph_supplier(),
     both: m.company_graph_both(),
@@ -149,7 +154,7 @@ function getCompanyGraphYears(
 
 export function CompanyGraphSection() {
   const copy = useCompanyGraphCopy();
-  const { data: indicatorsByYear } = useIndicatorsByYear();
+  const { data: indicatorsByYear } = usePublicIndicatorsByYear();
 
   const [graphType, setGraphType] = useState(GraphType.PARTNERSHIP);
   const years = useMemo(
@@ -164,7 +169,7 @@ export function CompanyGraphSection() {
   const [selectedNode, setSelectedNode] = useState<NodeDatum | null>(null);
   const graphRef = useRef<GraphCanvasHandle | null>(null);
 
-  const { data, isLoading } = useCompanyGraph({
+  const { data, isError, isLoading, refetch } = useCompanyGraph({
     graphType,
     year,
     focusBin,
@@ -399,6 +404,17 @@ export function CompanyGraphSection() {
             <div className="space-y-4">
               <Skeleton className="h-10 w-72" />
               <Skeleton className="h-[700px] w-full rounded-xl" />
+            </div>
+          ) : isError ? (
+            <div className="space-y-3">
+              <ErrorState title={copy.loadError} />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void refetch()}
+              >
+                {m.common_retry()}
+              </Button>
             </div>
           ) : nodes.length === 0 ? (
             <div className="flex h-[700px] items-center justify-center text-sm text-muted-foreground">

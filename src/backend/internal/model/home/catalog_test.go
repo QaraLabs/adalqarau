@@ -11,7 +11,19 @@ func TestIndicatorCatalogParams(t *testing.T) {
 	t.Parallel()
 
 	ids, labels := IndicatorCatalogParams()
-	require.Len(t, ids, 11)
+	require.Equal(t, []string{
+		IndicatorContractSumIncrease,
+		IndicatorSuperDumping,
+		IndicatorMinimalDumping,
+		IndicatorAcceleratedPayments,
+		IndicatorAnomalousPrices,
+		IndicatorContractFragmentation,
+		IndicatorPartnershipIntensity,
+		IndicatorJointBidders,
+		IndicatorSeasonalYearEndSpike,
+		IndicatorDuplicatePlanCosts,
+		IndicatorUnitQuantityAnomalies,
+	}, ids)
 	require.Len(t, labels, len(ids))
 	assert.Equal(t, IndicatorContractSumIncrease, ids[0])
 	assert.Equal(t, "Увеличение суммы договора", labels[0])

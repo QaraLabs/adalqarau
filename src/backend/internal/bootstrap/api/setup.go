@@ -381,11 +381,15 @@ func setupServices(
 		repos.SuspiciousContracts,
 		cfg.SuspiciousContracts,
 	)
-	riskIndicatorsSvc := riskindicators.NewService(queries, repos.ServiceConfig)
+	homeService := homesvc.NewService(repos.Home, cacheSvc)
+	riskIndicatorsSvc := riskindicators.NewService(
+		queries,
+		repos.ServiceConfig,
+		riskindicators.WithIndicatorCacheInvalidator(cacheSvc),
+		riskindicators.WithHomeSummaryInvalidator(homeService),
+	)
 
 	adminSvc := adminsvc.NewService(queries, s3)
-
-	homeService := homesvc.NewService(repos.Home, cacheSvc)
 
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,
@@ -453,7 +457,7 @@ func setupServiceServers(services *Services) *Servers {
 		FrequentCobidders: frequentcobiddersimpl.NewFrequentCobiddersServiceServer(
 			services.FrequentCobidders,
 		),
-		Home: homeimpl.NewHomeServiceServer(services.Home),
+		Home: homeimpl.NewHomeServiceServer(services.Home, services.RiskIndicators),
 		SuspiciousContracts: suspiciouscontractsimpl.NewSuspiciousContractsServiceServer(
 			services.SuspiciousContracts,
 		),

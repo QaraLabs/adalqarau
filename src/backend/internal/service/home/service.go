@@ -19,7 +19,9 @@ const (
 	MaxDecisionsLimit = 50
 	MaxActivityLimit  = 200
 
-	indicatorsSummaryCacheTTL = 2 * time.Minute
+	indicatorsSummaryCacheTTL              = 2 * time.Minute
+	visualizationSummaryCacheMaxEntries    = 32
+	visualizationIndicatorsSummaryCacheTTL = 2 * time.Minute
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -29,31 +31,42 @@ type Repository interface {
 		regions region.Regions,
 		year int32,
 	) ([]homerepo.IndicatorSummary, error)
+	GetVisualizationIndicatorsSummary(
+		ctx context.Context,
+		year int32,
+	) ([]homerepo.IndicatorSummary, error)
 	GetMyTasks(
 		ctx context.Context,
 		username string,
 		regions region.Regions,
+		allowedIndicatorIDs []string,
 		limit int32,
 	) ([]homerepo.MyTask, int64, error)
 	GetMyActivity(
 		ctx context.Context,
 		username string,
+		regions region.Regions,
+		indicatorIDs []int32,
 		limit int32,
 	) ([]homerepo.ActivityItem, error)
 	GetRecentDecisions(
 		ctx context.Context,
 		regions region.Regions,
+		indicatorIDs []int32,
 		limit int32,
 	) ([]homerepo.DecisionItem, error)
 	GetAllTasks(
 		ctx context.Context,
 		regions region.Regions,
+		allowedIndicatorIDs []string,
 		assignedTo *string,
 		limit int32,
 	) ([]homerepo.MyTask, int64, error)
 	GetTeamActivity(
 		ctx context.Context,
 		username *string,
+		regions region.Regions,
+		indicatorIDs []int32,
 		limit int32,
 	) ([]homerepo.ActivityItem, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
@@ -112,10 +125,12 @@ type Repository interface {
 
 // Service provides business logic for home/dashboard functionality.
 type Service struct {
-	repo                   Repository
-	cache                  *cache.Cache
-	indicatorsSummaryCache map[string]cachedIndicatorsSummary
-	indicatorsSummaryMu    sync.RWMutex
+	repo                      Repository
+	cache                     *cache.Cache
+	indicatorsSummaryCache    map[string]cachedIndicatorsSummary
+	indicatorsSummaryMu       sync.RWMutex
+	visualizationSummaryCache map[int32]cachedVisualizationSummary
+	visualizationSummaryMu    sync.RWMutex
 }
 
 type cachedIndicatorsSummary struct {
@@ -123,12 +138,18 @@ type cachedIndicatorsSummary struct {
 	expiresAt time.Time
 }
 
+type cachedVisualizationSummary struct {
+	result    []IndicatorSummary
+	expiresAt time.Time
+}
+
 // NewService creates a new home service instance.
 func NewService(repo Repository, cache *cache.Cache) *Service {
 	return &Service{
-		repo:                   repo,
-		cache:                  cache,
-		indicatorsSummaryCache: make(map[string]cachedIndicatorsSummary),
+		repo:                      repo,
+		cache:                     cache,
+		indicatorsSummaryCache:    make(map[string]cachedIndicatorsSummary),
+		visualizationSummaryCache: make(map[int32]cachedVisualizationSummary),
 	}
 }
 
@@ -276,13 +297,91 @@ func (s *Service) GetIndicatorsSummary(
 	return result, nil
 }
 
+func (s *Service) GetVisualizationIndicatorsSummary(
+	ctx context.Context,
+	year int32,
+) ([]IndicatorSummary, error) {
+	const op = "home.Service.GetVisualizationIndicatorsSummary"
+	if result := s.getCachedVisualizationSummary(year); result != nil {
+		return result, nil
+	}
+
+	summaries, err := s.repo.GetVisualizationIndicatorsSummary(ctx, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	result := lo.Map(
+		summaries,
+		func(summary homerepo.IndicatorSummary, _ int) IndicatorSummary {
+			return IndicatorSummary{
+				Indicator:  summary.Indicator,
+				Label:      summary.Label,
+				Pending:    summary.Counts.Pending,
+				InProgress: summary.Counts.InProgress,
+				Resolved:   summary.Counts.Resolved,
+				Rejected:   summary.Counts.Rejected,
+			}
+		},
+	)
+	s.setCachedVisualizationSummary(year, result)
+	return cloneIndicatorSummaries(result), nil
+}
+
+func (s *Service) getCachedVisualizationSummary(year int32) []IndicatorSummary {
+	s.visualizationSummaryMu.RLock()
+	cached, ok := s.visualizationSummaryCache[year]
+	s.visualizationSummaryMu.RUnlock()
+	if !ok || time.Now().After(cached.expiresAt) {
+		return nil
+	}
+	return cloneIndicatorSummaries(cached.result)
+}
+
+func (s *Service) setCachedVisualizationSummary(year int32, result []IndicatorSummary) {
+	s.visualizationSummaryMu.Lock()
+	defer s.visualizationSummaryMu.Unlock()
+
+	if len(s.visualizationSummaryCache) >= visualizationSummaryCacheMaxEntries {
+		var oldestYear int32
+		var oldestExpiry time.Time
+		for cachedYear, cached := range s.visualizationSummaryCache {
+			if oldestExpiry.IsZero() || cached.expiresAt.Before(oldestExpiry) {
+				oldestYear = cachedYear
+				oldestExpiry = cached.expiresAt
+			}
+		}
+		delete(s.visualizationSummaryCache, oldestYear)
+	}
+
+	s.visualizationSummaryCache[year] = cachedVisualizationSummary{
+		result:    cloneIndicatorSummaries(result),
+		expiresAt: time.Now().Add(visualizationIndicatorsSummaryCacheTTL),
+	}
+}
+
+func cloneIndicatorSummaries(values []IndicatorSummary) []IndicatorSummary {
+	return append([]IndicatorSummary(nil), values...)
+}
+
+func (s *Service) InvalidateIndicatorSummaries() {
+	s.indicatorsSummaryMu.Lock()
+	clear(s.indicatorsSummaryCache)
+	s.indicatorsSummaryMu.Unlock()
+
+	s.visualizationSummaryMu.Lock()
+	clear(s.visualizationSummaryCache)
+	s.visualizationSummaryMu.Unlock()
+}
+
 func indicatorsSummaryCacheKey(regions region.Regions, year int32) string {
-	return cache.GenerateKey("home:indicators_summary", struct {
+	regionIDs, _ := regions.AccessFilterInt32s()
+	return cache.GenerateKey("home:indicators_summary:v2", struct {
 		Year    int32
 		Regions []int32
 	}{
 		Year:    year,
-		Regions: regions.ToInt32s(),
+		Regions: regionIDs,
 	})
 }
 
@@ -327,6 +426,7 @@ func (s *Service) GetMyTasks(
 	ctx context.Context,
 	username string,
 	regions region.Regions,
+	allowedIndicatorIDs []string,
 	limit int32,
 ) (*GetMyTasksResult, error) {
 	const op = "home.Service.GetMyTasks"
@@ -338,7 +438,7 @@ func (s *Service) GetMyTasks(
 		limit = MaxTasksLimit
 	}
 
-	tasks, total, err := s.repo.GetMyTasks(ctx, username, regions, limit)
+	tasks, total, err := s.repo.GetMyTasks(ctx, username, regions, allowedIndicatorIDs, limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -364,6 +464,8 @@ func (s *Service) GetMyTasks(
 func (s *Service) GetMyActivity(
 	ctx context.Context,
 	username string,
+	regions region.Regions,
+	indicatorIDs []int32,
 	limit int32,
 ) ([]ActivityItem, error) {
 	const op = "home.Service.GetMyActivity"
@@ -375,7 +477,7 @@ func (s *Service) GetMyActivity(
 		limit = MaxTasksLimit
 	}
 
-	items, err := s.repo.GetMyActivity(ctx, username, limit)
+	items, err := s.repo.GetMyActivity(ctx, username, regions, indicatorIDs, limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -386,9 +488,9 @@ func (s *Service) GetMyActivity(
 			Timestamp:   item.Timestamp,
 			Action:      item.Action,
 			ActionLabel: actionToLabel(item.Action),
-			Indicator:   indicatorIDToName(item.Indicator),
+			Indicator:   item.Indicator,
 			EntityID:    item.EntityID,
-			EntityLabel: formatEntityLabel(indicatorIDToName(item.Indicator), item.EntityID),
+			EntityLabel: formatEntityLabel(item.IndicatorLabel, item.EntityID),
 			Comment:     item.Comment,
 			Username:    item.Username,
 			RegionName:  region.NameByID(item.RegionID),
@@ -402,6 +504,7 @@ func (s *Service) GetMyActivity(
 func (s *Service) GetRecentDecisions(
 	ctx context.Context,
 	regions region.Regions,
+	indicatorIDs []int32,
 	limit int32,
 ) ([]DecisionItem, error) {
 	const op = "home.Service.GetRecentDecisions"
@@ -413,7 +516,7 @@ func (s *Service) GetRecentDecisions(
 		limit = MaxDecisionsLimit
 	}
 
-	items, err := s.repo.GetRecentDecisions(ctx, regions, limit)
+	items, err := s.repo.GetRecentDecisions(ctx, regions, indicatorIDs, limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -443,6 +546,7 @@ type GetAllTasksResult struct {
 func (s *Service) GetAllTasks(
 	ctx context.Context,
 	regions region.Regions,
+	allowedIndicatorIDs []string,
 	assignedTo *string,
 	limit int32,
 ) (*GetAllTasksResult, error) {
@@ -455,7 +559,7 @@ func (s *Service) GetAllTasks(
 		limit = MaxActivityLimit
 	}
 
-	tasks, total, err := s.repo.GetAllTasks(ctx, regions, assignedTo, limit)
+	tasks, total, err := s.repo.GetAllTasks(ctx, regions, allowedIndicatorIDs, assignedTo, limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -481,6 +585,8 @@ func (s *Service) GetAllTasks(
 func (s *Service) GetTeamActivity(
 	ctx context.Context,
 	username *string,
+	regions region.Regions,
+	indicatorIDs []int32,
 	limit int32,
 ) ([]ActivityItem, error) {
 	const op = "home.Service.GetTeamActivity"
@@ -492,7 +598,7 @@ func (s *Service) GetTeamActivity(
 		limit = MaxActivityLimit
 	}
 
-	items, err := s.repo.GetTeamActivity(ctx, username, limit)
+	items, err := s.repo.GetTeamActivity(ctx, username, regions, indicatorIDs, limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -503,9 +609,9 @@ func (s *Service) GetTeamActivity(
 			Timestamp:   item.Timestamp,
 			Action:      item.Action,
 			ActionLabel: actionToLabel(item.Action),
-			Indicator:   indicatorIDToName(item.Indicator),
+			Indicator:   item.Indicator,
 			EntityID:    item.EntityID,
-			EntityLabel: formatEntityLabel(indicatorIDToName(item.Indicator), item.EntityID),
+			EntityLabel: formatEntityLabel(item.IndicatorLabel, item.EntityID),
 			Comment:     item.Comment,
 			Username:    item.Username,
 			RegionName:  region.NameByID(item.RegionID),
@@ -513,24 +619,6 @@ func (s *Service) GetTeamActivity(
 	})
 
 	return result, nil
-}
-
-// indicatorIDToName converts indicator ID to indicator name.
-func indicatorIDToName(indicatorID int32) string {
-	names := map[int32]string{
-		1: "CONTRACT_DIFF",
-		2: "CUSTOMER_SUPPLIER_PAIR",
-		3: "PROBLEMATIC_CONTRACT",
-		4: "ALL_INDICATORS",
-		5: "DUMPING_CONTRACT",
-		6: "MINIMAL_DUMPING_CONTRACT",
-		7: "FREQUENT_COBIDDERS",
-		8: "ANOMALOUS_PRICES",
-	}
-	if name, ok := names[indicatorID]; ok {
-		return name
-	}
-	return ""
 }
 
 // actionToLabel converts action code to Russian label.
@@ -549,20 +637,11 @@ func actionToLabel(action string) string {
 }
 
 // formatEntityLabel formats entity label for display.
-func formatEntityLabel(indicator string, entityID int64) string {
-	labels := map[string]string{
-		"CONTRACT_DIFF":            "Увеличение суммы",
-		"DUMPING_CONTRACT":         "Демпинговый",
-		"MINIMAL_DUMPING_CONTRACT": "Мин. демпинговый",
-		"PROBLEMATIC_CONTRACT":     "Проблемный",
-		"CUSTOMER_SUPPLIER_PAIR":   "Партнерство",
-		"FREQUENT_COBIDDERS":       "Совм. участники",
-		"ANOMALOUS_PRICES":         "Аном. цены",
+func formatEntityLabel(indicatorLabel string, entityID int64) string {
+	if indicatorLabel == "" {
+		return "#" + formatInt64(entityID)
 	}
-	if label, ok := labels[indicator]; ok {
-		return label + " #" + formatInt64(entityID)
-	}
-	return "#" + formatInt64(entityID)
+	return indicatorLabel + " #" + formatInt64(entityID)
 }
 
 func formatInt64(n int64) string {

@@ -28,8 +28,23 @@ func (impl *Implementation) GetMyActivity(
 			human_error.Unauthorized,
 		)
 	}
+	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
 
-	items, err := impl.svc.GetMyActivity(ctx, ctxInfo.Username, req.Msg.GetLimit())
+	items, err := impl.svc.GetMyActivity(
+		ctx,
+		ctxInfo.Username,
+		ctxInfo.Regions,
+		access.LegacyEventIDs(),
+		req.Msg.GetLimit(),
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

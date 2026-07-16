@@ -11,7 +11,7 @@ import { env } from "@/env";
 import { m } from "@/paraglide/messages.js";
 import type { User } from "./proto";
 import { getErrorMessage } from "./errors";
-import { privateKey } from "./query-keys";
+import { privateKey, resetRoleVaryingQueries } from "./query-keys";
 import { AUTHULA_SESSION_COOKIE } from "./session";
 import { createGoClient } from "./transport";
 
@@ -104,6 +104,7 @@ export function useCompleteGoogleLogin() {
   return useMutation({
     mutationFn: () => serverFn(),
     onSuccess: async (session) => {
+      resetRoleVaryingQueries(queryClient);
       queryClient.setQueryData(currentSessionQueryKey, session);
       await router.invalidate();
       await router.navigate({
@@ -187,6 +188,7 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
       setUserRoles({ data }),
     onSuccess: () => {
       toast.success(m.toast_roles_updated());
+      resetRoleVaryingQueries(qc);
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       qc.invalidateQueries({ queryKey: currentSessionQueryKey });
       opts?.onSuccess?.();
@@ -213,6 +215,7 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
       updateUserRegions({ data }),
     onSuccess: () => {
       toast.success(m.toast_regions_updated());
+      resetRoleVaryingQueries(qc);
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       qc.invalidateQueries({ queryKey: currentSessionQueryKey });
       opts?.onSuccess?.();

@@ -5,7 +5,6 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -27,8 +26,17 @@ func (impl *Implementation) GetIndicatorStatusDistribution(
 		year = *yearPtr
 	}
 
-	// Get indicator summary for all regions
-	result, err := impl.svc.GetIndicatorsSummary(ctx, region.Regions{}, year)
+	access, err := impl.resolveVisualizationAccess(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
+
+	indicators, err := impl.svc.GetVisualizationIndicatorsSummary(ctx, year)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -38,11 +46,13 @@ func (impl *Implementation) GetIndicatorStatusDistribution(
 		)
 	}
 
-	// Aggregate totals across all indicators
 	var totalPending, totalInProgress, totalResolved, totalRejected int64
-	byIndicator := make([]*pb.IndicatorStatusCounts, 0, len(result.Indicators))
+	byIndicator := make([]*pb.IndicatorStatusCounts, 0, len(indicators))
 
-	for _, ind := range result.Indicators {
+	for _, ind := range indicators {
+		if !access.canViewNational(ind.Indicator) {
+			continue
+		}
 		totalPending += ind.Pending
 		totalInProgress += ind.InProgress
 		totalResolved += ind.Resolved

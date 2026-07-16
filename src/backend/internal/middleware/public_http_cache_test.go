@@ -21,6 +21,7 @@ import (
 type publicCacheQueriesStub struct {
 	cached      db.IndicatorResponseCache
 	getErr      error
+	getCalls    atomic.Int32
 	upsertCalls []db.UpsertIndicatorResponseCacheParams
 }
 
@@ -28,6 +29,7 @@ func (s *publicCacheQueriesStub) GetIndicatorResponseCache(
 	context.Context,
 	string,
 ) (db.IndicatorResponseCache, error) {
+	s.getCalls.Add(1)
 	return s.cached, s.getErr
 }
 
@@ -184,8 +186,9 @@ func TestPublicHTTPCacheMiddleware_SeparatesQueryAndBody(t *testing.T) {
 func TestPublicHTTPCacheMiddleware_SkipsAuthorizedRequests(t *testing.T) {
 	t.Parallel()
 
+	queries := &publicCacheQueriesStub{getErr: pgx.ErrNoRows}
 	var calls atomic.Int32
-	handler := middleware.PublicHTTPCacheMiddleware(nil)(
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			count := calls.Add(1)
 			_, _ = w.Write([]byte{byte('0' + count)})
@@ -201,6 +204,130 @@ func TestPublicHTTPCacheMiddleware_SkipsAuthorizedRequests(t *testing.T) {
 	handler.ServeHTTP(httptest.NewRecorder(), secondReq)
 
 	require.Equal(t, int32(2), calls.Load())
+	assert.Zero(t, queries.getCalls.Load())
+	assert.Empty(t, queries.upsertCalls)
+}
+
+func TestPublicHTTPCacheMiddleware_SkipsCookieRequestsWithoutCacheIO(t *testing.T) {
+	t.Parallel()
+
+	queries := &publicCacheQueriesStub{getErr: pgx.ErrNoRows}
+	var downstreamCalls atomic.Int32
+	handler := middleware.PublicHTTPCacheMiddleware(queries)(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			downstreamCalls.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}),
+	)
+	req := httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil)
+	req.Header.Set("Cookie", "adalqarau.authula=session")
+
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	assert.Equal(t, int32(1), downstreamCalls.Load())
+	assert.Zero(t, queries.getCalls.Load())
+	assert.Empty(t, queries.upsertCalls)
+}
+
+func TestPublicHTTPCacheMiddleware_SkipsRoleVaryingPathsWithoutCacheIO(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+	}{
+		{
+			name:   "status distribution rest",
+			method: http.MethodGet,
+			path:   "/v1/visualization/indicator-status-distribution?year=2025",
+		},
+		{
+			name:   "status distribution connect",
+			method: http.MethodPost,
+			path:   "/visualization.v1.VisualizationService/GetIndicatorStatusDistribution",
+			body:   `{"year":2025}`,
+		},
+		{
+			name:   "home summary rest",
+			method: http.MethodGet,
+			path:   "/v1/home/indicators-summary?year=2025",
+		},
+		{
+			name:   "home summary connect",
+			method: http.MethodPost,
+			path:   "/home.v1.HomeService/GetIndicatorsSummary",
+			body:   `{"year":2025}`,
+		},
+		{
+			name:   "indicators by year rest",
+			method: http.MethodGet,
+			path:   "/v1/visualization/indicators-by-year?fromYear=2024&toYear=2025",
+		},
+		{
+			name:   "indicators by year connect",
+			method: http.MethodPost,
+			path:   "/visualization.v1.VisualizationService/GetIndicatorsByYear",
+			body:   `{"fromYear":2024,"toYear":2025}`,
+		},
+		{
+			name:   "indicators by region rest",
+			method: http.MethodGet,
+			path:   "/v1/visualization/indicators-by-region?year=2025",
+		},
+		{
+			name:   "indicators by region connect",
+			method: http.MethodPost,
+			path:   "/visualization.v1.VisualizationService/GetIndicatorsByRegion",
+			body:   `{"year":2025}`,
+		},
+		{
+			name:   "regional trends rest",
+			method: http.MethodGet,
+			path:   "/v1/visualization/regional-trends?regionId=1",
+		},
+		{
+			name:   "regional trends connect",
+			method: http.MethodPost,
+			path:   "/visualization.v1.VisualizationService/GetRegionalTrends",
+			body:   `{"regionId":1}`,
+		},
+		{
+			name:   "company graph rest",
+			method: http.MethodGet,
+			path:   "/v1/visualization/company-graph?year=2025",
+		},
+		{
+			name:   "company graph connect",
+			method: http.MethodPost,
+			path:   "/visualization.v1.VisualizationService/GetCompanyGraph",
+			body:   `{"year":2025}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			queries := &publicCacheQueriesStub{getErr: pgx.ErrNoRows}
+			var downstreamCalls atomic.Int32
+			handler := middleware.PublicHTTPCacheMiddleware(queries)(
+				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					downstreamCalls.Add(1)
+					w.WriteHeader(http.StatusOK)
+				}),
+			)
+			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
+			if tt.method == http.MethodPost {
+				req.Header.Set("Content-Type", "application/json")
+			}
+
+			handler.ServeHTTP(httptest.NewRecorder(), req)
+
+			assert.Equal(t, int32(1), downstreamCalls.Load())
+			assert.Zero(t, queries.getCalls.Load())
+			assert.Empty(t, queries.upsertCalls)
+		})
+	}
 }
 
 func TestPublicHTTPCacheMiddleware_SkipsAnomalousPricesList(t *testing.T) {
@@ -229,7 +356,7 @@ func TestPublicHTTPCacheMiddleware_SkipsAnomalousPricesList(t *testing.T) {
 	require.Equal(t, int32(2), calls.Load())
 }
 
-func TestPublicHTTPCacheMiddleware_SkipsRealtimeAnalyticsPaths(t *testing.T) {
+func TestPublicHTTPCacheMiddleware_AuthenticatedAnalyticsPathsBypassCacheIO(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -300,8 +427,9 @@ func TestPublicHTTPCacheMiddleware_SkipsRealtimeAnalyticsPaths(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
+			queries := &publicCacheQueriesStub{getErr: pgx.ErrNoRows}
 			var calls atomic.Int32
-			handler := middleware.PublicHTTPCacheMiddleware(nil)(
+			handler := middleware.PublicHTTPCacheMiddleware(queries)(
 				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 					count := calls.Add(1)
 					_, _ = w.Write([]byte{byte('0' + count)})
@@ -310,6 +438,7 @@ func TestPublicHTTPCacheMiddleware_SkipsRealtimeAnalyticsPaths(t *testing.T) {
 
 			for range 2 {
 				req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+				req.Header.Set("Cookie", "adalqarau.authula=session")
 				if tc.method == http.MethodPost {
 					req.Header.Set("Content-Type", "application/json")
 				}
@@ -317,6 +446,8 @@ func TestPublicHTTPCacheMiddleware_SkipsRealtimeAnalyticsPaths(t *testing.T) {
 			}
 
 			require.Equal(t, int32(2), calls.Load())
+			assert.Zero(t, queries.getCalls.Load())
+			assert.Empty(t, queries.upsertCalls)
 		})
 	}
 }

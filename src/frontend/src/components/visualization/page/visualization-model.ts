@@ -111,12 +111,6 @@ const INDICATOR_COLORS: Record<string, string> = {
   UNIT_QUANTITY_ANOMALIES: CHART_COLORS.amber,
 };
 
-export const ADMIN_ONLY_INDICATORS = new Set([
-  "SEASONAL_YEAR_END_SPIKE",
-  "DUPLICATE_PLAN_COSTS",
-  "UNIT_QUANTITY_ANOMALIES",
-]);
-
 export const DEFAULT_HIDDEN_YEAR_INDICATORS = ["ANOMALOUS_PRICES"];
 
 function parseMessageJson<T>(value: string): T {
@@ -653,6 +647,9 @@ export function buildRegionStackedChart(
           .map((indicator) => indicator.indicator),
       ),
     ),
+  ).sort(
+    (left, right) =>
+      allowedIndicators.indexOf(left) - allowedIndicators.indexOf(right),
   );
 
   const sortedRegions = [...regions].sort((left, right) => {
@@ -720,10 +717,9 @@ export function buildRegionStackedChart(
         );
         const count = Number(entry?.count ?? 0);
         if (!showNormalized) return showLogScale && count === 0 ? null : count;
-        const base = getNormalizationBaseForRegion(
-          region,
-          getNormalizationBaseForIndicator(indicator),
-        );
+        const baseType = getNormalizationBaseForIndicator(indicator);
+        if (!baseType) return null;
+        const base = getNormalizationBaseForRegion(region, baseType);
         if (!base) return null;
         const normalized = Number(((count / base) * 1000).toFixed(2));
         return showLogScale && normalized === 0 ? null : normalized;
@@ -1134,9 +1130,15 @@ function getIndicatorColor(indicator: string) {
   return INDICATOR_COLORS[indicator] ?? CHART_COLORS.blue;
 }
 
+type NormalizationBase =
+  | "contracts10m"
+  | "direct"
+  | "items100k"
+  | "uniquePairs";
+
 function getNormalizationBaseForIndicator(
   indicator: string,
-): "contracts10m" | "direct" | "items100k" | "uniquePairs" {
+): NormalizationBase | undefined {
   switch (indicator) {
     case "CONTRACT_FRAGMENTATION":
       return "direct";
@@ -1145,8 +1147,13 @@ function getNormalizationBaseForIndicator(
     case "PARTNERSHIP_INTENSITY":
     case "JOINT_BIDDERS":
       return "uniquePairs";
-    default:
+    case "CONTRACT_SUM_INCREASE":
+    case "SUPER_DUMPING":
+    case "MINIMAL_DUMPING":
+    case "ACCELERATED_PAYMENTS":
       return "contracts10m";
+    default:
+      return undefined;
   }
 }
 
@@ -1198,8 +1205,9 @@ function getIndicatorValue(
   if (!showNormalized) {
     return showLogScale && count === 0 ? null : count;
   }
-  const base =
-    bases[getNormalizationBaseForIndicator(indicator.indicator)].get(year);
+  const baseType = getNormalizationBaseForIndicator(indicator.indicator);
+  if (!baseType) return null;
+  const base = bases[baseType].get(year);
   if (!base) return null;
   const normalized = Number(((count / base) * 1000).toFixed(2));
   return showLogScale && normalized === 0 ? null : normalized;
@@ -1207,7 +1215,7 @@ function getIndicatorValue(
 
 function getNormalizationBaseForRegion(
   region: RegionIndicatorData,
-  baseType: "contracts10m" | "direct" | "items100k" | "uniquePairs",
+  baseType: NormalizationBase,
 ) {
   switch (baseType) {
     case "contracts10m":
@@ -1232,10 +1240,9 @@ function sumRegionIndicatorValues(
     );
     const count = Number(entry?.count ?? 0);
     if (!showNormalized) return sum + count;
-    const base = getNormalizationBaseForRegion(
-      region,
-      getNormalizationBaseForIndicator(indicator),
-    );
+    const baseType = getNormalizationBaseForIndicator(indicator);
+    if (!baseType) return sum;
+    const base = getNormalizationBaseForRegion(region, baseType);
     if (!base) return sum;
     return sum + (count / base) * 1000;
   }, 0);

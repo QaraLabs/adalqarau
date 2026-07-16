@@ -17,6 +17,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	modelconfig "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/risk_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -26,13 +27,13 @@ import (
 )
 
 const (
-	IndicatorSeasonalYearEndSpike  = "seasonal_year_end_spike"
-	IndicatorDuplicatePlanCosts    = "duplicate_plan_costs"
-	IndicatorUnitQuantityAnomalies = "unit_quantity_anomalies"
+	IndicatorSeasonalYearEndSpike  = indicatormodel.FeatureSeasonalYearEndSpike
+	IndicatorDuplicatePlanCosts    = indicatormodel.FeatureDuplicatePlanCosts
+	IndicatorUnitQuantityAnomalies = indicatormodel.FeatureUnitQuantityAnomalies
 
-	indicatorEventSeasonalYearEndSpike  int32 = 11
-	indicatorEventDuplicatePlanCosts    int32 = 12
-	indicatorEventUnitQuantityAnomalies int32 = 13
+	indicatorEventSeasonalYearEndSpike  = indicatormodel.LegacyEventSeasonalYearEndSpike
+	indicatorEventDuplicatePlanCosts    = indicatormodel.LegacyEventDuplicatePlanCosts
+	indicatorEventUnitQuantityAnomalies = indicatormodel.LegacyEventUnitQuantityAnomalies
 
 	seasonalBusinessTimezone = "Asia/Almaty"
 	seasonalMinPaymentDate   = "2000-01-01"
@@ -44,9 +45,33 @@ type ConfigRepository interface {
 	GetByKey(ctx context.Context, key string) (*modelconfig.ServiceConfig, error)
 }
 
+type indicatorCacheInvalidator interface {
+	InvalidateIndicator(ctx context.Context, indicator string)
+}
+
+type homeSummaryInvalidator interface {
+	InvalidateIndicatorSummaries()
+}
+
+type Option func(*Service)
+
+func WithIndicatorCacheInvalidator(invalidator indicatorCacheInvalidator) Option {
+	return func(service *Service) {
+		service.indicatorCache = invalidator
+	}
+}
+
+func WithHomeSummaryInvalidator(invalidator homeSummaryInvalidator) Option {
+	return func(service *Service) {
+		service.homeSummary = invalidator
+	}
+}
+
 type Service struct {
-	queries    Queries
-	configRepo ConfigRepository
+	queries        Queries
+	configRepo     ConfigRepository
+	indicatorCache indicatorCacheInvalidator
+	homeSummary    homeSummaryInvalidator
 }
 
 type ProcessResult struct {
@@ -55,11 +80,15 @@ type ProcessResult struct {
 	LastUpdated    *timestamppb.Timestamp
 }
 
-func NewService(queries Queries, configRepo ConfigRepository) *Service {
-	return &Service{
+func NewService(queries Queries, configRepo ConfigRepository, options ...Option) *Service {
+	service := &Service{
 		queries:    queries,
 		configRepo: configRepo,
 	}
+	for _, option := range options {
+		option(service)
+	}
+	return service
 }
 
 func (s *Service) AccessibleIndicators(ctx context.Context) (map[string]bool, error) {
@@ -657,6 +686,7 @@ func (s *Service) UpdateSeasonalYearEndSpike(ctx context.Context, req UpdateRequ
 	if updateErr != nil {
 		return fmt.Errorf("%s: %w", op, updateErr)
 	}
+	s.invalidateIndicatorSummaries(ctx, IndicatorSeasonalYearEndSpike)
 
 	return nil
 }
@@ -691,6 +721,7 @@ func (s *Service) UpdateDuplicatePlanCost(ctx context.Context, req UpdateRequest
 	if updateErr != nil {
 		return fmt.Errorf("%s: %w", op, updateErr)
 	}
+	s.invalidateIndicatorSummaries(ctx, IndicatorDuplicatePlanCosts)
 
 	return nil
 }
@@ -725,8 +756,18 @@ func (s *Service) UpdateUnitQuantityAnomaly(ctx context.Context, req UpdateReque
 	if updateErr != nil {
 		return fmt.Errorf("%s: %w", op, updateErr)
 	}
+	s.invalidateIndicatorSummaries(ctx, IndicatorUnitQuantityAnomalies)
 
 	return nil
+}
+
+func (s *Service) invalidateIndicatorSummaries(ctx context.Context, indicator string) {
+	if s.indicatorCache != nil {
+		s.indicatorCache.InvalidateIndicator(ctx, indicator)
+	}
+	if s.homeSummary != nil {
+		s.homeSummary.InvalidateIndicatorSummaries()
+	}
 }
 
 func (s *Service) GetSeasonalYearEndSpikeLastUpdated(ctx context.Context) (*time.Time, error) {

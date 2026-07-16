@@ -5,11 +5,12 @@ import {
   SortIndicator,
   UserRole,
 } from "@/lib/api/proto";
+import { isIndicatorAccessVerified } from "@/lib/api/query-keys";
 import { useAuth } from "@/lib/auth-context";
 import { m } from "@/paraglide/messages.js";
 
 type MessageFn = () => string;
-type IndicatorAccessKey =
+export type IndicatorAccessKey =
   | "SORT_INDICATOR_CONTRACT_SUM_INCREASE"
   | "SORT_INDICATOR_PARTNERSHIP_INTENSITY"
   | "SORT_INDICATOR_ACCELERATED_PAYMENTS"
@@ -221,6 +222,31 @@ function flagMatchesIndicator(
   );
 }
 
+export function hasAccessibleIndicatorFlag(
+  flags: readonly IndicatorAccessFlagLike[] | undefined,
+  accessKey: IndicatorAccessKey,
+) {
+  return (
+    flags?.some(
+      (flag) =>
+        flagMatchesIndicator(flag, accessKey) && flag.accessible === true,
+    ) === true
+  );
+}
+
+export function getVisualizationIndicatorAccessPolicy(indicator: string) {
+  const accessKey = `SORT_INDICATOR_${indicator}` as IndicatorAccessKey;
+  const item = INDICATOR_NAV_CONFIG.find(
+    (candidate) => candidate.accessKey === accessKey,
+  );
+  if (!item) return undefined;
+
+  return {
+    accessKey: item.accessKey,
+    adminOnly: "adminOnly" in item && item.adminOnly === true,
+  };
+}
+
 function isIndicatorAccessible(
   item: (typeof INDICATOR_NAV_CONFIG)[number],
   flags?: readonly IndicatorAccessFlagLike[],
@@ -345,10 +371,13 @@ export function useUnloadIndicatorTokenLabels() {
   return getUnloadIndicatorTokenLabels();
 }
 
-export function useIndicatorNav(flags?: readonly IndicatorAccessFlagLike[]) {
+export function useIndicatorNav() {
   const { isAdmin } = useAuth();
-  const { data } = useIndicatorAccessFlags();
-  return getIndicatorNav(flags ?? data?.flags, isAdmin);
+  const accessQuery = useIndicatorAccessFlags();
+  const verifiedFlags = isIndicatorAccessVerified(accessQuery)
+    ? accessQuery.data?.flags
+    : undefined;
+  return getIndicatorNav(verifiedFlags, isAdmin);
 }
 
 export const REGION_LABELS = getRegionLabels();

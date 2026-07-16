@@ -1,4 +1,6 @@
 import type * as echarts from "echarts";
+import { sanitizeVisualizationIndicators } from "@/components/visualization/page/visualization-access";
+import { getRegionLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages.js";
 
@@ -28,6 +30,11 @@ const INDICATOR_COLORS: Record<string, string> = {
   JOINT_BIDDERS: "#1d4ed8",
 };
 const PUBLIC_REGION_EXCLUDED_INDICATORS = new Set(["JOINT_BIDDERS"]);
+const PUBLIC_VISUALIZATION_ACCESS = {
+  isAdmin: false,
+  flags: [],
+  regions: [],
+} as const;
 export type ChartScaleMode = "raw" | "normalized" | "log";
 type CountValue = bigint | number | string;
 export type PublicAnalyticsCopy = {
@@ -284,7 +291,11 @@ export function buildIndicatorYearOption(
   locale: Locale,
   copy: PublicAnalyticsCopy,
 ) {
-  const localizedIndicators = indicators.map((indicator) => ({
+  const localizedIndicators = sanitizeVisualizationIndicators(
+    indicators,
+    PUBLIC_VISUALIZATION_ACCESS,
+    { type: "national" },
+  ).map((indicator) => ({
     ...indicator,
     label: localizeIndicatorLabel(indicator.label),
   }));
@@ -343,7 +354,11 @@ export function buildRegionOption(
 ) {
   const publicRegions = regions.map((region) => ({
     ...region,
-    indicators: region.indicators.filter(
+    indicators: sanitizeVisualizationIndicators(
+      region.indicators,
+      PUBLIC_VISUALIZATION_ACCESS,
+      { type: "region", regionId: region.regionId },
+    ).filter(
       (indicator) =>
         !PUBLIC_REGION_EXCLUDED_INDICATORS.has(indicator.indicator),
     ),
@@ -484,7 +499,11 @@ export function buildRegionalTrendOption(
     );
     return Number(match?.count ?? 0);
   });
-  const shownIndicators = (regionalTrends?.indicators ?? []).slice(0, 5);
+  const shownIndicators = sanitizeVisualizationIndicators(
+    regionalTrends?.indicators ?? [],
+    PUBLIC_VISUALIZATION_ACCESS,
+    { type: "region", regionId: 0 },
+  ).slice(0, 5);
   const rawBySeries = Object.fromEntries([
     [copy.contracts, rawContracts],
     ...shownIndicators.map((indicator) => [
@@ -708,48 +727,5 @@ function localizeIndicatorLabel(label: string) {
 }
 
 export function localizeRegionName(name: string, id: number) {
-  switch (id) {
-    case 1:
-      return m.region_astana();
-    case 2:
-      return m.region_almaty();
-    case 3:
-      return m.region_shymkent();
-    case 4:
-      return m.region_akmola();
-    case 5:
-      return m.region_aktobe();
-    case 6:
-      return m.region_almaty_region();
-    case 7:
-      return m.region_atyrau();
-    case 8:
-      return m.region_east_kazakhstan();
-    case 9:
-      return m.region_zhambyl();
-    case 10:
-      return m.region_west_kazakhstan();
-    case 11:
-      return m.region_karaganda();
-    case 12:
-      return m.region_kostanay();
-    case 13:
-      return m.region_kyzylorda();
-    case 14:
-      return m.region_mangystau();
-    case 15:
-      return m.region_pavlodar();
-    case 16:
-      return m.region_north_kazakhstan();
-    case 17:
-      return m.region_turkestan();
-    case 18:
-      return m.region_abai();
-    case 19:
-      return m.region_jetisu();
-    case 20:
-      return m.region_ulytau();
-    default:
-      return name;
-  }
+  return getRegionLabels()[id] ?? name;
 }

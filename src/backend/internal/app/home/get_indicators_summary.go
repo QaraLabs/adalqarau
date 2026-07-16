@@ -33,6 +33,15 @@ func (impl *Implementation) GetIndicatorsSummary(
 	if year <= 0 {
 		return nil, human_error.BadRequest(nil, "Необходимо указать год")
 	}
+	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
 
 	result, err := impl.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
 	if err != nil {
@@ -45,7 +54,9 @@ func (impl *Implementation) GetIndicatorsSummary(
 	}
 
 	indicators := lo.Map(
-		result.Indicators,
+		lo.Filter(result.Indicators, func(ind home.IndicatorSummary, _ int) bool {
+			return access.CanViewAssignedScope(ind.Indicator)
+		}),
 		func(ind home.IndicatorSummary, _ int) *pb.IndicatorSummary {
 			summary := &pb.IndicatorSummary{
 				Indicator:  ind.Indicator,

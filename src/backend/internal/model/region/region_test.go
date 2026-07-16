@@ -68,6 +68,18 @@ func TestRegions_Helpers(t *testing.T) {
 	assert.True(t, hasAllAccess)
 	assert.Nil(t, filterIDs)
 
+	filterIDs32, hasAllAccess := regs.AccessFilterInt32s()
+	assert.False(t, hasAllAccess)
+	assert.Equal(t, []int32{1, 2, 3}, filterIDs32)
+
+	filterIDs32, hasAllAccess = region.Regions{region.Unspecified}.AccessFilterInt32s()
+	assert.True(t, hasAllAccess)
+	assert.Nil(t, filterIDs32)
+
+	filterIDs32, hasAllAccess = region.Regions{}.AccessFilterInt32s()
+	assert.True(t, hasAllAccess)
+	assert.Nil(t, filterIDs32)
+
 	resolved, err := regs.ResolveRequestedInt32s([]int32{1, 3})
 	assert.NoError(t, err)
 	assert.Equal(t, []int{1, 3}, resolved)
@@ -77,6 +89,19 @@ func TestRegions_Helpers(t *testing.T) {
 	assert.Equal(t, []int{1, 2, 3}, resolved)
 
 	_, err = regs.ResolveRequestedInt32s([]int32{6})
+	assert.Error(t, err)
+
+	resolved, err = region.Regions{region.Unspecified}.ResolveRequestedInt32s([]int32{1, 3})
+	assert.NoError(t, err)
+	assert.Equal(t, []int{1, 3}, resolved)
+
+	resolved, err = region.Regions{region.Unspecified}.ResolveRequestedInt32s([]int32{0})
+	assert.NoError(t, err)
+	assert.Empty(t, resolved)
+
+	_, err = regs.ResolveRequestedInt32s([]int32{0})
+	assert.Error(t, err)
+	_, err = region.Regions{region.Unspecified}.ResolveRequestedInt32s([]int32{999})
 	assert.Error(t, err)
 
 	// FromInt32s

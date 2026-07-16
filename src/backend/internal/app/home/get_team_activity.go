@@ -39,6 +39,15 @@ func (impl *Implementation) GetTeamActivity(
 			human_error.AccessDenied,
 		)
 	}
+	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
 
 	var username *string
 	if req.Msg.GetUsername() != "" {
@@ -46,7 +55,13 @@ func (impl *Implementation) GetTeamActivity(
 		username = &v
 	}
 
-	items, err := impl.svc.GetTeamActivity(ctx, username, req.Msg.GetLimit())
+	items, err := impl.svc.GetTeamActivity(
+		ctx,
+		username,
+		ctxInfo.Regions,
+		access.LegacyEventIDs(),
+		req.Msg.GetLimit(),
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

@@ -1,4 +1,4 @@
--- name: ListHomeIndicatorStatusCounts :many
+-- name: ListIndicatorStatusCounts :many
 SELECT
     summary.indicator,
     summary.pending,
@@ -13,8 +13,7 @@ FROM (
         COUNT(*) FILTER (WHERE csi.status = sqlc.arg(status_resolved)) AS resolved,
         COUNT(*) FILTER (WHERE csi.status = sqlc.arg(status_rejected)) AS rejected
     FROM indicators.contract_sum_increase csi
-    WHERE csi.hidden = false
-        AND csi.year = sqlc.arg(year)
+    WHERE csi.hidden = false AND csi.year = sqlc.arg(year)
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR csi.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT
@@ -24,8 +23,7 @@ FROM (
         COUNT(*) FILTER (WHERE sd.status = sqlc.arg(status_resolved)),
         COUNT(*) FILTER (WHERE sd.status = sqlc.arg(status_rejected))
     FROM indicators.super_dumping sd
-    WHERE sd.hidden = false
-        AND sd.year = sqlc.arg(year)
+    WHERE sd.hidden = false AND sd.year = sqlc.arg(year)
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR sd.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT
@@ -35,8 +33,7 @@ FROM (
         COUNT(*) FILTER (WHERE md.status = sqlc.arg(status_resolved)),
         COUNT(*) FILTER (WHERE md.status = sqlc.arg(status_rejected))
     FROM indicators.minimal_dumping md
-    WHERE md.hidden = false
-        AND md.year = sqlc.arg(year)
+    WHERE md.hidden = false AND md.year = sqlc.arg(year)
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR md.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT
@@ -46,8 +43,7 @@ FROM (
         COUNT(*) FILTER (WHERE ap.status = sqlc.arg(status_resolved)),
         COUNT(*) FILTER (WHERE ap.status = sqlc.arg(status_rejected))
     FROM indicators.accelerated_payments ap
-    WHERE ap.hidden = false
-        AND ap.year = sqlc.arg(year)
+    WHERE ap.hidden = false AND ap.year = sqlc.arg(year)
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR ap.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT
@@ -57,8 +53,7 @@ FROM (
         COUNT(*) FILTER (WHERE anp.status = sqlc.arg(status_resolved)),
         COUNT(*) FILTER (WHERE anp.status = sqlc.arg(status_rejected))
     FROM indicators.anomalous_prices anp
-    WHERE anp.hidden = false
-        AND anp.year = sqlc.arg(year)
+    WHERE anp.hidden = false AND anp.year = sqlc.arg(year)
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR anp.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT
@@ -68,9 +63,58 @@ FROM (
         COUNT(*) FILTER (WHERE cf.status = sqlc.arg(status_resolved)),
         COUNT(*) FILTER (WHERE cf.status = sqlc.arg(status_rejected))
     FROM indicators.contract_fragmentation cf
-    WHERE cf.hidden = false
-        AND cf.year = sqlc.arg(year)
+    WHERE cf.hidden = false AND cf.year = sqlc.arg(year)
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR cf.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT
+        ((sqlc.arg(indicator_ids)::text[])[7])::text,
+        COUNT(*) FILTER (WHERE pi.status = sqlc.arg(status_pending)),
+        COUNT(*) FILTER (WHERE pi.status = sqlc.arg(status_in_progress)),
+        COUNT(*) FILTER (WHERE pi.status = sqlc.arg(status_resolved)),
+        COUNT(*) FILTER (WHERE pi.status = sqlc.arg(status_rejected))
+    FROM partnerships.partnership_intensity_years pi
+    WHERE pi.hidden = false AND pi.year = sqlc.arg(year)
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR pi.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT
+        ((sqlc.arg(indicator_ids)::text[])[8])::text,
+        COUNT(*) FILTER (WHERE jb2.status = sqlc.arg(status_pending)),
+        COUNT(*) FILTER (WHERE jb2.status = sqlc.arg(status_in_progress)),
+        COUNT(*) FILTER (WHERE jb2.status = sqlc.arg(status_resolved)),
+        COUNT(*) FILTER (WHERE jb2.status = sqlc.arg(status_rejected))
+    FROM partnerships.joint_bidders_2_years jb2
+    WHERE jb2.hidden = false AND jb2.year = sqlc.arg(year)
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR jb2.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT
+        ((sqlc.arg(indicator_ids)::text[])[9])::text,
+        COUNT(*) FILTER (WHERE syes.status = sqlc.arg(status_pending)),
+        COUNT(*) FILTER (WHERE syes.status = sqlc.arg(status_in_progress)),
+        COUNT(*) FILTER (WHERE syes.status = sqlc.arg(status_resolved)),
+        COUNT(*) FILTER (WHERE syes.status = sqlc.arg(status_rejected))
+    FROM indicators.seasonal_year_end_spike syes
+    WHERE syes.hidden = false AND syes.year = sqlc.arg(year)
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR syes.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT
+        ((sqlc.arg(indicator_ids)::text[])[10])::text,
+        COUNT(*) FILTER (WHERE dpc.status = sqlc.arg(status_pending)),
+        COUNT(*) FILTER (WHERE dpc.status = sqlc.arg(status_in_progress)),
+        COUNT(*) FILTER (WHERE dpc.status = sqlc.arg(status_resolved)),
+        COUNT(*) FILTER (WHERE dpc.status = sqlc.arg(status_rejected))
+    FROM indicators.duplicate_plan_costs dpc
+    WHERE dpc.hidden = false AND dpc.year = sqlc.arg(year)
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR dpc.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT
+        ((sqlc.arg(indicator_ids)::text[])[11])::text,
+        COUNT(*) FILTER (WHERE uqa.status = sqlc.arg(status_pending)),
+        COUNT(*) FILTER (WHERE uqa.status = sqlc.arg(status_in_progress)),
+        COUNT(*) FILTER (WHERE uqa.status = sqlc.arg(status_resolved)),
+        COUNT(*) FILTER (WHERE uqa.status = sqlc.arg(status_rejected))
+    FROM indicators.unit_quantity_anomalies uqa
+    WHERE uqa.hidden = false AND uqa.year = sqlc.arg(year)
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR uqa.region_id = ANY(sqlc.arg(region_ids)::int[]))
 ) summary;
 
 -- name: ListHomeIndicatorAnalyticsUpdatedAt :many
@@ -80,72 +124,189 @@ WHERE indicator = ANY(sqlc.arg(indicators)::text[])
 GROUP BY indicator;
 
 -- name: ListHomeMyTasks :many
-SELECT indicator, entity_id, description, main_value, assigned_at, region_id
+SELECT indicator, entity_id, description, main_value, assigned_at, region_id,
+    COUNT(*) OVER ()::bigint AS total_count
 FROM (
     SELECT ((sqlc.arg(indicator_ids)::text[])[1])::text AS indicator, id::bigint AS entity_id,
         supplier_bin::text AS description, COALESCE(contract_sum_diff_percent, 0)::float8 AS main_value,
         COALESCE(calculated_at, NOW()) AS assigned_at, region_id::integer AS region_id
     FROM indicators.contract_sum_increase csi
     WHERE csi.hidden = false AND csi.status = sqlc.arg(status) AND csi.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[1]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR csi.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[2])::text, id::bigint, supplier_bin::text, dumping_percentage::float8,
         COALESCE(last_contract_date, NOW()), region_id::integer
     FROM indicators.super_dumping sd
     WHERE sd.hidden = false AND sd.status = sqlc.arg(status) AND sd.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[2]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR sd.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[3])::text, id::bigint, supplier_bin::text, dumping_percentage::float8,
         COALESCE(last_contract_date, created_at, NOW()), region_id::integer
     FROM indicators.minimal_dumping md
     WHERE md.hidden = false AND md.status = sqlc.arg(status) AND md.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[3]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR md.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[4])::text, id::bigint, supplier_bin::text, pay_sum::float8,
         COALESCE(pay_date, crdate, NOW()), region_id::integer
     FROM indicators.accelerated_payments ap
     WHERE ap.hidden = false AND ap.status = sqlc.arg(status) AND ap.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[4]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR ap.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[5])::text, id::bigint, ref_enstru_code::text, COALESCE(enstru_deviation_pct, 0)::float8,
         NOW(), region_id::integer
     FROM indicators.anomalous_prices anp
     WHERE anp.hidden = false AND anp.status = sqlc.arg(status) AND anp.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[5]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR anp.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[6])::text, id::bigint, ref_enstru_code::text, total_sum::float8,
         COALESCE(assigned_at, NOW()), region_id::integer
     FROM indicators.contract_fragmentation cf
     WHERE cf.hidden = false AND cf.status = sqlc.arg(status) AND cf.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[6]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR cf.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[7])::text, id::bigint, supplier_bin::text, COALESCE(count, 0)::float8,
         COALESCE(updated_at, created_at, NOW()), region_id::integer
     FROM partnerships.partnership_intensity_years pi
     WHERE pi.hidden = false AND pi.status = sqlc.arg(status) AND pi.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[7]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR pi.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[8])::text, id::bigint, participant_bin_1::text, max_percentage::float8,
         COALESCE(updated_at, created_at, NOW()), region_id::integer
     FROM partnerships.joint_bidders_2_years jb2
     WHERE jb2.hidden = false AND jb2.status = sqlc.arg(status) AND jb2.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[8]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR jb2.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT ((sqlc.arg(indicator_ids)::text[])[9])::text, id::bigint, supplier_bin::text,
+        total_sum::float8, calculated_at, region_id::integer
+    FROM indicators.seasonal_year_end_spike syes
+    WHERE syes.hidden = false AND syes.status = sqlc.arg(status) AND syes.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[9]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR syes.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT ((sqlc.arg(indicator_ids)::text[])[10])::text, id::bigint, ref_enstru_code::text,
+        duplicate_sum::float8, calculated_at, region_id::integer
+    FROM indicators.duplicate_plan_costs dpc
+    WHERE dpc.hidden = false AND dpc.status = sqlc.arg(status) AND dpc.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[10]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR dpc.region_id = ANY(sqlc.arg(region_ids)::int[]))
+    UNION ALL
+    SELECT ((sqlc.arg(indicator_ids)::text[])[11])::text, id::bigint, ref_enstru_code::text,
+        unit_price::float8, calculated_at, region_id::integer
+    FROM indicators.unit_quantity_anomalies uqa
+    WHERE uqa.hidden = false AND uqa.status = sqlc.arg(status) AND uqa.assigned_to = sqlc.arg(username)
+        AND ((sqlc.arg(indicator_ids)::text[])[11]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR uqa.region_id = ANY(sqlc.arg(region_ids)::int[]))
 ) tasks
 ORDER BY assigned_at DESC
 LIMIT sqlc.arg(limit_count);
 
--- name: ListHomeMyActivity :many
-SELECT id, created_at, status, indicator, indicator_id, reason
-FROM indicator_events
-WHERE login = sqlc.arg(username)
-ORDER BY created_at DESC
-LIMIT sqlc.arg(limit_count);
-
--- name: ListHomeRecentDecisions :many
-SELECT id, indicator, indicator_id, status, login, created_at, reason
-FROM indicator_events
-WHERE status IN (sqlc.arg(status_resolved), sqlc.arg(status_rejected))
-ORDER BY created_at DESC
+-- name: ListHomeActivity :many
+WITH candidate_events AS (
+    SELECT ie.id, ie.created_at, ie.status, ie.indicator, ie.indicator_id, ie.reason, ie.login
+    FROM indicator_events ie
+    WHERE ie.indicator = ANY(sqlc.arg(indicator_ids)::int[])
+        AND (sqlc.narg(username)::text IS NULL OR ie.login = sqlc.narg(username))
+        AND (
+            cardinality(sqlc.arg(statuses)::int[]) = 0
+            OR ie.status = ANY(sqlc.arg(statuses)::int[])
+        )
+),
+event_region_candidates AS (
+    SELECT ce.id AS event_id, csi.region_id::integer AS region_id, csi.hidden
+    FROM candidate_events ce
+    JOIN indicators.contract_sum_increase csi
+        ON ce.indicator = 1 AND csi.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, pi.region_id::integer, pi.hidden
+    FROM candidate_events ce
+    JOIN partnerships.partnership_intensity_years pi
+        ON ce.indicator = 2 AND pi.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, ap.region_id::integer, ap.hidden
+    FROM candidate_events ce
+    JOIN indicators.accelerated_payments ap
+        ON ce.indicator = 3 AND ap.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, sd.region_id::integer, sd.hidden
+    FROM candidate_events ce
+    JOIN indicators.super_dumping sd
+        ON ce.indicator = 5 AND sd.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, md.region_id::integer, md.hidden
+    FROM candidate_events ce
+    JOIN indicators.minimal_dumping md
+        ON ce.indicator = 6 AND md.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, jb2.region_id::integer, jb2.hidden
+    FROM candidate_events ce
+    JOIN partnerships.joint_bidders_2_years jb2
+        ON ce.indicator = 7 AND jb2.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, jb3.region_id::integer, jb3.hidden
+    FROM candidate_events ce
+    JOIN partnerships.joint_bidders_3_years jb3
+        ON ce.indicator = 7 AND jb3.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, anp.region_id::integer, anp.hidden
+    FROM candidate_events ce
+    JOIN indicators.anomalous_prices anp
+        ON ce.indicator = 8 AND anp.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, cf.region_id::integer, cf.hidden
+    FROM candidate_events ce
+    JOIN indicators.contract_fragmentation cf
+        ON ce.indicator = 9 AND cf.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, syes.region_id::integer, syes.hidden
+    FROM candidate_events ce
+    JOIN indicators.seasonal_year_end_spike syes
+        ON ce.indicator = 11 AND syes.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, dpc.region_id::integer, dpc.hidden
+    FROM candidate_events ce
+    JOIN indicators.duplicate_plan_costs dpc
+        ON ce.indicator = 12 AND dpc.id = ce.indicator_id
+    UNION ALL
+    SELECT ce.id, uqa.region_id::integer, uqa.hidden
+    FROM candidate_events ce
+    JOIN indicators.unit_quantity_anomalies uqa
+        ON ce.indicator = 13 AND uqa.id = ce.indicator_id
+),
+event_regions AS (
+    SELECT
+        event_id,
+        MAX(region_id)::integer AS region_id,
+        BOOL_OR(hidden) AS hidden,
+        COUNT(*)::integer AS candidate_count
+    FROM event_region_candidates
+    GROUP BY event_id
+)
+SELECT
+    ce.id,
+    ce.created_at,
+    ce.status,
+    ce.indicator,
+    ce.indicator_id,
+    ce.reason,
+    ce.login,
+    er.region_id
+FROM candidate_events ce
+JOIN event_regions er ON er.event_id = ce.id
+WHERE er.candidate_count = 1
+    AND er.hidden = false
+    AND (
+        cardinality(sqlc.arg(region_ids)::int[]) = 0
+        OR er.region_id = ANY(sqlc.arg(region_ids)::int[])
+    )
+ORDER BY ce.created_at DESC
 LIMIT sqlc.arg(limit_count);
 
 -- name: ListHomeAllTasks :many
@@ -155,7 +316,8 @@ FROM (
         supplier_bin::text AS description, COALESCE(contract_sum_diff_percent, 0)::float8 AS main_value,
         COALESCE(calculated_at, NOW()) AS assigned_at, region_id::integer AS region_id
     FROM indicators.contract_sum_increase csi
-    WHERE csi.status = sqlc.arg(status)
+    WHERE csi.hidden = false AND csi.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[1]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR csi.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR csi.assigned_to = sqlc.narg(assigned_to))
     ORDER BY assigned_at DESC LIMIT sqlc.arg(limit_count))
@@ -163,7 +325,8 @@ FROM (
     (SELECT 2, ((sqlc.arg(indicator_ids)::text[])[2])::text, id::bigint, supplier_bin::text, dumping_percentage::float8,
         COALESCE(last_contract_date, NOW()), region_id::integer
     FROM indicators.super_dumping sd
-    WHERE sd.status = sqlc.arg(status)
+    WHERE sd.hidden = false AND sd.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[2]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR sd.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR sd.assigned_to = sqlc.narg(assigned_to))
     ORDER BY COALESCE(last_contract_date, NOW()) DESC LIMIT sqlc.arg(limit_count))
@@ -171,7 +334,8 @@ FROM (
     (SELECT 3, ((sqlc.arg(indicator_ids)::text[])[3])::text, id::bigint, supplier_bin::text, dumping_percentage::float8,
         COALESCE(last_contract_date, created_at, NOW()), region_id::integer
     FROM indicators.minimal_dumping md
-    WHERE md.status = sqlc.arg(status)
+    WHERE md.hidden = false AND md.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[3]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR md.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR md.assigned_to = sqlc.narg(assigned_to))
     ORDER BY COALESCE(last_contract_date, created_at, NOW()) DESC LIMIT sqlc.arg(limit_count))
@@ -179,7 +343,8 @@ FROM (
     (SELECT 4, ((sqlc.arg(indicator_ids)::text[])[4])::text, id::bigint, supplier_bin::text, pay_sum::float8,
         COALESCE(pay_date, crdate, NOW()), region_id::integer
     FROM indicators.accelerated_payments ap
-    WHERE ap.status = sqlc.arg(status)
+    WHERE ap.hidden = false AND ap.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[4]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR ap.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR ap.assigned_to = sqlc.narg(assigned_to))
     ORDER BY COALESCE(pay_date, crdate, NOW()) DESC LIMIT sqlc.arg(limit_count))
@@ -187,7 +352,8 @@ FROM (
     (SELECT 5, ((sqlc.arg(indicator_ids)::text[])[5])::text, id::bigint, ref_enstru_code::text, COALESCE(enstru_deviation_pct, 0)::float8,
         NOW(), region_id::integer
     FROM indicators.anomalous_prices anp
-    WHERE anp.status = sqlc.arg(status)
+    WHERE anp.hidden = false AND anp.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[5]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR anp.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR anp.assigned_to = sqlc.narg(assigned_to))
     ORDER BY NOW() DESC LIMIT sqlc.arg(limit_count))
@@ -195,7 +361,8 @@ FROM (
     (SELECT 6, ((sqlc.arg(indicator_ids)::text[])[6])::text, id::bigint, ref_enstru_code::text, total_sum::float8,
         COALESCE(assigned_at, NOW()), region_id::integer
     FROM indicators.contract_fragmentation cf
-    WHERE cf.status = sqlc.arg(status)
+    WHERE cf.hidden = false AND cf.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[6]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR cf.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR cf.assigned_to = sqlc.narg(assigned_to))
     ORDER BY COALESCE(assigned_at, NOW()) DESC LIMIT sqlc.arg(limit_count))
@@ -203,7 +370,8 @@ FROM (
     (SELECT 7, ((sqlc.arg(indicator_ids)::text[])[7])::text, id::bigint, supplier_bin::text, COALESCE(count, 0)::float8,
         COALESCE(updated_at, created_at, NOW()), region_id::integer
     FROM partnerships.partnership_intensity_years pi
-    WHERE pi.status = sqlc.arg(status)
+    WHERE pi.hidden = false AND pi.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[7]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR pi.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR pi.assigned_to = sqlc.narg(assigned_to))
     ORDER BY COALESCE(updated_at, created_at, NOW()) DESC LIMIT sqlc.arg(limit_count))
@@ -211,10 +379,38 @@ FROM (
     (SELECT 8, ((sqlc.arg(indicator_ids)::text[])[8])::text, id::bigint, participant_bin_1::text, max_percentage::float8,
         COALESCE(updated_at, created_at, NOW()), region_id::integer
     FROM partnerships.joint_bidders_2_years jb2
-    WHERE jb2.status = sqlc.arg(status)
+    WHERE jb2.hidden = false AND jb2.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[8]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR jb2.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR jb2.assigned_to = sqlc.narg(assigned_to))
     ORDER BY COALESCE(updated_at, created_at, NOW()) DESC LIMIT sqlc.arg(limit_count))
+    UNION ALL
+    (SELECT 9, ((sqlc.arg(indicator_ids)::text[])[9])::text, id::bigint, supplier_bin::text,
+        total_sum::float8, calculated_at, region_id::integer
+    FROM indicators.seasonal_year_end_spike syes
+    WHERE syes.hidden = false AND syes.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[9]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR syes.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (sqlc.narg(assigned_to)::text IS NULL OR syes.assigned_to = sqlc.narg(assigned_to))
+    ORDER BY calculated_at DESC LIMIT sqlc.arg(limit_count))
+    UNION ALL
+    (SELECT 10, ((sqlc.arg(indicator_ids)::text[])[10])::text, id::bigint, ref_enstru_code::text,
+        duplicate_sum::float8, calculated_at, region_id::integer
+    FROM indicators.duplicate_plan_costs dpc
+    WHERE dpc.hidden = false AND dpc.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[10]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR dpc.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (sqlc.narg(assigned_to)::text IS NULL OR dpc.assigned_to = sqlc.narg(assigned_to))
+    ORDER BY calculated_at DESC LIMIT sqlc.arg(limit_count))
+    UNION ALL
+    (SELECT 11, ((sqlc.arg(indicator_ids)::text[])[11])::text, id::bigint, ref_enstru_code::text,
+        unit_price::float8, calculated_at, region_id::integer
+    FROM indicators.unit_quantity_anomalies uqa
+    WHERE uqa.hidden = false AND uqa.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[11]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR uqa.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (sqlc.narg(assigned_to)::text IS NULL OR uqa.assigned_to = sqlc.narg(assigned_to))
+    ORDER BY calculated_at DESC LIMIT sqlc.arg(limit_count))
 ) tasks
 ORDER BY table_order, assigned_at DESC;
 
@@ -222,45 +418,61 @@ ORDER BY table_order, assigned_at DESC;
 SELECT SUM(task_count)::bigint AS task_count
 FROM (
     SELECT COUNT(*) AS task_count FROM indicators.contract_sum_increase csi
-    WHERE csi.status = sqlc.arg(status)
+    WHERE csi.hidden = false AND csi.status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[1]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR csi.region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR csi.assigned_to = sqlc.narg(assigned_to))
     UNION ALL SELECT COUNT(*) FROM indicators.super_dumping sd
-    WHERE status = sqlc.arg(status)
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[2]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
     UNION ALL SELECT COUNT(*) FROM indicators.minimal_dumping md
-    WHERE status = sqlc.arg(status)
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[3]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
     UNION ALL SELECT COUNT(*) FROM indicators.accelerated_payments ap
-    WHERE status = sqlc.arg(status)
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[4]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
     UNION ALL SELECT COUNT(*) FROM indicators.anomalous_prices anp
-    WHERE status = sqlc.arg(status)
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[5]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
     UNION ALL SELECT COUNT(*) FROM indicators.contract_fragmentation cf
-    WHERE status = sqlc.arg(status)
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[6]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
     UNION ALL SELECT COUNT(*) FROM partnerships.partnership_intensity_years pi
-    WHERE status = sqlc.arg(status)
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[7]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
     UNION ALL SELECT COUNT(*) FROM partnerships.joint_bidders_2_years jb2
-    WHERE status = sqlc.arg(status)
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[8]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
+    UNION ALL SELECT COUNT(*) FROM indicators.seasonal_year_end_spike syes
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[9]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
+    UNION ALL SELECT COUNT(*) FROM indicators.duplicate_plan_costs dpc
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[10]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+        AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
+    UNION ALL SELECT COUNT(*) FROM indicators.unit_quantity_anomalies uqa
+    WHERE hidden = false AND status = sqlc.arg(status)
+        AND ((sqlc.arg(indicator_ids)::text[])[11]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
 ) counts;
-
--- name: ListHomeTeamActivity :many
-SELECT id, created_at, status, indicator, indicator_id, reason, login
-FROM indicator_events
-WHERE sqlc.narg(username)::text IS NULL OR login = sqlc.narg(username)
-ORDER BY created_at DESC
-LIMIT sqlc.arg(limit_count);
 
 -- name: ListHomeAvailableYears :many
 SELECT DISTINCT csi.year AS year

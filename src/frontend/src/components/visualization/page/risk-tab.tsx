@@ -15,10 +15,10 @@ import type {
   useIndicatorsByYear,
   useMarketStats,
 } from "@/lib/api/visualization";
-import { useAuth } from "@/lib/auth-context";
+import type { VisualizationAccess } from "./visualization-access";
 import type { IndicatorType, VisualizationCopy } from "./visualization-model";
+import { sanitizeVisualizationIndicators } from "./visualization-access";
 import {
-  ADMIN_ONLY_INDICATORS,
   buildIndicatorYearChart,
   DEFAULT_HIDDEN_YEAR_INDICATORS,
   getTopIndicatorYearStat,
@@ -33,6 +33,7 @@ import {
 } from "./visualization-shared";
 
 type RiskTabProps = {
+  access: VisualizationAccess;
   copy: VisualizationCopy;
   currentYear: number;
   indicatorsByYearQuery: ReturnType<typeof useIndicatorsByYear>;
@@ -41,13 +42,13 @@ type RiskTabProps = {
 };
 
 export function RiskTab({
+  access,
   copy,
   currentYear,
   indicatorsByYearQuery: { data: rawByYear, isLoading: yearLoading },
   marketQuery: { data: marketStats },
   showCurrentYear,
 }: RiskTabProps) {
-  const isAdmin = useAuth().isAdmin;
   const [selectedIndicatorType, setSelectedIndicatorType] =
     useState<IndicatorType>("main");
   const [showNormalizedIndicators, setShowNormalizedIndicators] =
@@ -55,15 +56,17 @@ export function RiskTab({
   const [showLogScaleIndicators, setShowLogScaleIndicators] = useState(false);
   const byYear = useMemo(
     () =>
-      !rawByYear || isAdmin
-        ? rawByYear
-        : {
+      rawByYear
+        ? {
             ...rawByYear,
-            indicators: rawByYear.indicators.filter(
-              (item) => !ADMIN_ONLY_INDICATORS.has(item.indicator),
+            indicators: sanitizeVisualizationIndicators(
+              rawByYear.indicators,
+              access,
+              { type: "national" },
             ),
-          },
-    [isAdmin, rawByYear],
+          }
+        : rawByYear,
+    [access, rawByYear],
   );
   const indicatorYearOption = buildIndicatorYearChart(
     byYear?.indicators ?? [],

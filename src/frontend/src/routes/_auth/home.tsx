@@ -37,6 +37,9 @@ type IndicatorPath =
   | "/indicators/anomalous-prices"
   | "/indicators/partnership-intensity"
   | "/indicators/joint-bidders"
+  | "/indicators/seasonal-year-end-spike"
+  | "/indicators/duplicate-plan-costs"
+  | "/indicators/unit-quantity-anomalies"
   | "/indicators/company-search";
 
 const INDICATOR_PATHS: Record<string, IndicatorPath> = {
@@ -48,6 +51,9 @@ const INDICATOR_PATHS: Record<string, IndicatorPath> = {
   anomalous_prices: "/indicators/anomalous-prices",
   partnership_intensity: "/indicators/partnership-intensity",
   joint_bidders: "/indicators/joint-bidders",
+  seasonal_year_end_spike: "/indicators/seasonal-year-end-spike",
+  duplicate_plan_costs: "/indicators/duplicate-plan-costs",
+  unit_quantity_anomalies: "/indicators/unit-quantity-anomalies",
   company_search: "/indicators/company-search",
 };
 

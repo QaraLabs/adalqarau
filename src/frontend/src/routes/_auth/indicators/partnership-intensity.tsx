@@ -20,7 +20,7 @@ import {
 import type { PartnershipIntensityFilters } from "@/lib/api/indicators/partnership-intensity";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { useIndicatorsByYear } from "@/lib/api/visualization";
+import { usePublicIndicatorsByYear } from "@/lib/api/visualization";
 import { useAuth } from "@/lib/auth-context";
 import {
   getLatestAvailableYear,
@@ -118,7 +118,7 @@ function PartnershipIntensityPage() {
     buildIndicatorSearchOptions(searchText, searchVariant);
 
   const { data: indicatorsByYearData, isPending: yearsPending } =
-    useIndicatorsByYear();
+    usePublicIndicatorsByYear();
   const years = getSortedYearsDesc(
     indicatorsByYearData?.indicators
       .find(

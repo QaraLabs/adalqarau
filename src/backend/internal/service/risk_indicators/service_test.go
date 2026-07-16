@@ -59,6 +59,55 @@ func (unexpectedRiskIndicatorRow) Scan(...any) error {
 	return errors.New("unexpected Scan")
 }
 
+type updateRiskIndicatorDB struct {
+	execQueries []string
+	execErr     error
+}
+
+func (d *updateRiskIndicatorDB) Exec(
+	_ context.Context,
+	query string,
+	_ ...interface{},
+) (pgconn.CommandTag, error) {
+	d.execQueries = append(d.execQueries, query)
+	return pgconn.CommandTag{}, d.execErr
+}
+
+func (*updateRiskIndicatorDB) Query(
+	context.Context,
+	string,
+	...interface{},
+) (pgx.Rows, error) {
+	return nil, errors.New("unexpected Query")
+}
+
+func (*updateRiskIndicatorDB) QueryRow(
+	_ context.Context,
+	query string,
+	_ ...interface{},
+) pgx.Row {
+	return comparisonRiskIndicatorRow{query: query}
+}
+
+type indicatorCacheInvalidationSpy struct {
+	indicators []string
+}
+
+func (s *indicatorCacheInvalidationSpy) InvalidateIndicator(
+	_ context.Context,
+	indicator string,
+) {
+	s.indicators = append(s.indicators, indicator)
+}
+
+type homeSummaryInvalidationSpy struct {
+	calls int
+}
+
+func (s *homeSummaryInvalidationSpy) InvalidateIndicatorSummaries() {
+	s.calls++
+}
+
 type comparisonRiskIndicatorDB struct {
 	listOffset int32
 	countCalls int
@@ -172,6 +221,62 @@ func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
 	require.ErrorAs(t, err, &humanErr)
 	assert.Equal(t, connect.CodeNotFound, humanErr.ConnectCode())
 	assert.Equal(t, "Аномалия не найдена", humanErr.Description())
+}
+
+func TestProtectedUpdatesInvalidateIndicatorPersistentAndHomeLocalCaches(t *testing.T) {
+	t.Parallel()
+
+	database := &updateRiskIndicatorDB{}
+	indicatorCache := &indicatorCacheInvalidationSpy{}
+	homeSummary := &homeSummaryInvalidationSpy{}
+	service := NewService(
+		db.New(database),
+		nil,
+		WithIndicatorCacheInvalidator(indicatorCache),
+		WithHomeSummaryInvalidator(homeSummary),
+	)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
+		Regions: region.Regions{region.Unspecified},
+	})
+
+	require.NoError(t, service.UpdateSeasonalYearEndSpike(ctx, UpdateRequest{ID: 1}))
+	require.NoError(t, service.UpdateDuplicatePlanCost(ctx, UpdateRequest{ID: 2}))
+	require.NoError(t, service.UpdateUnitQuantityAnomaly(ctx, UpdateRequest{ID: 3}))
+
+	require.Len(t, database.execQueries, 3)
+	assert.Contains(t, database.execQueries[0], "-- name: UpdateSeasonalYearEndSpikeStatus")
+	assert.Contains(t, database.execQueries[1], "-- name: UpdateDuplicatePlanCostStatus")
+	assert.Contains(t, database.execQueries[2], "-- name: UpdateUnitQuantityAnomalyStatus")
+	assert.Equal(t, []string{
+		IndicatorSeasonalYearEndSpike,
+		IndicatorDuplicatePlanCosts,
+		IndicatorUnitQuantityAnomalies,
+	}, indicatorCache.indicators)
+	assert.Equal(t, 3, homeSummary.calls)
+}
+
+func TestProtectedUpdateFailureDoesNotInvalidateCaches(t *testing.T) {
+	t.Parallel()
+
+	database := &updateRiskIndicatorDB{execErr: errors.New("update failed")}
+	indicatorCache := &indicatorCacheInvalidationSpy{}
+	homeSummary := &homeSummaryInvalidationSpy{}
+	service := NewService(
+		db.New(database),
+		nil,
+		WithIndicatorCacheInvalidator(indicatorCache),
+		WithHomeSummaryInvalidator(homeSummary),
+	)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
+		Regions: region.Regions{region.Unspecified},
+	})
+
+	err := service.UpdateSeasonalYearEndSpike(ctx, UpdateRequest{ID: 1})
+	require.Error(t, err)
+	assert.Empty(t, indicatorCache.indicators)
+	assert.Zero(t, homeSummary.calls)
 }
 
 func TestUnitQuantityComparisonUsesStoredGroupSizeWithoutCountWhenUnrestricted(t *testing.T) {

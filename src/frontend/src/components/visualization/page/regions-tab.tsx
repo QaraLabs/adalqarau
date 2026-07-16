@@ -23,16 +23,17 @@ import {
   useIndicatorsByRegion,
   useRegionalTrends,
 } from "@/lib/api/visualization";
-import { useAuth } from "@/lib/auth-context";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatNumber } from "@/lib/formatters";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getLatestAvailableYear } from "@/lib/indicator-filters";
+import type { VisualizationAccess } from "./visualization-access";
 import type { IndicatorType, VisualizationCopy } from "./visualization-model";
 import {
-  ADMIN_ONLY_INDICATORS,
+  getScopedVisualizationRegion,
+  getVisualizationAvailabilityYears,
+  sanitizeVisualizationIndicators,
+} from "./visualization-access";
+import {
   buildRegionalTrendsChart,
   buildRegionStackedChart,
   DEFAULT_HIDDEN_YEAR_INDICATORS,
@@ -51,6 +52,7 @@ import {
 } from "./visualization-shared";
 
 type RegionsTabProps = {
+  access: VisualizationAccess;
   copy: VisualizationCopy;
   currentYear: number;
   indicatorsByYearQuery: ReturnType<typeof useIndicatorsByYear>;
@@ -58,19 +60,19 @@ type RegionsTabProps = {
 };
 
 export function RegionsTab({
+  access,
   copy,
   currentYear,
   indicatorsByYearQuery: { data: rawByYear },
   showCurrentYear,
 }: RegionsTabProps) {
-  const isAdmin = useAuth().isAdmin;
   const regionLabels = useRegionLabels();
-  const [selectedRegionId, setSelectedRegionId] = useState<string>();
+  const scopedRegionId = getScopedVisualizationRegion(access.regions);
+  const [selectedRegionId, setSelectedRegionId] = useState<string | undefined>(
+    () => (scopedRegionId == null ? undefined : String(scopedRegionId)),
+  );
   const [selectedRegionIndicatorType, setSelectedRegionIndicatorType] =
     useState<IndicatorType>("main");
-  const [selectedRegionYear, setSelectedRegionYear] = useState<
-    number | undefined
-  >();
   const [selectedTrendsIndicatorType, setSelectedTrendsIndicatorType] =
     useState<IndicatorType>("main");
   const [showNormalizedRegions, setShowNormalizedRegions] = useState(false);
@@ -80,53 +82,6 @@ export function RegionsTab({
   const [showLogScaleRegionTrends, setShowLogScaleRegionTrends] =
     useState(false);
 
-  const byYear = useMemo(
-    () =>
-      !rawByYear || isAdmin
-        ? rawByYear
-        : {
-            ...rawByYear,
-            indicators: rawByYear.indicators.filter(
-              (item) => !ADMIN_ONLY_INDICATORS.has(item.indicator),
-            ),
-          },
-    [isAdmin, rawByYear],
-  );
-  const indicatorYears = useMemo(
-    () =>
-      getSortedYearsDesc(
-        byYear?.indicators.flatMap((indicator) =>
-          indicator.years
-            .filter((item) => Number(item.count) > 0)
-            .map((item) => item.year),
-        ),
-      ),
-    [byYear],
-  );
-  const visibleIndicatorYears = useMemo(
-    () =>
-      indicatorYears.filter((item) => showCurrentYear || item !== currentYear),
-    [currentYear, indicatorYears, showCurrentYear],
-  );
-  const latestIndicatorYear = getLatestAvailableYear(visibleIndicatorYears);
-  const effectiveRegionYear = selectedRegionYear ?? latestIndicatorYear;
-  const { data: rawByRegion, isLoading: regionLoading } =
-    useIndicatorsByRegion(effectiveRegionYear);
-  const byRegion = useMemo(
-    () =>
-      !rawByRegion || isAdmin
-        ? rawByRegion
-        : {
-            ...rawByRegion,
-            regions: rawByRegion.regions.map((region) => ({
-              ...region,
-              indicators: region.indicators.filter(
-                (item) => !ADMIN_ONLY_INDICATORS.has(item.indicator),
-              ),
-            })),
-          },
-    [isAdmin, rawByRegion],
-  );
   const numericRegionId = selectedRegionId
     ? Number(selectedRegionId)
     : undefined;
@@ -134,33 +89,82 @@ export function RegionsTab({
     useRegionalTrends(numericRegionId);
   const regionalTrends = useMemo(
     () =>
-      !rawRegionalTrends || isAdmin
-        ? rawRegionalTrends
-        : {
+      rawRegionalTrends && numericRegionId != null
+        ? {
             ...rawRegionalTrends,
-            indicators: rawRegionalTrends.indicators.filter(
-              (item) => !ADMIN_ONLY_INDICATORS.has(item.indicator),
+            indicators: sanitizeVisualizationIndicators(
+              rawRegionalTrends.indicators,
+              access,
+              { type: "region", regionId: numericRegionId },
             ),
-          },
-    [isAdmin, rawRegionalTrends],
+          }
+        : rawRegionalTrends,
+    [access, numericRegionId, rawRegionalTrends],
   );
+
+  const byYear = useMemo(
+    () =>
+      rawByYear
+        ? {
+            ...rawByYear,
+            indicators: sanitizeVisualizationIndicators(
+              rawByYear.indicators,
+              access,
+              { type: "national" },
+            ),
+          }
+        : rawByYear,
+    [access, rawByYear],
+  );
+  const indicatorYears = useMemo(
+    () =>
+      getVisualizationAvailabilityYears(
+        byYear?.indicators,
+        regionalTrends?.indicators,
+        scopedRegionId != null,
+      ),
+    [byYear, regionalTrends?.indicators, scopedRegionId],
+  );
+  const visibleIndicatorYears = useMemo(
+    () =>
+      indicatorYears.filter((item) => showCurrentYear || item !== currentYear),
+    [currentYear, indicatorYears, showCurrentYear],
+  );
+  const latestIndicatorYear = getLatestAvailableYear(visibleIndicatorYears);
+  const { data: rawByRegion, isLoading: regionLoading } =
+    useIndicatorsByRegion(latestIndicatorYear);
+  const byRegion = useMemo(
+    () =>
+      rawByRegion
+        ? {
+            ...rawByRegion,
+            regions: rawByRegion.regions.map((region) => ({
+              ...region,
+              indicators: sanitizeVisualizationIndicators(
+                region.indicators,
+                access,
+                { type: "region", regionId: region.regionId },
+              ),
+            })),
+          }
+        : rawByRegion,
+    [access, rawByRegion],
+  );
+
+  useEffect(() => {
+    if (
+      scopedRegionId != null &&
+      !access.regions?.includes(Number(selectedRegionId))
+    ) {
+      setSelectedRegionId(String(scopedRegionId));
+    }
+  }, [access.regions, scopedRegionId, selectedRegionId]);
 
   useEffect(() => {
     if (byRegion?.regions.length && !selectedRegionId) {
       setSelectedRegionId(String(byRegion.regions[0]?.regionId));
     }
   }, [byRegion, selectedRegionId]);
-
-  useEffect(() => {
-    const latestYear = getLatestAvailableYear(visibleIndicatorYears);
-    if (
-      latestYear != null &&
-      (selectedRegionYear == null ||
-        (!showCurrentYear && selectedRegionYear === currentYear))
-    ) {
-      setSelectedRegionYear(latestYear);
-    }
-  }, [currentYear, selectedRegionYear, showCurrentYear, visibleIndicatorYears]);
 
   const regionOptions = byRegion?.regions ?? [];
   const regionStackedOption = buildRegionStackedChart(

@@ -28,8 +28,23 @@ func (impl *Implementation) GetMyTasks(
 			human_error.Unauthorized,
 		)
 	}
+	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
+	}
 
-	result, err := impl.svc.GetMyTasks(ctx, ctxInfo.Username, ctxInfo.Regions, req.Msg.GetLimit())
+	result, err := impl.svc.GetMyTasks(
+		ctx,
+		ctxInfo.Username,
+		ctxInfo.Regions,
+		access.TaskIndicatorIDs(),
+		req.Msg.GetLimit(),
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

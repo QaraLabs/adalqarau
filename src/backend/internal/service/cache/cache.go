@@ -122,9 +122,17 @@ func (c *Cache) Invalidate(ctx context.Context, pattern string) error {
 // InvalidateIndicator invalidates caches for a specific indicator and shared views.
 // Every indicator update must clear its own namespace plus visualization and home.
 func (c *Cache) InvalidateIndicator(ctx context.Context, indicator string) {
-	_ = c.Invalidate(ctx, KeyPrefix+indicator+":*")
-	_ = c.Invalidate(ctx, KeyPrefix+"visualization:*")
-	_ = c.Invalidate(ctx, KeyPrefix+"home:*")
+	for _, pattern := range indicatorInvalidationPatterns(indicator) {
+		_ = c.Invalidate(ctx, pattern)
+	}
+}
+
+func indicatorInvalidationPatterns(indicator string) []string {
+	return []string{
+		KeyPrefix + indicator + ":*",
+		KeyPrefix + "visualization:*",
+		KeyPrefix + "home:*",
+	}
 }
 
 // GenerateKey creates a cache key from a prefix and parameters.

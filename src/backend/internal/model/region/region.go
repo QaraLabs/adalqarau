@@ -192,16 +192,32 @@ func (regions Regions) AccessFilterInt64s() ([]int64, bool) {
 	return regions.ToInt64s(), false
 }
 
+func (regions Regions) AccessFilterInt32s() ([]int32, bool) {
+	if len(regions) == 0 || regions.HasRegion(Unspecified) {
+		return nil, true
+	}
+
+	return regions.ToInt32s(), false
+}
+
 func (regions Regions) ResolveRequestedInt32s(requested []int32) ([]int, error) {
 	const op = "region.Regions.ResolveRequestedInt32s"
 
+	assigned, hasAllAccess := regions.AccessFilterInt32s()
 	if len(requested) == 0 {
-		return lo.Map(regions, func(r Region, _ int) int { return int(r.ToInt32()) }), nil
+		return lo.Map(assigned, func(id int32, _ int) int { return int(id) }), nil
 	}
 
 	resolved := make([]int, 0, len(requested))
 	for _, requestedRegion := range requested {
-		if !regions.HasRegion(FromInt32(requestedRegion)) {
+		requestedValue := FromInt32(requestedRegion)
+		if !requestedValue.IsValid() || requestedValue == Unspecified {
+			if requestedValue == Unspecified && hasAllAccess && len(requested) == 1 {
+				return []int{}, nil
+			}
+			return nil, fmt.Errorf("%s: region access denied", op)
+		}
+		if !hasAllAccess && !regions.HasRegion(requestedValue) {
 			return nil, fmt.Errorf("%s: region access denied", op)
 		}
 		resolved = append(resolved, int(requestedRegion))

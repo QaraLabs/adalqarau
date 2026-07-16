@@ -12,6 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -61,14 +62,15 @@ type MyTask struct {
 }
 
 type ActivityItem struct {
-	ID        int64
-	Timestamp time.Time
-	Action    string
-	Indicator int32
-	EntityID  int64
-	Comment   *string
-	Username  string
-	RegionID  int32
+	ID             int64
+	Timestamp      time.Time
+	Action         string
+	Indicator      string
+	IndicatorLabel string
+	EntityID       int64
+	Comment        *string
+	Username       string
+	RegionID       int32
 }
 
 type DecisionItem struct {
@@ -91,15 +93,15 @@ func (r *Repository) GetIndicatorsSummary(
 
 	definitions := homemodel.DashboardIndicators()
 	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
-	countsRows, err := r.queries.ListHomeIndicatorStatusCounts(
+	countsRows, err := r.queries.ListIndicatorStatusCounts(
 		ctx,
-		db.ListHomeIndicatorStatusCountsParams{
+		db.ListIndicatorStatusCountsParams{
 			StatusPending:    StatusPending,
 			StatusInProgress: StatusInProgress,
 			StatusResolved:   StatusResolved,
 			StatusRejected:   StatusRejected,
 			Year:             year,
-			RegionIds:        regions.ToInt32s(),
+			RegionIds:        activityRegionIDs(regions),
 			IndicatorIds:     indicatorIDs,
 		},
 	)
@@ -143,90 +145,140 @@ func (r *Repository) GetIndicatorsSummary(
 	return result, nil
 }
 
+func (r *Repository) GetVisualizationIndicatorsSummary(
+	ctx context.Context,
+	year int32,
+) ([]IndicatorSummary, error) {
+	const op = "home.Repository.GetVisualizationIndicatorsSummary"
+
+	definitions := homemodel.IndicatorCatalog()
+	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
+	rows, err := r.queries.ListIndicatorStatusCounts(
+		ctx,
+		db.ListIndicatorStatusCountsParams{
+			StatusPending:    StatusPending,
+			StatusInProgress: StatusInProgress,
+			StatusResolved:   StatusResolved,
+			StatusRejected:   StatusRejected,
+			Year:             year,
+			RegionIds:        []int32{},
+			IndicatorIds:     indicatorIDs,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: status counts: %w", op, err)
+	}
+
+	counts := make(map[string]IndicatorStatusCounts, len(rows))
+	for _, row := range rows {
+		counts[row.Indicator] = IndicatorStatusCounts{
+			Pending: row.Pending, InProgress: row.InProgress,
+			Resolved: row.Resolved, Rejected: row.Rejected,
+		}
+	}
+
+	result := make([]IndicatorSummary, 0, len(definitions))
+	for _, definition := range definitions {
+		result = append(result, IndicatorSummary{
+			Indicator: definition.Indicator,
+			Label:     definition.Label,
+			Counts:    counts[definition.Indicator],
+		})
+	}
+	return result, nil
+}
+
 func (r *Repository) GetMyTasks(
 	ctx context.Context,
 	username string,
 	regions region.Regions,
+	allowedIndicatorIDs []string,
 	limit int32,
 ) ([]MyTask, int64, error) {
 	const op = "home.Repository.GetMyTasks"
 
 	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
 	rows, err := r.queries.ListHomeMyTasks(ctx, db.ListHomeMyTasksParams{
-		Status: StatusInProgress, Username: &username, RegionIds: regions.ToInt32s(),
-		LimitCount: limit + 1, IndicatorIds: indicatorIDs,
+		Status: StatusInProgress, Username: &username, RegionIds: activityRegionIDs(regions),
+		LimitCount: limit, IndicatorIds: indicatorIDs,
+		AllowedIndicatorIds: allowedIndicatorIDs,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
+	var (
+		total            int64
+		hasUnexpectedRow bool
+	)
 	tasks := make([]MyTask, 0, min(len(rows), int(limit)))
 	for _, row := range rows {
+		if !isAllowedTaskIndicator(row.Indicator, allowedIndicatorIDs) {
+			hasUnexpectedRow = true
+			continue
+		}
+		if len(tasks) == 0 {
+			total = row.TotalCount
+		} else if total != row.TotalCount {
+			hasUnexpectedRow = true
+		}
 		tasks = append(tasks, MyTask{
 			Indicator: row.Indicator, EntityID: row.EntityID, Description: row.Description,
 			MainValue:  formatMainValue(row.MainValue, row.Indicator),
 			AssignedAt: row.AssignedAt.Time, RegionID: row.RegionID,
 		})
 	}
-	if len(tasks) > int(limit) {
-		tasks = tasks[:limit]
+	if hasUnexpectedRow {
+		total = int64(len(tasks))
 	}
-	return tasks, int64(len(tasks)), nil
+	return tasks, total, nil
 }
 
 func (r *Repository) GetMyActivity(
 	ctx context.Context,
 	username string,
+	regions region.Regions,
+	indicatorIDs []int32,
 	limit int32,
 ) ([]ActivityItem, error) {
 	const op = "home.Repository.GetMyActivity"
 
-	rows, err := r.queries.ListHomeMyActivity(ctx, db.ListHomeMyActivityParams{
-		Username: username, LimitCount: limit,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	items := make([]ActivityItem, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, ActivityItem{
-			ID: row.ID, Timestamp: row.CreatedAt.Time, Action: statusToAction(row.Status),
-			Indicator: row.Indicator, EntityID: row.IndicatorID, Comment: row.Reason,
-			Username: username,
-		})
-	}
-	return items, nil
+	return r.listActivity(ctx, db.ListHomeActivityParams{
+		RegionIds: activityRegionIDs(regions), LimitCount: limit,
+		IndicatorIds: indicatorIDs, Username: &username, Statuses: []int32{},
+	}, op)
 }
 
 func (r *Repository) GetRecentDecisions(
 	ctx context.Context,
-	_ region.Regions,
+	regions region.Regions,
+	indicatorIDs []int32,
 	limit int32,
 ) ([]DecisionItem, error) {
 	const op = "home.Repository.GetRecentDecisions"
 
-	rows, err := r.queries.ListHomeRecentDecisions(ctx, db.ListHomeRecentDecisionsParams{
-		StatusResolved: StatusResolved, StatusRejected: StatusRejected, LimitCount: limit,
+	rows, err := r.queries.ListHomeActivity(ctx, db.ListHomeActivityParams{
+		RegionIds: activityRegionIDs(regions), LimitCount: limit,
+		IndicatorIds: indicatorIDs, Statuses: []int32{StatusResolved, StatusRejected},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	definitions := homemodel.DashboardIndicators()
 	items := make([]DecisionItem, 0, len(rows))
 	for _, row := range rows {
+		definition, ok := indicatormodel.LookupLegacyEvent(row.Indicator)
+		if !ok {
+			continue
+		}
 		item := DecisionItem{
+			Indicator: definition.Indicator, IndicatorLabel: definition.Label,
 			EntityID: row.IndicatorID, ResolvedBy: row.Login,
-			ResolvedAt: row.CreatedAt.Time, Comment: row.Reason,
+			ResolvedAt: row.CreatedAt.Time, Comment: row.Reason, RegionID: row.RegionID,
 		}
 		if row.Status == StatusResolved {
 			item.Status = "RESOLVED"
 		} else {
 			item.Status = "REJECTED"
-		}
-		index := int(row.Indicator) - 1
-		if index >= 0 && index < len(definitions) {
-			item.Indicator = definitions[index].Indicator
-			item.IndicatorLabel = definitions[index].Label
 		}
 		items = append(items, item)
 	}
@@ -236,6 +288,7 @@ func (r *Repository) GetRecentDecisions(
 func (r *Repository) GetAllTasks(
 	ctx context.Context,
 	regions region.Regions,
+	allowedIndicatorIDs []string,
 	assignedTo *string,
 	limit int32,
 ) ([]MyTask, int64, error) {
@@ -246,8 +299,9 @@ func (r *Repository) GetAllTasks(
 	}
 	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
 	params := db.ListHomeAllTasksParams{
-		Status: StatusInProgress, RegionIds: regions.ToInt32s(),
+		Status: StatusInProgress, RegionIds: activityRegionIDs(regions),
 		AssignedTo: assignedTo, LimitCount: limit, IndicatorIds: indicatorIDs,
+		AllowedIndicatorIds: allowedIndicatorIDs,
 	}
 	rows, err := r.queries.ListHomeAllTasks(ctx, params)
 	if err != nil {
@@ -255,6 +309,7 @@ func (r *Repository) GetAllTasks(
 	}
 	total, err := r.queries.CountHomeAllTasks(ctx, db.CountHomeAllTasksParams{
 		Status: params.Status, RegionIds: params.RegionIds, AssignedTo: params.AssignedTo,
+		IndicatorIds: params.IndicatorIds, AllowedIndicatorIds: params.AllowedIndicatorIds,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: count: %w", op, err)
@@ -262,6 +317,9 @@ func (r *Repository) GetAllTasks(
 
 	tasks := make([]MyTask, 0, min(len(rows), int(limit)))
 	for _, row := range rows {
+		if !isAllowedTaskIndicator(row.Indicator, allowedIndicatorIDs) {
+			continue
+		}
 		tasks = append(tasks, MyTask{
 			Indicator: row.Indicator, EntityID: row.EntityID, Description: row.Description,
 			MainValue:  formatMainValue(row.MainValue, row.Indicator),
@@ -274,9 +332,24 @@ func (r *Repository) GetAllTasks(
 	return tasks, total, nil
 }
 
+func isAllowedTaskIndicator(indicatorID string, allowedIndicatorIDs []string) bool {
+	definition, ok := indicatormodel.Lookup(indicatorID)
+	if !ok || !definition.Task {
+		return false
+	}
+	for _, allowedIndicatorID := range allowedIndicatorIDs {
+		if indicatorID == allowedIndicatorID {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *Repository) GetTeamActivity(
 	ctx context.Context,
 	username *string,
+	regions region.Regions,
+	indicatorIDs []int32,
 	limit int32,
 ) ([]ActivityItem, error) {
 	const op = "home.Repository.GetTeamActivity"
@@ -284,21 +357,40 @@ func (r *Repository) GetTeamActivity(
 	if username != nil && *username == "" {
 		username = nil
 	}
-	rows, err := r.queries.ListHomeTeamActivity(ctx, db.ListHomeTeamActivityParams{
-		Username: username, LimitCount: limit,
-	})
+	return r.listActivity(ctx, db.ListHomeActivityParams{
+		RegionIds: activityRegionIDs(regions), LimitCount: limit,
+		IndicatorIds: indicatorIDs, Username: username, Statuses: []int32{},
+	}, op)
+}
+
+func (r *Repository) listActivity(
+	ctx context.Context,
+	params db.ListHomeActivityParams,
+	op string,
+) ([]ActivityItem, error) {
+	rows, err := r.queries.ListHomeActivity(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	items := make([]ActivityItem, 0, len(rows))
 	for _, row := range rows {
+		definition, ok := indicatormodel.LookupLegacyEvent(row.Indicator)
+		if !ok {
+			continue
+		}
 		items = append(items, ActivityItem{
 			ID: row.ID, Timestamp: row.CreatedAt.Time, Action: statusToAction(row.Status),
-			Indicator: row.Indicator, EntityID: row.IndicatorID, Comment: row.Reason,
-			Username: row.Login,
+			Indicator: definition.Indicator, IndicatorLabel: definition.Label,
+			EntityID: row.IndicatorID, Comment: row.Reason, Username: row.Login,
+			RegionID: row.RegionID,
 		})
 	}
 	return items, nil
+}
+
+func activityRegionIDs(regions region.Regions) []int32 {
+	regionIDs, _ := regions.AccessFilterInt32s()
+	return regionIDs
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
@@ -805,14 +897,10 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 			YearCount{Year: row.Year, Count: row.IndicatorCount},
 		)
 	}
-	order := []string{
-		homemodel.IndicatorContractSumIncrease, homemodel.IndicatorSuperDumping, homemodel.IndicatorMinimalDumping,
-		homemodel.IndicatorAcceleratedPayments, homemodel.IndicatorAnomalousPrices, homemodel.IndicatorContractFragmentation,
-		homemodel.IndicatorPartnershipIntensity, homemodel.IndicatorJointBidders,
-	}
-	indicators := make([]IndicatorYearData, 0, len(order))
-	for _, indicator := range order {
-		if data, ok := indicatorMap[indicator]; ok {
+	catalog := homemodel.IndicatorCatalog()
+	indicators := make([]IndicatorYearData, 0, len(catalog))
+	for _, definition := range catalog {
+		if data, ok := indicatorMap[definition.Indicator]; ok {
 			indicators = append(indicators, *data)
 		}
 	}

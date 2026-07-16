@@ -9,6 +9,7 @@ interface AuthState {
   isAdmin: boolean;
   isViewer: boolean;
   isLoading: boolean;
+  sessionRevision: number;
   logout: () => void;
 }
 
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         isViewer,
         isLoading: sessionQuery.isPending,
+        sessionRevision: sessionQuery.dataUpdatedAt,
         logout,
       }}
     >

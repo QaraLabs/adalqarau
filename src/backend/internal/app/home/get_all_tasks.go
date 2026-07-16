@@ -41,13 +41,25 @@ func (impl *Implementation) GetAllTasks(
 		)
 	}
 
-	// Build regions filter
-	var regions region.Regions
-	if len(req.Msg.GetRegionIds()) > 0 {
-		regions = region.FromInt32s(req.Msg.GetRegionIds())
-	} else {
-		regions = ctxInfo.Regions
+	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось проверить доступ к индикаторам",
+			human_error.Internal,
+		)
 	}
+	resolvedRegions, err := ctxInfo.Regions.ResolveRequestedInt32s(req.Msg.GetRegionIds())
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Нет доступа к запрошенному региону",
+			human_error.AccessDenied,
+		)
+	}
+	regions := region.FromInt32s(lo.Map(resolvedRegions, func(id int, _ int) int32 { return int32(id) }))
 
 	var assignedTo *string
 	if req.Msg.GetAssignedTo() != "" {
@@ -55,7 +67,13 @@ func (impl *Implementation) GetAllTasks(
 		assignedTo = &v
 	}
 
-	result, err := impl.svc.GetAllTasks(ctx, regions, assignedTo, req.Msg.GetLimit())
+	result, err := impl.svc.GetAllTasks(
+		ctx,
+		regions,
+		access.TaskIndicatorIDs(),
+		assignedTo,
+		req.Msg.GetLimit(),
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

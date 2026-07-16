@@ -94,6 +94,8 @@ export function useAdminUpdateIndicatorStatus() {
       updateIndicatorStatus({ data: vars }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: privateKey("admin", "user-actions") });
+      qc.invalidateQueries({ queryKey: privateKey("home") });
+      qc.invalidateQueries({ queryKey: privateKey("viz") });
       toast.success(m.toast_status_updated());
     },
     onError: (error) => toast.error(getErrorMessage(error)),

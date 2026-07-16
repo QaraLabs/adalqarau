@@ -1,5 +1,13 @@
+import { useMemo } from "react";
+import { ErrorState, LoadingRows } from "@/components/data-state";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useIndicatorAccessFlags } from "@/lib/api/indicators/risk-indicators";
+import { isIndicatorAccessVerified } from "@/lib/api/query-keys";
 import { useIndicatorsByYear, useMarketStats } from "@/lib/api/visualization";
+import { useAuth } from "@/lib/auth-context";
+import { m } from "@/paraglide/messages.js";
+import type { VisualizationAccess } from "./visualization-access";
 import type {
   VisualizationCopy,
   VisualizationPageTab,
@@ -26,8 +34,49 @@ export function VisualizationTabs({
   onTabChange,
   showCurrentYear,
 }: VisualizationTabsProps) {
+  const { isAdmin, user } = useAuth();
+  const indicatorAccessQuery = useIndicatorAccessFlags();
+  const indicatorAccessVerified =
+    isIndicatorAccessVerified(indicatorAccessQuery);
   const marketQuery = useMarketStats();
   const indicatorsByYearQuery = useIndicatorsByYear();
+  const visualizationAccess = useMemo<VisualizationAccess>(
+    () => ({
+      isAdmin,
+      flags: indicatorAccessVerified
+        ? indicatorAccessQuery.data?.flags
+        : undefined,
+      regions: user?.regions,
+    }),
+    [
+      indicatorAccessQuery.data?.flags,
+      indicatorAccessVerified,
+      isAdmin,
+      user?.regions,
+    ],
+  );
+
+  if (isAdmin && !indicatorAccessVerified) {
+    if (indicatorAccessQuery.isError) {
+      return (
+        <div className="space-y-3">
+          <ErrorState
+            title={m.visualization_access_error_title()}
+            description={m.visualization_access_error_description()}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void indicatorAccessQuery.refetch()}
+          >
+            {m.common_retry()}
+          </Button>
+        </div>
+      );
+    }
+
+    return <LoadingRows rows={3} />;
+  }
 
   return (
     <Tabs
@@ -49,6 +98,7 @@ export function VisualizationTabs({
         showCurrentYear={showCurrentYear}
       />
       <RiskTab
+        access={visualizationAccess}
         copy={copy}
         currentYear={currentYear}
         indicatorsByYearQuery={indicatorsByYearQuery}
@@ -56,6 +106,7 @@ export function VisualizationTabs({
         showCurrentYear={showCurrentYear}
       />
       <RegionsTab
+        access={visualizationAccess}
         copy={copy}
         currentYear={currentYear}
         indicatorsByYearQuery={indicatorsByYearQuery}

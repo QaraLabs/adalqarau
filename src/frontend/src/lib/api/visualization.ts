@@ -31,6 +31,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { privateKey, publicKey } from "./query-keys";
 import { createGoClient } from "./transport";
+import { useRoleVaryingQueryAuthorization } from "./viewer-authorization";
 
 const STALE = 10 * 60 * 1000;
 export const PUBLIC_VISUALIZATION_RANGE = {
@@ -203,13 +204,19 @@ export const getIndicatorsByRegionFn = createServerFn({ method: "POST" })
 
 export function useIndicatorsByRegion(year: number | undefined) {
   const getIndicatorsByRegion = useServerFn(getIndicatorsByRegionFn);
+  const authorization = useRoleVaryingQueryAuthorization();
   return useQuery({
-    queryKey: privateKey("viz", "indicators-by-region", year),
+    queryKey: privateKey(
+      "viz",
+      "indicators-by-region",
+      year,
+      authorization.scope,
+    ),
     queryFn: () =>
       getIndicatorsByRegion({
         data: { year: year! },
       }) as Promise<GetIndicatorsByRegionResponse>,
-    enabled: year != null,
+    enabled: year != null && authorization.ready,
     staleTime: STALE,
   });
 }
@@ -245,10 +252,12 @@ export const getIndicatorsByYearFn = createServerFn({ method: "POST" })
 
 export function useIndicatorsByYear() {
   const getIndicatorsByYear = useServerFn(getIndicatorsByYearFn);
+  const authorization = useRoleVaryingQueryAuthorization();
   return useQuery({
-    queryKey: privateKey("viz", "indicators-by-year"),
+    queryKey: privateKey("viz", "indicators-by-year", authorization.scope),
     queryFn: () =>
       getIndicatorsByYear({ data: {} }) as Promise<GetIndicatorsByYearResponse>,
+    enabled: authorization.ready,
     staleTime: STALE,
   });
 }
@@ -361,13 +370,19 @@ export const getRegionalTrendsFn = createServerFn({ method: "POST" })
 
 export function useRegionalTrends(regionId: number | undefined) {
   const getRegionalTrends = useServerFn(getRegionalTrendsFn);
+  const authorization = useRoleVaryingQueryAuthorization();
   return useQuery({
-    queryKey: privateKey("viz", "regional-trends", regionId),
+    queryKey: privateKey(
+      "viz",
+      "regional-trends",
+      regionId,
+      authorization.scope,
+    ),
     queryFn: () =>
       getRegionalTrends({
         data: { regionId: regionId! },
       }) as Promise<GetRegionalTrendsResponse>,
-    enabled: !!regionId,
+    enabled: !!regionId && authorization.ready,
     staleTime: STALE,
   });
 }
@@ -412,10 +427,16 @@ export function useIndicatorStatusDistribution(year: number | undefined) {
   const getIndicatorStatusDistribution = useServerFn(
     getIndicatorStatusDistributionFn,
   );
+  const authorization = useRoleVaryingQueryAuthorization();
   return useQuery({
-    queryKey: privateKey("viz", "indicator-status-distribution", year),
+    queryKey: privateKey(
+      "viz",
+      "indicator-status-distribution",
+      year,
+      authorization.scope,
+    ),
     queryFn: () => getIndicatorStatusDistribution({ data: { year: year! } }),
-    enabled: year != null,
+    enabled: year != null && authorization.ready,
     staleTime: STALE,
   });
 }
@@ -458,20 +479,36 @@ function toPublicMarketStats(stats: GetMarketStatsResponse): PublicMarketStats {
   }) as PublicMarketStats;
 }
 
-type CompanyGraphInput = {
+export type CompanyGraphInput = {
   graphType?: GraphType;
   year: number;
   focusBin?: string;
 };
 
+type CompanyGraphTransportFactory = (options: {
+  private: true;
+}) => Pick<
+  ReturnType<typeof createGoClient<typeof VisualizationService>>,
+  "getCompanyGraph"
+>;
+
+export function requestCompanyGraph(
+  data: CompanyGraphInput,
+  transportFactory: CompanyGraphTransportFactory,
+) {
+  return transportFactory({ private: true }).getCompanyGraph({
+    graphType: data.graphType ?? GraphType.PARTNERSHIP,
+    year: data.year,
+    focusBin: data.focusBin ?? "",
+  });
+}
+
 export const getCompanyGraphFn = createServerFn({ method: "POST" })
   .inputValidator((data: CompanyGraphInput) => data)
   .handler(async ({ data }) =>
-    createGoClient(VisualizationService).getCompanyGraph({
-      graphType: data.graphType ?? GraphType.PARTNERSHIP,
-      year: data.year,
-      focusBin: data.focusBin ?? "",
-    }),
+    requestCompanyGraph(data, (options) =>
+      createGoClient(VisualizationService, options),
+    ),
   );
 
 export function useCompanyGraph(params: {
@@ -480,10 +517,11 @@ export function useCompanyGraph(params: {
   focusBin?: string;
 }) {
   const getCompanyGraph = useServerFn(getCompanyGraphFn);
+  const authorization = useRoleVaryingQueryAuthorization();
   return useQuery({
-    queryKey: privateKey("viz", "company-graph", params),
+    queryKey: privateKey("viz", "company-graph", params, authorization.scope),
     queryFn: () => getCompanyGraph({ data: { ...params, year: params.year! } }),
-    enabled: params.year != null,
+    enabled: params.year != null && authorization.ready,
     staleTime: STALE,
   });
 }
