@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.39.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.38.0...frontend-v5.39.0) (2026-07-16)
+
+
+### Features
+
+* **e2e:** add isolated password-auth test harness ([#322](https://github.com/QaraLabs/adalqarau/issues/322)) ([e0a8368](https://github.com/QaraLabs/adalqarau/commit/e0a836897dcf1ec59fe83a1ba918f54ae64d9475))
+
 ## [5.38.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.37.1...frontend-v5.38.0) (2026-07-16)
 
 
