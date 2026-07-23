@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.39.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.39.1...frontend-v5.39.2) (2026-07-23)
+
+
+### Performance Improvements
+
+* **backend:** bound PostgreSQL workloads and deployment risk ([#333](https://github.com/QaraLabs/adalqarau/issues/333)) ([b7366e4](https://github.com/QaraLabs/adalqarau/commit/b7366e452fb004c9ed79264f5de8a7f7208268d7))
+* bound interactive analysis latency ([#330](https://github.com/QaraLabs/adalqarau/issues/330)) ([e254858](https://github.com/QaraLabs/adalqarau/commit/e25485846791f482a6e263e357b922a6d2196efe))
+
 ## [5.39.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.39.0...frontend-v5.39.1) (2026-07-16)
 
 
