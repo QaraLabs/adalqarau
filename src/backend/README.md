@@ -37,10 +37,11 @@ just backend-format     # format code
 
 PostgreSQL is pinned to major 18. Deployments install `postgresql.conf` without
 replacing the inode behind its read-only bind mount, call `pg_reload_conf()`, and
-verify every managed setting. A controlled database restart occurs only when
-`pg_settings.pending_restart` reports a changed postmaster setting such as
-`shared_preload_libraries` or `pg_stat_statements.max`. Migrations run after
-activation and fail unless both `pg_stat_statements` views can be queried.
+verify every managed setting. A controlled database restart occurs when reload
+does not expose every installed value or `pg_settings.pending_restart` reports a
+changed postmaster setting such as `shared_preload_libraries` or
+`pg_stat_statements.max`. Migrations run after activation and fail unless both
+`pg_stat_statements` views can be queried.
 
 Migration `20260722110000` creates the `NOLOGIN`, `NOINHERIT`
 `adalqarau_pg_observer` group and grants it only the query-text-free reporting
