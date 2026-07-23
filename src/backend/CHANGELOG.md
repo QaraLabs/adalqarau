@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.2...backend-v1.51.3) (2026-07-23)
+
+
+### Bug Fixes
+
+* **backend:** document PostgreSQL activation recovery ([#335](https://github.com/QaraLabs/adalqarau/issues/335)) ([d75476d](https://github.com/QaraLabs/adalqarau/commit/d75476d4c5289488fe6a0e1b59c11e9db12772fd))
+
 ## [1.51.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.1...backend-v1.51.2) (2026-07-23)
 
 
