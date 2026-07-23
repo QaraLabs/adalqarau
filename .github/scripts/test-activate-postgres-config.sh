@@ -29,6 +29,19 @@ wait_for_health() {
   return 1
 }
 
+wait_for_application_query() {
+  local container=$1
+  for _ in $(seq 1 90); do
+    if docker exec "$container" sh -ec \
+      "psql -X -h pgbouncer -U restore_test -d restore_test -Atqc 'SELECT 1' | grep -qx 1" 2>/dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+  docker logs "$container" --tail 100 >&2 || true
+  return 1
+}
+
 mkdir -p "$TEST_ROOT/source" "$TEST_ROOT/installed"
 chmod 755 "$TEST_ROOT" "$TEST_ROOT/source" "$TEST_ROOT/installed"
 cat > "$TEST_ROOT/source/postgresql.conf" <<'CONF'
@@ -48,7 +61,23 @@ min_wal_size = 2GB
 log_temp_files = 64MB
 autovacuum_max_workers = 3
 CONF
-cp "$TEST_ROOT/source/postgresql.conf" "$TEST_ROOT/installed/postgresql.conf"
+cat > "$TEST_ROOT/installed/postgresql.conf" <<'CONF'
+listen_addresses = '*'
+max_connections = 37
+password_encryption = 'scram-sha-256'
+shared_preload_libraries = 'pg_stat_statements'
+compute_query_id = auto
+track_io_timing = off
+pg_stat_statements.track = all
+pg_stat_statements.save = on
+pg_stat_statements.max = 5000
+wal_compression = off
+checkpoint_timeout = 5min
+max_wal_size = 2GB
+min_wal_size = 1GB
+log_temp_files = -1
+autovacuum_max_workers = 2
+CONF
 chmod 644 "$TEST_ROOT/source/postgresql.conf" "$TEST_ROOT/installed/postgresql.conf"
 
 cat > "$COMPOSE_FILE" <<'YAML'
@@ -127,12 +156,28 @@ wait_for_health "$PGBOUNCER_CONTAINER"
 wait_for_health "$APPLICATION_CONTAINER"
 docker exec "$APPLICATION_CONTAINER" sh -ec \
   "psql -X -h pgbouncer -U restore_test -d restore_test -Atqc 'SHOW max_connections' | grep -qx 37"
+INITIAL_POSTMASTER_START=$(docker exec "$DB_CONTAINER" sh -ec \
+  'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT pg_postmaster_start_time()"')
 
 "$ACTIVATE_SCRIPT" \
   "$TEST_ROOT/source" \
   "$TEST_ROOT/installed" \
   "$COMPOSE_FILE" \
   "$TEST_ROOT"
+
+[ "$(compose ps -q db)" = "$DB_CONTAINER" ]
+[ "$(compose ps -q pgbouncer)" = "$PGBOUNCER_CONTAINER" ]
+[ "$(compose ps -q application)" = "$APPLICATION_CONTAINER" ]
+wait_for_health "$DB_CONTAINER"
+wait_for_health "$PGBOUNCER_CONTAINER"
+wait_for_health "$APPLICATION_CONTAINER"
+CURRENT_POSTMASTER_START=$(docker exec "$DB_CONTAINER" sh -ec \
+  'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT pg_postmaster_start_time()"')
+if [ "$CURRENT_POSTMASTER_START" = "$INITIAL_POSTMASTER_START" ]; then
+  echo "PostgreSQL did not perform the required controlled restart" >&2
+  exit 1
+fi
+wait_for_application_query "$APPLICATION_CONTAINER"
 
 docker exec -i "$DB_CONTAINER" sh -lc \
   'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
@@ -212,8 +257,7 @@ wait_for_health "$RESTORED_PGBOUNCER_CONTAINER"
 wait_for_health "$RESTORED_APPLICATION_CONTAINER"
 docker exec "$RESTORED_DB_CONTAINER" sh -ec \
   'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SHOW max_connections" | grep -qx 37'
-docker exec "$RESTORED_APPLICATION_CONTAINER" sh -ec \
-  "psql -X -h pgbouncer -U restore_test -d restore_test -Atqc 'SELECT 1' | grep -qx 1"
+wait_for_application_query "$RESTORED_APPLICATION_CONTAINER"
 docker exec "$RESTORED_DB_CONTAINER" sh -ec \
   'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT count(*) FROM pg_settings WHERE pending_restart" | grep -qx 0'
 

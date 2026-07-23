@@ -112,6 +112,7 @@ psql_scalar <<'SQL' >/dev/null
 SELECT pg_catalog.pg_reload_conf();
 SQL
 
+RESTART_REQUIRED=false
 if [ "$VERIFICATION_MODE" = "managed" ]; then
   RELOAD_OBSERVED=f
   for _ in $(seq 1 15); do
@@ -131,16 +132,9 @@ WITH managed(name, wanted) AS (
         ('autovacuum_max_workers', '3')
 )
 SELECT
-    bool_and(settings.setting = managed.wanted OR settings.pending_restart)
-    AND (
-        'pg_stat_statements' = ANY(
-            string_to_array(replace(current_setting('shared_preload_libraries'), ' ', ''), ',')
-        )
-        OR (
-            SELECT pending_restart
-            FROM pg_catalog.pg_settings
-            WHERE name = 'shared_preload_libraries'
-        )
+    bool_and(settings.setting = managed.wanted)
+    AND 'pg_stat_statements' = ANY(
+        string_to_array(replace(current_setting('shared_preload_libraries'), ' ', ''), ',')
     )
 FROM managed
 INNER JOIN pg_catalog.pg_settings settings USING (name);
@@ -150,8 +144,8 @@ SQL
     sleep 1
   done
   if [ "$RELOAD_OBSERVED" != "t" ]; then
-    echo "PostgreSQL did not observe the installed configuration after reload" >&2
-    exit 1
+    echo "PostgreSQL did not fully apply the installed configuration by reload; performing a controlled database restart"
+    RESTART_REQUIRED=true
   fi
 else
   sleep 2
@@ -178,7 +172,12 @@ SQL
 )
 
 if [ "$PENDING_RESTART" = "t" ]; then
-  echo "PostgreSQL postmaster settings changed; performing a controlled database restart"
+  if [ "$RESTART_REQUIRED" != "true" ]; then
+    echo "PostgreSQL postmaster settings changed; performing a controlled database restart"
+  fi
+  RESTART_REQUIRED=true
+fi
+if [ "$RESTART_REQUIRED" = "true" ]; then
   compose restart db
   wait_for_database
 elif [ "$VERIFICATION_MODE" = "managed" ]; then
