@@ -83,5 +83,5 @@ docker compose up -d --build
 - Manual backend deploy, when explicitly requested, runs the bounded locked migrator first and replaces only the API workload. It does not pull or recreate mutable `pgbouncer:latest`:
 
 ```bash
-ssh aq "cd ~/adalqarau && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations pull migrator adalqarau && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations run --rm --no-deps migrator && docker compose --project-directory ~/adalqarau -f docker-compose.yml up -d --no-deps --no-build adalqarau"
+ssh aq 'cd ~/adalqarau && exec 9>/run/lock/adalqarau-docker-maintenance.lock && flock -w 1800 9 && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations pull migrator adalqarau && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations run --rm --no-deps migrator && docker compose --project-directory ~/adalqarau -f docker-compose.yml up -d --no-deps --no-build adalqarau'
 ```

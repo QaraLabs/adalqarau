@@ -33,31 +33,40 @@ FROM picked
 WHERE c.id = picked.id
 RETURNING c.id, c.run_id, c.sync_from, c.sync_to, c.cursor_after, c.attempts;
 
--- name: CheckpointContractSyncChunk :exec
+-- name: CheckpointContractSyncChunk :execrows
 UPDATE contract_sync_chunks
 SET cursor_after = sqlc.arg('cursor_after'),
     contracts_synced = contracts_synced + sqlc.arg('contracts_synced'),
     leased_until = NOW() + make_interval(secs => sqlc.arg('lease_seconds')::int),
     updated_at = NOW()
-WHERE id = sqlc.arg('id');
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
 
--- name: CompleteContractSyncChunk :exec
+-- name: CompleteContractSyncChunk :execrows
 UPDATE contract_sync_chunks
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
     leased_until = NULL,
     completed_at = NOW(),
     updated_at = NOW()
-WHERE id = sqlc.arg('id');
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
 
--- name: FailContractSyncChunk :exec
+-- name: FailContractSyncChunk :execrows
 UPDATE contract_sync_chunks
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
     leased_until = NULL,
     last_error = sqlc.arg('last_error'),
     updated_at = NOW()
-WHERE id = sqlc.arg('id');
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
 
 -- name: CompleteReadyContractSyncRuns :many
 WITH ready AS (
@@ -191,15 +200,43 @@ SET status = CASE
     updated_at = NOW();
 
 -- name: ClaimTenderParticipantSyncJobs :many
-WITH picked AS (
+WITH pending_candidates AS NOT MATERIALIZED (
     SELECT trd_buy_id
     FROM tender_participant_sync_queue q
-    WHERE q.status = sqlc.arg('pending_status')
-        OR (q.status = sqlc.arg('error_status') AND (q.leased_until IS NULL OR q.leased_until < NOW()))
-        OR (q.status = sqlc.arg('running_status') AND q.leased_until < NOW())
+    WHERE q.status = 'pending'
     ORDER BY trd_buy_id
+),
+error_candidates AS NOT MATERIALIZED (
+    SELECT trd_buy_id
+    FROM tender_participant_sync_queue q
+    WHERE q.status = 'error'
+        AND (q.leased_until IS NULL OR q.leased_until < NOW())
+    ORDER BY trd_buy_id
+),
+running_candidates AS NOT MATERIALIZED (
+    SELECT trd_buy_id
+    FROM tender_participant_sync_queue q
+    WHERE q.status = 'running'
+        AND q.leased_until < NOW()
+    ORDER BY trd_buy_id
+),
+candidates AS NOT MATERIALIZED (
+    SELECT trd_buy_id FROM pending_candidates
+    UNION ALL
+    SELECT trd_buy_id FROM error_candidates
+    UNION ALL
+    SELECT trd_buy_id FROM running_candidates
+),
+picked AS (
+    SELECT q.trd_buy_id
+    FROM tender_participant_sync_queue q
+    INNER JOIN candidates ON candidates.trd_buy_id = q.trd_buy_id
+    WHERE q.status = 'pending'
+        OR (q.status = 'error' AND (q.leased_until IS NULL OR q.leased_until < NOW()))
+        OR (q.status = 'running' AND q.leased_until < NOW())
+    ORDER BY q.trd_buy_id
     LIMIT sqlc.arg('limit')
-    FOR UPDATE SKIP LOCKED
+    FOR UPDATE OF q SKIP LOCKED
 )
 UPDATE tender_participant_sync_queue q
 SET status = sqlc.arg('running_status'),
@@ -211,25 +248,40 @@ FROM picked
 WHERE q.trd_buy_id = picked.trd_buy_id
 RETURNING q.trd_buy_id, q.attempts;
 
--- name: CompleteTenderParticipantSyncJob :exec
+-- name: CompleteTenderParticipantSyncJob :execrows
 UPDATE tender_participant_sync_queue
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
     leased_until = NULL,
     completed_at = NOW(),
     updated_at = NOW()
-WHERE trd_buy_id = sqlc.arg('trd_buy_id');
+WHERE trd_buy_id = sqlc.arg('trd_buy_id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
 
--- name: FailTenderParticipantSyncJob :exec
+-- name: FailTenderParticipantSyncJob :execrows
 UPDATE tender_participant_sync_queue
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
     leased_until = NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int),
     last_error = sqlc.arg('last_error'),
     updated_at = NOW()
-WHERE trd_buy_id = sqlc.arg('trd_buy_id');
+WHERE trd_buy_id = sqlc.arg('trd_buy_id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
 
 -- name: EnsureArchivalContractSyncTasks :exec
+WITH missing_years AS MATERIALIZED (
+    SELECT gen_year
+    FROM generate_series(sqlc.arg('start_year')::int, sqlc.arg('end_year')::int) AS gen_year
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM archival_contract_sync_tasks existing
+        WHERE existing.fin_year = gen_year
+    )
+)
 INSERT INTO archival_contract_sync_tasks (fin_year, cursor_after, status)
 SELECT
     gen_year,
@@ -239,7 +291,7 @@ SELECT
         WHERE c.fin_year = gen_year
     ), 0),
     sqlc.arg('pending_status')
-FROM generate_series(sqlc.arg('start_year')::int, sqlc.arg('end_year')::int) AS gen_year
+FROM missing_years
 ON CONFLICT (fin_year) DO NOTHING;
 
 -- name: ClaimArchivalContractSyncTasks :many
@@ -264,27 +316,42 @@ FROM picked
 WHERE t.id = picked.id
 RETURNING t.id, t.fin_year, t.cursor_after, t.attempts;
 
--- name: CheckpointArchivalContractSyncTask :exec
+-- name: CheckpointArchivalContractSyncTask :execrows
 UPDATE archival_contract_sync_tasks
 SET cursor_after = sqlc.arg('cursor_after'),
     contracts_synced = contracts_synced + sqlc.arg('contracts_synced'),
-    status = sqlc.arg('pending_status'),
-    lease_owner = NULL,
-    leased_until = NULL,
+    leased_until = NOW() + make_interval(secs => sqlc.arg('lease_seconds')::int),
     last_error = NULL,
     updated_at = NOW()
-WHERE id = sqlc.arg('id');
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
 
--- name: CompleteArchivalContractSyncTask :exec
+-- name: ReleaseArchivalContractSyncTask :execrows
+UPDATE archival_contract_sync_tasks
+SET status = sqlc.arg('pending_status'),
+    lease_owner = NULL,
+    leased_until = NULL,
+    updated_at = NOW()
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
+
+-- name: CompleteArchivalContractSyncTask :execrows
 UPDATE archival_contract_sync_tasks
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
     leased_until = NULL,
     completed_at = NOW(),
     updated_at = NOW()
-WHERE id = sqlc.arg('id');
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
 
--- name: FailArchivalContractSyncTask :exec
+-- name: FailArchivalContractSyncTask :execrows
 UPDATE archival_contract_sync_tasks
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
@@ -293,4 +360,5 @@ SET status = sqlc.arg('status'),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
     AND status = sqlc.arg('running_status')
-    AND lease_owner = sqlc.arg('lease_owner');
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();

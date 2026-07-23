@@ -170,6 +170,27 @@ func E2ERunLeaseConnectInterceptor(
 	}
 }
 
+const adminServiceProcedurePrefix = "/admin.v1.AdminService/"
+
+func AdminAuthorizationConnectInterceptor() connect.UnaryInterceptorFunc {
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			if !strings.HasPrefix(req.Spec().Procedure, adminServiceProcedurePrefix) {
+				return next(ctx, req)
+			}
+
+			ctxInfo, err := context_info.GetContextInfo(ctx)
+			if err != nil {
+				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authenticated administrator required"))
+			}
+			if !ctxInfo.Roles.HasRole(auth.UserRoleAdmin) {
+				return nil, connect.NewError(connect.CodePermissionDenied, errors.New("administrator role required"))
+			}
+			return next(ctx, req)
+		}
+	}
+}
+
 func E2EAuditConnectInterceptor() connect.UnaryInterceptorFunc {
 	const op = "middleware.E2EAuditConnectInterceptor"
 

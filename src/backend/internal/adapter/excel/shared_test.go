@@ -38,7 +38,7 @@ func TestCreatePipeAndWrite(t *testing.T) {
 	err := f.SetCellValue("Sheet1", "A1", "Test Data")
 	require.NoError(t, err)
 
-	reader, err := excel.CreatePipeAndWrite(f)
+	reader, err := excel.CreatePipeAndWrite(t.Context(), f)
 	require.NoError(t, err)
 	assert.NotNil(t, reader)
 
@@ -204,7 +204,7 @@ func TestCreatePipeAndWrite_LargeFile(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	reader, err := excel.CreatePipeAndWrite(f)
+	reader, err := excel.CreatePipeAndWrite(t.Context(), f)
 	require.NoError(t, err)
 	assert.NotNil(t, reader)
 

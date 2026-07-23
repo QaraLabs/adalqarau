@@ -26,6 +26,12 @@ type Service struct {
 	configRepo   ConfigRepository
 }
 
+func (s *Service) WithQueriesForExport(queries Queries) *Service {
+	clone := *s
+	clone.queries = queries
+	return &clone
+}
+
 func NewContractService(
 	queries Queries,
 	txSource interface {

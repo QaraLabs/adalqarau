@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
@@ -78,9 +79,11 @@ const (
 
 type TxSource interface {
 	Begin(context.Context) (pgx.Tx, error)
+	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }
 
 type Queries interface {
+	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
 	e2eQueries
 	postgreskv.Queries
 	homerepo.Queries
@@ -228,6 +231,24 @@ func SetupDependencies(
 		return nil, fmt.Errorf("%s: create minio client: %w", op, err)
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
+	spoolSettings, err := cfg.ExportSpoolSettings()
+	if err != nil {
+		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
+	}
+	snapshotDeadline, err := cfg.AllIndicatorsSnapshotDeadline()
+	if err != nil {
+		return nil, fmt.Errorf("%s: all-indicators snapshot deadline: %w", op, err)
+	}
+	spoolBudget, err := excel.NewSpoolBudget(excel.SpoolBudgetConfig{
+		Directory:         spoolSettings.Directory,
+		PerExportMaxBytes: spoolSettings.PerExportMaxBytes,
+		GlobalMaxBytes:    spoolSettings.GlobalMaxBytes,
+		MinFreeBytes:      spoolSettings.MinFreeBytes,
+		MaxConcurrent:     spoolSettings.MaxConcurrent,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
+	}
 
 	kvStore := postgreskv.NewClient(queries)
 	var e2eLeaseManager *e2elifecycle.Manager
@@ -250,6 +271,8 @@ func SetupDependencies(
 		kvStore,
 		e2eSettings.PrincipalID,
 		e2eLeaseManager,
+		spoolBudget,
+		snapshotDeadline,
 	)
 	servers := setupServiceServers(services)
 
@@ -467,6 +490,8 @@ func setupServices(
 	kvStore *postgreskv.Client,
 	e2ePrincipalID int32,
 	e2eLeaseManager *e2elifecycle.Manager,
+	spoolBudget *excel.SpoolBudget,
+	snapshotDeadline time.Duration,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -586,6 +611,11 @@ func setupServices(
 		cfg.Minio,
 		telegramAppSvc,
 		cfg.AuthSecretKey,
+	).WithAllIndicatorsSnapshot(
+		txSource,
+		func(tx pgx.Tx) unload_excel.AllIndicatorsQueries { return queriesForTx(tx) },
+		spoolBudget,
+		snapshotDeadline,
 	).WithCompanyReports(
 		repos.CompanyIndicators,
 		s3,

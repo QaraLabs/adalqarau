@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	modelcompany "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -20,6 +21,7 @@ import (
 	servicepair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	servicedumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	servicesuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -34,6 +36,13 @@ const (
 	UnloadCreationNotificationRetryDelay    = time.Minute
 	UnloadCreationNotificationBatchSize     = 10
 	UnloadCreationNotificationBatchTimeout  = 10 * time.Second
+	UnloadStagingCleanupLeaseDuration       = time.Minute
+	UnloadStagingCleanupRetryDelay          = time.Minute
+	UnloadStagingCleanupBatchSize           = 100
+	UnloadPublicationCleanupLeaseDuration   = time.Minute
+	UnloadPublicationCleanupRetryDelay      = time.Minute
+	UnloadPublicationCleanupMaxRetryDelay   = time.Hour
+	UnloadPublicationCleanupBatchSize       = 100
 )
 
 type Service struct {
@@ -58,6 +67,24 @@ type Service struct {
 	companyInfoRepo         CompanyInfoRepository
 	companySummaryRepo      CompanySummaryRepository
 	e2eRunLeaseManager      E2ERunLeaseManager
+	allIndicatorsTxSource   AllIndicatorsTxSource
+	allIndicatorsQueries    func(pgx.Tx) AllIndicatorsQueries
+	allIndicatorsSpool      *excel.SpoolBudget
+	allIndicatorsDeadline   time.Duration
+}
+
+type AllIndicatorsTxSource interface {
+	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
+}
+
+type AllIndicatorsQueries interface {
+	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
+	servicecontractdiff.Queries
+	servicepair.Queries
+	serviceproblematic.Queries
+	servicedumping.Queries
+	serviceminimaldumping.Queries
+	contract.Queries
 }
 
 type E2ERunLeaseManager interface {
@@ -72,10 +99,10 @@ type E2ERunLeaseManager interface {
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	CreateUnload(ctx context.Context, unload export.Unload) (int64, error)
-	GetUnloadList(ctx context.Context) ([]export.Unload, error)
-	GetUnloadListByLogin(ctx context.Context, login string) ([]export.Unload, error)
-	GetDownloadURL(ctx context.Context, unloadID int64) (string, error)
-	CancelUnload(ctx context.Context, unloadID int64) error
+	GetUnloadList(ctx context.Context, scope export.AccessScope) ([]export.Unload, error)
+	GetUnloadListByLogin(ctx context.Context, login string, scope export.AccessScope) ([]export.Unload, error)
+	GetDownloadURL(ctx context.Context, unloadID int64, scope export.AccessScope) (string, error)
+	CancelUnload(ctx context.Context, unloadID int64, scope export.AccessScope) error
 	ClaimNextUnloadRequest(
 		ctx context.Context,
 		workerID string,
@@ -106,7 +133,23 @@ type Repository interface {
 		maxAttempts int,
 		retryDelay time.Duration,
 	) (export.Status, bool, error)
-	CompleteUnload(ctx context.Context, unloadID int64, url, workerID, leaseToken string) (bool, error)
+	PublishUnload(
+		ctx context.Context,
+		unloadID int64,
+		url, workerID, leaseToken string,
+		leaseDuration time.Duration,
+		publish func(context.Context) error,
+	) (bool, error)
+	RecordUnloadStagingObject(ctx context.Context, unloadID int64, bucket, key, workerID, leaseToken string) error
+	ClearUnloadStagingObject(ctx context.Context, unloadID int64, key, workerID, leaseToken string) error
+	ClaimNextUnloadStagingCleanup(ctx context.Context, workerID string, staleAfter, leaseDuration time.Duration) (export.UnloadStagingCleanup, error)
+	CompleteUnloadStagingCleanup(ctx context.Context, cleanup export.UnloadStagingCleanup, workerID string) error
+	FailUnloadStagingCleanup(ctx context.Context, cleanup export.UnloadStagingCleanup, workerID string, cleanupErr error, retryDelay time.Duration) error
+	RecordUnloadPublicationObject(ctx context.Context, unloadID int64, bucket, key, publicationToken, workerID, leaseToken string) error
+	ClearUnloadPublicationObject(ctx context.Context, unloadID int64, key, publicationToken, workerID, leaseToken string) error
+	ClaimNextUnloadPublicationCleanup(ctx context.Context, workerID string, activeLeaseDuration, cleanupLeaseDuration time.Duration) (export.UnloadPublicationCleanup, error)
+	CompleteUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup, workerID string) error
+	FailUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup, workerID string, cleanupErr error, retryDelay time.Duration) (export.UnloadPublicationFailure, error)
 	TrackE2EObject(ctx context.Context, runID, bucket, objectKey string) error
 	MarkE2EObjectUploaded(ctx context.Context, runID, bucket, objectKey string) error
 	ClaimNextUnloadCreationNotification(
@@ -136,6 +179,9 @@ type S3 interface {
 		body io.Reader,
 		contentType string,
 	) (string, error)
+	PublishObject(ctx context.Context, bucket, stagingKey, finalKey string) error
+	FileExists(ctx context.Context, bucket, key string) (bool, error)
+	DeleteObject(ctx context.Context, bucket, key string) error
 	GetPermanentFileURL(bucket, key string) (string, error)
 	GetBucket() string
 }
@@ -226,6 +272,22 @@ func (s *Service) WithCompanyReports(
 	s.companyInfoRepo = companyInfoRepo
 	s.companySummaryRepo = companySummaryRepo
 
+	return s
+}
+
+func (s *Service) WithAllIndicatorsSnapshot(
+	txSource AllIndicatorsTxSource,
+	queriesForTx func(pgx.Tx) AllIndicatorsQueries,
+	spool *excel.SpoolBudget,
+	deadline ...time.Duration,
+) *Service {
+	s.allIndicatorsTxSource = txSource
+	s.allIndicatorsQueries = queriesForTx
+	s.allIndicatorsSpool = spool
+	s.allIndicatorsDeadline = 2 * time.Minute
+	if len(deadline) > 0 {
+		s.allIndicatorsDeadline = deadline[0]
+	}
 	return s
 }
 

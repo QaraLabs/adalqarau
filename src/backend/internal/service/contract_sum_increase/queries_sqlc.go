@@ -19,6 +19,7 @@ type Queries interface {
 	GetContractSumIncreaseLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	GetContractsByRootID(ctx context.Context, rootID int64) ([]db.GetContractsByRootIDRow, error)
 	GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error)
+	ListContractDiffsExportBatch(ctx context.Context, arg db.ListContractDiffsExportBatchParams) ([]db.ListContractDiffsExportBatchRow, error)
 	ProcessContractDiffs(ctx context.Context, arg db.ProcessContractDiffsParams) (db.ProcessContractDiffsRow, error)
 	UpdateContractDiff(ctx context.Context, arg db.UpdateContractDiffParams) error
 }

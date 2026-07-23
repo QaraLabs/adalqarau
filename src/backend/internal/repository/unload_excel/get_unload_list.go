@@ -4,13 +4,19 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
-func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error) {
+func (r *Repository) GetUnloadList(ctx context.Context, scope export.AccessScope) ([]export.Unload, error) {
 	const op = "repository.Repository.GetUnloadList"
 
-	rows, err := r.queries.ListUnloadRequests(ctx)
+	rows, err := r.queries.ListUnloadRequests(ctx, db.ListUnloadRequestsParams{
+		AdminOverride:   scope.AdminOverride,
+		ContextE2eRunID: accessE2ERunID(scope),
+		AllRegions:      scope.AllRegions,
+		RegionIds:       scope.RegionIDs,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: list unload requests: %w", op, err)
 	}

@@ -102,6 +102,37 @@ ORDER BY
     csp.customer_percentage DESC,
     csp.id ASC;
 
+-- name: ListPartnershipIntensitiesExportBatch :many
+SELECT
+    csp.id,
+    csp.customer_bin,
+    csp.supplier_bin,
+    COALESCE(csp.count, 0)::int AS count,
+    COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
+    COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
+    csp.status,
+    csp.reason,
+    csp.assigned_to,
+    u.name AS assigned_to_name,
+    COALESCE(csp.hidden, false)::bool AS hidden,
+    csp.year
+FROM partnerships.partnership_intensity_years csp
+LEFT JOIN users u ON csp.assigned_to = u.username
+WHERE csp.id > sqlc.arg('after_id')
+    AND (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
+    AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
+    AND csp.year = sqlc.arg('year')::int
+    AND (sqlc.narg('customer_search')::text IS NULL
+        OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL
+        OR csp.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('id_search_id')::bigint IS NULL OR csp.id = sqlc.narg('id_search_id'))
+    AND (sqlc.narg('id_search_text')::text IS NULL
+        OR CAST(csp.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%')
+ORDER BY csp.id ASC
+LIMIT sqlc.arg('limit_count');
+
 -- name: CountPartnershipIntensities :one
 SELECT COUNT(*)
 FROM partnerships.partnership_intensity_years csp

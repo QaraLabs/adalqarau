@@ -17,6 +17,39 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]analysis.CustomerSupplierPair, error) {
+	params := buildPartnershipIntensityParams(filter)
+	rows, err := s.queries.ListPartnershipIntensitiesExportBatch(
+		ctx,
+		db.ListPartnershipIntensitiesExportBatchParams{
+			AfterID: afterID, Status: params.Status, IncludeHidden: params.IncludeHidden,
+			RegionIds: params.RegionIds, Year: params.Year, CustomerSearch: params.CustomerSearch,
+			SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
+			IDSearchText: params.IDSearchText, LimitCount: limit,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list partnership intensities export batch: %w", err)
+	}
+	pairs := make([]analysis.CustomerSupplierPair, 0, len(rows))
+	for _, row := range rows {
+		pairs = append(pairs, analysis.CustomerSupplierPair{
+			ID: row.ID, CustomerBIN: row.CustomerBin, SupplierBIN: row.SupplierBin,
+			Count: int(row.Count), CustomerPercentage: row.CustomerPercentage * 100,
+			SupplierPercentage: row.SupplierPercentage * 100,
+			Status:             common.IndicatorStatus(row.Status), Reason: row.Reason,
+			AssignedTo: row.AssignedTo, AssignedToName: row.AssignedToName,
+			Hidden: row.Hidden, Year: row.Year,
+		})
+	}
+	return pairs, nil
+}
+
 func (s *Service) GetCustomerSupplierPairs(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,

@@ -170,13 +170,8 @@ func TestConcurrencyLimiter_isSingleton_AllJobTypes(t *testing.T) {
 			singleton: true,
 		},
 		{
-			name:      "ProcessFrequentCobiddersPairs singleton",
-			config:    config.ConfigCronJobsProcessFrequentCobiddersPairs{Singleton: true},
-			singleton: true,
-		},
-		{
-			name:      "ProcessFrequentCobiddersTriples singleton",
-			config:    config.ConfigCronJobsProcessFrequentCobiddersTriples{Singleton: true},
+			name:      "ProcessJointBidders singleton",
+			config:    config.ConfigCronJobsProcessJointBidders{Singleton: true},
 			singleton: true,
 		},
 		{
@@ -197,11 +192,6 @@ func TestConcurrencyLimiter_isSingleton_AllJobTypes(t *testing.T) {
 		{
 			name:      "ProcessUnloadRequests singleton",
 			config:    config.ConfigCronJobsProcessUnloadRequests{Singleton: true},
-			singleton: true,
-		},
-		{
-			name:      "ProcessAnalytics singleton",
-			config:    config.ConfigCronJobsProcessAnalytics{Singleton: true},
 			singleton: true,
 		},
 	}

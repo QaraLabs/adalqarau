@@ -20,6 +20,7 @@ type Unload struct {
 	Request         GetIndicatorFilter `json:"request"`
 	Indicator       Indicator          `json:"indicator"`
 	LeaseToken      string             `json:"-"`
+	OwnerUserID     int32              `json:"-"`
 	CreatedByUserID int32              `json:"-"`
 	E2ERunID        string             `json:"-"`
 }
@@ -27,6 +28,28 @@ type Unload struct {
 type UnloadCreationNotification struct {
 	Unload     Unload
 	LeaseToken string
+}
+
+type UnloadStagingCleanup struct {
+	UnloadID   int64
+	Bucket     string
+	Key        string
+	LeaseToken string
+}
+
+type UnloadPublicationCleanup struct {
+	UnloadID         int64
+	Status           Status
+	Bucket           string
+	Key              string
+	PublicationToken string
+	LeaseToken       string
+	Attempts         int32
+}
+
+type UnloadPublicationFailure struct {
+	Attempts    int32
+	NextRetryAt time.Time
 }
 
 func (u *Unload) ToProto() *pb.UnloadInfo {

@@ -12,8 +12,8 @@ import (
 func TestRegistryContract(t *testing.T) {
 	cfg := &config.Config{}
 	jobs := All(cfg)
-	if len(jobs) != 16 {
-		t.Fatalf("All() returned %d jobs, want 16", len(jobs))
+	if len(jobs) != 14 {
+		t.Fatalf("All() returned %d jobs, want 14", len(jobs))
 	}
 
 	expected := []struct {
@@ -27,15 +27,13 @@ func TestRegistryContract(t *testing.T) {
 		{"process_contract_diff", config.ConfigCronJobsProcessContractDiff{}, "analysisJobs.func2"},
 		{"process_contract_fragmentation", config.ConfigCronJobsProcessContractFragmentation{}, "analysisJobs.func3"},
 		{"process_dumping_contracts", config.ConfigCronJobsProcessDumpingContracts{}, "analysisJobs.func4"},
-		{"process_frequent_cobidders_pairs", config.ConfigCronJobsProcessFrequentCobiddersPairs{}, "analysisJobs.func5"},
-		{"process_frequent_cobidders_triples", config.ConfigCronJobsProcessFrequentCobiddersTriples{}, "analysisJobs.func6"},
-		{"process_minimal_dumping_contracts", config.ConfigCronJobsProcessMinimalDumpingContracts{}, "analysisJobs.func7"},
-		{"process_pairs", config.ConfigCronJobsProcessPairs{}, "analysisJobs.func8"},
-		{"process_problematic_contracts", config.ConfigCronJobsProcessProblematicContracts{}, "analysisJobs.func9"},
-		{"process_suspicious_contracts", config.ConfigCronJobsProcessSuspiciousContracts{}, "analysisJobs.func10"},
-		{"process_risk_indicators", config.ConfigCronJobsProcessRiskIndicators{}, "analysisJobs.func11"},
+		{"process_joint_bidders", config.ConfigCronJobsProcessJointBidders{}, "analysisJobs.func5"},
+		{"process_minimal_dumping_contracts", config.ConfigCronJobsProcessMinimalDumpingContracts{}, "analysisJobs.func6"},
+		{"process_pairs", config.ConfigCronJobsProcessPairs{}, "analysisJobs.func7"},
+		{"process_problematic_contracts", config.ConfigCronJobsProcessProblematicContracts{}, "analysisJobs.func8"},
+		{"process_suspicious_contracts", config.ConfigCronJobsProcessSuspiciousContracts{}, "analysisJobs.func9"},
+		{"process_risk_indicators", config.ConfigCronJobsProcessRiskIndicators{}, "analysisJobs.func10"},
 		{"process_unload_requests", config.ConfigCronJobsProcessUnloadRequests{}, "workflowJobs.func2"},
-		{"process_analytics", config.ConfigCronJobsProcessAnalytics{}, "workflowJobs.func3"},
 		{"sync_contracts", config.ConfigCronJobsSyncContracts{}, "enqueueIncrementalContractSync"},
 	}
 

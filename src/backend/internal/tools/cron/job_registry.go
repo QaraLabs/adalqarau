@@ -214,9 +214,7 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 		return c.Schedule
 	case config.ConfigCronJobsProcessDumpingContracts:
 		return c.Schedule
-	case config.ConfigCronJobsProcessFrequentCobiddersPairs:
-		return c.Schedule
-	case config.ConfigCronJobsProcessFrequentCobiddersTriples:
+	case config.ConfigCronJobsProcessJointBidders:
 		return c.Schedule
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
 		return c.Schedule
@@ -227,8 +225,6 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 	case config.ConfigCronJobsProcessRiskIndicators:
 		return c.Schedule
 	case config.ConfigCronJobsProcessUnloadRequests:
-		return c.Schedule
-	case config.ConfigCronJobsProcessAnalytics:
 		return c.Schedule
 	case config.ConfigCronJobsProcessSuspiciousContracts:
 		return c.Schedule
@@ -254,9 +250,7 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessDumpingContracts:
 		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessFrequentCobiddersPairs:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessFrequentCobiddersTriples:
+	case config.ConfigCronJobsProcessJointBidders:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
 		timeoutStr = c.Timeout
@@ -267,8 +261,6 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 	case config.ConfigCronJobsProcessRiskIndicators:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessUnloadRequests:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessAnalytics:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessSuspiciousContracts:
 		timeoutStr = c.Timeout

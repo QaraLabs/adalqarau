@@ -172,10 +172,11 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 	)
 
 	id, err := repo.CreateUnload(t.Context(), export.Unload{
-		Status:    export.UnloadStatusCreated,
-		URL:       "https://example.com/report.xlsx",
-		Author:    "tester",
-		Indicator: export.IndicatorContractFragmentation,
+		OwnerUserID: 7,
+		Status:      export.UnloadStatusCreated,
+		URL:         "https://example.com/report.xlsx",
+		Author:      "tester",
+		Indicator:   export.IndicatorContractFragmentation,
 		Request: export.GetIndicatorFilter{
 			Limit:  100,
 			Offset: 20,
@@ -186,7 +187,7 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 	assert.Equal(t, int64(42), id)
 	assert.True(t, tx.committed)
 	assert.Contains(t, strings.ToLower(tx.query), "$1::text::jsonb")
-	require.Len(t, tx.args, 7)
+	require.Len(t, tx.args, 8)
 	assert.IsType(t, "", tx.args[0])
 	requestJSON, ok := tx.args[0].(string)
 	require.True(t, ok)

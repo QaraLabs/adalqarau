@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+MODE="${1:---dry-run}"
+AGE_HOURS="${AGE_HOURS:-72}"
+HIGH_WATERMARK="${HIGH_WATERMARK:-75}"
+LOW_WATERMARK="${LOW_WATERMARK:-65}"
+LOCK_FILE="${LOCK_FILE:-/run/lock/adalqarau-docker-maintenance.lock}"
+KEEP_FILE="${KEEP_FILE:-/etc/adalqarau-docker-cleanup.keep}"
+READY_FILE="${READY_FILE:-/home/vm/adalqarau/.adalqarau-docker-cleanup-ready}"
+BACKEND_REPOSITORY="${BACKEND_REPOSITORY:-localhost:5000/adalqarau-backend}"
+INFRA_ROOT="${INFRA_ROOT:-/home/vm/adalqarau}"
+COMPOSE_SEARCH_ROOT="${COMPOSE_SEARCH_ROOT:-/home/vm}"
+DOCKER="${DOCKER:-docker}"
+DF="${DF:-df}"
+
+case "$MODE" in
+  --dry-run|--execute|--force-now) ;;
+  *)
+    echo "usage: $0 [--dry-run|--execute|--force-now]" >&2
+    exit 64
+    ;;
+esac
+
+if ! [[ "$AGE_HOURS" =~ ^[0-9]+$ && "$HIGH_WATERMARK" =~ ^[0-9]+$ && "$LOW_WATERMARK" =~ ^[0-9]+$ ]]; then
+  echo "age and watermarks must be non-negative integers" >&2
+  exit 64
+fi
+if (( AGE_HOURS < 72 || LOW_WATERMARK >= HIGH_WATERMARK || HIGH_WATERMARK > 100 )); then
+  echo "unsafe cleanup policy: age must be >=72h and 0<=low<high<=100" >&2
+  exit 64
+fi
+
+mkdir -p "$(dirname "$LOCK_FILE")"
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+  echo "result=skipped reason=maintenance-lock-held"
+  exit 0
+fi
+
+workdir=$(mktemp -d)
+protected="$workdir/protected"
+candidates="$workdir/candidates"
+: >"$protected"
+: >"$candidates"
+audit_active=false
+audit_finished=false
+audit_id=""
+audit_before_used=0
+
+log() {
+  printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"
+}
+
+audit_log() {
+  local message="$*"
+  log "$message"
+  if [[ -z "${JOURNAL_STREAM:-}" ]]; then
+    logger --tag adalqarau-docker-cleanup -- "$message"
+  fi
+}
+
+filesystem_stats() {
+  "$DF" -PB1 /var/lib/docker |
+    awk 'NR == 2 {gsub(/%/, "", $5); print $2, $3, $4, $5}'
+}
+
+usage_pct() {
+  "$DF" -P /var/lib/docker | awk 'NR == 2 {gsub(/%/, "", $5); print $5}'
+}
+
+start_audit() {
+  local total used available usage
+  read -r total used available usage < <(filesystem_stats)
+  audit_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  audit_before_used="$used"
+  audit_active=true
+  audit_log "audit_id=$audit_id phase=before recorded_at=$(date -u +%FT%TZ) mode=$MODE filesystem_total_bytes=$total filesystem_used_bytes=$used filesystem_available_bytes=$available usage=${usage}%"
+}
+
+finish_audit() {
+  local exit_status="$1" total used available usage reclaimed
+  [[ "$audit_active" == true && "$audit_finished" == false ]] || return 0
+  audit_finished=true
+  if read -r total used available usage < <(filesystem_stats); then
+    reclaimed=$((audit_before_used - used))
+    audit_log "audit_id=$audit_id phase=after recorded_at=$(date -u +%FT%TZ) mode=$MODE filesystem_total_bytes=$total filesystem_used_bytes=$used filesystem_available_bytes=$available usage=${usage}% reclaimed_bytes=$reclaimed exit_status=$exit_status"
+  else
+    audit_log "audit_id=$audit_id phase=after recorded_at=$(date -u +%FT%TZ) mode=$MODE reclaimed_bytes=unknown exit_status=$exit_status reason=filesystem-stats-unavailable"
+  fi
+}
+
+on_exit() {
+  local exit_status=$?
+  set +e
+  finish_audit "$exit_status"
+  rm -rf "$workdir"
+  exit "$exit_status"
+}
+trap on_exit EXIT
+
+add_image_ref() {
+  local ref="${1:-}"
+  [[ -n "$ref" ]] || return 0
+  "$DOCKER" image inspect "$ref" --format '{{.Id}}' 2>/dev/null >>"$protected" || true
+}
+
+collect_protected() {
+  local container compose ref_file ref
+  : >"$protected"
+
+  while IFS= read -r container; do
+    [[ -n "$container" ]] || continue
+    "$DOCKER" inspect "$container" --format '{{.Image}}' >>"$protected"
+  done < <("$DOCKER" ps -aq)
+
+  while IFS= read -r -d '' compose; do
+    while IFS= read -r ref; do
+      add_image_ref "$ref"
+    done < <(awk '$1 == "image:" {sub(/[[:space:]]+#.*/, "", $2); print $2}' "$compose")
+  done < <(
+    find "$COMPOSE_SEARCH_ROOT" -maxdepth 7 -type f \
+      \( -name docker-compose.yml -o -name docker-compose.yaml \) -print0 2>/dev/null
+  )
+
+  while IFS= read -r -d '' ref_file; do
+    while IFS= read -r ref; do
+      add_image_ref "$ref"
+    done <"$ref_file"
+  done < <(
+    find "$INFRA_ROOT" -maxdepth 5 -type f \
+      \( -name previous-image-id -o -name previous-image-ref \
+      -o -name rollback-image-ref -o -name candidate-image-ref \) \
+      -print0 2>/dev/null
+  )
+
+  if [[ -r "$KEEP_FILE" ]]; then
+    while IFS= read -r ref; do
+      ref="${ref%%#*}"
+      ref="${ref#"${ref%%[![:space:]]*}"}"
+      ref="${ref%"${ref##*[![:space:]]}"}"
+      [[ -n "$ref" ]] && add_image_ref "$ref"
+    done <"$KEEP_FILE"
+  fi
+
+  while IFS= read -r ref; do
+    [[ -n "$ref" ]] && add_image_ref "$ref"
+  done < <(
+    "$DOCKER" image ls --format '{{.Repository}}:{{.Tag}}' |
+      grep -E ':(latest|preview|rollback-[^:]+|preview-rollback-[^:]+)$' || true
+  )
+
+  while IFS= read -r ref; do
+    add_image_ref "$BACKEND_REPOSITORY:$ref"
+  done < <(
+    "$DOCKER" image ls "$BACKEND_REPOSITORY" --format '{{.Tag}}' |
+      grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' |
+      sort -Vr |
+      head -n 3
+  )
+
+  sort -u -o "$protected" "$protected"
+}
+
+collect_candidates() {
+  local listed_id id created created_epoch age_seconds tags now
+  : >"$candidates"
+  now=$(date +%s)
+
+  while IFS= read -r listed_id; do
+    [[ -n "$listed_id" ]] || continue
+    id=$("$DOCKER" image inspect "$listed_id" --format '{{.Id}}')
+    grep -Fxq "$id" "$protected" && continue
+
+    created=$("$DOCKER" image inspect "$id" --format '{{.Created}}')
+    created_epoch=$(date -d "$created" +%s)
+    age_seconds=$((now - created_epoch))
+    (( age_seconds >= AGE_HOURS * 3600 )) || continue
+
+    tags=$("$DOCKER" image inspect "$id" \
+      --format '{{range .RepoTags}}{{println .}}{{end}}' | sed '/^$/d' | paste -sd ',' -)
+    printf '%s\t%s\t%s\n' "$id" "$created" "${tags:-<dangling>}" >>"$candidates"
+  done < <("$DOCKER" image ls -aq | sort -u)
+}
+
+remove_candidate() {
+  local id="$1" current_id tag
+  local -a tags=()
+
+  collect_protected
+  if grep -Fxq "$id" "$protected"; then
+    log "image=$id action=skip reason=became-protected"
+    return 0
+  fi
+
+  mapfile -t tags < <(
+    "$DOCKER" image inspect "$id" \
+      --format '{{range .RepoTags}}{{println .}}{{end}}' 2>/dev/null | sed '/^$/d' || true
+  )
+
+  if ((${#tags[@]})); then
+    for tag in "${tags[@]}"; do
+      current_id=$("$DOCKER" image inspect "$tag" --format '{{.Id}}' 2>/dev/null || true)
+      if [[ "$current_id" != "$id" ]]; then
+        log "image=$id tag=$tag action=abort reason=tag-moved"
+        return 1
+      fi
+    done
+    "$DOCKER" image rm --no-prune "${tags[@]}"
+  elif "$DOCKER" image inspect "$id" >/dev/null 2>&1; then
+    "$DOCKER" image rm --no-prune "$id"
+  fi
+}
+
+collect_protected
+collect_candidates
+log "mode=$MODE usage=$(usage_pct)% high=$HIGH_WATERMARK low=$LOW_WATERMARK age=${AGE_HOURS}h"
+log "protected_images=$(wc -l <"$protected") candidate_images=$(wc -l <"$candidates")"
+cat "$candidates"
+
+if [[ "$MODE" == "--dry-run" ]]; then
+  "$DOCKER" system df
+  exit 0
+fi
+
+start_audit
+
+if [[ "$MODE" == "--execute" && ! -f "$READY_FILE" ]]; then
+  log "result=skipped reason=deployment-lock-contract-not-ready"
+  exit 0
+fi
+
+before=$(usage_pct)
+if [[ "$MODE" == "--execute" ]] && (( before < HIGH_WATERMARK )); then
+  log "result=skipped reason=below-high-watermark usage=${before}%"
+  exit 0
+fi
+
+if [[ "$MODE" == "--force-now" ]]; then
+  log "action=build-cache-prune age=${AGE_HOURS}h mode=all-eligible"
+  "$DOCKER" builder prune --all --force --filter "until=${AGE_HOURS}h"
+else
+  total_bytes=$("$DF" -PB1 /var/lib/docker | awk 'NR == 2 {print $2}')
+  target_free_bytes=$((total_bytes * (100 - LOW_WATERMARK) / 100))
+  log "action=build-cache-prune age=${AGE_HOURS}h target_free_bytes=$target_free_bytes"
+  "$DOCKER" builder prune --all --force \
+    --filter "until=${AGE_HOURS}h" --min-free-space "$target_free_bytes"
+fi
+
+while IFS=$'\t' read -r id created tags; do
+  [[ -n "$id" ]] || continue
+  if [[ "$MODE" == "--execute" ]] && (( $(usage_pct) <= LOW_WATERMARK )); then
+    break
+  fi
+  log "image=$id created=$created tags=$tags action=remove"
+  remove_candidate "$id"
+done <"$candidates"
+
+after=$(usage_pct)
+"$DOCKER" system df
+log "result=success before=${before}% after=${after}%"

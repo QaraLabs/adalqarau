@@ -61,6 +61,33 @@ WHERE
         OR trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
 ORDER BY id ASC;
 
+-- name: ListContractsExportBatch :many
+SELECT
+    id,
+    contract_number_sys,
+    crdate::text,
+    last_update_date::text,
+    contract_sum,
+    fakt_sum,
+    root_id,
+    parent_id,
+    fin_year,
+    customer_bin,
+    supplier_bin,
+    customer_legal_address,
+    supplier_legal_address,
+    region_id,
+    fakt_trade_name,
+    fakt_trade_name_kk
+FROM contracts c
+WHERE c.id > sqlc.arg('after_id')
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))
+    AND (sqlc.narg('year')::int IS NULL OR c.fin_year = sqlc.narg('year'))
+    AND (sqlc.narg('trade_method_name')::text IS NULL
+        OR c.trade_method_id = (SELECT tm.id FROM ref_trade_methods tm WHERE tm.name = sqlc.narg('trade_method_name')))
+ORDER BY c.id ASC
+LIMIT sqlc.arg('limit_count');
+
 -- name: CountContracts :one
 SELECT COUNT(*)
 FROM contracts
@@ -77,6 +104,21 @@ FROM regions;
 -- name: ListContractPayments :many
 SELECT contract_id, pay_date::text AS pay_date, pay_sum
 FROM contract_payments;
+
+-- name: ListContractPaymentsExportBatch :many
+SELECT p.contract_id, p.pay_date::text AS pay_date, p.pay_sum
+FROM contract_payments p
+INNER JOIN contracts c ON c.id = p.contract_id
+WHERE (p.contract_id, p.pay_date) > (
+        sqlc.arg('after_contract_id')::bigint,
+        sqlc.arg('after_pay_date')::text::timestamptz
+    )
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))
+    AND (sqlc.narg('year')::int IS NULL OR c.fin_year = sqlc.narg('year'))
+    AND (sqlc.narg('trade_method_name')::text IS NULL
+        OR c.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+ORDER BY p.contract_id ASC, p.pay_date ASC
+LIMIT sqlc.arg('limit_count');
 
 -- name: GetLastProcessedID :one
 SELECT last_processed_id

@@ -26,6 +26,7 @@ type Queries interface {
 	InsertSuspiciousIndicatorWeightHistory(ctx context.Context, arg db.InsertSuspiciousIndicatorWeightHistoryParams) error
 	InsertSuspiciousScoreHistory(ctx context.Context, arg db.InsertSuspiciousScoreHistoryParams) error
 	ListSuspiciousContracts(ctx context.Context, arg db.ListSuspiciousContractsParams) ([]db.ListSuspiciousContractsRow, error)
+	ListSuspiciousContractsExportBatch(ctx context.Context, arg db.ListSuspiciousContractsExportBatchParams) ([]db.ListSuspiciousContractsExportBatchRow, error)
 	ListSuspiciousFeedbackAggregates(ctx context.Context, arg db.ListSuspiciousFeedbackAggregatesParams) ([]db.ListSuspiciousFeedbackAggregatesRow, error)
 	ListSuspiciousIndicatorWeights(ctx context.Context) ([]db.IndicatorWeight, error)
 	ListSuspiciousLogisticSamples(ctx context.Context, finalVerdicts []string) ([]db.ListSuspiciousLogisticSamplesRow, error)

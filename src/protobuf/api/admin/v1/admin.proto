@@ -113,6 +113,16 @@ message GetRecentUserActionsRequest {
   string login = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
+// JointBidderArity identifies the joint-bidder entity type.
+enum JointBidderArity {
+  // The action is not for the joint-bidders indicator.
+  JOINT_BIDDER_ARITY_UNSPECIFIED = 0;
+  // The action targets a bidder pair.
+  JOINT_BIDDER_ARITY_PAIR = 2;
+  // The action targets a bidder triple.
+  JOINT_BIDDER_ARITY_TRIPLE = 3;
+}
+
 // UserAction represents a single user action on an indicator.
 message UserAction {
   // Unique action identifier.
@@ -131,8 +141,10 @@ message UserAction {
   string reason = 7 [(google.api.field_behavior) = OPTIONAL];
   // Timestamp when the action was performed.
   string created_at = 8 [(google.api.field_behavior) = REQUIRED];
-  // Indicates if this is the latest action for the indicator.
+  // Indicates if this is the latest action for the indicator entity and arity.
   bool is_latest = 9 [(google.api.field_behavior) = REQUIRED];
+  // Pair or triple identity for joint-bidder actions; not applicable otherwise.
+  JointBidderArity joint_bidder_arity = 10 [(google.api.field_behavior) = REQUIRED];
 }
 
 // GetRecentUserActionsResponse contains the list of recent user actions.
@@ -246,6 +258,14 @@ message AdminUnload {
   string created_at = 6 [(google.api.field_behavior) = REQUIRED];
   // Last update timestamp.
   string updated_at = 7 [(google.api.field_behavior) = REQUIRED];
+  // Whether publication reconciliation has a persisted failure awaiting retry.
+  bool publication_reconciliation_failed = 8 [(google.api.field_behavior) = REQUIRED];
+  // Non-reversible identifier for the publication object under reconciliation.
+  string publication_object_id = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Number of publication reconciliation attempts.
+  int32 publication_reconciliation_attempts = 10 [(google.api.field_behavior) = REQUIRED];
+  // Scheduled next reconciliation attempt, or empty when none is scheduled.
+  string publication_reconciliation_next_retry_at = 11 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // GetUnloadsResponse contains paginated unload list.

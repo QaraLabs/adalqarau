@@ -254,6 +254,40 @@ just backend-lint
 just frontend-type-check
 ```
 
+## Production Docker Maintenance
+
+Production Docker cleanup assets live in [`infra/production`](infra/production).
+Install or refresh them on the production host from a trusted checkout:
+
+```bash
+infra/production/test-docker-cleanup.sh
+infra/production/install-docker-cleanup.sh
+```
+
+The daily timer checks storage at 03:15 with a randomized delay. It deletes
+nothing below 75% filesystem usage, considers only build cache and unreferenced
+images older than 72 hours, and stops after usage reaches 65%. Running and
+stopped container images, deployed Compose references, deployment recovery
+metadata, explicit keep-file entries, aliases, and the latest three backend
+releases are protected. Containers and volumes are never pruned.
+
+Cleanup and backend deployment workflows share
+`/run/lock/adalqarau-docker-maintenance.lock`. Automatic deletion remains
+fail-closed until a deployment using the lock creates the readiness marker.
+Each non-dry-run attempt writes correlated, timestamped before/after filesystem
+byte counts and net reclaimed bytes to journald. Inspect dry-run output and
+service history with:
+
+```bash
+sudo /usr/local/sbin/adalqarau-docker-cleanup --dry-run
+systemctl list-timers adalqarau-docker-cleanup.timer
+journalctl -u adalqarau-docker-cleanup.service
+```
+
+`--force-now` bypasses watermarks and the readiness marker and is reserved for
+an explicitly authorized, supervised cleanup while the shared lock is held.
+It still enforces the 72-hour age floor and all image protections.
+
 ## Verification
 
 Use the narrowest useful check first, then broaden when a change affects shared

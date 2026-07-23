@@ -364,18 +364,11 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			expectSchedule: "0 */10 * * * *",
 		},
 		{
-			name: "ProcessFrequentCobiddersPairs",
-			config: config.ConfigCronJobsProcessFrequentCobiddersPairs{
+			name: "ProcessJointBidders",
+			config: config.ConfigCronJobsProcessJointBidders{
 				Schedule: "0 0 * * * *",
 			},
 			expectSchedule: "0 0 * * * *",
-		},
-		{
-			name: "ProcessFrequentCobiddersTriples",
-			config: config.ConfigCronJobsProcessFrequentCobiddersTriples{
-				Schedule: "0 30 * * * *",
-			},
-			expectSchedule: "0 30 * * * *",
 		},
 		{
 			name: "ProcessMinimalDumpingContracts",
@@ -400,11 +393,6 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			name:           "ProcessUnloadRequests",
 			config:         config.ConfigCronJobsProcessUnloadRequests{Schedule: "0 */2 * * * *"},
 			expectSchedule: "0 */2 * * * *",
-		},
-		{
-			name:           "ProcessAnalytics",
-			config:         config.ConfigCronJobsProcessAnalytics{Schedule: "0 0 23 * * *"},
-			expectSchedule: "0 0 23 * * *",
 		},
 	}
 
@@ -441,14 +429,9 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 			expectTimeout: 10 * time.Minute,
 		},
 		{
-			name:          "ProcessFrequentCobiddersPairs",
-			config:        config.ConfigCronJobsProcessFrequentCobiddersPairs{Timeout: "15m"},
+			name:          "ProcessJointBidders",
+			config:        config.ConfigCronJobsProcessJointBidders{Timeout: "15m"},
 			expectTimeout: 15 * time.Minute,
-		},
-		{
-			name:          "ProcessFrequentCobiddersTriples",
-			config:        config.ConfigCronJobsProcessFrequentCobiddersTriples{Timeout: "25m"},
-			expectTimeout: 25 * time.Minute,
 		},
 		{
 			name:          "ProcessMinimalDumpingContracts",
@@ -469,11 +452,6 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 			name:          "ProcessUnloadRequests",
 			config:        config.ConfigCronJobsProcessUnloadRequests{Timeout: "2h"},
 			expectTimeout: 2 * time.Hour,
-		},
-		{
-			name:          "ProcessAnalytics",
-			config:        config.ConfigCronJobsProcessAnalytics{Timeout: "3h"},
-			expectTimeout: 3 * time.Hour,
 		},
 		{
 			name:          "Empty timeout",

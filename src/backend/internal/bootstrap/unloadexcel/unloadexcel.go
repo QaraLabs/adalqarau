@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
@@ -34,9 +35,11 @@ import (
 
 type TxSource interface {
 	Begin(context.Context) (pgx.Tx, error)
+	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }
 
 type Queries interface {
+	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
 	postgreskv.Queries
 	customersuppliersvc.Queries
 	serviceconfigsvc.Queries
@@ -89,6 +92,24 @@ func BuildService(
 	}
 
 	services := buildAnalysisServices(cfg, deps, e2eLeaseManager)
+	spoolSettings, err := cfg.ExportSpoolSettings()
+	if err != nil {
+		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
+	}
+	snapshotDeadline, err := cfg.AllIndicatorsSnapshotDeadline()
+	if err != nil {
+		return nil, fmt.Errorf("%s: all-indicators snapshot deadline: %w", op, err)
+	}
+	spoolBudget, err := excel.NewSpoolBudget(excel.SpoolBudgetConfig{
+		Directory:         spoolSettings.Directory,
+		PerExportMaxBytes: spoolSettings.PerExportMaxBytes,
+		GlobalMaxBytes:    spoolSettings.GlobalMaxBytes,
+		MinFreeBytes:      spoolSettings.MinFreeBytes,
+		MaxConcurrent:     spoolSettings.MaxConcurrent,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
+	}
 
 	s3, err := buildS3(ctx, cfg.Minio)
 	if err != nil {
@@ -124,6 +145,12 @@ func BuildService(
 	)
 
 	return unloadExcelSvc.WithWorkerID(deps.WorkerID).
+		WithAllIndicatorsSnapshot(
+			deps.TxSource,
+			func(tx pgx.Tx) unload_excel.AllIndicatorsQueries { return deps.QueriesForTx(tx) },
+			spoolBudget,
+			snapshotDeadline,
+		).
 		WithE2ERunLeaseManager(e2eLeaseManager), nil
 }
 

@@ -16,9 +16,7 @@ func JobTimeout(jobConfig config.JobConfig) string {
 		return c.Timeout
 	case config.ConfigCronJobsProcessDumpingContracts:
 		return c.Timeout
-	case config.ConfigCronJobsProcessFrequentCobiddersPairs:
-		return c.Timeout
-	case config.ConfigCronJobsProcessFrequentCobiddersTriples:
+	case config.ConfigCronJobsProcessJointBidders:
 		return c.Timeout
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
 		return c.Timeout
@@ -29,8 +27,6 @@ func JobTimeout(jobConfig config.JobConfig) string {
 	case config.ConfigCronJobsProcessRiskIndicators:
 		return c.Timeout
 	case config.ConfigCronJobsProcessUnloadRequests:
-		return c.Timeout
-	case config.ConfigCronJobsProcessAnalytics:
 		return c.Timeout
 	case config.ConfigCronJobsProcessSuspiciousContracts:
 		return c.Timeout

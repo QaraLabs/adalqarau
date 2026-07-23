@@ -33,9 +33,9 @@ FROM partnerships.partnership_intensity_years;
 -- name: GetJointBiddersLastUpdatedAt :one
 SELECT MAX(updated_at)::timestamptz
 FROM (
-    SELECT updated_at FROM partnerships.joint_bidders_2_years
+    SELECT updated_at FROM partnerships.joint_bidders_2_active
     UNION ALL
-    SELECT updated_at FROM partnerships.joint_bidders_3_years
+    SELECT updated_at FROM partnerships.joint_bidders_3_active
 ) AS updates;
 
 -- name: GetAnalyticsLastUpdatedAt :one

@@ -10,6 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -30,7 +31,7 @@ type MockRepository struct {
 	completeCreationNotification func(ctx context.Context, unloadID int64, workerID, leaseToken string) (bool, error)
 	failCreationNotification     func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, retryDelay time.Duration) (bool, error)
 	failUnload                   func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, maxAttempts int, retryDelay time.Duration) (export.Status, bool, error)
-	completeUnload               func(ctx context.Context, unloadID int64, url string, workerID, leaseToken string) (bool, error)
+	publishUnload                func(ctx context.Context, unloadID int64, url string, workerID, leaseToken string, leaseDuration time.Duration, publish func(context.Context) error) (bool, error)
 }
 
 func (m *MockRepository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
@@ -40,7 +41,7 @@ func (m *MockRepository) CreateUnload(ctx context.Context, unload export.Unload)
 	return 0, errors.New("not implemented")
 }
 
-func (m *MockRepository) GetUnloadList(ctx context.Context) ([]export.Unload, error) {
+func (m *MockRepository) GetUnloadList(ctx context.Context, _ export.AccessScope) ([]export.Unload, error) {
 	if m.getUnloadList != nil {
 		return m.getUnloadList(ctx)
 	}
@@ -50,6 +51,7 @@ func (m *MockRepository) GetUnloadList(ctx context.Context) ([]export.Unload, er
 func (m *MockRepository) GetUnloadListByLogin(
 	ctx context.Context,
 	login string,
+	_ export.AccessScope,
 ) ([]export.Unload, error) {
 	if m.getUnloadListByLogin != nil {
 		return m.getUnloadListByLogin(ctx, login)
@@ -57,14 +59,14 @@ func (m *MockRepository) GetUnloadListByLogin(
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockRepository) GetDownloadURL(ctx context.Context, unloadID int64) (string, error) {
+func (m *MockRepository) GetDownloadURL(ctx context.Context, unloadID int64, _ export.AccessScope) (string, error) {
 	if m.getDownloadURL != nil {
 		return m.getDownloadURL(ctx, unloadID)
 	}
 	return "", errors.New("not implemented")
 }
 
-func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64) error {
+func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64, _ export.AccessScope) error {
 	if m.cancelUnload != nil {
 		return m.cancelUnload(ctx, unloadID)
 	}
@@ -153,9 +155,15 @@ func (m *MockRepository) FailUnload(ctx context.Context, unloadID int64, err err
 	return export.UnloadStatusUnknown, false, errors.New("not implemented")
 }
 
-func (m *MockRepository) CompleteUnload(ctx context.Context, unloadID int64, url string, workerID, leaseToken string) (bool, error) {
-	if m.completeUnload != nil {
-		return m.completeUnload(ctx, unloadID, url, workerID, leaseToken)
+func (m *MockRepository) PublishUnload(
+	ctx context.Context,
+	unloadID int64,
+	url, workerID, leaseToken string,
+	leaseDuration time.Duration,
+	publish func(context.Context) error,
+) (bool, error) {
+	if m.publishUnload != nil {
+		return m.publishUnload(ctx, unloadID, url, workerID, leaseToken, leaseDuration, publish)
 	}
 	return false, errors.New("not implemented")
 }
@@ -166,6 +174,37 @@ func (m *MockRepository) TrackE2EObject(context.Context, string, string, string)
 
 func (m *MockRepository) MarkE2EObjectUploaded(context.Context, string, string, string) error {
 	return nil
+}
+
+func (m *MockRepository) RecordUnloadStagingObject(context.Context, int64, string, string, string, string) error {
+	return nil
+}
+func (m *MockRepository) ClearUnloadStagingObject(context.Context, int64, string, string, string) error {
+	return nil
+}
+func (m *MockRepository) ClaimNextUnloadStagingCleanup(context.Context, string, time.Duration, time.Duration) (export.UnloadStagingCleanup, error) {
+	return export.UnloadStagingCleanup{}, pgx.ErrNoRows
+}
+func (m *MockRepository) CompleteUnloadStagingCleanup(context.Context, export.UnloadStagingCleanup, string) error {
+	return nil
+}
+func (m *MockRepository) FailUnloadStagingCleanup(context.Context, export.UnloadStagingCleanup, string, error, time.Duration) error {
+	return nil
+}
+func (m *MockRepository) RecordUnloadPublicationObject(context.Context, int64, string, string, string, string, string) error {
+	return nil
+}
+func (m *MockRepository) ClearUnloadPublicationObject(context.Context, int64, string, string, string, string) error {
+	return nil
+}
+func (m *MockRepository) ClaimNextUnloadPublicationCleanup(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
+	return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+}
+func (m *MockRepository) CompleteUnloadPublicationCleanup(context.Context, export.UnloadPublicationCleanup, string) error {
+	return nil
+}
+func (m *MockRepository) FailUnloadPublicationCleanup(context.Context, export.UnloadPublicationCleanup, string, error, time.Duration) (export.UnloadPublicationFailure, error) {
+	return export.UnloadPublicationFailure{}, nil
 }
 
 // MockS3 mocks the S3 interface.
@@ -185,6 +224,18 @@ func (m *MockS3) UploadObject(
 		return m.uploadObject(ctx, bucket, key, body, contentType)
 	}
 	return "", errors.New("not implemented")
+}
+
+func (m *MockS3) PublishObject(context.Context, string, string, string) error {
+	return errors.New("not implemented")
+}
+
+func (m *MockS3) FileExists(context.Context, string, string) (bool, error) {
+	return false, errors.New("not implemented")
+}
+
+func (m *MockS3) DeleteObject(context.Context, string, string) error {
+	return errors.New("not implemented")
 }
 
 func (m *MockS3) GetFile(ctx context.Context, bucket, key string) ([]byte, error) {
@@ -231,16 +282,16 @@ func TestMockRepository_Methods(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not implemented")
 
-	_, err = repo.GetUnloadList(ctx)
+	_, err = repo.GetUnloadList(ctx, export.AccessScope{})
 	require.Error(t, err)
 
-	_, err = repo.GetUnloadListByLogin(ctx, "testuser")
+	_, err = repo.GetUnloadListByLogin(ctx, "testuser", export.AccessScope{})
 	require.Error(t, err)
 
-	_, err = repo.GetDownloadURL(ctx, 1)
+	_, err = repo.GetDownloadURL(ctx, 1, export.AccessScope{})
 	require.Error(t, err)
 
-	err = repo.CancelUnload(ctx, 1)
+	err = repo.CancelUnload(ctx, 1, export.AccessScope{})
 	require.Error(t, err)
 
 	_, err = repo.ClaimNextUnloadRequest(
@@ -253,7 +304,7 @@ func TestMockRepository_Methods(t *testing.T) {
 	)
 	require.Error(t, err)
 
-	_, err = repo.CompleteUnload(ctx, 1, "http://example.com", testWorkerID, "lease-token")
+	_, err = repo.PublishUnload(ctx, 1, "http://example.com", testWorkerID, "lease-token", time.Minute, func(context.Context) error { return nil })
 	require.Error(t, err)
 }
 
@@ -439,7 +490,7 @@ func TestMockRepository_WithImplementation(t *testing.T) {
 	}
 
 	// Test GetUnloadList
-	unloads, err := repo.GetUnloadList(ctx)
+	unloads, err := repo.GetUnloadList(ctx, export.AccessScope{})
 	require.NoError(t, err)
 	assert.Equal(t, expectedUnloads, unloads)
 
@@ -449,11 +500,11 @@ func TestMockRepository_WithImplementation(t *testing.T) {
 	assert.Equal(t, int64(100), id)
 
 	// Test CancelUnload - success
-	err = repo.CancelUnload(ctx, 1)
+	err = repo.CancelUnload(ctx, 1, export.AccessScope{})
 	require.NoError(t, err)
 
 	// Test CancelUnload - not found
-	err = repo.CancelUnload(ctx, 999)
+	err = repo.CancelUnload(ctx, 999, export.AccessScope{})
 	require.Error(t, err)
 }
 

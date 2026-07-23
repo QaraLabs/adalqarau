@@ -16,6 +16,55 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]analysis.MinimalDumpingContract, error) {
+	params := buildMinimalDumpingContractsParams(filter)
+	rows, err := s.queries.ListMinimalDumpingContractsExportBatch(ctx, db.ListMinimalDumpingContractsExportBatchParams{
+		AfterID:         afterID,
+		Status:          params.Status,
+		Year:            params.Year,
+		RegionIds:       params.RegionIds,
+		TradeMethodName: params.TradeMethodName,
+		CustomerSearch:  params.CustomerSearch,
+		SupplierSearch:  params.SupplierSearch,
+		IDSearch:        params.IDSearch,
+		LimitCount:      limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list minimal dumping contracts export batch: %w", err)
+	}
+	contracts := make([]analysis.MinimalDumpingContract, 0, len(rows))
+	for _, row := range rows {
+		item := analysis.MinimalDumpingContract{}
+		base := &item.DumpingContractBase
+		base.ID = row.ID
+		base.DumpingPercentage = row.DumpingPercentage
+		base.TotalPlannedSum = row.TotalPlannedSum
+		base.TotalContractSum = row.TotalContractSum
+		base.FaktTradeName = row.FaktTradeName
+		base.CustomerBIN = row.CustomerBin
+		base.SupplierBIN = row.SupplierBin
+		base.RegionID = int(row.RegionID)
+		base.Year = int(row.Year)
+		base.Status = int(row.Status)
+		if row.Reason != nil {
+			base.Reason = *row.Reason
+		}
+		base.AssignedTo = row.AssignedTo
+		base.AssignedToName = row.AssignedToName
+		base.CreatedAt = row.CreatedAt.Time
+		base.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
+		base.Customer = company.Company{BIN: row.CustomerBin, NameRu: row.CustomerName}
+		base.Supplier = company.Company{BIN: row.SupplierBin, NameRu: row.SupplierName}
+		contracts = append(contracts, item)
+	}
+	return contracts, nil
+}
+
 func (s *Service) getMinimalDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,

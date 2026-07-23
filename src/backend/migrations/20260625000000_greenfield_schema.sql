@@ -1118,7 +1118,7 @@ INSERT INTO service_config (key, value, value_type, description) VALUES
     ('minimal_dumping_percentage_threshold', '5', 'float', 'Minimal percentage threshold for dumping detection'),
     ('fetch_contracts_batch_size', '100', 'int', 'Batch size for fetching contracts from API'),
     ('save_contracts_batch_size', '100', 'int', 'Batch size for saving contracts to database'),
-    ('frequent_cobidders_threshold', '50', 'float', 'Percentage threshold for frequent co-bidders detection'),
+    ('frequent_cobidders_threshold', '70', 'float', 'Percentage threshold for frequent co-bidders detection'),
     ('customer_supplier_pairs_threshold', '0.7', 'float', 'Percentage threshold (0-1) for customer-supplier pairs visibility'),
     ('customer_supplier_pairs_min_count', '5', 'int', 'Minimum contract count for customer-supplier pairs visibility'),
     ('problematic_contracts_payment_days', '5', 'int', 'Maximum days between contract creation and first payment for problematic contracts'),

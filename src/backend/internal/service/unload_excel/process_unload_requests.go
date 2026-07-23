@@ -9,8 +9,11 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"path"
 	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -25,9 +28,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-const unloadMaxExportRows = 1000000 // Named policy for the current in-memory row-slice cap; pagination remains out of scope.
+const unloadMaxExportRows = 1000000
 
-var errUnloadLeaseLost = errors.New("unload lease was lost")
+var (
+	errUnloadLeaseLost             = errors.New("unload lease was lost")
+	errCommittedPublicationMissing = errors.New("committed unload publication object is missing")
+)
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	const op = "unload_excel.Service.ProcessUnloadRequests"
@@ -51,7 +57,15 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 	const op = "unload_excel.Service.ProcessUnloadRequestsOnce"
 
-	processed := 0
+	processed, publicationCleanupErr := s.ProcessUnloadPublicationCleanupOnce(ctx)
+	if publicationCleanupErr != nil {
+		logger.Error(ctx, "Unload publication reconciliation failed", logger.WithError(publicationCleanupErr))
+	}
+	stagingProcessed, stagingCleanupErr := s.ProcessUnloadStagingCleanupOnce(ctx)
+	processed += stagingProcessed
+	if stagingCleanupErr != nil {
+		logger.Error(ctx, "Stale unload staging cleanup failed", logger.WithError(stagingCleanupErr))
+	}
 	for {
 		// Check if context is cancelled
 		select {
@@ -111,6 +125,9 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 	if err := ctx.Err(); err != nil {
 		return processed, fmt.Errorf("%s: %w", op, err)
 	}
+	if cleanupErr := errors.Join(publicationCleanupErr, stagingCleanupErr); cleanupErr != nil {
+		return processed, fmt.Errorf("%s: reconcile unload objects: %w", op, cleanupErr)
+	}
 
 	return processed, nil
 }
@@ -146,14 +163,27 @@ func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.
 	}
 
 	err := s.processWithLease(ctx, unload, func(processCtx context.Context) error {
-		reader, fileName, generateErr := s.generateExcelFile(processCtx, unload)
+		if s.allIndicatorsSpool == nil {
+			return errors.New("export spool budget is not configured")
+		}
+		spoolCtx, releaseSpool, spoolErr := s.allIndicatorsSpool.Begin(processCtx)
+		if spoolErr != nil {
+			return fmt.Errorf("admit export spool: %w", spoolErr)
+		}
+		defer func() {
+			if releaseErr := releaseSpool(); releaseErr != nil {
+				logger.Error(spoolCtx, "Failed to release export spool", logger.WithError(releaseErr))
+			}
+		}()
+
+		reader, fileName, generateErr := s.generateExcelFile(spoolCtx, unload)
 		if generateErr != nil {
 			if reader != nil {
 				_ = reader.Close()
 			}
 			return fmt.Errorf("generate Excel file for unload %d: %w", unload.ID, generateErr)
 		}
-		return s.uploadAndCompleteUnload(processCtx, unload, reader, fileName)
+		return s.uploadAndCompleteUnload(spoolCtx, unload, reader, fileName)
 	})
 	if err != nil {
 		s.markUnloadFailed(ctx, unload, err)
@@ -290,47 +320,86 @@ func (s *Service) uploadAndCompleteUnload(
 	}()
 
 	bucket := s.s3.GetBucket()
-	objectKey := fileName
+	finalKey := fileName
 	if unload.E2ERunID != "" {
-		objectKey = path.Join("e2e", unload.E2ERunID, "unloads", fileName)
-		if err := s.repo.TrackE2EObject(ctx, unload.E2ERunID, bucket, objectKey); err != nil {
-			return fmt.Errorf("track e2e unload object: %w", err)
+		finalKey = path.Join("e2e", unload.E2ERunID, "unloads", fileName)
+	}
+	leaseHash := sha256.Sum256([]byte(unload.LeaseToken))
+	publicationToken := hex.EncodeToString(leaseHash[:])
+	stagingKey := path.Join(path.Dir(finalKey), ".staging", fmt.Sprintf("%s-%x", path.Base(finalKey), leaseHash[:16]))
+	if unload.E2ERunID != "" {
+		if err := s.repo.TrackE2EObject(ctx, unload.E2ERunID, bucket, stagingKey); err != nil {
+			return fmt.Errorf("track e2e staging object: %w", err)
 		}
 	}
-	// The manager/client retries individual parts; FailUnload retries the durable job.
-	// Retrying this consumed stream outside the manager would replay incomplete data.
-	key, err := s.s3.UploadObject(
+	if err := s.repo.RecordUnloadStagingObject(ctx, unload.ID, bucket, stagingKey, s.workerID, unload.LeaseToken); err != nil {
+		return fmt.Errorf("persist unload staging object: %w", err)
+	}
+	defer s.deleteStagingObject(unload, bucket, stagingKey)
+	_, err := s.s3.UploadObject(
 		ctx,
 		bucket,
-		objectKey,
+		stagingKey,
 		reader,
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	)
 	if err != nil {
-		return fmt.Errorf("upload file to S3: %w", err)
+		return fmt.Errorf("upload staging file to S3: %w", err)
 	}
 	if unload.E2ERunID != "" {
-		if err = s.repo.MarkE2EObjectUploaded(
-			ctx,
-			unload.E2ERunID,
-			bucket,
-			objectKey,
-		); err != nil {
-			return fmt.Errorf("finalize e2e unload object: %w", err)
+		if err = s.repo.MarkE2EObjectUploaded(ctx, unload.E2ERunID, bucket, stagingKey); err != nil {
+			return fmt.Errorf("finalize e2e staging object: %w", err)
+		}
+		if err = s.repo.TrackE2EObject(ctx, unload.E2ERunID, bucket, finalKey); err != nil {
+			return fmt.Errorf("track e2e final object: %w", err)
 		}
 	}
 
-	url, err := s.s3.GetPermanentFileURL(bucket, key)
+	url, err := s.s3.GetPermanentFileURL(bucket, finalKey)
 	if err != nil {
 		return fmt.Errorf("get permanent file URL: %w", err)
 	}
+	if err = s.repo.RecordUnloadPublicationObject(
+		ctx,
+		unload.ID,
+		bucket,
+		finalKey,
+		publicationToken,
+		s.workerID,
+		unload.LeaseToken,
+	); err != nil {
+		return fmt.Errorf("persist unload publication object: %w", err)
+	}
 
-	changed, err := s.repo.CompleteUnload(ctx, unload.ID, url, s.workerID, unload.LeaseToken)
+	guard, _ := ctx.Value(unloadLeaseGuardKey{}).(*sync.RWMutex)
+	if guard != nil {
+		guard.Lock()
+	}
+	changed, err := s.repo.PublishUnload(
+		ctx,
+		unload.ID,
+		url,
+		s.workerID,
+		unload.LeaseToken,
+		UnloadLeaseDuration,
+		func(publishCtx context.Context) error {
+			return s.s3.PublishObject(publishCtx, bucket, stagingKey, finalKey)
+		},
+	)
+	if guard != nil {
+		guard.Unlock()
+	}
 	if err != nil {
-		return fmt.Errorf("complete unload status: %w", err)
+		return fmt.Errorf("publish and complete unload: %w", err)
 	}
 	if !changed {
-		return errors.New("unload lease was lost before completion")
+		return errors.New("unload lease was lost before publication")
+	}
+	s.finalizeCommittedPublication(unload, finalKey, publicationToken)
+	if unload.E2ERunID != "" {
+		if err = s.repo.MarkE2EObjectUploaded(ctx, unload.E2ERunID, bucket, finalKey); err != nil {
+			logger.Error(ctx, "Failed to finalize E2E unload object tracking", logger.WithError(err))
+		}
 	}
 
 	unload.Status = export.UnloadStatusCompleted
@@ -357,6 +426,190 @@ func (s *Service) uploadAndCompleteUnload(
 	return nil
 }
 
+func (s *Service) deleteStagingObject(unload export.Unload, bucket, stagingKey string) {
+	cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := s.s3.DeleteObject(cleanupCtx, bucket, stagingKey); err != nil {
+		logger.Error(cleanupCtx, "Failed to delete unload staging object; durable cleanup will retry", logger.WithError(err))
+		return
+	}
+	if err := s.repo.ClearUnloadStagingObject(cleanupCtx, unload.ID, stagingKey, s.workerID, unload.LeaseToken); err != nil {
+		logger.Error(cleanupCtx, "Failed to clear unload staging cleanup state", logger.WithError(err))
+	}
+}
+
+func (s *Service) finalizeCommittedPublication(unload export.Unload, key, publicationToken string) {
+	cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := s.repo.ClearUnloadPublicationObject(
+		cleanupCtx,
+		unload.ID,
+		key,
+		publicationToken,
+		s.workerID,
+		unload.LeaseToken,
+	); err != nil {
+		logger.Error(cleanupCtx, "Failed to clear unload publication state; durable cleanup will retry", logger.WithError(err))
+	}
+}
+
+func (s *Service) ProcessUnloadPublicationCleanupOnce(ctx context.Context) (int, error) {
+	processed := 0
+	for processed < UnloadPublicationCleanupBatchSize {
+		cleanup, err := s.repo.ClaimNextUnloadPublicationCleanup(
+			ctx,
+			s.workerID,
+			UnloadLeaseDuration,
+			UnloadPublicationCleanupLeaseDuration,
+		)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return processed, nil
+		}
+		if err != nil {
+			return processed, err
+		}
+		processed++
+		if err = s.reconcileUnloadPublication(ctx, cleanup); err != nil {
+			retryDelay := unloadPublicationCleanupRetryDelay(cleanup.Attempts)
+			failure := export.UnloadPublicationFailure{
+				Attempts: cleanup.Attempts, NextRetryAt: time.Now().Add(retryDelay),
+			}
+			persistedFailure, failErr := s.repo.FailUnloadPublicationCleanup(
+				ctx,
+				cleanup,
+				s.workerID,
+				err,
+				retryDelay,
+			)
+			if failErr == nil {
+				failure = persistedFailure
+			}
+			logUnloadPublicationReconciliationFailure(ctx, cleanup, failure, err)
+			if failErr != nil {
+				return processed, fmt.Errorf("persist publication reconciliation failure for unload %d: %w", cleanup.UnloadID, failErr)
+			}
+			continue
+		}
+		if err = s.repo.CompleteUnloadPublicationCleanup(ctx, cleanup, s.workerID); err != nil {
+			return processed, err
+		}
+	}
+	return processed, nil
+}
+
+func (s *Service) reconcileUnloadPublication(ctx context.Context, cleanup export.UnloadPublicationCleanup) error {
+	exists, err := s.s3.FileExists(ctx, cleanup.Bucket, cleanup.Key)
+	if err != nil {
+		return fmt.Errorf("inspect publication object: %w", err)
+	}
+	if cleanup.Status == export.UnloadStatusCompleted {
+		if !exists {
+			return errCommittedPublicationMissing
+		}
+		return nil
+	}
+	if !exists {
+		return nil
+	}
+	if err = s.s3.DeleteObject(ctx, cleanup.Bucket, cleanup.Key); err != nil {
+		return fmt.Errorf("delete uncommitted publication object: %w", err)
+	}
+	return nil
+}
+
+func unloadPublicationCleanupRetryDelay(attempt int32) time.Duration {
+	delay := UnloadPublicationCleanupRetryDelay
+	for current := int32(1); current < attempt && delay < UnloadPublicationCleanupMaxRetryDelay; current++ {
+		if delay > UnloadPublicationCleanupMaxRetryDelay/2 {
+			delay = UnloadPublicationCleanupMaxRetryDelay
+			break
+		}
+		delay *= 2
+	}
+	half := delay / 2
+	return half + time.Duration(rand.Int64N(int64(delay-half)+1))
+}
+
+func logUnloadPublicationReconciliationFailure(
+	ctx context.Context,
+	cleanup export.UnloadPublicationCleanup,
+	failure export.UnloadPublicationFailure,
+	reconciliationErr error,
+) {
+	objectHash := sha256.Sum256([]byte(cleanup.Bucket + "\x00" + cleanup.Key))
+	errorKind := "unknown"
+	switch {
+	case errors.Is(reconciliationErr, errCommittedPublicationMissing):
+		errorKind = "committed_object_missing"
+	case strings.Contains(reconciliationErr.Error(), "inspect publication object"):
+		errorKind = "object_inspection_failed"
+	case strings.Contains(reconciliationErr.Error(), "delete uncommitted publication object"):
+		errorKind = "object_deletion_failed"
+	}
+	logger.Error(
+		ctx,
+		"Unload publication reconciliation failed",
+		slog.String("operation", "unload_excel.Service.ProcessUnloadPublicationCleanupOnce"),
+		slog.String("event", "unload_publication_reconciliation_failed"),
+		slog.String("metric_name", "unload_publication_reconciliation_failures_total"),
+		slog.Int("metric_value", 1),
+		slog.Int64("unload_id", cleanup.UnloadID),
+		slog.String("state", unloadPublicationState(cleanup.Status)),
+		slog.String("object_id", hex.EncodeToString(objectHash[:16])),
+		slog.Int("attempt_count", int(failure.Attempts)),
+		slog.Time("next_retry_at", failure.NextRetryAt.UTC()),
+		slog.String("error_kind", errorKind),
+	)
+}
+
+func unloadPublicationState(status export.Status) string {
+	switch status {
+	case export.UnloadStatusCreated:
+		return "created"
+	case export.UnloadStatusInProgress:
+		return "in_progress"
+	case export.UnloadStatusCompleted:
+		return "completed"
+	case export.UnloadStatusFailed:
+		return "failed"
+	case export.UnloadStatusCanceled:
+		return "canceled"
+	default:
+		return "unknown"
+	}
+}
+
+func (s *Service) ProcessUnloadStagingCleanupOnce(ctx context.Context) (int, error) {
+	processed := 0
+	for processed < UnloadStagingCleanupBatchSize {
+		cleanup, err := s.repo.ClaimNextUnloadStagingCleanup(
+			ctx,
+			s.workerID,
+			UnloadLeaseDuration,
+			UnloadStagingCleanupLeaseDuration,
+		)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return processed, nil
+		}
+		if err != nil {
+			return processed, err
+		}
+		processed++
+		if err = s.s3.DeleteObject(ctx, cleanup.Bucket, cleanup.Key); err != nil {
+			if failErr := s.repo.FailUnloadStagingCleanup(ctx, cleanup, s.workerID, err, UnloadStagingCleanupRetryDelay); failErr != nil {
+				return processed, errors.Join(err, failErr)
+			}
+			continue
+		}
+		if err = s.repo.CompleteUnloadStagingCleanup(ctx, cleanup, s.workerID); err != nil {
+			return processed, err
+		}
+	}
+	return processed, nil
+}
+
+type unloadLeaseGuardKey struct{}
+
 func (s *Service) processWithLease(
 	ctx context.Context,
 	unload export.Unload,
@@ -373,6 +626,8 @@ func (s *Service) processWithLeaseInterval(
 ) error {
 	processCtx, cancelProcess := context.WithCancel(ctx)
 	defer cancelProcess()
+	leaseGuard := &sync.RWMutex{}
+	processCtx = context.WithValue(processCtx, unloadLeaseGuardKey{}, leaseGuard)
 
 	renewalCtx, cancelRenewal := context.WithCancel(ctx)
 	defer cancelRenewal()
@@ -397,6 +652,12 @@ func (s *Service) processWithLeaseInterval(
 					renewalCtx,
 					UnloadLeaseRenewTimeout,
 				)
+				leaseGuard.RLock()
+				if renewalCtx.Err() != nil {
+					leaseGuard.RUnlock()
+					cancelRenew()
+					return
+				}
 				ok, err := s.repo.RenewUnloadLease(
 					renewCtx,
 					unload.ID,
@@ -404,6 +665,7 @@ func (s *Service) processWithLeaseInterval(
 					unload.LeaseToken,
 					UnloadLeaseDuration,
 				)
+				leaseGuard.RUnlock()
 				cancelRenew()
 				if err != nil {
 					if renewalCtx.Err() != nil {
@@ -477,12 +739,10 @@ func (s *Service) handleContractDiff(
 	contractDiffRequest := unload.Request
 	contractDiffRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, contractDiffRequest)
-	if err != nil {
-		return nil, "", fmt.Errorf("get contract diffs: %w", err)
+	source := func(ctx context.Context, yield func([]analysis.ContractDiff) error) error {
+		return streamLimitedKeysetExportBatches(ctx, contractDiffRequest, s.contractDiff.ListExportBatch, func(item analysis.ContractDiff) int64 { return item.ID }, yield)
 	}
-
-	reader, err := excel.GenerateContractDiffExcelStream(ctx, contractDiffs)
+	reader, err := excel.GenerateContractDiffBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for contract diffs: %w", err)
 	}
@@ -501,12 +761,10 @@ func (s *Service) handleCustomerSupplierPairs(
 	baseRequest := unload.Request
 	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	pairs, _, pairsErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, baseRequest)
-	if pairsErr != nil {
-		return nil, "", fmt.Errorf("get customer supplier pairs: %w", pairsErr)
+	source := func(ctx context.Context, yield func([]analysis.CustomerSupplierPair) error) error {
+		return streamLimitedKeysetExportBatches(ctx, baseRequest, s.customerSupplierPair.ListExportBatch, func(item analysis.CustomerSupplierPair) int64 { return item.ID }, yield)
 	}
-
-	reader, err := excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
+	reader, err := excel.GenerateCustomerSupplierPairBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for pairs: %w", err)
 	}
@@ -525,15 +783,10 @@ func (s *Service) handleProblematicContracts(
 	problematicContractsRequest := unload.Request
 	problematicContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(
-		ctx,
-		problematicContractsRequest,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("get problematic contracts: %w", err)
+	source := func(ctx context.Context, yield func([]analysis.ProblematicContract) error) error {
+		return streamLimitedKeysetExportBatches(ctx, problematicContractsRequest, s.problematicContracts.ListExportBatch, func(item analysis.ProblematicContract) int64 { return item.ID }, yield)
 	}
-
-	reader, err := excel.GenerateProblematicContractsExcelStream(ctx, problematicContracts)
+	reader, err := excel.GenerateProblematicContractBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for problematic contracts: %w", err)
 	}
@@ -554,44 +807,122 @@ type allIndicatorsRequests struct {
 	minimalDumping export.GetIndicatorFilter
 }
 
-type allIndicatorsExportData struct {
-	contractDiffs           []analysis.ContractDiff
-	pairs                   []analysis.CustomerSupplierPair
-	problematicContracts    []analysis.ProblematicContract
-	dumpingContracts        []analysis.DumpingContract
-	minimalDumpingContracts []analysis.MinimalDumpingContract
-	contracts               []modelcontract.Contract
-	contractPayments        []modelcontract.Payment
-}
-
 func (s *Service) handlerAllIndicators(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	data, err := s.loadAllIndicatorsExportData(ctx, planAllIndicatorsRequests(unload.Request))
-	if err != nil {
-		return nil, "", err
+	requests := planAllIndicatorsRequests(unload.Request)
+	sources := excel.AllIndicatorsSources{
+		Open: func(ctx context.Context) (excel.AllIndicatorsSources, func() error, error) {
+			return s.openAllIndicatorsSources(ctx, requests)
+		},
+		SpoolBudget: s.allIndicatorsSpool,
 	}
 
-	reader, err := excel.GenerateAllIndicatorsExcelStream(
-		ctx,
-		data.contractDiffs,
-		data.pairs,
-		data.problematicContracts,
-		data.dumpingContracts,
-		data.minimalDumpingContracts,
-		data.contracts,
-		data.contractPayments,
-	)
+	reader, err := excel.GenerateAllIndicatorsExcelStream(ctx, sources)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for all indicators: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	if err != nil {
+		_ = reader.Close()
 		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
+}
+
+func (s *Service) openAllIndicatorsSources(
+	ctx context.Context,
+	requests allIndicatorsRequests,
+) (excel.AllIndicatorsSources, func() error, error) {
+	if s.allIndicatorsTxSource == nil || s.allIndicatorsQueries == nil {
+		return excel.AllIndicatorsSources{}, nil, errors.New("all-indicators snapshot is not configured")
+	}
+	if s.contractDiff == nil || s.customerSupplierPair == nil || s.problematicContracts == nil ||
+		s.dumpingContracts == nil || s.minimalDumpingContracts == nil || s.contract == nil {
+		return excel.AllIndicatorsSources{}, nil, errors.New("all-indicators services are not configured")
+	}
+	if s.allIndicatorsDeadline <= 0 {
+		return excel.AllIndicatorsSources{}, nil, errors.New("all-indicators snapshot deadline is not configured")
+	}
+	snapshotCtx, cancelSnapshot := context.WithTimeout(ctx, s.allIndicatorsDeadline)
+	tx, err := s.allIndicatorsTxSource.BeginTx(snapshotCtx, pgx.TxOptions{
+		IsoLevel:   pgx.RepeatableRead,
+		AccessMode: pgx.ReadOnly,
+	})
+	if err != nil {
+		cancelSnapshot()
+		return excel.AllIndicatorsSources{}, nil, fmt.Errorf("begin all-indicators snapshot: %w", err)
+	}
+	queries := s.allIndicatorsQueries(tx)
+	deadlineMillis := s.allIndicatorsDeadline.Milliseconds()
+	if err = queries.SetAllIndicatorsSnapshotStatementTimeout(snapshotCtx, strconv.FormatInt(deadlineMillis, 10)+"ms"); err != nil {
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cleanupCancel()
+		rollbackErr := tx.Rollback(cleanupCtx)
+		cancelSnapshot()
+		return excel.AllIndicatorsSources{}, nil, errors.Join(fmt.Errorf("set all-indicators transaction timeout: %w", err), rollbackErr)
+	}
+
+	var (
+		closeOnce sync.Once
+		closeErr  error
+	)
+	closeSnapshot := func() error {
+		closeOnce.Do(func() {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			closeErr = tx.Rollback(cleanupCtx)
+			cancelSnapshot()
+			if errors.Is(closeErr, pgx.ErrTxClosed) {
+				closeErr = nil
+			}
+		})
+		return closeErr
+	}
+
+	snapshot := *s
+	snapshot.contractDiff = s.contractDiff.WithQueriesForExport(queries)
+	snapshot.customerSupplierPair = s.customerSupplierPair.WithQueriesForExport(queries)
+	snapshot.problematicContracts = s.problematicContracts.WithQueriesForExport(queries)
+	snapshot.dumpingContracts = s.dumpingContracts.WithQueriesForExport(queries)
+	snapshot.minimalDumpingContracts = s.minimalDumpingContracts.WithQueriesForExport(queries)
+	snapshot.contract = s.contract.WithQueriesForExport(queries)
+
+	return snapshot.allIndicatorsSourcesWithContext(requests, snapshotCtx), closeSnapshot, nil
+}
+
+func (s *Service) allIndicatorsSourcesWithContext(requests allIndicatorsRequests, snapshotCtx context.Context) excel.AllIndicatorsSources {
+	useContext := func(ctx context.Context) context.Context {
+		if snapshotCtx != nil {
+			return snapshotCtx
+		}
+		return ctx
+	}
+	return excel.AllIndicatorsSources{
+		ContractDiffs: func(ctx context.Context, yield func([]analysis.ContractDiff) error) error {
+			return streamKeysetExportBatches(useContext(ctx), requests.contractDiff, s.contractDiff.ListExportBatch, func(item analysis.ContractDiff) int64 { return item.ID }, yield)
+		},
+		CustomerSupplierPairs: func(ctx context.Context, yield func([]analysis.CustomerSupplierPair) error) error {
+			return streamKeysetExportBatches(useContext(ctx), requests.pair, s.customerSupplierPair.ListExportBatch, func(item analysis.CustomerSupplierPair) int64 { return item.ID }, yield)
+		},
+		ProblematicContracts: func(ctx context.Context, yield func([]analysis.ProblematicContract) error) error {
+			return streamKeysetExportBatches(useContext(ctx), requests.problematic, s.problematicContracts.ListExportBatch, func(item analysis.ProblematicContract) int64 { return item.ID }, yield)
+		},
+		DumpingContracts: func(ctx context.Context, yield func([]analysis.DumpingContract) error) error {
+			return streamKeysetExportBatches(useContext(ctx), requests.dumping, s.dumpingContracts.ListExportBatch, func(item analysis.DumpingContract) int64 { return item.ID }, yield)
+		},
+		MinimalDumpingContracts: func(ctx context.Context, yield func([]analysis.MinimalDumpingContract) error) error {
+			return streamKeysetExportBatches(useContext(ctx), requests.minimalDumping, s.minimalDumpingContracts.ListExportBatch, func(item analysis.MinimalDumpingContract) int64 { return item.ID }, yield)
+		},
+		Contracts: func(ctx context.Context, yield func([]modelcontract.Contract) error) error {
+			return s.streamContractExportBatches(useContext(ctx), requests.base, yield)
+		},
+		ContractPayments: func(ctx context.Context, yield func([]modelcontract.Payment) error) error {
+			return s.streamContractPaymentExportBatches(useContext(ctx), requests.base, yield)
+		},
+	}
 }
 
 func planAllIndicatorsRequests(base export.GetIndicatorFilter) allIndicatorsRequests {
@@ -609,55 +940,179 @@ func planAllIndicatorsRequests(base export.GetIndicatorFilter) allIndicatorsRequ
 	}
 }
 
-func (s *Service) loadAllIndicatorsExportData(
+const allIndicatorsExportBatchSize int32 = 4000
+
+var errExportRowLimitReached = errors.New("export row limit reached")
+
+func limitBatchSourceRows[T any](maxRows int, yield func([]T) error) func([]T) error {
+	remaining := maxRows
+	return func(batch []T) error {
+		if len(batch) > remaining {
+			batch = batch[:remaining]
+		}
+		if len(batch) > 0 {
+			if err := yield(batch); err != nil {
+				return err
+			}
+			remaining -= len(batch)
+		}
+		if remaining == 0 {
+			return errExportRowLimitReached
+		}
+		return nil
+	}
+}
+
+func streamLimitedKeysetExportBatches[T any](
 	ctx context.Context,
-	requests allIndicatorsRequests,
-) (allIndicatorsExportData, error) {
-	var data allIndicatorsExportData
-	var err error
-
-	data.contractDiffs, _, err = s.contractDiff.GetContractDiffs(ctx, requests.contractDiff)
-	if err != nil {
-		return data, fmt.Errorf("get contract diffs: %w", err)
+	filter export.GetIndicatorFilter,
+	fetch func(context.Context, export.GetIndicatorFilter, int64, int32) ([]T, error),
+	cursor func(T) int64,
+	yield func([]T) error,
+) error {
+	skip := int64(filter.Offset)
+	remaining := int64(filter.Limit)
+	if filter.IsFetchAll {
+		skip = 0
+		remaining = unloadMaxExportRows
 	}
-
-	data.pairs, _, err = s.customerSupplierPair.GetCustomerSupplierPairs(ctx, requests.pair)
-	if err != nil {
-		return data, fmt.Errorf("get customer supplier pairs: %w", err)
+	if remaining <= 0 {
+		return nil
 	}
+	return streamKeysetExportBatches(ctx, filter, fetch, cursor, func(batch []T) error {
+		if skip >= int64(len(batch)) {
+			skip -= int64(len(batch))
+			return nil
+		}
+		batch = batch[skip:]
+		skip = 0
+		if int64(len(batch)) > remaining {
+			batch = batch[:remaining]
+		}
+		if len(batch) > 0 {
+			if err := yield(batch); err != nil {
+				return err
+			}
+			remaining -= int64(len(batch))
+		}
+		if remaining == 0 {
+			return errExportRowLimitReached
+		}
+		return nil
+	})
+}
 
-	data.problematicContracts, _, err = s.problematicContracts.GetProblematicContracts(
-		ctx,
-		requests.problematic,
-	)
-	if err != nil {
-		return data, fmt.Errorf("get problematic contracts: %w", err)
+func streamKeysetExportBatches[T any](
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	fetch func(context.Context, export.GetIndicatorFilter, int64, int32) ([]T, error),
+	cursor func(T) int64,
+	yield func([]T) error,
+) error {
+	var afterID int64
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		batch, err := fetch(ctx, filter, afterID, allIndicatorsExportBatchSize)
+		if err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		if len(batch) > int(allIndicatorsExportBatchSize) {
+			return fmt.Errorf("export query returned %d rows, batch limit is %d", len(batch), allIndicatorsExportBatchSize)
+		}
+		next := cursor(batch[len(batch)-1])
+		if next == afterID {
+			return fmt.Errorf("export keyset cursor did not advance from %d", afterID)
+		}
+		if err = yield(batch); err != nil {
+			if errors.Is(err, errExportRowLimitReached) {
+				return nil
+			}
+			return err
+		}
+		afterID = next
+		if len(batch) < int(allIndicatorsExportBatchSize) {
+			return nil
+		}
 	}
+}
 
-	data.dumpingContracts, _, err = s.dumpingContracts.GetDumpingContracts(ctx, requests.dumping)
-	if err != nil {
-		return data, fmt.Errorf("get dumping contracts: %w", err)
+func (s *Service) streamContractExportBatches(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	yield func([]modelcontract.Contract) error,
+) error {
+	var afterID int64
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		batch, err := s.contract.ListContractsExportBatch(
+			ctx,
+			filter,
+			afterID,
+			allIndicatorsExportBatchSize,
+		)
+		if err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		if len(batch) > int(allIndicatorsExportBatchSize) {
+			return fmt.Errorf("contract export query returned %d rows, batch limit is %d", len(batch), allIndicatorsExportBatchSize)
+		}
+		if err = yield(batch); err != nil {
+			return err
+		}
+		afterID = batch[len(batch)-1].ID
+		if len(batch) < int(allIndicatorsExportBatchSize) {
+			return nil
+		}
 	}
+}
 
-	data.minimalDumpingContracts, _, err = s.minimalDumpingContracts.GetMinimalDumpingContracts(
-		ctx,
-		requests.minimalDumping,
-	)
-	if err != nil {
-		return data, fmt.Errorf("get minimal dumping contracts: %w", err)
+func (s *Service) streamContractPaymentExportBatches(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	yield func([]modelcontract.Payment) error,
+) error {
+	var afterContractID int64
+	afterPayDate := "-infinity"
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		batch, err := s.contract.ListContractPaymentsExportBatch(
+			ctx,
+			filter,
+			afterContractID,
+			afterPayDate,
+			allIndicatorsExportBatchSize,
+		)
+		if err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		if len(batch) > int(allIndicatorsExportBatchSize) {
+			return fmt.Errorf("payment export query returned %d rows, batch limit is %d", len(batch), allIndicatorsExportBatchSize)
+		}
+		if err = yield(batch); err != nil {
+			return err
+		}
+		last := batch[len(batch)-1]
+		afterContractID = last.ContractID
+		afterPayDate = last.PayDate
+		if len(batch) < int(allIndicatorsExportBatchSize) {
+			return nil
+		}
 	}
-
-	data.contracts, _, err = s.contract.GetContracts(ctx, requests.base)
-	if err != nil {
-		return data, fmt.Errorf("get contracts: %w", err)
-	}
-
-	data.contractPayments, _, err = s.contract.GetContractPayments(ctx)
-	if err != nil {
-		return data, fmt.Errorf("get contract payments: %w", err)
-	}
-
-	return data, nil
 }
 
 func (s *Service) handleDumpingContracts(
@@ -667,12 +1122,10 @@ func (s *Service) handleDumpingContracts(
 	dumpingContractsRequest := unload.Request
 	dumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, dumpingContractsRequest)
-	if err != nil {
-		return nil, "", fmt.Errorf("get dumping contracts: %w", err)
+	source := func(ctx context.Context, yield func([]analysis.DumpingContract) error) error {
+		return streamLimitedKeysetExportBatches(ctx, dumpingContractsRequest, s.dumpingContracts.ListExportBatch, func(item analysis.DumpingContract) int64 { return item.ID }, yield)
 	}
-
-	reader, err := excel.GenerateDumpingContractsExcelStream(ctx, dumpingContracts)
+	reader, err := excel.GenerateDumpingContractBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for dumping contracts: %w", err)
 	}
@@ -691,15 +1144,10 @@ func (s *Service) handleMinimalDumpingContracts(
 	minimalDumpingContractsRequest := unload.Request
 	minimalDumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	minimalDumpingContracts, _, err := s.minimalDumpingContracts.GetMinimalDumpingContracts(
-		ctx,
-		minimalDumpingContractsRequest,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("get minimal dumping contracts: %w", err)
+	source := func(ctx context.Context, yield func([]analysis.MinimalDumpingContract) error) error {
+		return streamLimitedKeysetExportBatches(ctx, minimalDumpingContractsRequest, s.minimalDumpingContracts.ListExportBatch, func(item analysis.MinimalDumpingContract) int64 { return item.ID }, yield)
 	}
-
-	reader, err := excel.GenerateMinimalDumpingContractsExcelStream(ctx, minimalDumpingContracts)
+	reader, err := excel.GenerateMinimalDumpingContractBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf(
 			"generate Excel for minimal dumping contracts: %w",
@@ -721,16 +1169,14 @@ func (s *Service) handleFrequentCobidders(
 	baseRequest := unload.Request
 	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	cobidders, _, cobiddersErr := s.frequentCobidders.GetFrequentCobidders(ctx, baseRequest)
-	if cobiddersErr != nil {
-		return nil, "", fmt.Errorf("get frequent cobidders: %w", cobiddersErr)
-	}
-
 	participantCount := baseRequest.ParticipantCount
 	if participantCount == 0 {
 		participantCount = 2
 	}
-	reader, err := excel.GenerateFrequentCobiddersExcelStream(ctx, cobidders, participantCount)
+	source := func(ctx context.Context, yield func([]analysis.FrequentCobidder) error) error {
+		return streamLimitedKeysetExportBatches(ctx, baseRequest, s.frequentCobidders.ListExportBatch, func(item analysis.FrequentCobidder) int64 { return item.ID }, yield)
+	}
+	reader, err := excel.GenerateFrequentCobidderBatchesExcelStream(ctx, participantCount, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for frequent cobidders: %w", err)
 	}
@@ -776,13 +1222,17 @@ func (s *Service) handleAnomalousPrices(
 	// Status: 0 = ALL (get all statuses for export)
 	allStatus := 0
 	params.Status = &allStatus
-
-	prices, _, err := s.anomalousPrices.GetAnomalousPricesForExport(ctx, params)
-	if err != nil {
-		return nil, "", fmt.Errorf("get anomalous prices: %w", err)
+	for _, regionID := range unload.Request.Regions.ToInt32s() {
+		params.Regions = append(params.Regions, int(regionID))
 	}
 
-	reader, err := excel.GenerateAnomalousPricesExcelStream(ctx, prices)
+	source := func(ctx context.Context, yield func([]serviceanomalousprices.AnomalousPrice) error) error {
+		return streamKeysetExportBatches(ctx, export.GetIndicatorFilter{},
+			func(ctx context.Context, _ export.GetIndicatorFilter, afterID int64, limit int32) ([]serviceanomalousprices.AnomalousPrice, error) {
+				return s.anomalousPrices.ListExportBatch(ctx, params, afterID, limit)
+			}, func(item serviceanomalousprices.AnomalousPrice) int64 { return item.ID }, limitBatchSourceRows(unloadMaxExportRows, yield))
+	}
+	reader, err := excel.GenerateAnomalousPriceBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for anomalous prices: %w", err)
 	}
@@ -801,12 +1251,10 @@ func (s *Service) handleContractFragmentation(
 	request := unload.Request
 	request.SortCriteria = []string{}
 
-	items, _, err := s.contractFragmentation.GetContractFragmentations(ctx, request)
-	if err != nil {
-		return nil, "", fmt.Errorf("get contract fragmentations: %w", err)
+	source := func(ctx context.Context, yield func([]analysis.ContractFragmentation) error) error {
+		return streamLimitedKeysetExportBatches(ctx, request, s.contractFragmentation.ListExportBatch, func(item analysis.ContractFragmentation) int64 { return item.ID }, yield)
 	}
-
-	reader, err := excel.GenerateContractFragmentationExcelStream(ctx, items)
+	reader, err := excel.GenerateContractFragmentationBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for contract fragmentations: %w", err)
 	}
@@ -822,18 +1270,17 @@ func (s *Service) handleSuspiciousContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	// Export all pre-winner suspicious contracts (no pagination limit for export).
-	filter := suspicious_contracts.ListFilter{
-		Page:     1,
-		PageSize: unloadMaxExportRows,
+	allowedRegionIDs := make([]int64, 0, len(unload.Request.Regions))
+	for _, regionID := range unload.Request.Regions.ToInt32s() {
+		allowedRegionIDs = append(allowedRegionIDs, int64(regionID))
 	}
-
-	items, _, _, _, err := s.suspiciousContracts.ListContracts(ctx, filter)
-	if err != nil {
-		return nil, "", fmt.Errorf("get suspicious contracts: %w", err)
+	source := func(ctx context.Context, yield func([]suspicious_contracts.Contract) error) error {
+		return streamKeysetExportBatches(ctx, export.GetIndicatorFilter{},
+			func(ctx context.Context, _ export.GetIndicatorFilter, afterID int64, limit int32) ([]suspicious_contracts.Contract, error) {
+				return s.suspiciousContracts.ListExportBatch(ctx, allowedRegionIDs, afterID, limit)
+			}, func(item suspicious_contracts.Contract) int64 { return item.ContractID }, limitBatchSourceRows(unloadMaxExportRows, yield))
 	}
-
-	reader, err := excel.GenerateSuspiciousContractsExcelStream(ctx, items)
+	reader, err := excel.GenerateSuspiciousContractBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for suspicious contracts: %w", err)
 	}

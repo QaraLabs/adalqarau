@@ -76,7 +76,7 @@ export const indicatorSpecs: IndicatorSpec[] = [
     updatePath: "/v1/minimal_dumping/update",
   },
   {
-    dbTables: ["partnerships.joint_bidders_2_years"],
+    dbTables: ["partnerships.joint_bidders_2_workflow"],
     eventIndicator: 7,
     itemsKey: "jointBidders",
     listPath: "/v1/joint_bidders",

@@ -11,10 +11,22 @@ minio:
   access_key: "${MINIO_ACCESS}"
   secret_key: "${MINIO_SECRET}"
   public_url: "${MINIO_PUBLIC_URL}"
+  staging_lifecycle_days: ${MINIO_STAGING_LIFECYCLE_DAYS}
 
 api:
   base_url: "${GZ_BASE_URL}"
   token: "${GZ_TOKEN}"
+
+exports:
+  all_indicators_snapshot_deadline: "${EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE}"
+  spool:
+    directory: "${EXPORT_SPOOL_DIRECTORY}"
+    per_export_max_bytes: ${EXPORT_SPOOL_PER_EXPORT_MAX_BYTES}
+    global_max_bytes: ${EXPORT_SPOOL_GLOBAL_MAX_BYTES}
+    min_free_bytes: ${EXPORT_SPOOL_MIN_FREE_BYTES}
+    max_concurrent: ${EXPORT_SPOOL_MAX_CONCURRENT}
+
+joint_bidders_analytics_refresh_enabled: true
 
 cron:
   jobs:
@@ -45,23 +57,15 @@ cron:
       singleton: true
       timeout: "2h"
 
-    # Cobidders pairs (07:30 UTC+5)
-    process_frequent_cobidders_pairs:
+    # Resumable pair-and-triple generation windows; analytics runs only after publication.
+    process_joint_bidders:
       enabled: true
-      schedule: "0 30 2 * * *"
+      schedule: "0 30 2,8,14,20 * * *"
       retry_attempts: 1
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
-
-    # Cobidders triples (09:00 UTC+5)
-    process_frequent_cobidders_triples:
-      enabled: true
-      schedule: "0 0 4 * * *"
-      retry_attempts: 1
-      retry_delay: "30s"
-      singleton: true
-      timeout: "3h"
+      processing_window: "2h45m"
 
     # Problematic contracts (04:30 UTC+5)
     process_problematic_contracts:
@@ -116,15 +120,6 @@ cron:
       retry_delay: "10s"
       singleton: true
       timeout: "5m"
-
-    # Analytics processing (11:00 UTC+5, after night indicators)
-    process_analytics:
-      enabled: true
-      schedule: "0 0 6 * * *"
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "3h"
 
     process_suspicious_contracts:
       enabled: true

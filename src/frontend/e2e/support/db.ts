@@ -38,7 +38,7 @@ const allowedTables = new Set([
   "indicators.contract_sum_increase",
   "indicators.minimal_dumping",
   "indicators.super_dumping",
-  "partnerships.joint_bidders_2_years",
+  "partnerships.joint_bidders_2_workflow",
   "partnerships.partnership_intensity_years",
 ]);
 

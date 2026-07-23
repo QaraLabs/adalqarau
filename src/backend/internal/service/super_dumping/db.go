@@ -15,6 +15,42 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]analysis.DumpingContract, error) {
+	params := buildDumpingContractsParams(filter)
+	rows, err := s.queries.ListDumpingContractsExportBatch(ctx, db.ListDumpingContractsExportBatchParams{
+		AfterID:         afterID,
+		Status:          params.Status,
+		Year:            params.Year,
+		RegionIds:       params.RegionIds,
+		TradeMethodName: params.TradeMethodName,
+		CustomerSearch:  params.CustomerSearch,
+		SupplierSearch:  params.SupplierSearch,
+		IDSearch:        params.IDSearch,
+		LimitCount:      limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list dumping contracts export batch: %w", err)
+	}
+	contracts := make([]analysis.DumpingContract, 0, len(rows))
+	for _, row := range rows {
+		contracts = append(contracts, analysis.DumpingContract{DumpingContractBase: analysis.DumpingContractBase{
+			ID: row.ID, DumpingPercentage: row.DumpingPercentage,
+			TotalPlannedSum: row.TotalPlannedSum, TotalContractSum: row.TotalContractSum,
+			FaktTradeName: row.FaktTradeName, CustomerBIN: row.CustomerBin,
+			SupplierBIN: row.SupplierBin, RegionID: int(row.RegionID), Year: int(row.Year),
+			Status: int(row.Status), Reason: row.Reason, AssignedTo: row.AssignedTo,
+			AssignedToName:   row.AssignedToName,
+			LastContractDate: sqlcutil.AnyStringOrNil(row.LastContractDate),
+		}})
+	}
+	return contracts, nil
+}
+
 func (s *Service) getDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,

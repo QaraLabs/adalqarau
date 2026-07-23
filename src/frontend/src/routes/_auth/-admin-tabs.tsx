@@ -568,6 +568,7 @@ export function AdminActivityTab() {
         status: newStatus,
         reason: statusReason || undefined,
         assignedTo: assignedTo || undefined,
+        jointBidderArity: selectedAction.jointBidderArity,
       },
       {
         onSuccess: () => {

@@ -32,6 +32,34 @@ const (
 	anomalousPricesStatementTimeout = "0"
 )
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	params GetParams,
+	afterID int64,
+	limit int32,
+) ([]AnomalousPrice, error) {
+	query := buildQueryParams(params)
+	rows, err := s.queries.ListAnomalousPricesExportBatch(ctx, db.ListAnomalousPricesExportBatchParams{
+		AfterID: afterID, GoszakupSource: priceSourceGoszakup, EnstruSource: priceSourceEnstru,
+		Status: query.Status, Year: query.Year, RegionIds: query.RegionIds,
+		CustomerSearch: query.CustomerSearch, SupplierSearch: query.SupplierSearch,
+		IDSearchID: query.IDSearchID, IDSearchText: query.IDSearchText, TruCode: query.TruCode,
+		LimitCount: limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list anomalous prices export batch: %w", err)
+	}
+	items := make([]AnomalousPrice, 0, len(rows))
+	for _, row := range rows {
+		item, mapErr := mapAnomalousPrice(db.GetAnomalousPricesRow(row))
+		if mapErr != nil {
+			return nil, fmt.Errorf("map anomalous price export row: %w", mapErr)
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
 func (s *Service) getAnomalousPrices(
 	ctx context.Context,
 	params GetParams,

@@ -27,6 +27,7 @@ type Repository interface {
 		preventiveStatusIDs []int64,
 		finalStatusIDs []int64,
 	) ([]suspicious_contracts.Contract, int64, *time.Time, error)
+	ListExportBatch(context.Context, []int64, int64, int32, []int64, []int64) ([]suspicious_contracts.Contract, error)
 	GetScoreHistory(
 		ctx context.Context,
 		contractID int64,
@@ -109,6 +110,27 @@ func (s *Service) RecalculateScores(ctx context.Context) (err error) {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
+}
+
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	allowedRegionIDs []int64,
+	afterID int64,
+	limit int32,
+) ([]suspicious_contracts.Contract, error) {
+	preventiveStatusIDs := make([]int64, 0, len(s.cfg.PreventiveStatusIds))
+	for _, id := range s.cfg.PreventiveStatusIds {
+		preventiveStatusIDs = append(preventiveStatusIDs, int64(id))
+	}
+	finalStatusIDs := make([]int64, 0, len(s.cfg.FinalStatusIds))
+	for _, id := range s.cfg.FinalStatusIds {
+		finalStatusIDs = append(finalStatusIDs, int64(id))
+	}
+	items, err := s.repo.ListExportBatch(ctx, allowedRegionIDs, afterID, limit, preventiveStatusIDs, finalStatusIDs)
+	if err != nil {
+		return nil, fmt.Errorf("suspicious_contracts.Service.ListExportBatch: %w", err)
+	}
+	return items, nil
 }
 
 func (s *Service) ListContracts(

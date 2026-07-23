@@ -1,12 +1,15 @@
+-- name: SetAllIndicatorsSnapshotStatementTimeout :exec
+SELECT set_config('statement_timeout', sqlc.arg('value')::text, true);
+
 -- name: CreateUnloadRequest :one
 INSERT INTO unload_requests (
 	request, status, url, author, created_at, updated_at, indicator,
-	e2e_actor_id, e2e_run_id, created_notification_sent_at
+	owner_user_id, e2e_actor_id, e2e_run_id, created_notification_sent_at
 )
 VALUES (
 	sqlc.arg('request')::text::jsonb, sqlc.arg('status'), sqlc.arg('url'),
 	sqlc.arg('author'), NOW(), NOW(), sqlc.arg('indicator'),
-	sqlc.narg('e2e_actor_id'), sqlc.narg('e2e_run_id'), NULL
+	sqlc.arg('owner_user_id'), sqlc.narg('e2e_actor_id'), sqlc.narg('e2e_run_id'), NULL
 )
 RETURNING id::bigint;
 
@@ -17,13 +20,58 @@ SELECT pg_notify(sqlc.arg('channel'), sqlc.arg('payload'));
 SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
 	e2e_actor_id, e2e_run_id
 FROM unload_requests
+WHERE sqlc.arg('admin_override')::boolean
+  AND (
+    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
+    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
+  )
+  AND (
+    sqlc.arg('all_regions')::boolean
+    OR (
+      jsonb_typeof(request->'regions') = 'array'
+      AND jsonb_array_length(request->'regions') > 0
+      AND NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements_text(request->'regions') AS requested_region(value)
+        WHERE requested_region.value::integer <> ALL(sqlc.arg('region_ids')::integer[])
+      )
+    )
+  )
 ORDER BY updated_at DESC;
 
 -- name: ListUnloadRequestsByAuthor :many
 SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
 	e2e_actor_id, e2e_run_id
 FROM unload_requests
-WHERE author = sqlc.arg('author')
+WHERE (
+    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
+    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
+  )
+  AND (
+    (
+      (NOT sqlc.arg('admin_override')::boolean OR sqlc.arg('target_login') = sqlc.arg('context_login'))
+      AND (
+        owner_user_id = sqlc.arg('user_id')
+        OR (owner_user_id IS NULL AND author = sqlc.arg('context_login'))
+      )
+    )
+    OR (
+      sqlc.arg('admin_override')::boolean
+      AND author = sqlc.arg('target_login')
+      AND (
+        sqlc.arg('all_regions')::boolean
+        OR (
+          jsonb_typeof(request->'regions') = 'array'
+          AND jsonb_array_length(request->'regions') > 0
+          AND NOT EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements_text(request->'regions') AS requested_region(value)
+            WHERE requested_region.value::integer <> ALL(sqlc.arg('region_ids')::integer[])
+          )
+        )
+      )
+    )
+  )
 ORDER BY id DESC;
 
 -- name: ClaimNextUnloadRequest :one
@@ -61,6 +109,8 @@ WITH expired_exhausted AS (
         )
     )
       AND ur0.attempts < sqlc.arg('max_attempts')
+      AND ur0.staging_key IS NULL
+      AND ur0.publication_key IS NULL
     ORDER BY ur0.created_at
     FOR UPDATE SKIP LOCKED
     LIMIT 1
@@ -82,9 +132,32 @@ RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.crea
 -- name: GetUnloadDownloadURL :one
 SELECT url
 FROM unload_requests
-WHERE id = sqlc.arg('id');
+WHERE id = sqlc.arg('id')
+  AND (
+    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
+    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
+  )
+  AND (
+    owner_user_id = sqlc.arg('user_id')
+    OR (owner_user_id IS NULL AND author = sqlc.arg('context_login'))
+    OR (
+      sqlc.arg('admin_override')::boolean
+      AND (
+        sqlc.arg('all_regions')::boolean
+        OR (
+          jsonb_typeof(request->'regions') = 'array'
+          AND jsonb_array_length(request->'regions') > 0
+          AND NOT EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements_text(request->'regions') AS requested_region(value)
+            WHERE requested_region.value::integer <> ALL(sqlc.arg('region_ids')::integer[])
+          )
+        )
+      )
+    )
+  );
 
--- name: UpdateUnloadStatus :exec
+-- name: UpdateUnloadStatus :one
 UPDATE unload_requests
 SET status = sqlc.arg('status'),
     locked_at = NULL,
@@ -92,7 +165,243 @@ SET status = sqlc.arg('status'),
     lease_token = NULL,
     retry_not_before = NULL,
     updated_at = NOW()
-WHERE id = sqlc.arg('id');
+WHERE id = sqlc.arg('id')
+  AND status IN (sqlc.arg('status_created'), sqlc.arg('status_in_progress'))
+  AND (
+    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
+    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
+  )
+  AND (
+    owner_user_id = sqlc.arg('user_id')
+    OR (owner_user_id IS NULL AND author = sqlc.arg('context_login'))
+    OR (
+      sqlc.arg('admin_override')::boolean
+      AND (
+        sqlc.arg('all_regions')::boolean
+        OR (
+          jsonb_typeof(request->'regions') = 'array'
+          AND jsonb_array_length(request->'regions') > 0
+          AND NOT EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements_text(request->'regions') AS requested_region(value)
+            WHERE requested_region.value::integer <> ALL(sqlc.arg('region_ids')::integer[])
+          )
+        )
+      )
+    )
+  )
+RETURNING id::bigint;
+
+-- name: RecordUnloadStagingObject :one
+UPDATE unload_requests
+SET staging_bucket = sqlc.arg('bucket')::text,
+    staging_key = sqlc.arg('key')::text,
+    staging_worker_id = sqlc.arg('worker_id')::text,
+    staging_lease_token = sqlc.arg('lease_token')::text,
+    staging_created_at = NOW(),
+    staging_cleanup_retry_not_before = NULL,
+    staging_cleanup_last_error = NULL
+WHERE id = sqlc.arg('id')
+  AND status = sqlc.arg('status_in_progress')
+  AND locked_by = sqlc.arg('worker_id')::text
+  AND lease_token = sqlc.arg('lease_token')::text
+  AND staging_key IS NULL
+RETURNING id::bigint;
+
+-- name: ClearUnloadStagingObject :one
+UPDATE unload_requests
+SET staging_bucket = NULL,
+    staging_key = NULL,
+    staging_worker_id = NULL,
+    staging_lease_token = NULL,
+    staging_created_at = NULL,
+    staging_cleanup_retry_not_before = NULL,
+    staging_cleanup_locked_by = NULL,
+    staging_cleanup_lease_token = NULL,
+    staging_cleanup_lease_expires_at = NULL,
+    staging_cleanup_last_error = NULL
+WHERE id = sqlc.arg('id')
+  AND staging_key = sqlc.arg('key')::text
+  AND staging_worker_id = sqlc.arg('worker_id')::text
+  AND staging_lease_token = sqlc.arg('lease_token')::text
+RETURNING id::bigint;
+
+-- name: ClaimNextUnloadStagingCleanup :one
+WITH candidate AS (
+  SELECT ur0.id
+  FROM unload_requests ur0
+  WHERE ur0.staging_key IS NOT NULL
+    AND ur0.staging_created_at <= NOW() - make_interval(secs => sqlc.arg('stale_after_seconds')::int)
+    AND (ur0.staging_cleanup_retry_not_before IS NULL OR ur0.staging_cleanup_retry_not_before <= NOW())
+    AND (
+      ur0.staging_cleanup_lease_token IS NULL
+      OR ur0.staging_cleanup_lease_expires_at IS NULL
+      OR ur0.staging_cleanup_lease_expires_at <= NOW()
+    )
+    AND NOT (
+      ur0.status = sqlc.arg('status_in_progress')
+      AND ur0.locked_by = ur0.staging_worker_id
+      AND ur0.lease_token = ur0.staging_lease_token
+      AND ur0.locked_at > NOW() - make_interval(secs => sqlc.arg('stale_after_seconds')::int)
+    )
+  ORDER BY ur0.staging_created_at, ur0.id
+  FOR UPDATE SKIP LOCKED
+  LIMIT 1
+)
+UPDATE unload_requests ur
+SET staging_cleanup_attempts = ur.staging_cleanup_attempts + 1,
+    staging_cleanup_locked_by = sqlc.arg('worker_id')::text,
+    staging_cleanup_lease_token = sqlc.arg('cleanup_token')::text,
+    staging_cleanup_lease_expires_at = NOW() + make_interval(secs => sqlc.arg('cleanup_lease_seconds')::int),
+    staging_cleanup_retry_not_before = NULL,
+    staging_cleanup_last_error = NULL
+FROM candidate
+WHERE ur.id = candidate.id
+RETURNING ur.id::bigint AS id, ur.staging_bucket, ur.staging_key, ur.staging_cleanup_lease_token;
+
+-- name: CompleteUnloadStagingCleanup :one
+UPDATE unload_requests
+SET staging_bucket = NULL,
+    staging_key = NULL,
+    staging_worker_id = NULL,
+    staging_lease_token = NULL,
+    staging_created_at = NULL,
+    staging_cleanup_retry_not_before = NULL,
+    staging_cleanup_locked_by = NULL,
+    staging_cleanup_lease_token = NULL,
+    staging_cleanup_lease_expires_at = NULL,
+    staging_cleanup_last_error = NULL
+WHERE id = sqlc.arg('id')
+  AND staging_cleanup_locked_by = sqlc.arg('worker_id')::text
+  AND staging_cleanup_lease_token = sqlc.arg('cleanup_token')::text
+RETURNING id::bigint;
+
+-- name: FailUnloadStagingCleanup :one
+UPDATE unload_requests
+SET staging_cleanup_retry_not_before = NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int),
+    staging_cleanup_locked_by = NULL,
+    staging_cleanup_lease_token = NULL,
+    staging_cleanup_lease_expires_at = NULL,
+    staging_cleanup_last_error = sqlc.arg('last_error')::text
+WHERE id = sqlc.arg('id')
+  AND staging_cleanup_locked_by = sqlc.arg('worker_id')::text
+  AND staging_cleanup_lease_token = sqlc.arg('cleanup_token')::text
+RETURNING staging_cleanup_attempts;
+
+-- name: RecordUnloadPublicationObject :one
+UPDATE unload_requests
+SET publication_bucket = sqlc.arg('bucket')::text,
+    publication_key = sqlc.arg('key')::text,
+    publication_token = sqlc.arg('publication_token')::text,
+    publication_worker_id = sqlc.arg('worker_id')::text,
+    publication_lease_token = sqlc.arg('lease_token')::text,
+    publication_created_at = NOW(),
+    publication_cleanup_retry_not_before = NULL,
+    publication_cleanup_last_error = NULL
+WHERE id = sqlc.arg('id')
+  AND status = sqlc.arg('status_in_progress')
+  AND locked_by = sqlc.arg('worker_id')::text
+  AND lease_token = sqlc.arg('lease_token')::text
+  AND publication_key IS NULL
+RETURNING id::bigint;
+
+-- name: ClearUnloadPublicationObject :one
+UPDATE unload_requests
+SET publication_bucket = NULL,
+    publication_key = NULL,
+    publication_token = NULL,
+    publication_worker_id = NULL,
+    publication_lease_token = NULL,
+    publication_created_at = NULL,
+    publication_cleanup_retry_not_before = NULL,
+    publication_cleanup_locked_by = NULL,
+    publication_cleanup_lease_token = NULL,
+    publication_cleanup_lease_expires_at = NULL,
+    publication_cleanup_last_error = NULL
+WHERE id = sqlc.arg('id')
+  AND status = sqlc.arg('status_completed')
+  AND publication_key = sqlc.arg('key')::text
+  AND publication_token = sqlc.arg('publication_token')::text
+  AND publication_worker_id = sqlc.arg('worker_id')::text
+  AND publication_lease_token = sqlc.arg('lease_token')::text
+RETURNING id::bigint;
+
+-- name: ClaimNextUnloadPublicationCleanup :one
+WITH candidate AS (
+  SELECT ur0.id
+  FROM unload_requests ur0
+  WHERE ur0.publication_key IS NOT NULL
+    AND (ur0.publication_cleanup_retry_not_before IS NULL OR ur0.publication_cleanup_retry_not_before <= NOW())
+    AND (
+      ur0.publication_cleanup_lease_token IS NULL
+      OR ur0.publication_cleanup_lease_expires_at IS NULL
+      OR ur0.publication_cleanup_lease_expires_at <= NOW()
+    )
+    AND (
+      ur0.status = sqlc.arg('status_completed')
+      OR NOT (
+        ur0.status = sqlc.arg('status_in_progress')
+        AND ur0.locked_by = ur0.publication_worker_id
+        AND ur0.lease_token = ur0.publication_lease_token
+        AND ur0.locked_at > NOW() - make_interval(secs => sqlc.arg('active_lease_seconds')::int)
+      )
+    )
+  ORDER BY ur0.publication_created_at, ur0.id
+  FOR UPDATE SKIP LOCKED
+  LIMIT 1
+)
+UPDATE unload_requests ur
+SET publication_cleanup_attempts = ur.publication_cleanup_attempts + 1,
+    publication_cleanup_locked_by = sqlc.arg('worker_id')::text,
+    publication_cleanup_lease_token = sqlc.arg('cleanup_token')::text,
+    publication_cleanup_lease_expires_at = NOW() + make_interval(secs => sqlc.arg('cleanup_lease_seconds')::int),
+    publication_cleanup_retry_not_before = NULL,
+    publication_cleanup_last_error = NULL
+FROM candidate
+WHERE ur.id = candidate.id
+RETURNING ur.id::bigint AS id, ur.status, ur.publication_bucket, ur.publication_key,
+    ur.publication_token, ur.publication_cleanup_lease_token, ur.publication_cleanup_attempts;
+
+-- name: CompleteUnloadPublicationCleanup :one
+UPDATE unload_requests
+SET publication_bucket = NULL,
+    publication_key = NULL,
+    publication_token = NULL,
+    publication_worker_id = NULL,
+    publication_lease_token = NULL,
+    publication_created_at = NULL,
+    publication_cleanup_retry_not_before = NULL,
+    publication_cleanup_locked_by = NULL,
+    publication_cleanup_lease_token = NULL,
+    publication_cleanup_lease_expires_at = NULL,
+    publication_cleanup_last_error = NULL
+WHERE id = sqlc.arg('id')
+  AND publication_cleanup_locked_by = sqlc.arg('worker_id')::text
+  AND publication_cleanup_lease_token = sqlc.arg('cleanup_token')::text
+RETURNING id::bigint;
+
+-- name: FailUnloadPublicationCleanup :one
+UPDATE unload_requests
+SET publication_cleanup_retry_not_before = NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int),
+    publication_cleanup_locked_by = NULL,
+    publication_cleanup_lease_token = NULL,
+    publication_cleanup_lease_expires_at = NULL,
+    publication_cleanup_last_error = sqlc.arg('last_error')::text
+WHERE id = sqlc.arg('id')
+  AND publication_cleanup_locked_by = sqlc.arg('worker_id')::text
+  AND publication_cleanup_lease_token = sqlc.arg('cleanup_token')::text
+RETURNING publication_cleanup_attempts, publication_cleanup_retry_not_before;
+
+-- name: LockUnloadForPublication :one
+SELECT id::bigint
+FROM unload_requests
+WHERE id = sqlc.arg('id')
+  AND status = sqlc.arg('status_in_progress')
+  AND locked_by = sqlc.arg('worker_id')::text
+  AND lease_token = sqlc.arg('lease_token')::text
+  AND locked_at IS NOT NULL
+  AND locked_at > NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int)
+FOR UPDATE;
 
 -- name: CompleteUnload :one
 UPDATE unload_requests
@@ -201,6 +510,8 @@ SET status = sqlc.arg('status_in_progress'),
     updated_at = NOW()
 WHERE ur.id = sqlc.arg('id')
   AND ur.attempts < sqlc.arg('max_attempts')
+  AND ur.staging_key IS NULL
+  AND ur.publication_key IS NULL
   AND NOT EXISTS (SELECT 1 FROM dead_lettered)
   AND (
       (

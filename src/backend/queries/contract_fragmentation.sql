@@ -679,3 +679,25 @@ inserted AS (
 SELECT
     (SELECT COUNT(*) FROM hidden)::bigint AS hidden_count,
     (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
+
+-- name: ListContractFragmentationsExportBatch :many
+SELECT
+    cf.id, cf.customer_bin, cf.supplier_bin, cf.ref_enstru_code, cf.ref_enstru_name,
+    cf.ref_enstru_desc, cf.ref_enstru_extra_desc, cf.fakt_trade_name, cf.region_id,
+    cf.year, cf.month_start, cf.month_end, cf.total_sum, cf.avg_month_sum,
+    cf.months_count, cf.contract_count, cf.month_sums, cf.status, cf.reason,
+    cf.assigned_to, cf.assigned_at, u.name AS assigned_to_name
+FROM indicators.contract_fragmentation cf
+LEFT JOIN users u ON cf.assigned_to = u.username
+WHERE cf.id > sqlc.arg('after_id')
+    AND cf.hidden = false
+    AND (sqlc.narg('status')::int IS NULL OR cf.status = sqlc.narg('status'))
+    AND (sqlc.narg('year')::int IS NULL OR cf.year = sqlc.narg('year'))
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR cf.region_id = ANY(sqlc.narg('region_ids')))
+    AND (sqlc.narg('trade_method_name')::text IS NULL OR cf.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (sqlc.narg('tru_code')::text IS NULL OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
+    AND (sqlc.narg('customer_search')::text IS NULL OR cf.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL OR cf.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('id_search')::text IS NULL OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+ORDER BY cf.id ASC
+LIMIT sqlc.arg('limit_count');

@@ -15,7 +15,9 @@ FROM unload_requests
 WHERE url IS NOT NULL AND TRIM(url) <> '';
 
 -- name: GetAdminUnloads :many
-SELECT id, author, status, indicator, url, created_at, updated_at
+SELECT id, author, status, indicator, url, created_at, updated_at,
+    publication_bucket, publication_key, publication_cleanup_attempts, publication_cleanup_retry_not_before,
+    (publication_key IS NOT NULL AND publication_cleanup_last_error IS NOT NULL) AS publication_reconciliation_failed
 FROM unload_requests
 WHERE (sqlc.narg('author')::text IS NULL
     OR author ILIKE '%' || sqlc.narg('author')::text || '%')
@@ -74,6 +76,7 @@ SELECT
     COALESCE(u.name, ie.login) AS full_name,
     ie.indicator,
     ie.indicator_id,
+    ie.joint_bidder_arity,
     ie.status,
     ie.reason,
     ie.created_at,
@@ -82,6 +85,7 @@ SELECT
         FROM indicator_events ie2
         WHERE ie2.indicator = ie.indicator
             AND ie2.indicator_id = ie.indicator_id
+            AND ie2.joint_bidder_arity IS NOT DISTINCT FROM ie.joint_bidder_arity
     ) AS is_latest
 FROM indicator_events ie
 LEFT JOIN users u ON ie.login = u.username

@@ -33,6 +33,12 @@ type Service struct {
 	cache                *cache.Cache
 }
 
+func (s *Service) WithQueriesForExport(queries Queries) *Service {
+	clone := *s
+	clone.queries = queries
+	return &clone
+}
+
 func NewMinimalDumpingContractsService(
 	queries Queries,
 	customerSupplierRepo CustomerSupplierRepository,

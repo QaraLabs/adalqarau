@@ -16,6 +16,7 @@ type Queries interface {
 	ListPartnershipContracts(ctx context.Context, arg db.ListPartnershipContractsParams) ([]db.ListPartnershipContractsRow, error)
 	ListPartnershipIntensities(ctx context.Context, arg db.ListPartnershipIntensitiesParams) ([]db.ListPartnershipIntensitiesRow, error)
 	ListPartnershipIntensitiesAll(ctx context.Context, arg db.ListPartnershipIntensitiesAllParams) ([]db.ListPartnershipIntensitiesAllRow, error)
+	ListPartnershipIntensitiesExportBatch(ctx context.Context, arg db.ListPartnershipIntensitiesExportBatchParams) ([]db.ListPartnershipIntensitiesExportBatchRow, error)
 	ProcessPartnershipIntensityBasePairsByYear(ctx context.Context) error
 	UpdatePartnershipIntensityCustomerPercentageByYear(ctx context.Context) error
 	UpdatePartnershipIntensityHiddenByYear(ctx context.Context, arg db.UpdatePartnershipIntensityHiddenByYearParams) error

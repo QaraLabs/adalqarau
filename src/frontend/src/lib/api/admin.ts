@@ -1,6 +1,6 @@
 import type { UserAction } from "@proto/admin/v1/admin_pb";
 import { AcceleratedPaymentsService } from "@proto/accelerated_payments/v1/accelerated_payments_pb";
-import { AdminService } from "@proto/admin/v1/admin_pb";
+import { AdminService, JointBidderArity } from "@proto/admin/v1/admin_pb";
 import { AnomalousPricesService } from "@proto/anomalous_prices/v1/anomalous_prices_pb";
 import { ContractFragmentationService } from "@proto/contract_fragmentation/v1/contract_fragmentation_pb";
 import { ContractSumIncreaseService } from "@proto/contract_sum_increase/v1/contract_sum_increase_pb";
@@ -47,12 +47,14 @@ type UpdateIndicatorStatusInput = {
   status: number;
   reason?: string;
   assignedTo?: string;
+  jointBidderArity?: JointBidderArity;
 };
 
 export const updateIndicatorStatusFn = createServerFn({ method: "POST" })
   .inputValidator((data: UpdateIndicatorStatusInput) => data)
   .handler(async ({ data }) => {
-    const { indicator, id, status, reason, assignedTo } = data;
+    const { indicator, id, status, reason, assignedTo, jointBidderArity } =
+      data;
     const args = { id, status, reason, assignedTo };
     switch (indicator) {
       case SortIndicator.CONTRACT_SUM_INCREASE:
@@ -72,7 +74,16 @@ export const updateIndicatorStatusFn = createServerFn({ method: "POST" })
           PartnershipIntensityService,
         ).updatePartnershipIntensity(args);
       case SortIndicator.JOINT_BIDDERS:
-        return createGoClient(JointBiddersService).updateJointBidder(args);
+        if (
+          jointBidderArity !== JointBidderArity.PAIR &&
+          jointBidderArity !== JointBidderArity.TRIPLE
+        ) {
+          throw new Error(m.toast_unsupported_indicator_type());
+        }
+        return createGoClient(JointBiddersService).updateJointBidder({
+          ...args,
+          participantCount: jointBidderArity,
+        });
       case SortIndicator.ANOMALOUS_PRICES:
         return createGoClient(AnomalousPricesService).updateAnomalousPrice(
           args,

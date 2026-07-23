@@ -22,16 +22,18 @@ func TestService_GetRecentUserActions_Success(t *testing.T) {
 	t.Parallel()
 
 	reason := "Test reason"
+	arity := int16(3)
 	now := time.Now()
 	dbStub := &adminDBStub{
 		recentActions: [][]any{
-			{int64(1), "user1", "User One", int32(1), int64(100), int32(1), &reason, now, true},
+			{int64(1), "user1", "User One", int32(7), int64(100), &arity, int32(1), &reason, now, true},
 			{
 				int64(2),
 				"user2",
 				"User Two",
 				int32(2),
 				int64(200),
+				nil,
 				int32(2),
 				nil,
 				now.Add(-time.Hour),
@@ -57,6 +59,7 @@ func TestService_GetRecentUserActions_Success(t *testing.T) {
 	assert.Equal(t, "user1", result.Actions[0].Login)
 	assert.Equal(t, "User One", result.Actions[0].FullName)
 	assert.Equal(t, "Test reason", result.Actions[0].Reason)
+	assert.Equal(t, int32(3), result.Actions[0].JointBidderArity)
 	assert.True(t, result.Actions[0].IsLatest)
 	assert.Equal(t, int64(2), result.Actions[1].ID)
 	assert.Equal(t, "", result.Actions[1].Reason)

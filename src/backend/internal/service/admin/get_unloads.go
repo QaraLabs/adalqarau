@@ -2,6 +2,8 @@ package admin
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"time"
 
@@ -12,13 +14,17 @@ import (
 )
 
 type Unload struct {
-	ID        int64
-	Author    string
-	Status    int32
-	Indicator int32
-	URL       string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID                              int64
+	Author                          string
+	Status                          int32
+	Indicator                       int32
+	URL                             string
+	CreatedAt                       time.Time
+	UpdatedAt                       time.Time
+	PublicationReconciliationFailed bool
+	PublicationObjectID             string
+	PublicationAttempts             int32
+	PublicationNextRetryAt          *time.Time
 }
 
 type UnloadsFilter struct {
@@ -79,13 +85,22 @@ func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (Unloads
 	unloads := make([]Unload, len(rows))
 	for i, row := range rows {
 		unloads[i] = Unload{
-			ID:        int64(row.ID),
-			Author:    row.Author,
-			Status:    row.Status,
-			Indicator: row.Indicator,
-			URL:       row.Url,
-			CreatedAt: row.CreatedAt.Time,
-			UpdatedAt: row.UpdatedAt.Time,
+			ID:                              int64(row.ID),
+			Author:                          row.Author,
+			Status:                          row.Status,
+			Indicator:                       row.Indicator,
+			URL:                             row.Url,
+			CreatedAt:                       row.CreatedAt.Time,
+			UpdatedAt:                       row.UpdatedAt.Time,
+			PublicationReconciliationFailed: row.PublicationReconciliationFailed != nil && *row.PublicationReconciliationFailed,
+			PublicationAttempts:             row.PublicationCleanupAttempts,
+		}
+		if row.PublicationBucket != nil && row.PublicationKey != nil {
+			unloads[i].PublicationObjectID = publicationObjectID(*row.PublicationBucket, *row.PublicationKey)
+		}
+		if row.PublicationCleanupRetryNotBefore.Valid {
+			nextRetryAt := row.PublicationCleanupRetryNotBefore.Time
+			unloads[i].PublicationNextRetryAt = &nextRetryAt
 		}
 	}
 
@@ -101,4 +116,9 @@ func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (Unloads
 		TotalPages:   totalPages,
 		CurrentLimit: filter.Limit,
 	}, nil
+}
+
+func publicationObjectID(bucket, key string) string {
+	objectHash := sha256.Sum256([]byte(bucket + "\x00" + key))
+	return hex.EncodeToString(objectHash[:16])
 }

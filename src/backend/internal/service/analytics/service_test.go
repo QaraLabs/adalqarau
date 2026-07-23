@@ -3,6 +3,7 @@ package analytics
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -14,13 +15,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestService_RefreshAll_UsesOneConfiguredTransactionPerAggregate(t *testing.T) {
+func TestService_RefreshAll_UsesOneSynchronizedTransaction(t *testing.T) {
 	t.Parallel()
 
 	var transactions []*mockTx
 	pool := &mockPool{
 		beginFunc: func(_ context.Context) (pgx.Tx, error) {
-			tx := &mockTx{}
+			tx := &mockTx{jointBiddersReady: true}
 			transactions = append(transactions, tx)
 			return tx, nil
 		},
@@ -33,21 +34,19 @@ func TestService_RefreshAll_UsesOneConfiguredTransactionPerAggregate(t *testing.
 	err := svc.RefreshAll(t.Context(), serviceconfig.DefaultBusinessConfig())
 	require.NoError(t, err)
 
-	require.Len(t, transactions, 9)
-	assert.Len(t, pool.begun, 9)
-	var statements []string
-	for _, tx := range transactions {
-		require.Len(t, tx.execCalls, 5)
-		assert.Contains(t, tx.execCalls[0].sql, "set_config('statement_timeout'")
-		assert.Equal(t, []interface{}{analyticsStatementTimeout}, tx.execCalls[0].args)
-		assert.Contains(t, tx.execCalls[1].sql, "set_config('work_mem'")
-		assert.Equal(t, []interface{}{analyticsWorkMem}, tx.execCalls[1].args)
-		assert.Contains(t, tx.execCalls[2].sql, "set_config('jit'")
-		assert.Equal(t, []interface{}{analyticsJIT}, tx.execCalls[2].args)
-		assert.True(t, tx.commitCalled)
-		assert.False(t, tx.rollbackCalled)
-		statements = append(statements, tx.execStatements...)
-	}
+	require.Len(t, transactions, 1)
+	assert.Len(t, pool.begun, 1)
+	tx := transactions[0]
+	assert.Contains(t, tx.execCalls[0].sql, "set_config('statement_timeout'")
+	assert.Equal(t, []interface{}{analyticsStatementTimeout}, tx.execCalls[0].args)
+	assert.Contains(t, tx.execCalls[1].sql, "set_config('work_mem'")
+	assert.Equal(t, []interface{}{analyticsWorkMem}, tx.execCalls[1].args)
+	assert.Contains(t, tx.execCalls[2].sql, "set_config('jit'")
+	assert.Equal(t, []interface{}{analyticsJIT}, tx.execCalls[2].args)
+	assert.Contains(t, tx.queryRowSQL, "pg_advisory_xact_lock(4724891851170)")
+	assert.True(t, tx.commitCalled)
+	assert.False(t, tx.rollbackCalled)
+	statements := tx.execStatements
 
 	for _, table := range []string{
 		"analytics_market_stats",
@@ -60,11 +59,18 @@ func TestService_RefreshAll_UsesOneConfiguredTransactionPerAggregate(t *testing.
 		"analytics_company_indicator_counts",
 		"analytics_company_indicator_yearly_counts",
 	} {
-		assert.Equal(t, 1, countSQL(statements, "DELETE FROM "+table))
-		assert.Equal(t, 1, countSQL(statements, "INSERT INTO "+table))
+		statement := findSQL(statements, "INSERT INTO "+table)
+		require.NotEmpty(t, statement)
+		assert.Contains(t, statement, "desired (")
+		assert.Contains(t, statement, "UPDATE "+table+" AS existing")
+		assert.Contains(t, statement, "WHERE NOT EXISTS")
+		assert.Contains(t, statement, "ON CONFLICT")
+		assert.Contains(t, statement, "IS DISTINCT FROM")
+		assert.Contains(t, statement, "DELETE FROM "+table+" AS existing")
+		assert.Less(t, strings.Index(statement, "INSERT INTO "+table), strings.Index(statement, "DELETE FROM "+table))
 	}
-	require.Len(t, baseDB.execCalls, 1)
-	assert.Contains(t, baseDB.execCalls[0].sql, "DELETE FROM indicator_response_cache")
+	assert.Empty(t, baseDB.execCalls)
+	assert.Equal(t, 1, countSQL(statements, "DELETE FROM indicator_response_cache"))
 
 	byYearCall := findExecCall(transactions, "INSERT INTO analytics_indicators_by_year")
 	require.NotNil(t, byYearCall)
@@ -80,13 +86,14 @@ func TestService_RefreshAll_UsesOneConfiguredTransactionPerAggregate(t *testing.
 	assert.Equal(t, []interface{}{analyticsPendingStatus}, yearlyCompanyCall.args)
 }
 
-func TestService_RefreshAll_RollsBackFailedAggregateAndContinues(t *testing.T) {
+func TestService_RefreshAll_RollsBackEntirePublicationOnFailure(t *testing.T) {
 	t.Parallel()
 
 	var transactions []*mockTx
 	pool := &mockPool{
 		beginFunc: func(_ context.Context) (pgx.Tx, error) {
 			tx := &mockTx{
+				jointBiddersReady: true,
 				execFunc: func(_ context.Context, sql string, _ ...interface{}) (pgconn.CommandTag, error) {
 					if strings.Contains(sql, "INSERT INTO analytics_market_stats") {
 						return pgconn.CommandTag{}, errors.New("analytics refresh failure")
@@ -106,14 +113,46 @@ func TestService_RefreshAll_RollsBackFailedAggregateAndContinues(t *testing.T) {
 	err := svc.RefreshAll(t.Context(), serviceconfig.DefaultBusinessConfig())
 	require.Error(t, err)
 
-	require.Len(t, transactions, 9)
+	require.Len(t, transactions, 1)
 	assert.True(t, transactions[0].rollbackCalled)
 	assert.False(t, transactions[0].commitCalled)
-	for _, tx := range transactions[1:] {
-		assert.True(t, tx.commitCalled)
-		assert.False(t, tx.rollbackCalled)
-	}
+	assert.Equal(t, 0, countSQL(transactions[0].execStatements, "DELETE FROM indicator_response_cache"))
 	assert.Empty(t, baseDB.execCalls)
+}
+
+func TestService_RefreshAll_RollsBackAggregatesWhenCacheInvalidationFails(t *testing.T) {
+	t.Parallel()
+
+	tx := &mockTx{
+		jointBiddersReady: true,
+		execFunc: func(_ context.Context, sql string, _ ...interface{}) (pgconn.CommandTag, error) {
+			if strings.Contains(sql, "DELETE FROM indicator_response_cache") {
+				return pgconn.CommandTag{}, errors.New("cache unavailable")
+			}
+			return pgconn.CommandTag{}, nil
+		},
+	}
+	pool := &mockPool{beginFunc: func(context.Context) (pgx.Tx, error) { return tx, nil }}
+	svc := NewService(db.New(&baseQueryDB{}), pool, func(pgx.Tx) Queries { return db.New(tx) })
+
+	err := svc.RefreshAll(t.Context(), serviceconfig.DefaultBusinessConfig())
+	require.ErrorContains(t, err, "invalidate analytics response cache")
+	assert.True(t, tx.rollbackCalled)
+	assert.False(t, tx.commitCalled)
+}
+
+func TestService_RefreshAll_RejectsBuildingJointBidderRunInsideTransaction(t *testing.T) {
+	t.Parallel()
+
+	tx := &mockTx{jointBiddersReady: false}
+	pool := &mockPool{beginFunc: func(context.Context) (pgx.Tx, error) { return tx, nil }}
+	svc := NewService(db.New(&baseQueryDB{}), pool, func(pgx.Tx) Queries { return db.New(tx) })
+
+	err := svc.RefreshAll(t.Context(), serviceconfig.DefaultBusinessConfig())
+	require.ErrorContains(t, err, "joint-bidder recalculation is not published")
+	assert.True(t, tx.rollbackCalled)
+	assert.False(t, tx.commitCalled)
+	assert.Equal(t, 3, len(tx.execCalls))
 }
 
 func findExecCall(transactions []*mockTx, needle string) *execCall {
@@ -125,6 +164,15 @@ func findExecCall(transactions []*mockTx, needle string) *execCall {
 		}
 	}
 	return nil
+}
+
+func findSQL(statements []string, needle string) string {
+	for _, statement := range statements {
+		if strings.Contains(statement, needle) {
+			return statement
+		}
+	}
+	return ""
 }
 
 func countSQL(statements []string, needle string) int {
@@ -160,10 +208,12 @@ type mockTx struct {
 	commitFunc   func(context.Context) error
 	rollbackFunc func(context.Context) error
 
-	execCalls      []execCall
-	execStatements []string
-	commitCalled   bool
-	rollbackCalled bool
+	execCalls         []execCall
+	execStatements    []string
+	queryRowSQL       string
+	jointBiddersReady bool
+	commitCalled      bool
+	rollbackCalled    bool
 }
 
 func (m *mockTx) Begin(_ context.Context) (pgx.Tx, error) {
@@ -203,8 +253,9 @@ func (m *mockTx) Query(_ context.Context, _ string, _ ...interface{}) (pgx.Rows,
 	return nil, errors.New("not implemented")
 }
 
-func (m *mockTx) QueryRow(_ context.Context, _ string, _ ...interface{}) pgx.Row {
-	return nil
+func (m *mockTx) QueryRow(_ context.Context, sql string, _ ...interface{}) pgx.Row {
+	m.queryRowSQL = sql
+	return boolRow{value: m.jointBiddersReady}
 }
 
 func (m *mockTx) CopyFrom(
@@ -229,6 +280,19 @@ func (m *mockTx) Prepare(_ context.Context, _, _ string) (*pgconn.StatementDescr
 }
 
 func (m *mockTx) Conn() *pgx.Conn {
+	return nil
+}
+
+type boolRow struct {
+	value bool
+}
+
+func (r boolRow) Scan(dest ...interface{}) error {
+	value, ok := dest[0].(*bool)
+	if !ok {
+		return fmt.Errorf("scan destination is %T, want *bool", dest[0])
+	}
+	*value = r.value
 	return nil
 }
 

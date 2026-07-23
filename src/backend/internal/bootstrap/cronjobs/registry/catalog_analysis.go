@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_accelerated_payments"
@@ -14,8 +15,53 @@ import (
 	processriskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_risk_indicators"
 	processsuperdumping "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_super_dumping"
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_suspicious_contracts"
+	analyticssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
+	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 )
+
+func runPublishedThenAnalytics(
+	publish func() (bool, error),
+	refreshAnalytics func() error,
+	markAnalyticsComplete func() error,
+) error {
+	published, err := publish()
+	if err != nil || !published {
+		return err
+	}
+	if err = refreshAnalytics(); err != nil {
+		return err
+	}
+	return markAnalyticsComplete()
+}
+
+func requireJointBiddersAnalyticsRefreshEnabled(cfg *config.Config) error {
+	if !cfg.JointBiddersAnalyticsRefreshEnabled {
+		return fmt.Errorf("joint-bidder analytics refresh pipeline disabled")
+	}
+	return nil
+}
+
+func refreshJointBiddersAnalytics(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+	const op = "registry.refreshJointBiddersAnalytics"
+	if err := requireJointBiddersAnalyticsRefreshEnabled(cfg); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	businessCfg, err := serviceconfigsvc.NewService(deps.Queries).GetBusinessConfig(ctx)
+	if err != nil {
+		logger.Error(ctx, "Failed to load business config, using defaults", "op", op, logger.WithError(err))
+	}
+	if err = analyticssvc.NewService(
+		deps.Queries,
+		deps.TxSource,
+		func(tx pgx.Tx) analyticssvc.Queries { return deps.QueriesForTx(tx) },
+	).RefreshAll(ctx, businessCfg); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
 
 func analysisJobs(cfg *config.Config) []Job {
 	return []Job{
@@ -31,11 +77,17 @@ func analysisJobs(cfg *config.Config) []Job {
 		{Name: "process_dumping_contracts", Config: cfg.Cron.Jobs.ProcessDumpingContracts, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
 			return processsuperdumping.RunProcessDumpingContractsCron(ctx, cfg, deps.Queries)
 		}},
-		{Name: "process_frequent_cobidders_pairs", Config: cfg.Cron.Jobs.ProcessFrequentCobiddersPairs, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-			return processjointbidders.RunProcessFrequentCobiddersPairsCron(ctx, cfg, deps.Queries)
-		}},
-		{Name: "process_frequent_cobidders_triples", Config: cfg.Cron.Jobs.ProcessFrequentCobiddersTriples, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-			return processjointbidders.RunProcessFrequentCobiddersTriplesCron(ctx, cfg, deps.Queries)
+		{Name: "process_joint_bidders", Config: cfg.Cron.Jobs.ProcessJointBidders, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+			return runPublishedThenAnalytics(
+				func() (bool, error) {
+					return processjointbidders.Run(ctx, cfg, deps.Queries)
+				},
+				func() error { return refreshJointBiddersAnalytics(ctx, cfg, deps) },
+				func() error {
+					_, err := deps.Queries.MarkJointBiddersAnalyticsCompleted(ctx)
+					return err
+				},
+			)
 		}},
 		{Name: "process_minimal_dumping_contracts", Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
 			return processminimaldumping.RunProcessMinimalDumpingContractsCron(ctx, cfg, deps.Queries)

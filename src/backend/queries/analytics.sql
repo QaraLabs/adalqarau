@@ -7,6 +7,21 @@ SELECT set_config('work_mem', sqlc.arg(value)::text, true);
 -- name: SetAnalyticsJIT :exec
 SELECT set_config('jit', sqlc.arg(value)::text, true);
 
+-- name: GuardAnalyticsAgainstJointBiddersRecalculation :one
+WITH lock_acquired AS MATERIALIZED (
+    SELECT pg_advisory_xact_lock(4724891851170)
+)
+SELECT CASE
+    WHEN (SELECT COUNT(*) FROM lock_acquired) = 1
+     AND NOT EXISTS (
+        SELECT 1
+        FROM partnerships.joint_bidders_recalculation_runs run
+        WHERE run.status = 'building'
+     ) THEN true
+    ELSE false
+END::boolean AS ready;
+
+
 -- name: HasAnyAnalyticsData :one
 SELECT (
 	EXISTS (SELECT 1 FROM analytics_market_stats LIMIT 1)
@@ -20,8 +35,6 @@ SELECT (
 	OR EXISTS (SELECT 1 FROM analytics_company_indicator_yearly_counts LIMIT 1)
 ) AS has_data;
 
--- name: TruncateAnalyticsMarketStats :exec
-DELETE FROM analytics_market_stats;
 
 -- name: RefreshAnalyticsMarketStats :exec
 WITH yearly_contracts AS (
@@ -53,34 +66,98 @@ yearly_items AS (
 		AND c.fin_year >= sqlc.arg(min_year)
 		AND c.fin_year <= sqlc.arg(max_year)
 	GROUP BY c.fin_year
+),
+desired (fin_year, contract_count, unique_suppliers, unique_customers, contracts_10m_count, direct_contracts_count, items_100k_count, unique_pairs_count, updated_at) AS (
+	SELECT
+		yc.fin_year,
+		yc.contract_count,
+		yc.unique_suppliers,
+		yc.unique_customers,
+		yc.contracts_10m_count,
+		yc.direct_contracts_count,
+		COALESCE(yi.items_100k_count, 0),
+		yc.unique_pairs_count,
+		NOW()
+	FROM yearly_contracts yc
+	LEFT JOIN yearly_items yi ON yi.fin_year = yc.fin_year
+),
+updated AS (
+	UPDATE analytics_market_stats AS existing
+	SET
+		contract_count = desired.contract_count,
+		unique_suppliers = desired.unique_suppliers,
+		unique_customers = desired.unique_customers,
+		contracts_10m_count = desired.contracts_10m_count,
+		direct_contracts_count = desired.direct_contracts_count,
+		items_100k_count = desired.items_100k_count,
+		unique_pairs_count = desired.unique_pairs_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.fin_year = desired.fin_year
+		AND (
+			existing.contract_count IS DISTINCT FROM desired.contract_count
+		OR existing.unique_suppliers IS DISTINCT FROM desired.unique_suppliers
+		OR existing.unique_customers IS DISTINCT FROM desired.unique_customers
+		OR existing.contracts_10m_count IS DISTINCT FROM desired.contracts_10m_count
+		OR existing.direct_contracts_count IS DISTINCT FROM desired.direct_contracts_count
+		OR existing.items_100k_count IS DISTINCT FROM desired.items_100k_count
+		OR existing.unique_pairs_count IS DISTINCT FROM desired.unique_pairs_count
+		)
+	RETURNING existing.fin_year
+),
+inserted AS (
+	INSERT INTO analytics_market_stats (
+		fin_year,
+		contract_count,
+		unique_suppliers,
+		unique_customers,
+		contracts_10m_count,
+		direct_contracts_count,
+		items_100k_count,
+		unique_pairs_count,
+		updated_at
+	)
+	SELECT
+		fin_year,
+		contract_count,
+		unique_suppliers,
+		unique_customers,
+		contracts_10m_count,
+		direct_contracts_count,
+		items_100k_count,
+		unique_pairs_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_market_stats AS existing
+		WHERE existing.fin_year = desired.fin_year
+	)
+	ON CONFLICT (fin_year) DO UPDATE SET
+		contract_count = EXCLUDED.contract_count,
+		unique_suppliers = EXCLUDED.unique_suppliers,
+		unique_customers = EXCLUDED.unique_customers,
+		contracts_10m_count = EXCLUDED.contracts_10m_count,
+		direct_contracts_count = EXCLUDED.direct_contracts_count,
+		items_100k_count = EXCLUDED.items_100k_count,
+		unique_pairs_count = EXCLUDED.unique_pairs_count,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_market_stats.contract_count IS DISTINCT FROM EXCLUDED.contract_count
+		OR analytics_market_stats.unique_suppliers IS DISTINCT FROM EXCLUDED.unique_suppliers
+		OR analytics_market_stats.unique_customers IS DISTINCT FROM EXCLUDED.unique_customers
+		OR analytics_market_stats.contracts_10m_count IS DISTINCT FROM EXCLUDED.contracts_10m_count
+		OR analytics_market_stats.direct_contracts_count IS DISTINCT FROM EXCLUDED.direct_contracts_count
+		OR analytics_market_stats.items_100k_count IS DISTINCT FROM EXCLUDED.items_100k_count
+		OR analytics_market_stats.unique_pairs_count IS DISTINCT FROM EXCLUDED.unique_pairs_count
+	RETURNING fin_year
 )
-INSERT INTO analytics_market_stats (
-	fin_year,
-	contract_count,
-	unique_suppliers,
-	unique_customers,
-	contracts_10m_count,
-	direct_contracts_count,
-	items_100k_count,
-	unique_pairs_count,
-	updated_at
-)
-SELECT
-	yc.fin_year,
-	yc.contract_count,
-	yc.unique_suppliers,
-	yc.unique_customers,
-	yc.contracts_10m_count,
-	yc.direct_contracts_count,
-	COALESCE(yi.items_100k_count, 0),
-	yc.unique_pairs_count,
-	NOW()
-FROM yearly_contracts yc
-LEFT JOIN yearly_items yi ON yi.fin_year = yc.fin_year
-;
-
--- name: TruncateAnalyticsRegionalTrends :exec
-DELETE FROM analytics_regional_trends;
+DELETE FROM analytics_market_stats AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.fin_year = existing.fin_year
+);
 
 -- name: RefreshAnalyticsRegionalTrends :exec
 WITH contracts_agg AS (
@@ -116,34 +193,89 @@ items_agg AS (
 		AND c.fin_year >= sqlc.arg(min_year)
 		AND c.fin_year <= sqlc.arg(max_year)
 	GROUP BY c.region_id, c.fin_year
+),
+desired (region_id, fin_year, contracts_count, contracts_10m_count, direct_contracts_count, items_100k_count, unique_pairs_count, updated_at) AS (
+	SELECT
+		ca.region_id,
+		ca.fin_year,
+		ca.contracts_count,
+		ca.contracts_10m_count,
+		ca.direct_contracts_count,
+		COALESCE(ia.items_100k_count, 0),
+		ca.unique_pairs_count,
+		NOW()
+	FROM contracts_agg ca
+	LEFT JOIN items_agg ia
+		ON ia.region_id = ca.region_id
+		AND ia.fin_year = ca.fin_year
+),
+updated AS (
+	UPDATE analytics_regional_trends AS existing
+	SET
+		contracts_count = desired.contracts_count,
+		contracts_10m_count = desired.contracts_10m_count,
+		direct_contracts_count = desired.direct_contracts_count,
+		items_100k_count = desired.items_100k_count,
+		unique_pairs_count = desired.unique_pairs_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.region_id = desired.region_id AND existing.fin_year = desired.fin_year
+		AND (
+			existing.contracts_count IS DISTINCT FROM desired.contracts_count
+		OR existing.contracts_10m_count IS DISTINCT FROM desired.contracts_10m_count
+		OR existing.direct_contracts_count IS DISTINCT FROM desired.direct_contracts_count
+		OR existing.items_100k_count IS DISTINCT FROM desired.items_100k_count
+		OR existing.unique_pairs_count IS DISTINCT FROM desired.unique_pairs_count
+		)
+	RETURNING existing.region_id, existing.fin_year
+),
+inserted AS (
+	INSERT INTO analytics_regional_trends (
+		region_id,
+		fin_year,
+		contracts_count,
+		contracts_10m_count,
+		direct_contracts_count,
+		items_100k_count,
+		unique_pairs_count,
+		updated_at
+	)
+	SELECT
+		region_id,
+		fin_year,
+		contracts_count,
+		contracts_10m_count,
+		direct_contracts_count,
+		items_100k_count,
+		unique_pairs_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_regional_trends AS existing
+		WHERE existing.region_id = desired.region_id AND existing.fin_year = desired.fin_year
+	)
+	ON CONFLICT (region_id, fin_year) DO UPDATE SET
+		contracts_count = EXCLUDED.contracts_count,
+		contracts_10m_count = EXCLUDED.contracts_10m_count,
+		direct_contracts_count = EXCLUDED.direct_contracts_count,
+		items_100k_count = EXCLUDED.items_100k_count,
+		unique_pairs_count = EXCLUDED.unique_pairs_count,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_regional_trends.contracts_count IS DISTINCT FROM EXCLUDED.contracts_count
+		OR analytics_regional_trends.contracts_10m_count IS DISTINCT FROM EXCLUDED.contracts_10m_count
+		OR analytics_regional_trends.direct_contracts_count IS DISTINCT FROM EXCLUDED.direct_contracts_count
+		OR analytics_regional_trends.items_100k_count IS DISTINCT FROM EXCLUDED.items_100k_count
+		OR analytics_regional_trends.unique_pairs_count IS DISTINCT FROM EXCLUDED.unique_pairs_count
+	RETURNING region_id, fin_year
 )
-INSERT INTO analytics_regional_trends (
-	region_id,
-	fin_year,
-	contracts_count,
-	contracts_10m_count,
-	direct_contracts_count,
-	items_100k_count,
-	unique_pairs_count,
-	updated_at
-)
-SELECT
-	ca.region_id,
-	ca.fin_year,
-	ca.contracts_count,
-	ca.contracts_10m_count,
-	ca.direct_contracts_count,
-	COALESCE(ia.items_100k_count, 0),
-	ca.unique_pairs_count,
-	NOW()
-FROM contracts_agg ca
-LEFT JOIN items_agg ia
-	ON ia.region_id = ca.region_id
-	AND ia.fin_year = ca.fin_year
-;
-
--- name: TruncateAnalyticsTenderCompetition :exec
-DELETE FROM analytics_tender_competition;
+DELETE FROM analytics_regional_trends AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.region_id = existing.region_id AND desired.fin_year = existing.fin_year
+);
 
 -- name: RefreshAnalyticsTenderCompetition :exec
 WITH tender_participant_counts AS (
@@ -174,33 +306,73 @@ tender_years AS (
 	FROM tender_years ty
 	LEFT JOIN tender_participant_counts tpc ON tpc.trd_buy_id = ty.trd_buy_id
 	GROUP BY ty.fin_year
+),
+desired (exclude_direct_procurement, fin_year, avg_participants, total_tenders, updated_at) AS (
+	SELECT
+		FALSE,
+		agg.fin_year,
+		COALESCE(avg_participants_all, 1),
+		total_tenders_all,
+		NOW()
+	FROM agg
+	UNION ALL
+	SELECT
+		TRUE,
+		agg.fin_year,
+		COALESCE(avg_participants_non_direct, 1),
+		total_tenders_non_direct,
+		NOW()
+	FROM agg
+),
+updated AS (
+	UPDATE analytics_tender_competition AS existing
+	SET
+		avg_participants = desired.avg_participants,
+		total_tenders = desired.total_tenders,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.exclude_direct_procurement = desired.exclude_direct_procurement AND existing.fin_year = desired.fin_year
+		AND (
+			existing.avg_participants IS DISTINCT FROM desired.avg_participants
+		OR existing.total_tenders IS DISTINCT FROM desired.total_tenders
+		)
+	RETURNING existing.exclude_direct_procurement, existing.fin_year
+),
+inserted AS (
+	INSERT INTO analytics_tender_competition (
+		exclude_direct_procurement,
+		fin_year,
+		avg_participants,
+		total_tenders,
+		updated_at
+	)
+	SELECT
+		exclude_direct_procurement,
+		fin_year,
+		avg_participants,
+		total_tenders,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_tender_competition AS existing
+		WHERE existing.exclude_direct_procurement = desired.exclude_direct_procurement AND existing.fin_year = desired.fin_year
+	)
+	ON CONFLICT (exclude_direct_procurement, fin_year) DO UPDATE SET
+		avg_participants = EXCLUDED.avg_participants,
+		total_tenders = EXCLUDED.total_tenders,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_tender_competition.avg_participants IS DISTINCT FROM EXCLUDED.avg_participants
+		OR analytics_tender_competition.total_tenders IS DISTINCT FROM EXCLUDED.total_tenders
+	RETURNING exclude_direct_procurement, fin_year
 )
-INSERT INTO analytics_tender_competition (
-	exclude_direct_procurement,
-	fin_year,
-	avg_participants,
-	total_tenders,
-	updated_at
-)
-SELECT
-	FALSE,
-	agg.fin_year,
-	COALESCE(avg_participants_all, 1),
-	total_tenders_all,
-	NOW()
-FROM agg
-UNION ALL
-SELECT
-	TRUE,
-	agg.fin_year,
-	COALESCE(avg_participants_non_direct, 1),
-	total_tenders_non_direct,
-	NOW()
-FROM agg
-;
-
--- name: TruncateAnalyticsParticipantDistribution :exec
-DELETE FROM analytics_participant_distribution;
+DELETE FROM analytics_tender_competition AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.exclude_direct_procurement = existing.exclude_direct_procurement AND desired.fin_year = existing.fin_year
+);
 
 -- name: RefreshAnalyticsParticipantDistribution :exec
 WITH tender_counts AS (
@@ -266,27 +438,72 @@ participant_distribution_rows AS (
 		(SELECT total_tenders FROM non_direct_total) AS total_tenders,
 		NOW() AS updated_at
 	FROM non_direct_bucketed nb
+),
+desired (exclude_direct_procurement, participant_count, tender_count, label, total_tenders, updated_at) AS (
+	SELECT
+		exclude_direct_procurement,
+		participant_count,
+		tender_count,
+		label,
+		total_tenders,
+		updated_at
+	FROM participant_distribution_rows
+),
+updated AS (
+	UPDATE analytics_participant_distribution AS existing
+	SET
+		tender_count = desired.tender_count,
+		label = desired.label,
+		total_tenders = desired.total_tenders,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.exclude_direct_procurement = desired.exclude_direct_procurement AND existing.participant_count = desired.participant_count
+		AND (
+			existing.tender_count IS DISTINCT FROM desired.tender_count
+		OR existing.label IS DISTINCT FROM desired.label
+		OR existing.total_tenders IS DISTINCT FROM desired.total_tenders
+		)
+	RETURNING existing.exclude_direct_procurement, existing.participant_count
+),
+inserted AS (
+	INSERT INTO analytics_participant_distribution (
+		exclude_direct_procurement,
+		participant_count,
+		tender_count,
+		label,
+		total_tenders,
+		updated_at
+	)
+	SELECT
+		exclude_direct_procurement,
+		participant_count,
+		tender_count,
+		label,
+		total_tenders,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_participant_distribution AS existing
+		WHERE existing.exclude_direct_procurement = desired.exclude_direct_procurement AND existing.participant_count = desired.participant_count
+	)
+	ON CONFLICT (exclude_direct_procurement, participant_count) DO UPDATE SET
+		tender_count = EXCLUDED.tender_count,
+		label = EXCLUDED.label,
+		total_tenders = EXCLUDED.total_tenders,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_participant_distribution.tender_count IS DISTINCT FROM EXCLUDED.tender_count
+		OR analytics_participant_distribution.label IS DISTINCT FROM EXCLUDED.label
+		OR analytics_participant_distribution.total_tenders IS DISTINCT FROM EXCLUDED.total_tenders
+	RETURNING exclude_direct_procurement, participant_count
 )
-INSERT INTO analytics_participant_distribution (
-	exclude_direct_procurement,
-	participant_count,
-	tender_count,
-	label,
-	total_tenders,
-	updated_at
-)
-SELECT
-	exclude_direct_procurement,
-	participant_count,
-	tender_count,
-	label,
-	total_tenders,
-	updated_at
-FROM participant_distribution_rows
-;
-
--- name: TruncateAnalyticsIndicatorsByYear :exec
-DELETE FROM analytics_indicators_by_year;
+DELETE FROM analytics_participant_distribution AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.exclude_direct_procurement = existing.exclude_direct_procurement AND desired.participant_count = existing.participant_count
+);
 
 -- name: RefreshAnalyticsIndicatorsByYear :exec
 WITH indicator_catalog AS (
@@ -353,7 +570,7 @@ WITH indicator_catalog AS (
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
-	FROM partnerships.joint_bidders_2_years t
+	FROM partnerships.joint_bidders_2_active t
 	CROSS JOIN indicator_catalog catalog
 	WHERE catalog.ordinality = 8 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
@@ -379,20 +596,66 @@ WITH indicator_catalog AS (
 	WHERE catalog.ordinality = 11 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
+),
+desired (indicator, label, fin_year, pending_count, updated_at) AS (
+	SELECT
+		indicator,
+		label,
+		fin_year,
+		SUM(pending_count)::bigint AS pending_count,
+		NOW()
+	FROM indicator_rows
+	GROUP BY indicator, label, fin_year
+),
+updated AS (
+	UPDATE analytics_indicators_by_year AS existing
+	SET
+		label = desired.label,
+		pending_count = desired.pending_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.indicator = desired.indicator AND existing.fin_year = desired.fin_year
+		AND (
+			existing.label IS DISTINCT FROM desired.label
+		OR existing.pending_count IS DISTINCT FROM desired.pending_count
+		)
+	RETURNING existing.indicator, existing.fin_year
+),
+inserted AS (
+	INSERT INTO analytics_indicators_by_year (
+		indicator,
+		label,
+		fin_year,
+		pending_count,
+		updated_at
+	)
+	SELECT
+		indicator,
+		label,
+		fin_year,
+		pending_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_indicators_by_year AS existing
+		WHERE existing.indicator = desired.indicator AND existing.fin_year = desired.fin_year
+	)
+	ON CONFLICT (indicator, fin_year) DO UPDATE SET
+		label = EXCLUDED.label,
+		pending_count = EXCLUDED.pending_count,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_indicators_by_year.label IS DISTINCT FROM EXCLUDED.label
+		OR analytics_indicators_by_year.pending_count IS DISTINCT FROM EXCLUDED.pending_count
+	RETURNING indicator, fin_year
 )
-INSERT INTO analytics_indicators_by_year (indicator, label, fin_year, pending_count, updated_at)
-SELECT
-	indicator,
-	label,
-	fin_year,
-	SUM(pending_count)::bigint AS pending_count,
-	NOW()
-FROM indicator_rows
-GROUP BY indicator, label, fin_year
-;
-
--- name: TruncateAnalyticsIndicatorsByRegion :exec
-DELETE FROM analytics_indicators_by_region;
+DELETE FROM analytics_indicators_by_year AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.indicator = existing.indicator AND desired.fin_year = existing.fin_year
+);
 
 -- name: RefreshAnalyticsIndicatorsByRegion :exec
 WITH years AS (
@@ -462,7 +725,7 @@ indicator_counts AS (
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
-	FROM partnerships.joint_bidders_2_years t
+	FROM partnerships.joint_bidders_2_active t
 	CROSS JOIN indicator_catalog catalog
 	WHERE catalog.ordinality = 8 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
@@ -488,57 +751,119 @@ indicator_counts AS (
 	WHERE catalog.ordinality = 11 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
+),
+desired (region_id, region_name, indicator, label, fin_year, pending_count, total_contracts, contracts_10m_count, direct_contracts_count, items_100k_count, unique_pairs_count, updated_at) AS (
+	SELECT
+		r.region_id,
+		r.region_name,
+		catalog.indicator,
+		catalog.label,
+		y.fin_year,
+		COALESCE(ic.pending_count, 0),
+		COALESCE(rt.contracts_count, 0),
+		COALESCE(rt.contracts_10m_count, 0),
+		COALESCE(rt.direct_contracts_count, 0),
+		COALESCE(rt.items_100k_count, 0),
+		COALESCE(rt.unique_pairs_count, 0),
+		NOW()
+	FROM base_regions r
+	CROSS JOIN years y
+	CROSS JOIN indicator_catalog catalog
+	LEFT JOIN indicator_counts ic
+		ON ic.region_id = r.region_id
+		AND ic.fin_year = y.fin_year
+		AND ic.indicator = catalog.indicator
+	LEFT JOIN analytics_regional_trends rt
+		ON rt.region_id = r.region_id
+		AND rt.fin_year = y.fin_year
+),
+updated AS (
+	UPDATE analytics_indicators_by_region AS existing
+	SET
+		region_name = desired.region_name,
+		label = desired.label,
+		pending_count = desired.pending_count,
+		total_contracts = desired.total_contracts,
+		contracts_10m_count = desired.contracts_10m_count,
+		direct_contracts_count = desired.direct_contracts_count,
+		items_100k_count = desired.items_100k_count,
+		unique_pairs_count = desired.unique_pairs_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.region_id = desired.region_id AND existing.indicator = desired.indicator AND existing.fin_year = desired.fin_year
+		AND (
+			existing.region_name IS DISTINCT FROM desired.region_name
+		OR existing.label IS DISTINCT FROM desired.label
+		OR existing.pending_count IS DISTINCT FROM desired.pending_count
+		OR existing.total_contracts IS DISTINCT FROM desired.total_contracts
+		OR existing.contracts_10m_count IS DISTINCT FROM desired.contracts_10m_count
+		OR existing.direct_contracts_count IS DISTINCT FROM desired.direct_contracts_count
+		OR existing.items_100k_count IS DISTINCT FROM desired.items_100k_count
+		OR existing.unique_pairs_count IS DISTINCT FROM desired.unique_pairs_count
+		)
+	RETURNING existing.region_id, existing.indicator, existing.fin_year
+),
+inserted AS (
+	INSERT INTO analytics_indicators_by_region (
+		region_id,
+		region_name,
+		indicator,
+		label,
+		fin_year,
+		pending_count,
+		total_contracts,
+		contracts_10m_count,
+		direct_contracts_count,
+		items_100k_count,
+		unique_pairs_count,
+		updated_at
+	)
+	SELECT
+		region_id,
+		region_name,
+		indicator,
+		label,
+		fin_year,
+		pending_count,
+		total_contracts,
+		contracts_10m_count,
+		direct_contracts_count,
+		items_100k_count,
+		unique_pairs_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_indicators_by_region AS existing
+		WHERE existing.region_id = desired.region_id AND existing.indicator = desired.indicator AND existing.fin_year = desired.fin_year
+	)
+	ON CONFLICT (region_id, indicator, fin_year) DO UPDATE SET
+		region_name = EXCLUDED.region_name,
+		label = EXCLUDED.label,
+		pending_count = EXCLUDED.pending_count,
+		total_contracts = EXCLUDED.total_contracts,
+		contracts_10m_count = EXCLUDED.contracts_10m_count,
+		direct_contracts_count = EXCLUDED.direct_contracts_count,
+		items_100k_count = EXCLUDED.items_100k_count,
+		unique_pairs_count = EXCLUDED.unique_pairs_count,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_indicators_by_region.region_name IS DISTINCT FROM EXCLUDED.region_name
+		OR analytics_indicators_by_region.label IS DISTINCT FROM EXCLUDED.label
+		OR analytics_indicators_by_region.pending_count IS DISTINCT FROM EXCLUDED.pending_count
+		OR analytics_indicators_by_region.total_contracts IS DISTINCT FROM EXCLUDED.total_contracts
+		OR analytics_indicators_by_region.contracts_10m_count IS DISTINCT FROM EXCLUDED.contracts_10m_count
+		OR analytics_indicators_by_region.direct_contracts_count IS DISTINCT FROM EXCLUDED.direct_contracts_count
+		OR analytics_indicators_by_region.items_100k_count IS DISTINCT FROM EXCLUDED.items_100k_count
+		OR analytics_indicators_by_region.unique_pairs_count IS DISTINCT FROM EXCLUDED.unique_pairs_count
+	RETURNING region_id, indicator, fin_year
 )
-INSERT INTO analytics_indicators_by_region (
-	region_id,
-	region_name,
-	indicator,
-	label,
-	fin_year,
-	pending_count,
-	total_contracts,
-	contracts_10m_count,
-	direct_contracts_count,
-	items_100k_count,
-	unique_pairs_count,
-	updated_at
-)
-SELECT
-	r.region_id,
-	r.region_name,
-	catalog.indicator,
-	catalog.label,
-	y.fin_year,
-	COALESCE(ic.pending_count, 0),
-	COALESCE(rt.contracts_count, 0),
-	COALESCE(rt.contracts_10m_count, 0),
-	COALESCE(rt.direct_contracts_count, 0),
-	COALESCE(rt.items_100k_count, 0),
-	COALESCE(rt.unique_pairs_count, 0),
-	NOW()
-FROM base_regions r
-CROSS JOIN years y
-CROSS JOIN indicator_catalog catalog
-LEFT JOIN indicator_counts ic
-	ON ic.region_id = r.region_id
-	AND ic.fin_year = y.fin_year
-	AND ic.indicator = catalog.indicator
-LEFT JOIN analytics_regional_trends rt
-	ON rt.region_id = r.region_id
-	AND rt.fin_year = y.fin_year
-ON CONFLICT (region_id, indicator, fin_year) DO UPDATE SET
-	region_name = EXCLUDED.region_name,
-	label = EXCLUDED.label,
-	pending_count = EXCLUDED.pending_count,
-	total_contracts = EXCLUDED.total_contracts,
-	contracts_10m_count = EXCLUDED.contracts_10m_count,
-	direct_contracts_count = EXCLUDED.direct_contracts_count,
-	items_100k_count = EXCLUDED.items_100k_count,
-	unique_pairs_count = EXCLUDED.unique_pairs_count,
-	updated_at = NOW();
-
--- name: TruncateAnalyticsPartnershipByTradeMethod :exec
-DELETE FROM analytics_partnership_by_trade_method;
+DELETE FROM analytics_indicators_by_region AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.region_id = existing.region_id AND desired.indicator = existing.indicator AND desired.fin_year = existing.fin_year
+);
 
 -- name: RefreshAnalyticsPartnershipByTradeMethod :exec
 WITH pair_methods AS (
@@ -568,198 +893,417 @@ partners AS (
 		AND pi.year = pm.fin_year
 	GROUP BY pm.fakt_trade_name, pm.fin_year
 	ORDER BY pm.fakt_trade_name, pm.fin_year
+),
+desired (trade_method, trade_method_kk, fin_year, pair_count, updated_at) AS (
+	SELECT
+		trade_method,
+		trade_method_kk,
+		fin_year,
+		pair_count,
+		NOW()
+	FROM partners
+),
+updated AS (
+	UPDATE analytics_partnership_by_trade_method AS existing
+	SET
+		trade_method_kk = desired.trade_method_kk,
+		pair_count = desired.pair_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.trade_method = desired.trade_method AND existing.fin_year = desired.fin_year
+		AND (
+			existing.trade_method_kk IS DISTINCT FROM desired.trade_method_kk
+		OR existing.pair_count IS DISTINCT FROM desired.pair_count
+		)
+	RETURNING existing.trade_method, existing.fin_year
+),
+inserted AS (
+	INSERT INTO analytics_partnership_by_trade_method (
+		trade_method,
+		trade_method_kk,
+		fin_year,
+		pair_count,
+		updated_at
+	)
+	SELECT
+		trade_method,
+		trade_method_kk,
+		fin_year,
+		pair_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_partnership_by_trade_method AS existing
+		WHERE existing.trade_method = desired.trade_method AND existing.fin_year = desired.fin_year
+	)
+	ON CONFLICT (trade_method, fin_year) DO UPDATE SET
+		trade_method_kk = EXCLUDED.trade_method_kk,
+		pair_count = EXCLUDED.pair_count,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_partnership_by_trade_method.trade_method_kk IS DISTINCT FROM EXCLUDED.trade_method_kk
+		OR analytics_partnership_by_trade_method.pair_count IS DISTINCT FROM EXCLUDED.pair_count
+	RETURNING trade_method, fin_year
 )
-INSERT INTO analytics_partnership_by_trade_method (trade_method, trade_method_kk, fin_year, pair_count, updated_at)
-SELECT
-	trade_method,
-	trade_method_kk,
-	fin_year,
-	pair_count,
-	NOW()
-FROM partners
-;
+DELETE FROM analytics_partnership_by_trade_method AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.trade_method = existing.trade_method AND desired.fin_year = existing.fin_year
+);
 
 -- name: RefreshAnalyticsCompanyIndicatorCounts :exec
-INSERT INTO analytics_company_indicator_counts (
-	bin, contract_sum_increase, partnership_intensity, accelerated_payments,
-	super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs,
-	joint_bidders_triples, anomalous_prices, contract_fragmentation, total_count, updated_at
+WITH desired (bin, contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs, joint_bidders_triples, anomalous_prices, contract_fragmentation, total_count, updated_at) AS (
+	SELECT
+		bin,
+		SUM(contract_sum_increase)::int,
+		SUM(partnership_intensity)::int,
+		SUM(accelerated_payments)::int,
+		SUM(super_dumping)::int,
+		SUM(minimal_dumping)::int,
+		SUM(joint_bidders)::int,
+		SUM(joint_bidders_pairs)::int,
+		SUM(joint_bidders_triples)::int,
+		SUM(anomalous_prices)::int,
+		SUM(contract_fragmentation)::int,
+		(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+			SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+			SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
+		NOW()
+	FROM (
+		SELECT role.bin, 1 AS contract_sum_increase, 0 AS partnership_intensity,
+			0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
+			0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
+			0 AS anomalous_prices, 0 AS contract_fragmentation
+		FROM indicators.contract_sum_increase AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
+		FROM partnerships.partnership_intensity_years AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
+		FROM indicators.accelerated_payments AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
+		FROM indicators.super_dumping AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
+		FROM indicators.minimal_dumping AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
+		FROM partnerships.joint_bidders_2_active AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.participant_bin_1, source.participant_bin_2]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
+		FROM partnerships.joint_bidders_3_active AS source
+		CROSS JOIN LATERAL unnest(ARRAY[
+			source.participant_bin_1, source.participant_bin_2, source.participant_bin_3
+		]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
+		FROM indicators.anomalous_prices AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+		FROM indicators.contract_fragmentation AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+	) AS all_indicators
+	GROUP BY bin
+	HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+			SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+			SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
+),
+updated AS (
+	UPDATE analytics_company_indicator_counts AS existing
+	SET
+		contract_sum_increase = desired.contract_sum_increase,
+		partnership_intensity = desired.partnership_intensity,
+		accelerated_payments = desired.accelerated_payments,
+		super_dumping = desired.super_dumping,
+		minimal_dumping = desired.minimal_dumping,
+		joint_bidders = desired.joint_bidders,
+		joint_bidders_pairs = desired.joint_bidders_pairs,
+		joint_bidders_triples = desired.joint_bidders_triples,
+		anomalous_prices = desired.anomalous_prices,
+		contract_fragmentation = desired.contract_fragmentation,
+		total_count = desired.total_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.bin = desired.bin
+		AND (
+			existing.contract_sum_increase IS DISTINCT FROM desired.contract_sum_increase
+		OR existing.partnership_intensity IS DISTINCT FROM desired.partnership_intensity
+		OR existing.accelerated_payments IS DISTINCT FROM desired.accelerated_payments
+		OR existing.super_dumping IS DISTINCT FROM desired.super_dumping
+		OR existing.minimal_dumping IS DISTINCT FROM desired.minimal_dumping
+		OR existing.joint_bidders IS DISTINCT FROM desired.joint_bidders
+		OR existing.joint_bidders_pairs IS DISTINCT FROM desired.joint_bidders_pairs
+		OR existing.joint_bidders_triples IS DISTINCT FROM desired.joint_bidders_triples
+		OR existing.anomalous_prices IS DISTINCT FROM desired.anomalous_prices
+		OR existing.contract_fragmentation IS DISTINCT FROM desired.contract_fragmentation
+		OR existing.total_count IS DISTINCT FROM desired.total_count
+		)
+	RETURNING existing.bin
+),
+inserted AS (
+	INSERT INTO analytics_company_indicator_counts (
+		bin,
+		contract_sum_increase,
+		partnership_intensity,
+		accelerated_payments,
+		super_dumping,
+		minimal_dumping,
+		joint_bidders,
+		joint_bidders_pairs,
+		joint_bidders_triples,
+		anomalous_prices,
+		contract_fragmentation,
+		total_count,
+		updated_at
+	)
+	SELECT
+		bin,
+		contract_sum_increase,
+		partnership_intensity,
+		accelerated_payments,
+		super_dumping,
+		minimal_dumping,
+		joint_bidders,
+		joint_bidders_pairs,
+		joint_bidders_triples,
+		anomalous_prices,
+		contract_fragmentation,
+		total_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_company_indicator_counts AS existing
+		WHERE existing.bin = desired.bin
+	)
+	ON CONFLICT (bin) DO UPDATE SET
+		contract_sum_increase = EXCLUDED.contract_sum_increase,
+		partnership_intensity = EXCLUDED.partnership_intensity,
+		accelerated_payments = EXCLUDED.accelerated_payments,
+		super_dumping = EXCLUDED.super_dumping,
+		minimal_dumping = EXCLUDED.minimal_dumping,
+		joint_bidders = EXCLUDED.joint_bidders,
+		joint_bidders_pairs = EXCLUDED.joint_bidders_pairs,
+		joint_bidders_triples = EXCLUDED.joint_bidders_triples,
+		anomalous_prices = EXCLUDED.anomalous_prices,
+		contract_fragmentation = EXCLUDED.contract_fragmentation,
+		total_count = EXCLUDED.total_count,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_company_indicator_counts.contract_sum_increase IS DISTINCT FROM EXCLUDED.contract_sum_increase
+		OR analytics_company_indicator_counts.partnership_intensity IS DISTINCT FROM EXCLUDED.partnership_intensity
+		OR analytics_company_indicator_counts.accelerated_payments IS DISTINCT FROM EXCLUDED.accelerated_payments
+		OR analytics_company_indicator_counts.super_dumping IS DISTINCT FROM EXCLUDED.super_dumping
+		OR analytics_company_indicator_counts.minimal_dumping IS DISTINCT FROM EXCLUDED.minimal_dumping
+		OR analytics_company_indicator_counts.joint_bidders IS DISTINCT FROM EXCLUDED.joint_bidders
+		OR analytics_company_indicator_counts.joint_bidders_pairs IS DISTINCT FROM EXCLUDED.joint_bidders_pairs
+		OR analytics_company_indicator_counts.joint_bidders_triples IS DISTINCT FROM EXCLUDED.joint_bidders_triples
+		OR analytics_company_indicator_counts.anomalous_prices IS DISTINCT FROM EXCLUDED.anomalous_prices
+		OR analytics_company_indicator_counts.contract_fragmentation IS DISTINCT FROM EXCLUDED.contract_fragmentation
+		OR analytics_company_indicator_counts.total_count IS DISTINCT FROM EXCLUDED.total_count
+	RETURNING bin
 )
-SELECT
-	bin,
-	SUM(contract_sum_increase)::int,
-	SUM(partnership_intensity)::int,
-	SUM(accelerated_payments)::int,
-	SUM(super_dumping)::int,
-	SUM(minimal_dumping)::int,
-	SUM(joint_bidders)::int,
-	SUM(joint_bidders_pairs)::int,
-	SUM(joint_bidders_triples)::int,
-	SUM(anomalous_prices)::int,
-	SUM(contract_fragmentation)::int,
-	(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
-		SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
-	NOW()
-FROM (
-	SELECT customer_bin AS bin, 1 AS contract_sum_increase, 0 AS partnership_intensity,
-		0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
-		0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
-		0 AS anomalous_prices, 0 AS contract_fragmentation
-	FROM indicators.contract_sum_increase WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT supplier_bin, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.contract_sum_increase WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT customer_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT supplier_bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_3, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-	UNION ALL
-	SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = sqlc.arg(pending_status)::int AND hidden = false
-) AS all_indicators
-GROUP BY bin
-HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
-		SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
-;
-
--- name: TruncateAnalyticsCompanyIndicatorCounts :exec
-DELETE FROM analytics_company_indicator_counts;
-
--- name: TruncateAnalyticsCompanyIndicatorYearlyCounts :exec
-DELETE FROM analytics_company_indicator_yearly_counts;
+DELETE FROM analytics_company_indicator_counts AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.bin = existing.bin
+);
 
 -- name: RefreshAnalyticsCompanyIndicatorYearlyCounts :exec
-INSERT INTO analytics_company_indicator_yearly_counts (
-	bin, year, contract_sum_increase, partnership_intensity, accelerated_payments,
-	super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs,
-	joint_bidders_triples, anomalous_prices, contract_fragmentation, total_count, updated_at
+WITH desired (bin, year, contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs, joint_bidders_triples, anomalous_prices, contract_fragmentation, total_count, updated_at) AS (
+	SELECT
+		bin,
+		year,
+		SUM(contract_sum_increase)::int,
+		SUM(partnership_intensity)::int,
+		SUM(accelerated_payments)::int,
+		SUM(super_dumping)::int,
+		SUM(minimal_dumping)::int,
+		SUM(joint_bidders)::int,
+		SUM(joint_bidders_pairs)::int,
+		SUM(joint_bidders_triples)::int,
+		SUM(anomalous_prices)::int,
+		SUM(contract_fragmentation)::int,
+		(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+			SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+			SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
+		NOW()
+	FROM (
+		SELECT role.bin, source.year, 1 AS contract_sum_increase, 0 AS partnership_intensity,
+			0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
+			0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
+			0 AS anomalous_prices, 0 AS contract_fragmentation
+		FROM indicators.contract_sum_increase AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
+		FROM partnerships.partnership_intensity_years AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
+		FROM indicators.accelerated_payments AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
+		FROM indicators.super_dumping AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
+		FROM indicators.minimal_dumping AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
+		FROM partnerships.joint_bidders_2_active AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.participant_bin_1, source.participant_bin_2]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
+		FROM partnerships.joint_bidders_3_active AS source
+		CROSS JOIN LATERAL unnest(ARRAY[
+			source.participant_bin_1, source.participant_bin_2, source.participant_bin_3
+		]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
+		FROM indicators.anomalous_prices AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		UNION ALL
+		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+		FROM indicators.contract_fragmentation AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+	) AS all_indicators
+	GROUP BY bin, year
+	HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+			SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+			SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
+),
+updated AS (
+	UPDATE analytics_company_indicator_yearly_counts AS existing
+	SET
+		contract_sum_increase = desired.contract_sum_increase,
+		partnership_intensity = desired.partnership_intensity,
+		accelerated_payments = desired.accelerated_payments,
+		super_dumping = desired.super_dumping,
+		minimal_dumping = desired.minimal_dumping,
+		joint_bidders = desired.joint_bidders,
+		joint_bidders_pairs = desired.joint_bidders_pairs,
+		joint_bidders_triples = desired.joint_bidders_triples,
+		anomalous_prices = desired.anomalous_prices,
+		contract_fragmentation = desired.contract_fragmentation,
+		total_count = desired.total_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.bin = desired.bin AND existing.year = desired.year
+		AND (
+			existing.contract_sum_increase IS DISTINCT FROM desired.contract_sum_increase
+		OR existing.partnership_intensity IS DISTINCT FROM desired.partnership_intensity
+		OR existing.accelerated_payments IS DISTINCT FROM desired.accelerated_payments
+		OR existing.super_dumping IS DISTINCT FROM desired.super_dumping
+		OR existing.minimal_dumping IS DISTINCT FROM desired.minimal_dumping
+		OR existing.joint_bidders IS DISTINCT FROM desired.joint_bidders
+		OR existing.joint_bidders_pairs IS DISTINCT FROM desired.joint_bidders_pairs
+		OR existing.joint_bidders_triples IS DISTINCT FROM desired.joint_bidders_triples
+		OR existing.anomalous_prices IS DISTINCT FROM desired.anomalous_prices
+		OR existing.contract_fragmentation IS DISTINCT FROM desired.contract_fragmentation
+		OR existing.total_count IS DISTINCT FROM desired.total_count
+		)
+	RETURNING existing.bin, existing.year
+),
+inserted AS (
+	INSERT INTO analytics_company_indicator_yearly_counts (
+		bin,
+		year,
+		contract_sum_increase,
+		partnership_intensity,
+		accelerated_payments,
+		super_dumping,
+		minimal_dumping,
+		joint_bidders,
+		joint_bidders_pairs,
+		joint_bidders_triples,
+		anomalous_prices,
+		contract_fragmentation,
+		total_count,
+		updated_at
+	)
+	SELECT
+		bin,
+		year,
+		contract_sum_increase,
+		partnership_intensity,
+		accelerated_payments,
+		super_dumping,
+		minimal_dumping,
+		joint_bidders,
+		joint_bidders_pairs,
+		joint_bidders_triples,
+		anomalous_prices,
+		contract_fragmentation,
+		total_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_company_indicator_yearly_counts AS existing
+		WHERE existing.bin = desired.bin AND existing.year = desired.year
+	)
+	ON CONFLICT (bin, year) DO UPDATE SET
+		contract_sum_increase = EXCLUDED.contract_sum_increase,
+		partnership_intensity = EXCLUDED.partnership_intensity,
+		accelerated_payments = EXCLUDED.accelerated_payments,
+		super_dumping = EXCLUDED.super_dumping,
+		minimal_dumping = EXCLUDED.minimal_dumping,
+		joint_bidders = EXCLUDED.joint_bidders,
+		joint_bidders_pairs = EXCLUDED.joint_bidders_pairs,
+		joint_bidders_triples = EXCLUDED.joint_bidders_triples,
+		anomalous_prices = EXCLUDED.anomalous_prices,
+		contract_fragmentation = EXCLUDED.contract_fragmentation,
+		total_count = EXCLUDED.total_count,
+		updated_at = EXCLUDED.updated_at
+	WHERE
+		analytics_company_indicator_yearly_counts.contract_sum_increase IS DISTINCT FROM EXCLUDED.contract_sum_increase
+		OR analytics_company_indicator_yearly_counts.partnership_intensity IS DISTINCT FROM EXCLUDED.partnership_intensity
+		OR analytics_company_indicator_yearly_counts.accelerated_payments IS DISTINCT FROM EXCLUDED.accelerated_payments
+		OR analytics_company_indicator_yearly_counts.super_dumping IS DISTINCT FROM EXCLUDED.super_dumping
+		OR analytics_company_indicator_yearly_counts.minimal_dumping IS DISTINCT FROM EXCLUDED.minimal_dumping
+		OR analytics_company_indicator_yearly_counts.joint_bidders IS DISTINCT FROM EXCLUDED.joint_bidders
+		OR analytics_company_indicator_yearly_counts.joint_bidders_pairs IS DISTINCT FROM EXCLUDED.joint_bidders_pairs
+		OR analytics_company_indicator_yearly_counts.joint_bidders_triples IS DISTINCT FROM EXCLUDED.joint_bidders_triples
+		OR analytics_company_indicator_yearly_counts.anomalous_prices IS DISTINCT FROM EXCLUDED.anomalous_prices
+		OR analytics_company_indicator_yearly_counts.contract_fragmentation IS DISTINCT FROM EXCLUDED.contract_fragmentation
+		OR analytics_company_indicator_yearly_counts.total_count IS DISTINCT FROM EXCLUDED.total_count
+	RETURNING bin, year
 )
-SELECT
-	bin,
-	year,
-	SUM(contract_sum_increase)::int,
-	SUM(partnership_intensity)::int,
-	SUM(accelerated_payments)::int,
-	SUM(super_dumping)::int,
-	SUM(minimal_dumping)::int,
-	SUM(joint_bidders)::int,
-	SUM(joint_bidders_pairs)::int,
-	SUM(joint_bidders_triples)::int,
-	SUM(anomalous_prices)::int,
-	SUM(contract_fragmentation)::int,
-	(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
-		SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
-	NOW()
-FROM (
-	SELECT customer_bin AS bin, year, 1 AS contract_sum_increase, 0 AS partnership_intensity,
-		0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
-		0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
-		0 AS anomalous_prices, 0 AS contract_fragmentation
-	FROM indicators.contract_sum_increase WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, year, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.contract_sum_increase WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	FROM partnerships.partnership_intensity_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	FROM indicators.accelerated_payments WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
-	FROM indicators.super_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
-	FROM indicators.minimal_dumping WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_1, year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_2, year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
-	FROM partnerships.joint_bidders_2_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_1, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_2, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT participant_bin_3, year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
-	FROM partnerships.joint_bidders_3_years WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-	FROM indicators.anomalous_prices WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT customer_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-	UNION ALL
-	SELECT supplier_bin, year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-	FROM indicators.contract_fragmentation WHERE status = sqlc.arg(pending_status)::int AND hidden = false AND year > 0
-) AS all_indicators
-GROUP BY bin, year
-HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
-		SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
-		SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
-;
+DELETE FROM analytics_company_indicator_yearly_counts AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.bin = existing.bin AND desired.year = existing.year
+);

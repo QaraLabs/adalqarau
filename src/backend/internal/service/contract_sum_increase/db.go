@@ -18,6 +18,30 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]analysis.ContractDiff, error) {
+	params := buildContractDiffsParams(filter)
+	rows, err := s.queries.ListContractDiffsExportBatch(ctx, db.ListContractDiffsExportBatchParams{
+		AfterID:         afterID,
+		Status:          params.Status,
+		Year:            params.Year,
+		RegionIds:       params.RegionIds,
+		TradeMethodName: params.TradeMethodName,
+		CustomerSearch:  params.CustomerSearch,
+		SupplierSearch:  params.SupplierSearch,
+		IDSearch:        params.IDSearch,
+		LimitCount:      limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list contract diffs export batch: %w", err)
+	}
+	return mapContractDiffExportRows(rows)
+}
+
 func (s *Service) getContractDiffs(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -292,6 +316,34 @@ func mapContractDiffs(rows []db.GetContractDiffsRow) ([]analysis.ContractDiff, e
 		diffs = append(diffs, diff)
 	}
 
+	return diffs, nil
+}
+
+func mapContractDiffExportRows(rows []db.ListContractDiffsExportBatchRow) ([]analysis.ContractDiff, error) {
+	diffs := make([]analysis.ContractDiff, 0, len(rows))
+	for _, row := range rows {
+		diff, err := mapContractDiff(
+			row.ID,
+			row.LastID,
+			row.FirstID,
+			row.ContractSumDiffPercent,
+			row.FaktTradeName,
+			row.CustomerBin,
+			row.SupplierBin,
+			row.ContractCount,
+			row.FirstContractSum,
+			row.LastContractSum,
+			row.Status,
+			row.Reason,
+			row.AssignedTo,
+			row.AssignedToName,
+			row.LastContractDate,
+		)
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, diff)
+	}
 	return diffs, nil
 }
 

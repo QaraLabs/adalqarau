@@ -35,6 +35,33 @@ func fragmentationFaktTradeNames() []string {
 	}
 }
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]analysis.ContractFragmentation, error) {
+	params := buildContractFragmentationsParams(filter)
+	rows, err := s.queries.ListContractFragmentationsExportBatch(ctx, db.ListContractFragmentationsExportBatchParams{
+		AfterID: afterID, Status: params.Status, Year: params.Year, RegionIds: params.RegionIds,
+		TradeMethodName: params.TradeMethodName, TruCode: params.TruCode,
+		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
+		IDSearch: params.IDSearch, LimitCount: limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list contract fragmentations export batch: %w", err)
+	}
+	mappedRows := make([]db.GetContractFragmentationsDefaultSortRow, 0, len(rows))
+	for _, row := range rows {
+		mappedRows = append(mappedRows, db.GetContractFragmentationsDefaultSortRow(row))
+	}
+	items, err := mapContractFragmentationsDefaultSort(mappedRows)
+	if err != nil {
+		return nil, err
+	}
+	return s.EnrichContractFragmentations(ctx, items)
+}
+
 func (s *Service) getContractFragmentations(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,

@@ -25,6 +25,9 @@ type reliabilityQueriesStub struct {
 	completeErr                error
 	renewErr                   error
 	renewParams                db.RenewUnloadLeaseParams
+	publicationLockParams      db.LockUnloadForPublicationParams
+	publicationLockErr         error
+	events                     *[]string
 }
 
 func (q *reliabilityQueriesStub) ClaimNextUnloadCreationNotification(
@@ -62,8 +65,22 @@ func (q *reliabilityQueriesStub) FailUnload(_ context.Context, arg db.FailUnload
 	return int32(export.UnloadStatusCreated), nil
 }
 
+func (q *reliabilityQueriesStub) LockUnloadForPublication(_ context.Context, arg db.LockUnloadForPublicationParams) (int64, error) {
+	q.publicationLockParams = arg
+	if q.events != nil {
+		*q.events = append(*q.events, "lock")
+	}
+	if q.publicationLockErr != nil {
+		return 0, q.publicationLockErr
+	}
+	return int64(arg.ID), nil
+}
+
 func (q *reliabilityQueriesStub) CompleteUnload(_ context.Context, arg db.CompleteUnloadParams) (int32, error) {
 	q.completeParams = arg
+	if q.events != nil {
+		*q.events = append(*q.events, "complete")
+	}
 	if q.completeErr != nil {
 		return 0, q.completeErr
 	}
@@ -72,13 +89,13 @@ func (q *reliabilityQueriesStub) CompleteUnload(_ context.Context, arg db.Comple
 func (q *reliabilityQueriesStub) CreateUnloadRequest(context.Context, db.CreateUnloadRequestParams) (int64, error) {
 	return 0, errors.New("unexpected create")
 }
-func (q *reliabilityQueriesStub) GetUnloadDownloadURL(context.Context, int32) (string, error) {
+func (q *reliabilityQueriesStub) GetUnloadDownloadURL(context.Context, db.GetUnloadDownloadURLParams) (string, error) {
 	return "", errors.New("unexpected url")
 }
-func (q *reliabilityQueriesStub) ListUnloadRequests(context.Context) ([]db.ListUnloadRequestsRow, error) {
+func (q *reliabilityQueriesStub) ListUnloadRequests(context.Context, db.ListUnloadRequestsParams) ([]db.ListUnloadRequestsRow, error) {
 	return nil, errors.New("unexpected list")
 }
-func (q *reliabilityQueriesStub) ListUnloadRequestsByAuthor(context.Context, string) ([]db.ListUnloadRequestsByAuthorRow, error) {
+func (q *reliabilityQueriesStub) ListUnloadRequestsByAuthor(context.Context, db.ListUnloadRequestsByAuthorParams) ([]db.ListUnloadRequestsByAuthorRow, error) {
 	return nil, errors.New("unexpected author list")
 }
 func (q *reliabilityQueriesStub) CompleteUnloadCreationNotification(
@@ -98,8 +115,8 @@ func (q *reliabilityQueriesStub) FailUnloadCreationNotification(
 func (q *reliabilityQueriesStub) NotifyUnloadCreated(context.Context, db.NotifyUnloadCreatedParams) error {
 	return errors.New("unexpected notify")
 }
-func (q *reliabilityQueriesStub) UpdateUnloadStatus(context.Context, db.UpdateUnloadStatusParams) error {
-	return errors.New("unexpected status")
+func (q *reliabilityQueriesStub) UpdateUnloadStatus(context.Context, db.UpdateUnloadStatusParams) (int64, error) {
+	return 0, errors.New("unexpected status")
 }
 func (q *reliabilityQueriesStub) TrackE2ETestObject(
 	context.Context,
@@ -112,6 +129,160 @@ func (q *reliabilityQueriesStub) MarkE2ETestObjectUploaded(
 	db.MarkE2ETestObjectUploadedParams,
 ) (int64, error) {
 	return 0, errors.New("unexpected e2e object upload marking")
+}
+func (q *reliabilityQueriesStub) RecordUnloadStagingObject(context.Context, db.RecordUnloadStagingObjectParams) (int64, error) {
+	return 0, errors.New("unexpected staging record")
+}
+func (q *reliabilityQueriesStub) ClearUnloadStagingObject(context.Context, db.ClearUnloadStagingObjectParams) (int64, error) {
+	return 0, errors.New("unexpected staging clear")
+}
+func (q *reliabilityQueriesStub) ClaimNextUnloadStagingCleanup(context.Context, db.ClaimNextUnloadStagingCleanupParams) (db.ClaimNextUnloadStagingCleanupRow, error) {
+	return db.ClaimNextUnloadStagingCleanupRow{}, errors.New("unexpected staging cleanup claim")
+}
+func (q *reliabilityQueriesStub) CompleteUnloadStagingCleanup(context.Context, db.CompleteUnloadStagingCleanupParams) (int64, error) {
+	return 0, errors.New("unexpected staging cleanup completion")
+}
+func (q *reliabilityQueriesStub) FailUnloadStagingCleanup(context.Context, db.FailUnloadStagingCleanupParams) (int32, error) {
+	return 0, errors.New("unexpected staging cleanup failure")
+}
+func (q *reliabilityQueriesStub) RecordUnloadPublicationObject(context.Context, db.RecordUnloadPublicationObjectParams) (int64, error) {
+	return 0, errors.New("unexpected publication record")
+}
+func (q *reliabilityQueriesStub) ClearUnloadPublicationObject(context.Context, db.ClearUnloadPublicationObjectParams) (int64, error) {
+	return 0, errors.New("unexpected publication clear")
+}
+func (q *reliabilityQueriesStub) ClaimNextUnloadPublicationCleanup(context.Context, db.ClaimNextUnloadPublicationCleanupParams) (db.ClaimNextUnloadPublicationCleanupRow, error) {
+	return db.ClaimNextUnloadPublicationCleanupRow{}, errors.New("unexpected publication cleanup claim")
+}
+func (q *reliabilityQueriesStub) CompleteUnloadPublicationCleanup(context.Context, db.CompleteUnloadPublicationCleanupParams) (int64, error) {
+	return 0, errors.New("unexpected publication cleanup completion")
+}
+func (q *reliabilityQueriesStub) FailUnloadPublicationCleanup(context.Context, db.FailUnloadPublicationCleanupParams) (db.FailUnloadPublicationCleanupRow, error) {
+	return db.FailUnloadPublicationCleanupRow{}, errors.New("unexpected publication cleanup failure")
+}
+
+type publicationTxStub struct {
+	pgx.Tx
+	events    *[]string
+	commitErr error
+}
+
+func (tx *publicationTxStub) Commit(context.Context) error {
+	*tx.events = append(*tx.events, "commit")
+	return tx.commitErr
+}
+
+func (tx *publicationTxStub) Rollback(context.Context) error {
+	return nil
+}
+
+type publicationTxSourceStub struct {
+	tx pgx.Tx
+}
+
+func (source publicationTxSourceStub) Begin(context.Context) (pgx.Tx, error) {
+	return source.tx, nil
+}
+
+func TestPublishUnloadFencesCopyAndCompletionInOneTransaction(t *testing.T) {
+	events := []string{}
+	queries := &reliabilityQueriesStub{events: &events}
+	tx := &publicationTxStub{events: &events}
+	repo := NewUnloadExcelRepository(
+		publicationTxSourceStub{tx: tx},
+		queries,
+		func(pgx.Tx) Queries { return queries },
+	)
+
+	changed, err := repo.PublishUnload(
+		t.Context(),
+		42,
+		"https://files/report.xlsx",
+		"worker",
+		"lease",
+		30*time.Minute,
+		func(context.Context) error {
+			events = append(events, "copy")
+			return nil
+		},
+	)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, []string{"lock", "copy", "complete", "commit"}, events)
+	require.Equal(t, int32(42), queries.publicationLockParams.ID)
+	require.Equal(t, "lease", queries.publicationLockParams.LeaseToken)
+	require.Equal(t, int32(1800), queries.publicationLockParams.LeaseDurationSeconds)
+}
+
+func TestPublishUnloadDoesNotCopyAfterLeaseLoss(t *testing.T) {
+	events := []string{}
+	queries := &reliabilityQueriesStub{events: &events, publicationLockErr: pgx.ErrNoRows}
+	tx := &publicationTxStub{events: &events}
+	repo := NewUnloadExcelRepository(
+		publicationTxSourceStub{tx: tx},
+		queries,
+		func(pgx.Tx) Queries { return queries },
+	)
+
+	changed, err := repo.PublishUnload(
+		t.Context(),
+		42,
+		"https://files/report.xlsx",
+		"worker",
+		"stale-lease",
+		30*time.Minute,
+		func(context.Context) error {
+			t.Fatal("stale lease published object")
+			return nil
+		},
+	)
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Equal(t, []string{"lock"}, events)
+}
+
+func TestPublishUnloadLeavesCopiedObjectForReconciliationWhenCompleteFails(t *testing.T) {
+	events := []string{}
+	queries := &reliabilityQueriesStub{events: &events, completeErr: errors.New("injected complete failure")}
+	tx := &publicationTxStub{events: &events}
+	repo := NewUnloadExcelRepository(
+		publicationTxSourceStub{tx: tx},
+		queries,
+		func(pgx.Tx) Queries { return queries },
+	)
+
+	changed, err := repo.PublishUnload(
+		t.Context(), 42, "https://files/report.xlsx", "worker", "lease", 30*time.Minute,
+		func(context.Context) error {
+			events = append(events, "copy")
+			return nil
+		},
+	)
+	require.ErrorContains(t, err, "injected complete failure")
+	require.False(t, changed)
+	require.Equal(t, []string{"lock", "copy", "complete"}, events)
+}
+
+func TestPublishUnloadLeavesUncertainCopiedObjectForReconciliationWhenCommitFails(t *testing.T) {
+	events := []string{}
+	queries := &reliabilityQueriesStub{events: &events}
+	tx := &publicationTxStub{events: &events, commitErr: errors.New("injected uncertain commit failure")}
+	repo := NewUnloadExcelRepository(
+		publicationTxSourceStub{tx: tx},
+		queries,
+		func(pgx.Tx) Queries { return queries },
+	)
+
+	changed, err := repo.PublishUnload(
+		t.Context(), 42, "https://files/report.xlsx", "worker", "lease", 30*time.Minute,
+		func(context.Context) error {
+			events = append(events, "copy")
+			return nil
+		},
+	)
+	require.ErrorContains(t, err, "injected uncertain commit failure")
+	require.False(t, changed)
+	require.Equal(t, []string{"lock", "copy", "complete", "commit"}, events)
 }
 
 func TestRepositoryClaimPassesLeasePolicy(t *testing.T) {

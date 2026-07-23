@@ -48,7 +48,7 @@ func TestService_GetUnloadList(t *testing.T) {
 						Status:    export.UnloadStatusInProgress,
 					},
 				}
-				repo.GetUnloadListMock.Expect(t.Context()).Return(unloads, nil)
+				repo.GetUnloadListMock.Expect(t.Context(), export.AccessScope{}).Return(unloads, nil)
 				return repo
 			},
 			wantUnloads: []export.Unload{
@@ -74,7 +74,7 @@ func TestService_GetUnloadList(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.GetUnloadListMock.Expect(t.Context()).
+				repo.GetUnloadListMock.Expect(t.Context(), export.AccessScope{}).
 					Return(nil, errors.New("database error"))
 				return repo
 			},
@@ -88,7 +88,7 @@ func TestService_GetUnloadList(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.GetUnloadListMock.Expect(t.Context()).
+				repo.GetUnloadListMock.Expect(t.Context(), export.AccessScope{}).
 					Return([]export.Unload{}, nil)
 				return repo
 			},
@@ -126,7 +126,7 @@ func TestService_GetUnloadList(t *testing.T) {
 				"test-secret",
 			)
 
-			gotUnloads, err := service.GetUnloadList(tt.args.ctx)
+			gotUnloads, err := service.GetUnloadList(tt.args.ctx, export.AccessScope{})
 
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.wantUnloads, gotUnloads)
@@ -165,7 +165,7 @@ func TestService_GetUnloadListByLogin(t *testing.T) {
 						Status:    export.UnloadStatusCompleted,
 					},
 				}
-				repo.GetUnloadListByLoginMock.Expect(t.Context(), "testuser").
+				repo.GetUnloadListByLoginMock.Expect(t.Context(), "testuser", export.AccessScope{}).
 					Return(unloads, nil)
 				return repo
 			},
@@ -187,7 +187,7 @@ func TestService_GetUnloadListByLogin(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.GetUnloadListByLoginMock.Expect(t.Context(), "testuser").
+				repo.GetUnloadListByLoginMock.Expect(t.Context(), "testuser", export.AccessScope{}).
 					Return(nil, errors.New("database error"))
 				return repo
 			},
@@ -202,7 +202,7 @@ func TestService_GetUnloadListByLogin(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.GetUnloadListByLoginMock.Expect(t.Context(), "newuser").
+				repo.GetUnloadListByLoginMock.Expect(t.Context(), "newuser", export.AccessScope{}).
 					Return([]export.Unload{}, nil)
 				return repo
 			},
@@ -240,7 +240,7 @@ func TestService_GetUnloadListByLogin(t *testing.T) {
 				"test-secret",
 			)
 
-			gotUnloads, err := service.GetUnloadListByLogin(tt.args.ctx, tt.args.login)
+			gotUnloads, err := service.GetUnloadListByLogin(tt.args.ctx, tt.args.login, export.AccessScope{})
 
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.wantUnloads, gotUnloads)

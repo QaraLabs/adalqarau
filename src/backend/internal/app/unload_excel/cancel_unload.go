@@ -2,8 +2,10 @@ package unloadexcel
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -21,8 +23,16 @@ func (impl *Implementation) CancelUnload(
 		return nil, human_error.BadRequest(nil, "ID выгрузки должен быть указан")
 	}
 
-	err := impl.svc.CancelUnload(ctx, req.Msg.GetUnloadId())
+	scope, err := unloadAccessScope(ctx, true)
 	if err != nil {
+		return nil, human_error.Unauthorized(err, "Не удалось определить пользователя")
+	}
+
+	err = impl.svc.CancelUnload(ctx, req.Msg.GetUnloadId(), scope)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, human_error.NotFound(err, "Выгрузка не найдена")
+		}
 		logger.Error(ctx, "Failed to cancel unload", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

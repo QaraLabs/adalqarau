@@ -10,10 +10,10 @@ import (
 
 type unloadService interface {
 	CreateUnload(context.Context, export.Unload) (int64, error)
-	CancelUnload(context.Context, int64) error
-	GetUnloadList(context.Context) ([]export.Unload, error)
-	GetUnloadListByLogin(context.Context, string) ([]export.Unload, error)
-	GetDownloadURL(context.Context, int64) (string, error)
+	CancelUnload(context.Context, int64, export.AccessScope) error
+	GetUnloadList(context.Context, export.AccessScope) ([]export.Unload, error)
+	GetUnloadListByLogin(context.Context, string, export.AccessScope) ([]export.Unload, error)
+	GetDownloadURL(context.Context, int64, export.AccessScope) (string, error)
 }
 
 type Implementation struct {

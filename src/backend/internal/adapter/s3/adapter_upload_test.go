@@ -25,12 +25,84 @@ func (r nonSeekableReader) Read(p []byte) (int, error) {
 	return r.reader.Read(p)
 }
 
+func TestEnsureStagingLifecyclePreservesExistingRules(t *testing.T) {
+	var putBody []byte
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = io.WriteString(w, `<LifecycleConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Rule><ID>existing</ID><Filter><Prefix>keep/</Prefix></Filter><Status>Enabled</Status><Expiration><Days>30</Days></Expiration></Rule></LifecycleConfiguration>`)
+			return
+		}
+		var err error
+		putBody, err = io.ReadAll(r.Body)
+		require.NoError(t, err)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	client := awss3.NewFromConfig(aws.Config{
+		Region: "us-east-1", Credentials: credentials.NewStaticCredentialsProvider("access", "secret", ""), HTTPClient: server.Client(),
+	}, func(o *awss3.Options) { o.BaseEndpoint = aws.String(server.URL); o.UsePathStyle = true })
+
+	require.NoError(t, ensureStagingLifecycle(t.Context(), client, "bucket", 7))
+	require.Contains(t, string(putBody), "<ID>existing</ID>")
+	require.Contains(t, string(putBody), "<ID>"+stagingLifecycleRuleID+"</ID>")
+	require.Contains(t, string(putBody), "<Prefix>.staging/</Prefix>")
+	require.Contains(t, string(putBody), "<ID>"+stagingTagLifecycleRuleID+"</ID>")
+	require.Contains(t, string(putBody), "<Key>"+stagingLifecycleTagKey+"</Key>")
+	require.Contains(t, string(putBody), "<Days>7</Days>")
+}
+
+func TestPublishAndDeleteStagingObject(t *testing.T) {
+	var requests []struct {
+		method           string
+		path             string
+		copySource       string
+		tagging          string
+		taggingDirective string
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, struct {
+			method           string
+			path             string
+			copySource       string
+			tagging          string
+			taggingDirective string
+		}{r.Method, r.URL.Path, r.Header.Get("X-Amz-Copy-Source"), r.Header.Get("X-Amz-Tagging"), r.Header.Get("X-Amz-Tagging-Directive")})
+		w.WriteHeader(http.StatusOK)
+		if r.Method == http.MethodPut {
+			_, _ = w.Write([]byte(`<CopyObjectResult><ETag>"etag"</ETag><LastModified>2026-01-01T00:00:00Z</LastModified></CopyObjectResult>`))
+		}
+	}))
+	defer server.Close()
+	client := awss3.NewFromConfig(aws.Config{
+		Region:      "us-east-1",
+		Credentials: credentials.NewStaticCredentialsProvider("access", "secret", ""),
+		HTTPClient:  server.Client(),
+	}, func(o *awss3.Options) {
+		o.BaseEndpoint = aws.String(server.URL)
+		o.UsePathStyle = true
+	})
+	adapter := NewAdapter(client, "", "bucket")
+
+	require.NoError(t, adapter.PublishObject(t.Context(), "bucket", ".staging/report-lease.xlsx", "report.xlsx"))
+	require.NoError(t, adapter.DeleteObject(t.Context(), "bucket", ".staging/report-lease.xlsx"))
+	require.Len(t, requests, 2)
+	require.Equal(t, "PUT", requests[0].method)
+	require.Equal(t, "/bucket/report.xlsx", requests[0].path)
+	require.Contains(t, requests[0].copySource, "bucket")
+	require.Contains(t, requests[0].copySource, ".staging")
+	require.Empty(t, requests[0].tagging)
+	require.Equal(t, "REPLACE", requests[0].taggingDirective)
+	require.Equal(t, "DELETE", requests[1].method)
+	require.Equal(t, "/bucket/.staging/report-lease.xlsx", requests[1].path)
+}
+
 func TestUploadObjectUsesManagerRetriesForNonSeekableStream(t *testing.T) {
 	payload := []byte("streamed xlsx payload")
 	var (
 		mu       sync.Mutex
 		attempts int
 		bodies   [][]byte
+		tagging  string
 	)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -39,6 +111,7 @@ func TestUploadObjectUsesManagerRetriesForNonSeekableStream(t *testing.T) {
 			return
 		}
 		mu.Lock()
+		tagging = r.Header.Get("X-Amz-Tagging")
 		attempts++
 		bodies = append(bodies, body)
 		currentAttempt := attempts
@@ -73,16 +146,17 @@ func TestUploadObjectUsesManagerRetriesForNonSeekableStream(t *testing.T) {
 	key, err := adapter.UploadObject(
 		context.Background(),
 		"bucket",
-		"report.xlsx",
+		"e2e/run/unloads/.staging/report.xlsx",
 		nonSeekableReader{reader: bytes.NewReader(payload)},
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	)
 
 	require.NoError(t, err)
-	require.Equal(t, "report.xlsx", key)
+	require.Equal(t, "e2e/run/unloads/.staging/report.xlsx", key)
 	mu.Lock()
 	defer mu.Unlock()
 	require.Equal(t, 2, attempts)
 	require.Equal(t, payload, bodies[0])
 	require.Equal(t, payload, bodies[1])
+	require.Equal(t, stagingLifecycleTagKey+"="+stagingLifecycleTagValue, tagging)
 }

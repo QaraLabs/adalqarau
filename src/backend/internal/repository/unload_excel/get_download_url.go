@@ -3,12 +3,23 @@ package repository
 import (
 	"context"
 	"fmt"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
-func (r *Repository) GetDownloadURL(ctx context.Context, id int64) (string, error) {
+func (r *Repository) GetDownloadURL(ctx context.Context, id int64, scope export.AccessScope) (string, error) {
 	const op = "repository.Repository.GetDownloadURL"
 
-	url, err := r.queries.GetUnloadDownloadURL(ctx, int32(id))
+	url, err := r.queries.GetUnloadDownloadURL(ctx, db.GetUnloadDownloadURLParams{
+		ID:              int32(id),
+		ContextE2eRunID: accessE2ERunID(scope),
+		UserID:          &scope.UserID,
+		ContextLogin:    scope.Login,
+		AdminOverride:   scope.AdminOverride,
+		AllRegions:      scope.AllRegions,
+		RegionIds:       scope.RegionIDs,
+	})
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -23,13 +24,13 @@ func TestService_GetDownloadURL(t *testing.T) {
 		const unloadID int64 = 123
 		const expectedURL = "https://s3.example.com/bucket/file123.xlsx"
 
-		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64) (string, error) {
+		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (string, error) {
 			assert.Same(t, ctx, gotCtx)
 			assert.Equal(t, unloadID, gotID)
 			return expectedURL, nil
 		})
 
-		url, err := service.GetDownloadURL(ctx, unloadID)
+		url, err := service.GetDownloadURL(ctx, unloadID, export.AccessScope{})
 
 		require.NoError(t, err)
 		assert.Equal(t, expectedURL, url)
@@ -39,11 +40,11 @@ func TestService_GetDownloadURL(t *testing.T) {
 		t.Parallel()
 
 		repositoryErr := errors.New("repository unavailable")
-		service := newDownloadURLService(t, func(context.Context, int64) (string, error) {
+		service := newDownloadURLService(t, func(context.Context, int64, export.AccessScope) (string, error) {
 			return "ignored URL", repositoryErr
 		})
 
-		url, err := service.GetDownloadURL(t.Context(), 456)
+		url, err := service.GetDownloadURL(t.Context(), 456, export.AccessScope{})
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, repositoryErr)
@@ -57,14 +58,14 @@ func TestService_GetDownloadURL(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64) (string, error) {
+		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (string, error) {
 			assert.Same(t, ctx, gotCtx)
 			assert.Equal(t, int64(789), gotID)
 			assert.ErrorIs(t, gotCtx.Err(), context.Canceled)
 			return "", gotCtx.Err()
 		})
 
-		url, err := service.GetDownloadURL(ctx, 789)
+		url, err := service.GetDownloadURL(ctx, 789, export.AccessScope{})
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, context.Canceled)
@@ -74,7 +75,7 @@ func TestService_GetDownloadURL(t *testing.T) {
 
 func newDownloadURLService(
 	t *testing.T,
-	getDownloadURL func(context.Context, int64) (string, error),
+	getDownloadURL func(context.Context, int64, export.AccessScope) (string, error),
 ) *unload_excel.Service {
 	t.Helper()
 

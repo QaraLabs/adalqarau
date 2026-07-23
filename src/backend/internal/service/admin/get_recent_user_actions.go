@@ -11,15 +11,16 @@ import (
 
 // UserAction represents a user action with all details.
 type UserAction struct {
-	ID          int64
-	Login       string
-	FullName    string
-	Indicator   int32
-	IndicatorID int64
-	Status      int32
-	Reason      string
-	CreatedAt   time.Time
-	IsLatest    bool
+	ID               int64
+	Login            string
+	FullName         string
+	Indicator        int32
+	IndicatorID      int64
+	JointBidderArity int32
+	Status           int32
+	Reason           string
+	CreatedAt        time.Time
+	IsLatest         bool
 }
 
 // UserActionsFilter contains filter parameters.
@@ -76,15 +77,16 @@ func (s *Service) GetRecentUserActions(
 			reason = *row.Reason
 		}
 		actions[i] = UserAction{
-			ID:          row.ID,
-			Login:       row.Login,
-			FullName:    row.FullName,
-			Indicator:   row.Indicator,
-			IndicatorID: row.IndicatorID,
-			Status:      row.Status,
-			Reason:      reason,
-			CreatedAt:   row.CreatedAt.Time,
-			IsLatest:    row.IsLatest,
+			ID:               row.ID,
+			Login:            row.Login,
+			FullName:         row.FullName,
+			Indicator:        row.Indicator,
+			IndicatorID:      row.IndicatorID,
+			JointBidderArity: int32(lo.FromPtr(row.JointBidderArity)),
+			Status:           row.Status,
+			Reason:           reason,
+			CreatedAt:        row.CreatedAt.Time,
+			IsLatest:         row.IsLatest,
 		}
 	}
 

@@ -16,11 +16,11 @@ func GenerateCustomerSupplierPairsExcelStream(
 ) (*io.PipeReader, error) {
 	const op = "excel.GenerateCustomerSupplierPairsExcelStream"
 
-	f := excelize.NewFile()
+	f := newWorkbook(ctx)
 	if err := createSheetCustomerSupplierPairs(ctx, f, "Sheet1", pairs); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	reader, err := CreatePipeAndWrite(f)
+	reader, err := createPipeAndWrite(ctx, f)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

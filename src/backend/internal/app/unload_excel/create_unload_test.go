@@ -22,14 +22,16 @@ func (s *createUnloadServiceStub) CreateUnload(_ context.Context, unload export.
 	s.created = append(s.created, unload)
 	return 42, nil
 }
-func (*createUnloadServiceStub) CancelUnload(context.Context, int64) error { return nil }
-func (*createUnloadServiceStub) GetUnloadList(context.Context) ([]export.Unload, error) {
+func (*createUnloadServiceStub) CancelUnload(context.Context, int64, export.AccessScope) error {
+	return nil
+}
+func (*createUnloadServiceStub) GetUnloadList(context.Context, export.AccessScope) ([]export.Unload, error) {
 	return nil, nil
 }
-func (*createUnloadServiceStub) GetUnloadListByLogin(context.Context, string) ([]export.Unload, error) {
+func (*createUnloadServiceStub) GetUnloadListByLogin(context.Context, string, export.AccessScope) ([]export.Unload, error) {
 	return nil, nil
 }
-func (*createUnloadServiceStub) GetDownloadURL(context.Context, int64) (string, error) {
+func (*createUnloadServiceStub) GetDownloadURL(context.Context, int64, export.AccessScope) (string, error) {
 	return "", nil
 }
 

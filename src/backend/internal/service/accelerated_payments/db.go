@@ -26,6 +26,41 @@ const (
 	subjectTypeSupplier = 3
 )
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]analysis.ProblematicContract, error) {
+	params := buildProblematicContractsParams(filter)
+	rows, err := s.queries.ListProblematicContractsExportBatch(ctx, db.ListProblematicContractsExportBatchParams{
+		AfterID:         afterID,
+		Status:          params.Status,
+		Year:            params.Year,
+		RegionIds:       params.RegionIds,
+		TradeMethodName: params.TradeMethodName,
+		CustomerSearch:  params.CustomerSearch,
+		SupplierSearch:  params.SupplierSearch,
+		IDSearch:        params.IDSearch,
+		LimitCount:      limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list problematic contracts export batch: %w", err)
+	}
+	contracts := make([]analysis.ProblematicContract, 0, len(rows))
+	for _, row := range rows {
+		contracts = append(contracts, analysis.ProblematicContract{
+			ID: row.ID, ContractNumberSys: row.ContractNumberSys, CrDate: row.PcCrdate,
+			PayDate: row.PcPayDate, PaySum: row.PaySum, ActTypes: row.ActTypes,
+			CustomerBIN: row.CustomerBin, SupplierBIN: row.SupplierBin,
+			FaktTradeName: row.FaktTradeName, Status: common.IndicatorStatus(row.Status),
+			Reason: row.Reason, AssignedTo: row.AssignedTo, AssignedToName: row.AssignedToName,
+			LastContractDate: sqlcutil.AnyStringOrNil(row.LastContractDate),
+		})
+	}
+	return contracts, nil
+}
+
 func (s *Service) getProblematicContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,

@@ -16,6 +16,7 @@ type Queries interface {
 	GetMinimalDumpingContracts(ctx context.Context, arg db.GetMinimalDumpingContractsParams) ([]db.GetMinimalDumpingContractsRow, error)
 	GetMinimalDumpingContractsAll(ctx context.Context, arg db.GetMinimalDumpingContractsAllParams) ([]db.GetMinimalDumpingContractsAllRow, error)
 	GetMinimalDumpingLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
+	ListMinimalDumpingContractsExportBatch(ctx context.Context, arg db.ListMinimalDumpingContractsExportBatchParams) ([]db.ListMinimalDumpingContractsExportBatchRow, error)
 	ProcessMinimalDumpingContracts(ctx context.Context, arg db.ProcessMinimalDumpingContractsParams) (db.ProcessMinimalDumpingContractsRow, error)
 	UpdateMinimalDumpingContract(ctx context.Context, arg db.UpdateMinimalDumpingContractParams) error
 }

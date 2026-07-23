@@ -82,7 +82,7 @@ FROM (
         COUNT(*) FILTER (WHERE jb2.status = sqlc.arg(status_in_progress)),
         COUNT(*) FILTER (WHERE jb2.status = sqlc.arg(status_resolved)),
         COUNT(*) FILTER (WHERE jb2.status = sqlc.arg(status_rejected))
-    FROM partnerships.joint_bidders_2_years jb2
+    FROM partnerships.joint_bidders_2_active jb2
     WHERE jb2.hidden = false AND jb2.year = sqlc.arg(year)
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR jb2.region_id = ANY(sqlc.arg(region_ids)::int[]))
     UNION ALL
@@ -179,7 +179,7 @@ FROM (
     UNION ALL
     SELECT ((sqlc.arg(indicator_ids)::text[])[8])::text, id::bigint, participant_bin_1::text, max_percentage::float8,
         COALESCE(updated_at, created_at, NOW()), region_id::integer
-    FROM partnerships.joint_bidders_2_years jb2
+    FROM partnerships.joint_bidders_2_active jb2
     WHERE jb2.hidden = false AND jb2.status = sqlc.arg(status) AND jb2.assigned_to = sqlc.arg(username)
         AND ((sqlc.arg(indicator_ids)::text[])[8]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR jb2.region_id = ANY(sqlc.arg(region_ids)::int[]))
@@ -210,7 +210,8 @@ LIMIT sqlc.arg(limit_count);
 
 -- name: ListHomeActivity :many
 WITH candidate_events AS (
-    SELECT ie.id, ie.created_at, ie.status, ie.indicator, ie.indicator_id, ie.reason, ie.login
+    SELECT ie.id, ie.created_at, ie.status, ie.indicator, ie.indicator_id, ie.reason, ie.login,
+        ie.joint_bidder_arity
     FROM indicator_events ie
     WHERE ie.indicator = ANY(sqlc.arg(indicator_ids)::int[])
         AND (sqlc.narg(username)::text IS NULL OR ie.login = sqlc.narg(username))
@@ -245,15 +246,17 @@ event_region_candidates AS (
     JOIN indicators.minimal_dumping md
         ON ce.indicator = 6 AND md.id = ce.indicator_id
     UNION ALL
-    SELECT ce.id, jb2.region_id::integer, jb2.hidden
+    SELECT ce.id, identity.last_region_id::integer, workflow.hidden
     FROM candidate_events ce
-    JOIN partnerships.joint_bidders_2_years jb2
-        ON ce.indicator = 7 AND jb2.id = ce.indicator_id
+    JOIN partnerships.joint_bidders_2_identity identity
+        ON ce.indicator = 7 AND ce.joint_bidder_arity = 2 AND identity.id = ce.indicator_id
+    JOIN partnerships.joint_bidders_2_workflow workflow ON workflow.id = identity.id
     UNION ALL
-    SELECT ce.id, jb3.region_id::integer, jb3.hidden
+    SELECT ce.id, identity.last_region_id::integer, workflow.hidden
     FROM candidate_events ce
-    JOIN partnerships.joint_bidders_3_years jb3
-        ON ce.indicator = 7 AND jb3.id = ce.indicator_id
+    JOIN partnerships.joint_bidders_3_identity identity
+        ON ce.indicator = 7 AND ce.joint_bidder_arity = 3 AND identity.id = ce.indicator_id
+    JOIN partnerships.joint_bidders_3_workflow workflow ON workflow.id = identity.id
     UNION ALL
     SELECT ce.id, anp.region_id::integer, anp.hidden
     FROM candidate_events ce
@@ -378,7 +381,7 @@ FROM (
     UNION ALL
     (SELECT 8, ((sqlc.arg(indicator_ids)::text[])[8])::text, id::bigint, participant_bin_1::text, max_percentage::float8,
         COALESCE(updated_at, created_at, NOW()), region_id::integer
-    FROM partnerships.joint_bidders_2_years jb2
+    FROM partnerships.joint_bidders_2_active jb2
     WHERE jb2.hidden = false AND jb2.status = sqlc.arg(status)
         AND ((sqlc.arg(indicator_ids)::text[])[8]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR jb2.region_id = ANY(sqlc.arg(region_ids)::int[]))
@@ -452,7 +455,7 @@ FROM (
         AND ((sqlc.arg(indicator_ids)::text[])[7]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
         AND (sqlc.narg(assigned_to)::text IS NULL OR assigned_to = sqlc.narg(assigned_to))
-    UNION ALL SELECT COUNT(*) FROM partnerships.joint_bidders_2_years jb2
+    UNION ALL SELECT COUNT(*) FROM partnerships.joint_bidders_2_active jb2
     WHERE hidden = false AND status = sqlc.arg(status)
         AND ((sqlc.arg(indicator_ids)::text[])[8]) = ANY(sqlc.arg(allowed_indicator_ids)::text[])
         AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR region_id = ANY(sqlc.arg(region_ids)::int[]))
@@ -521,7 +524,7 @@ FROM (
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[5])::text, ((sqlc.arg(indicator_labels)::text[])[5])::text, COUNT(*) FROM indicators.anomalous_prices anp WHERE anp.status = sqlc.arg(status) AND anp.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR anp.year = sqlc.arg(year)) AND anp.hidden = false
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[6])::text, ((sqlc.arg(indicator_labels)::text[])[6])::text, COUNT(*) FROM indicators.contract_fragmentation cf WHERE cf.status = sqlc.arg(status) AND cf.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR cf.year = sqlc.arg(year)) AND cf.hidden = false
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[7])::text, ((sqlc.arg(indicator_labels)::text[])[7])::text, COUNT(*) FROM partnerships.partnership_intensity_years pi WHERE pi.status = sqlc.arg(status) AND pi.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR pi.year = sqlc.arg(year)) AND pi.hidden = false
-    UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[8])::text, ((sqlc.arg(indicator_labels)::text[])[8])::text, COUNT(*) FROM partnerships.joint_bidders_2_years jb2 WHERE jb2.status = sqlc.arg(status) AND jb2.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR jb2.year = sqlc.arg(year)) AND jb2.hidden = false
+    UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[8])::text, ((sqlc.arg(indicator_labels)::text[])[8])::text, COUNT(*) FROM partnerships.joint_bidders_2_active jb2 WHERE jb2.status = sqlc.arg(status) AND jb2.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR jb2.year = sqlc.arg(year)) AND jb2.hidden = false
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[9])::text, ((sqlc.arg(indicator_labels)::text[])[9])::text, COUNT(*) FROM indicators.seasonal_year_end_spike syes WHERE syes.status = sqlc.arg(status) AND syes.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR syes.year = sqlc.arg(year)) AND syes.hidden = false
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[10])::text, ((sqlc.arg(indicator_labels)::text[])[10])::text, COUNT(*) FROM indicators.duplicate_plan_costs dpc WHERE dpc.status = sqlc.arg(status) AND dpc.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR dpc.year = sqlc.arg(year)) AND dpc.hidden = false
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[11])::text, ((sqlc.arg(indicator_labels)::text[])[11])::text, COUNT(*) FROM indicators.unit_quantity_anomalies uqa WHERE uqa.status = sqlc.arg(status) AND uqa.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR uqa.year = sqlc.arg(year)) AND uqa.hidden = false
@@ -563,14 +566,14 @@ ORDER BY participant_count ASC;
 
 -- name: ListHomeHighRiskCobidderPairs :many
 SELECT year, COUNT(*)::bigint AS pair_count
-FROM partnerships.joint_bidders_2_years jb2
+FROM partnerships.joint_bidders_2_active jb2
 WHERE jb2.year >= sqlc.arg(from_year) AND jb2.year <= sqlc.arg(to_year)
     AND max_percentage >= sqlc.arg(threshold)
 GROUP BY jb2.year ORDER BY year ASC;
 
 -- name: ListHomeHighRiskCobidderTriples :many
 SELECT year, COUNT(*)::bigint AS pair_count
-FROM partnerships.joint_bidders_3_years jb3
+FROM partnerships.joint_bidders_3_active jb3
 WHERE jb3.year >= sqlc.arg(from_year) AND jb3.year <= sqlc.arg(to_year)
     AND max_percentage >= sqlc.arg(threshold)
 GROUP BY jb3.year ORDER BY year ASC;
@@ -609,7 +612,7 @@ WITH all_indicators AS (
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[10])::text, ((sqlc.arg(indicator_labels)::text[])[10])::text, dpc.year, COUNT(*) FROM indicators.duplicate_plan_costs dpc WHERE dpc.status = sqlc.arg(status) AND dpc.region_id = sqlc.arg(region_id) AND dpc.year >= sqlc.arg(from_year) AND dpc.year <= sqlc.arg(to_year) AND dpc.hidden = false GROUP BY dpc.year
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[11])::text, ((sqlc.arg(indicator_labels)::text[])[11])::text, uqa.year, COUNT(*) FROM indicators.unit_quantity_anomalies uqa WHERE uqa.status = sqlc.arg(status) AND uqa.region_id = sqlc.arg(region_id) AND uqa.year >= sqlc.arg(from_year) AND uqa.year <= sqlc.arg(to_year) AND uqa.hidden = false GROUP BY uqa.year
     UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[7])::text, ((sqlc.arg(indicator_labels)::text[])[7])::text, pi.year, COUNT(*) FROM partnerships.partnership_intensity_years pi WHERE pi.status = sqlc.arg(status) AND pi.region_id = sqlc.arg(region_id) AND pi.year >= sqlc.arg(from_year) AND pi.year <= sqlc.arg(to_year) AND pi.hidden = false GROUP BY pi.year
-    UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[8])::text, ((sqlc.arg(indicator_labels)::text[])[8])::text, jb2.year, COUNT(*) FROM partnerships.joint_bidders_2_years jb2 WHERE jb2.status = sqlc.arg(status) AND jb2.region_id = sqlc.arg(region_id) AND jb2.year >= sqlc.arg(from_year) AND jb2.year <= sqlc.arg(to_year) AND jb2.hidden = false GROUP BY jb2.year
+    UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[8])::text, ((sqlc.arg(indicator_labels)::text[])[8])::text, jb2.year, COUNT(*) FROM partnerships.joint_bidders_2_active jb2 WHERE jb2.status = sqlc.arg(status) AND jb2.region_id = sqlc.arg(region_id) AND jb2.year >= sqlc.arg(from_year) AND jb2.year <= sqlc.arg(to_year) AND jb2.hidden = false GROUP BY jb2.year
 )
 SELECT indicator, label, year, indicator_count FROM all_indicators ORDER BY indicator, year;
 
@@ -633,7 +636,7 @@ LIMIT CASE WHEN sqlc.arg(max_edges)::int > 0 THEN sqlc.arg(max_edges)::int ELSE 
 SELECT participant_bin_1 AS source_bin, participant_bin_2 AS target_bin, joint_tender_count::bigint AS edge_count,
     max_percentage::float8 AS customer_percentage, max_percentage::float8 AS supplier_percentage,
     region_id, 0::int AS status, id AS indicator_id
-FROM partnerships.joint_bidders_2_years jb2
+FROM partnerships.joint_bidders_2_active jb2
 WHERE jb2.year = sqlc.arg(year) AND jb2.hidden = false AND joint_tender_count >= sqlc.arg(min_edge_weight)
     AND (sqlc.arg(min_percentage)::double precision <= 0 OR max_percentage >= sqlc.arg(min_percentage))
     AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR jb2.region_id = ANY(sqlc.arg(region_ids)::int[]))

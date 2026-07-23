@@ -13,6 +13,8 @@ type Queries interface {
 	GetContractsAll(ctx context.Context, arg db.GetContractsAllParams) ([]db.GetContractsAllRow, error)
 	GetLastSyncTime(ctx context.Context, entityType string) (pgtype.Timestamptz, error)
 	ListContractPayments(ctx context.Context) ([]db.ListContractPaymentsRow, error)
+	ListContractPaymentsExportBatch(ctx context.Context, arg db.ListContractPaymentsExportBatchParams) ([]db.ListContractPaymentsExportBatchRow, error)
+	ListContractsExportBatch(ctx context.Context, arg db.ListContractsExportBatchParams) ([]db.ListContractsExportBatchRow, error)
 	ListContractsWithoutRegion(ctx context.Context, arg db.ListContractsWithoutRegionParams) ([]db.ListContractsWithoutRegionRow, error)
 	ListRegions(ctx context.Context) ([]db.Region, error)
 	SetTransactionReadCommitted(ctx context.Context) error

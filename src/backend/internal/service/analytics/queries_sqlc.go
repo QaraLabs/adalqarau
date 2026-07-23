@@ -8,6 +8,7 @@ import (
 
 type Queries interface {
 	DeleteIndicatorResponseCacheByIndicators(ctx context.Context, indicators []string) error
+	GuardAnalyticsAgainstJointBiddersRecalculation(ctx context.Context) (bool, error)
 	HasAnyAnalyticsData(ctx context.Context) (*bool, error)
 	RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context, pendingStatus int32) error
 	RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context, pendingStatus int32) error
@@ -21,13 +22,4 @@ type Queries interface {
 	SetAnalyticsJIT(ctx context.Context, value string) error
 	SetAnalyticsStatementTimeout(ctx context.Context, value string) error
 	SetAnalyticsWorkMem(ctx context.Context, value string) error
-	TruncateAnalyticsCompanyIndicatorCounts(ctx context.Context) error
-	TruncateAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context) error
-	TruncateAnalyticsIndicatorsByRegion(ctx context.Context) error
-	TruncateAnalyticsIndicatorsByYear(ctx context.Context) error
-	TruncateAnalyticsMarketStats(ctx context.Context) error
-	TruncateAnalyticsParticipantDistribution(ctx context.Context) error
-	TruncateAnalyticsPartnershipByTradeMethod(ctx context.Context) error
-	TruncateAnalyticsRegionalTrends(ctx context.Context) error
-	TruncateAnalyticsTenderCompetition(ctx context.Context) error
 }

@@ -16,6 +16,7 @@ type Queries interface {
 	GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error)
 	GetProblematicContracts(ctx context.Context, arg db.GetProblematicContractsParams) ([]db.GetProblematicContractsRow, error)
 	GetProblematicContractsAll(ctx context.Context, arg db.GetProblematicContractsAllParams) ([]db.GetProblematicContractsAllRow, error)
+	ListProblematicContractsExportBatch(ctx context.Context, arg db.ListProblematicContractsExportBatchParams) ([]db.ListProblematicContractsExportBatchRow, error)
 	ProcessProblematicContracts(ctx context.Context, arg db.ProcessProblematicContractsParams) (db.ProcessProblematicContractsRow, error)
 	UpdateProblematicContract(ctx context.Context, arg db.UpdateProblematicContractParams) error
 }

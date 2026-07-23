@@ -43,15 +43,21 @@ func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, header
 	}
 }
 
-func CreatePipeAndWrite(f *excelize.File) (*io.PipeReader, error) {
+func CreatePipeAndWrite(ctx context.Context, f *excelize.File) (*io.PipeReader, error) {
+	return createPipeAndWrite(ctx, f)
+}
+
+func createPipeAndWrite(ctx context.Context, f *excelize.File) (*io.PipeReader, error) {
 	const op = "excel.CreatePipeAndWrite"
 
 	reader, writer := io.Pipe()
 	go func() {
-		defer writer.Close()
-		if err := f.Write(writer); err != nil {
-			writer.CloseWithError(fmt.Errorf("%s: failed to write excel data: %w", op, err))
+		defer func() { _ = f.Close() }()
+		if err := f.Write(&contextWriter{ctx: ctx, writer: writer}); err != nil {
+			_ = writer.CloseWithError(fmt.Errorf("%s: failed to write excel data: %w", op, err))
+			return
 		}
+		_ = writer.Close()
 	}()
 	return reader, nil
 }
@@ -138,8 +144,8 @@ func createSheetStylesByGroups(f *excelize.File, groups styleGroups) (*excelStyl
 
 func createOrRenameNamedSheet(f *excelize.File, sheetName string, isFirst bool) (string, error) {
 	if isFirst {
-		_, sheetIndexErr := f.GetSheetIndex("Sheet1")
-		if sheetIndexErr == nil {
+		sheetIndex, sheetIndexErr := f.GetSheetIndex("Sheet1")
+		if sheetIndexErr == nil && sheetIndex >= 0 {
 			if setNameErr := f.SetSheetName("Sheet1", sheetName); setNameErr != nil {
 				return "", fmt.Errorf("failed to rename Sheet1: %w", setNameErr)
 			}
@@ -247,7 +253,7 @@ func GenerateDumpingContractsExcelStreamGeneric[T DumpingContractLike](
 ) (*io.PipeReader, error) {
 	const op = "excel.GenerateDumpingContractsExcelStreamGeneric"
 
-	f := excelize.NewFile()
+	f := newWorkbook(ctx)
 	if err := createSheetDumpingContractsGeneric(
 		ctx,
 		f,
@@ -257,7 +263,7 @@ func GenerateDumpingContractsExcelStreamGeneric[T DumpingContractLike](
 	); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	reader, err := CreatePipeAndWrite(f)
+	reader, err := CreatePipeAndWrite(ctx, f)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

@@ -22,6 +22,10 @@ env:
   INFRA_DIR: /home/vm/adalqarau
   REGISTRY: localhost:5000
   IMAGE: localhost:5000/adalqarau-backend
+  MAINTENANCE_LOCK: /run/lock/adalqarau-docker-maintenance.lock
+  MAINTENANCE_READY: /home/vm/adalqarau/.adalqarau-docker-cleanup-ready
+  POSTGRES_MIGRATION_RESERVE_BYTES_V1: "68719476736"
+  VERSION: ${{ inputs.version }}
 
 jobs:
   build:
@@ -34,31 +38,40 @@ jobs:
       - name: Checkout tag on server
         run: |
           set -euo pipefail
-          echo "Building: ${{ inputs.version }}"
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
+          touch "${{ env.MAINTENANCE_READY }}"
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Version must be a strict semantic version (for example, 1.23.0)"
+            exit 64
+          fi
+          echo "Building: $VERSION"
           if [ ! -d "${{ env.REPO_DIR }}/.git" ]; then
             mkdir -p "${{ env.INFRA_DIR }}"
             git clone "https://github.com/${{ github.repository }}.git" "${{ env.REPO_DIR }}"
           fi
           cd "${{ env.REPO_DIR }}"
           git fetch origin --tags
-          git checkout "tags/backend-v${{ inputs.version }}" --force
-          echo "Checked out: backend-v${{ inputs.version }} ($(git rev-parse HEAD))"
+          git checkout "tags/backend-v${VERSION}" --force
+          echo "Checked out: backend-v${VERSION} ($(git rev-parse HEAD))"
 
       - name: Build and push image
         run: |
           set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
           cd "${{ env.REPO_DIR }}"
           COMMIT=$(git rev-parse HEAD)
           docker build \
             -f src/backend/Dockerfile \
-            --build-arg BUILD_VERSION="${{ inputs.version }}" \
+            --build-arg BUILD_VERSION="$VERSION" \
             --build-arg BUILD_COMMIT="$COMMIT" \
-            -t "${{ env.IMAGE }}:${{ inputs.version }}" \
+            -t "${{ env.IMAGE }}:${VERSION}" \
             -t "${{ env.IMAGE }}:latest" \
             .
-          docker push "${{ env.IMAGE }}:${{ inputs.version }}"
+          docker push "${{ env.IMAGE }}:${VERSION}"
           docker push "${{ env.IMAGE }}:latest"
-          echo "Pushed ${{ env.IMAGE }}:${{ inputs.version }}"
+          echo "Pushed ${{ env.IMAGE }}:${VERSION}"
 
   deploy:
     runs-on: self-hosted
@@ -70,9 +83,15 @@ jobs:
         id: prepare
         run: |
           set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
           COMPOSE_FILE_PATH="${{ env.INFRA_DIR }}/docker-compose.yml"
           BACKUP_DIR="${{ env.INFRA_DIR }}/.adalqarau-deploy-backup-${GITHUB_RUN_ID}"
-          CANDIDATE_IMAGE="${{ env.IMAGE }}:${{ inputs.version }}"
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Version must be a strict semantic version (for example, 1.23.0)"
+            exit 64
+          fi
+          CANDIDATE_IMAGE="${{ env.IMAGE }}:${VERSION}"
           ROLLBACK_IMAGE="${{ env.IMAGE }}:rollback-${GITHUB_RUN_ID}"
           mkdir -p "$BACKUP_DIR"
           printf 'BACKUP_DIR=%s\n' "$BACKUP_DIR" >> "$GITHUB_ENV"
@@ -131,25 +150,140 @@ jobs:
             echo "- Database migrations are forward-only; automated workload rollback does not reverse schema changes."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Pull candidate and run migrations
+      - name: Activate and verify PostgreSQL configuration
         run: |
           set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
+          touch "$BACKUP_DIR/postgres-touched"
+          "${{ env.REPO_DIR }}/.github/scripts/activate-postgres-config.sh" \
+            "${{ env.REPO_DIR }}/infra/stage/postgres" \
+            "${{ env.INFRA_DIR }}/postgres" \
+            "${{ env.INFRA_DIR }}/docker-compose.yml" \
+            "${{ env.INFRA_DIR }}"
+
+      - name: Drain workload, pull candidate, and run migrations
+        run: |
+          set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
           unset COMPOSE_FILE
+          CURRENT_COMPOSE="${{ env.INFRA_DIR }}/docker-compose.yml"
           docker pull "$CANDIDATE_IMAGE"
+          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" stop -t 180 adalqarau
+          touch "$BACKUP_DIR/workload-stopped"
+          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" rm -f adalqarau
+          touch "$BACKUP_DIR/old-container-removed"
+          PREVIOUS_IMAGE_ID=$(cat "$BACKUP_DIR/previous-image-id")
+          WRITER_FENCE="${{ env.REPO_DIR }}/.github/scripts/assert-no-backend-writers.sh"
+          "$WRITER_FENCE" "$PREVIOUS_IMAGE_ID" "post-drain fence"
+          touch "$BACKUP_DIR/all-backend-images-fenced"
+          DB_USER=$(awk -F= '$1 == "DB_USER" {print substr($0,index($0,"=")+1); exit}' "${{ env.INFRA_DIR }}/.env")
+          DB_NAME=$(awk -F= '$1 == "DB_NAME" {print substr($0,index($0,"=")+1); exit}' "${{ env.INFRA_DIR }}/.env")
+          RUNTIME_DB_USER=$DB_USER
+          MIGRATOR_DB_USER=$DB_USER
+          if [ -z "$DB_USER" ] || [ -z "$DB_NAME" ]; then
+            echo "::error::Cannot identify the backend database principal for the writer-session fence"
+            exit 1
+          fi
+          if [ "$RUNTIME_DB_USER" != "$MIGRATOR_DB_USER" ]; then
+            echo "::error::Split runtime/migrator roles require an audited temporary privilege revocation and restoration policy before migration"
+            exit 1
+          fi
+          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+            psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -c \
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename=current_user AND pid<>pg_backend_pid() AND backend_type='client backend'"
+          REMAINING_WRITERS=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+            psql -v ON_ERROR_STOP=1 -At -U "$DB_USER" -d "$DB_NAME" -c \
+            "SELECT count(*) FROM pg_stat_activity WHERE usename=current_user AND pid<>pg_backend_pid() AND backend_type='client backend'")
+          if [ "$REMAINING_WRITERS" != 0 ]; then
+            echo "::error::Old backend writer sessions remain after termination"
+            exit 1
+          fi
+          touch "$BACKUP_DIR/old-writer-sessions-terminated"
+          "$WRITER_FENCE" "$PREVIOUS_IMAGE_ID" "immediately before pre-migration arity preflight"
+          ARITY_PREFLIGHT_SQL="${{ env.REPO_DIR }}/.github/scripts/joint-bidder-arity-preflight.sql"
+          ARITY_PREFLIGHT_CHECK="${{ env.REPO_DIR }}/.github/scripts/check-joint-bidder-arity-preflight.sh"
+          ARITY_PREFLIGHT_OUTPUT="$BACKUP_DIR/joint-bidder-arity-preflight.txt"
+          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+            psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -f - \
+            < "$ARITY_PREFLIGHT_SQL" > "$ARITY_PREFLIGHT_OUTPUT"
+          ARITY_PREFLIGHT_RESULT=$(cat "$ARITY_PREFLIGHT_OUTPUT")
+          {
+            echo "- Pre-migration joint-bidder arity preflight (read-only): \`$ARITY_PREFLIGHT_RESULT\`"
+            echo "- Preflight audit: \`$ARITY_PREFLIGHT_OUTPUT\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          "$ARITY_PREFLIGHT_CHECK" "$ARITY_PREFLIGHT_OUTPUT"
+          touch "$BACKUP_DIR/joint-bidder-arity-preflight-passed"
+          PEAK_WAL_FILE="${{ env.INFRA_DIR }}/.adalqarau-15m-peak-wal-delta-bytes"
+          if [ ! -f "$PEAK_WAL_FILE" ]; then
+            echo "::error::A recorded 15-minute peak WAL delta is a deployment precondition"
+            exit 1
+          fi
+          PEAK_WAL_DELTA_BYTES=$(tr -d '[:space:]' < "$PEAK_WAL_FILE")
+          CONFIGURED_RESERVE_BYTES="${{ env.POSTGRES_MIGRATION_RESERVE_BYTES_V1 }}"
+          POSTGRES_PREFLIGHT_OUTPUT="$BACKUP_DIR/postgres-migration-preflight.txt"
+          "${{ env.REPO_DIR }}/.github/scripts/postgres-migration-preflight.sh" \
+            "$CURRENT_COMPOSE" \
+            "${{ env.INFRA_DIR }}" \
+            "${{ env.INFRA_DIR }}/postgres" \
+            "$PEAK_WAL_DELTA_BYTES" \
+            "$CONFIGURED_RESERVE_BYTES" > "$POSTGRES_PREFLIGHT_OUTPUT"
+          cat "$POSTGRES_PREFLIGHT_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+          touch "$BACKUP_DIR/postgres-migration-preflight-passed"
+          "$WRITER_FENCE" "$PREVIOUS_IMAGE_ID" "immediately before migrator"
+          touch "$BACKUP_DIR/migration-started"
           docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" --profile migrations pull migrator
-          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" --profile migrations run --rm --no-deps migrator
-          echo "Candidate migrations completed without changing the running workload"
+          MIGRATION_OVERALL_TIMEOUT=10m \
+          MIGRATION_CONNECT_TIMEOUT=10s \
+          MIGRATION_DDL_LOCK_TIMEOUT=30s \
+          MIGRATION_STATEMENT_TIMEOUT=5m \
+          MIGRATION_UNLOCK_TIMEOUT=10s \
+            docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" --profile migrations run --rm --no-deps migrator
+          "$WRITER_FENCE" "$PREVIOUS_IMAGE_ID" "immediately after migrator"
+          DB_CONTAINER=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" ps -q db)
+          docker exec "$DB_CONTAINER" sh -lc \
+            'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT queryid FROM public.pg_stat_statements LIMIT 1" -c "SELECT stats_reset FROM public.pg_stat_statements_info"' \
+            >/dev/null
+          touch "$BACKUP_DIR/migrations-completed"
+          echo "Candidate migrations completed after the older workload was fully stopped; pg_stat_statements views are usable"
+
+      - name: Attest joint-bidder capacity before scheduler startup
+        run: |
+          set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
+          CURRENT_COMPOSE="${{ env.INFRA_DIR }}/docker-compose.yml"
+          DB_USER=$(awk -F= '$1 == "DB_USER" {print substr($0,index($0,"=")+1); exit}' "${{ env.INFRA_DIR }}/.env")
+          DB_NAME=$(awk -F= '$1 == "DB_NAME" {print substr($0,index($0,"=")+1); exit}' "${{ env.INFRA_DIR }}/.env")
+          read -r MIN_FREE FIXED WAL_PER_ROW < <(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+            psql -v ON_ERROR_STOP=1 -At -F ' ' -U "$DB_USER" -d "$DB_NAME" -c \
+            "SELECT min_free_space_bytes,packet_fixed_overhead_bytes,packet_wal_bytes_per_output_row FROM partnerships.joint_bidders_recalculation_request WHERE singleton")
+          AVAILABLE_BYTES=$(df -PB1 "${{ env.INFRA_DIR }}/postgres" | awk 'NR==2 {print $4}')
+          REQUIRED_BYTES=$((MIN_FREE + FIXED + 100000 * WAL_PER_ROW))
+          if [ "$AVAILABLE_BYTES" -lt "$REQUIRED_BYTES" ]; then
+            echo "::error::Joint-bidder disk gate failed: available=$AVAILABLE_BYTES required=$REQUIRED_BYTES"
+            exit 1
+          fi
+          ATTESTED=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+            psql -v ON_ERROR_STOP=1 -At -U "$DB_USER" -d "$DB_NAME" -c \
+            "SELECT partnerships.attest_joint_bidders_capacity()")
+          if [ "$ATTESTED" != t ]; then
+            echo "::error::Joint-bidder database/temp/WAL capacity attestation failed or a building generation already exists"
+            exit 1
+          fi
+          touch "$BACKUP_DIR/joint-bidder-capacity-attested"
+          echo "Joint-bidder live database, temp, WAL, and filesystem capacity attested before scheduler startup"
 
       - name: Deploy candidate
         run: |
           set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
           COMPOSE_FILE_PATH="${{ env.INFRA_DIR }}/docker-compose.yml"
           unset COMPOSE_FILE
           touch "$BACKUP_DIR/compose-touched"
           cp "$COMPOSE_CANDIDATE" "$COMPOSE_FILE_PATH"
-          touch "$BACKUP_DIR/postgres-touched"
-          rm -rf "${{ env.INFRA_DIR }}/postgres"
-          cp -a "${{ env.REPO_DIR }}/infra/stage/postgres" "${{ env.INFRA_DIR }}/postgres"
           touch "$BACKUP_DIR/deploy-started"
           docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_FILE_PATH" up -d --no-deps --no-build adalqarau
           echo "Candidate workload replaced"
@@ -158,6 +292,8 @@ jobs:
         id: verify
         run: |
           set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
           COMPOSE_FILE_PATH="${{ env.INFRA_DIR }}/docker-compose.yml"
           stable_ready() {
             local initial_id="" initial_restarts="" id running health restarts consecutive=0
@@ -199,6 +335,9 @@ jobs:
       - name: Recover previous deployment after failure or cancellation
         if: ${{ always() && steps.prepare.outcome == 'success' && steps.verify.outcome != 'success' }}
         run: |
+          set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
           set +e
           COMPOSE_FILE_PATH="${{ env.INFRA_DIR }}/docker-compose.yml"
           RESTORE_FAILED=0
@@ -208,13 +347,41 @@ jobs:
             exit 1
           fi
 
+          if [ -f "$BACKUP_DIR/migration-started" ]; then
+            if "${{ env.REPO_DIR }}/.github/scripts/forward-recover-backend.sh" \
+              "$BACKUP_DIR" "$COMPOSE_FILE_PATH" "${{ env.INFRA_DIR }}" "$CANDIDATE_IMAGE"; then
+              ROLLBACK_RESULT="forward-recovered-candidate"
+              touch "$BACKUP_DIR/rollback-verified"
+              {
+                echo "- Recovery outcome: \`$ROLLBACK_RESULT\`"
+                echo "- Recovery used the candidate image; the pre-migration image remained fenced."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            ROLLBACK_RESULT="forward-recovery-required-old-image-fenced"
+            {
+              echo "- Recovery outcome: \`$ROLLBACK_RESULT\`"
+              echo "- Recovery files: \`${BACKUP_DIR}\`"
+              echo "- Run docs/operations/backend-forward-recovery.md with the candidate-or-newer image."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::A forward migration started; refusing to restart the older workload"
+            exit 1
+          fi
+
           if [ -f "$BACKUP_DIR/compose-touched" ]; then
             cp "$BACKUP_DIR/docker-compose.yml" "$COMPOSE_FILE_PATH" || RESTORE_FAILED=1
           fi
           if [ -f "$BACKUP_DIR/postgres-touched" ]; then
-            rm -rf "${{ env.INFRA_DIR }}/postgres"
             if [ -f "$BACKUP_DIR/postgres-present" ]; then
-              cp -a "$BACKUP_DIR/postgres" "${{ env.INFRA_DIR }}/postgres" || RESTORE_FAILED=1
+              "${{ env.REPO_DIR }}/.github/scripts/activate-postgres-config.sh" \
+                "$BACKUP_DIR/postgres" \
+                "${{ env.INFRA_DIR }}/postgres" \
+                "$COMPOSE_FILE_PATH" \
+                "${{ env.INFRA_DIR }}" \
+                restore || RESTORE_FAILED=1
+            else
+              echo "::error::Cannot reactivate an absent previous PostgreSQL configuration"
+              RESTORE_FAILED=1
             fi
           fi
 
@@ -260,10 +427,11 @@ jobs:
               echo "::error::Rollback did not reach stable readiness; preserving backup and rollback tag"
             fi
           else
-            ROLLBACK_RESULT="migration-failed-previous-workload-untouched"
+            ROLLBACK_RESULT="pre-migration-failure-previous-workload-restored"
+            docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_FILE_PATH" up -d --no-deps --no-build adalqarau || RESTORE_FAILED=1
             if [ "$RESTORE_FAILED" -eq 0 ] && stable_ready; then
               touch "$BACKUP_DIR/rollback-verified"
-              echo "Migration/preparation failed before deploy-started; the previous workload remained stably healthy"
+              echo "Failure occurred before migrations started; the previous workload was restored and is stably healthy"
             else
               ROLLBACK_RESULT="migration-failed-previous-workload-unhealthy"
               RESTORE_FAILED=1
@@ -279,6 +447,9 @@ jobs:
       - name: Clean up deployment backup and temporary tag
         if: ${{ always() }}
         run: |
+          set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
           set +e
           COMPOSE_FILE_PATH="${{ env.INFRA_DIR }}/docker-compose.yml"
           if [ -n "${BACKUP_DIR:-}" ] && [ -f "$BACKUP_DIR/candidate-verified" ]; then

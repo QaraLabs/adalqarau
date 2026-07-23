@@ -32,15 +32,6 @@ type ConfigCronJobsCollectEnstruPrices struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsProcessAnalytics struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
 type ConfigCronJobsProcessAnomalousPrices struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -77,22 +68,14 @@ type ConfigCronJobsProcessDumpingContracts struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsProcessFrequentCobiddersPairs struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessFrequentCobiddersTriples struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
+type ConfigCronJobsProcessJointBidders struct {
+	Enabled          bool   `yaml:"enabled"`
+	ProcessingWindow string `yaml:"processing_window"`
+	RetryAttempts    int    `yaml:"retry_attempts"`
+	RetryDelay       string `yaml:"retry_delay"`
+	Schedule         string `yaml:"schedule"`
+	Singleton        bool   `yaml:"singleton"`
+	Timeout          string `yaml:"timeout"`
 }
 
 type ConfigCronJobsProcessMinimalDumpingContracts struct {
@@ -159,22 +142,20 @@ type ConfigCronJobsSyncContracts struct {
 }
 
 type ConfigCronJobs struct {
-	CleanupExpiredCache             ConfigCronJobsCleanupExpiredCache             `yaml:"cleanup_expired_cache"`
-	CollectEnstruPrices             ConfigCronJobsCollectEnstruPrices             `yaml:"collect_enstru_prices"`
-	ProcessAnalytics                ConfigCronJobsProcessAnalytics                `yaml:"process_analytics"`
-	ProcessAnomalousPrices          ConfigCronJobsProcessAnomalousPrices          `yaml:"process_anomalous_prices"`
-	ProcessContractDiff             ConfigCronJobsProcessContractDiff             `yaml:"process_contract_diff"`
-	ProcessContractFragmentation    ConfigCronJobsProcessContractFragmentation    `yaml:"process_contract_fragmentation"`
-	ProcessDumpingContracts         ConfigCronJobsProcessDumpingContracts         `yaml:"process_dumping_contracts"`
-	ProcessFrequentCobiddersPairs   ConfigCronJobsProcessFrequentCobiddersPairs   `yaml:"process_frequent_cobidders_pairs"`
-	ProcessFrequentCobiddersTriples ConfigCronJobsProcessFrequentCobiddersTriples `yaml:"process_frequent_cobidders_triples"`
-	ProcessMinimalDumpingContracts  ConfigCronJobsProcessMinimalDumpingContracts  `yaml:"process_minimal_dumping_contracts"`
-	ProcessPairs                    ConfigCronJobsProcessPairs                    `yaml:"process_pairs"`
-	ProcessProblematicContracts     ConfigCronJobsProcessProblematicContracts     `yaml:"process_problematic_contracts"`
-	ProcessRiskIndicators           ConfigCronJobsProcessRiskIndicators           `yaml:"process_risk_indicators"`
-	ProcessSuspiciousContracts      ConfigCronJobsProcessSuspiciousContracts      `yaml:"process_suspicious_contracts"`
-	ProcessUnloadRequests           ConfigCronJobsProcessUnloadRequests           `yaml:"process_unload_requests"`
-	SyncContracts                   ConfigCronJobsSyncContracts                   `yaml:"sync_contracts"`
+	CleanupExpiredCache            ConfigCronJobsCleanupExpiredCache            `yaml:"cleanup_expired_cache"`
+	CollectEnstruPrices            ConfigCronJobsCollectEnstruPrices            `yaml:"collect_enstru_prices"`
+	ProcessAnomalousPrices         ConfigCronJobsProcessAnomalousPrices         `yaml:"process_anomalous_prices"`
+	ProcessContractDiff            ConfigCronJobsProcessContractDiff            `yaml:"process_contract_diff"`
+	ProcessContractFragmentation   ConfigCronJobsProcessContractFragmentation   `yaml:"process_contract_fragmentation"`
+	ProcessDumpingContracts        ConfigCronJobsProcessDumpingContracts        `yaml:"process_dumping_contracts"`
+	ProcessJointBidders            ConfigCronJobsProcessJointBidders            `yaml:"process_joint_bidders"`
+	ProcessMinimalDumpingContracts ConfigCronJobsProcessMinimalDumpingContracts `yaml:"process_minimal_dumping_contracts"`
+	ProcessPairs                   ConfigCronJobsProcessPairs                   `yaml:"process_pairs"`
+	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
+	ProcessRiskIndicators          ConfigCronJobsProcessRiskIndicators          `yaml:"process_risk_indicators"`
+	ProcessSuspiciousContracts     ConfigCronJobsProcessSuspiciousContracts     `yaml:"process_suspicious_contracts"`
+	ProcessUnloadRequests          ConfigCronJobsProcessUnloadRequests          `yaml:"process_unload_requests"`
+	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
 }
 
 type ConfigCronScheduler struct {
@@ -212,12 +193,26 @@ type ConfigE2e struct {
 	TrustedProxyCidrs    string `yaml:"trusted_proxy_cidrs"`
 }
 
+type ConfigExportsSpool struct {
+	Directory         string `yaml:"directory"`
+	GlobalMaxBytes    string `yaml:"global_max_bytes"`
+	MaxConcurrent     string `yaml:"max_concurrent"`
+	MinFreeBytes      string `yaml:"min_free_bytes"`
+	PerExportMaxBytes string `yaml:"per_export_max_bytes"`
+}
+
+type ConfigExports struct {
+	AllIndicatorsSnapshotDeadline string             `yaml:"all_indicators_snapshot_deadline"`
+	Spool                         ConfigExportsSpool `yaml:"spool"`
+}
+
 type Minio struct {
-	AccessKey string `yaml:"access_key"`
-	Bucket    string `yaml:"bucket"`
-	Endpoint  string `yaml:"endpoint"`
-	PublicUrl string `yaml:"public_url"`
-	SecretKey string `yaml:"secret_key"`
+	AccessKey            string `yaml:"access_key"`
+	Bucket               string `yaml:"bucket"`
+	Endpoint             string `yaml:"endpoint"`
+	PublicUrl            string `yaml:"public_url"`
+	SecretKey            string `yaml:"secret_key"`
+	StagingLifecycleDays string `yaml:"staging_lifecycle_days"`
 }
 
 type ConfigSuspiciousContractsHistory struct {
@@ -272,14 +267,16 @@ type ConfigTelegram struct {
 }
 
 type Config struct {
-	Api                 ConfigApi                 `yaml:"api"`
-	AuthSecretKey       string                    `yaml:"auth_secret_key"`
-	Cron                ConfigCron                `yaml:"cron"`
-	Database            ConfigDatabase            `yaml:"database"`
-	E2e                 ConfigE2e                 `yaml:"e2e"`
-	Minio               Minio                     `yaml:"minio"`
-	SuspiciousContracts ConfigSuspiciousContracts `yaml:"suspicious_contracts"`
-	Telegram            ConfigTelegram            `yaml:"telegram"`
+	Api                                 ConfigApi                 `yaml:"api"`
+	AuthSecretKey                       string                    `yaml:"auth_secret_key"`
+	Cron                                ConfigCron                `yaml:"cron"`
+	Database                            ConfigDatabase            `yaml:"database"`
+	E2e                                 ConfigE2e                 `yaml:"e2e"`
+	Exports                             ConfigExports             `yaml:"exports"`
+	JointBiddersAnalyticsRefreshEnabled bool                      `yaml:"joint_bidders_analytics_refresh_enabled"`
+	Minio                               Minio                     `yaml:"minio"`
+	SuspiciousContracts                 ConfigSuspiciousContracts `yaml:"suspicious_contracts"`
+	Telegram                            ConfigTelegram            `yaml:"telegram"`
 }
 
 // JobConfig interface defines common methods for all job configurations
@@ -287,23 +284,21 @@ type JobConfig interface {
 	IsEnabled() bool
 }
 
-func (c ConfigCronJobsCleanupExpiredCache) IsEnabled() bool             { return c.Enabled }
-func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool             { return c.Enabled }
-func (c ConfigCronJobsProcessAnalytics) IsEnabled() bool                { return c.Enabled }
-func (c ConfigCronJobsProcessAnomalousPrices) IsEnabled() bool          { return c.Enabled }
-func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool             { return c.Enabled }
-func (c ConfigCronJobsProcessContractFragmentation) IsEnabled() bool    { return c.Enabled }
-func (c ConfigCronJobsProcessDumpingContracts) IsEnabled() bool         { return c.Enabled }
-func (c ConfigCronJobsProcessFrequentCobiddersPairs) IsEnabled() bool   { return c.Enabled }
-func (c ConfigCronJobsProcessFrequentCobiddersTriples) IsEnabled() bool { return c.Enabled }
-func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool  { return c.Enabled }
-func (c ConfigCronJobsProcessPairs) IsEnabled() bool                    { return c.Enabled }
-func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool     { return c.Enabled }
-func (c ConfigCronJobsProcessRiskIndicators) IsEnabled() bool           { return c.Enabled }
-func (c ConfigCronJobsProcessSuspiciousContracts) IsEnabled() bool      { return c.Enabled }
-func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool           { return c.Enabled }
-func (c ConfigCronJobsSyncContracts) IsEnabled() bool                   { return c.Enabled }
-func (c ConfigTelegramErrorNotifications) IsEnabled() bool              { return c.Enabled }
+func (c ConfigCronJobsCleanupExpiredCache) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsProcessAnomalousPrices) IsEnabled() bool         { return c.Enabled }
+func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsProcessContractFragmentation) IsEnabled() bool   { return c.Enabled }
+func (c ConfigCronJobsProcessDumpingContracts) IsEnabled() bool        { return c.Enabled }
+func (c ConfigCronJobsProcessJointBidders) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool { return c.Enabled }
+func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return c.Enabled }
+func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }
+func (c ConfigCronJobsProcessRiskIndicators) IsEnabled() bool          { return c.Enabled }
+func (c ConfigCronJobsProcessSuspiciousContracts) IsEnabled() bool     { return c.Enabled }
+func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return c.Enabled }
+func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
+func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 
 // IsLocal determines if the application is running in local development mode
 func (c *Config) IsLocal() bool {

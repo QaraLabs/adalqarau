@@ -16,7 +16,15 @@ func (impl *Implementation) GetAllUnloadList(
 ) (*connect.Response[pb.GetAllUnloadListResponse], error) {
 	const op = "unload_excel.Implementation.GetAllUnloadList"
 
-	unloads, err := impl.svc.GetUnloadList(ctx)
+	scope, err := unloadAccessScope(ctx, true)
+	if err != nil {
+		return nil, human_error.Unauthorized(err, "Не удалось определить пользователя")
+	}
+	if !scope.AdminOverride {
+		return nil, human_error.AccessDenied(nil, "Метод доступен только администраторам")
+	}
+
+	unloads, err := impl.svc.GetUnloadList(ctx, scope)
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(

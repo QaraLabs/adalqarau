@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -34,7 +35,7 @@ func TestService_CancelUnload(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.CancelUnloadMock.Expect(t.Context(), int64(123)).Return(nil)
+				repo.CancelUnloadMock.Expect(t.Context(), int64(123), export.AccessScope{}).Return(nil)
 				return repo
 			},
 			wantErr: assert.NoError,
@@ -47,7 +48,7 @@ func TestService_CancelUnload(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.CancelUnloadMock.Expect(t.Context(), int64(123)).
+				repo.CancelUnloadMock.Expect(t.Context(), int64(123), export.AccessScope{}).
 					Return(errors.New("database error"))
 				return repo
 			},
@@ -61,7 +62,7 @@ func TestService_CancelUnload(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.CancelUnloadMock.Expect(t.Context(), int64(456)).Return(nil)
+				repo.CancelUnloadMock.Expect(t.Context(), int64(456), export.AccessScope{}).Return(nil)
 				return repo
 			},
 			wantErr: assert.NoError,
@@ -97,7 +98,7 @@ func TestService_CancelUnload(t *testing.T) {
 				"test-secret",
 			)
 
-			err := service.CancelUnload(tt.args.ctx, tt.args.unloadID)
+			err := service.CancelUnload(tt.args.ctx, tt.args.unloadID, export.AccessScope{})
 
 			tt.wantErr(t, err)
 		})

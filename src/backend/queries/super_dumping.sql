@@ -92,6 +92,40 @@ WHERE dc.hidden = false
         OR CAST(dc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY dc.id ASC;
 
+-- name: ListDumpingContractsExportBatch :many
+SELECT
+    dc.id,
+    dc.dumping_percentage,
+    dc.total_planned_sum,
+    dc.total_contract_sum,
+    dc.fakt_trade_name,
+    dc.customer_bin,
+    dc.supplier_bin,
+    dc.region_id,
+    dc.year,
+    dc.status,
+    COALESCE(dc.reason, '') AS reason,
+    dc.assigned_to,
+    u.name AS assigned_to_name,
+    COALESCE(dc.last_contract_date::text, '') AS last_contract_date
+FROM indicators.super_dumping dc
+LEFT JOIN users u ON dc.assigned_to = u.username
+WHERE dc.id > sqlc.arg('after_id')
+    AND dc.hidden = false
+    AND (sqlc.narg('status')::int IS NULL OR dc.status = sqlc.narg('status'))
+    AND (sqlc.narg('year')::int IS NULL OR dc.year = sqlc.narg('year'))
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR dc.region_id = ANY(sqlc.narg('region_ids')))
+    AND (sqlc.narg('trade_method_name')::text IS NULL
+        OR dc.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (sqlc.narg('customer_search')::text IS NULL
+        OR dc.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL
+        OR dc.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('id_search')::text IS NULL
+        OR CAST(dc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+ORDER BY dc.id ASC
+LIMIT sqlc.arg('limit_count');
+
 -- name: CountDumpingContracts :one
 SELECT COUNT(*)
 FROM indicators.super_dumping dc

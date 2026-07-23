@@ -132,7 +132,7 @@ SELECT
 	fc.max_percentage::double precision AS max_percentage,
 	fc.year,
 	COALESCE(fc.created_at::text, '') AS created_at
-FROM partnerships.joint_bidders_2_years fc
+FROM partnerships.joint_bidders_2_active fc
 WHERE fc.status = sqlc.arg(status)::int
 	AND fc.hidden = false
 	AND (fc.participant_bin_1 = sqlc.arg(bin)::text OR fc.participant_bin_2 = sqlc.arg(bin)::text)
@@ -156,7 +156,7 @@ SELECT
 	fc.max_percentage::double precision AS max_percentage,
 	fc.year,
 	COALESCE(fc.created_at::text, '') AS created_at
-FROM partnerships.joint_bidders_3_years fc
+FROM partnerships.joint_bidders_3_active fc
 WHERE fc.status = sqlc.arg(status)::int
 	AND fc.hidden = false
 	AND (

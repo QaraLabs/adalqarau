@@ -26,6 +26,13 @@ const (
 	maxUnloadDiagnosticLength  = 4096
 )
 
+func accessE2ERunID(scope export.AccessScope) *string {
+	if scope.E2ERunID == "" {
+		return nil
+	}
+	return &scope.E2ERunID
+}
+
 func boundUnloadDiagnostic(diagnostic string) string {
 	if len(diagnostic) <= maxUnloadDiagnosticLength {
 		return diagnostic

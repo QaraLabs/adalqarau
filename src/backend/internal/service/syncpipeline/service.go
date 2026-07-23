@@ -13,6 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -34,6 +35,8 @@ const (
 	statusError     = "error"
 )
 
+var errLeaseLost = errors.New("sync pipeline lease lost")
+
 type ContractRepository interface {
 	GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error)
 	UpdateLastSyncTime(ctx context.Context, entityType string, syncTime time.Time) error
@@ -54,12 +57,19 @@ type chunk struct {
 	SyncFrom    time.Time
 	SyncTo      time.Time
 	CursorAfter int64
+	LeaseOwner  string
 }
 
 type archivalTask struct {
 	ID          int64
 	FinYear     int32
 	CursorAfter int64
+	LeaseOwner  string
+}
+
+type tenderJob struct {
+	TrdBuyID   int64
+	LeaseOwner string
 }
 
 type TxSource interface {
@@ -223,7 +233,7 @@ func (s *Service) ProcessArchivalContractSyncTasksOnce(
 		return 0, nil
 	}
 
-	return s.processClaimedArchivalTasks(ctx, cfg, workerID, tasks)
+	return s.processClaimedArchivalTasks(ctx, cfg, tasks)
 }
 
 func (s *Service) ProcessTenderParticipantsOnce(
@@ -267,7 +277,7 @@ func (s *Service) ProcessTenderParticipantsOnce(
 		go func() {
 			defer wg.Done()
 
-			completed, processErr := s.processTenderJob(ctx, cfg, job.TrdBuyID)
+			completed, processErr := s.processTenderJob(ctx, cfg, job)
 			if processErr != nil {
 				mu.Lock()
 				if firstErr == nil {
@@ -342,7 +352,7 @@ func (s *Service) processChunk(
 			return fmt.Errorf("%s: chunk %d: %w", op, chunk.ID, err)
 		}
 		if result.Done {
-			if err = s.completeChunk(ctx, chunk.ID); err != nil {
+			if err = s.completeChunk(ctx, chunk.ID, chunk.LeaseOwner); err != nil {
 				return fmt.Errorf("%s: complete chunk: %w", op, err)
 			}
 			return nil
@@ -354,6 +364,7 @@ func (s *Service) processChunk(
 		if err = s.checkpointChunk(
 			ctx,
 			chunk.ID,
+			chunk.LeaseOwner,
 			result.NextCursor,
 			result.Synced,
 		); err != nil {
@@ -389,7 +400,7 @@ func (s *Service) processClaimedChunks(
 				logger.Error(ctx, "Contract sync chunk failed",
 					slog.Int64("chunk_id", claimedChunk.ID),
 					logger.WithError(err))
-				if failErr := s.failChunk(ctx, claimedChunk.ID, err); failErr != nil {
+				if failErr := s.failChunk(ctx, claimedChunk.ID, claimedChunk.LeaseOwner, err); failErr != nil {
 					mu.Lock()
 					if firstErr == nil {
 						firstErr = fmt.Errorf("fail chunk %d: %w", claimedChunk.ID, failErr)
@@ -431,8 +442,21 @@ func (s *Service) processArchivalContractTask(
 		maxPages,
 		pageProcessor,
 		s.enqueueTenderParticipants,
-		s.checkpointArchivalContractSyncTask,
-		s.completeArchivalContractSyncTask,
+		func(ctx context.Context, taskID int64, cursorAfter int64, contractsSynced int) error {
+			return s.checkpointArchivalContractSyncTask(
+				ctx,
+				taskID,
+				task.LeaseOwner,
+				cursorAfter,
+				contractsSynced,
+			)
+		},
+		func(ctx context.Context, taskID int64) error {
+			return s.releaseArchivalContractSyncTask(ctx, taskID, task.LeaseOwner)
+		},
+		func(ctx context.Context, taskID int64) error {
+			return s.completeArchivalContractSyncTask(ctx, taskID, task.LeaseOwner)
+		},
 	)
 	if err != nil {
 		return 0, err
@@ -451,7 +475,6 @@ func (s *Service) processArchivalContractTask(
 func (s *Service) processClaimedArchivalTasks(
 	ctx context.Context,
 	cfg config.Config,
-	workerID string,
 	tasks []archivalTask,
 ) (int, error) {
 	if len(tasks) == 0 {
@@ -484,7 +507,7 @@ func (s *Service) processClaimedArchivalTasks(
 				if failErr := s.failArchivalContractSyncTask(
 					ctx,
 					task.ID,
-					workerID,
+					task.LeaseOwner,
 					err,
 				); failErr != nil {
 					mu.Lock()
@@ -509,24 +532,24 @@ func (s *Service) processClaimedArchivalTasks(
 func (s *Service) processTenderJob(
 	ctx context.Context,
 	cfg config.Config,
-	trdBuyID int64,
+	job tenderJob,
 ) (bool, error) {
 	const op = "syncpipeline.Service.processTenderJob"
 
 	if err := s.contractSvc.FetchAndSaveTenderParticipantsByTrdBuyID(
 		ctx,
 		cfg,
-		trdBuyID,
+		job.TrdBuyID,
 	); err != nil {
 		logger.Warn(ctx, "Tender participant sync job failed",
-			slog.Int64("trd_buy_id", trdBuyID),
+			slog.Int64("trd_buy_id", job.TrdBuyID),
 			logger.WithError(err))
-		if failErr := s.failTenderJob(ctx, trdBuyID, err); failErr != nil {
+		if failErr := s.failTenderJob(ctx, job.TrdBuyID, job.LeaseOwner, err); failErr != nil {
 			return false, fmt.Errorf("%s: fail tender job: %w", op, failErr)
 		}
 		return false, nil
 	}
-	if err := s.completeTenderJob(ctx, trdBuyID); err != nil {
+	if err := s.completeTenderJob(ctx, job.TrdBuyID, job.LeaseOwner); err != nil {
 		return false, fmt.Errorf("%s: complete tender job: %w", op, err)
 	}
 	return true, nil
@@ -540,6 +563,7 @@ func processArchivalContractTaskPages(
 	fetchPageFn func(context.Context, config.Config, int, int64) (contractservice.SyncPageResult, error),
 	enqueueTenderParticipantsFn func(context.Context, []int64) error,
 	checkpointFn func(context.Context, int64, int64, int) error,
+	releaseFn func(context.Context, int64) error,
 	completeFn func(context.Context, int64) error,
 ) (int, error) {
 	if maxPages <= 0 {
@@ -573,6 +597,9 @@ func processArchivalContractTaskPages(
 		cursorAfter = result.NextCursor
 	}
 
+	if err := releaseFn(ctx, task.ID); err != nil {
+		return processedPages, fmt.Errorf("release task %d: %w", task.ID, err)
+	}
 	return processedPages, nil
 }
 
@@ -604,11 +631,12 @@ func (s *Service) claimArchivalContractSyncTasks(
 		return nil, nil
 	}
 
+	leaseOwner := newLeaseOwner(workerID)
 	rows, err := s.queries.ClaimArchivalContractSyncTasks(
 		ctx,
 		db.ClaimArchivalContractSyncTasksParams{
 			RunningStatus: statusRunning,
-			LeaseOwner:    &workerID,
+			LeaseOwner:    &leaseOwner,
 			LeaseSeconds:  int32(lease.Seconds()),
 			PendingStatus: statusPending,
 			ErrorStatus:   statusError,
@@ -625,6 +653,7 @@ func (s *Service) claimArchivalContractSyncTasks(
 			ID:          row.ID,
 			FinYear:     row.FinYear,
 			CursorAfter: row.CursorAfter,
+			LeaseOwner:  leaseOwner,
 		})
 	}
 	return tasks, nil
@@ -633,46 +662,68 @@ func (s *Service) claimArchivalContractSyncTasks(
 func (s *Service) checkpointArchivalContractSyncTask(
 	ctx context.Context,
 	taskID int64,
+	leaseOwner string,
 	cursorAfter int64,
 	contractsSynced int,
 ) error {
 	const op = "syncpipeline.Service.checkpointArchivalContractSyncTask"
 
-	err := s.queries.CheckpointArchivalContractSyncTask(
+	rows, err := s.queries.CheckpointArchivalContractSyncTask(
 		ctx,
 		db.CheckpointArchivalContractSyncTaskParams{
 			ID:              taskID,
 			CursorAfter:     cursorAfter,
 			ContractsSynced: int32(contractsSynced),
-			PendingStatus:   statusPending,
+			LeaseSeconds:    int32(defaultLease.Seconds()),
+			RunningStatus:   statusRunning,
+			LeaseOwner:      &leaseOwner,
 		},
 	)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return requireLeaseUpdate(op, rows, err)
 }
 
-func (s *Service) completeArchivalContractSyncTask(ctx context.Context, taskID int64) error {
-	const op = "syncpipeline.Service.completeArchivalContractSyncTask"
+func (s *Service) releaseArchivalContractSyncTask(
+	ctx context.Context,
+	taskID int64,
+	leaseOwner string,
+) error {
+	const op = "syncpipeline.Service.releaseArchivalContractSyncTask"
 
-	err := s.queries.CompleteArchivalContractSyncTask(
+	rows, err := s.queries.ReleaseArchivalContractSyncTask(
 		ctx,
-		db.CompleteArchivalContractSyncTaskParams{
-			ID:     taskID,
-			Status: statusCompleted,
+		db.ReleaseArchivalContractSyncTaskParams{
+			ID:            taskID,
+			PendingStatus: statusPending,
+			RunningStatus: statusRunning,
+			LeaseOwner:    &leaseOwner,
 		},
 	)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return requireLeaseUpdate(op, rows, err)
+}
+
+func (s *Service) completeArchivalContractSyncTask(
+	ctx context.Context,
+	taskID int64,
+	leaseOwner string,
+) error {
+	const op = "syncpipeline.Service.completeArchivalContractSyncTask"
+
+	rows, err := s.queries.CompleteArchivalContractSyncTask(
+		ctx,
+		db.CompleteArchivalContractSyncTaskParams{
+			ID:            taskID,
+			Status:        statusCompleted,
+			RunningStatus: statusRunning,
+			LeaseOwner:    &leaseOwner,
+		},
+	)
+	return requireLeaseUpdate(op, rows, err)
 }
 
 func (s *Service) failArchivalContractSyncTask(
 	ctx context.Context,
 	taskID int64,
-	workerID string,
+	leaseOwner string,
 	runErr error,
 ) error {
 	const op = "syncpipeline.Service.failArchivalContractSyncTask"
@@ -682,18 +733,15 @@ func (s *Service) failArchivalContractSyncTask(
 		errText = runErr.Error()
 	}
 
-	err := s.queries.FailArchivalContractSyncTask(ctx, db.FailArchivalContractSyncTaskParams{
+	rows, err := s.queries.FailArchivalContractSyncTask(ctx, db.FailArchivalContractSyncTaskParams{
 		ID:                taskID,
 		Status:            statusError,
 		RetryDelaySeconds: int32(defaultRetryDelay.Seconds()),
 		LastError:         &errText,
-		LeaseOwner:        &workerID,
+		LeaseOwner:        &leaseOwner,
 		RunningStatus:     statusRunning,
 	})
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return requireLeaseUpdate(op, rows, err)
 }
 
 func (s *Service) advanceCompletedIncrementalRuns(ctx context.Context) error {
@@ -814,9 +862,10 @@ func (s *Service) claimChunks(
 		return nil, nil
 	}
 
+	leaseOwner := newLeaseOwner(workerID)
 	rows, err := s.queries.ClaimContractSyncChunks(ctx, db.ClaimContractSyncChunksParams{
 		RunningStatus: statusRunning,
-		LeaseOwner:    &workerID,
+		LeaseOwner:    &leaseOwner,
 		LeaseSeconds:  int32(lease.Seconds()),
 		PendingStatus: statusPending,
 		ErrorStatus:   statusError,
@@ -833,6 +882,7 @@ func (s *Service) claimChunks(
 			SyncFrom:    row.SyncFrom.Time,
 			SyncTo:      row.SyncTo.Time,
 			CursorAfter: row.CursorAfter,
+			LeaseOwner:  leaseOwner,
 		})
 	}
 	return chunks, nil
@@ -841,37 +891,41 @@ func (s *Service) claimChunks(
 func (s *Service) checkpointChunk(
 	ctx context.Context,
 	chunkID int64,
+	leaseOwner string,
 	cursorAfter int64,
 	syncedCount int,
 ) error {
 	const op = "syncpipeline.Service.checkpointChunk"
 
-	err := s.queries.CheckpointContractSyncChunk(ctx, db.CheckpointContractSyncChunkParams{
+	rows, err := s.queries.CheckpointContractSyncChunk(ctx, db.CheckpointContractSyncChunkParams{
 		ID:              chunkID,
 		CursorAfter:     cursorAfter,
 		ContractsSynced: int32(syncedCount),
 		LeaseSeconds:    int32(defaultLease.Seconds()),
+		RunningStatus:   statusRunning,
+		LeaseOwner:      &leaseOwner,
 	})
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return requireLeaseUpdate(op, rows, err)
 }
 
-func (s *Service) completeChunk(ctx context.Context, chunkID int64) error {
+func (s *Service) completeChunk(ctx context.Context, chunkID int64, leaseOwner string) error {
 	const op = "syncpipeline.Service.completeChunk"
 
-	err := s.queries.CompleteContractSyncChunk(ctx, db.CompleteContractSyncChunkParams{
-		ID:     chunkID,
-		Status: statusCompleted,
+	rows, err := s.queries.CompleteContractSyncChunk(ctx, db.CompleteContractSyncChunkParams{
+		ID:            chunkID,
+		Status:        statusCompleted,
+		RunningStatus: statusRunning,
+		LeaseOwner:    &leaseOwner,
 	})
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return requireLeaseUpdate(op, rows, err)
 }
 
-func (s *Service) failChunk(ctx context.Context, chunkID int64, runErr error) error {
+func (s *Service) failChunk(
+	ctx context.Context,
+	chunkID int64,
+	leaseOwner string,
+	runErr error,
+) error {
 	const op = "syncpipeline.Service.failChunk"
 
 	errText := ""
@@ -879,15 +933,14 @@ func (s *Service) failChunk(ctx context.Context, chunkID int64, runErr error) er
 		errText = runErr.Error()
 	}
 
-	err := s.queries.FailContractSyncChunk(ctx, db.FailContractSyncChunkParams{
-		ID:        chunkID,
-		Status:    statusError,
-		LastError: &errText,
+	rows, err := s.queries.FailContractSyncChunk(ctx, db.FailContractSyncChunkParams{
+		ID:            chunkID,
+		Status:        statusError,
+		LastError:     &errText,
+		RunningStatus: statusRunning,
+		LeaseOwner:    &leaseOwner,
 	})
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return requireLeaseUpdate(op, rows, err)
 }
 
 func (s *Service) completeReadyRuns(ctx context.Context) ([]run, error) {
@@ -952,47 +1005,62 @@ func (s *Service) claimTenderJobs(
 	workerID string,
 	limit int,
 	lease time.Duration,
-) ([]db.ClaimTenderParticipantSyncJobsRow, error) {
+) ([]tenderJob, error) {
 	const op = "syncpipeline.Service.claimTenderJobs"
 
 	if limit <= 0 {
 		return nil, nil
 	}
 
+	leaseOwner := newLeaseOwner(workerID)
 	rows, err := s.queries.ClaimTenderParticipantSyncJobs(
 		ctx,
 		db.ClaimTenderParticipantSyncJobsParams{
 			RunningStatus: statusRunning,
-			LeaseOwner:    &workerID,
+			LeaseOwner:    &leaseOwner,
 			LeaseSeconds:  int32(lease.Seconds()),
-			PendingStatus: statusPending,
-			ErrorStatus:   statusError,
 			Limit:         int32(limit),
 		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return rows, nil
+
+	jobs := make([]tenderJob, 0, len(rows))
+	for _, row := range rows {
+		jobs = append(jobs, tenderJob{
+			TrdBuyID:   row.TrdBuyID,
+			LeaseOwner: leaseOwner,
+		})
+	}
+	return jobs, nil
 }
 
-func (s *Service) completeTenderJob(ctx context.Context, trdBuyID int64) error {
+func (s *Service) completeTenderJob(
+	ctx context.Context,
+	trdBuyID int64,
+	leaseOwner string,
+) error {
 	const op = "syncpipeline.Service.completeTenderJob"
 
-	err := s.queries.CompleteTenderParticipantSyncJob(
+	rows, err := s.queries.CompleteTenderParticipantSyncJob(
 		ctx,
 		db.CompleteTenderParticipantSyncJobParams{
-			TrdBuyID: trdBuyID,
-			Status:   statusCompleted,
+			TrdBuyID:      trdBuyID,
+			Status:        statusCompleted,
+			RunningStatus: statusRunning,
+			LeaseOwner:    &leaseOwner,
 		},
 	)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return requireLeaseUpdate(op, rows, err)
 }
 
-func (s *Service) failTenderJob(ctx context.Context, trdBuyID int64, runErr error) error {
+func (s *Service) failTenderJob(
+	ctx context.Context,
+	trdBuyID int64,
+	leaseOwner string,
+	runErr error,
+) error {
 	const op = "syncpipeline.Service.failTenderJob"
 
 	if runErr == nil {
@@ -1000,14 +1068,27 @@ func (s *Service) failTenderJob(ctx context.Context, trdBuyID int64, runErr erro
 	}
 
 	errText := runErr.Error()
-	err := s.queries.FailTenderParticipantSyncJob(ctx, db.FailTenderParticipantSyncJobParams{
+	rows, err := s.queries.FailTenderParticipantSyncJob(ctx, db.FailTenderParticipantSyncJobParams{
 		TrdBuyID:          trdBuyID,
 		Status:            statusError,
 		RetryDelaySeconds: int32(defaultRetryDelay.Seconds()),
 		LastError:         &errText,
+		RunningStatus:     statusRunning,
+		LeaseOwner:        &leaseOwner,
 	})
+	return requireLeaseUpdate(op, rows, err)
+}
+
+func newLeaseOwner(workerID string) string {
+	return workerID + ":" + uuid.NewString()
+}
+
+func requireLeaseUpdate(op string, rows int64, err error) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
+	}
+	if rows != 1 {
+		return fmt.Errorf("%s: %w", op, errLeaseLost)
 	}
 	return nil
 }

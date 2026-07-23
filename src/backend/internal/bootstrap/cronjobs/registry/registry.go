@@ -9,7 +9,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/collect_enstru_prices"
 	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_accelerated_payments"
-	processanalytics "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_analytics"
 	processanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_anomalous_prices"
 	processcontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_contract_fragmentation"
 	processcontractsumincrease "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_contract_sum_increase"
@@ -20,6 +19,7 @@ import (
 	processsuperdumping "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_super_dumping"
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_suspicious_contracts"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
+	analyticssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
@@ -33,12 +33,13 @@ const expiredCacheCleanupBatchSize = 5000
 
 type TxSource interface {
 	Begin(context.Context) (pgx.Tx, error)
+	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }
 
 type Queries interface {
 	collectenstruprices.Queries
 	processacceleratedpayments.Queries
-	processanalytics.Queries
+	analyticssvc.Queries
 	processanomalousprices.Queries
 	processcontractfragmentation.Queries
 	processcontractsumincrease.Queries

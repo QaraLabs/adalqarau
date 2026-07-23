@@ -451,3 +451,53 @@ WHERE EXISTS (SELECT 1 FROM updated)
             AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason'), '')
             AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
     );
+
+-- name: ListAnomalousPricesExportBatch :many
+WITH cursor AS (
+    SELECT COALESCE(
+        CASE compared_to_source
+            WHEN sqlc.arg('goszakup_source')::text THEN goszakup_deviation_pct
+            WHEN sqlc.arg('enstru_source')::text THEN enstru_deviation_pct
+            ELSE COALESCE(goszakup_deviation_pct, enstru_deviation_pct)
+        END, '-Infinity'::numeric
+    ) AS deviation, id
+    FROM indicators.anomalous_prices
+    WHERE id = sqlc.arg('after_id')
+)
+SELECT
+    ap.id, ap.contract_id, ap.contract_plan_id, ap.ref_enstru_code, ap.ref_enstru_name,
+    ap.ref_units_code, ap.actual_price, ap.compared_price, ap.enstru_median_price,
+    ap.enstru_deviation_pct, ap.goszakup_median_price, ap.goszakup_deviation_pct,
+    ap.compared_unit_code, ap.compared_to_source, ap.compared_to, ap.customer_bin,
+    ap.supplier_bin, ap.region_id, ap.year, ap.status, ap.reason, ap.assigned_to,
+    u.name AS assigned_to_name
+FROM indicators.anomalous_prices ap
+LEFT JOIN users u ON ap.assigned_to = u.username
+WHERE (sqlc.arg('after_id')::bigint = 0 OR
+       COALESCE(CASE ap.compared_to_source
+           WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+           WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
+           ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+       END, '-Infinity'::numeric) < (SELECT deviation FROM cursor) OR
+       (COALESCE(CASE ap.compared_to_source
+           WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+           WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
+           ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+       END, '-Infinity'::numeric) = (SELECT deviation FROM cursor) AND ap.id > (SELECT id FROM cursor)))
+    AND ap.hidden = false
+    AND (sqlc.narg('status')::int IS NULL OR sqlc.narg('status')::int = 0 OR ap.status = sqlc.narg('status'))
+    AND (sqlc.narg('year')::int IS NULL OR ap.year = sqlc.narg('year'))
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR ap.region_id = ANY(sqlc.narg('region_ids')))
+    AND (sqlc.narg('customer_search')::text IS NULL OR ap.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL OR ap.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('id_search_id')::bigint IS NULL OR ap.id = sqlc.narg('id_search_id') OR ap.contract_id = sqlc.narg('id_search_id'))
+    AND (sqlc.narg('id_search_text')::text IS NULL OR CAST(ap.id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%' OR CAST(ap.contract_id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%')
+    AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
+ORDER BY
+    COALESCE(CASE ap.compared_to_source
+        WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
+        WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
+        ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+    END, '-Infinity'::numeric) DESC,
+    ap.id ASC
+LIMIT sqlc.arg('limit_count');

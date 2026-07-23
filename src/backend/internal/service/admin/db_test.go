@@ -209,6 +209,13 @@ func assignAdminScanValue(dest interface{}, value any) {
 		}
 		valuePtr := value.(*string)
 		*target = valuePtr
+	case **int16:
+		if value == nil {
+			*target = nil
+			return
+		}
+		valuePtr := value.(*int16)
+		*target = valuePtr
 	case *bool:
 		*target = value.(bool)
 	case *pgtype.Date:

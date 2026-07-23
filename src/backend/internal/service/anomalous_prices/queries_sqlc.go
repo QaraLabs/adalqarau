@@ -16,6 +16,7 @@ type Queries interface {
 	GetAnomalousPricesLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error)
 	ListAnomalousPricesYears(ctx context.Context) ([]int32, error)
+	ListAnomalousPricesExportBatch(ctx context.Context, arg db.ListAnomalousPricesExportBatchParams) ([]db.ListAnomalousPricesExportBatchRow, error)
 	ListAvailableAnomalousPriceYears(ctx context.Context) ([]int32, error)
 	ListDefaultAnomalousPrices(ctx context.Context, arg db.ListDefaultAnomalousPricesParams) ([]db.ListDefaultAnomalousPricesRow, error)
 	ProcessAnomalousPrices(ctx context.Context, arg db.ProcessAnomalousPricesParams) error

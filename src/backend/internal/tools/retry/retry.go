@@ -25,6 +25,7 @@ type Config struct {
 	BaseDelay     time.Duration
 	MaxDelay      time.Duration
 	BackoffFactor float64
+	Jitter        bool
 	OnRetry       func(n uint, err error)
 }
 
@@ -52,11 +53,15 @@ func New(config Config) *Retrier {
 func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error) error {
 	const op = "retry.Retrier.Do"
 
+	delayType := retry.BackOffDelay
+	if r.config.Jitter {
+		delayType = retry.CombineDelay(retry.BackOffDelay, retry.RandomDelay)
+	}
 	options := []retry.Option{
 		retry.Attempts(r.config.MaxRetries),
 		retry.Delay(r.config.BaseDelay),
 		retry.MaxDelay(r.config.MaxDelay),
-		retry.DelayType(retry.BackOffDelay),
+		retry.DelayType(delayType),
 		retry.Context(ctx),
 	}
 
@@ -81,11 +86,15 @@ func (r *Retrier) DoWithResult(
 
 	var result interface{}
 
+	delayType := retry.BackOffDelay
+	if r.config.Jitter {
+		delayType = retry.CombineDelay(retry.BackOffDelay, retry.RandomDelay)
+	}
 	options := []retry.Option{
 		retry.Attempts(r.config.MaxRetries),
 		retry.Delay(r.config.BaseDelay),
 		retry.MaxDelay(r.config.MaxDelay),
-		retry.DelayType(retry.BackOffDelay),
+		retry.DelayType(delayType),
 		retry.Context(ctx),
 	}
 

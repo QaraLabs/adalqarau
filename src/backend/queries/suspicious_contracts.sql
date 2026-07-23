@@ -742,3 +742,35 @@ SELECT EXISTS (
     WHERE c.id = sqlc.arg(contract_id)::bigint
         AND (NOT sqlc.arg(use_allowed_regions)::bool OR c.region_id = ANY(sqlc.arg(allowed_region_ids)::bigint[]))
 )::bool;
+
+-- name: ListSuspiciousContractsExportBatch :many
+WITH cursor AS (
+    SELECT scs.score, COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date, c.id
+    FROM contracts c
+    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    WHERE c.id = sqlc.arg('after_id')
+)
+SELECT
+    c.id,
+    COALESCE(c.contract_number_sys, '')::text AS contract_number,
+    COALESCE(c.customer_bin, '')::text AS customer_bin,
+    COALESCE(c.supplier_bin, '')::text AS supplier_bin,
+    COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
+    COALESCE(c.ref_contract_status_id, 0)::bigint AS status_id,
+    scs.score,
+    scs.risk_level,
+    convert_to(scs.top_reasons::text, 'UTF8') AS top_reasons,
+    COALESCE(c.last_update_date, c.crdate, NOW())::timestamptz AS last_update_date
+FROM contracts c
+INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+WHERE (sqlc.arg('after_id')::bigint = 0 OR
+       scs.score < (SELECT score FROM cursor) OR
+       (scs.score = (SELECT score FROM cursor) AND COALESCE(c.last_update_date, c.crdate, NOW()) < (SELECT last_update_date FROM cursor)) OR
+       (scs.score = (SELECT score FROM cursor) AND COALESCE(c.last_update_date, c.crdate, NOW()) = (SELECT last_update_date FROM cursor) AND c.id > (SELECT id FROM cursor)))
+    AND CASE WHEN sqlc.arg('use_preventive')::bool
+        THEN c.ref_contract_status_id = ANY(sqlc.arg('preventive_status_ids')::bigint[])
+        ELSE c.ref_contract_status_id <> ALL(sqlc.arg('final_status_ids')::bigint[])
+    END
+    AND (NOT sqlc.arg('use_allowed_regions')::bool OR c.region_id = ANY(sqlc.arg('allowed_region_ids')::bigint[]))
+ORDER BY scs.score DESC, COALESCE(c.last_update_date, c.crdate, NOW()) DESC, c.id ASC
+LIMIT sqlc.arg('limit_count');

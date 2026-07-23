@@ -92,6 +92,41 @@ WHERE cd.hidden = false
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY cd.id ASC;
 
+-- name: ListContractDiffsExportBatch :many
+SELECT
+    cd.id,
+    cd.last_id,
+    cd.first_id,
+    cd.contract_sum_diff_percent,
+    cd.fakt_trade_name,
+    cd.customer_bin,
+    cd.supplier_bin,
+    cd.contract_count,
+    cd.first_contract_sum,
+    cd.last_contract_sum,
+    cd.status,
+    cd.reason,
+    cd.assigned_to,
+    u.name AS assigned_to_name,
+    COALESCE(cd.last_contract_date::text, '') AS last_contract_date
+FROM indicators.contract_sum_increase cd
+LEFT JOIN users u ON cd.assigned_to = u.username
+WHERE cd.id > sqlc.arg('after_id')
+    AND cd.hidden = false
+    AND (sqlc.narg('status')::int IS NULL OR cd.status = sqlc.narg('status'))
+    AND (sqlc.narg('year')::int IS NULL OR cd.year = sqlc.narg('year'))
+    AND (sqlc.narg('region_ids')::int[] IS NULL OR cd.region_id = ANY(sqlc.narg('region_ids')))
+    AND (sqlc.narg('trade_method_name')::text IS NULL
+        OR cd.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (sqlc.narg('customer_search')::text IS NULL
+        OR cd.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL
+        OR cd.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('id_search')::text IS NULL
+        OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+ORDER BY cd.id ASC
+LIMIT sqlc.arg('limit_count');
+
 -- name: CountContractDiffs :one
 SELECT COUNT(*)
 FROM indicators.contract_sum_increase cd

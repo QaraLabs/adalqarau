@@ -16,12 +16,23 @@ func (impl *Implementation) GetUnloadList(
 ) (*connect.Response[pb.GetUnloadListResponse], error) {
 	const op = "unload_excel.Implementation.GetUnloadList"
 
-	if req.Msg.GetLogin() == "" {
-		logger.Error(ctx, "Missing login in GetUnloadListRequest")
-		return nil, human_error.BadRequest(nil, "Логин пользователя должен быть указан")
+	scope, err := unloadAccessScope(ctx, false)
+	if err != nil {
+		return nil, human_error.Unauthorized(err, "Не удалось определить пользователя")
+	}
+	targetLogin := scope.Login
+	if req.Msg.GetLogin() != "" && req.Msg.GetLogin() != scope.Login {
+		adminScope, scopeErr := unloadAccessScope(ctx, true)
+		if scopeErr != nil {
+			return nil, human_error.Unauthorized(scopeErr, "Не удалось определить пользователя")
+		}
+		if adminScope.AdminOverride {
+			scope = adminScope
+			targetLogin = req.Msg.GetLogin()
+		}
 	}
 
-	unloads, err := impl.svc.GetUnloadListByLogin(ctx, req.Msg.GetLogin())
+	unloads, err := impl.svc.GetUnloadListByLogin(ctx, targetLogin, scope)
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(

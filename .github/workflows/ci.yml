@@ -38,7 +38,15 @@ jobs:
           pnpm commitlint --version
 
       - name: Validate PR title with commitlint
-        run: echo "${{ github.event.pull_request.title }}" | pnpm commitlint --config .commitlint/commitlint.config.js
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PR_TITLE" ] || [ "${#PR_TITLE}" -gt 256 ] || [[ "$PR_TITLE" == *$'\n'* ]]; then
+            echo "::error::PR title must be a single non-empty line of at most 256 characters"
+            exit 64
+          fi
+          printf '%s\n' "$PR_TITLE" | pnpm commitlint --config .commitlint/commitlint.config.js
 
   ci:
     name: CI
@@ -58,6 +66,8 @@ jobs:
               - "src/backend/**"
               - "src/protobuf/**"
               - "justfile"
+              - ".github/scripts/**"
+              - ".github/workflows/backend-docker*.yml"
               - ".github/workflows/ci.yml"
             frontend:
               - "src/frontend/**"
@@ -69,6 +79,8 @@ jobs:
               - "src/frontend/**"
               - "src/protobuf/**"
               - "justfile"
+              - ".github/scripts/**"
+              - ".github/workflows/backend-docker*.yml"
               - ".github/workflows/ci.yml"
 
   generation_checks:
@@ -117,6 +129,19 @@ jobs:
     needs: [ci, generation_checks]
     runs-on: ubuntu-latest
     if: always() && needs.ci.result == 'success' && needs.ci.outputs.require_backend_checks == 'true'
+    services:
+      postgres:
+        image: postgres:18.4-alpine
+        env:
+          POSTGRES_DB: adalqarau_migration_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username postgres --dbname adalqarau_migration_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Require generation checks
         if: needs.generation_checks.result != 'success'
@@ -144,6 +169,34 @@ jobs:
         run: cd src/backend && bin/sqlc vet && bin/sqlc compile
       - name: Test
         run: cd src/backend && go test ./...
+      - name: Deployment shell fixture tests
+        run: |
+          .github/scripts/test-postgres-migration-preflight.sh
+          .github/scripts/test-forward-recover-backend.sh
+          .github/scripts/test-deployment-workflows.sh
+      - name: PostgreSQL 18 configuration activation and fault recovery
+        run: .github/scripts/test-activate-postgres-config.sh
+        timeout-minutes: 10
+      - name: PostgreSQL 18 released-schema migration preflight integration
+        run: .github/scripts/test-postgres-migration-preflight-postgres18.sh
+        timeout-minutes: 7
+      - name: Activate migration test PostgreSQL configuration
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" psql -U postgres -d adalqarau_migration_ci -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
+          docker restart "$POSTGRES_CONTAINER"
+          for attempt in {1..30}; do
+            docker exec "$POSTGRES_CONTAINER" pg_isready -U postgres -d adalqarau_migration_ci && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Migration integration test
+        env:
+          ADALQARAU_MIGRATION_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+        run: cd src/backend && go test -count=1 -timeout=6m ./internal/infrastructure/migrations -run '^TestMigrationChainRoundTripOnEphemeralPostgres$'
+        timeout-minutes: 7
       - name: Build
         run: cd src/backend && go build ./...
 

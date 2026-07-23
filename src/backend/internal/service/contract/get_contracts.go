@@ -47,6 +47,78 @@ func (s *Service) GetContracts(
 	return mapContracts(rows), int(total), nil
 }
 
+func (s *Service) ListContractsExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]contract.Contract, error) {
+	rows, err := s.queries.ListContractsExportBatch(ctx, db.ListContractsExportBatchParams{
+		AfterID:         afterID,
+		RegionIds:       filter.Regions.ToInt32s(),
+		Year:            lo.EmptyableToPtr(filter.Year),
+		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
+		LimitCount:      limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list contracts export batch: %w", err)
+	}
+	contracts := make([]contract.Contract, 0, len(rows))
+	for _, row := range rows {
+		contracts = append(contracts, mapContract(
+			row.ID,
+			row.ContractNumberSys,
+			row.Crdate,
+			row.LastUpdateDate,
+			row.ContractSum,
+			row.FaktSum,
+			row.RootID,
+			row.ParentID,
+			row.FinYear,
+			row.CustomerBin,
+			row.SupplierBin,
+			row.CustomerLegalAddress,
+			row.SupplierLegalAddress,
+			row.RegionID,
+			row.FaktTradeName,
+			row.FaktTradeNameKk,
+		))
+	}
+	return contracts, nil
+}
+
+func (s *Service) ListContractPaymentsExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterContractID int64,
+	afterPayDate string,
+	limit int32,
+) ([]contract.Payment, error) {
+	rows, err := s.queries.ListContractPaymentsExportBatch(
+		ctx,
+		db.ListContractPaymentsExportBatchParams{
+			AfterContractID: afterContractID,
+			AfterPayDate:    afterPayDate,
+			RegionIds:       filter.Regions.ToInt32s(),
+			Year:            lo.EmptyableToPtr(filter.Year),
+			TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
+			LimitCount:      limit,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list contract payments export batch: %w", err)
+	}
+	payments := make([]contract.Payment, 0, len(rows))
+	for _, row := range rows {
+		payments = append(payments, contract.Payment{
+			ContractID: row.ContractID,
+			PayDate:    row.PayDate,
+			PaySum:     row.PaySum,
+		})
+	}
+	return payments, nil
+}
+
 func (s *Service) GetContractPayments(
 	ctx context.Context,
 ) ([]contract.Payment, int, error) {

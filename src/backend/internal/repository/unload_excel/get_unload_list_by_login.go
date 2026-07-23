@@ -4,16 +4,26 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 func (r *Repository) GetUnloadListByLogin(
 	ctx context.Context,
 	login string,
+	scope export.AccessScope,
 ) ([]export.Unload, error) {
 	const op = "repository.Repository.GetUnloadListByLogin"
 
-	rows, err := r.queries.ListUnloadRequestsByAuthor(ctx, login)
+	rows, err := r.queries.ListUnloadRequestsByAuthor(ctx, db.ListUnloadRequestsByAuthorParams{
+		UserID:          &scope.UserID,
+		ContextE2eRunID: accessE2ERunID(scope),
+		ContextLogin:    scope.Login,
+		AdminOverride:   scope.AdminOverride,
+		TargetLogin:     login,
+		AllRegions:      scope.AllRegions,
+		RegionIds:       scope.RegionIDs,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: list unload requests by author: %w", op, err)
 	}

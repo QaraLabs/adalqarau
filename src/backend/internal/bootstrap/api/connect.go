@@ -79,6 +79,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		middleware.E2EAuditConnectInterceptor(),
 		middleware.LoggingConnectInterceptor(),
 		middleware.HumanErrorConnectInterceptor(),
+		middleware.AdminAuthorizationConnectInterceptor(),
 		middleware.ViewerAccessConnectInterceptor(),
 		middleware.ErrorNotificationConnectInterceptor(
 			deps.TelegramSvc,

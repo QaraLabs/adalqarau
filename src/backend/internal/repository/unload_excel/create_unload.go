@@ -14,6 +14,9 @@ import (
 
 func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
 	const op = "repository.Repository.CreateUnload"
+	if unload.OwnerUserID <= 0 {
+		return 0, fmt.Errorf("%s: owner user ID is required", op)
+	}
 
 	requestJSON, err := unload.ToRequestJSONB()
 	if err != nil {
@@ -42,13 +45,14 @@ func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (in
 		e2eRunID = pgtype.UUID{Bytes: [16]byte(parsedRunID), Valid: true}
 	}
 	id, err := queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
-		Request:    string(requestJSON),
-		Status:     int32(unload.Status),
-		Url:        unload.URL,
-		Author:     unload.Author,
-		Indicator:  int32(unload.Indicator),
-		E2eActorID: createdByUserID,
-		E2eRunID:   e2eRunID,
+		Request:     string(requestJSON),
+		Status:      int32(unload.Status),
+		Url:         unload.URL,
+		Author:      unload.Author,
+		Indicator:   int32(unload.Indicator),
+		OwnerUserID: &unload.OwnerUserID,
+		E2eActorID:  createdByUserID,
+		E2eRunID:    e2eRunID,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: insert unload request: %w", op, err)

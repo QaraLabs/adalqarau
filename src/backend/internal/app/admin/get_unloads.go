@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -39,13 +40,19 @@ func (impl *Implementation) GetUnloads(
 	unloads := make([]*pb.AdminUnload, len(result.Unloads))
 	for idx, unload := range result.Unloads {
 		unloads[idx] = &pb.AdminUnload{
-			Id:        unload.ID,
-			Author:    unload.Author,
-			Status:    unloadpb.UnloadStatus(unload.Status),
-			Indicator: unloadpb.Indicator(unload.Indicator),
-			Url:       unload.URL,
-			CreatedAt: unload.CreatedAt.Format("2006-01-02 15:04:05"),
-			UpdatedAt: unload.UpdatedAt.Format("2006-01-02 15:04:05"),
+			Id:                                unload.ID,
+			Author:                            unload.Author,
+			Status:                            unloadpb.UnloadStatus(unload.Status),
+			Indicator:                         unloadpb.Indicator(unload.Indicator),
+			Url:                               unload.URL,
+			CreatedAt:                         unload.CreatedAt.Format("2006-01-02 15:04:05"),
+			UpdatedAt:                         unload.UpdatedAt.Format("2006-01-02 15:04:05"),
+			PublicationReconciliationFailed:   unload.PublicationReconciliationFailed,
+			PublicationObjectId:               unload.PublicationObjectID,
+			PublicationReconciliationAttempts: unload.PublicationAttempts,
+		}
+		if unload.PublicationNextRetryAt != nil {
+			unloads[idx].PublicationReconciliationNextRetryAt = unload.PublicationNextRetryAt.UTC().Format(time.RFC3339)
 		}
 	}
 

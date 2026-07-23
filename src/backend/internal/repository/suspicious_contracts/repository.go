@@ -344,6 +344,38 @@ func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
 	return nil
 }
 
+func (r *Repository) ListExportBatch(
+	ctx context.Context,
+	allowedRegionIDs []int64,
+	afterID int64,
+	limit int32,
+	preventiveStatusIDs []int64,
+	finalStatusIDs []int64,
+) ([]suspicious_contracts.Contract, error) {
+	rows, err := r.queries.ListSuspiciousContractsExportBatch(ctx, db.ListSuspiciousContractsExportBatchParams{
+		AfterID: afterID, UsePreventive: len(preventiveStatusIDs) > 0,
+		PreventiveStatusIds: preventiveStatusIDs, FinalStatusIds: finalStatusIDs,
+		UseAllowedRegions: len(allowedRegionIDs) > 0, AllowedRegionIds: allowedRegionIDs,
+		LimitCount: limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list suspicious contracts export batch: %w", err)
+	}
+	items := make([]suspicious_contracts.Contract, 0, len(rows))
+	for _, row := range rows {
+		item := suspicious_contracts.Contract{
+			ContractID: row.ID, ContractNumber: row.ContractNumber, CustomerBIN: row.CustomerBin,
+			SupplierBIN: row.SupplierBin, ContractSum: row.ContractSum, StatusID: row.StatusID,
+			Score: int(row.Score), RiskLevel: row.RiskLevel, LastUpdateDate: row.LastUpdateDate.Time,
+		}
+		if err = json.Unmarshal(row.TopReasons, &item.TopReasons); err != nil {
+			return nil, fmt.Errorf("decode suspicious export top reasons: %w", err)
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
 func (r *Repository) ListContracts(
 	ctx context.Context,
 	filter suspicious_contracts.ListFilter,

@@ -61,6 +61,51 @@ func (s *Service) GetFrequentCobidders(
 	return cobidders, int(totalCount), nil
 }
 
+func (s *Service) ListExportBatch(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	afterID int64,
+	limit int32,
+) ([]analysis.FrequentCobidder, error) {
+	participantCount := filter.ParticipantCount
+	if participantCount == 0 {
+		participantCount = participantCountDefault
+	}
+	if participantCount == participantCountTriple {
+		params := buildJointBiddersTriplesParams(filter)
+		rows, err := s.queries.ListJointBiddersTriplesExportBatch(ctx, db.ListJointBiddersTriplesExportBatchParams{
+			AfterID: afterID, Status: params.Status, IncludeHidden: params.IncludeHidden,
+			RegionIds: params.RegionIds, Year: params.Year, CustomerSearch: params.CustomerSearch,
+			SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
+			IDSearchText: params.IDSearchText, LimitCount: limit,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("list joint bidder triples export batch: %w", err)
+		}
+		items := make([]analysis.FrequentCobidder, 0, len(rows))
+		for _, row := range rows {
+			items = append(items, mapJointBiddersTriples([]db.GetJointBiddersTriplesRow{db.GetJointBiddersTriplesRow(row)})[0])
+		}
+		return items, nil
+	}
+	params := buildJointBiddersPairsParams(filter)
+	rows, err := s.queries.ListJointBiddersPairsExportBatch(ctx, db.ListJointBiddersPairsExportBatchParams{
+		AfterID: afterID, Status: params.Status, IncludeHidden: params.IncludeHidden,
+		RegionIds: params.RegionIds, Year: params.Year, FilterBinsCount: params.FilterBinsCount,
+		FilterBins: params.FilterBins, CustomerSearch: params.CustomerSearch,
+		SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
+		IDSearchText: params.IDSearchText, LimitCount: limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list joint bidder pairs export batch: %w", err)
+	}
+	items := make([]analysis.FrequentCobidder, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, mapJointBiddersPairs([]db.GetJointBiddersPairsRow{db.GetJointBiddersPairsRow(row)})[0])
+	}
+	return items, nil
+}
+
 // GetAvailableYears returns the list of years with available data.
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "joint_bidders.Service.GetAvailableYears"
@@ -335,7 +380,7 @@ func mapJointBiddersPairs(rows []db.GetJointBiddersPairsRow) []analysis.Frequent
 			Reason:                 row.Reason,
 			AssignedTo:             row.AssignedTo,
 			AssignedToName:         row.AssignedToName,
-			Hidden:                 lo.FromPtr(row.Hidden),
+			Hidden:                 row.Hidden,
 		})
 	}
 
@@ -361,7 +406,7 @@ func mapJointBiddersPairsAll(rows []db.GetJointBiddersPairsAllRow) []analysis.Fr
 			Reason:                 row.Reason,
 			AssignedTo:             row.AssignedTo,
 			AssignedToName:         row.AssignedToName,
-			Hidden:                 lo.FromPtr(row.Hidden),
+			Hidden:                 row.Hidden,
 		})
 	}
 
@@ -393,7 +438,7 @@ func mapJointBiddersTriples(rows []db.GetJointBiddersTriplesRow) []analysis.Freq
 			Reason:                 row.Reason,
 			AssignedTo:             row.AssignedTo,
 			AssignedToName:         row.AssignedToName,
-			Hidden:                 lo.FromPtr(row.Hidden),
+			Hidden:                 row.Hidden,
 		})
 	}
 
@@ -425,7 +470,7 @@ func mapJointBiddersTriplesAll(rows []db.GetJointBiddersTriplesAllRow) []analysi
 			Reason:                 row.Reason,
 			AssignedTo:             row.AssignedTo,
 			AssignedToName:         row.AssignedToName,
-			Hidden:                 lo.FromPtr(row.Hidden),
+			Hidden:                 row.Hidden,
 		})
 	}
 

@@ -16,6 +16,7 @@ type Queries interface {
 	GetDumpingContractsAll(ctx context.Context, arg db.GetDumpingContractsAllParams) ([]db.GetDumpingContractsAllRow, error)
 	GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error)
 	GetSuperDumpingLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
+	ListDumpingContractsExportBatch(ctx context.Context, arg db.ListDumpingContractsExportBatchParams) ([]db.ListDumpingContractsExportBatchRow, error)
 	ProcessDumpingContracts(ctx context.Context, arg db.ProcessDumpingContractsParams) (db.ProcessDumpingContractsRow, error)
 	UpdateDumpingContract(ctx context.Context, arg db.UpdateDumpingContractParams) error
 }

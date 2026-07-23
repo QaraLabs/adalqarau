@@ -22,33 +22,78 @@ func TestSyncQueryBoundaryPopulatesStatusLeaseAndRetryParameters(t *testing.T) {
 	if err := svc.ensureArchivalContractSyncTasks(ctx, 2020, 2022); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.checkpointArchivalContractSyncTask(ctx, 7, 11, 3); err != nil {
+	if err := svc.checkpointArchivalContractSyncTask(ctx, 7, "lease-a", 11, 3); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.failArchivalContractSyncTask(ctx, 7, "worker", errors.New("failed")); err != nil {
+	if err := svc.failArchivalContractSyncTask(ctx, 7, "lease-b", errors.New("failed")); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.checkpointChunk(ctx, 8, 12, 4); err != nil {
+	if err := svc.checkpointChunk(ctx, 8, "lease-c", 12, 4); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.failTenderJob(ctx, 9, errors.New("failed")); err != nil {
+	if err := svc.failTenderJob(ctx, 9, "lease-d", errors.New("failed")); err != nil {
 		t.Fatal(err)
 	}
 
 	if got := stub.execCalls[0].args[0]; got != statusPending {
 		t.Fatalf("ensure pending status = %v, want %q", got, statusPending)
 	}
-	if got := stub.execCalls[1].args[2]; got != statusPending {
-		t.Fatalf("archival checkpoint pending status = %v, want %q", got, statusPending)
+	if got := stub.execCalls[1].args[2]; got != int32(defaultLease.Seconds()) {
+		t.Fatalf("archival checkpoint lease = %v, want %v", got, defaultLease.Seconds())
+	}
+	if got := stringArg(stub.execCalls[1].args[5]); got != "lease-a" {
+		t.Fatalf("archival checkpoint lease owner = %v, want lease-a", got)
 	}
 	if got := stub.execCalls[2].args[1]; got != int32(defaultRetryDelay.Seconds()) {
 		t.Fatalf("archival retry delay = %v, want %v", got, defaultRetryDelay.Seconds())
 	}
+	if got := stringArg(stub.execCalls[2].args[5]); got != "lease-b" {
+		t.Fatalf("archival failure lease owner = %v, want lease-b", got)
+	}
 	if got := stub.execCalls[3].args[2]; got != int32(defaultLease.Seconds()) {
 		t.Fatalf("chunk lease = %v, want %v", got, defaultLease.Seconds())
 	}
+	if got := stringArg(stub.execCalls[3].args[5]); got != "lease-c" {
+		t.Fatalf("chunk checkpoint lease owner = %v, want lease-c", got)
+	}
 	if got := stub.execCalls[4].args[1]; got != int32(defaultRetryDelay.Seconds()) {
 		t.Fatalf("tender retry delay = %v, want %v", got, defaultRetryDelay.Seconds())
+	}
+	if got := stringArg(stub.execCalls[4].args[5]); got != "lease-d" {
+		t.Fatalf("tender failure lease owner = %v, want lease-d", got)
+	}
+}
+
+func stringArg(value interface{}) string {
+	if pointer, ok := value.(*string); ok && pointer != nil {
+		return *pointer
+	}
+	valueString, _ := value.(string)
+	return valueString
+}
+
+func TestLeaseUpdatesRejectStaleOwner(t *testing.T) {
+	t.Parallel()
+
+	stub := &syncQueryDBStub{forceZeroRows: true}
+	svc := &Service{queries: db.New(stub)}
+	if err := svc.completeTenderJob(t.Context(), 9, "stale-lease"); !errors.Is(err, errLeaseLost) {
+		t.Fatalf("complete stale tender lease error = %v, want %v", err, errLeaseLost)
+	}
+}
+
+func TestNewLeaseOwnerIsUniqueAndRetainsWorkerIdentity(t *testing.T) {
+	t.Parallel()
+
+	first := newLeaseOwner("worker-1")
+	second := newLeaseOwner("worker-1")
+	if first == second {
+		t.Fatal("claim-scoped lease owners must be unique")
+	}
+	for _, owner := range []string{first, second} {
+		if len(owner) <= len("worker-1:") || owner[:len("worker-1:")] != "worker-1:" {
+			t.Fatalf("lease owner %q does not retain worker identity", owner)
+		}
 	}
 }
 
@@ -89,6 +134,7 @@ func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
 		fetch,
 		func(_ context.Context, _ []int64) error { return nil },
 		checkpoint,
+		func(_ context.Context, _ int64) error { return nil },
 		func(_ context.Context, _ int64) error { return nil },
 	)
 	if err != nil {
@@ -131,6 +177,7 @@ func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *
 	}
 
 	checkpointCalls := 0
+	releaseCalls := 0
 	completeCalls := 0
 	pages, err := processArchivalContractTaskPages(
 		context.Background(),
@@ -141,6 +188,10 @@ func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *
 		func(_ context.Context, _ []int64) error { return nil },
 		func(_ context.Context, _ int64, _ int64, _ int) error {
 			checkpointCalls++
+			return nil
+		},
+		func(_ context.Context, _ int64) error {
+			releaseCalls++
 			return nil
 		},
 		func(_ context.Context, _ int64) error {
@@ -159,6 +210,9 @@ func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *
 	}
 	if checkpointCalls != 2 {
 		t.Fatalf("expected checkpoint on each processed page, got %d", checkpointCalls)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("expected one release after the bounded page batch, got %d", releaseCalls)
 	}
 	if completeCalls != 0 {
 		t.Fatalf(
@@ -205,6 +259,7 @@ func TestProcessArchivalContractTaskPagesReturnsDoneTaskWhenLimitExceeded(t *tes
 			return nil
 		},
 		func(_ context.Context, _ int64, _ int64, _ int) error { return nil },
+		func(_ context.Context, _ int64) error { return nil },
 		func(_ context.Context, _ int64) error {
 			completeCalls++
 			return nil
@@ -259,6 +314,7 @@ func TestProcessArchivalContractTaskPagesReturnsErrorFromFetchAndKeepsProgress(t
 			return nil
 		},
 		func(_ context.Context, _ int64) error { return nil },
+		func(_ context.Context, _ int64) error { return nil },
 	)
 
 	if !errors.Is(err, fetchErr) {
@@ -277,7 +333,8 @@ type syncExecCall struct {
 }
 
 type syncQueryDBStub struct {
-	execCalls []syncExecCall
+	execCalls     []syncExecCall
+	forceZeroRows bool
 }
 
 func (s *syncQueryDBStub) Exec(
@@ -286,7 +343,10 @@ func (s *syncQueryDBStub) Exec(
 	args ...interface{},
 ) (pgconn.CommandTag, error) {
 	s.execCalls = append(s.execCalls, syncExecCall{args: args})
-	return pgconn.CommandTag{}, nil
+	if s.forceZeroRows {
+		return pgconn.NewCommandTag("UPDATE 0"), nil
+	}
+	return pgconn.NewCommandTag("UPDATE 1"), nil
 }
 
 func (s *syncQueryDBStub) Query(

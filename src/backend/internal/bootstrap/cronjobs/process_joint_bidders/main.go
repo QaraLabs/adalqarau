@@ -2,115 +2,57 @@ package processjointbidders
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
+	jointbidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func RunProcessFrequentCobiddersCron(
+func Run(
 	ctx context.Context,
 	cfg *config.Config,
 	queries Queries,
-) error {
-	const op = "process_joint_bidders.RunProcessFrequentCobiddersCron"
+) (bool, error) {
+	const op = "process_joint_bidders.Run"
 
-	if !cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Enabled {
-		return fmt.Errorf("%s: cron job disabled: processing frequent cobidders", op)
+	if !cfg.Cron.Jobs.ProcessJointBidders.Enabled {
+		return false, fmt.Errorf("%s: cron job disabled", op)
 	}
 
-	logger.Info(ctx, "Cron job started: processing frequent cobidders", "op", op)
-
-	var runErr error
-	if err := processFrequentCobiddersPairs(ctx, cfg, queries); err != nil {
-		runErr = errors.Join(runErr, err)
+	window, err := processingWindow(cfg)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", op, err)
 	}
 
-	if err := processFrequentCobiddersTriples(ctx, cfg, queries); err != nil {
-		runErr = errors.Join(runErr, err)
+	logger.Info(ctx, "Cron job started: processing joint bidders", "op", op, "processing_window", window)
+	published, err := newJointBiddersService(queries).Process(ctx, time.Now().Add(window))
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", op, err)
 	}
-
-	logger.Info(ctx, "Cron job completed: processing frequent cobidders", "op", op)
-
-	if runErr != nil {
-		return fmt.Errorf("%s: %w", op, runErr)
-	}
-
-	return nil
+	logger.Info(ctx, "Cron job completed: processing joint bidders", "op", op, "published", published)
+	return published, nil
 }
 
-func RunProcessFrequentCobiddersPairsCron(
-	ctx context.Context,
-	cfg *config.Config,
-	queries Queries,
-) error {
-	const op = "process_joint_bidders.RunProcessFrequentCobiddersPairsCron"
-
-	if !cfg.Cron.Jobs.ProcessFrequentCobiddersPairs.Enabled {
-		return fmt.Errorf("%s: cron job disabled: processing frequent cobidders pairs", op)
+func processingWindow(cfg *config.Config) (time.Duration, error) {
+	job := cfg.Cron.Jobs.ProcessJointBidders
+	window, err := time.ParseDuration(job.ProcessingWindow)
+	if err != nil || window <= 0 {
+		return 0, fmt.Errorf("processing_window %q must be a positive duration", job.ProcessingWindow)
 	}
-
-	logger.Info(ctx, "Cron job started: processing frequent cobidders pairs", "op", op)
-
-	if err := processFrequentCobiddersPairs(ctx, cfg, queries); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+	timeout, err := time.ParseDuration(job.Timeout)
+	if err != nil || timeout <= 0 {
+		return 0, fmt.Errorf("timeout %q must be a positive duration", job.Timeout)
 	}
-
-	logger.Info(ctx, "Cron job completed: processing frequent cobidders pairs", "op", op)
-
-	return nil
+	if window >= timeout {
+		return 0, fmt.Errorf("processing_window %s must be shorter than timeout %s", window, timeout)
+	}
+	return window, nil
 }
 
-func RunProcessFrequentCobiddersTriplesCron(
-	ctx context.Context,
-	cfg *config.Config,
-	queries Queries,
-) error {
-	const op = "process_joint_bidders.RunProcessFrequentCobiddersTriplesCron"
-
-	if !cfg.Cron.Jobs.ProcessFrequentCobiddersTriples.Enabled {
-		return fmt.Errorf("%s: cron job disabled: processing frequent cobidders triples", op)
-	}
-
-	logger.Info(ctx, "Cron job started: processing frequent cobidders triples", "op", op)
-
-	if err := processFrequentCobiddersTriples(ctx, cfg, queries); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	logger.Info(ctx, "Cron job completed: processing frequent cobidders triples", "op", op)
-
-	return nil
-}
-
-func newFrequentCobiddersService(
-	queries Queries,
-) *frequentcobidders.Service {
+func newJointBiddersService(queries Queries) *jointbidders.Service {
 	configRepo := serviceconfigsvc.NewService(queries)
-	return frequentcobidders.NewService(
-		queries,
-		nil,
-		configRepo,
-		nil,
-		nil,
-	)
-}
-
-func processFrequentCobiddersPairs(
-	ctx context.Context,
-	_ *config.Config,
-	queries Queries,
-) error {
-	return newFrequentCobiddersService(queries).ProcessFrequentCobidders(ctx)
-}
-
-func processFrequentCobiddersTriples(
-	ctx context.Context,
-	_ *config.Config,
-	queries Queries,
-) error {
-	return newFrequentCobiddersService(queries).ProcessFrequentCobidders3(ctx)
+	return jointbidders.NewService(queries, nil, configRepo, nil, nil)
 }
