@@ -112,39 +112,6 @@ service RiskIndicatorsService {
       body: "*"
     };
   }
-
-  // ListPrePaymentSumMultipliers returns pre-payment multiplier indicators.
-  rpc ListPrePaymentSumMultipliers(ListPrePaymentSumMultipliersRequest) returns (ListPrePaymentSumMultipliersResponse) {
-    option deprecated = true;
-    option (google.api.http) = {
-      post: "/v1/risk_indicators/pre_payment_sum_multipliers"
-      body: "*"
-    };
-  }
-
-  // ListPrePaymentSumMultiplierYears returns years with pre-payment data.
-  rpc ListPrePaymentSumMultiplierYears(ListPrePaymentSumMultiplierYearsRequest) returns (ListPrePaymentSumMultiplierYearsResponse) {
-    option deprecated = true;
-    option (google.api.http) = {get: "/v1/risk_indicators/pre_payment_sum_multipliers/years"};
-  }
-
-  // ProcessPrePaymentSumMultipliers starts pre-payment multiplier processing.
-  rpc ProcessPrePaymentSumMultipliers(ProcessPrePaymentSumMultipliersRequest) returns (ProcessPrePaymentSumMultipliersResponse) {
-    option deprecated = true;
-    option (google.api.http) = {
-      post: "/v1/risk_indicators/pre_payment_sum_multipliers/process"
-      body: "*"
-    };
-  }
-
-  // UpdatePrePaymentSumMultiplier updates one pre-payment multiplier status.
-  rpc UpdatePrePaymentSumMultiplier(UpdatePrePaymentSumMultiplierRequest) returns (UpdatePrePaymentSumMultiplierResponse) {
-    option deprecated = true;
-    option (google.api.http) = {
-      post: "/v1/risk_indicators/pre_payment_sum_multipliers/update"
-      body: "*"
-    };
-  }
 }
 
 message ListIndicatorAccessFlagsRequest {}
@@ -395,67 +362,6 @@ message UpdateUnitQuantityAnomalyRequest {
 }
 
 message UpdateUnitQuantityAnomalyResponse {}
-
-message ListPrePaymentSumMultipliersRequest {
-  // Pagination parameters.
-  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
-  // Search filters for customers, suppliers, and IDs.
-  shared.v1.SortOptions search_text = 2 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by financial year.
-  int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Sorting criteria for result ordering.
-  repeated shared.v1.SortCriteria sort_criteria = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by indicator status.
-  shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message ListPrePaymentSumMultipliersResponse {
-  repeated PrePaymentSumMultiplier pre_payment_sum_multipliers = 1 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
-  google.protobuf.Timestamp last_updated = 3;
-}
-
-message PrePaymentSumMultiplier {
-  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
-  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
-  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
-  double prepayment_sum = 6 [(google.api.field_behavior) = REQUIRED];
-  double plan_sum = 7 [(google.api.field_behavior) = REQUIRED];
-  double prepayment_multiplier = 8 [(google.api.field_behavior) = REQUIRED];
-  double prepayment_percentage = 9 [(google.api.field_behavior) = REQUIRED];
-  RiskIndicatorPlanEvidence plan_evidence = 10 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.IndicatorStatus status = 11 [(google.api.field_behavior) = REQUIRED];
-  optional string reason = 12 [(google.api.field_behavior) = OPTIONAL];
-  optional string assigned_to = 13 [(google.api.field_behavior) = OPTIONAL];
-  optional string assigned_to_name = 14 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message ListPrePaymentSumMultiplierYearsRequest {}
-
-message ListPrePaymentSumMultiplierYearsResponse {
-  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-message ProcessPrePaymentSumMultipliersRequest {
-  // Optional financial year to process. Empty processes the default range.
-  int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message ProcessPrePaymentSumMultipliersResponse {
-  int32 processed_count = 1 [(google.api.field_behavior) = REQUIRED];
-  google.protobuf.Timestamp last_updated = 2;
-}
-
-message UpdatePrePaymentSumMultiplierRequest {
-  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
-  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
-  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message UpdatePrePaymentSumMultiplierResponse {}
 
 message SeasonalContractEvidence {
   int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];

@@ -2,15 +2,15 @@
   "version": 1,
   "p95TargetMs": 1000,
   "registeredUnaryServiceCount": 17,
-  "registeredUnaryRpcCount": 101,
+  "registeredUnaryRpcCount": 97,
   "classes": {
-    "interactive": 95,
+    "interactive": 91,
     "jobStart": 1,
     "longCompletionExcluded": 5
   },
   "auth": {
     "optionalProcedureCount": 27,
-    "protectedProcedureCount": 74,
+    "protectedProcedureCount": 70,
     "optionalProcedures": [
       "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments",
       "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods",

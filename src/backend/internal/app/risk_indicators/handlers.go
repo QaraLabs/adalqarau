@@ -2,7 +2,6 @@ package riskindicators
 
 import (
 	"context"
-	"errors"
 
 	"connectrpc.com/connect"
 
@@ -262,38 +261,6 @@ func (i *Implementation) UpdateUnitQuantityAnomaly(
 		return nil, updateError(op, err)
 	}
 	return connect.NewResponse(&pb.UpdateUnitQuantityAnomalyResponse{}), nil
-}
-
-func (i *Implementation) ListPrePaymentSumMultipliers(
-	context.Context,
-	*connect.Request[pb.ListPrePaymentSumMultipliersRequest],
-) (*connect.Response[pb.ListPrePaymentSumMultipliersResponse], error) {
-	return nil, removedPrePaymentSumMultiplierError()
-}
-
-func (i *Implementation) ListPrePaymentSumMultiplierYears(
-	context.Context,
-	*connect.Request[pb.ListPrePaymentSumMultiplierYearsRequest],
-) (*connect.Response[pb.ListPrePaymentSumMultiplierYearsResponse], error) {
-	return nil, removedPrePaymentSumMultiplierError()
-}
-
-func (i *Implementation) ProcessPrePaymentSumMultipliers(
-	context.Context,
-	*connect.Request[pb.ProcessPrePaymentSumMultipliersRequest],
-) (*connect.Response[pb.ProcessPrePaymentSumMultipliersResponse], error) {
-	return nil, removedPrePaymentSumMultiplierError()
-}
-
-func (i *Implementation) UpdatePrePaymentSumMultiplier(
-	context.Context,
-	*connect.Request[pb.UpdatePrePaymentSumMultiplierRequest],
-) (*connect.Response[pb.UpdatePrePaymentSumMultiplierResponse], error) {
-	return nil, removedPrePaymentSumMultiplierError()
-}
-
-func removedPrePaymentSumMultiplierError() error {
-	return connect.NewError(connect.CodeNotFound, errors.New("indicator removed"))
 }
 
 func buildListFilter(
