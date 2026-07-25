@@ -7,8 +7,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -46,7 +44,7 @@ func (s *Service) processUnloadCreationNotifications(
 			s.workerID,
 			UnloadCreationNotificationLeaseDuration,
 		)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, export.ErrNoPendingWork) {
 			return processed, nil
 		}
 		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {

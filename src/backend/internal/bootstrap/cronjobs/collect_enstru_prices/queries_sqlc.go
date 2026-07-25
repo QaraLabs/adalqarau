@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	enstrudata "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_data"
+	enstrudata "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
 )
 
 type Queries interface {

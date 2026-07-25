@@ -2,7 +2,6 @@ package contract
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -119,16 +118,6 @@ func (s *Service) resolveTenderParticipantBIN(p contract.TenderParticipant) stri
 	return strings.TrimSpace(p.Supplier.IIN)
 }
 
-type tenderParticipantJSONRow struct {
-	ID               int64  `json:"id"`
-	TrdBuyID         int64  `json:"trd_buy_id"`
-	SupplierID       int64  `json:"supplier_id"`
-	SupplierBIN      string `json:"supplier_bin"`
-	SupplierName     string `json:"supplier_name"`
-	SupplierFullName string `json:"supplier_full_name"`
-	DateApply        string `json:"date_apply"`
-}
-
 func (s *Service) upsertTenderParticipants(
 	ctx context.Context,
 	participants []contract.TenderParticipant,
@@ -136,23 +125,5 @@ func (s *Service) upsertTenderParticipants(
 	if len(participants) == 0 {
 		return nil
 	}
-
-	rows := make([]tenderParticipantJSONRow, 0, len(participants))
-	for _, participant := range participants {
-		rows = append(rows, tenderParticipantJSONRow{
-			ID:               participant.ID,
-			TrdBuyID:         participant.TrdBuyID,
-			SupplierID:       participant.SupplierID,
-			SupplierBIN:      participant.SupplierBIN,
-			SupplierName:     participant.SupplierName,
-			SupplierFullName: participant.SupplierFullName,
-			DateApply:        participant.DateApply,
-		})
-	}
-
-	payload, err := json.Marshal(rows)
-	if err != nil {
-		return fmt.Errorf("marshal tender participants: %w", err)
-	}
-	return s.queries.UpsertTenderParticipantsFromJSON(ctx, string(payload))
+	return s.repository.SaveTenderParticipants(ctx, participants)
 }

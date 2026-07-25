@@ -19,7 +19,10 @@ import (
 	processsuperdumping "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_super_dumping"
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_suspicious_contracts"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
-	analyticssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
+	analyticsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/analytics"
+	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
@@ -39,7 +42,7 @@ type TxSource interface {
 type Queries interface {
 	collectenstruprices.Queries
 	processacceleratedpayments.Queries
-	analyticssvc.Queries
+	analyticsrepo.Queries
 	processanomalousprices.Queries
 	processcontractfragmentation.Queries
 	processcontractsumincrease.Queries
@@ -49,9 +52,9 @@ type Queries interface {
 	processriskindicators.Queries
 	processsuperdumping.Queries
 	processsuspiciouscontracts.Queries
-	contractservice.Queries
-	serviceconfigsvc.Queries
-	syncpipelineservice.Queries
+	contractrepo.Queries
+	serviceconfigrepo.Queries
+	syncpipelinerepo.Queries
 	unloadexcelbootstrap.Queries
 	DeleteExpiredCacheBatch(context.Context, int32) (int64, error)
 	DeleteExpiredIndicatorResponseCacheBatch(context.Context, int32) (int64, error)
@@ -145,19 +148,23 @@ func enqueueIncrementalContractSync(
 	_ *config.Config,
 	deps Dependencies,
 ) error {
-	configRepository := serviceconfigsvc.NewService(deps.Queries)
+	configRepository := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
 	contractService := contractservice.NewContractService(
-		deps.Queries,
-		deps.TxSource,
-		func(tx pgx.Tx) contractservice.Queries { return deps.QueriesForTx(tx) },
+		contractrepo.NewRepository(
+			deps.Queries,
+			deps.TxSource,
+			func(tx pgx.Tx) contractrepo.Queries { return deps.QueriesForTx(tx) },
+		),
 		configRepository,
 	)
 	svc := syncpipelineservice.NewService(
 		configRepository,
 		contractService,
-		deps.TxSource,
-		deps.Queries,
-		func(tx pgx.Tx) syncpipelineservice.Queries { return deps.QueriesForTx(tx) },
+		syncpipelinerepo.NewRepository(
+			deps.TxSource,
+			deps.Queries,
+			func(tx pgx.Tx) syncpipelinerepo.Queries { return deps.QueriesForTx(tx) },
+		),
 		contractService,
 	)
 

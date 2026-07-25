@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"unicode/utf8"
 
@@ -43,6 +44,13 @@ func boundUnloadDiagnostic(diagnostic string) string {
 		length--
 	}
 	return diagnostic[:length]
+}
+
+func noPendingWork(op string, err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("%s: %w", op, export.ErrNoPendingWork)
+	}
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 func NewUnloadExcelRepository(

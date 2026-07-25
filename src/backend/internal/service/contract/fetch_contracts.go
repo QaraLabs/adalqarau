@@ -563,17 +563,6 @@ func (s *Service) fetchBatchByFinYear(
 	return contracts, nil
 }
 
-// FetchContractsParallel is deprecated, use FetchContracts instead.
-func (s *Service) FetchContractsParallel(ctx context.Context, cfg config.Config) error {
-	const op = "contract.Service.FetchContractsParallel"
-
-	if err := s.FetchContracts(ctx, cfg); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	return nil
-}
-
 // FetchContractsForDateRange syncs contracts for a specific date range.
 // It fetches all contracts updated between syncFrom and syncTo dates.
 func (s *Service) FetchContractsForDateRange(

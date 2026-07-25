@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
@@ -11,7 +12,19 @@ import (
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
+	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
+	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
+	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
+	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
+	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
+	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
+	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
+	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	anomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
@@ -41,20 +54,20 @@ type TxSource interface {
 type Queries interface {
 	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
 	postgreskv.Queries
-	customersuppliersvc.Queries
-	serviceconfigsvc.Queries
-	problematicservice.Queries
-	contract_diff.Queries
-	pairservice.Queries
-	contract.Queries
-	dumpingservice.Queries
-	minimaldumpingservice.Queries
-	frequentcobiddersservice.Queries
-	anomalouspricesservice.Queries
-	contractfragmentationservice.Queries
+	customersupplierrepo.Queries
+	serviceconfigrepo.Queries
+	acceleratedpaymentsrepo.Queries
+	contractdiffrepo.Queries
+	partnershiprepo.Queries
+	contractrepo.Queries
+	superdumpingrepo.Queries
+	minimaldumpingrepo.Queries
+	jointbiddersrepo.Queries
+	anomalouspricesrepo.Queries
+	contractfragmentationrepo.Queries
 	suspiciouscontractsrepo.Queries
 	unloadexcelrepo.Queries
-	telegram.Queries
+	telegramrepo.Queries
 }
 
 type Dependencies struct {
@@ -144,10 +157,15 @@ func BuildService(
 		cfg.AuthSecretKey,
 	)
 
+	snapshotRepository := unloadexcelrepo.NewAllIndicatorsSnapshotRepository(
+		deps.TxSource,
+		func(tx pgx.Tx) unloadexcelrepo.AllIndicatorsQueries { return deps.QueriesForTx(tx) },
+	)
 	return unloadExcelSvc.WithWorkerID(deps.WorkerID).
 		WithAllIndicatorsSnapshot(
-			deps.TxSource,
-			func(tx pgx.Tx) unload_excel.AllIndicatorsQueries { return deps.QueriesForTx(tx) },
+			func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
+				return snapshotRepository.Open(ctx, deadline)
+			},
 			spoolBudget,
 			snapshotDeadline,
 		).
@@ -172,68 +190,72 @@ func buildAnalysisServices(
 	deps Dependencies,
 	e2eLifecycleManager *e2elifecycle.Manager,
 ) analysisServices {
-	customerSupplierRepo := customersuppliersvc.NewService(deps.Queries)
-	configRepo := serviceconfigsvc.NewService(deps.Queries)
+	customerSupplierRepo := customersuppliersvc.NewService(customersupplierrepo.NewRepository(deps.Queries))
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
 
 	problematicContractService := problematicservice.NewProblematicContractService(
-		deps.Queries,
+		acceleratedpaymentsrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 	contractDiffService := contract_diff.NewContractDiffService(
-		deps.Queries,
+		contractdiffrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 	pairService := pairservice.NewCustomerSupplierPairService(
-		deps.Queries,
+		partnershiprepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 	contractService := contract.NewContractService(
-		deps.Queries,
-		deps.TxSource,
-		func(tx pgx.Tx) contract.Queries { return deps.QueriesForTx(tx) },
+		contractrepo.NewRepository(
+			deps.Queries,
+			deps.TxSource,
+			func(tx pgx.Tx) contractrepo.Queries { return deps.QueriesForTx(tx) },
+		),
 		configRepo,
 	)
 	dumpingService := dumpingservice.NewDumpingContractsService(
-		deps.Queries,
+		superdumpingrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
-		deps.Queries,
+		minimaldumpingrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 	frequentCobiddersService := frequentcobiddersservice.NewService(
-		deps.Queries,
+		jointbiddersrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
 		nil,
 		nil,
 	)
 	anomalousPricesService := anomalouspricesservice.NewService(
-		deps.Queries,
-		deps.TxSource,
-		func(tx pgx.Tx) anomalouspricesservice.Queries { return deps.QueriesForTx(tx) },
+		anomalouspricesrepo.NewRepository(
+			deps.Queries,
+			deps.TxSource,
+			func(tx pgx.Tx) anomalouspricesrepo.Queries { return deps.QueriesForTx(tx) },
+		),
 		configRepo,
 		customerSupplierRepo,
 		nil,
 		nil,
 	)
 	contractFragmentationService := contractfragmentationservice.NewContractFragmentationService(
-		deps.Queries,
+		contractfragmentationrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
 		nil,
@@ -292,7 +314,7 @@ func buildTelegramService(
 	telegramAdapter := tgAdapter.New(cfg.Token, chatID)
 	kvStore := postgreskv.NewClient(queries)
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Topics)
-	telegramSvc := telegram.New(telegramAdapter, queries, kvStore, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, telegramrepo.NewRepository(queries), kvStore, topicIDs)
 	return telegramimpl.New(telegramSvc), nil
 }
 

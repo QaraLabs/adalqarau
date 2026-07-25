@@ -6,96 +6,8 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
-
-func TestSyncQueryBoundaryPopulatesStatusLeaseAndRetryParameters(t *testing.T) {
-	t.Parallel()
-
-	stub := &syncQueryDBStub{}
-	svc := &Service{queries: db.New(stub)}
-	ctx := t.Context()
-
-	if err := svc.ensureArchivalContractSyncTasks(ctx, 2020, 2022); err != nil {
-		t.Fatal(err)
-	}
-	if err := svc.checkpointArchivalContractSyncTask(ctx, 7, "lease-a", 11, 3); err != nil {
-		t.Fatal(err)
-	}
-	if err := svc.failArchivalContractSyncTask(ctx, 7, "lease-b", errors.New("failed")); err != nil {
-		t.Fatal(err)
-	}
-	if err := svc.checkpointChunk(ctx, 8, "lease-c", 12, 4); err != nil {
-		t.Fatal(err)
-	}
-	if err := svc.failTenderJob(ctx, 9, "lease-d", errors.New("failed")); err != nil {
-		t.Fatal(err)
-	}
-
-	if got := stub.execCalls[0].args[0]; got != statusPending {
-		t.Fatalf("ensure pending status = %v, want %q", got, statusPending)
-	}
-	if got := stub.execCalls[1].args[2]; got != int32(defaultLease.Seconds()) {
-		t.Fatalf("archival checkpoint lease = %v, want %v", got, defaultLease.Seconds())
-	}
-	if got := stringArg(stub.execCalls[1].args[5]); got != "lease-a" {
-		t.Fatalf("archival checkpoint lease owner = %v, want lease-a", got)
-	}
-	if got := stub.execCalls[2].args[1]; got != int32(defaultRetryDelay.Seconds()) {
-		t.Fatalf("archival retry delay = %v, want %v", got, defaultRetryDelay.Seconds())
-	}
-	if got := stringArg(stub.execCalls[2].args[5]); got != "lease-b" {
-		t.Fatalf("archival failure lease owner = %v, want lease-b", got)
-	}
-	if got := stub.execCalls[3].args[2]; got != int32(defaultLease.Seconds()) {
-		t.Fatalf("chunk lease = %v, want %v", got, defaultLease.Seconds())
-	}
-	if got := stringArg(stub.execCalls[3].args[5]); got != "lease-c" {
-		t.Fatalf("chunk checkpoint lease owner = %v, want lease-c", got)
-	}
-	if got := stub.execCalls[4].args[1]; got != int32(defaultRetryDelay.Seconds()) {
-		t.Fatalf("tender retry delay = %v, want %v", got, defaultRetryDelay.Seconds())
-	}
-	if got := stringArg(stub.execCalls[4].args[5]); got != "lease-d" {
-		t.Fatalf("tender failure lease owner = %v, want lease-d", got)
-	}
-}
-
-func stringArg(value interface{}) string {
-	if pointer, ok := value.(*string); ok && pointer != nil {
-		return *pointer
-	}
-	valueString, _ := value.(string)
-	return valueString
-}
-
-func TestLeaseUpdatesRejectStaleOwner(t *testing.T) {
-	t.Parallel()
-
-	stub := &syncQueryDBStub{forceZeroRows: true}
-	svc := &Service{queries: db.New(stub)}
-	if err := svc.completeTenderJob(t.Context(), 9, "stale-lease"); !errors.Is(err, errLeaseLost) {
-		t.Fatalf("complete stale tender lease error = %v, want %v", err, errLeaseLost)
-	}
-}
-
-func TestNewLeaseOwnerIsUniqueAndRetainsWorkerIdentity(t *testing.T) {
-	t.Parallel()
-
-	first := newLeaseOwner("worker-1")
-	second := newLeaseOwner("worker-1")
-	if first == second {
-		t.Fatal("claim-scoped lease owners must be unique")
-	}
-	for _, owner := range []string{first, second} {
-		if len(owner) <= len("worker-1:") || owner[:len("worker-1:")] != "worker-1:" {
-			t.Fatalf("lease owner %q does not retain worker identity", owner)
-		}
-	}
-}
 
 func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
 	t.Parallel()
@@ -326,37 +238,4 @@ func TestProcessArchivalContractTaskPagesReturnsErrorFromFetchAndKeepsProgress(t
 	if checkpointCalls != 1 {
 		t.Fatalf("expected 1 checkpoint call before failing, got %d", checkpointCalls)
 	}
-}
-
-type syncExecCall struct {
-	args []interface{}
-}
-
-type syncQueryDBStub struct {
-	execCalls     []syncExecCall
-	forceZeroRows bool
-}
-
-func (s *syncQueryDBStub) Exec(
-	_ context.Context,
-	_ string,
-	args ...interface{},
-) (pgconn.CommandTag, error) {
-	s.execCalls = append(s.execCalls, syncExecCall{args: args})
-	if s.forceZeroRows {
-		return pgconn.NewCommandTag("UPDATE 0"), nil
-	}
-	return pgconn.NewCommandTag("UPDATE 1"), nil
-}
-
-func (s *syncQueryDBStub) Query(
-	context.Context,
-	string,
-	...interface{},
-) (pgx.Rows, error) {
-	return nil, errors.New("unexpected query")
-}
-
-func (s *syncQueryDBStub) QueryRow(context.Context, string, ...interface{}) pgx.Row {
-	return nil
 }

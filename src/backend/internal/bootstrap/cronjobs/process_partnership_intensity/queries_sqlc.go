@@ -1,8 +1,8 @@
 package processpartnershipintensity
 
 import (
-	partnershipintensity "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
-	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
+	partnershipintensity "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
+	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 )
 
 type Queries interface {

@@ -14,6 +14,13 @@ import (
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
+	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
+	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
+	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
+	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
+	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	serviceproblematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	servicecontract "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	servicecontractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
@@ -38,28 +45,25 @@ func TestAllIndicatorsSnapshotSurvivesConcurrentMutationWithoutMissingOrDuplicat
 	createAllIndicatorsIntegrationFixture(t, pool)
 	queries := db.New(pool)
 	service := &Service{
-		contractDiff: servicecontractdiff.NewContractDiffService(queries, nil, nil, nil, nil),
+		contractDiff: servicecontractdiff.NewContractDiffService(contractdiffrepo.NewRepository(queries), nil, nil, nil, nil),
 		customerSupplierPair: servicepair.NewCustomerSupplierPairService(
-			queries, nil, nil, nil, nil,
+			partnershiprepo.NewRepository(queries), nil, nil, nil, nil,
 		),
 		problematicContracts: serviceproblematic.NewProblematicContractService(
-			queries, nil, nil, nil, nil,
+			acceleratedpaymentsrepo.NewRepository(queries), nil, nil, nil, nil,
 		),
-		dumpingContracts: servicedumping.NewDumpingContractsService(queries, nil, nil, nil, nil),
+		dumpingContracts: servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil, nil),
 		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(
-			queries, nil, nil, nil, nil,
+			minimaldumpingrepo.NewRepository(queries), nil, nil, nil, nil,
 		),
 		contract: servicecontract.NewContractService(
-			queries,
-			pool,
-			func(tx pgx.Tx) servicecontract.Queries { return db.New(tx) },
+			contractrepo.NewRepository(queries, pool, func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) }),
 			nil,
 		),
 	}
 	spoolBudget := newAllIndicatorsIntegrationSpoolBudget(t)
 	service.WithAllIndicatorsSnapshot(
-		pool,
-		func(tx pgx.Tx) AllIndicatorsQueries { return db.New(tx) },
+		newAllIndicatorsSnapshotOpener(pool),
 		spoolBudget,
 	)
 
@@ -134,16 +138,15 @@ func TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry(t *testing.T) {
 	createAllIndicatorsIntegrationFixture(t, pool)
 	queries := db.New(pool)
 	service := &Service{
-		contractDiff:            servicecontractdiff.NewContractDiffService(queries, nil, nil, nil, nil),
-		customerSupplierPair:    servicepair.NewCustomerSupplierPairService(queries, nil, nil, nil, nil),
-		problematicContracts:    serviceproblematic.NewProblematicContractService(queries, nil, nil, nil, nil),
-		dumpingContracts:        servicedumping.NewDumpingContractsService(queries, nil, nil, nil, nil),
-		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(queries, nil, nil, nil, nil),
-		contract:                servicecontract.NewContractService(queries, pool, func(tx pgx.Tx) servicecontract.Queries { return db.New(tx) }, nil),
+		contractDiff:            servicecontractdiff.NewContractDiffService(contractdiffrepo.NewRepository(queries), nil, nil, nil, nil),
+		customerSupplierPair:    servicepair.NewCustomerSupplierPairService(partnershiprepo.NewRepository(queries), nil, nil, nil, nil),
+		problematicContracts:    serviceproblematic.NewProblematicContractService(acceleratedpaymentsrepo.NewRepository(queries), nil, nil, nil, nil),
+		dumpingContracts:        servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil, nil),
+		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(minimaldumpingrepo.NewRepository(queries), nil, nil, nil, nil),
+		contract:                servicecontract.NewContractService(contractrepo.NewRepository(queries, pool, func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) }), nil),
 	}
 	service.WithAllIndicatorsSnapshot(
-		pool,
-		func(tx pgx.Tx) AllIndicatorsQueries { return db.New(tx) },
+		newAllIndicatorsSnapshotOpener(pool),
 		newAllIndicatorsIntegrationSpoolBudget(t),
 		50*time.Millisecond,
 	)
@@ -156,7 +159,7 @@ func TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry(t *testing.T) {
 	require.NoError(t, closeSnapshot())
 	require.Eventually(t, func() bool { return pool.Stat().AcquiredConns() == 0 }, time.Second, 10*time.Millisecond)
 
-	service.WithAllIndicatorsSnapshot(pool, func(tx pgx.Tx) AllIndicatorsQueries { return db.New(tx) }, nil, time.Second)
+	service.WithAllIndicatorsSnapshot(newAllIndicatorsSnapshotOpener(pool), nil, time.Second)
 	retrySources, closeRetry, err := service.openAllIndicatorsSources(t.Context(), requests)
 	require.NoError(t, err)
 	var retried int
@@ -167,6 +170,16 @@ func TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry(t *testing.T) {
 	require.NoError(t, err)
 	require.Positive(t, retried)
 	require.NoError(t, closeRetry())
+}
+
+func newAllIndicatorsSnapshotOpener(pool *pgxpool.Pool) func(context.Context, time.Duration) (AllIndicatorsSnapshot, error) {
+	repository := unloadexcelrepo.NewAllIndicatorsSnapshotRepository(
+		pool,
+		func(tx pgx.Tx) unloadexcelrepo.AllIndicatorsQueries { return db.New(tx) },
+	)
+	return func(ctx context.Context, deadline time.Duration) (AllIndicatorsSnapshot, error) {
+		return repository.Open(ctx, deadline)
+	}
 }
 
 func newAllIndicatorsIntegrationSpoolBudget(t *testing.T) *excel.SpoolBudget {

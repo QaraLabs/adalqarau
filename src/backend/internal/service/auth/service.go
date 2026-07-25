@@ -4,24 +4,44 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-type Queries interface {
-	DeleteUser(context.Context, int32) (int64, error)
-	GetAuthUserByUsername(context.Context, string) (db.GetAuthUserByUsernameRow, error)
-	GetE2ECredentialByAppUserID(context.Context, int32) (db.GetE2ECredentialByAppUserIDRow, error)
-	GetE2ECredentialByAuthulaUserID(context.Context, string) (db.GetE2ECredentialByAuthulaUserIDRow, error)
-	GetE2ECredentialByUsername(context.Context, string) (db.GetE2ECredentialByUsernameRow, error)
-	GetE2ESessionPrincipal(context.Context, string) (db.GetE2ESessionPrincipalRow, error)
-	ListUsers(context.Context) ([]db.ListUsersRow, error)
-	SearchUsers(context.Context, db.SearchUsersParams) ([]db.SearchUsersRow, error)
-	SetUserRoles(context.Context, db.SetUserRolesParams) error
-	UpdateUserName(context.Context, db.UpdateUserNameParams) error
-	UpdateUserRegions(context.Context, db.UpdateUserRegionsParams) error
-	UpsertGoogleUser(context.Context, db.UpsertGoogleUserParams) (db.UpsertGoogleUserRow, error)
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
+type Repository interface {
+	GetUserByUsername(context.Context, string) (authmodel.User, error)
+	GetAllUsers(context.Context) ([]authmodel.User, error)
+	SearchUsers(context.Context, string, authmodel.UserRole) ([]authmodel.User, error)
+	SetUserRoles(context.Context, int32, authmodel.UserRoles) error
+	UpdateUserRegions(context.Context, int32, region.Regions) error
+	UpdateUserName(context.Context, int32, string) error
+	DeleteUser(context.Context, int32) error
+}
+
+type googleUserRepository interface {
+	UpsertGoogleUser(context.Context, authmodel.User) (authmodel.User, error)
+}
+
+type e2eRepository interface {
+	GetE2EPrincipalByAppUserID(context.Context, int32) (authmodel.E2EPrincipal, error)
+	GetE2EPrincipalByUsername(context.Context, string) (authmodel.E2EPrincipal, error)
+	GetE2EPrincipalByAuthulaUserID(context.Context, string) (authmodel.E2EPrincipal, error)
+	GetE2ESessionPrincipal(context.Context, string) (authmodel.E2ESessionPrincipal, error)
+}
+
+type Service struct {
+	repository              Repository
+	googleUsers             googleUserRepository
+	e2e                     e2eRepository
+	protectedE2EPrincipalID int32
+}
+
+func NewAuthService(repository Repository, protectedE2EPrincipalID int32) *Service {
+	googleUsers, _ := repository.(googleUserRepository)
+	e2e, _ := repository.(e2eRepository)
+	return &Service{repository: repository, googleUsers: googleUsers, e2e: e2e, protectedE2EPrincipalID: protectedE2EPrincipalID}
 }
 
 func (s *Service) ensureMutableUser(user authmodel.User) error {
@@ -33,16 +53,4 @@ func (s *Service) ensureMutableUser(user authmodel.User) error {
 		fmt.Errorf("dedicated e2e principal %d is immutable", user.ID),
 		"Выделенного E2E-пользователя нельзя изменять через управление пользователями",
 	)
-}
-
-type Service struct {
-	queries                 Queries
-	protectedE2EPrincipalID int32
-}
-
-func NewAuthService(queries Queries, protectedE2EPrincipalID int32) *Service {
-	return &Service{
-		queries:                 queries,
-		protectedE2EPrincipalID: protectedE2EPrincipalID,
-	}
 }

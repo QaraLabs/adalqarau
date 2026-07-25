@@ -16,6 +16,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
 
@@ -79,7 +80,7 @@ func TestNewContractDiffService(t *testing.T) {
 	t.Parallel()
 
 	service := contractdiff.NewContractDiffService(
-		db.New(contractDiffDBStub{}),
+		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
@@ -140,7 +141,7 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 	}
 
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
@@ -170,7 +171,7 @@ func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 		},
 	})
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
@@ -220,7 +221,7 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 	}
 
 	service := contractdiff.NewContractDiffService(
-		db.New(contractDiffDBStub{}),
+		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
@@ -260,7 +261,7 @@ func TestService_EnrichSingleContractDiff(t *testing.T) {
 	}
 
 	service := contractdiff.NewContractDiffService(
-		db.New(contractDiffDBStub{}),
+		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},

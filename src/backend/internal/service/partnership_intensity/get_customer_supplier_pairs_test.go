@@ -6,6 +6,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
 	custsupp "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -35,7 +36,7 @@ func TestService_EnrichCustomerSupplierPairs(t *testing.T) {
 		}, nil)
 
 	service := custsupp.NewCustomerSupplierPairService(
-		db.New(noopDB{}),
+		partnershiprepo.NewRepository(db.New(noopDB{})),
 		custRepo,
 		nil,
 		nil,
@@ -55,7 +56,7 @@ func TestService_EnrichCustomerSupplierPairs(t *testing.T) {
 func TestService_EnrichCustomerSupplierPairs_NoRepository(t *testing.T) {
 	t.Parallel()
 
-	service := custsupp.NewCustomerSupplierPairService(db.New(noopDB{}), nil, nil, nil, nil)
+	service := custsupp.NewCustomerSupplierPairService(partnershiprepo.NewRepository(db.New(noopDB{})), nil, nil, nil, nil)
 	pairs := []analysis.CustomerSupplierPair{{SupplierBIN: "123"}}
 
 	got, err := service.EnrichCustomerSupplierPairs(t.Context(), pairs)

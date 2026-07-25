@@ -48,10 +48,10 @@ func (s *Service) ProcessContractDiffs(ctx context.Context) error {
 }
 
 func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
-		ctx,
-		"contract_sum_increase",
-	); err != nil {
+	if s.repository == nil {
+		return
+	}
+	if err := s.repository.DeleteResponseCache(ctx); err != nil {
 		logger.Warn(ctx, "Failed to invalidate indicator response cache",
 			slog.String("indicator", "contract_sum_increase"),
 			logger.WithError(err),

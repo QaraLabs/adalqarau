@@ -5,13 +5,10 @@ import (
 	"fmt"
 )
 
-func (r *Service) GetCompaniesCount(ctx context.Context) (int64, error) {
-	const op = "customer_supplier.Service.GetCompaniesCount"
-
-	count, err := r.queries.CountCompanies(ctx)
+func (s *Service) GetCompaniesCount(ctx context.Context) (int64, error) {
+	count, err := s.repository.Count(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, fmt.Errorf("get companies count: %w", err)
 	}
-
 	return count, nil
 }

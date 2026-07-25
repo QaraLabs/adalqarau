@@ -15,7 +15,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/gojuno/minimock/v3"
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -127,7 +126,7 @@ func TestMinIOPublicationFailureInjectionCrashRetryReconciliation(t *testing.T) 
 				if claims == 1 {
 					return cleanup, nil
 				}
-				return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+				return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 			})
 			retryRepo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "retry-worker").Return(nil)
 			retryWorker := NewUnloadExcelService(

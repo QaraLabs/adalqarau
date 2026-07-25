@@ -11,7 +11,6 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	companyindicatorsstore "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,7 +24,7 @@ type MockRepository struct {
 	getCompanyIndicators        func(ctx context.Context, bin string, year int32, indicatorType *pbshared.SortIndicator, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error)
 	getCompanyIndicatorsSummary func(ctx context.Context, bin string, year int32) (*company_indicators.IndicatorSummary, error)
 	getCompanyRiskSummary       func(ctx context.Context, bin string, year int32) (*company_indicators.RiskSummary, error)
-	searchCompanies             func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit, offset uint64) (*companyindicatorsstore.SearchCompaniesResult, error)
+	searchCompanies             func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit, offset uint64) (*company_indicators.SearchCompaniesResult, error)
 }
 
 func (m *MockRepository) GetCompanyIndicators(
@@ -58,7 +57,7 @@ func (m *MockRepository) SearchCompanies(
 	excludedIndicators []pbshared.SortIndicator,
 	sortBy int32,
 	limit, offset uint64,
-) (*companyindicatorsstore.SearchCompaniesResult, error) {
+) (*company_indicators.SearchCompaniesResult, error) {
 	if m.searchCompanies != nil {
 		return m.searchCompanies(ctx, query, excludedIndicators, sortBy, limit, offset)
 	}

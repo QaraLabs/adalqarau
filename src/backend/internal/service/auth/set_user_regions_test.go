@@ -5,8 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
@@ -263,7 +261,7 @@ func TestService_SetUserRegions(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(db.New(newRepositoryDB(repo)), 0)
+			service := auth.NewAuthService(repo, 0)
 
 			gotRegions, err := service.SetUserRegions(
 				tt.args.ctx,

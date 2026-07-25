@@ -52,7 +52,7 @@ func (r *Repository) ClaimNextUnloadPublicationCleanup(
 		StatusInProgress: int32(export.UnloadStatusInProgress), StatusCompleted: int32(export.UnloadStatusCompleted),
 	})
 	if err != nil {
-		return export.UnloadPublicationCleanup{}, fmt.Errorf("claim unload publication cleanup: %w", err)
+		return export.UnloadPublicationCleanup{}, noPendingWork("claim unload publication cleanup", err)
 	}
 	if row.PublicationBucket == nil || row.PublicationKey == nil || row.PublicationToken == nil || row.PublicationCleanupLeaseToken == nil {
 		return export.UnloadPublicationCleanup{}, fmt.Errorf("claimed unload publication cleanup is incomplete")

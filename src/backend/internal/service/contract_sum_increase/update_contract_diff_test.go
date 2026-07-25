@@ -15,6 +15,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
 
@@ -44,7 +45,7 @@ func TestService_UpdateContractDiff(t *testing.T) {
 		},
 	}
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		telegramService,
@@ -73,7 +74,7 @@ func TestService_UpdateContractDiff_DBError(t *testing.T) {
 		},
 	})
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},

@@ -9,8 +9,8 @@ import (
 
 	"github.com/samber/lo"
 
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
@@ -30,10 +30,8 @@ type protectedIndicatorsByYearRepository interface {
 		ctx context.Context,
 		fromYear, toYear int32,
 		allowedIndicatorIDs []string,
-	) ([]homerepo.IndicatorYearData, error)
+	) ([]homemodel.IndicatorYearData, error)
 }
-
-var _ protectedIndicatorsByYearRepository = (*homerepo.Repository)(nil)
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
@@ -41,93 +39,93 @@ type Repository interface {
 		ctx context.Context,
 		regions region.Regions,
 		year int32,
-	) ([]homerepo.IndicatorSummary, error)
+	) ([]homemodel.IndicatorSummary, error)
 	GetVisualizationIndicatorsSummary(
 		ctx context.Context,
 		year int32,
-	) ([]homerepo.IndicatorSummary, error)
+	) ([]homemodel.IndicatorSummary, error)
 	GetMyTasks(
 		ctx context.Context,
 		username string,
 		regions region.Regions,
 		allowedIndicatorIDs []string,
 		limit int32,
-	) ([]homerepo.MyTask, int64, error)
+	) ([]homemodel.MyTask, int64, error)
 	GetMyActivity(
 		ctx context.Context,
 		username string,
 		regions region.Regions,
 		indicatorIDs []int32,
 		limit int32,
-	) ([]homerepo.ActivityItem, error)
+	) ([]homemodel.ActivityItem, error)
 	GetRecentDecisions(
 		ctx context.Context,
 		regions region.Regions,
 		indicatorIDs []int32,
 		limit int32,
-	) ([]homerepo.DecisionItem, error)
+	) ([]homemodel.DecisionItem, error)
 	GetAllTasks(
 		ctx context.Context,
 		regions region.Regions,
 		allowedIndicatorIDs []string,
 		assignedTo *string,
 		limit int32,
-	) ([]homerepo.MyTask, int64, error)
+	) ([]homemodel.MyTask, int64, error)
 	GetTeamActivity(
 		ctx context.Context,
 		username *string,
 		regions region.Regions,
 		indicatorIDs []int32,
 		limit int32,
-	) ([]homerepo.ActivityItem, error)
+	) ([]homemodel.ActivityItem, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetIndicatorsByYear(
 		ctx context.Context,
 		fromYear, toYear int32,
-	) ([]homerepo.IndicatorYearData, error)
+	) ([]homemodel.IndicatorYearData, error)
 	GetIndicatorsByRegion(
 		ctx context.Context,
 		year *int32,
-	) ([]homerepo.RegionIndicatorData, error)
+	) ([]homemodel.RegionIndicatorData, error)
 	GetMarketStatsByYear(
 		ctx context.Context,
 		fromYear, toYear int32,
-	) (*homerepo.MarketStatsResult, error)
+	) (*homemodel.MarketStatsResult, error)
 	GetTenderCompetitionByYear(
 		ctx context.Context,
 		fromYear, toYear int32,
 		excludeDirectProcurement bool,
-	) ([]homerepo.TenderCompetitionYearStats, error)
+	) ([]homemodel.TenderCompetitionYearStats, error)
 	GetTenderParticipantDistribution(
 		ctx context.Context,
 		year *int32,
 		maxParticipants int32,
 		excludeDirectProcurement bool,
-	) (*homerepo.TenderParticipantDistributionResult, error)
+	) (*homemodel.TenderParticipantDistributionResult, error)
 	GetHighRiskCobiddersByYear(
 		ctx context.Context,
 		fromYear, toYear int32,
 		threshold float64,
 		participantCount int32,
-	) ([]homerepo.HighRiskCobiddersYearStats, error)
+	) ([]homemodel.HighRiskCobiddersYearStats, error)
 	GetPartnershipByTradeMethod(
 		ctx context.Context,
 		fromYear, toYear int32,
-	) (*homerepo.PartnershipByTradeMethodResult, error)
+	) (*homemodel.PartnershipByTradeMethodResult, error)
 	GetIndicatorsByYearAndRegion(
 		ctx context.Context,
 		regionID int32,
 		fromYear, toYear int32,
-	) (*homerepo.RegionalTrendsResult, error)
+	) (*homemodel.RegionalTrendsResult, error)
 	GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error)
 	GetPartnershipGraphEdges(
 		ctx context.Context,
-		filter homerepo.CompanyGraphFilter,
-	) ([]homerepo.CompanyGraphEdge, error)
+		filter homemodel.CompanyGraphFilter,
+	) ([]homemodel.CompanyGraphEdge, error)
 	GetJointBiddersGraphEdges(
 		ctx context.Context,
-		filter homerepo.CompanyGraphFilter,
-	) ([]homerepo.CompanyGraphEdge, error)
+		filter homemodel.CompanyGraphFilter,
+	) ([]homemodel.CompanyGraphEdge, error)
 	GetCompanyNames(
 		ctx context.Context,
 		bins []string,
@@ -263,7 +261,7 @@ func (s *Service) GetIndicatorsSummary(
 	}
 
 	var (
-		summaries  []homerepo.IndicatorSummary
+		summaries  []homemodel.IndicatorSummary
 		years      []int32
 		summaryErr error
 		yearsErr   error
@@ -292,7 +290,7 @@ func (s *Service) GetIndicatorsSummary(
 	result := &GetIndicatorsSummaryResult{
 		Indicators: lo.Map(
 			summaries,
-			func(summary homerepo.IndicatorSummary, _ int) IndicatorSummary {
+			func(summary homemodel.IndicatorSummary, _ int) IndicatorSummary {
 				return IndicatorSummary{
 					Indicator:   summary.Indicator,
 					Label:       summary.Label,
@@ -333,7 +331,7 @@ func (s *Service) GetVisualizationIndicatorsSummary(
 
 	result := lo.Map(
 		summaries,
-		func(summary homerepo.IndicatorSummary, _ int) IndicatorSummary {
+		func(summary homemodel.IndicatorSummary, _ int) IndicatorSummary {
 			return IndicatorSummary{
 				Indicator:  summary.Indicator,
 				Label:      summary.Label,
@@ -466,7 +464,7 @@ func (s *Service) GetMyTasks(
 	}
 
 	result := &GetMyTasksResult{
-		Tasks: lo.Map(tasks, func(task homerepo.MyTask, _ int) MyTask {
+		Tasks: lo.Map(tasks, func(task homemodel.MyTask, _ int) MyTask {
 			return MyTask{
 				Indicator:   task.Indicator,
 				EntityID:    task.EntityID,
@@ -504,7 +502,7 @@ func (s *Service) GetMyActivity(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	result := lo.Map(items, func(item homerepo.ActivityItem, _ int) ActivityItem {
+	result := lo.Map(items, func(item homemodel.ActivityItem, _ int) ActivityItem {
 		return ActivityItem{
 			ID:          item.ID,
 			Timestamp:   item.Timestamp,
@@ -543,7 +541,7 @@ func (s *Service) GetRecentDecisions(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	result := lo.Map(items, func(item homerepo.DecisionItem, _ int) DecisionItem {
+	result := lo.Map(items, func(item homemodel.DecisionItem, _ int) DecisionItem {
 		return DecisionItem{
 			Indicator:      item.Indicator,
 			IndicatorLabel: item.IndicatorLabel,
@@ -587,7 +585,7 @@ func (s *Service) GetAllTasks(
 	}
 
 	result := &GetAllTasksResult{
-		Tasks: lo.Map(tasks, func(task homerepo.MyTask, _ int) TeamTask {
+		Tasks: lo.Map(tasks, func(task homemodel.MyTask, _ int) TeamTask {
 			return TeamTask{
 				Indicator:   task.Indicator,
 				EntityID:    task.EntityID,
@@ -625,7 +623,7 @@ func (s *Service) GetTeamActivity(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	result := lo.Map(items, func(item homerepo.ActivityItem, _ int) ActivityItem {
+	result := lo.Map(items, func(item homemodel.ActivityItem, _ int) ActivityItem {
 		return ActivityItem{
 			ID:          item.ID,
 			Timestamp:   item.Timestamp,
@@ -724,11 +722,11 @@ func (s *Service) GetIndicatorsByYear(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	result := lo.Map(data, func(item homerepo.IndicatorYearData, _ int) IndicatorYearData {
+	result := lo.Map(data, func(item homemodel.IndicatorYearData, _ int) IndicatorYearData {
 		return IndicatorYearData{
 			Indicator: item.Indicator,
 			Label:     item.Label,
-			Years: lo.Map(item.Years, func(y homerepo.YearCount, _ int) YearCount {
+			Years: lo.Map(item.Years, func(y homemodel.YearCount, _ int) YearCount {
 				return YearCount{Year: y.Year, Count: y.Count}
 			}),
 		}
@@ -757,11 +755,11 @@ func (s *Service) GetProtectedIndicatorsByYear(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return lo.Map(data, func(item homerepo.IndicatorYearData, _ int) IndicatorYearData {
+	return lo.Map(data, func(item homemodel.IndicatorYearData, _ int) IndicatorYearData {
 		return IndicatorYearData{
 			Indicator: item.Indicator,
 			Label:     item.Label,
-			Years: lo.Map(item.Years, func(year homerepo.YearCount, _ int) YearCount {
+			Years: lo.Map(item.Years, func(year homemodel.YearCount, _ int) YearCount {
 				return YearCount{Year: year.Year, Count: year.Count}
 			}),
 		}
@@ -786,13 +784,13 @@ func (s *Service) GetIndicatorsByRegion(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	result := lo.Map(data, func(item homerepo.RegionIndicatorData, _ int) RegionIndicatorData {
+	result := lo.Map(data, func(item homemodel.RegionIndicatorData, _ int) RegionIndicatorData {
 		return RegionIndicatorData{
 			RegionID:   item.RegionID,
 			RegionName: item.RegionName,
 			Indicators: lo.Map(
 				item.Indicators,
-				func(ind homerepo.IndicatorCount, _ int) IndicatorCount {
+				func(ind homemodel.IndicatorCount, _ int) IndicatorCount {
 					return IndicatorCount{
 						Indicator: ind.Indicator,
 						Label:     ind.Label,
@@ -845,7 +843,7 @@ func (s *Service) GetMarketStatsByYear(
 	}
 
 	result := &MarketStatsResult{
-		Years: lo.Map(data.Years, func(y homerepo.MarketYearStats, _ int) MarketYearStats {
+		Years: lo.Map(data.Years, func(y homemodel.MarketYearStats, _ int) MarketYearStats {
 			return MarketYearStats{
 				Year:                 y.Year,
 				ContractCount:        y.ContractCount,
@@ -888,7 +886,7 @@ func (s *Service) GetTenderCompetitionByYear(
 
 	result := lo.Map(
 		data,
-		func(d homerepo.TenderCompetitionYearStats, _ int) TenderCompetitionYearStats {
+		func(d homemodel.TenderCompetitionYearStats, _ int) TenderCompetitionYearStats {
 			return TenderCompetitionYearStats{
 				Year:            d.Year,
 				AvgParticipants: d.AvgParticipants,
@@ -936,7 +934,7 @@ func (s *Service) GetTenderParticipantDistribution(
 	result := &TenderParticipantDistributionResult{
 		Buckets: lo.Map(
 			data.Buckets,
-			func(b homerepo.ParticipantCountBucket, _ int) ParticipantCountBucket {
+			func(b homemodel.ParticipantCountBucket, _ int) ParticipantCountBucket {
 				return ParticipantCountBucket{
 					ParticipantCount: b.ParticipantCount,
 					TenderCount:      b.TenderCount,
@@ -993,7 +991,7 @@ func (s *Service) GetHighRiskCobiddersByYear(
 	result := &HighRiskCobiddersResult{
 		Years: lo.Map(
 			data,
-			func(d homerepo.HighRiskCobiddersYearStats, _ int) HighRiskCobiddersYearStats {
+			func(d homemodel.HighRiskCobiddersYearStats, _ int) HighRiskCobiddersYearStats {
 				return HighRiskCobiddersYearStats{Year: d.Year, PairCount: d.PairCount}
 			},
 		),
@@ -1037,13 +1035,13 @@ func (s *Service) GetPartnershipByTradeMethod(
 	result := &PartnershipByTradeMethodResult{
 		TradeMethods: lo.Map(
 			data.TradeMethods,
-			func(tm homerepo.TradeMethodPartnershipData, _ int) TradeMethodPartnershipData {
+			func(tm homemodel.TradeMethodPartnershipData, _ int) TradeMethodPartnershipData {
 				return TradeMethodPartnershipData{
 					TradeMethod:   tm.TradeMethod,
 					TradeMethodKk: tm.TradeMethodKk,
 					Years: lo.Map(
 						tm.Years,
-						func(y homerepo.PartnershipYearData, _ int) PartnershipYearData {
+						func(y homemodel.PartnershipYearData, _ int) PartnershipYearData {
 							return PartnershipYearData{Year: y.Year, Count: y.Count}
 						},
 					),
@@ -1081,8 +1079,8 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	mapYearCounts := func(src []homerepo.YearCount) []YearCount {
-		return lo.Map(src, func(c homerepo.YearCount, _ int) YearCount {
+	mapYearCounts := func(src []homemodel.YearCount) []YearCount {
+		return lo.Map(src, func(c homemodel.YearCount, _ int) YearCount {
 			return YearCount{Year: c.Year, Count: c.Count}
 		})
 	}
@@ -1092,7 +1090,7 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 		RegionName: data.RegionName,
 		Indicators: lo.Map(
 			data.Indicators,
-			func(ind homerepo.IndicatorYearData, _ int) IndicatorYearData {
+			func(ind homemodel.IndicatorYearData, _ int) IndicatorYearData {
 				return IndicatorYearData{
 					Indicator: ind.Indicator,
 					Label:     ind.Label,

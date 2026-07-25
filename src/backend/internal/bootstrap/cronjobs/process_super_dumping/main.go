@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -21,9 +23,9 @@ func RunProcessDumpingContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing dumping contracts", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(queries)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	dumpingSvc := dumping.NewDumpingContractsService(
-		queries,
+		superdumpingrepo.NewRepository(queries),
 		nil,
 		configRepo,
 		nil,

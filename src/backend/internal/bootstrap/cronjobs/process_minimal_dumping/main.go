@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -21,9 +23,9 @@ func RunProcessMinimalDumpingContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing minimal dumping contracts", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(queries)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		queries,
+		minimaldumpingrepo.NewRepository(queries),
 		nil,
 		configRepo,
 		nil,

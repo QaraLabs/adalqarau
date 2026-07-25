@@ -190,12 +190,8 @@ backend-lint: backend-generate
     SQUAWK=$(command -v squawk)
     cd "{{BACKEND_DIR}}"
     $GOLANGCI_LINT run --config=.golangci.pipeline.yaml ./...
-    if [ -f .squawk.toml ]; then
-    $SQUAWK --config=.squawk.toml ./migrations/*.sql
-    else
-    $SQUAWK --exclude=ban-drop-table ./migrations/*.sql
-    fi
     cd "{{ROOT_DIR}}"
+    .github/scripts/lint-migrations.sh "$SQUAWK" "{{BACKEND_DIR}}"
     $BUF lint "{{PROTO_DIR}}"
     $PROTOLINT lint "{{PROTO_DIR}}/api"
 

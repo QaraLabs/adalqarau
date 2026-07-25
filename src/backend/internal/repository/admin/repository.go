@@ -1,0 +1,224 @@
+package admin
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/samber/lo"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
+)
+
+type Repository struct{ queries Queries }
+
+func NewRepository(queries Queries) *Repository { return &Repository{queries: queries} }
+
+func publicationObjectID(bucket, key string) string {
+	hash := sha256.Sum256([]byte(bucket + "\x00" + key))
+	return hex.EncodeToString(hash[:16])
+}
+
+func (r *Repository) GetCompanyReports(ctx context.Context, filter adminmodel.CompanyReportsFilter) ([]adminmodel.CompanyReport, int64, error) {
+	offset := (filter.Page - 1) * filter.Limit
+	params := db.GetAdminCompanyReportsParams{Bin: lo.EmptyableToPtr(filter.Bin), IsDeleted: filter.IsDeleted, LimitCount: filter.Limit, OffsetCount: offset}
+	rows, err := r.queries.GetAdminCompanyReports(ctx, params)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetCompanyReports: list: %w", err)
+	}
+	total, err := r.queries.CountAdminCompanyReports(ctx, db.CountAdminCompanyReportsParams{Bin: params.Bin, IsDeleted: params.IsDeleted})
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetCompanyReports: count: %w", err)
+	}
+	result := make([]adminmodel.CompanyReport, len(rows))
+	for i, row := range rows {
+		result[i] = companyReport(row)
+	}
+	return result, total, nil
+}
+func companyReport(row db.CompanyReport) adminmodel.CompanyReport {
+	return adminmodel.CompanyReport{ID: row.ID, Bin: row.Bin, ReportDate: row.ReportDate.Time, RegionsScope: row.RegionsScope, IndicatorsScope: row.IndicatorsScope, Bucket: row.Bucket, ObjectKey: row.ObjectKey, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, IsDeleted: row.IsDeleted}
+}
+func (r *Repository) GetCompanyReportByID(ctx context.Context, id int64) (adminmodel.CompanyReport, error) {
+	row, err := r.queries.GetCompanyReportByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return adminmodel.CompanyReport{}, adminmodel.ErrNotFound
+	}
+	if err != nil {
+		return adminmodel.CompanyReport{}, fmt.Errorf("admin.Repository.GetCompanyReportByID: %w", err)
+	}
+	return companyReport(row), nil
+}
+func (r *Repository) DeleteCompanyReportByID(ctx context.Context, id int64) error {
+	_, err := r.queries.DeleteCompanyReportByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return adminmodel.ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("admin.Repository.DeleteCompanyReportByID: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) GetRecentUserActions(ctx context.Context, filter adminmodel.UserActionsFilter) ([]adminmodel.UserAction, int64, error) {
+	offset := (filter.Page - 1) * filter.Limit
+	login := lo.EmptyableToPtr(filter.Login)
+	rows, err := r.queries.GetAdminRecentUserActions(ctx, db.GetAdminRecentUserActionsParams{Login: login, LimitCount: filter.Limit, OffsetCount: offset})
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetRecentUserActions: list: %w", err)
+	}
+	total, err := r.queries.CountAdminRecentUserActions(ctx, login)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetRecentUserActions: count: %w", err)
+	}
+	result := make([]adminmodel.UserAction, len(rows))
+	for i, row := range rows {
+		result[i] = adminmodel.UserAction{ID: row.ID, Login: row.Login, FullName: row.FullName, Indicator: row.Indicator, IndicatorID: row.IndicatorID, JointBidderArity: int32(lo.FromPtr(row.JointBidderArity)), Status: row.Status, Reason: lo.FromPtr(row.Reason), CreatedAt: row.CreatedAt.Time, IsLatest: row.IsLatest}
+	}
+	return result, total, nil
+}
+
+func (r *Repository) GetUnloads(ctx context.Context, filter adminmodel.UnloadsFilter) ([]adminmodel.Unload, int64, error) {
+	offset := (filter.Page - 1) * filter.Limit
+	author := lo.EmptyableToPtr(filter.Author)
+	rows, err := r.queries.GetAdminUnloads(ctx, db.GetAdminUnloadsParams{Author: author, LimitCount: filter.Limit, OffsetCount: offset})
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetUnloads: list: %w", err)
+	}
+	total, err := r.queries.CountAdminUnloads(ctx, author)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetUnloads: count: %w", err)
+	}
+	result := make([]adminmodel.Unload, len(rows))
+	for i, row := range rows {
+		u := adminmodel.Unload{ID: int64(row.ID), Author: row.Author, Status: row.Status, Indicator: row.Indicator, URL: row.Url, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, PublicationReconciliationFailed: row.PublicationReconciliationFailed != nil && *row.PublicationReconciliationFailed, PublicationAttempts: row.PublicationCleanupAttempts}
+		if row.PublicationBucket != nil && row.PublicationKey != nil {
+			u.PublicationObjectID = publicationObjectID(*row.PublicationBucket, *row.PublicationKey)
+		}
+		u.PublicationNextRetryAt = sqlcutil.TimestamptzPtr(row.PublicationCleanupRetryNotBefore)
+		result[i] = u
+	}
+	return result, total, nil
+}
+func (r *Repository) GetUnloadByID(ctx context.Context, id int64) (adminmodel.Unload, error) {
+	row, err := r.queries.GetAdminUnloadByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return adminmodel.Unload{}, adminmodel.ErrNotFound
+	}
+	if err != nil {
+		return adminmodel.Unload{}, fmt.Errorf("admin.Repository.GetUnloadByID: %w", err)
+	}
+	return adminmodel.Unload{ID: row.ID, URL: row.Url}, nil
+}
+func (r *Repository) DeleteUnloadByID(ctx context.Context, id int64) error {
+	_, err := r.queries.DeleteAdminUnloadByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return adminmodel.ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("admin.Repository.DeleteUnloadByID: %w", err)
+	}
+	return nil
+}
+func (r *Repository) ListUnloadURLs(ctx context.Context) ([]string, error) {
+	v, e := r.queries.ListAdminUnloadURLs(ctx)
+	if e != nil {
+		return nil, fmt.Errorf("admin.Repository.ListUnloadURLs: %w", e)
+	}
+	return v, nil
+}
+func (r *Repository) ListCompanyReportStorageObjects(ctx context.Context) ([]adminmodel.StorageObject, error) {
+	rows, e := r.queries.ListCompanyReportStorageObjects(ctx)
+	if e != nil {
+		return nil, fmt.Errorf("admin.Repository.ListCompanyReportStorageObjects: %w", e)
+	}
+	v := make([]adminmodel.StorageObject, len(rows))
+	for i, row := range rows {
+		v[i] = adminmodel.StorageObject{Bucket: row.Bucket, Key: row.ObjectKey}
+	}
+	return v, nil
+}
+func (r *Repository) TruncateExportTables(ctx context.Context) error {
+	if e := r.queries.TruncateExportTables(ctx); e != nil {
+		return fmt.Errorf("admin.Repository.TruncateExportTables: %w", e)
+	}
+	return nil
+}
+
+func (r *Repository) ListIndicatorAccessFlags(ctx context.Context) ([]adminmodel.IndicatorAccessFlag, error) {
+	rows, e := r.queries.ListIndicatorAccessFlags(ctx)
+	if e != nil {
+		return nil, fmt.Errorf("admin.Repository.ListIndicatorAccessFlags: %w", e)
+	}
+	v := make([]adminmodel.IndicatorAccessFlag, len(rows))
+	for i, row := range rows {
+		v[i] = accessFlag(row)
+	}
+	return v, nil
+}
+func (r *Repository) UpdateIndicatorAccessFlag(ctx context.Context, flag adminmodel.IndicatorAccessFlag, description string) (adminmodel.IndicatorAccessFlag, error) {
+	row, e := r.queries.UpdateIndicatorAccessFlag(ctx, db.UpdateIndicatorAccessFlagParams{Enabled: flag.Enabled, AllowedRoleIds: flag.AllowedRoleIDs, Description: description, Indicator: flag.Indicator})
+	if e != nil {
+		return adminmodel.IndicatorAccessFlag{}, fmt.Errorf("admin.Repository.UpdateIndicatorAccessFlag: %w", e)
+	}
+	return accessFlag(row), nil
+}
+func accessFlag(row db.IndicatorAccessFlag) adminmodel.IndicatorAccessFlag {
+	return adminmodel.IndicatorAccessFlag{Indicator: row.Indicator, Enabled: row.Enabled, AllowedRoleIDs: row.AllowedRoleIds, UpdatedAt: sqlcutil.TimestamptzPtr(row.UpdatedAt)}
+}
+
+func (r *Repository) ListSyncRuns(ctx context.Context, filter adminmodel.SyncRunsFilter) ([]adminmodel.SyncRun, int64, error) {
+	rows, e := r.queries.ListAdminContractSyncRuns(ctx, db.ListAdminContractSyncRunsParams{PendingStatus: "pending", RunningStatus: "running", CompletedStatus: "completed", ErrorStatus: "error", Status: lo.EmptyableToPtr(filter.Status), LimitCount: filter.Limit, OffsetCount: (filter.Page - 1) * filter.Limit})
+	if e != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListSyncRuns: list: %w", e)
+	}
+	total, e := r.queries.CountAdminContractSyncRuns(ctx, lo.EmptyableToPtr(filter.Status))
+	if e != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListSyncRuns: count: %w", e)
+	}
+	v := make([]adminmodel.SyncRun, len(rows))
+	for i, row := range rows {
+		v[i] = adminmodel.SyncRun{ID: row.ID, Mode: row.Mode, SyncFrom: row.SyncFrom.Time, SyncTo: row.SyncTo.Time, Status: row.Status, ErrorMessage: lo.FromPtr(row.ErrorMessage), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, CompletedAt: sqlcutil.TimestamptzPtr(row.CompletedAt), TotalTasks: row.TotalTasks, PendingTasks: row.PendingTasks, RunningTasks: row.RunningTasks, CompletedTasks: row.CompletedTasks, ErrorTasks: row.ErrorTasks}
+	}
+	return v, total, nil
+}
+func (r *Repository) ListSyncTasks(ctx context.Context, filter adminmodel.SyncTasksFilter) ([]adminmodel.SyncTask, int64, error) {
+	params := db.ListAdminContractSyncTasksParams{RunID: filter.RunID, Status: lo.EmptyableToPtr(filter.Status), LimitCount: filter.Limit, OffsetCount: (filter.Page - 1) * filter.Limit}
+	rows, e := r.queries.ListAdminContractSyncTasks(ctx, params)
+	if e != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListSyncTasks: list: %w", e)
+	}
+	total, e := r.queries.CountAdminContractSyncTasks(ctx, db.CountAdminContractSyncTasksParams{RunID: filter.RunID, Status: params.Status})
+	if e != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListSyncTasks: count: %w", e)
+	}
+	v := make([]adminmodel.SyncTask, len(rows))
+	for i, row := range rows {
+		v[i] = adminmodel.SyncTask{ID: row.ID, RunID: row.RunID, SyncFrom: row.SyncFrom.Time, SyncTo: row.SyncTo.Time, CursorAfter: row.CursorAfter, Status: row.Status, Attempts: row.Attempts, LeaseOwner: lo.FromPtr(row.LeaseOwner), LeasedUntil: sqlcutil.TimestamptzPtr(row.LeasedUntil), ContractsSynced: row.ContractsSynced, LastError: lo.FromPtr(row.LastError), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, CompletedAt: sqlcutil.TimestamptzPtr(row.CompletedAt)}
+	}
+	return v, total, nil
+}
+func (r *Repository) RetryDeadLetterSyncTasks(ctx context.Context, ids []int64) (int64, error) {
+	v, e := r.queries.RetryAdminDeadLetterContractSyncTasks(ctx, db.RetryAdminDeadLetterContractSyncTasksParams{PendingStatus: "pending", TaskIds: ids, ErrorStatus: "error", RunningStatus: "running"})
+	if e != nil {
+		return 0, fmt.Errorf("admin.Repository.RetryDeadLetterSyncTasks: %w", e)
+	}
+	return v, nil
+}
+func (r *Repository) SetSyncPipelinePaused(ctx context.Context, paused bool) error {
+	value := "true"
+	if paused {
+		value = "false"
+	}
+	e := r.queries.UpsertServiceConfig(ctx, db.UpsertServiceConfigParams{Key: serviceconfig.KeyContractSyncPipelineEnabled, Value: value, ValueType: serviceconfig.TypeBool, Description: lo.ToPtr("Enable durable DB-backed contract sync pipeline")})
+	if e != nil {
+		return fmt.Errorf("admin.Repository.SetSyncPipelinePaused: %w", e)
+	}
+	return nil
+}

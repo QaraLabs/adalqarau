@@ -5,98 +5,55 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	"github.com/jackc/pgx/v5"
-	"github.com/samber/lo"
 )
 
-// ErrConfigNotFound is returned when a configuration key is not found.
-var ErrConfigNotFound = errors.New("configuration key not found")
+var ErrConfigNotFound = model.ErrConfigNotFound
+
+type Repository interface {
+	GetAll(ctx context.Context) (model.ConfigMap, error)
+	GetByKey(ctx context.Context, key string) (*model.ServiceConfig, error)
+	Upsert(ctx context.Context, cfg *model.ServiceConfig) error
+}
 
 type Service struct {
-	queries Queries
+	repository Repository
 }
 
-func NewService(queries Queries) *Service {
-	return &Service{queries: queries}
+func NewService(repository Repository) *Service {
+	return &Service{repository: repository}
 }
 
-// GetAll returns all configuration entries.
 func (s *Service) GetAll(ctx context.Context) (model.ConfigMap, error) {
-	const op = "serviceconfig.Service.GetAll"
-
-	rows, err := s.queries.ListServiceConfig(ctx)
+	configs, err := s.repository.GetAll(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: failed to query service_config: %w", op, err)
+		return nil, fmt.Errorf("get all service config: %w", err)
 	}
-
-	result := make(model.ConfigMap)
-	for _, row := range rows {
-		cfg := model.ServiceConfig{
-			Key:         row.Key,
-			Value:       row.Value,
-			ValueType:   row.ValueType,
-			Description: lo.FromPtr(row.Description),
-			UpdatedAt:   row.UpdatedAt.Time,
-		}
-		result[cfg.Key] = &cfg
-	}
-
-	return result, nil
+	return configs, nil
 }
 
-// GetByKey returns a single configuration entry by key.
-// Returns ErrConfigNotFound if the key does not exist.
-func (s *Service) GetByKey(
-	ctx context.Context,
-	key string,
-) (*model.ServiceConfig, error) {
-	const op = "serviceconfig.Service.GetByKey"
-
-	row, err := s.queries.GetServiceConfigByKey(ctx, key)
+func (s *Service) GetByKey(ctx context.Context, key string) (*model.ServiceConfig, error) {
+	config, err := s.repository.GetByKey(ctx, key)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, ErrConfigNotFound) {
 			return nil, ErrConfigNotFound
 		}
-		return nil, fmt.Errorf("%s: failed to get service_config by key %s: %w", op, key, err)
+		return nil, fmt.Errorf("get service config %q: %w", key, err)
 	}
-
-	return &model.ServiceConfig{
-		Key:         row.Key,
-		Value:       row.Value,
-		ValueType:   row.ValueType,
-		Description: lo.FromPtr(row.Description),
-		UpdatedAt:   row.UpdatedAt.Time,
-	}, nil
+	return config, nil
 }
 
-// Upsert inserts or updates a configuration entry.
 func (s *Service) Upsert(ctx context.Context, cfg *model.ServiceConfig) error {
-	const op = "serviceconfig.Service.Upsert"
-
-	err := s.queries.UpsertServiceConfig(ctx, db.UpsertServiceConfigParams{
-		Key:         cfg.Key,
-		Value:       cfg.Value,
-		ValueType:   cfg.ValueType,
-		Description: &cfg.Description,
-	})
-	if err != nil {
-		return fmt.Errorf("%s: failed to upsert service_config key %s: %w", op, cfg.Key, err)
+	if err := s.repository.Upsert(ctx, cfg); err != nil {
+		return fmt.Errorf("upsert service config %q: %w", cfg.Key, err)
 	}
-
 	return nil
 }
 
-// GetBusinessConfig returns all business configuration as a typed struct.
-// This always reads from the database for real-time values.
 func (s *Service) GetBusinessConfig(ctx context.Context) (model.BusinessConfig, error) {
-	const op = "serviceconfig.Service.GetBusinessConfig"
-
 	configMap, err := s.GetAll(ctx)
 	if err != nil {
-		return model.DefaultBusinessConfig(), fmt.Errorf("%s: %w", op, err)
+		return model.DefaultBusinessConfig(), fmt.Errorf("get business config: %w", err)
 	}
-
 	return model.NewBusinessConfigFromMap(configMap), nil
 }

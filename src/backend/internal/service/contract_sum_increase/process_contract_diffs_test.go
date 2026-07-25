@@ -10,6 +10,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
 
@@ -32,7 +33,7 @@ func TestService_ProcessContractDiffs(t *testing.T) {
 		},
 	}
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		configRepo,
 		&MockTelegramService{},

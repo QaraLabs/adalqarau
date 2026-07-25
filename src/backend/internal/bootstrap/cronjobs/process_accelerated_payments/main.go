@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -21,9 +23,9 @@ func RunProblematicContractsCron(
 		return fmt.Errorf("%s: cron job disabled: processing problematic contracts", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(queries)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	contractService := problematicservice.NewProblematicContractService(
-		queries,
+		acceleratedpaymentsrepo.NewRepository(queries),
 		nil,
 		configRepo,
 		nil,

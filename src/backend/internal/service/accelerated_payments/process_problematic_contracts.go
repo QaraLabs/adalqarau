@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
@@ -50,10 +49,7 @@ func (s *Service) ProcessProblematicContracts(ctx context.Context) error {
 }
 
 func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
-		ctx,
-		"accelerated_payments",
-	); err != nil {
+	if err := s.repository.DeleteResponseCache(ctx); err != nil {
 		logger.Warn(ctx, "Failed to invalidate indicator response cache",
 			slog.String("indicator", "accelerated_payments"),
 			logger.WithError(err),
@@ -70,23 +66,15 @@ func (s *Service) processProblematicContracts(
 
 	start := time.Now()
 
-	result, err := s.queries.ProcessProblematicContracts(ctx, db.ProcessProblematicContractsParams{
-		ContractStatusID:    contractStatusID,
-		ContractYearTypeID:  contractYearTypeID,
-		ContractTypeID:      contractTypeID,
-		SubjectTypeCustomer: subjectTypeCustomer,
-		SubjectTypeSupplier: subjectTypeSupplier,
-		PaymentDays:         int32(paymentDays),
-		SumThreshold:        sumThreshold,
-	})
+	deleted, upserted, err := s.repository.Process(ctx, paymentDays, sumThreshold)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	logger.Info(ctx, "Processed problematic contracts",
 		"op", op,
-		"deleted", result.DeletedCount,
-		"upserted", result.UpsertedCount,
+		"deleted", deleted,
+		"upserted", upserted,
 		"payment_days", paymentDays,
 		"sum_threshold", sumThreshold,
 		"duration_ms", time.Since(start).Milliseconds(),

@@ -3,7 +3,7 @@ package home
 import (
 	"testing"
 
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -11,7 +11,7 @@ import (
 func TestBuildGraphResultAggregatesNodesAndProjectsEdges(t *testing.T) {
 	t.Parallel()
 
-	result := buildGraphResult([]homerepo.CompanyGraphEdge{
+	result := buildGraphResult([]homemodel.CompanyGraphEdge{
 		{SourceBIN: "a", TargetBIN: "b", Count: 2, RegionID: 1, CustomerPercentage: 49.9, SupplierPercentage: 50, Status: StatusPending, IndicatorID: 10},
 		{SourceBIN: "a", TargetBIN: "c", Count: 3, RegionID: 2, CustomerPercentage: 80, SupplierPercentage: 10, Status: StatusResolved, IndicatorID: 11},
 		{SourceBIN: "b", TargetBIN: "a", Count: 4, RegionID: 3, CustomerPercentage: 20, SupplierPercentage: 30},

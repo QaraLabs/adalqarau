@@ -8,7 +8,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	companyindicatorsstore "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators/store"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -41,7 +40,7 @@ type Repository interface {
 		excludedIndicators []pbshared.SortIndicator,
 		sortBy int32,
 		limit, offset uint64,
-	) (*companyindicatorsstore.SearchCompaniesResult, error)
+	) (*company_indicators.SearchCompaniesResult, error)
 	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
@@ -113,7 +112,7 @@ type ReportCacheRepository interface {
 	ListUserReports(
 		ctx context.Context,
 		createdBy string,
-	) ([]companyindicatorsstore.UserReport, error)
+	) ([]company_indicators.UserReport, error)
 	TrackE2EObject(ctx context.Context, bucket, objectKey string) error
 	MarkE2EObjectUploaded(ctx context.Context, bucket, objectKey string) error
 }

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 )
 
 // GraphNode represents a company node in the graph.
@@ -69,7 +69,7 @@ func (s *Service) GetCompanyGraph(
 ) (*CompanyGraphResult, error) {
 	const op = "home.Service.GetCompanyGraph"
 
-	filter := homerepo.CompanyGraphFilter{
+	filter := homemodel.CompanyGraphFilter{
 		Year:          params.Year,
 		Regions:       params.Regions,
 		MinEdgeWeight: params.MinEdgeWeight,
@@ -78,7 +78,7 @@ func (s *Service) GetCompanyGraph(
 		FocusBIN:      params.FocusBIN,
 	}
 
-	var edges []homerepo.CompanyGraphEdge
+	var edges []homemodel.CompanyGraphEdge
 	var err error
 
 	switch params.GraphType {
@@ -119,7 +119,7 @@ type graphNodeAccumulator struct {
 }
 
 func buildGraphResult(
-	edges []homerepo.CompanyGraphEdge,
+	edges []homemodel.CompanyGraphEdge,
 	params CompanyGraphParams,
 ) *CompanyGraphResult {
 	nodeMap, graphEdges := accumulateGraph(edges)
@@ -132,7 +132,7 @@ func buildGraphResult(
 }
 
 func accumulateGraph(
-	edges []homerepo.CompanyGraphEdge,
+	edges []homemodel.CompanyGraphEdge,
 ) (map[string]*graphNodeAccumulator, []GraphEdge) {
 	nodeMap := make(map[string]*graphNodeAccumulator)
 	ensureNode := func(bin string, regionID int32) *graphNodeAccumulator {

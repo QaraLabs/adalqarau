@@ -4,9 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
@@ -35,7 +33,7 @@ func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
 	})
 
 	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.processDumpingContracts(
+		return s.repository.Process(
 			ctx,
 			cfg.DumpingPercentageThreshold,
 			cfg.IndicatorSumThreshold,
@@ -50,39 +48,7 @@ func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
 }
 
 func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "super_dumping"); err != nil {
-		logger.Warn(ctx, "Failed to invalidate indicator response cache",
-			slog.String("indicator", "super_dumping"),
-			logger.WithError(err),
-		)
+	if err := s.repository.DeleteResponseCache(ctx); err != nil {
+		logger.Warn(ctx, "Failed to invalidate indicator response cache", slog.String("indicator", "super_dumping"), logger.WithError(err))
 	}
-}
-
-func (s *Service) processDumpingContracts(
-	ctx context.Context,
-	percentageThreshold float64,
-	sumThreshold float64,
-) error {
-	const op = "super_dumping.Service.processDumpingContracts"
-
-	start := time.Now()
-
-	result, err := s.queries.ProcessDumpingContracts(ctx, db.ProcessDumpingContractsParams{
-		PercentageThreshold: numeric(percentageThreshold),
-		SumThreshold:        sumThreshold,
-	})
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	logger.Info(ctx, "Processed dumping contracts",
-		"op", op,
-		"hidden", result.HiddenCount,
-		"upserted", result.UpsertedCount,
-		"percentage_threshold", percentageThreshold,
-		"sum_threshold", sumThreshold,
-		"duration_ms", time.Since(start).Milliseconds(),
-	)
-
-	return nil
 }

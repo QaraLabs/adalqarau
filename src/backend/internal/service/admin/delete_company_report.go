@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
-	"github.com/jackc/pgx/v5"
 )
 
 func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error {
@@ -34,9 +34,9 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		return human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
 
-	report, err := s.queries.GetCompanyReportByID(ctx, reportID)
+	report, err := s.repository.GetCompanyReportByID(ctx, reportID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, adminmodel.ErrNotFound) {
 			return human_error.NotFound(err, "Отчет не найден")
 		}
 		return fmt.Errorf("%s: get report metadata: %w", op, err)
@@ -58,8 +58,8 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		}
 	}
 
-	if _, err = s.queries.DeleteCompanyReportByID(ctx, reportID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+	if err = s.repository.DeleteCompanyReportByID(ctx, reportID); err != nil {
+		if errors.Is(err, adminmodel.ErrNotFound) {
 			return human_error.NotFound(err, "Отчет не найден")
 		}
 		return fmt.Errorf("%s: delete report row: %w", op, err)

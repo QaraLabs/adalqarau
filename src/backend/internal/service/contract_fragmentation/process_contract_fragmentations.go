@@ -129,13 +129,10 @@ func logSkippedFragmentationRun(ctx context.Context, plan fragmentationRunPlan) 
 }
 
 func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if s.queries == nil {
+	if s.repository == nil {
 		return
 	}
-	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
-		ctx,
-		"contract_fragmentation",
-	); err != nil {
+	if err := s.repository.DeleteResponseCache(ctx); err != nil {
 		logger.Warn(ctx, "Failed to invalidate indicator response cache",
 			slog.String("indicator", "contract_fragmentation"),
 			logger.WithError(err),

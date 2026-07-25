@@ -10,7 +10,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -183,7 +182,7 @@ func (m *MockRepository) ClearUnloadStagingObject(context.Context, int64, string
 	return nil
 }
 func (m *MockRepository) ClaimNextUnloadStagingCleanup(context.Context, string, time.Duration, time.Duration) (export.UnloadStagingCleanup, error) {
-	return export.UnloadStagingCleanup{}, pgx.ErrNoRows
+	return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
 }
 func (m *MockRepository) CompleteUnloadStagingCleanup(context.Context, export.UnloadStagingCleanup, string) error {
 	return nil
@@ -198,7 +197,7 @@ func (m *MockRepository) ClearUnloadPublicationObject(context.Context, int64, st
 	return nil
 }
 func (m *MockRepository) ClaimNextUnloadPublicationCleanup(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-	return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+	return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 }
 func (m *MockRepository) CompleteUnloadPublicationCleanup(context.Context, export.UnloadPublicationCleanup, string) error {
 	return nil

@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -23,9 +25,9 @@ func RunContractFragmentationCron(
 
 	logger.Info(ctx, "Cron job started: processing contract fragmentation", "op", op)
 
-	configRepo := serviceconfigsvc.NewService(queries)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	service := contract_fragmentation.NewContractFragmentationService(
-		queries,
+		contractfragmentationrepo.NewRepository(queries),
 		nil,
 		configRepo,
 		nil,

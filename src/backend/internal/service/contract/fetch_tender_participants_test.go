@@ -276,7 +276,7 @@ func TestNewContractService(t *testing.T) {
 	t.Run("creates service with nil dependencies", func(t *testing.T) {
 		t.Parallel()
 
-		service := NewContractService(nil, nil, nil, nil)
+		service := NewContractService(nil, nil)
 
 		assert.NotNil(t, service)
 	})

@@ -12,7 +12,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	companyindicatorsstore "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators/store"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -446,7 +445,7 @@ func (s *stubReportCacheRepo) GetDailyCompanyReport(
 func (s *stubReportCacheRepo) ListUserReports(
 	_ context.Context,
 	_ string,
-) ([]companyindicatorsstore.UserReport, error) {
+) ([]modelcompanyindicators.UserReport, error) {
 	return nil, nil
 }
 
@@ -540,8 +539,8 @@ func (s *stubRepository) SearchCompanies(
 	_ []pbshared.SortIndicator,
 	_ int32,
 	_, _ uint64,
-) (*companyindicatorsstore.SearchCompaniesResult, error) {
-	return &companyindicatorsstore.SearchCompaniesResult{}, nil
+) (*modelcompanyindicators.SearchCompaniesResult, error) {
+	return &modelcompanyindicators.SearchCompaniesResult{}, nil
 }
 
 func (s *stubRepository) GetCompanyRiskSummary(

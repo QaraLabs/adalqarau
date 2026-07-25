@@ -3,31 +3,26 @@ package admin
 import (
 	"context"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 )
 
-type Queries interface {
-	CountAdminCompanyReports(context.Context, db.CountAdminCompanyReportsParams) (int64, error)
-	CountAdminContractSyncRuns(context.Context, *string) (int64, error)
-	CountAdminContractSyncTasks(context.Context, db.CountAdminContractSyncTasksParams) (int64, error)
-	CountAdminRecentUserActions(context.Context, *string) (int64, error)
-	CountAdminUnloads(context.Context, *string) (int64, error)
-	DeleteAdminUnloadByID(context.Context, int64) (int64, error)
-	DeleteCompanyReportByID(context.Context, int64) (int64, error)
-	GetAdminCompanyReports(context.Context, db.GetAdminCompanyReportsParams) ([]db.CompanyReport, error)
-	GetAdminRecentUserActions(context.Context, db.GetAdminRecentUserActionsParams) ([]db.GetAdminRecentUserActionsRow, error)
-	GetAdminUnloadByID(context.Context, int64) (db.GetAdminUnloadByIDRow, error)
-	GetAdminUnloads(context.Context, db.GetAdminUnloadsParams) ([]db.GetAdminUnloadsRow, error)
-	GetCompanyReportByID(context.Context, int64) (db.CompanyReport, error)
-	ListAdminContractSyncRuns(context.Context, db.ListAdminContractSyncRunsParams) ([]db.ListAdminContractSyncRunsRow, error)
-	ListAdminContractSyncTasks(context.Context, db.ListAdminContractSyncTasksParams) ([]db.ContractSyncChunk, error)
-	ListAdminUnloadURLs(context.Context) ([]string, error)
-	ListCompanyReportStorageObjects(context.Context) ([]db.ListCompanyReportStorageObjectsRow, error)
-	ListIndicatorAccessFlags(context.Context) ([]db.IndicatorAccessFlag, error)
-	RetryAdminDeadLetterContractSyncTasks(context.Context, db.RetryAdminDeadLetterContractSyncTasksParams) (int64, error)
+type Repository interface {
+	GetCompanyReports(context.Context, adminmodel.CompanyReportsFilter) ([]adminmodel.CompanyReport, int64, error)
+	GetCompanyReportByID(context.Context, int64) (adminmodel.CompanyReport, error)
+	DeleteCompanyReportByID(context.Context, int64) error
+	GetRecentUserActions(context.Context, adminmodel.UserActionsFilter) ([]adminmodel.UserAction, int64, error)
+	GetUnloads(context.Context, adminmodel.UnloadsFilter) ([]adminmodel.Unload, int64, error)
+	GetUnloadByID(context.Context, int64) (adminmodel.Unload, error)
+	DeleteUnloadByID(context.Context, int64) error
+	ListUnloadURLs(context.Context) ([]string, error)
+	ListCompanyReportStorageObjects(context.Context) ([]adminmodel.StorageObject, error)
 	TruncateExportTables(context.Context) error
-	UpdateIndicatorAccessFlag(context.Context, db.UpdateIndicatorAccessFlagParams) (db.IndicatorAccessFlag, error)
-	UpsertServiceConfig(context.Context, db.UpsertServiceConfigParams) error
+	ListIndicatorAccessFlags(context.Context) ([]adminmodel.IndicatorAccessFlag, error)
+	UpdateIndicatorAccessFlag(context.Context, adminmodel.IndicatorAccessFlag, string) (adminmodel.IndicatorAccessFlag, error)
+	ListSyncRuns(context.Context, adminmodel.SyncRunsFilter) ([]adminmodel.SyncRun, int64, error)
+	ListSyncTasks(context.Context, adminmodel.SyncTasksFilter) ([]adminmodel.SyncTask, int64, error)
+	RetryDeadLetterSyncTasks(context.Context, []int64) (int64, error)
+	SetSyncPipelinePaused(context.Context, bool) error
 }
 
 type ReportStorage interface {
@@ -36,18 +31,14 @@ type ReportStorage interface {
 }
 
 type Service struct {
-	queries       Queries
+	repository    Repository
 	reportStorage ReportStorage
 }
 
-func NewService(queries Queries, reportStorage ...ReportStorage) *Service {
+func NewService(repository Repository, reportStorage ...ReportStorage) *Service {
 	var storage ReportStorage
 	if len(reportStorage) > 0 {
 		storage = reportStorage[0]
 	}
-
-	return &Service{
-		queries:       queries,
-		reportStorage: storage,
-	}
+	return &Service{repository: repository, reportStorage: storage}
 }

@@ -9,31 +9,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samber/lo"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	modelconfig "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/risk_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
 	IndicatorSeasonalYearEndSpike  = indicatormodel.FeatureSeasonalYearEndSpike
 	IndicatorDuplicatePlanCosts    = indicatormodel.FeatureDuplicatePlanCosts
 	IndicatorUnitQuantityAnomalies = indicatormodel.FeatureUnitQuantityAnomalies
-
-	indicatorEventSeasonalYearEndSpike  = indicatormodel.LegacyEventSeasonalYearEndSpike
-	indicatorEventDuplicatePlanCosts    = indicatormodel.LegacyEventDuplicatePlanCosts
-	indicatorEventUnitQuantityAnomalies = indicatormodel.LegacyEventUnitQuantityAnomalies
 
 	seasonalBusinessTimezone = "Asia/Almaty"
 	seasonalMinPaymentDate   = "2000-01-01"
@@ -43,6 +34,21 @@ var errMissingQueries = errors.New("risk_indicators.Service: database queries ar
 
 type ConfigRepository interface {
 	GetByKey(ctx context.Context, key string) (*modelconfig.ServiceConfig, error)
+}
+
+type Repository interface {
+	CanAccess(context.Context, []int32, string) (bool, error)
+	CheckAccessFlags(context.Context, []int32) ([]indicatormodel.AccessFlag, error)
+	ListYears(context.Context, string) ([]int32, error)
+	ListSeasonal(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
+	ListDuplicate(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
+	ListUnitQuantity(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
+	GetUnitQuantityComparison(context.Context, int64, int32, int32, []int32) (indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error)
+	ProcessSeasonal(context.Context, indicatormodel.SeasonalProcessInput) (int32, error)
+	ProcessDuplicate(context.Context, int32) (int32, error)
+	ProcessUnitQuantity(context.Context, indicatormodel.UnitQuantityProcessInput) (int32, error)
+	Update(context.Context, string, indicatormodel.RiskUpdate) error
+	LastUpdated(context.Context, string) (*time.Time, error)
 }
 
 type indicatorCacheInvalidator interface {
@@ -68,7 +74,7 @@ func WithHomeSummaryInvalidator(invalidator homeSummaryInvalidator) Option {
 }
 
 type Service struct {
-	queries        Queries
+	repository     Repository
 	configRepo     ConfigRepository
 	indicatorCache indicatorCacheInvalidator
 	homeSummary    homeSummaryInvalidator
@@ -80,9 +86,9 @@ type ProcessResult struct {
 	LastUpdated    *timestamppb.Timestamp
 }
 
-func NewService(queries Queries, configRepo ConfigRepository, options ...Option) *Service {
+func NewService(repository Repository, configRepo ConfigRepository, options ...Option) *Service {
 	service := &Service{
-		queries:    queries,
+		repository: repository,
 		configRepo: configRepo,
 	}
 	for _, option := range options {
@@ -93,11 +99,9 @@ func NewService(queries Queries, configRepo ConfigRepository, options ...Option)
 
 func (s *Service) AccessibleIndicators(ctx context.Context) (map[string]bool, error) {
 	const op = "risk_indicators.Service.AccessibleIndicators"
-
-	if s.queries == nil {
+	if s.repository == nil {
 		return nil, errMissingQueries
 	}
-
 	roles, err := rolesFromContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -105,12 +109,10 @@ func (s *Service) AccessibleIndicators(ctx context.Context) (map[string]bool, er
 	if !roles.IsAdmin() {
 		return map[string]bool{}, nil
 	}
-
-	rows, err := s.queries.CheckIndicatorAccessFlags(ctx, roleIDs(roles))
+	rows, err := s.repository.CheckAccessFlags(ctx, roleIDs(roles))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-
 	accessible := make(map[string]bool, len(rows))
 	for _, row := range rows {
 		accessible[row.Indicator] = row.Accessible
@@ -120,33 +122,21 @@ func (s *Service) AccessibleIndicators(ctx context.Context) (map[string]bool, er
 
 func (s *Service) ListIndicatorAccessFlags(ctx context.Context) ([]*pb.IndicatorAccessFlag, error) {
 	const op = "risk_indicators.Service.ListIndicatorAccessFlags"
-
-	if s.queries == nil {
+	if s.repository == nil {
 		return nil, errMissingQueries
 	}
-
 	roles, err := rolesFromContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-
-	rows, err := s.queries.CheckIndicatorAccessFlags(ctx, roleIDs(roles))
+	rows, err := s.repository.CheckAccessFlags(ctx, roleIDs(roles))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-
 	flags := make([]*pb.IndicatorAccessFlag, 0, len(rows))
 	for _, row := range rows {
-		flags = append(flags, riskAccessFlagToProto(
-			row.Indicator,
-			row.Enabled,
-			row.AllowedRoleIds,
-			row.Accessible,
-			row.Description,
-			row.UpdatedAt,
-		))
+		flags = append(flags, riskAccessFlagToProto(row))
 	}
-
 	return flags, nil
 }
 
@@ -154,301 +144,99 @@ func (s *Service) ListSeasonalYearEndSpikeYears(ctx context.Context) ([]int32, e
 	if err := s.ensureIndicatorAccess(ctx, IndicatorSeasonalYearEndSpike); err != nil {
 		return nil, err
 	}
-	return s.queries.ListSeasonalYearEndSpikeYears(ctx)
+	return s.repository.ListYears(ctx, IndicatorSeasonalYearEndSpike)
 }
-
 func (s *Service) ListDuplicatePlanCostYears(ctx context.Context) ([]int32, error) {
 	if err := s.ensureIndicatorAccess(ctx, IndicatorDuplicatePlanCosts); err != nil {
 		return nil, err
 	}
-	return s.queries.ListDuplicatePlanCostYears(ctx)
+	return s.repository.ListYears(ctx, IndicatorDuplicatePlanCosts)
 }
-
 func (s *Service) ListUnitQuantityAnomalyYears(ctx context.Context) ([]int32, error) {
 	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
 		return nil, err
 	}
-	return s.queries.ListUnitQuantityAnomalyYears(ctx)
+	return s.repository.ListYears(ctx, IndicatorUnitQuantityAnomalies)
 }
 
-func (s *Service) ListSeasonalYearEndSpikes(
-	ctx context.Context,
-	filter ListFilter,
-) ([]*pb.SeasonalYearEndSpike, int, *timestamppb.Timestamp, error) {
+func (s *Service) ListSeasonalYearEndSpikes(ctx context.Context, filter ListFilter) ([]*pb.SeasonalYearEndSpike, int, *timestamppb.Timestamp, error) {
 	const op = "risk_indicators.Service.ListSeasonalYearEndSpikes"
-
 	if err := s.ensureIndicatorAccess(ctx, IndicatorSeasonalYearEndSpike); err != nil {
 		return nil, 0, nil, err
 	}
-
-	sortField, sortAsc := selectListSort(filter, map[string]string{
-		"ID":                "ID",
-		"SPIKE_MONTH":       "SPIKE_MONTH",
-		"SPIKE_MONTH_SUM":   "SPIKE_MONTH_SUM",
-		"AVERAGE_MONTH_SUM": "AVERAGE_MONTH_SUM",
-		"SPIKE_RATIO":       "SPIKE_RATIO",
-		"CONTRACT_COUNT":    "CONTRACT_COUNT",
-	})
-	rows, err := s.queries.ListSeasonalYearEndSpikes(ctx, db.ListSeasonalYearEndSpikesParams{
-		Status:          statusPtr(filter.Status),
-		Year:            yearPtr(filter.Year),
-		RegionIds:       filter.RegionIDs,
-		TradeMethodName: nil,
-		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-		IDSearch:        lo.EmptyableToPtr(filter.IDSearch),
-		SortField:       sortField,
-		SortAsc:         sortAsc,
-		OffsetCount:     filter.Offset(),
-		LimitCount:      filter.Limit,
-	})
+	rows, count, err := s.repository.ListSeasonal(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "SPIKE_MONTH": "SPIKE_MONTH", "SPIKE_MONTH_SUM": "SPIKE_MONTH_SUM", "AVERAGE_MONTH_SUM": "AVERAGE_MONTH_SUM", "SPIKE_RATIO": "SPIKE_RATIO", "CONTRACT_COUNT": "CONTRACT_COUNT"}))
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: list: %w", op, err)
+		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
-
-	count, err := s.queries.CountSeasonalYearEndSpikes(ctx, db.CountSeasonalYearEndSpikesParams{
-		Status:          statusPtr(filter.Status),
-		Year:            yearPtr(filter.Year),
-		RegionIds:       filter.RegionIDs,
-		TradeMethodName: nil,
-		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-		IDSearch:        lo.EmptyableToPtr(filter.IDSearch),
-	})
-	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: count: %w", op, err)
-	}
-
 	items := make([]*pb.SeasonalYearEndSpike, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, seasonalYearEndSpikeToProto(row))
 	}
-
 	lastUpdated, err := s.GetSeasonalYearEndSpikeLastUpdated(ctx)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
-
 	return items, int(count), timeToProto(lastUpdated), nil
 }
 
-func (s *Service) ListDuplicatePlanCosts(
-	ctx context.Context,
-	filter ListFilter,
-) ([]*pb.DuplicatePlanCost, int, *timestamppb.Timestamp, error) {
+func (s *Service) ListDuplicatePlanCosts(ctx context.Context, filter ListFilter) ([]*pb.DuplicatePlanCost, int, *timestamppb.Timestamp, error) {
 	const op = "risk_indicators.Service.ListDuplicatePlanCosts"
-
 	if err := s.ensureIndicatorAccess(ctx, IndicatorDuplicatePlanCosts); err != nil {
 		return nil, 0, nil, err
 	}
-
-	sortField, sortAsc := selectListSort(filter, map[string]string{
-		"ID":              "ID",
-		"REF_ENSTRU_CODE": "REF_ENSTRU_CODE",
-		"DUPLICATE_PRICE": "DUPLICATE_PRICE",
-		"DUPLICATE_COUNT": "DUPLICATE_COUNT",
-		"DUPLICATE_SUM":   "DUPLICATE_SUM",
-	})
-	rows, err := s.queries.ListDuplicatePlanCosts(ctx, db.ListDuplicatePlanCostsParams{
-		Status:          statusPtr(filter.Status),
-		Year:            yearPtr(filter.Year),
-		RegionIds:       filter.RegionIDs,
-		TradeMethodName: nil,
-		TruCode:         lo.EmptyableToPtr(filter.TruCode),
-		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-		IDSearch:        lo.EmptyableToPtr(filter.IDSearch),
-		SortField:       sortField,
-		SortAsc:         sortAsc,
-		OffsetCount:     filter.Offset(),
-		LimitCount:      filter.Limit,
-	})
+	rows, count, err := s.repository.ListDuplicate(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "DUPLICATE_PRICE": "DUPLICATE_PRICE", "DUPLICATE_COUNT": "DUPLICATE_COUNT", "DUPLICATE_SUM": "DUPLICATE_SUM"}))
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: list: %w", op, err)
+		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
-
-	count, err := s.queries.CountDuplicatePlanCosts(ctx, db.CountDuplicatePlanCostsParams{
-		Status:          statusPtr(filter.Status),
-		Year:            yearPtr(filter.Year),
-		RegionIds:       filter.RegionIDs,
-		TradeMethodName: nil,
-		TruCode:         lo.EmptyableToPtr(filter.TruCode),
-		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-		IDSearch:        lo.EmptyableToPtr(filter.IDSearch),
-	})
-	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: count: %w", op, err)
-	}
-
 	items := make([]*pb.DuplicatePlanCost, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, duplicatePlanCostToProto(row))
 	}
-
 	lastUpdated, err := s.GetDuplicatePlanCostsLastUpdated(ctx)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
-
 	return items, int(count), timeToProto(lastUpdated), nil
 }
 
-func (s *Service) ListUnitQuantityAnomalies(
-	ctx context.Context,
-	filter ListFilter,
-) ([]*pb.UnitQuantityAnomaly, int, *timestamppb.Timestamp, error) {
+func (s *Service) ListUnitQuantityAnomalies(ctx context.Context, filter ListFilter) ([]*pb.UnitQuantityAnomaly, int, *timestamppb.Timestamp, error) {
 	const op = "risk_indicators.Service.ListUnitQuantityAnomalies"
-
 	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
 		return nil, 0, nil, err
 	}
-
-	idSearchID := parseIDSearch(filter.IDSearch)
-	sortField, sortAsc := selectListSort(filter, map[string]string{
-		"ID":                   "ID",
-		"REF_ENSTRU_CODE":      "REF_ENSTRU_CODE",
-		"QUANTITY":             "QUANTITY",
-		"UNIT_PRICE":           "UNIT_PRICE",
-		"GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE",
-		"ZSCORE":               "ZSCORE",
-		"GROUP_SIZE":           "GROUP_SIZE",
-	})
-	rows, err := s.queries.ListUnitQuantityAnomalies(ctx, db.ListUnitQuantityAnomaliesParams{
-		Status:          statusPtr(filter.Status),
-		Year:            yearPtr(filter.Year),
-		RegionIds:       filter.RegionIDs,
-		TradeMethodName: nil,
-		TruCode:         lo.EmptyableToPtr(filter.TruCode),
-		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-		IDSearchID:      idSearchID,
-		IDSearchText:    lo.EmptyableToPtr(filter.IDSearch),
-		SortField:       sortField,
-		SortAsc:         sortAsc,
-		OffsetCount:     filter.Offset(),
-		LimitCount:      filter.Limit,
-	})
+	rows, count, err := s.repository.ListUnitQuantity(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "QUANTITY": "QUANTITY", "UNIT_PRICE": "UNIT_PRICE", "GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE", "ZSCORE": "ZSCORE", "GROUP_SIZE": "GROUP_SIZE"}))
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: list: %w", op, err)
+		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
-
-	count, err := s.queries.CountUnitQuantityAnomalies(ctx, db.CountUnitQuantityAnomaliesParams{
-		Status:          statusPtr(filter.Status),
-		Year:            yearPtr(filter.Year),
-		RegionIds:       filter.RegionIDs,
-		TradeMethodName: nil,
-		TruCode:         lo.EmptyableToPtr(filter.TruCode),
-		CustomerSearch:  lo.EmptyableToPtr(filter.CustomerSearch),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SupplierSearch),
-		IDSearchID:      idSearchID,
-		IDSearchText:    lo.EmptyableToPtr(filter.IDSearch),
-	})
-	if err != nil {
-		return nil, 0, nil, fmt.Errorf("%s: count: %w", op, err)
-	}
-
 	items := make([]*pb.UnitQuantityAnomaly, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, unitQuantityAnomalyToProto(row))
 	}
-
 	lastUpdated, err := s.GetUnitQuantityAnomaliesLastUpdated(ctx)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
-
 	return items, int(count), timeToProto(lastUpdated), nil
 }
 
-func (s *Service) GetUnitQuantityAnomalyComparison(
-	ctx context.Context,
-	anomalyID int64,
-	page, limit int32,
-	regionIDs []int32,
-) (*pb.UnitQuantityAnomaly, []*pb.UnitQuantityComparisonPosition, int, error) {
+func (s *Service) GetUnitQuantityAnomalyComparison(ctx context.Context, anomalyID int64, page, limit int32, regionIDs []int32) (*pb.UnitQuantityAnomaly, []*pb.UnitQuantityComparisonPosition, int, error) {
 	const op = "risk_indicators.Service.GetUnitQuantityAnomalyComparison"
-
 	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
 		return nil, nil, 0, err
 	}
-	row, err := s.queries.GetUnitQuantityAnomalyForComparison(
-		ctx,
-		db.GetUnitQuantityAnomalyForComparisonParams{
-			AnomalyID: anomalyID,
-			RegionIds: regionIDs,
-		},
-	)
+	anomaly, rows, total, err := s.repository.GetUnitQuantityComparison(ctx, anomalyID, page, limit, regionIDs)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, indicatormodel.ErrRiskIndicatorNotFound) {
 			return nil, nil, 0, human_error.NotFound(err, "Аномалия не найдена")
 		}
-		return nil, nil, 0, fmt.Errorf("%s: anomaly: %w", op, err)
-	}
-	anomaly := unitQuantityComparisonAnomalyToProto(row)
-	total := int64(row.GroupSize)
-	if regionIDs != nil {
-		total, err = s.queries.CountUnitQuantityAnomalyComparison(
-			ctx,
-			db.CountUnitQuantityAnomalyComparisonParams{
-				RefEnstruCode: row.RefEnstruCode,
-				RefUnitsCode:  row.RefUnitsCode,
-				Year:          row.Year,
-				RegionIds:     regionIDs,
-			},
-		)
-		if err != nil {
-			return nil, nil, 0, fmt.Errorf("%s: count positions: %w", op, err)
-		}
-	}
-	rows, err := s.queries.ListUnitQuantityAnomalyComparison(
-		ctx,
-		db.ListUnitQuantityAnomalyComparisonParams{
-			TargetContractPlanID: row.ContractPlanID,
-			TargetContractID:     row.ContractID,
-			RefEnstruCode:        row.RefEnstruCode,
-			RefUnitsCode:         row.RefUnitsCode,
-			Year:                 row.Year,
-			RegionIds:            regionIDs,
-			OffsetCount:          (int64(page) - 1) * int64(limit),
-			LimitCount:           int64(limit),
-		},
-	)
-	if err != nil {
-		return nil, nil, 0, fmt.Errorf("%s: positions: %w", op, err)
+		return nil, nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 	positions := make([]*pb.UnitQuantityComparisonPosition, 0, len(rows))
 	for _, item := range rows {
 		name := item.RefEnstruName
-		positions = append(positions, &pb.UnitQuantityComparisonPosition{
-			ContractId:     item.ContractID,
-			ContractPlanId: item.ContractPlanID,
-			Customer: customer(
-				item.CustomerBin,
-				item.CustomerName,
-				item.CustomerFullName,
-				item.CustomerNameKk,
-				item.CustomerFullNameKk,
-			),
-			Supplier: supplier(
-				item.SupplierBin,
-				item.SupplierName,
-				item.SupplierFullName,
-				item.SupplierNameKk,
-				item.SupplierFullNameKk,
-			),
-			RegionId:      item.RegionID,
-			Year:          item.Year,
-			RefEnstruCode: item.RefEnstruCode,
-			RefEnstruName: &name,
-			RefUnitsCode:  item.RefUnitsCode,
-			Quantity:      item.Quantity,
-			Amount:        item.Amount,
-			UnitPrice:     item.UnitPrice,
-			Suspicious:    item.Suspicious,
-		})
+		positions = append(positions, &pb.UnitQuantityComparisonPosition{ContractId: item.ContractID, ContractPlanId: item.ContractPlanID, Customer: companyIdentityToCustomer(item.Customer), Supplier: companyIdentityToSupplier(item.Supplier), RegionId: item.RegionID, Year: item.Year, RefEnstruCode: item.RefEnstruCode, RefEnstruName: &name, RefUnitsCode: item.RefUnitsCode, Quantity: item.Quantity, Amount: item.Amount, UnitPrice: item.UnitPrice, Suspicious: item.Suspicious})
 	}
-	return anomaly, positions, int(total), nil
+	return unitQuantityAnomalyToProto(anomaly), positions, int(total), nil
 }
 
 func (s *Service) ProcessSeasonalYearEndSpikes(
@@ -502,7 +290,7 @@ func (s *Service) ProcessUnitQuantityAnomalies(
 func (s *Service) ProcessActiveIndicators(ctx context.Context) ([]ProcessResult, error) {
 	const op = "risk_indicators.Service.ProcessActiveIndicators"
 
-	if s.queries == nil {
+	if s.repository == nil {
 		return nil, errMissingQueries
 	}
 
@@ -540,38 +328,13 @@ func (s *Service) ProcessActiveIndicators(ctx context.Context) ([]ProcessResult,
 	return results, nil
 }
 
-func (s *Service) processSeasonalYearEndSpikes(
-	ctx context.Context,
-) (int32, *timestamppb.Timestamp, error) {
+func (s *Service) processSeasonalYearEndSpikes(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
 	const op = "risk_indicators.Service.processSeasonalYearEndSpikes"
-
 	minPaymentDate, asOfExclusive, err := seasonalPaymentWindow(time.Now())
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s: payment window: %w", op, err)
 	}
-
-	row, err := s.queries.ProcessSeasonalYearEndSpike(ctx, db.ProcessSeasonalYearEndSpikeParams{
-		BusinessTimezone: seasonalBusinessTimezone,
-		MinPaymentDate:   minPaymentDate,
-		AsOfExclusive:    asOfExclusive,
-		MinTotalSum: s.configFloat(
-			ctx,
-			modelconfig.KeySeasonalYearEndMinTotalSum,
-			modelconfig.DefaultSeasonalYearEndMinTotalSum,
-		),
-		MinPaymentCount: int32(
-			s.configInt(
-				ctx,
-				modelconfig.KeySeasonalYearEndMinPaymentCount,
-				modelconfig.DefaultSeasonalYearEndMinPaymentCount,
-			),
-		),
-		DecemberShareThreshold: s.configFloat(
-			ctx,
-			modelconfig.KeySeasonalYearEndDecemberShareThreshold,
-			modelconfig.DefaultSeasonalYearEndDecemberShareThreshold,
-		),
-	})
+	count, err := s.repository.ProcessSeasonal(ctx, indicatormodel.SeasonalProcessInput{BusinessTimezone: seasonalBusinessTimezone, MinPaymentDate: minPaymentDate, AsOfExclusive: asOfExclusive, MinTotalSum: s.configFloat(ctx, modelconfig.KeySeasonalYearEndMinTotalSum, modelconfig.DefaultSeasonalYearEndMinTotalSum), MinPaymentCount: int32(s.configInt(ctx, modelconfig.KeySeasonalYearEndMinPaymentCount, modelconfig.DefaultSeasonalYearEndMinPaymentCount)), DecemberShareThreshold: s.configFloat(ctx, modelconfig.KeySeasonalYearEndDecemberShareThreshold, modelconfig.DefaultSeasonalYearEndDecemberShareThreshold)})
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -579,194 +342,69 @@ func (s *Service) processSeasonalYearEndSpikes(
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
-	return int32(row.ProcessedCount), timeToProto(lastUpdated), nil
+	return count, timeToProto(lastUpdated), nil
 }
 
-func seasonalPaymentWindow(now time.Time) (pgtype.Date, pgtype.Timestamptz, error) {
+func seasonalPaymentWindow(now time.Time) (time.Time, time.Time, error) {
 	location, err := time.LoadLocation(seasonalBusinessTimezone)
 	if err != nil {
-		return pgtype.Date{}, pgtype.Timestamptz{}, fmt.Errorf("load business timezone: %w", err)
+		return time.Time{}, time.Time{}, fmt.Errorf("load business timezone: %w", err)
 	}
 	minPaymentDate, err := time.Parse(time.DateOnly, seasonalMinPaymentDate)
 	if err != nil {
-		return pgtype.Date{}, pgtype.Timestamptz{}, fmt.Errorf("parse minimum payment date: %w", err)
+		return time.Time{}, time.Time{}, fmt.Errorf("parse minimum payment date: %w", err)
 	}
 	businessDate := now.In(location)
-	asOfExclusive := time.Date(
-		businessDate.Year(),
-		businessDate.Month(),
-		businessDate.Day()+1,
-		0,
-		0,
-		0,
-		0,
-		location,
-	)
-	return pgtype.Date{Time: minPaymentDate, Valid: true}, pgtype.Timestamptz{
-		Time:  asOfExclusive,
-		Valid: true,
-	}, nil
+	asOfExclusive := time.Date(businessDate.Year(), businessDate.Month(), businessDate.Day()+1, 0, 0, 0, 0, location)
+	return minPaymentDate, asOfExclusive, nil
 }
 
-func (s *Service) processDuplicatePlanCosts(
-	ctx context.Context,
-) (int32, *timestamppb.Timestamp, error) {
-	const op = "risk_indicators.Service.processDuplicatePlanCosts"
-
-	row, err := s.queries.ProcessDuplicatePlanCosts(
-		ctx,
-		int32(
-			s.configInt(
-				ctx,
-				modelconfig.KeyDuplicatePlanCostsMinDuplicateCount,
-				modelconfig.DefaultDuplicatePlanCostsMinDuplicateCount,
-			),
-		),
-	)
+func (s *Service) processDuplicatePlanCosts(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	count, err := s.repository.ProcessDuplicate(ctx, int32(s.configInt(ctx, modelconfig.KeyDuplicatePlanCostsMinDuplicateCount, modelconfig.DefaultDuplicatePlanCostsMinDuplicateCount)))
 	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processDuplicatePlanCosts: %w", err)
 	}
 	lastUpdated, err := s.GetDuplicatePlanCostsLastUpdated(ctx)
 	if err != nil {
-		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
+		return 0, nil, err
 	}
-	return int32(row.ProcessedCount), timeToProto(lastUpdated), nil
+	return count, timeToProto(lastUpdated), nil
 }
 
-func (s *Service) processUnitQuantityAnomalies(
-	ctx context.Context,
-) (int32, *timestamppb.Timestamp, error) {
-	const op = "risk_indicators.Service.processUnitQuantityAnomalies"
-
-	row, err := s.queries.ProcessUnitQuantityAnomalies(ctx, db.ProcessUnitQuantityAnomaliesParams{
-		MinGroupSize: int32(
-			s.configInt(
-				ctx,
-				modelconfig.KeyUnitQuantityAnomalyMinGroupSize,
-				modelconfig.DefaultUnitQuantityAnomalyMinGroupSize,
-			),
-		),
-		ZscoreThreshold: s.configFloat(
-			ctx,
-			modelconfig.KeyUnitQuantityAnomalyZscoreThreshold,
-			modelconfig.DefaultUnitQuantityAnomalyZscoreThreshold,
-		),
-	})
+func (s *Service) processUnitQuantityAnomalies(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	count, err := s.repository.ProcessUnitQuantity(ctx, indicatormodel.UnitQuantityProcessInput{MinGroupSize: int32(s.configInt(ctx, modelconfig.KeyUnitQuantityAnomalyMinGroupSize, modelconfig.DefaultUnitQuantityAnomalyMinGroupSize)), ZscoreThreshold: s.configFloat(ctx, modelconfig.KeyUnitQuantityAnomalyZscoreThreshold, modelconfig.DefaultUnitQuantityAnomalyZscoreThreshold)})
 	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processUnitQuantityAnomalies: %w", err)
 	}
 	lastUpdated, err := s.GetUnitQuantityAnomaliesLastUpdated(ctx)
 	if err != nil {
-		return 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
+		return 0, nil, err
 	}
-	return int32(row.ProcessedCount), timeToProto(lastUpdated), nil
+	return count, timeToProto(lastUpdated), nil
 }
 
 func (s *Service) UpdateSeasonalYearEndSpike(ctx context.Context, req UpdateRequest) error {
-	const op = "risk_indicators.Service.UpdateSeasonalYearEndSpike"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorSeasonalYearEndSpike); err != nil {
-		return err
-	}
-
-	ctxInfo, err := context_info.GetContextInfo(ctx)
-	if err != nil {
-		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
-	}
-
-	updateErr := s.queries.UpdateSeasonalYearEndSpikeStatus(
-		ctx,
-		db.UpdateSeasonalYearEndSpikeStatusParams{
-			Indicator:   indicatorEventSeasonalYearEndSpike,
-			EventStatus: req.Status,
-			Login:       ctxInfo.Username,
-			CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
-			Reason:      req.Reason,
-			Status:      req.Status,
-			InProgress:  int32(common.InProgress),
-			AssignedTo:  req.AssignedTo,
-			InReview:    int32(common.InReview),
-			ID:          req.ID,
-			E2eRunID:    context_info.E2ERunIDPtr(ctx),
-		},
-	)
-	if updateErr != nil {
-		return fmt.Errorf("%s: %w", op, updateErr)
-	}
-	s.invalidateIndicatorSummaries(ctx, IndicatorSeasonalYearEndSpike)
-
-	return nil
+	return s.update(ctx, IndicatorSeasonalYearEndSpike, req)
 }
-
 func (s *Service) UpdateDuplicatePlanCost(ctx context.Context, req UpdateRequest) error {
-	const op = "risk_indicators.Service.UpdateDuplicatePlanCost"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorDuplicatePlanCosts); err != nil {
-		return err
-	}
-
-	ctxInfo, err := context_info.GetContextInfo(ctx)
-	if err != nil {
-		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
-	}
-
-	updateErr := s.queries.UpdateDuplicatePlanCostStatus(
-		ctx,
-		db.UpdateDuplicatePlanCostStatusParams{
-			Indicator:   indicatorEventDuplicatePlanCosts,
-			EventStatus: req.Status,
-			Login:       ctxInfo.Username,
-			CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
-			Reason:      req.Reason,
-			Status:      req.Status,
-			InProgress:  int32(common.InProgress),
-			AssignedTo:  req.AssignedTo,
-			InReview:    int32(common.InReview),
-			ID:          req.ID,
-			E2eRunID:    context_info.E2ERunIDPtr(ctx),
-		},
-	)
-	if updateErr != nil {
-		return fmt.Errorf("%s: %w", op, updateErr)
-	}
-	s.invalidateIndicatorSummaries(ctx, IndicatorDuplicatePlanCosts)
-
-	return nil
+	return s.update(ctx, IndicatorDuplicatePlanCosts, req)
 }
-
 func (s *Service) UpdateUnitQuantityAnomaly(ctx context.Context, req UpdateRequest) error {
-	const op = "risk_indicators.Service.UpdateUnitQuantityAnomaly"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
+	return s.update(ctx, IndicatorUnitQuantityAnomalies, req)
+}
+func (s *Service) update(ctx context.Context, indicator string, req UpdateRequest) error {
+	if err := s.ensureIndicatorAccess(ctx, indicator); err != nil {
 		return err
 	}
-
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	info, err := context_info.GetContextInfo(ctx)
 	if err != nil {
 		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
 	}
-
-	updateErr := s.queries.UpdateUnitQuantityAnomalyStatus(
-		ctx,
-		db.UpdateUnitQuantityAnomalyStatusParams{
-			Indicator:   indicatorEventUnitQuantityAnomalies,
-			EventStatus: req.Status,
-			Login:       ctxInfo.Username,
-			CreatedAt:   pgtype.Timestamptz{Time: time.Now(), Valid: true},
-			Reason:      req.Reason,
-			Status:      req.Status,
-			InProgress:  int32(common.InProgress),
-			AssignedTo:  req.AssignedTo,
-			InReview:    int32(common.InReview),
-			ID:          req.ID,
-			E2eRunID:    context_info.E2ERunIDPtr(ctx),
-		},
-	)
-	if updateErr != nil {
-		return fmt.Errorf("%s: %w", op, updateErr)
+	err = s.repository.Update(ctx, indicator, indicatormodel.RiskUpdate{ID: req.ID, Status: req.Status, Reason: req.Reason, AssignedTo: req.AssignedTo, Login: info.Username, CreatedAt: time.Now(), E2ERunID: context_info.E2ERunIDPtr(ctx)})
+	if err != nil {
+		return fmt.Errorf("risk_indicators.Service.update: %w", err)
 	}
-	s.invalidateIndicatorSummaries(ctx, IndicatorUnitQuantityAnomalies)
-
+	s.invalidateIndicatorSummaries(ctx, indicator)
 	return nil
 }
 
@@ -783,15 +421,15 @@ func (s *Service) invalidateIndicatorSummaries(ctx context.Context, indicator st
 }
 
 func (s *Service) GetSeasonalYearEndSpikeLastUpdated(ctx context.Context) (*time.Time, error) {
-	return s.getLastUpdated(ctx, s.queries.GetSeasonalYearEndSpikeLastUpdated)
+	return s.repository.LastUpdated(ctx, IndicatorSeasonalYearEndSpike)
 }
 
 func (s *Service) GetDuplicatePlanCostsLastUpdated(ctx context.Context) (*time.Time, error) {
-	return s.getLastUpdated(ctx, s.queries.GetDuplicatePlanCostsLastUpdated)
+	return s.repository.LastUpdated(ctx, IndicatorDuplicatePlanCosts)
 }
 
 func (s *Service) GetUnitQuantityAnomaliesLastUpdated(ctx context.Context) (*time.Time, error) {
-	return s.getLastUpdated(ctx, s.queries.GetUnitQuantityAnomaliesLastUpdated)
+	return s.repository.LastUpdated(ctx, IndicatorUnitQuantityAnomalies)
 }
 
 func (s *Service) ensureIndicatorAccess(ctx context.Context, indicator string) error {
@@ -808,14 +446,11 @@ func (s *Service) ensureIndicatorAccess(ctx context.Context, indicator string) e
 		)
 	}
 
-	if s.queries == nil {
+	if s.repository == nil {
 		return errMissingQueries
 	}
 
-	allowed, err := s.queries.CanAccessIndicator(ctx, db.CanAccessIndicatorParams{
-		RoleIds:   roleIDs(roles),
-		Indicator: indicator,
-	})
+	allowed, err := s.repository.CanAccess(ctx, roleIDs(roles), indicator)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -827,20 +462,6 @@ func (s *Service) ensureIndicatorAccess(ctx context.Context, indicator string) e
 	}
 
 	return nil
-}
-
-func (s *Service) getLastUpdated(
-	ctx context.Context,
-	fetch func(context.Context) (pgtype.Timestamptz, error),
-) (*time.Time, error) {
-	if s.queries == nil {
-		return nil, errMissingQueries
-	}
-	value, err := fetch(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return sqlcutil.TimestamptzPtr(value), nil
 }
 
 func (s *Service) configInt(ctx context.Context, key string, defaultValue int) int {
@@ -893,6 +514,18 @@ func selectListSort(filter ListFilter, supportedFields map[string]string) (*stri
 		return nil, nil
 	}
 	return &field, &filter.SortAsc
+}
+
+func repositoryFilter(filter ListFilter, supported map[string]string) indicatormodel.RiskListFilter {
+	sortField, sortAsc := selectListSort(filter, supported)
+	return indicatormodel.RiskListFilter{Status: statusPtr(filter.Status), Year: yearPtr(filter.Year), RegionIDs: filter.RegionIDs, TruCode: lo.EmptyableToPtr(filter.TruCode), CustomerSearch: lo.EmptyableToPtr(filter.CustomerSearch), SupplierSearch: lo.EmptyableToPtr(filter.SupplierSearch), IDSearch: lo.EmptyableToPtr(filter.IDSearch), IDSearchID: parseIDSearch(filter.IDSearch), SortField: sortField, SortAsc: sortAsc, Offset: filter.Offset(), Limit: filter.Limit}
+}
+
+func companyIdentityToCustomer(value indicatormodel.CompanyIdentity) *pbshared.Customer {
+	return customer(value.BIN, value.Name, value.FullName, value.NameKK, value.FullNameKK)
+}
+func companyIdentityToSupplier(value indicatormodel.CompanyIdentity) *pbshared.Supplier {
+	return supplier(value.BIN, value.Name, value.FullName, value.NameKK, value.FullNameKK)
 }
 
 type UpdateRequest struct {
@@ -980,22 +613,8 @@ func parseIDSearch(value string) *int64 {
 	return &id
 }
 
-func riskAccessFlagToProto(
-	indicator string,
-	enabled bool,
-	allowedRoleIDs []int32,
-	accessible bool,
-	description string,
-	updatedAt pgtype.Timestamptz,
-) *pb.IndicatorAccessFlag {
-	return &pb.IndicatorAccessFlag{
-		Indicator:    indicatorToProto(indicator),
-		Enabled:      enabled,
-		AllowedRoles: roleIDsToProto(allowedRoleIDs),
-		Accessible:   accessible,
-		Description:  description,
-		UpdatedAt:    timeToProto(sqlcutil.TimestamptzPtr(updatedAt)),
-	}
+func riskAccessFlagToProto(flag indicatormodel.AccessFlag) *pb.IndicatorAccessFlag {
+	return &pb.IndicatorAccessFlag{Indicator: indicatorToProto(flag.Indicator), Enabled: flag.Enabled, AllowedRoles: roleIDsToProto(flag.AllowedRoleIDs), Accessible: flag.Accessible, Description: flag.Description, UpdatedAt: timeToProto(flag.UpdatedAt)}
 }
 
 func indicatorToProto(indicator string) pbshared.SortIndicator {
@@ -1019,22 +638,22 @@ func roleIDsToProto(roleIDs []int32) []pbshared.UserRole {
 	return roles
 }
 
-func seasonalYearEndSpikeToProto(row db.ListSeasonalYearEndSpikesRow) *pb.SeasonalYearEndSpike {
+func seasonalYearEndSpikeToProto(row indicatormodel.SeasonalYearEndSpikeRecord) *pb.SeasonalYearEndSpike {
 	return &pb.SeasonalYearEndSpike{
 		Id: row.ID,
 		Customer: customer(
-			row.CustomerBin,
-			row.CustomerName,
-			row.CustomerFullName,
-			row.CustomerNameKk,
-			row.CustomerFullNameKk,
+			row.Customer.BIN,
+			row.Customer.Name,
+			row.Customer.FullName,
+			row.Customer.NameKK,
+			row.Customer.FullNameKK,
 		),
 		Supplier: supplier(
-			row.SupplierBin,
-			row.SupplierName,
-			row.SupplierFullName,
-			row.SupplierNameKk,
-			row.SupplierFullNameKk,
+			row.Supplier.BIN,
+			row.Supplier.Name,
+			row.Supplier.FullName,
+			row.Supplier.NameKK,
+			row.Supplier.FullNameKK,
 		),
 		RegionId:        row.RegionID,
 		Year:            row.Year,
@@ -1053,22 +672,22 @@ func seasonalYearEndSpikeToProto(row db.ListSeasonalYearEndSpikesRow) *pb.Season
 	}
 }
 
-func duplicatePlanCostToProto(row db.ListDuplicatePlanCostsRow) *pb.DuplicatePlanCost {
+func duplicatePlanCostToProto(row indicatormodel.DuplicatePlanCost) *pb.DuplicatePlanCost {
 	return &pb.DuplicatePlanCost{
 		Id: row.ID,
 		Customer: customer(
-			row.CustomerBin,
-			row.CustomerName,
-			row.CustomerFullName,
-			row.CustomerNameKk,
-			row.CustomerFullNameKk,
+			row.Customer.BIN,
+			row.Customer.Name,
+			row.Customer.FullName,
+			row.Customer.NameKK,
+			row.Customer.FullNameKK,
 		),
 		Supplier: supplier(
-			row.SupplierBin,
-			row.SupplierName,
-			row.SupplierFullName,
-			row.SupplierNameKk,
-			row.SupplierFullNameKk,
+			row.Supplier.BIN,
+			row.Supplier.Name,
+			row.Supplier.FullName,
+			row.Supplier.NameKK,
+			row.Supplier.FullNameKK,
 		),
 		RegionId:       row.RegionID,
 		Year:           row.Year,
@@ -1086,61 +705,22 @@ func duplicatePlanCostToProto(row db.ListDuplicatePlanCostsRow) *pb.DuplicatePla
 	}
 }
 
-func unitQuantityComparisonAnomalyToProto(
-	row db.GetUnitQuantityAnomalyForComparisonRow,
-) *pb.UnitQuantityAnomaly {
+func unitQuantityAnomalyToProto(row indicatormodel.UnitQuantityAnomaly) *pb.UnitQuantityAnomaly {
 	return &pb.UnitQuantityAnomaly{
 		Id: row.ID,
 		Customer: customer(
-			row.CustomerBin,
-			row.CustomerName,
-			row.CustomerFullName,
-			row.CustomerNameKk,
-			row.CustomerFullNameKk,
+			row.Customer.BIN,
+			row.Customer.Name,
+			row.Customer.FullName,
+			row.Customer.NameKK,
+			row.Customer.FullNameKK,
 		),
 		Supplier: supplier(
-			row.SupplierBin,
-			row.SupplierName,
-			row.SupplierFullName,
-			row.SupplierNameKk,
-			row.SupplierFullNameKk,
-		),
-		RegionId:             row.RegionID,
-		Year:                 row.Year,
-		RefEnstruCode:        row.RefEnstruCode,
-		RefEnstruName:        row.RefEnstruName,
-		RefUnitsCode:         row.RefUnitsCode,
-		PlanEvidence:         firstEvidence(row.Evidence),
-		Status:               pbshared.IndicatorStatus(row.Status),
-		Reason:               row.Reason,
-		AssignedTo:           row.AssignedTo,
-		AssignedToName:       row.AssignedToName,
-		Quantity:             row.Quantity,
-		Amount:               row.Amount,
-		UnitPrice:            row.UnitPrice,
-		GroupAvgUnitPrice:    row.GroupAvgUnitPrice,
-		GroupStddevUnitPrice: row.GroupStddevUnitPrice,
-		Zscore:               row.Zscore,
-		GroupSize:            row.GroupSize,
-	}
-}
-
-func unitQuantityAnomalyToProto(row db.ListUnitQuantityAnomaliesRow) *pb.UnitQuantityAnomaly {
-	return &pb.UnitQuantityAnomaly{
-		Id: row.ID,
-		Customer: customer(
-			row.CustomerBin,
-			row.CustomerName,
-			row.CustomerFullName,
-			row.CustomerNameKk,
-			row.CustomerFullNameKk,
-		),
-		Supplier: supplier(
-			row.SupplierBin,
-			row.SupplierName,
-			row.SupplierFullName,
-			row.SupplierNameKk,
-			row.SupplierFullNameKk,
+			row.Supplier.BIN,
+			row.Supplier.Name,
+			row.Supplier.FullName,
+			row.Supplier.NameKK,
+			row.Supplier.FullNameKK,
 		),
 		RegionId:             row.RegionID,
 		Year:                 row.Year,

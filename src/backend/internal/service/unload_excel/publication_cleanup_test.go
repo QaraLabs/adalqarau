@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
@@ -34,7 +32,7 @@ func TestPublicationCleanupDeletesUncommittedFinalObject(t *testing.T) {
 		if claims == 1 {
 			return cleanup, nil
 		}
-		return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 	})
 	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(true, nil)
 	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(nil)
@@ -61,7 +59,7 @@ func TestPublicationCleanupCompletesWhenUncommittedFinalObjectIsMissing(t *testi
 		if claims == 1 {
 			return cleanup, nil
 		}
-		return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 	})
 	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(false, nil)
 	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
@@ -87,7 +85,7 @@ func TestPublicationCleanupRetainsCommittedFinalObjectAndMarksReconciled(t *test
 		if claims == 1 {
 			return cleanup, nil
 		}
-		return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 	})
 	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(true, nil)
 	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
@@ -113,7 +111,7 @@ func TestPublicationCleanupRetriesMissingCommittedObject(t *testing.T) {
 		if claims == 1 {
 			return cleanup, nil
 		}
-		return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 	})
 	var telemetry bytes.Buffer
 	ctx := logger.WithLogger(t.Context(), slog.New(slog.NewJSONHandler(&telemetry, nil)))
@@ -177,7 +175,7 @@ func TestCommittedPublicationReconciliationRetriesBeyondStagingLifecycleWindowWi
 			return cleanup, nil
 		}
 		returnCleanup = true
-		return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 	})
 	inspectionErr := errors.New("injected object store outage")
 	storage.FileExistsMock.Set(func(context.Context, string, string) (bool, error) {

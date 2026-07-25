@@ -1,8 +1,8 @@
 package processriskindicators
 
 import (
-	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
-	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
+	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
+	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 )
 
 type Queries interface {

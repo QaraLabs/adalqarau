@@ -16,8 +16,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -83,7 +81,7 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 			UnloadLeaseExpiredDiagnostic,
 		)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
+			if errors.Is(err, export.ErrNoPendingWork) {
 				logger.Info(ctx, "No more unload requests to process", slog.String("operation", op))
 				break
 			}
@@ -462,7 +460,7 @@ func (s *Service) ProcessUnloadPublicationCleanupOnce(ctx context.Context) (int,
 			UnloadLeaseDuration,
 			UnloadPublicationCleanupLeaseDuration,
 		)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, export.ErrNoPendingWork) {
 			return processed, nil
 		}
 		if err != nil {
@@ -588,7 +586,7 @@ func (s *Service) ProcessUnloadStagingCleanupOnce(ctx context.Context) (int, err
 			UnloadLeaseDuration,
 			UnloadStagingCleanupLeaseDuration,
 		)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, export.ErrNoPendingWork) {
 			return processed, nil
 		}
 		if err != nil {
@@ -836,91 +834,38 @@ func (s *Service) openAllIndicatorsSources(
 	ctx context.Context,
 	requests allIndicatorsRequests,
 ) (excel.AllIndicatorsSources, func() error, error) {
-	if s.allIndicatorsTxSource == nil || s.allIndicatorsQueries == nil {
+	if s.openAllIndicatorsSnapshot == nil {
 		return excel.AllIndicatorsSources{}, nil, errors.New("all-indicators snapshot is not configured")
 	}
-	if s.contractDiff == nil || s.customerSupplierPair == nil || s.problematicContracts == nil ||
-		s.dumpingContracts == nil || s.minimalDumpingContracts == nil || s.contract == nil {
-		return excel.AllIndicatorsSources{}, nil, errors.New("all-indicators services are not configured")
-	}
-	if s.allIndicatorsDeadline <= 0 {
-		return excel.AllIndicatorsSources{}, nil, errors.New("all-indicators snapshot deadline is not configured")
-	}
-	snapshotCtx, cancelSnapshot := context.WithTimeout(ctx, s.allIndicatorsDeadline)
-	tx, err := s.allIndicatorsTxSource.BeginTx(snapshotCtx, pgx.TxOptions{
-		IsoLevel:   pgx.RepeatableRead,
-		AccessMode: pgx.ReadOnly,
-	})
+	snapshot, err := s.openAllIndicatorsSnapshot(ctx, s.allIndicatorsDeadline)
 	if err != nil {
-		cancelSnapshot()
-		return excel.AllIndicatorsSources{}, nil, fmt.Errorf("begin all-indicators snapshot: %w", err)
+		return excel.AllIndicatorsSources{}, nil, err
 	}
-	queries := s.allIndicatorsQueries(tx)
-	deadlineMillis := s.allIndicatorsDeadline.Milliseconds()
-	if err = queries.SetAllIndicatorsSnapshotStatementTimeout(snapshotCtx, strconv.FormatInt(deadlineMillis, 10)+"ms"); err != nil {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cleanupCancel()
-		rollbackErr := tx.Rollback(cleanupCtx)
-		cancelSnapshot()
-		return excel.AllIndicatorsSources{}, nil, errors.Join(fmt.Errorf("set all-indicators transaction timeout: %w", err), rollbackErr)
-	}
-
-	var (
-		closeOnce sync.Once
-		closeErr  error
-	)
-	closeSnapshot := func() error {
-		closeOnce.Do(func() {
-			cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			closeErr = tx.Rollback(cleanupCtx)
-			cancelSnapshot()
-			if errors.Is(closeErr, pgx.ErrTxClosed) {
-				closeErr = nil
-			}
-		})
-		return closeErr
-	}
-
-	snapshot := *s
-	snapshot.contractDiff = s.contractDiff.WithQueriesForExport(queries)
-	snapshot.customerSupplierPair = s.customerSupplierPair.WithQueriesForExport(queries)
-	snapshot.problematicContracts = s.problematicContracts.WithQueriesForExport(queries)
-	snapshot.dumpingContracts = s.dumpingContracts.WithQueriesForExport(queries)
-	snapshot.minimalDumpingContracts = s.minimalDumpingContracts.WithQueriesForExport(queries)
-	snapshot.contract = s.contract.WithQueriesForExport(queries)
-
-	return snapshot.allIndicatorsSourcesWithContext(requests, snapshotCtx), closeSnapshot, nil
+	return allIndicatorsSources(snapshot, requests), snapshot.Close, nil
 }
 
-func (s *Service) allIndicatorsSourcesWithContext(requests allIndicatorsRequests, snapshotCtx context.Context) excel.AllIndicatorsSources {
-	useContext := func(ctx context.Context) context.Context {
-		if snapshotCtx != nil {
-			return snapshotCtx
-		}
-		return ctx
-	}
+func allIndicatorsSources(snapshot AllIndicatorsSnapshot, requests allIndicatorsRequests) excel.AllIndicatorsSources {
 	return excel.AllIndicatorsSources{
 		ContractDiffs: func(ctx context.Context, yield func([]analysis.ContractDiff) error) error {
-			return streamKeysetExportBatches(useContext(ctx), requests.contractDiff, s.contractDiff.ListExportBatch, func(item analysis.ContractDiff) int64 { return item.ID }, yield)
+			return streamKeysetExportBatches(ctx, requests.contractDiff, snapshot.ListContractDiffs, func(item analysis.ContractDiff) int64 { return item.ID }, yield)
 		},
 		CustomerSupplierPairs: func(ctx context.Context, yield func([]analysis.CustomerSupplierPair) error) error {
-			return streamKeysetExportBatches(useContext(ctx), requests.pair, s.customerSupplierPair.ListExportBatch, func(item analysis.CustomerSupplierPair) int64 { return item.ID }, yield)
+			return streamKeysetExportBatches(ctx, requests.pair, snapshot.ListCustomerSupplierPairs, func(item analysis.CustomerSupplierPair) int64 { return item.ID }, yield)
 		},
 		ProblematicContracts: func(ctx context.Context, yield func([]analysis.ProblematicContract) error) error {
-			return streamKeysetExportBatches(useContext(ctx), requests.problematic, s.problematicContracts.ListExportBatch, func(item analysis.ProblematicContract) int64 { return item.ID }, yield)
+			return streamKeysetExportBatches(ctx, requests.problematic, snapshot.ListProblematicContracts, func(item analysis.ProblematicContract) int64 { return item.ID }, yield)
 		},
 		DumpingContracts: func(ctx context.Context, yield func([]analysis.DumpingContract) error) error {
-			return streamKeysetExportBatches(useContext(ctx), requests.dumping, s.dumpingContracts.ListExportBatch, func(item analysis.DumpingContract) int64 { return item.ID }, yield)
+			return streamKeysetExportBatches(ctx, requests.dumping, snapshot.ListDumpingContracts, func(item analysis.DumpingContract) int64 { return item.ID }, yield)
 		},
 		MinimalDumpingContracts: func(ctx context.Context, yield func([]analysis.MinimalDumpingContract) error) error {
-			return streamKeysetExportBatches(useContext(ctx), requests.minimalDumping, s.minimalDumpingContracts.ListExportBatch, func(item analysis.MinimalDumpingContract) int64 { return item.ID }, yield)
+			return streamKeysetExportBatches(ctx, requests.minimalDumping, snapshot.ListMinimalDumpingContracts, func(item analysis.MinimalDumpingContract) int64 { return item.ID }, yield)
 		},
 		Contracts: func(ctx context.Context, yield func([]modelcontract.Contract) error) error {
-			return s.streamContractExportBatches(useContext(ctx), requests.base, yield)
+			return streamContractExportBatches(ctx, requests.base, snapshot.ListContracts, yield)
 		},
 		ContractPayments: func(ctx context.Context, yield func([]modelcontract.Payment) error) error {
-			return s.streamContractPaymentExportBatches(useContext(ctx), requests.base, yield)
+			return streamContractPaymentExportBatches(ctx, requests.base, snapshot.ListContractPayments, yield)
 		},
 	}
 }
@@ -1041,9 +986,10 @@ func streamKeysetExportBatches[T any](
 	}
 }
 
-func (s *Service) streamContractExportBatches(
+func streamContractExportBatches(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
+	fetch func(context.Context, export.GetIndicatorFilter, int64, int32) ([]modelcontract.Contract, error),
 	yield func([]modelcontract.Contract) error,
 ) error {
 	var afterID int64
@@ -1051,7 +997,7 @@ func (s *Service) streamContractExportBatches(
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		batch, err := s.contract.ListContractsExportBatch(
+		batch, err := fetch(
 			ctx,
 			filter,
 			afterID,
@@ -1076,9 +1022,10 @@ func (s *Service) streamContractExportBatches(
 	}
 }
 
-func (s *Service) streamContractPaymentExportBatches(
+func streamContractPaymentExportBatches(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
+	fetch func(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]modelcontract.Payment, error),
 	yield func([]modelcontract.Payment) error,
 ) error {
 	var afterContractID int64
@@ -1087,7 +1034,7 @@ func (s *Service) streamContractPaymentExportBatches(
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		batch, err := s.contract.ListContractPaymentsExportBatch(
+		batch, err := fetch(
 			ctx,
 			filter,
 			afterContractID,

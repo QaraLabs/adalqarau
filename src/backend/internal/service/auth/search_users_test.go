@@ -5,8 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	authService "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
@@ -129,7 +127,7 @@ func TestService_SearchUsers(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), 0)
+			svc := authService.NewAuthService(repo, 0)
 
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID:   tt.contextUser.ID,
@@ -165,7 +163,7 @@ func TestService_SearchUsers(t *testing.T) {
 func TestService_SearchUsers_NoContext(t *testing.T) {
 	t.Parallel()
 	repo := mocks.NewRepositoryMock(t)
-	svc := authService.NewAuthService(db.New(newRepositoryDB(repo)), 0)
+	svc := authService.NewAuthService(repo, 0)
 
 	// Use context without user info
 	users, err := svc.SearchUsers(t.Context(), "test", auth.UserRoleUnspecified)

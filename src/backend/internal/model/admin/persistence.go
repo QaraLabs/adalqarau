@@ -1,0 +1,89 @@
+package admin
+
+import (
+	"errors"
+	"time"
+)
+
+var ErrNotFound = errors.New("admin record not found")
+
+type CompanyReport struct {
+	ID                                                          int64
+	Bin                                                         string
+	ReportDate                                                  time.Time
+	RegionsScope, IndicatorsScope, Bucket, ObjectKey, CreatedBy string
+	CreatedAt, UpdatedAt                                        time.Time
+	IsDeleted                                                   bool
+}
+type CompanyReportsFilter struct {
+	Bin         string
+	IsDeleted   *bool
+	Page, Limit int32
+}
+type UserAction struct {
+	ID                       int64
+	Login, FullName          string
+	Indicator                int32
+	IndicatorID              int64
+	JointBidderArity, Status int32
+	Reason                   string
+	CreatedAt                time.Time
+	IsLatest                 bool
+}
+type UserActionsFilter struct {
+	Login       string
+	Page, Limit int32
+}
+type Unload struct {
+	ID                              int64
+	Author                          string
+	Status, Indicator               int32
+	URL                             string
+	CreatedAt, UpdatedAt            time.Time
+	PublicationReconciliationFailed bool
+	PublicationObjectID             string
+	PublicationAttempts             int32
+	PublicationNextRetryAt          *time.Time
+}
+type UnloadsFilter struct {
+	Author      string
+	Page, Limit int32
+}
+type StorageObject struct{ Bucket, Key string }
+type IndicatorAccessFlag struct {
+	Indicator      string
+	Enabled        bool
+	AllowedRoleIDs []int32
+	UpdatedAt      *time.Time
+}
+type SyncRunsFilter struct {
+	Status      string
+	Page, Limit int32
+}
+type SyncRun struct {
+	ID                                                                 int64
+	Mode                                                               string
+	SyncFrom, SyncTo                                                   time.Time
+	Status, ErrorMessage                                               string
+	CreatedAt, UpdatedAt                                               time.Time
+	CompletedAt                                                        *time.Time
+	TotalTasks, PendingTasks, RunningTasks, CompletedTasks, ErrorTasks int64
+}
+type SyncTasksFilter struct {
+	RunID       *int64
+	Status      string
+	Page, Limit int32
+}
+type SyncTask struct {
+	ID, RunID            int64
+	SyncFrom, SyncTo     time.Time
+	CursorAfter          int64
+	Status               string
+	Attempts             int32
+	LeaseOwner           string
+	LeasedUntil          *time.Time
+	ContractsSynced      int32
+	LastError            string
+	CreatedAt, UpdatedAt time.Time
+	CompletedAt          *time.Time
+}

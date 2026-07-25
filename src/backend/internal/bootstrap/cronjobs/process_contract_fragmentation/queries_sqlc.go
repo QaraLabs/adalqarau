@@ -1,8 +1,8 @@
 package processcontractfragmentation
 
 import (
-	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
-	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
+	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
+	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 )
 
 type Queries interface {

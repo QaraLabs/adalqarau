@@ -5,8 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -242,7 +240,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			repoMock := mocks.NewRepositoryMock(mc)
 			tt.setupMock(repoMock)
 
-			service := authservice.NewAuthService(db.New(newRepositoryDB(repoMock)), 0)
+			service := authservice.NewAuthService(repoMock, 0)
 			ctx := tt.setupContext()
 
 			result, err := service.UpdateUserRegions(ctx, tt.username, tt.regions)
@@ -360,7 +358,7 @@ func TestValidateUserRegions(t *testing.T) {
 					Return(nil)
 			}
 
-			service := authservice.NewAuthService(db.New(newRepositoryDB(repoMock)), 0)
+			service := authservice.NewAuthService(repoMock, 0)
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				Username: "admin",
 				Roles:    auth.UserRoles{auth.UserRoleAdmin},

@@ -8,7 +8,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 )
 
-func (r *Service) GetCompaniesByBINs(
+func (s *Service) GetCompaniesByBINs(
 	ctx context.Context,
 	bins []string,
 ) (map[string]*company.Company, error) {
@@ -40,16 +40,16 @@ func (r *Service) GetCompaniesByBINs(
 	missingBINs := make([]string, 0, len(uniqueBINs))
 	now := time.Now()
 
-	r.companyCacheMu.RLock()
+	s.companyCacheMu.RLock()
 	for _, bin := range uniqueBINs {
-		cached, ok := r.companyByBINCache[bin]
+		cached, ok := s.companyByBINCache[bin]
 		if ok && now.Before(cached.expiresAt) {
 			companies[bin] = cached.company
 			continue
 		}
 		missingBINs = append(missingBINs, bin)
 	}
-	r.companyCacheMu.RUnlock()
+	s.companyCacheMu.RUnlock()
 
 	for i := 0; i < len(missingBINs); i += maxBatchSize {
 		end := i + maxBatchSize
@@ -58,7 +58,7 @@ func (r *Service) GetCompaniesByBINs(
 		}
 
 		batch := missingBINs[i:end]
-		batchResult, err := r.getCompaniesBatch(ctx, batch)
+		batchResult, err := s.getCompaniesBatch(ctx, batch)
 		if err != nil {
 			return nil, fmt.Errorf(
 				"%s: batch processing failed for range %d-%d: %w",
@@ -73,50 +73,26 @@ func (r *Service) GetCompaniesByBINs(
 			companies[bin] = c
 		}
 
-		r.companyCacheMu.Lock()
+		s.companyCacheMu.Lock()
 		for bin, c := range batchResult {
-			r.companyByBINCache[bin] = cachedCompany{
+			s.companyByBINCache[bin] = cachedCompany{
 				company:   c,
 				expiresAt: now.Add(companyByBINCacheTTL),
 			}
 		}
-		r.companyCacheMu.Unlock()
+		s.companyCacheMu.Unlock()
 	}
 
 	return companies, nil
 }
 
-func (r *Service) getCompaniesBatch(
+func (s *Service) getCompaniesBatch(
 	ctx context.Context,
 	bins []string,
 ) (map[string]*company.Company, error) {
-	rows, err := r.queries.ListCompaniesByBINs(ctx, bins)
+	companies, err := s.repository.ListByBINs(ctx, bins)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute batch query: %w", err)
+		return nil, fmt.Errorf("list companies by BIN: %w", err)
 	}
-
-	companies := make(map[string]*company.Company, len(bins))
-	for _, row := range rows {
-		companies[row.Bin] = &company.Company{
-			PID:                 row.Pid,
-			BIN:                 row.Bin,
-			NameRu:              row.NameRu,
-			FullNameRu:          row.FullNameRu,
-			NameKk:              row.NameKk,
-			FullNameKk:          row.FullNameKk,
-			Email:               row.Email,
-			Phone:               row.Phone,
-			Website:             row.Website,
-			CountryCode:         row.CountryCode,
-			Qvazi:               int(row.Qvazi),
-			Customer:            int(row.Customer),
-			Organizer:           int(row.Organizer),
-			MarkNationalCompany: int(row.MarkNationalCompany),
-			Year:                int(row.Year),
-			Supplier:            int(row.Supplier),
-			TypeSupplier:        int(row.TypeSupplier),
-		}
-	}
-
 	return companies, nil
 }

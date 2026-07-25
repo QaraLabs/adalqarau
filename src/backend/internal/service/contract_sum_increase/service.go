@@ -2,12 +2,30 @@ package contractsumincrease
 
 import (
 	"context"
+	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
+
+type Repository interface {
+	List(context.Context, export.GetIndicatorFilter) ([]analysis.ContractDiff, error)
+	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.ContractDiff, error)
+	Count(context.Context, export.GetIndicatorFilter) (int64, error)
+	Process(context.Context, float64, float64) error
+	Update(context.Context, common.UpdateRequest) error
+	GetByRootID(context.Context, int64) (*analysis.ContractDiff, error)
+	ContractsByRootID(context.Context, int64) ([]contract.Contract, error)
+	AvailableYears(context.Context) ([]int32, error)
+	AvailableTradeMethods(context.Context) ([]string, error)
+	LastUpdatedAt(context.Context) (*time.Time, error)
+	DeleteResponseCache(context.Context) error
+}
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
@@ -26,28 +44,28 @@ type ConfigRepository interface {
 }
 
 type Service struct {
-	queries                    Queries
+	repository                 Repository
 	customerSupplierRepository CustomerSupplierRepository
 	configRepo                 ConfigRepository
 	telegramService            TelegramService
 	cache                      *cache.Cache
 }
 
-func (s *Service) WithQueriesForExport(queries Queries) *Service {
+func (s *Service) WithRepositoryForExport(repository Repository) *Service {
 	clone := *s
-	clone.queries = queries
+	clone.repository = repository
 	return &clone
 }
 
 func NewContractDiffService(
-	queries Queries,
+	repository Repository,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
-		queries:                    queries,
+		repository:                 repository,
 		customerSupplierRepository: customerSupplierRepo,
 		configRepo:                 configRepo,
 		telegramService:            telegramService,

@@ -150,20 +150,6 @@ func NewJobWrapper(maxConcurrentJobs int, failureTracker *job_failure.FailureTra
 	}
 }
 
-// NewJobWrapperWithLockManager creates a new job wrapper with distributed lock support.
-func NewJobWrapperWithLockManager(
-	maxConcurrentJobs int,
-	failureTracker *job_failure.FailureTracker,
-	lockManager *AdvisoryLockManager,
-) *JobWrapper {
-	return &JobWrapper{
-		limiter:        NewConcurrencyLimiter(maxConcurrentJobs),
-		failureTracker: failureTracker,
-		lockManager:    lockManager,
-		executions:     make(map[string]*JobExecution),
-	}
-}
-
 // WrapJobWithLimits wraps a job handler with timeout and concurrency controls.
 func (jw *JobWrapper) WrapJobWithLimits(
 	jobName string,

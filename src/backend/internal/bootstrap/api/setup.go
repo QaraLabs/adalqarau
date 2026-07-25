@@ -33,8 +33,24 @@ import (
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
+	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
+	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
+	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
+	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
+	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
+	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
+	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
+	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
+	partnershipintensityrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
+	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
+	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	adminsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
@@ -42,7 +58,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	companyindicatorsstore "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators/store"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
@@ -89,22 +104,22 @@ type Queries interface {
 	homerepo.Queries
 	suspiciouscontractsrepo.Queries
 	unloadexcelrepo.Queries
-	problematic.Queries
-	adminsvc.Queries
-	anomalousprices.Queries
-	auth.Queries
-	companyindicatorsstore.Queries
-	contract.Queries
-	contract_fragmentation.Queries
-	contract_diff.Queries
-	customersuppliersvc.Queries
-	frequentcobidders.Queries
-	minimaldumping.Queries
-	pair.Queries
-	riskindicators.Queries
-	serviceconfigsvc.Queries
-	dumping.Queries
-	telegram.Queries
+	acceleratedpaymentsrepo.Queries
+	adminrepo.Queries
+	anomalouspricesrepo.Queries
+	authrepo.Queries
+	companyindicatorsrepo.Queries
+	contractrepo.Queries
+	contractfragmentationrepo.Queries
+	contractdiffrepo.Queries
+	customersupplierrepo.Queries
+	jointbiddersrepo.Queries
+	minimaldumpingrepo.Queries
+	partnershipintensityrepo.Queries
+	riskindicatorsrepo.Queries
+	serviceconfigrepo.Queries
+	superdumpingrepo.Queries
+	telegramrepo.Queries
 	GetIndicatorResponseCache(context.Context, string) (db.IndicatorResponseCache, error)
 	IsUnloadCreationNotificationQueueIndexReady(context.Context) (bool, error)
 	UpsertIndicatorResponseCache(context.Context, db.UpsertIndicatorResponseCacheParams) error
@@ -443,7 +458,7 @@ func setupRepositories(
 	CustomerSupplier    *customersuppliersvc.Service
 	UnloadExcel         *unloadexcelrepo.Repository
 	Home                *homerepo.Repository
-	CompanyIndicators   *companyindicatorsstore.Repository
+	CompanyIndicators   *companyindicatorsrepo.Repository
 	ServiceConfig       *serviceconfigsvc.Service
 	SuspiciousContracts *suspiciouscontractsrepo.Repository
 } {
@@ -451,19 +466,19 @@ func setupRepositories(
 		CustomerSupplier    *customersuppliersvc.Service
 		UnloadExcel         *unloadexcelrepo.Repository
 		Home                *homerepo.Repository
-		CompanyIndicators   *companyindicatorsstore.Repository
+		CompanyIndicators   *companyindicatorsrepo.Repository
 		ServiceConfig       *serviceconfigsvc.Service
 		SuspiciousContracts *suspiciouscontractsrepo.Repository
 	}{
-		CustomerSupplier: customersuppliersvc.NewService(queries),
+		CustomerSupplier: customersuppliersvc.NewService(customersupplierrepo.NewRepository(queries)),
 		UnloadExcel: unloadexcelrepo.NewUnloadExcelRepository(
 			txSource,
 			queries,
 			func(tx pgx.Tx) unloadexcelrepo.Queries { return queriesForTx(tx) },
 		),
 		Home:              homerepo.NewRepository(queries),
-		CompanyIndicators: companyindicatorsstore.NewCompanyIndicatorsRepository(queries),
-		ServiceConfig:     serviceconfigsvc.NewService(queries),
+		CompanyIndicators: companyindicatorsrepo.NewCompanyIndicatorsRepository(queries),
+		ServiceConfig:     serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries)),
 		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(
 			txSource,
 			queries,
@@ -482,7 +497,7 @@ func setupServices(
 		CustomerSupplier    *customersuppliersvc.Service
 		UnloadExcel         *unloadexcelrepo.Repository
 		Home                *homerepo.Repository
-		CompanyIndicators   *companyindicatorsstore.Repository
+		CompanyIndicators   *companyindicatorsrepo.Repository
 		ServiceConfig       *serviceconfigsvc.Service
 		SuspiciousContracts *suspiciouscontractsrepo.Repository
 	},
@@ -501,56 +516,58 @@ func setupServices(
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 	topicIDs := telegramconfig.TopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, queries, kvStore, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, telegramrepo.NewRepository(queries), kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	// Create cache service
 	cacheSvc := cache.New(kvStore)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		queries,
+		contractfragmentationrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	pairSvc := pair.NewCustomerSupplierPairService(
-		queries,
+		partnershipintensityrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	problematicSvc := problematic.NewProblematicContractService(
-		queries,
+		acceleratedpaymentsrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
-	authSvc := auth.NewAuthService(queries, e2ePrincipalID)
+	authSvc := auth.NewAuthService(authrepo.NewRepository(queries), e2ePrincipalID)
 	contractSvc := contract.NewContractService(
-		queries,
-		txSource,
-		func(tx pgx.Tx) contract.Queries { return queriesForTx(tx) },
+		contractrepo.NewRepository(
+			queries,
+			txSource,
+			func(tx pgx.Tx) contractrepo.Queries { return queriesForTx(tx) },
+		),
 		repos.ServiceConfig,
 	)
 	dumpingSvc := dumping.NewDumpingContractsService(
-		queries,
+		superdumpingrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
 		cacheSvc,
 	)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		queries,
+		minimaldumpingrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
@@ -564,7 +581,7 @@ func setupServices(
 	).WithCompanyReportNotifier(telegramAppSvc)
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
-		queries,
+		jointbiddersrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
@@ -572,9 +589,11 @@ func setupServices(
 	)
 
 	anomalousPricesSvc := anomalousprices.NewService(
-		queries,
-		txSource,
-		func(tx pgx.Tx) anomalousprices.Queries { return queriesForTx(tx) },
+		anomalouspricesrepo.NewRepository(
+			queries,
+			txSource,
+			func(tx pgx.Tx) anomalouspricesrepo.Queries { return queriesForTx(tx) },
+		),
 		repos.ServiceConfig,
 		repos.CustomerSupplier,
 		telegramSvc,
@@ -587,13 +606,13 @@ func setupServices(
 	).WithE2ELifecycleBarrier(e2eLeaseManager)
 	homeService := homesvc.NewService(repos.Home, cacheSvc)
 	riskIndicatorsSvc := riskindicators.NewService(
-		queries,
+		riskindicatorsrepo.NewRepository(queries),
 		repos.ServiceConfig,
 		riskindicators.WithIndicatorCacheInvalidator(cacheSvc),
 		riskindicators.WithHomeSummaryInvalidator(homeService),
 	)
 
-	adminSvc := adminsvc.NewService(queries, s3)
+	adminSvc := adminsvc.NewService(adminrepo.NewRepository(queries), s3)
 
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,
@@ -611,9 +630,15 @@ func setupServices(
 		cfg.Minio,
 		telegramAppSvc,
 		cfg.AuthSecretKey,
-	).WithAllIndicatorsSnapshot(
+	)
+	snapshotRepository := unloadexcelrepo.NewAllIndicatorsSnapshotRepository(
 		txSource,
-		func(tx pgx.Tx) unload_excel.AllIndicatorsQueries { return queriesForTx(tx) },
+		func(tx pgx.Tx) unloadexcelrepo.AllIndicatorsQueries { return queriesForTx(tx) },
+	)
+	unloadExcelSvc.WithAllIndicatorsSnapshot(
+		func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
+			return snapshotRepository.Open(ctx, deadline)
+		},
 		spoolBudget,
 		snapshotDeadline,
 	).WithCompanyReports(

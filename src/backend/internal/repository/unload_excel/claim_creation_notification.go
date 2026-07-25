@@ -28,7 +28,7 @@ func (r *Repository) ClaimNextUnloadCreationNotification(
 		},
 	)
 	if err != nil {
-		return export.UnloadCreationNotification{}, fmt.Errorf("%s: %w", op, err)
+		return export.UnloadCreationNotification{}, noPendingWork(op, err)
 	}
 
 	unload, err := unloadFromDB(

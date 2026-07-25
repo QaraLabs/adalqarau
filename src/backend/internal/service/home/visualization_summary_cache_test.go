@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 )
 
@@ -20,12 +20,12 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 	var calls atomic.Int32
 	repo := mocks.NewRepositoryMock(t)
 	repo.GetVisualizationIndicatorsSummaryMock.Set(
-		func(context.Context, int32) ([]homerepo.IndicatorSummary, error) {
+		func(context.Context, int32) ([]homemodel.IndicatorSummary, error) {
 			calls.Add(1)
-			return []homerepo.IndicatorSummary{
+			return []homemodel.IndicatorSummary{
 				{
 					Indicator: indicatormodel.SeasonalYearEndSpike,
-					Counts:    homerepo.IndicatorStatusCounts{Pending: 7},
+					Counts:    homemodel.IndicatorStatusCounts{Pending: 7},
 				},
 			}, nil
 		},

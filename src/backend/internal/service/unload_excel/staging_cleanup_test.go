@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/gojuno/minimock/v3"
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -26,7 +25,7 @@ func TestUnloadStagingCleanupRetriesTransientDeleteFailure(t *testing.T) {
 		if claims == 1 {
 			return cleanup, nil
 		}
-		return export.UnloadStagingCleanup{}, pgx.ErrNoRows
+		return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
 	})
 	deleteErr := errors.New("temporary object-store failure")
 	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(deleteErr)
@@ -55,7 +54,7 @@ func TestUnloadStagingCleanupCompletesAfterDelete(t *testing.T) {
 		if claims == 1 {
 			return cleanup, nil
 		}
-		return export.UnloadStagingCleanup{}, pgx.ErrNoRows
+		return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
 	})
 	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(nil)
 	repo.CompleteUnloadStagingCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)

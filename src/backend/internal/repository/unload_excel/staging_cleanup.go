@@ -39,7 +39,7 @@ func (r *Repository) ClaimNextUnloadStagingCleanup(ctx context.Context, workerID
 		StatusInProgress: int32(export.UnloadStatusInProgress),
 	})
 	if err != nil {
-		return export.UnloadStagingCleanup{}, fmt.Errorf("claim unload staging cleanup: %w", err)
+		return export.UnloadStagingCleanup{}, noPendingWork("claim unload staging cleanup", err)
 	}
 	if row.StagingBucket == nil || row.StagingKey == nil || row.StagingCleanupLeaseToken == nil {
 		return export.UnloadStagingCleanup{}, fmt.Errorf("claimed unload staging cleanup is incomplete")

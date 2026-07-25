@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
@@ -50,10 +49,7 @@ func (s *Service) ProcessMinimalDumpingContracts(ctx context.Context) error {
 }
 
 func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if err := s.queries.DeleteIndicatorResponseCacheByIndicator(
-		ctx,
-		"minimal_dumping",
-	); err != nil {
+	if err := s.repository.DeleteResponseCache(ctx); err != nil {
 		logger.Warn(ctx, "Failed to invalidate indicator response cache",
 			slog.String("indicator", "minimal_dumping"),
 			logger.WithError(err),
@@ -70,21 +66,15 @@ func (s *Service) processMinimalDumpingContracts(
 
 	start := time.Now()
 
-	result, err := s.queries.ProcessMinimalDumpingContracts(
-		ctx,
-		db.ProcessMinimalDumpingContractsParams{
-			PercentageThreshold: percentageThreshold,
-			SumThreshold:        sumThreshold,
-		},
-	)
+	hidden, upserted, err := s.repository.Process(ctx, percentageThreshold, sumThreshold)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	logger.Info(ctx, "Processed minimal dumping contracts",
 		"op", op,
-		"hidden", result.HiddenCount,
-		"upserted", result.UpsertedCount,
+		"hidden", hidden,
+		"upserted", upserted,
 		"percentage_threshold", percentageThreshold,
 		"sum_threshold", sumThreshold,
 		"duration_ms", time.Since(start).Milliseconds(),

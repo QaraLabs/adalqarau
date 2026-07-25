@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
@@ -65,9 +65,9 @@ func (s *indicatorSummaryRepositoryStub) GetIndicatorsSummary(
 	context.Context,
 	region.Regions,
 	int32,
-) ([]homerepo.IndicatorSummary, error) {
+) ([]homemodel.IndicatorSummary, error) {
 	s.summaryCalls++
-	return []homerepo.IndicatorSummary{}, nil
+	return []homemodel.IndicatorSummary{}, nil
 }
 
 func (s *indicatorSummaryRepositoryStub) GetAvailableYears(context.Context) ([]int32, error) {
@@ -77,7 +77,7 @@ func (s *indicatorSummaryRepositoryStub) GetAvailableYears(context.Context) ([]i
 func (s *indicatorSummaryRepositoryStub) GetVisualizationIndicatorsSummary(
 	context.Context,
 	int32,
-) ([]homerepo.IndicatorSummary, error) {
+) ([]homemodel.IndicatorSummary, error) {
 	s.visualizationCalls++
-	return []homerepo.IndicatorSummary{{Indicator: "seasonal_year_end_spike"}}, nil
+	return []homemodel.IndicatorSummary{{Indicator: "seasonal_year_end_spike"}}, nil
 }

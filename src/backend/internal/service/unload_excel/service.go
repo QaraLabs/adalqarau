@@ -7,12 +7,13 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	modelcompany "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	serviceproblematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	companyindicatorsstore "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators/store"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	servicecontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	servicecontractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
@@ -21,7 +22,6 @@ import (
 	servicepair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	servicedumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	servicesuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
-	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -46,45 +46,41 @@ const (
 )
 
 type Service struct {
-	repo                    Repository
-	contractDiff            *servicecontractdiff.Service
-	customerSupplierPair    *servicepair.Service
-	problematicContracts    *serviceproblematic.Service
-	dumpingContracts        *servicedumping.Service
-	minimalDumpingContracts *serviceminimaldumping.Service
-	frequentCobidders       *servicefrequentcobidders.Service
-	anomalousPrices         *serviceanomalousprices.Service
-	contractFragmentation   *servicecontractfragmentation.Service
-	suspiciousContracts     *servicesuspiciouscontracts.Service
-	contract                *contract.Service
-	s3                      S3
-	minio                   config.Minio
-	telegram                TelegramService
-	secretKey               string
-	workerID                string
-	companyReportRepo       CompanyReportRepository
-	companyReportStorage    CompanyReportStorage
-	companyInfoRepo         CompanyInfoRepository
-	companySummaryRepo      CompanySummaryRepository
-	e2eRunLeaseManager      E2ERunLeaseManager
-	allIndicatorsTxSource   AllIndicatorsTxSource
-	allIndicatorsQueries    func(pgx.Tx) AllIndicatorsQueries
-	allIndicatorsSpool      *excel.SpoolBudget
-	allIndicatorsDeadline   time.Duration
+	repo                      Repository
+	contractDiff              *servicecontractdiff.Service
+	customerSupplierPair      *servicepair.Service
+	problematicContracts      *serviceproblematic.Service
+	dumpingContracts          *servicedumping.Service
+	minimalDumpingContracts   *serviceminimaldumping.Service
+	frequentCobidders         *servicefrequentcobidders.Service
+	anomalousPrices           *serviceanomalousprices.Service
+	contractFragmentation     *servicecontractfragmentation.Service
+	suspiciousContracts       *servicesuspiciouscontracts.Service
+	contract                  *contract.Service
+	s3                        S3
+	minio                     config.Minio
+	telegram                  TelegramService
+	secretKey                 string
+	workerID                  string
+	companyReportRepo         CompanyReportRepository
+	companyReportStorage      CompanyReportStorage
+	companyInfoRepo           CompanyInfoRepository
+	companySummaryRepo        CompanySummaryRepository
+	e2eRunLeaseManager        E2ERunLeaseManager
+	openAllIndicatorsSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
+	allIndicatorsSpool        *excel.SpoolBudget
+	allIndicatorsDeadline     time.Duration
 }
 
-type AllIndicatorsTxSource interface {
-	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
-}
-
-type AllIndicatorsQueries interface {
-	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
-	servicecontractdiff.Queries
-	servicepair.Queries
-	serviceproblematic.Queries
-	servicedumping.Queries
-	serviceminimaldumping.Queries
-	contract.Queries
+type AllIndicatorsSnapshot interface {
+	ListContractDiffs(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.ContractDiff, error)
+	ListCustomerSupplierPairs(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.CustomerSupplierPair, error)
+	ListProblematicContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.ProblematicContract, error)
+	ListDumpingContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.DumpingContract, error)
+	ListMinimalDumpingContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.MinimalDumpingContract, error)
+	ListContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]modelcontract.Contract, error)
+	ListContractPayments(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]modelcontract.Payment, error)
+	Close() error
 }
 
 type E2ERunLeaseManager interface {
@@ -199,7 +195,7 @@ type CompanyReportRepository interface {
 	ListUserReports(
 		ctx context.Context,
 		createdBy string,
-	) ([]companyindicatorsstore.UserReport, error)
+	) ([]modelcompanyindicators.UserReport, error)
 }
 
 type CompanyReportStorage interface {
@@ -276,13 +272,11 @@ func (s *Service) WithCompanyReports(
 }
 
 func (s *Service) WithAllIndicatorsSnapshot(
-	txSource AllIndicatorsTxSource,
-	queriesForTx func(pgx.Tx) AllIndicatorsQueries,
+	openSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error),
 	spool *excel.SpoolBudget,
 	deadline ...time.Duration,
 ) *Service {
-	s.allIndicatorsTxSource = txSource
-	s.allIndicatorsQueries = queriesForTx
+	s.openAllIndicatorsSnapshot = openSnapshot
 	s.allIndicatorsSpool = spool
 	s.allIndicatorsDeadline = 2 * time.Minute
 	if len(deadline) > 0 {

@@ -5,8 +5,8 @@ import (
 	"errors"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -30,7 +30,7 @@ func (impl *Implementation) CancelUnload(
 
 	err = impl.svc.CancelUnload(ctx, req.Msg.GetUnloadId(), scope)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, export.ErrUnloadNotFound) {
 			return nil, human_error.NotFound(err, "Выгрузка не найдена")
 		}
 		logger.Error(ctx, "Failed to cancel unload", logger.WithError(err))

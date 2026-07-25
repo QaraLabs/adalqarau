@@ -15,6 +15,8 @@ import (
 	processriskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_risk_indicators"
 	processsuperdumping "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_super_dumping"
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_suspicious_contracts"
+	analyticsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/analytics"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	analyticssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -49,15 +51,15 @@ func refreshJointBiddersAnalytics(ctx context.Context, cfg *config.Config, deps 
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	businessCfg, err := serviceconfigsvc.NewService(deps.Queries).GetBusinessConfig(ctx)
+	businessCfg, err := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries)).GetBusinessConfig(ctx)
 	if err != nil {
 		logger.Error(ctx, "Failed to load business config, using defaults", "op", op, logger.WithError(err))
 	}
-	if err = analyticssvc.NewService(
+	if err = analyticssvc.NewService(analyticsrepo.NewRepository(
 		deps.Queries,
 		deps.TxSource,
-		func(tx pgx.Tx) analyticssvc.Queries { return deps.QueriesForTx(tx) },
-	).RefreshAll(ctx, businessCfg); err != nil {
+		func(tx pgx.Tx) analyticsrepo.Queries { return deps.QueriesForTx(tx) },
+	)).RefreshAll(ctx, businessCfg); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil

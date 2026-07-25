@@ -3,6 +3,7 @@ package contractfragmentation
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -10,6 +11,18 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
+
+func isDefaultContractFragmentationList(filter export.GetIndicatorFilter) bool {
+	return !filter.IsFetchAll &&
+		filter.Status != 0 &&
+		filter.Year != 0 &&
+		filter.FaktTradeMethod == "" &&
+		filter.TruCode == "" &&
+		filter.SearchText.IsEmpty() &&
+		len(filter.SortCriteria) == 2 &&
+		strings.Contains(filter.SortCriteria[0], "cf.has_invalid_bins") &&
+		strings.Contains(filter.SortCriteria[1], "cf.total_sum")
+}
 
 func (s *Service) GetContractFragmentations(
 	ctx context.Context,

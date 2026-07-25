@@ -5,8 +5,8 @@ import (
 	"errors"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -38,7 +38,7 @@ func (impl *Implementation) DownloadUnload(
 
 	url, err := impl.svc.GetDownloadURL(ctx, req.Msg.GetUnloadId(), scope)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, export.ErrUnloadNotFound) {
 			return nil, human_error.NotFound(err, "Выгрузка не найдена")
 		}
 		logger.Error(ctx, "Failed to generate download URL", logger.WithError(err))

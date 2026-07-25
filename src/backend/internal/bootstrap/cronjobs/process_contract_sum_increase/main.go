@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -17,9 +19,9 @@ func RunContractDiffCron(ctx context.Context, cfg *config.Config, queries Querie
 		return fmt.Errorf("%s: cron job disabled: processing contracts diff", op)
 	}
 
-	configRepo := serviceconfigsvc.NewService(queries)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	contractDiffService := contract_diff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		nil,
 		configRepo,
 		nil,

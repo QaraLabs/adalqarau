@@ -15,6 +15,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
 
@@ -57,7 +58,7 @@ func TestService_GetContractDiffs(t *testing.T) {
 		},
 	}
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
@@ -83,7 +84,7 @@ func TestService_GetContractDiffs_QueryError(t *testing.T) {
 		},
 	})
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
@@ -110,7 +111,7 @@ func TestService_GetContractDiffs_CountError(t *testing.T) {
 		},
 	})
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
@@ -167,7 +168,7 @@ func TestService_GetAvailableYears(t *testing.T) {
 				},
 			})
 			service := contractdiff.NewContractDiffService(
-				queries,
+				contractdiffrepo.NewRepository(queries),
 				&MockCustomerSupplierRepository{},
 				&MockConfigRepository{},
 				&MockTelegramService{},
@@ -194,7 +195,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 		},
 	})
 	service := contractdiff.NewContractDiffService(
-		queries,
+		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},

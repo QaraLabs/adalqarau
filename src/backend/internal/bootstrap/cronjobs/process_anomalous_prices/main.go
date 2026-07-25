@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	anomalousPrices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -30,11 +32,13 @@ func RunProcessAnomalousPricesCron(
 
 	logger.Info(ctx, "Cron job started: processing anomalous prices", "op", op)
 
-	configRepo := serviceconfigsvc.NewService(queries)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	svc := anomalousPrices.NewService(
-		queries,
-		txSource,
-		func(tx pgx.Tx) anomalousPrices.Queries { return queriesForTx(tx) },
+		anomalouspricesrepo.NewRepository(
+			queries,
+			txSource,
+			func(tx pgx.Tx) anomalouspricesrepo.Queries { return queriesForTx(tx) },
+		),
 		configRepo,
 		nil,
 		nil,

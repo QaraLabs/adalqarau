@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -50,7 +51,7 @@ type adminDBStub struct {
 }
 
 func newAdminService(dbStub *adminDBStub, storage ...admin.ReportStorage) *admin.Service {
-	return admin.NewService(db.New(dbStub), storage...)
+	return admin.NewService(adminrepo.NewRepository(db.New(dbStub)), storage...)
 }
 
 func (s *adminDBStub) Exec(

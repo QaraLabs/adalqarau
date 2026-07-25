@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	jointbidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -53,6 +55,6 @@ func processingWindow(cfg *config.Config) (time.Duration, error) {
 }
 
 func newJointBiddersService(queries Queries) *jointbidders.Service {
-	configRepo := serviceconfigsvc.NewService(queries)
-	return jointbidders.NewService(queries, nil, configRepo, nil, nil)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
+	return jointbidders.NewService(jointbiddersrepo.NewRepository(queries), nil, configRepo, nil, nil)
 }

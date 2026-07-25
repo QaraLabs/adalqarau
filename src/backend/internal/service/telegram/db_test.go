@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -79,8 +80,8 @@ func (r telegramRowStub) Scan(dest ...any) error {
 	return nil
 }
 
-func telegramQueriesWithUser(username string, telegramID *int64) *db.Queries {
-	return db.New(telegramDBStub{
+func telegramQueriesWithUser(username string, telegramID *int64) *telegramrepo.Repository {
+	return telegramrepo.NewRepository(db.New(telegramDBStub{
 		queryRowFunc: func(context.Context, string, ...any) pgx.Row {
 			var value any
 			if telegramID != nil {
@@ -91,5 +92,5 @@ func telegramQueriesWithUser(username string, telegramID *int64) *db.Queries {
 				values: []any{int32(1), username, value},
 			}
 		},
-	})
+	}))
 }

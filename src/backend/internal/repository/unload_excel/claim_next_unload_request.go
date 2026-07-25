@@ -34,7 +34,7 @@ func (r *Repository) ClaimNextUnloadRequest(
 		LeaseExpiredError:    boundUnloadDiagnostic(leaseExpiredDiagnostic),
 	})
 	if err != nil {
-		return export.Unload{}, fmt.Errorf("%s: claim next unload request: %w", op, err)
+		return export.Unload{}, noPendingWork(op+": claim next unload request", err)
 	}
 
 	unload, err := unloadFromDB(

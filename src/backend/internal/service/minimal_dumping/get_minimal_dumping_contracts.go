@@ -61,7 +61,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return cached, nil
 	}
 
-	years, err := s.queries.GetAvailableYearsMinimalDumping(ctx)
+	years, err := s.repository.AvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: get available years: %w", op, err)
 	}
@@ -79,7 +79,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return cached, nil
 	}
 
-	methods, err := s.queries.GetAvailableTradeMethodsMinimalDumping(ctx)
+	methods, err := s.repository.AvailableTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: get available fakt trade methods: %w", op, err)
 	}

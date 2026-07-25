@@ -16,6 +16,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+const (
+	statusPending   = "pending"
+	statusRunning   = "running"
+	statusCompleted = "completed"
+	statusError     = "error"
+)
+
 func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 	dsn := os.Getenv("ADALQARAU_SYNC_PIPELINE_INTEGRATION_DSN")
 	if dsn == "" {

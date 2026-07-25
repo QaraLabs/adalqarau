@@ -15,6 +15,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
 	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 )
 
@@ -49,7 +50,7 @@ func (m *configMock) GetBusinessConfig(context.Context) (serviceconfig.BusinessC
 }
 
 type fragmentationQueriesMock struct {
-	contractfragmentation.Queries
+	contractfragmentationrepo.Queries
 	maxID           int64
 	lastIDs         map[string]int64
 	processCalls    int
@@ -117,7 +118,7 @@ func TestService_ProcessContractFragmentationsSkipsCompletedDailyRun(t *testing.
 	queries := &fragmentationQueriesMock{maxID: 10, lastIDs: map[string]int64{
 		"contract_fragmentation": 10, "contract_fragmentation_full": today,
 	}}
-	service := contractfragmentation.NewContractFragmentationService(queries, nil, nil, nil, nil)
+	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, nil, nil, nil)
 
 	require.NoError(t, service.ProcessContractFragmentations(t.Context()))
 	assert.Zero(t, queries.processCalls)
@@ -136,7 +137,7 @@ func TestService_ProcessContractFragmentationsFullRunCommitsBothCheckpoints(t *t
 		ContractFragmentationMinSum:     25,
 		ContractFragmentationMaxSum:     100,
 	}}
-	service := contractfragmentation.NewContractFragmentationService(queries, nil, configRepo, nil, nil)
+	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, configRepo, nil, nil)
 
 	require.NoError(t, service.ProcessContractFragmentations(t.Context()))
 	assert.Equal(t, 1, queries.processCalls)

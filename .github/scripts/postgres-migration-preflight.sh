@@ -43,7 +43,39 @@ DECLARE
     unsafe_slots BIGINT;
     archive_backlog BIGINT;
     archive_failure_outstanding BOOLEAN;
+    goose_version_exists BOOLEAN := to_regclass('public.goose_db_version') IS NOT NULL;
+    application_schema_exists BOOLEAN := to_regnamespace('indicators') IS NOT NULL
+        OR to_regnamespace('partnerships') IS NOT NULL;
+    unexpected_public_relation TEXT;
+    applied_version_count BIGINT;
+    applied_baseline_count BIGINT;
 BEGIN
+    SELECT relation.relname
+    INTO unexpected_public_relation
+    FROM pg_catalog.pg_class relation
+    INNER JOIN pg_catalog.pg_namespace namespace ON namespace.oid = relation.relnamespace
+    WHERE namespace.nspname = 'public'
+      AND relation.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+      AND relation.relname NOT IN ('goose_db_version', 'goose_db_version_id_seq')
+    ORDER BY relation.relname
+    LIMIT 1;
+
+    IF goose_version_exists OR application_schema_exists OR unexpected_public_relation IS NOT NULL THEN
+        IF NOT goose_version_exists THEN
+            RAISE EXCEPTION 'nonfresh database must have exactly one applied baseline head 20260723120000';
+        END IF;
+
+        SELECT
+            count(*) FILTER (WHERE is_applied),
+            count(*) FILTER (WHERE is_applied AND version_id = 20260723120000)
+        INTO applied_version_count, applied_baseline_count
+        FROM public.goose_db_version;
+
+        IF applied_version_count <> 1 OR applied_baseline_count <> 1 THEN
+            RAISE EXCEPTION 'nonfresh database must have exactly one applied baseline head 20260723120000';
+        END IF;
+    END IF;
+
     IF current_setting('server_version_num')::INTEGER < 180000
        OR current_setting('server_version_num')::INTEGER >= 190000 THEN
         RAISE EXCEPTION 'PostgreSQL major 18 is required';

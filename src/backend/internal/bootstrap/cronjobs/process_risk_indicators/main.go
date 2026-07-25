@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -23,8 +25,8 @@ func RunProcessRiskIndicatorsCron(
 
 	logger.Info(ctx, "Cron job started: processing risk indicators", "op", op)
 
-	configRepo := serviceconfigsvc.NewService(queries)
-	svc := riskindicators.NewService(queries, configRepo)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
+	svc := riskindicators.NewService(riskindicatorsrepo.NewRepository(queries), configRepo)
 	results, err := svc.ProcessActiveIndicators(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)

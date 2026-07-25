@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -19,7 +19,7 @@ func (s *Service) ListIndicatorAccessFlags(ctx context.Context) ([]*pb.Indicator
 		return nil, err
 	}
 
-	rows, err := s.queries.ListIndicatorAccessFlags(ctx)
+	rows, err := s.repository.ListIndicatorAccessFlags(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -52,12 +52,9 @@ func (s *Service) UpdateIndicatorAccessFlag(
 		)
 	}
 
-	row, err := s.queries.UpdateIndicatorAccessFlag(ctx, db.UpdateIndicatorAccessFlagParams{
-		Enabled:        enabled,
-		AllowedRoleIds: adminRoleIDs(allowedRoles),
-		Description:    indicatorDescription(indicator),
-		Indicator:      indicatorKey,
-	})
+	row, err := s.repository.UpdateIndicatorAccessFlag(ctx, adminmodel.IndicatorAccessFlag{
+		Enabled: enabled, AllowedRoleIDs: adminRoleIDs(allowedRoles), Indicator: indicatorKey,
+	}, indicatorDescription(indicator))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -77,15 +74,15 @@ func ensureAdmin(ctx context.Context) error {
 	return nil
 }
 
-func adminAccessFlagToProto(row db.IndicatorAccessFlag) *pb.IndicatorAccessFlag {
+func adminAccessFlagToProto(row adminmodel.IndicatorAccessFlag) *pb.IndicatorAccessFlag {
 	updatedAt := ""
-	if row.UpdatedAt.Valid {
-		updatedAt = row.UpdatedAt.Time.Format("2006-01-02 15:04:05")
+	if row.UpdatedAt != nil {
+		updatedAt = row.UpdatedAt.Format("2006-01-02 15:04:05")
 	}
 	return &pb.IndicatorAccessFlag{
 		Indicator:    protoIndicator(row.Indicator),
 		Enabled:      row.Enabled,
-		AllowedRoles: adminRoleIDsToProto(row.AllowedRoleIds),
+		AllowedRoles: adminRoleIDsToProto(row.AllowedRoleIDs),
 		UpdatedAt:    updatedAt,
 	}
 }

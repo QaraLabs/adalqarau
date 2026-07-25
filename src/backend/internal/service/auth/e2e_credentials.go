@@ -11,10 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/samber/lo"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
@@ -33,21 +30,8 @@ type PasswordVerifier interface {
 	Verify(password, encoded string) bool
 }
 
-type E2EPrincipal struct {
-	User              authmodel.User
-	AuthulaUserID     string
-	PasswordHash      string
-	Enabled           bool
-	CredentialVersion int64
-}
-
-type E2ESessionPrincipal struct {
-	E2EPrincipal
-	AuthulaSessionID         string
-	RunID                    string
-	SessionCredentialVersion int64
-	SessionExpiresAt         time.Time
-}
+type E2EPrincipal = authmodel.E2EPrincipal
+type E2ESessionPrincipal = authmodel.E2ESessionPrincipal
 
 func (s *Service) AuthenticateE2E(
 	ctx context.Context,
@@ -75,11 +59,13 @@ func (s *Service) ValidateE2EPrincipal(
 	ctx context.Context,
 	expectedUserID int32,
 ) (E2EPrincipal, error) {
-	row, err := s.queries.GetE2ECredentialByAppUserID(ctx, expectedUserID)
+	if s.e2e == nil {
+		return E2EPrincipal{}, fmt.Errorf("get e2e principal: repository is unavailable")
+	}
+	principal, err := s.e2e.GetE2EPrincipalByAppUserID(ctx, expectedUserID)
 	if err != nil {
 		return E2EPrincipal{}, fmt.Errorf("get e2e principal: %w", err)
 	}
-	principal := e2ePrincipalFromAppUserIDRow(row)
 	if validationErr := validateE2EPrincipal(principal, expectedUserID, true); validationErr != nil {
 		return E2EPrincipal{}, validationErr
 	}
@@ -90,42 +76,40 @@ func (s *Service) GetE2EPrincipalByUsername(
 	ctx context.Context,
 	username string,
 ) (E2EPrincipal, error) {
-	row, err := s.queries.GetE2ECredentialByUsername(ctx, normalizeE2EUsername(username))
+	if s.e2e == nil {
+		return E2EPrincipal{}, fmt.Errorf("get e2e principal by username: repository is unavailable")
+	}
+	principal, err := s.e2e.GetE2EPrincipalByUsername(ctx, normalizeE2EUsername(username))
 	if err != nil {
 		return E2EPrincipal{}, fmt.Errorf("get e2e principal by username: %w", err)
 	}
-	return e2ePrincipalFromUsernameRow(row), nil
+	return principal, nil
 }
 
 func (s *Service) GetE2EPrincipalByAuthulaUserID(
 	ctx context.Context,
 	authulaUserID string,
 ) (E2EPrincipal, error) {
-	row, err := s.queries.GetE2ECredentialByAuthulaUserID(ctx, authulaUserID)
+	if s.e2e == nil {
+		return E2EPrincipal{}, fmt.Errorf("get e2e principal by authula user ID: repository is unavailable")
+	}
+	principal, err := s.e2e.GetE2EPrincipalByAuthulaUserID(ctx, authulaUserID)
 	if err != nil {
 		return E2EPrincipal{}, fmt.Errorf("get e2e principal by authula user ID: %w", err)
 	}
-	return e2ePrincipalFromAuthulaUserIDRow(row), nil
+	return principal, nil
 }
 
 func (s *Service) GetE2ESessionPrincipal(
 	ctx context.Context,
 	authulaSessionID string,
 ) (E2ESessionPrincipal, error) {
-	row, err := s.queries.GetE2ESessionPrincipal(ctx, authulaSessionID)
+	if s.e2e == nil {
+		return E2ESessionPrincipal{}, fmt.Errorf("get e2e session principal: repository is unavailable")
+	}
+	principal, err := s.e2e.GetE2ESessionPrincipal(ctx, authulaSessionID)
 	if err != nil {
 		return E2ESessionPrincipal{}, fmt.Errorf("get e2e session principal: %w", err)
-	}
-	if !row.RunID.Valid || !row.SessionExpiresAt.Valid {
-		return E2ESessionPrincipal{}, fmt.Errorf("e2e session provenance is incomplete")
-	}
-	runID := uuid.UUID(row.RunID.Bytes)
-	principal := E2ESessionPrincipal{
-		E2EPrincipal:             e2ePrincipalFromSessionRow(row),
-		AuthulaSessionID:         row.AuthulaSessionID,
-		RunID:                    runID.String(),
-		SessionCredentialVersion: row.SessionCredentialVersion,
-		SessionExpiresAt:         row.SessionExpiresAt.Time,
 	}
 	return principal, nil
 }
@@ -135,7 +119,7 @@ func (s *Service) IsE2EAuthulaUser(ctx context.Context, authulaUserID string) (b
 	if err == nil {
 		return true, nil
 	}
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, authmodel.ErrUserNotFound) {
 		return false, nil
 	}
 	return false, err
@@ -222,72 +206,4 @@ func sameRegions(left, right region.Regions) bool {
 
 func normalizeE2EUsername(username string) string {
 	return strings.ToLower(strings.TrimSpace(username))
-}
-
-func e2eUser(
-	id int32,
-	username string,
-	provider string,
-	googleSub *string,
-	googleEmail *string,
-	regionIDs []int32,
-	name *string,
-	roleIDs []int32,
-	telegramID *int64,
-) authmodel.User {
-	return authmodel.User{
-		ID:                id,
-		Username:          username,
-		Provider:          strings.TrimSpace(provider),
-		GoogleSub:         lo.FromPtr(googleSub),
-		GoogleEmail:       lo.FromPtr(googleEmail),
-		Regions:           region.FromInt32s(regionIDs),
-		Name:              lo.FromPtr(name),
-		Roles:             rolesFromInt32s(roleIDs),
-		TelegramConnected: telegramID != nil,
-	}
-}
-
-func e2ePrincipalFromAppUserIDRow(row db.GetE2ECredentialByAppUserIDRow) E2EPrincipal {
-	return E2EPrincipal{
-		User: e2eUser(
-			row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail,
-			row.RegionID, row.Name, row.RoleIds, row.TelegramID,
-		),
-		AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash,
-		Enabled: row.Enabled, CredentialVersion: row.CredentialVersion,
-	}
-}
-
-func e2ePrincipalFromUsernameRow(row db.GetE2ECredentialByUsernameRow) E2EPrincipal {
-	return E2EPrincipal{
-		User: e2eUser(
-			row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail,
-			row.RegionID, row.Name, row.RoleIds, row.TelegramID,
-		),
-		AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash,
-		Enabled: row.Enabled, CredentialVersion: row.CredentialVersion,
-	}
-}
-
-func e2ePrincipalFromAuthulaUserIDRow(row db.GetE2ECredentialByAuthulaUserIDRow) E2EPrincipal {
-	return E2EPrincipal{
-		User: e2eUser(
-			row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail,
-			row.RegionID, row.Name, row.RoleIds, row.TelegramID,
-		),
-		AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash,
-		Enabled: row.Enabled, CredentialVersion: row.CredentialVersion,
-	}
-}
-
-func e2ePrincipalFromSessionRow(row db.GetE2ESessionPrincipalRow) E2EPrincipal {
-	return E2EPrincipal{
-		User: e2eUser(
-			row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail,
-			row.RegionID, row.Name, row.RoleIds, row.TelegramID,
-		),
-		AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash,
-		Enabled: row.Enabled, CredentialVersion: row.CredentialVersion,
-	}
 }

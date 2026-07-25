@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
@@ -27,7 +25,7 @@ func newProcessRepositoryMock(mc *minimock.Controller) *mocks.RepositoryMock {
 	repo.ClearUnloadStagingObjectMock.Set(func(context.Context, int64, string, string, string) error { return nil })
 	repo.ClearUnloadStagingObjectMock.Optional()
 	repo.ClaimNextUnloadStagingCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadStagingCleanup, error) {
-		return export.UnloadStagingCleanup{}, pgx.ErrNoRows
+		return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
 	})
 	repo.ClaimNextUnloadStagingCleanupMock.Optional()
 	repo.RecordUnloadPublicationObjectMock.Set(func(context.Context, int64, string, string, string, string, string) error { return nil })
@@ -35,7 +33,7 @@ func newProcessRepositoryMock(mc *minimock.Controller) *mocks.RepositoryMock {
 	repo.ClearUnloadPublicationObjectMock.Set(func(context.Context, int64, string, string, string, string) error { return nil })
 	repo.ClearUnloadPublicationObjectMock.Optional()
 	repo.ClaimNextUnloadPublicationCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-		return export.UnloadPublicationCleanup{}, pgx.ErrNoRows
+		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 	})
 	repo.ClaimNextUnloadPublicationCleanupMock.Optional()
 	return repo
@@ -245,7 +243,7 @@ func TestProcessUnloadRequestsPrioritizesExportAndBoundsFailingNotificationBackl
 				LeaseToken: "export-lease-42",
 			}, nil
 		}
-		return export.Unload{}, pgx.ErrNoRows
+		return export.Unload{}, export.ErrNoPendingWork
 	})
 	repo.FailUnloadMock.Set(func(
 		context.Context,
@@ -779,9 +777,9 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 	repo := newProcessRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
-	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, export.ErrNoPendingWork)
 
-	// Return pgx.ErrNoRows to indicate no pending requests
+	// Return export.ErrNoPendingWork to indicate no pending requests
 	repo.ClaimNextUnloadRequestMock.Expect(
 		minimock.AnyContext,
 		testWorkerID,
@@ -789,7 +787,7 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 		UnloadMaxAttempts,
 		UnloadDeadLetterBatchSize,
 		UnloadLeaseExpiredDiagnostic,
-	).Return(export.Unload{}, pgx.ErrNoRows)
+	).Return(export.Unload{}, export.ErrNoPendingWork)
 
 	service := NewUnloadExcelService(
 		repo,
@@ -844,7 +842,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 	repo := newProcessRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
-	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, export.ErrNoPendingWork)
 
 	callCount := 0
 	repo.ClaimNextUnloadRequestMock.Set(func(_ context.Context, _ string, _ time.Duration, _ int, _ int, _ string) (export.Unload, error) {
@@ -856,7 +854,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 				LeaseToken: "lease-1",
 			}, nil
 		}
-		return export.Unload{}, pgx.ErrNoRows
+		return export.Unload{}, export.ErrNoPendingWork
 	})
 
 	repo.FailUnloadMock.Return(export.UnloadStatusFailed, true, nil)
@@ -884,7 +882,7 @@ func TestProcessUnloadRequests_CountFromErrors(t *testing.T) {
 	repo := newProcessRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
-	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, export.ErrNoPendingWork)
 
 	callCount := 0
 	repo.ClaimNextUnloadRequestMock.Set(func(_ context.Context, _ string, _ time.Duration, _ int, _ int, _ string) (export.Unload, error) {
@@ -896,7 +894,7 @@ func TestProcessUnloadRequests_CountFromErrors(t *testing.T) {
 				LeaseToken: "lease-1",
 			}, nil
 		}
-		return export.Unload{}, pgx.ErrNoRows
+		return export.Unload{}, export.ErrNoPendingWork
 	})
 	repo.FailUnloadMock.Return(export.UnloadStatusFailed, true, nil)
 	telegram.NotifyUserUnloadCompletedMock.Return(nil)
@@ -923,7 +921,7 @@ func TestProcessUnloadRequests_NoRowsAfterClaim(t *testing.T) {
 	repo := newProcessRepositoryMock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
-	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, pgx.ErrNoRows)
+	repo.ClaimNextUnloadCreationNotificationMock.Return(export.UnloadCreationNotification{}, export.ErrNoPendingWork)
 
 	repo.ClaimNextUnloadRequestMock.Expect(
 		minimock.AnyContext,
@@ -932,7 +930,7 @@ func TestProcessUnloadRequests_NoRowsAfterClaim(t *testing.T) {
 		UnloadMaxAttempts,
 		UnloadDeadLetterBatchSize,
 		UnloadLeaseExpiredDiagnostic,
-	).Return(export.Unload{}, pgx.ErrNoRows)
+	).Return(export.Unload{}, export.ErrNoPendingWork)
 
 	service := NewUnloadExcelService(
 		repo,

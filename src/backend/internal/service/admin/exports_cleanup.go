@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"strings"
 
+	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
-	"github.com/jackc/pgx/v5"
 )
 
 const storagePathParts = 2
@@ -29,16 +29,16 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		return human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
 
-	unload, err := s.queries.GetAdminUnloadByID(ctx, unloadID)
+	unload, err := s.repository.GetUnloadByID(ctx, unloadID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, adminmodel.ErrNotFound) {
 			return human_error.NotFound(err, "Выгрузка не найдена")
 		}
 		return fmt.Errorf("%s: get unload: %w", op, err)
 	}
 
 	bucket, key := parseStorageObjectFromURL(
-		strings.TrimSpace(unload.Url),
+		strings.TrimSpace(unload.URL),
 		s.reportStorage.GetBucket(),
 	)
 	if key != "" {
@@ -47,8 +47,8 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		}
 	}
 
-	if _, err = s.queries.DeleteAdminUnloadByID(ctx, unloadID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+	if err = s.repository.DeleteUnloadByID(ctx, unloadID); err != nil {
+		if errors.Is(err, adminmodel.ErrNotFound) {
 			return human_error.NotFound(err, "Выгрузка не найдена")
 		}
 		return fmt.Errorf("%s: delete unload row: %w", op, err)
@@ -68,12 +68,12 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 		return 0, human_error.Internal(nil, "Хранилище отчетов не настроено")
 	}
 
-	unloadURLs, err := s.queries.ListAdminUnloadURLs(ctx)
+	unloadURLs, err := s.repository.ListUnloadURLs(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("%s: list unload urls: %w", op, err)
 	}
 
-	reportObjects, err := s.queries.ListCompanyReportStorageObjects(ctx)
+	reportObjects, err := s.repository.ListCompanyReportStorageObjects(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("%s: list report objects: %w", op, err)
 	}
@@ -100,7 +100,7 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 		if bucket == "" {
 			bucket = s.reportStorage.GetBucket()
 		}
-		key := strings.TrimSpace(object.ObjectKey)
+		key := strings.TrimSpace(object.Key)
 		if key == "" {
 			continue
 		}
@@ -111,7 +111,7 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 		deletedFiles++
 	}
 
-	if err = s.queries.TruncateExportTables(ctx); err != nil {
+	if err = s.repository.TruncateExportTables(ctx); err != nil {
 		return deletedFiles, fmt.Errorf("%s: truncate exports tables: %w", op, err)
 	}
 

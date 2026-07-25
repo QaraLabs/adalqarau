@@ -37,52 +37,15 @@ func NewRepository(queries Queries) *Repository {
 	return &Repository{queries: queries}
 }
 
-type IndicatorStatusCounts struct {
-	Pending    int64
-	InProgress int64
-	Resolved   int64
-	Rejected   int64
-}
+type IndicatorStatusCounts = homemodel.IndicatorStatusCounts
 
-type IndicatorSummary struct {
-	Indicator   string
-	Label       string
-	Route       string
-	Counts      IndicatorStatusCounts
-	LastUpdated *time.Time
-}
+type IndicatorSummary = homemodel.IndicatorSummary
 
-type MyTask struct {
-	Indicator   string
-	EntityID    int64
-	Description string
-	MainValue   string
-	AssignedAt  time.Time
-	RegionID    int32
-}
+type MyTask = homemodel.MyTask
 
-type ActivityItem struct {
-	ID             int64
-	Timestamp      time.Time
-	Action         string
-	Indicator      string
-	IndicatorLabel string
-	EntityID       int64
-	Comment        *string
-	Username       string
-	RegionID       int32
-}
+type ActivityItem = homemodel.ActivityItem
 
-type DecisionItem struct {
-	Indicator      string
-	IndicatorLabel string
-	EntityID       int64
-	Status         string
-	ResolvedBy     string
-	ResolvedAt     time.Time
-	Comment        *string
-	RegionID       int32
-}
+type DecisionItem = homemodel.DecisionItem
 
 func (r *Repository) GetIndicatorsSummary(
 	ctx context.Context,
@@ -460,33 +423,13 @@ func statusToAction(status int32) string {
 	}
 }
 
-type IndicatorYearData struct {
-	Indicator string
-	Label     string
-	Years     []YearCount
-}
+type IndicatorYearData = homemodel.IndicatorYearData
 
-type YearCount struct {
-	Year  int32
-	Count int64
-}
+type YearCount = homemodel.YearCount
 
-type RegionIndicatorData struct {
-	RegionID             int32
-	RegionName           string
-	Indicators           []IndicatorCount
-	TotalContracts       int64
-	Contracts10MCount    int64
-	DirectContractsCount int64
-	Items100KCount       int64
-	UniquePairsCount     int64
-}
+type RegionIndicatorData = homemodel.RegionIndicatorData
 
-type IndicatorCount struct {
-	Indicator string
-	Label     string
-	Count     int64
-}
+type IndicatorCount = homemodel.IndicatorCount
 
 func (r *Repository) GetIndicatorsByYear(
 	ctx context.Context,
@@ -676,23 +619,9 @@ func (r *Repository) getRegionContractsCount(
 	return count, err
 }
 
-type MarketYearStats struct {
-	Year                 int32
-	ContractCount        int64
-	UniqueSuppliers      int64
-	UniqueCustomers      int64
-	Contracts10MCount    int64
-	DirectContractsCount int64
-	Items100KCount       int64
-	UniquePairsCount     int64
-}
+type MarketYearStats = homemodel.MarketYearStats
 
-type MarketStatsResult struct {
-	Years          []MarketYearStats
-	TotalContracts int64
-	TotalCustomers int64
-	TotalSuppliers int64
-}
+type MarketStatsResult = homemodel.MarketStatsResult
 
 func (r *Repository) GetMarketStatsByYear(
 	ctx context.Context,
@@ -720,11 +649,7 @@ func (r *Repository) GetMarketStatsByYear(
 	return result, nil
 }
 
-type TenderCompetitionYearStats struct {
-	Year            int32
-	AvgParticipants float64
-	TotalTenders    int64
-}
+type TenderCompetitionYearStats = homemodel.TenderCompetitionYearStats
 
 func (r *Repository) GetTenderCompetitionByYear(
 	ctx context.Context,
@@ -746,16 +671,9 @@ func (r *Repository) GetTenderCompetitionByYear(
 	return result, nil
 }
 
-type ParticipantCountBucket struct {
-	ParticipantCount int32
-	TenderCount      int64
-	Label            string
-}
+type ParticipantCountBucket = homemodel.ParticipantCountBucket
 
-type TenderParticipantDistributionResult struct {
-	Buckets      []ParticipantCountBucket
-	TotalTenders int64
-}
+type TenderParticipantDistributionResult = homemodel.TenderParticipantDistributionResult
 
 func (r *Repository) GetTenderParticipantDistribution(
 	ctx context.Context,
@@ -779,10 +697,7 @@ func (r *Repository) GetTenderParticipantDistribution(
 	return result, nil
 }
 
-type HighRiskCobiddersYearStats struct {
-	Year      int32
-	PairCount int64
-}
+type HighRiskCobiddersYearStats = homemodel.HighRiskCobiddersYearStats
 
 func (r *Repository) GetHighRiskCobiddersByYear(
 	ctx context.Context,
@@ -854,21 +769,11 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 	return result, nil
 }
 
-type TradeMethodPartnershipData struct {
-	TradeMethod   string
-	TradeMethodKk string
-	Years         []PartnershipYearData
-}
+type TradeMethodPartnershipData = homemodel.TradeMethodPartnershipData
 
-type PartnershipYearData struct {
-	Year  int32
-	Count int64
-}
+type PartnershipYearData = homemodel.PartnershipYearData
 
-type PartnershipByTradeMethodResult struct {
-	TradeMethods          []TradeMethodPartnershipData
-	AvailableTradeMethods []string
-}
+type PartnershipByTradeMethodResult = homemodel.PartnershipByTradeMethodResult
 
 func (r *Repository) GetPartnershipByTradeMethod(
 	ctx context.Context,
@@ -909,16 +814,7 @@ func (r *Repository) GetPartnershipByTradeMethod(
 	}, nil
 }
 
-type RegionalTrendsResult struct {
-	RegionID               int32
-	RegionName             string
-	Indicators             []IndicatorYearData
-	ContractsByYear        []YearCount
-	Contracts10MByYears    []YearCount
-	DirectContractsByYears []YearCount
-	Items100KByYears       []YearCount
-	UniquePairsByYears     []YearCount
-}
+type RegionalTrendsResult = homemodel.RegionalTrendsResult
 
 func (r *Repository) GetIndicatorsByYearAndRegion(
 	ctx context.Context,

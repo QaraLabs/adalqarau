@@ -13,6 +13,9 @@ import (
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
@@ -83,7 +86,7 @@ func run(
 	queriesForTx := func(tx pgx.Tx) Queries {
 		return db.New(tx)
 	}
-	configRepository := serviceconfigsvc.NewService(queries)
+	configRepository := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	svc := newSyncPipelineService(pool, configRepository, queries, queriesForTx)
 	unloadSvc, err := unloadexcelbootstrap.BuildService(ctx, cfg, unloadexcelbootstrap.Dependencies{
 		TxSource: pool,
@@ -202,23 +205,29 @@ func runUnloadRequestsLoop(
 }
 
 func newSyncPipelineService(
-	txSource syncpipelineservice.TxSource,
+	txSource interface {
+		Begin(context.Context) (pgx.Tx, error)
+	},
 	configRepository *serviceconfigsvc.Service,
 	queries Queries,
 	queriesForTx func(pgx.Tx) Queries,
 ) *syncpipelineservice.Service {
 	contractService := contractservice.NewContractService(
-		queries,
-		txSource,
-		func(tx pgx.Tx) contractservice.Queries { return queriesForTx(tx) },
+		contractrepo.NewRepository(
+			queries,
+			txSource,
+			func(tx pgx.Tx) contractrepo.Queries { return queriesForTx(tx) },
+		),
 		configRepository,
 	)
 	return syncpipelineservice.NewService(
 		configRepository,
 		contractService,
-		txSource,
-		queries,
-		func(tx pgx.Tx) syncpipelineservice.Queries { return queriesForTx(tx) },
+		syncpipelinerepo.NewRepository(
+			txSource,
+			queries,
+			func(tx pgx.Tx) syncpipelinerepo.Queries { return queriesForTx(tx) },
+		),
 		contractService,
 	)
 }

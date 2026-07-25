@@ -149,6 +149,8 @@ jobs:
           echo "generation_checks finished with ${{ needs.generation_checks.result }}"
           exit 1
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v6
         with:
@@ -171,6 +173,7 @@ jobs:
         run: cd src/backend && go test ./...
       - name: Deployment shell fixture tests
         run: |
+          .github/scripts/test-lint-migrations.sh
           .github/scripts/test-postgres-migration-preflight.sh
           .github/scripts/test-forward-recover-backend.sh
           .github/scripts/test-deployment-workflows.sh
@@ -192,10 +195,27 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Migration integration test
+      - name: Migration integration tests
         env:
           ADALQARAU_MIGRATION_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
-        run: cd src/backend && go test -count=1 -timeout=6m ./internal/infrastructure/migrations -run '^TestMigrationChainRoundTripOnEphemeralPostgres$'
+        run: |
+          cd src/backend
+          output=$(mktemp)
+          if ! go test -json -count=1 -timeout=6m ./internal/infrastructure/migrations \
+            -run '^TestBaseline(MigrationOnPostgres18|RejectsStaleAndNonemptyDatabases|FailureRollsBackAtomically)$' >"$output"; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          for test in \
+            TestBaselineMigrationOnPostgres18 \
+            TestBaselineRejectsStaleAndNonemptyDatabases \
+            TestBaselineFailureRollsBackAtomically; do
+            grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
+              echo "required migration integration test did not pass: $test" >&2
+              exit 1
+            }
+          done
         timeout-minutes: 7
       - name: Build
         run: cd src/backend && go build ./...

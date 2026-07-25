@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
+	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -20,9 +22,9 @@ func RunProcessPairsCron(ctx context.Context, cfg *config.Config, queries Querie
 		)
 	}
 
-	configRepo := serviceconfigsvc.NewService(queries)
+	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	pairService := pairservice.NewCustomerSupplierPairService(
-		queries,
+		partnershiprepo.NewRepository(queries),
 		nil,
 		configRepo,
 		nil,

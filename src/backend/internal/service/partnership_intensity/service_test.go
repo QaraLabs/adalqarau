@@ -9,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -78,7 +79,7 @@ func TestNewCustomerSupplierPairService(t *testing.T) {
 	telegramService := &MockTelegramService{}
 
 	service := customersupplierpair.NewCustomerSupplierPairService(
-		db.New(noopDB{}),
+		partnershiprepo.NewRepository(db.New(noopDB{})),
 		customerSupplierRepo,
 		configRepo,
 		telegramService,

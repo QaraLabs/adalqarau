@@ -18,6 +18,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	riskrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -227,7 +228,7 @@ func (emptyRiskIndicatorRows) Conn() *pgx.Conn                              { re
 
 func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{anomalyErr: pgx.ErrNoRows}
-	service := NewService(db.New(database), nil)
+	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -254,7 +255,7 @@ func TestProtectedUpdatesInvalidateIndicatorPersistentAndHomeLocalCaches(t *test
 	indicatorCache := &indicatorCacheInvalidationSpy{}
 	homeSummary := &homeSummaryInvalidationSpy{}
 	service := NewService(
-		db.New(database),
+		riskrepo.NewRepository(db.New(database)),
 		nil,
 		WithIndicatorCacheInvalidator(indicatorCache),
 		WithHomeSummaryInvalidator(homeSummary),
@@ -287,7 +288,7 @@ func TestE2EProtectedUpdatesDoNotInvalidateOrdinaryCaches(t *testing.T) {
 	indicatorCache := &indicatorCacheInvalidationSpy{}
 	homeSummary := &homeSummaryInvalidationSpy{}
 	service := NewService(
-		db.New(database),
+		riskrepo.NewRepository(db.New(database)),
 		nil,
 		WithIndicatorCacheInvalidator(indicatorCache),
 		WithHomeSummaryInvalidator(homeSummary),
@@ -313,7 +314,7 @@ func TestProtectedUpdateFailureDoesNotInvalidateCaches(t *testing.T) {
 	indicatorCache := &indicatorCacheInvalidationSpy{}
 	homeSummary := &homeSummaryInvalidationSpy{}
 	service := NewService(
-		db.New(database),
+		riskrepo.NewRepository(db.New(database)),
 		nil,
 		WithIndicatorCacheInvalidator(indicatorCache),
 		WithHomeSummaryInvalidator(homeSummary),
@@ -331,7 +332,7 @@ func TestProtectedUpdateFailureDoesNotInvalidateCaches(t *testing.T) {
 
 func TestUnitQuantityComparisonUsesStoredGroupSizeWithoutCountWhenUnrestricted(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := NewService(db.New(database), nil)
+	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -349,7 +350,7 @@ func TestUnitQuantityComparisonUsesStoredGroupSizeWithoutCountWhenUnrestricted(t
 
 func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := NewService(db.New(database), nil)
+	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -394,7 +395,7 @@ func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
 
 func TestUnitQuantityComparisonWidensPageBeforeOffsetMultiplication(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := NewService(db.New(database), nil)
+	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -446,12 +447,10 @@ func TestSeasonalPaymentWindowUsesNextBusinessMidnight(t *testing.T) {
 			minPaymentDate, asOfExclusive, err := seasonalPaymentWindow(tt.now)
 
 			require.NoError(t, err)
-			require.True(t, minPaymentDate.Valid)
-			assert.Equal(t, seasonalMinPaymentDate, minPaymentDate.Time.Format(time.DateOnly))
-			require.True(t, asOfExclusive.Valid)
-			assert.True(t, asOfExclusive.Time.Equal(tt.wantExclusiveUTC))
-			assert.Equal(t, seasonalBusinessTimezone, asOfExclusive.Time.Location().String())
-			assert.Equal(t, tt.wantBusinessDate, asOfExclusive.Time.Format(time.DateOnly))
+			assert.Equal(t, seasonalMinPaymentDate, minPaymentDate.Format(time.DateOnly))
+			assert.True(t, asOfExclusive.Equal(tt.wantExclusiveUTC))
+			assert.Equal(t, seasonalBusinessTimezone, asOfExclusive.Location().String())
+			assert.Equal(t, tt.wantBusinessDate, asOfExclusive.Format(time.DateOnly))
 		})
 	}
 }
@@ -586,7 +585,7 @@ func TestAdminGatedRiskIndicatorPathsRejectNonAdminsBeforeFeatureFlags(t *testin
 				t.Parallel()
 
 				database := &unexpectedRiskIndicatorDB{}
-				service := NewService(db.New(database), nil)
+				service := NewService(riskrepo.NewRepository(db.New(database)), nil)
 				ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					UserID: 1, Username: "non-admin", Roles: auth.UserRoles{roleCase.role},
 				})

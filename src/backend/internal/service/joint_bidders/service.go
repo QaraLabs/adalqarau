@@ -2,9 +2,13 @@ package jointbidders
 
 import (
 	"context"
+	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
@@ -13,40 +17,45 @@ import (
 //go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 
-// CompanyRepository provides company data enrichment.
 type CompanyRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
-// TelegramService handles notifications.
 type TelegramService interface {
 	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
-// ConfigRepository provides access to business configuration.
 type ConfigRepository interface {
 	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
 }
 
-// Service provides business logic for frequent co-bidders indicator.
+type Repository interface {
+	List(context.Context, export.GetIndicatorFilter) ([]analysis.FrequentCobidder, int64, error)
+	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.FrequentCobidder, error)
+	GetAvailableYears(context.Context) ([]int32, error)
+	GetLastUpdatedAt(context.Context) (*time.Time, error)
+	GetJointBidderContracts(context.Context, []string, int32, []int32, int32, int32) ([]contract.Contract, int64, error)
+	Process(context.Context, time.Time) (bool, error)
+	Update(context.Context, common.UpdateRequest) error
+}
+
 type Service struct {
-	queries         Queries
+	repository      Repository
 	companyRepo     CompanyRepository
 	configRepo      ConfigRepository
 	telegramService TelegramService
 	cache           *cache.Cache
 }
 
-// NewService creates a new frequent co-bidders service.
 func NewService(
-	queries Queries,
+	repository Repository,
 	companyRepo CompanyRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
-		queries:         queries,
+		repository:      repository,
 		companyRepo:     companyRepo,
 		configRepo:      configRepo,
 		telegramService: telegramService,

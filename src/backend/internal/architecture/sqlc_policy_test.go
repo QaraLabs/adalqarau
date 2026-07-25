@@ -8,15 +8,19 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 )
 
 const (
-	dbImportPath      = "github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	pgxImportPath     = "github.com/jackc/pgx/v5"
-	pgxpoolImportPath = "github.com/jackc/pgx/v5/pgxpool"
+	dbImportPath         = "github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	pgxImportPath        = "github.com/jackc/pgx/v5"
+	pgxpoolImportPath    = "github.com/jackc/pgx/v5/pgxpool"
+	pgconnImportPath     = "github.com/jackc/pgx/v5/pgconn"
+	pgtypeImportPath     = "github.com/jackc/pgx/v5/pgtype"
+	repositoryImportRoot = "github.com/QaraLabs/adalqarau/src/backend/internal/repository"
 )
 
 var allowedDBNewFiles = map[string]struct{}{
@@ -140,8 +144,10 @@ func main() { _ = db.New(nil) }`
 	}
 
 	violations := inspectFile("internal/service/arbitrary/main.go", file)
-	if len(violations) != 1 || !strings.Contains(violations[0], "db.New outside an executable root") {
-		t.Fatalf("violations = %v, want one db.New executable-root violation", violations)
+	if len(violations) != 2 || !slices.ContainsFunc(violations, func(value string) bool {
+		return strings.Contains(value, "db.New outside an executable root")
+	}) {
+		t.Fatalf("violations = %v, want import and db.New executable-root violations", violations)
 	}
 }
 
@@ -168,15 +174,16 @@ func NewService(queries *storage.Queries, querier storage.Querier, pool *pool.Po
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{
-		"internal/service/example/service.go",
-		"internal/repository/example/repository.go",
-		"internal/middleware/example.go",
-	} {
-		violations := inspectFile(name, file)
-		if len(violations) != 8 {
-			t.Errorf("inspectFile(%q) violations = %v, want eight dependency boundary violations", name, violations)
-		}
+	serviceViolations := inspectFile("internal/service/example/service.go", file)
+	if len(serviceViolations) != 11 {
+		t.Errorf("service violations = %v, want eleven import and dependency violations", serviceViolations)
+	}
+	middlewareViolations := inspectFile("internal/middleware/example.go", file)
+	if len(middlewareViolations) != 8 {
+		t.Errorf("middleware violations = %v, want eight dependency violations", middlewareViolations)
+	}
+	if violations := inspectFile("internal/repository/example/repository.go", file); len(violations) != 0 {
+		t.Errorf("repository violations = %v, want none", violations)
 	}
 
 	const allowed = `package example
@@ -215,6 +222,35 @@ type Generated struct { Queries *storage.Queries }`
 	}
 	if violations := inspectFile("internal/service/example/generated.go", generatedFile); len(violations) != 0 {
 		t.Fatalf("generated file violations = %v, want none", violations)
+	}
+}
+
+func TestRepositoryImportBoundaryDetection(t *testing.T) {
+	t.Parallel()
+
+	const source = `package example
+import "github.com/QaraLabs/adalqarau/src/backend/internal/repository/example"`
+
+	file, err := parser.ParseFile(token.NewFileSet(), "example.go", source, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		"internal/service/example/service.go",
+		"internal/app/example/handler.go",
+	} {
+		violations := inspectFile(name, file)
+		if len(violations) != 1 || !strings.Contains(violations[0], "imports persistence package") {
+			t.Errorf("inspectFile(%q) violations = %v, want one repository import violation", name, violations)
+		}
+	}
+	for _, name := range []string{
+		"internal/repository/example/repository.go",
+		"internal/service/example/service_test.go",
+	} {
+		if violations := inspectFile(name, file); len(violations) != 0 {
+			t.Errorf("inspectFile(%q) violations = %v, want none", name, violations)
+		}
 	}
 }
 
@@ -317,6 +353,9 @@ func inspectFile(name string, file *ast.File) []string {
 		if alias != "_" && alias != "." {
 			aliases[alias] = path
 		}
+		if checksPersistenceImports(name, file) && isPersistenceImport(path) {
+			violations = append(violations, name+": imports persistence package "+path)
+		}
 	}
 
 	if checksDependencyBoundaries(name, file) {
@@ -369,16 +408,25 @@ func defaultImportName(path string) string {
 	}
 }
 
+func checksPersistenceImports(name string, file *ast.File) bool {
+	if strings.HasSuffix(name, "_test.go") || ast.IsGenerated(file) {
+		return false
+	}
+	return strings.HasPrefix(name, "internal/service/") || strings.HasPrefix(name, "internal/app/")
+}
+
+func isPersistenceImport(path string) bool {
+	return path == dbImportPath || path == pgxImportPath || path == pgxpoolImportPath ||
+		path == pgconnImportPath || path == pgtypeImportPath ||
+		path == repositoryImportRoot || strings.HasPrefix(path, repositoryImportRoot+"/")
+}
+
 func checksDependencyBoundaries(name string, file *ast.File) bool {
 	if strings.HasSuffix(name, "_test.go") || ast.IsGenerated(file) {
 		return false
 	}
-	for _, root := range []string{"internal/service/", "internal/repository/", "internal/middleware/"} {
-		if strings.HasPrefix(name, root) {
-			return true
-		}
-	}
-	return false
+	return strings.HasPrefix(name, "internal/service/") ||
+		strings.HasPrefix(name, "internal/app/") || strings.HasPrefix(name, "internal/middleware/")
 }
 
 func inspectDependencyBoundaries(name string, file *ast.File, aliases map[string]string) []string {

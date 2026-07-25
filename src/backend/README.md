@@ -33,6 +33,26 @@ just backend-lint       # run all linters
 just backend-format     # format code
 ```
 
+## Database baseline
+
+Runtime schema installation is a single transactional Goose migration,
+`20260723120000_baseline.sql`. It initializes only a fresh database and fails
+closed when it sees an older applied version, either application schema, or an
+unexpected relation. Databases already at `20260723120000` skip the baseline.
+Stale persistent restores must first use the archived pre-squash image recorded
+in `internal/infrastructure/migrations/testdata/legacy_migrations.sha256` to
+reach that head.
+
+Production history compaction is a separate maintenance action. Run
+`.github/scripts/compact-goose-history.sql` only after the baseline-only image
+has performed a no-op migration, backup restore has been rehearsed, runtime
+writers are fenced, and no joint-bidder generation is building. The script
+holds the Goose advisory lock, verifies the exact reviewed 41-version history,
+and deletes every row except the existing applied `20260723120000` row. It
+never truncates the table, reinserts the head, or resets its identity sequence.
+Rollback is restore or forward repair; the baseline Down is intentionally a
+no-op.
+
 ## PostgreSQL query evidence
 
 PostgreSQL is pinned to major 18. Deployments install `postgresql.conf` without
@@ -43,7 +63,7 @@ changed postmaster setting such as `shared_preload_libraries` or
 `pg_stat_statements.max`. Migrations run after activation and fail unless both
 `pg_stat_statements` views can be queried.
 
-Migration `20260722110000` creates the `NOLOGIN`, `NOINHERIT`
+The baseline includes the `NOLOGIN`, `NOINHERIT`
 `adalqarau_pg_observer` group and grants it only the query-text-free reporting
 views. Grant it to an existing operator login through the normal credential
 provisioning path; do not turn the group into a login or grant it
@@ -115,7 +135,7 @@ On 2026-07-22, a read-only PostgreSQL 18.4 production benchmark measured an 82 G
 
 ### Joint-bidder forward recovery and capacity attestation
 
-Run these read-only checks after the migrator and before enabling a generation. The first query must report migration `20260722230000` or newer. The second reports the exact requested generation and its real building replacement row; after an abort, `building_generation` must equal `requested_generation` and be newer than `published_generation`.
+Run these read-only checks after the migrator and before enabling a generation. The first query must report migration `20260723120000`. The second reports the exact requested generation and its real building replacement row; after an abort, `building_generation` must equal `requested_generation` and be newer than `published_generation`.
 
 ```sql
 SELECT MAX(version_id) AS migration_version FROM goose_db_version WHERE is_applied;
@@ -163,7 +183,7 @@ The deployment workflow executes the required pre-start gate: no backend runtime
 Use these executable post-start checks with `psql -v ON_ERROR_STOP=1`. Every boolean assertion must return `t`; a false result pages the deploy owner and stops manual generation requests. Record the final grouped arity-backfill report even when it is empty.
 
 ```sql
-SELECT MAX(version_id)=20260723010000 FROM goose_db_version WHERE is_applied;
+SELECT MAX(version_id)=20260723120000 FROM goose_db_version WHERE is_applied;
 SELECT capacity_attested_at>=requested_at AND requested_generation>=published_generation
 FROM partnerships.joint_bidders_recalculation_request WHERE singleton;
 SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_2_identity identity JOIN partnerships.joint_bidders_2_years live USING(id) WHERE identity.created_at>live.created_at)

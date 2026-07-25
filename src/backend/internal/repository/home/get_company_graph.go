@@ -5,29 +5,12 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 )
 
-type CompanyGraphEdge struct {
-	SourceBIN          string
-	TargetBIN          string
-	Count              int64
-	CustomerPercentage float64
-	SupplierPercentage float64
-	MaxPercentage      float64
-	RegionID           int32
-	Status             int32
-	IndicatorID        int64
-}
+type CompanyGraphEdge = homemodel.CompanyGraphEdge
 
-type CompanyGraphFilter struct {
-	Year          *int32
-	Regions       region.Regions
-	MinEdgeWeight int32
-	MinPercentage float64
-	MaxEdges      int32
-	FocusBIN      string
-}
+type CompanyGraphFilter = homemodel.CompanyGraphFilter
 
 const percentageDivisor = 100.0
 

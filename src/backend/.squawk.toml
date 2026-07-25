@@ -1,10 +1,6 @@
 # Squawk configuration file for DACA project
 # Documentation: https://github.com/sbdchd/squawk
 
-excluded_paths = [
-    "migrations/20260722230000_version_joint_bidder_publication.sql",
-]
-
 excluded_rules = [
     "ban-drop-table",
     "ban-drop-column",
