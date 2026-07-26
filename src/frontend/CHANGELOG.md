@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.0.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.39.2...frontend-v6.0.0) (2026-07-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **protobuf:** RiskIndicatorsService no longer exposes the retired pre-payment multiplier RPCs or their dedicated request and response messages.
+
+### Features
+
+* **protobuf:** remove retired pre-payment RPCs ([ff61c31](https://github.com/QaraLabs/adalqarau/commit/ff61c3176e1cd3f0b948cec174d92c68de456c92))
+
+
+### Miscellaneous Chores
+
+* **frontend:** remove obsolete scaffold readme ([fd0e437](https://github.com/QaraLabs/adalqarau/commit/fd0e4378309c701bddfc86b93f43ee6587fbc5fa))
+
 ## [5.39.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.39.1...frontend-v5.39.2) (2026-07-23)
 
 
