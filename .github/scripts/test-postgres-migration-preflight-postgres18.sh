@@ -114,6 +114,71 @@ GRANT USAGE ON SCHEMA public TO PUBLIC;
 SQL
 }
 
+seed_legacy_history() {
+  "$CONTAINER_CLI" exec -i "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+DELETE FROM public.goose_db_version;
+INSERT INTO public.goose_db_version(version_id, is_applied) VALUES
+  (0, TRUE),
+  (20260625000000, TRUE), (20260626000000, TRUE),
+  (20260627000000, TRUE), (20260627001000, TRUE), (20260627002000, TRUE),
+  (20260627003000, TRUE), (20260627004000, TRUE), (20260627005000, TRUE),
+  (20260627006000, TRUE), (20260627007000, TRUE), (20260627008000, TRUE),
+  (20260627009000, TRUE), (20260629090000, TRUE), (20260630160000, TRUE),
+  (20260708090000, TRUE), (20260713170000, TRUE),
+  (20260715120000, TRUE), (20260715120001, TRUE), (20260715130000, TRUE),
+  (20260715140000, TRUE), (20260715140001, TRUE),
+  (20260716130000, TRUE), (20260716130001, TRUE), (20260716130002, TRUE),
+  (20260716130400, TRUE), (20260716130500, TRUE), (20260716131000, TRUE),
+  (20260716150000, TRUE), (20260716151000, TRUE), (20260716152000, TRUE),
+  (20260722100000, TRUE), (20260722110000, TRUE), (20260722120000, TRUE),
+  (20260722130000, TRUE), (20260722131000, TRUE), (20260722140000, TRUE),
+  (20260722141000, TRUE), (20260722230000, TRUE), (20260723010000, TRUE),
+  (20260723120000, TRUE);
+SQL
+}
+
+seed_legacy_history
+LEGACY_OUTPUT=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
+  "$ROOT/project/compose.yml" "$ROOT/project" "$ROOT/project/pgdata" 1048576 1048576)
+grep -q 'postgres_preflight=passed pg_major=18' <<<"$LEGACY_OUTPUT"
+
+"$CONTAINER_CLI" exec -i "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c 'DELETE FROM public.goose_db_version WHERE version_id <> 20260723120000' >/dev/null
+COMPACTED_OUTPUT=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
+  "$ROOT/project/compose.yml" "$ROOT/project" "$ROOT/project/pgdata" 1048576 1048576)
+grep -q 'postgres_preflight=passed pg_major=18' <<<"$COMPACTED_OUTPUT"
+
+assert_history_rejected() {
+  local description=$1
+  local output
+  if output=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
+    "$ROOT/project/compose.yml" "$ROOT/project" "$ROOT/project/pgdata" 1048576 1048576 2>&1); then
+    echo "released-schema preflight accepted $description" >&2
+    exit 1
+  fi
+  grep -q 'nonfresh database Goose history must equal the reviewed legacy set or the single applied baseline head 20260723120000' <<<"$output"
+}
+
+seed_legacy_history
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c 'DELETE FROM public.goose_db_version WHERE version_id = 20260716131000' >/dev/null
+assert_history_rejected 'a partial legacy Goose history'
+
+seed_legacy_history
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c 'INSERT INTO public.goose_db_version(version_id,is_applied) VALUES (20260723120001,TRUE)' >/dev/null
+assert_history_rejected 'a drifted legacy Goose history with an extra version'
+
+seed_legacy_history
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c 'INSERT INTO public.goose_db_version(version_id,is_applied) VALUES (20260716131000,FALSE)' >/dev/null
+assert_history_rejected 'a legacy Goose history with a rollback row'
+
+seed_legacy_history
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c 'INSERT INTO public.goose_db_version(version_id,is_applied) VALUES (20260723120000,TRUE)' >/dev/null
+assert_history_rejected 'a legacy Goose history with a duplicate head'
+
 reset_fixture_database
 "$CONTAINER_CLI" exec -i "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
 CREATE TABLE public.goose_db_version(
@@ -125,12 +190,7 @@ CREATE TABLE public.goose_db_version(
 INSERT INTO public.goose_db_version(version_id, is_applied)
 VALUES (0, TRUE), (20260716131000, TRUE);
 SQL
-if STALE_OUTPUT=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
-  "$ROOT/project/compose.yml" "$ROOT/project" "$ROOT/project/pgdata" 1048576 1048576 2>&1); then
-  echo "released-schema preflight accepted a stale public-only Goose history" >&2
-  exit 1
-fi
-grep -q 'nonfresh database must have exactly one applied baseline head 20260723120000' <<<"$STALE_OUTPUT"
+assert_history_rejected 'a stale public-only Goose history'
 
 reset_fixture_database
 "$CONTAINER_CLI" exec -i "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
@@ -140,7 +200,7 @@ if UNVERSIONED_OUTPUT=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
   echo "released-schema preflight accepted an unversioned public table" >&2
   exit 1
 fi
-grep -q 'nonfresh database must have exactly one applied baseline head 20260723120000' <<<"$UNVERSIONED_OUTPUT"
+grep -q 'nonfresh database Goose history must equal the reviewed legacy set or the single applied baseline head 20260723120000' <<<"$UNVERSIONED_OUTPUT"
 
 reset_fixture_database
 FRESH_OUTPUT=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
