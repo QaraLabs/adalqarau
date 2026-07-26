@@ -13,6 +13,7 @@ env:
   IMAGE: localhost:5000/adalqarau-backend
   MAINTENANCE_LOCK: /run/lock/adalqarau-docker-maintenance.lock
   MAINTENANCE_READY: /home/vm/adalqarau/.adalqarau-docker-cleanup-ready
+  POSTGRES_IMAGE: adalqarau-postgres:18-pg-cron-v1
 
 jobs:
   deploy:
@@ -116,6 +117,15 @@ jobs:
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${CANDIDATE_IMAGE}|" "$CANDIDATE_COMPOSE"
           cp "$COMPOSE_FILE_PATH" "$ROLLBACK_COMPOSE"
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${ROLLBACK_IMAGE}|" "$ROLLBACK_COMPOSE"
+          "${{ env.REPO_DIR }}/.github/scripts/pin-postgres-compose-image.sh" \
+            "$ROLLBACK_COMPOSE" "${{ env.POSTGRES_IMAGE }}"
+          if ! grep -Fq "image: ${{ env.POSTGRES_IMAGE }}" "$CANDIDATE_COMPOSE" \
+            || ! grep -Fq 'pull_policy: never' "$CANDIDATE_COMPOSE"; then
+            echo "::error::Candidate compose does not pin the custom pg_cron PostgreSQL image"
+            exit 1
+          fi
+          "${{ env.REPO_DIR }}/.github/scripts/ensure-postgres-image.sh" \
+            "${{ env.POSTGRES_IMAGE }}" "${{ env.REPO_DIR }}/infra/stage/postgres"
           printf '%s\n' "$CANDIDATE_COMPOSE" > "$BACKUP_DIR/candidate-compose"
           printf '%s\n' "$ROLLBACK_COMPOSE" > "$BACKUP_DIR/rollback-compose"
           touch "$BACKUP_DIR/prepared"
@@ -233,13 +243,15 @@ jobs:
             cp "$BACKUP_DIR/docker-compose.yml" "$COMPOSE_FILE_PATH" || RESTORE_FAILED=1
           fi
           if [ -f "$BACKUP_DIR/postgres-touched" ]; then
+            cp "$(cat "$BACKUP_DIR/rollback-compose")" "$COMPOSE_FILE_PATH" || RESTORE_FAILED=1
             if [ -f "$BACKUP_DIR/postgres-present" ]; then
               "${{ env.REPO_DIR }}/.github/scripts/activate-postgres-config.sh" \
                 "$BACKUP_DIR/postgres" \
                 "${{ env.INFRA_DIR }}/postgres" \
                 "$COMPOSE_FILE_PATH" \
                 "${{ env.INFRA_DIR }}" \
-                restore || RESTORE_FAILED=1
+                restore \
+                "${{ env.POSTGRES_IMAGE }}" || RESTORE_FAILED=1
             else
               echo "::error::Cannot reactivate an absent previous PostgreSQL configuration"
               RESTORE_FAILED=1

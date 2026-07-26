@@ -5,9 +5,19 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 PROD="$ROOT/.github/workflows/backend-docker.yml"
 PREVIEW="$ROOT/.github/workflows/backend-docker-preview.yml"
 CI="$ROOT/.github/workflows/ci.yml"
+COMPOSE="$ROOT/infra/stage/docker-compose.yml"
+LOCAL_COMPOSE="$ROOT/src/backend/docker-compose.yaml"
+POSTGRES_IMAGE='adalqarau-postgres:18-pg-cron-v1'
+POSTGRES_DOCKERFILE="$ROOT/infra/stage/postgres/Dockerfile"
+
+grep -Eq '^FROM postgres:18\.4@sha256:[0-9a-f]{64}$' "$POSTGRES_DOCKERFILE"
+grep -Fq 'postgresql-18-cron' "$POSTGRES_DOCKERFILE"
 
 for required in \
   'postgres-migration-preflight.sh' \
+  'POSTGRES_IMAGE: adalqarau-postgres:18-pg-cron-v1' \
+  'ensure-postgres-image.sh' \
+  'docker-compose.rollback.yml' \
   '.adalqarau-15m-peak-wal-delta-bytes' \
   'POSTGRES_MIGRATION_RESERVE_BYTES_V1: "68719476736"' \
   'CONFIGURED_RESERVE_BYTES="${{ env.POSTGRES_MIGRATION_RESERVE_BYTES_V1 }}"' \
@@ -17,6 +27,18 @@ for required in \
   'MIGRATION_STATEMENT_TIMEOUT=5m'; do
   grep -Fq "$required" "$PROD"
 done
+for compose_file in "$COMPOSE" "$LOCAL_COMPOSE"; do
+  grep -Fq "image: $POSTGRES_IMAGE" "$compose_file"
+  grep -Fq 'pull_policy: never' "$compose_file"
+  if grep -Eq '^[[:space:]]+image:[[:space:]]+(docker\.io/library/)?postgres:' "$compose_file"; then
+    echo "compose file can replace the custom pg_cron image with official PostgreSQL: $compose_file" >&2
+    exit 1
+  fi
+done
+if grep -Eq 'docker (compose .* )?pull .*postgres|docker compose .*pull db' "$PROD" "$PREVIEW"; then
+  echo "deployment workflow pulls PostgreSQL" >&2
+  exit 1
+fi
 for required in \
   'Disable preview deployment for migration-bearing changes' \
   'PREVIEW_DEPLOY_ALLOWED=false' \
@@ -54,5 +76,7 @@ if sed -n "1,${migration_line}p" "$PROD" | grep -Fq 'partnerships.joint_bidders_
   echo "pre-migration workflow queries candidate-only joint-bidder state" >&2
   exit 1
 fi
+
+"$ROOT/.github/scripts/test-ensure-postgres-image.sh"
 
 echo "Deployment workflow fixtures passed"

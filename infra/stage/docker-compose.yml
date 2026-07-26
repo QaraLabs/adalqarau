@@ -64,7 +64,8 @@ x-app-depends: &app-depends
 
 services:
   db:
-    image: postgres:18
+    image: adalqarau-postgres:18-pg-cron-v1
+    pull_policy: never
     build:
       context: ./postgres
       dockerfile: Dockerfile

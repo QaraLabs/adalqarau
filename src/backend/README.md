@@ -38,8 +38,10 @@ just backend-format     # format code
 Runtime schema installation is a single transactional Goose migration,
 `20260723120000_baseline.sql`. It initializes only a fresh database and fails
 closed when it sees an older applied version, either application schema, or an
-unexpected relation. Databases already at `20260723120000` skip the baseline.
-Stale persistent restores must first use the archived pre-squash image recorded
+unexpected relation. During the compaction rollout, deployment preflight accepts
+only the exact reviewed 41-row applied legacy history or the single retained
+applied `20260723120000` row; the baseline-only migrator is a no-op in either
+state. Stale persistent restores must first use the archived pre-squash image recorded
 in `internal/infrastructure/migrations/testdata/legacy_migrations.sha256` to
 reach that head.
 
@@ -55,8 +57,12 @@ no-op.
 
 ## PostgreSQL query evidence
 
-PostgreSQL is pinned to major 18. Deployments install `postgresql.conf` without
-replacing the inode behind its read-only bind mount, call `pg_reload_conf()`, and
+PostgreSQL uses the distinct local `adalqarau-postgres:18-pg-cron-v1` image with
+registry pulls disabled so the official image cannot replace its pg_cron-enabled
+filesystem. Rollback rebuilds the checked-in database Dockerfile when that image
+is absent and never removes or recreates the data volume. Deployments install
+`postgresql.conf` without replacing the inode behind its read-only bind mount,
+call `pg_reload_conf()`, and
 verify every managed setting. A controlled database restart occurs when reload
 does not expose every installed value or `pg_settings.pending_restart` reports a
 changed postmaster setting such as `shared_preload_libraries` or

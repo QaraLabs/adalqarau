@@ -65,7 +65,11 @@ x-app-depends: &app-depends
 
 services:
   db:
-    image: postgres:18
+    image: adalqarau-postgres:18-pg-cron-v1
+    pull_policy: never
+    build:
+      context: ../../infra/stage/postgres
+      dockerfile: Dockerfile
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-db
     ports:
       - "${DB_PORT_EXTERNAL:-5432}:5432"

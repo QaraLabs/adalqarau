@@ -44,6 +44,9 @@ wait_for_application_query() {
 
 mkdir -p "$TEST_ROOT/source" "$TEST_ROOT/installed"
 chmod 755 "$TEST_ROOT" "$TEST_ROOT/source" "$TEST_ROOT/installed"
+cat > "$TEST_ROOT/source/Dockerfile" <<'DOCKERFILE'
+FROM postgres:18
+DOCKERFILE
 cat > "$TEST_ROOT/source/postgresql.conf" <<'CONF'
 listen_addresses = '*'
 max_connections = 37
@@ -83,7 +86,11 @@ chmod 644 "$TEST_ROOT/source/postgresql.conf" "$TEST_ROOT/installed/postgresql.c
 cat > "$COMPOSE_FILE" <<'YAML'
 services:
   db:
-    image: postgres:18
+    image: adalqarau-postgres-activation-test:18
+    pull_policy: never
+    build:
+      context: ./source
+      dockerfile: Dockerfile
     environment:
       POSTGRES_USER: restore_test
       POSTGRES_PASSWORD: restore-test-password
@@ -147,7 +154,8 @@ volumes:
   db_data:
 YAML
 
-compose up -d
+compose build db
+compose up -d --no-build
 DB_CONTAINER=$(compose ps -q db)
 PGBOUNCER_CONTAINER=$(compose ps -q pgbouncer)
 APPLICATION_CONTAINER=$(compose ps -q application)
@@ -244,7 +252,8 @@ wait_for_health "$APPLICATION_CONTAINER" unhealthy
   "$TEST_ROOT/installed" \
   "$COMPOSE_FILE" \
   "$TEST_ROOT" \
-  restore
+  restore \
+  adalqarau-postgres-activation-test:18
 
 RESTORED_DB_CONTAINER=$(compose ps -q db)
 RESTORED_PGBOUNCER_CONTAINER=$(compose ps -q pgbouncer)
