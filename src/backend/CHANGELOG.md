@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.0.0...backend-v2.0.1) (2026-07-26)
+
+
+### Bug Fixes
+
+* **backend:** preserve custom PostgreSQL image ([4f067f4](https://github.com/QaraLabs/adalqarau/commit/4f067f4f550ab70804fa0a3011ce9ed6558fa7e0))
+
 ## [2.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.3...backend-v2.0.0) (2026-07-25)
 
 
