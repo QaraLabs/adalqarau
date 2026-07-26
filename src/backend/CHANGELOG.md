@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.3...backend-v2.0.0) (2026-07-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* **protobuf:** RiskIndicatorsService no longer exposes the retired pre-payment multiplier RPCs or their dedicated request and response messages.
+
+### Features
+
+* **protobuf:** remove retired pre-payment RPCs ([ff61c31](https://github.com/QaraLabs/adalqarau/commit/ff61c3176e1cd3f0b948cec174d92c68de456c92))
+
+
+### Code Refactoring
+
+* **backend:** isolate persistence behind repositories ([6e0b84d](https://github.com/QaraLabs/adalqarau/commit/6e0b84df19a72ff110295a30ebd5365292e0e1c2))
+
 ## [1.51.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.2...backend-v1.51.3) (2026-07-23)
 
 
