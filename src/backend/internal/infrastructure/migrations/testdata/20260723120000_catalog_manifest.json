@@ -1,9 +1,0 @@
-{
-  "baseline_version": 20260723120000,
-  "legacy_commit": "b7366e452fb004c9ed79264f5de8a7f7208268d7",
-  "postgres_major": 18,
-  "normalization": "pg_dump --schema-only --no-owner excluding goose_db_version; remove dump-version/restrict lines, parentheses and normalize whitespace",
-  "schema_sha256": "c6424671fac907ecf55f182ac2eded5954aca35fc117a54f11880e25b6fc4703",
-  "data_sha256": "4475edfd46dea124a6875c0f7b9c08075b4d044e355bb908f40e82cfa07d7cb7",
-  "data_note": "Canonical seed dump excluding goose_db_version. It matches the clean legacy seed except for the approved fresh joint-bidder generation 1 request and omission of migration-debris aborted runs."
-}

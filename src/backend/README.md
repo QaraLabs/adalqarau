@@ -35,25 +35,12 @@ just backend-format     # format code
 
 ## Database baseline
 
-Runtime schema installation is a single transactional Goose migration,
+Runtime schema installation starts with the single transactional Goose migration
 `20260723120000_baseline.sql`. It initializes only a fresh database and fails
 closed when it sees an older applied version, either application schema, or an
-unexpected relation. During the compaction rollout, deployment preflight accepts
-only the exact reviewed 41-row applied legacy history or the single retained
-applied `20260723120000` row; the baseline-only migrator is a no-op in either
-state. Stale persistent restores must first use the archived pre-squash image recorded
-in `internal/infrastructure/migrations/testdata/legacy_migrations.sha256` to
-reach that head.
-
-Production history compaction is a separate maintenance action. Run
-`.github/scripts/compact-goose-history.sql` only after the baseline-only image
-has performed a no-op migration, backup restore has been rehearsed, runtime
-writers are fenced, and no joint-bidder generation is building. The script
-holds the Goose advisory lock, verifies the exact reviewed 41-version history,
-and deletes every row except the existing applied `20260723120000` row. It
-never truncates the table, reinserts the head, or resets its identity sequence.
-Rollback is restore or forward repair; the baseline Down is intentionally a
-no-op.
+unexpected relation. Deployment preflight requires the existing database to
+contain exactly one applied baseline head. Later schema changes must be forward
+migrations; the baseline Down is intentionally a no-op.
 
 ## PostgreSQL query evidence
 
@@ -71,54 +58,10 @@ changed postmaster setting such as `shared_preload_libraries` or
 
 The baseline includes the `NOLOGIN`, `NOINHERIT`
 `adalqarau_pg_observer` group and grants it only the query-text-free reporting
-views. Grant it to an existing operator login through the normal credential
-provisioning path; do not turn the group into a login or grant it
-`pg_read_all_stats`:
-
-```sql
-GRANT adalqarau_pg_observer TO existing_observer_login;
-```
-
-The default bounded report executes `SET ROLE adalqarau_pg_observer`, retains
-query IDs and metrics only, and does not reset the collection window. Connect
-with an operator-owned PostgreSQL service definition and password file whose
-permissions are `0600`; do not put credentials in command arguments:
-
-```bash
-umask 077
-psql -X "service=adalqarau_observer" \
-  < src/backend/postgres/pg_stat_statements_report.sql \
-  > pg-stat-statements-by-queryid.txt
-```
-
-Use at least 7–14 representative days before removing indexes or ranking query
-work. Preserve the reported `stats_reset` timestamp with measurements. Do not
-run `pg_stat_statements_reset()` during the evidence window. Use plain `EXPLAIN`
-on production; run `EXPLAIN (ANALYZE, BUFFERS)` only on a production-shaped
-replica or development database.
-
-Query text can contain personal data, credentials, or business-sensitive
-literals even though PostgreSQL normalizes most statements. When text is
-strictly required, temporarily grant a designated operator login
-`pg_read_all_stats`, run `pg_stat_statements_query_text_report.sql` into encrypted
-operator storage with `umask 077`, revoke the grant immediately, and delete the
-artifact within 24 hours. Never publish it to CI logs, tickets, chat, or the
-standard retained evidence location. `shred` is not a reliable deletion promise
-on SSD or copy-on-write storage; use encrypted storage with key expiry and then
-remove the file. The default query-ID report requires no query-text privilege.
-
-Scheduled and manual cron executions already log their job name, outcome, and
-duration. Inspect these records without changing the database statistics:
-
-```bash
-docker logs daca-prod-adalqarau 2>&1 \
-  | grep -E 'Cron job (completed|failed)|Manual cron job completed|Job execution completed'
-```
-
+views. Do not turn the group into a login or grant it `pg_read_all_stats`.
 The in-memory statement set is bounded by `pg_stat_statements.max`; it does not
-create an unbounded observability table. The migration Down is deliberately a
-no-op because workload rollback must not remove shared extension objects or a
-cluster role. Apply any correction as a forward repair migration.
+create an unbounded observability table. Apply corrections to shared extension
+objects or cluster roles as forward repair migrations.
 
 ## Deploy
 
