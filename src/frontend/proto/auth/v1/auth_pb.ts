@@ -14,7 +14,52 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file auth/v1/auth.proto.
  */
 export const file_auth_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChJhdXRoL3YxL2F1dGgucHJvdG8SB2F1dGgudjEi2AEKBFVzZXISFQoIdXNlcm5hbWUYASABKAlCA+BBAhIRCgRuYW1lGAIgASgJQgPgQQISJwoFcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhInCgdyZWdpb25zGAQgAygOMhEuc2hhcmVkLnYxLlJlZ2lvbkID4EECEiIKEnRlbGVncmFtX2Nvbm5lY3RlZBgFIAEoCEIG4EEB4EEFEhUKCHByb3ZpZGVyGAYgASgJQgPgQQISGQoMZ29vZ2xlX2VtYWlsGAcgASgJQgPgQQEiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IjoKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USIAoEdXNlchgBIAEoCzINLmF1dGgudjEuVXNlckID4EECIlUKE1NldFVzZXJSb2xlc1JlcXVlc3QSFQoIdXNlcm5hbWUYASABKAlCA+BBAhInCgVyb2xlcxgCIAMoDjITLnNoYXJlZC52MS5Vc2VyUm9sZUID4EECIj8KFFNldFVzZXJSb2xlc1Jlc3BvbnNlEicKBXJvbGVzGAEgAygOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQIiWgoYVXBkYXRlVXNlclJlZ2lvbnNSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISJwoHcmVnaW9ucxgCIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBAiJEChlVcGRhdGVVc2VyUmVnaW9uc1Jlc3BvbnNlEicKB3JlZ2lvbnMYASADKA4yES5zaGFyZWQudjEuUmVnaW9uQgPgQQIiEQoPR2V0VXNlcnNSZXF1ZXN0IjUKEEdldFVzZXJzUmVzcG9uc2USIQoFdXNlcnMYASADKAsyDS5hdXRoLnYxLlVzZXJCA+BBAiIqChFEZWxldGVVc2VyUmVxdWVzdBIVCgh1c2VybmFtZRgBIAEoCUID4EECIioKEkRlbGV0ZVVzZXJSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiQQoVVXBkYXRlVXNlck5hbWVSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISEQoEbmFtZRgCIAEoCUID4EECIisKFlVwZGF0ZVVzZXJOYW1lUmVzcG9uc2USEQoEbmFtZRgBIAEoCUID4EECIlEKElNlYXJjaFVzZXJzUmVxdWVzdBITCgZzZWFyY2gYASABKAlCA+BBARImCgRyb2xlGAIgASgOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQEiOAoTU2VhcmNoVXNlcnNSZXNwb25zZRIhCgV1c2VycxgBIAMoCzINLmF1dGgudjEuVXNlckID4EECMq0GCgtBdXRoU2VydmljZRJwCg5HZXRDdXJyZW50VXNlchIeLmF1dGgudjEuR2V0Q3VycmVudFVzZXJSZXF1ZXN0Gh8uYXV0aC52MS5HZXRDdXJyZW50VXNlclJlc3BvbnNlIh2C0+STAhcSFS92MS9hdXRoL2N1cnJlbnQtdXNlchJ3CgxTZXRVc2VyUm9sZXMSHC5hdXRoLnYxLlNldFVzZXJSb2xlc1JlcXVlc3QaHS5hdXRoLnYxLlNldFVzZXJSb2xlc1Jlc3BvbnNlIiqC0+STAiQ6ASoaHy92MS9hdXRoL3VzZXJzL3t1c2VybmFtZX0vcm9sZXMSiAEKEVVwZGF0ZVVzZXJSZWdpb25zEiEuYXV0aC52MS5VcGRhdGVVc2VyUmVnaW9uc1JlcXVlc3QaIi5hdXRoLnYxLlVwZGF0ZVVzZXJSZWdpb25zUmVzcG9uc2UiLILT5JMCJjoBKhohL3YxL2F1dGgvdXNlcnMve3VzZXJuYW1lfS9yZWdpb25zElcKCEdldFVzZXJzEhguYXV0aC52MS5HZXRVc2Vyc1JlcXVlc3QaGS5hdXRoLnYxLkdldFVzZXJzUmVzcG9uc2UiFoLT5JMCEBIOL3YxL2F1dGgvdXNlcnMSaAoKRGVsZXRlVXNlchIaLmF1dGgudjEuRGVsZXRlVXNlclJlcXVlc3QaGy5hdXRoLnYxLkRlbGV0ZVVzZXJSZXNwb25zZSIhgtPkkwIbKhkvdjEvYXV0aC91c2Vycy97dXNlcm5hbWV9EnwKDlVwZGF0ZVVzZXJOYW1lEh4uYXV0aC52MS5VcGRhdGVVc2VyTmFtZVJlcXVlc3QaHy5hdXRoLnYxLlVwZGF0ZVVzZXJOYW1lUmVzcG9uc2UiKYLT5JMCIzoBKhoeL3YxL2F1dGgvdXNlcnMve3VzZXJuYW1lfS9uYW1lEmcKC1NlYXJjaFVzZXJzEhsuYXV0aC52MS5TZWFyY2hVc2Vyc1JlcXVlc3QaHC5hdXRoLnYxLlNlYXJjaFVzZXJzUmVzcG9uc2UiHYLT5JMCFxIVL3YxL2F1dGgvdXNlcnMvc2VhcmNoQj9aPWdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2F1dGgvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared]);
+  fileDesc("ChJhdXRoL3YxL2F1dGgucHJvdG8SB2F1dGgudjEiMgoXU2lnbkluV2l0aEdvb2dsZVJlcXVlc3QSFwoKY3JlZGVudGlhbBgBIAEoCUID4EECIlEKGFNpZ25JbldpdGhHb29nbGVSZXNwb25zZRIZCgxhY2Nlc3NfdG9rZW4YASABKAlCA+BBAhIaCg1yZWZyZXNoX3Rva2VuGAIgASgJQgPgQQIi2AEKBFVzZXISFQoIdXNlcm5hbWUYASABKAlCA+BBAhIRCgRuYW1lGAIgASgJQgPgQQISJwoFcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhInCgdyZWdpb25zGAQgAygOMhEuc2hhcmVkLnYxLlJlZ2lvbkID4EECEiIKEnRlbGVncmFtX2Nvbm5lY3RlZBgFIAEoCEIG4EEB4EEFEhUKCHByb3ZpZGVyGAYgASgJQgPgQQISGQoMZ29vZ2xlX2VtYWlsGAcgASgJQgPgQQEiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IjoKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USIAoEdXNlchgBIAEoCzINLmF1dGgudjEuVXNlckID4EECIlUKE1NldFVzZXJSb2xlc1JlcXVlc3QSFQoIdXNlcm5hbWUYASABKAlCA+BBAhInCgVyb2xlcxgCIAMoDjITLnNoYXJlZC52MS5Vc2VyUm9sZUID4EECIj8KFFNldFVzZXJSb2xlc1Jlc3BvbnNlEicKBXJvbGVzGAEgAygOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQIiWgoYVXBkYXRlVXNlclJlZ2lvbnNSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISJwoHcmVnaW9ucxgCIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBAiJEChlVcGRhdGVVc2VyUmVnaW9uc1Jlc3BvbnNlEicKB3JlZ2lvbnMYASADKA4yES5zaGFyZWQudjEuUmVnaW9uQgPgQQIiEQoPR2V0VXNlcnNSZXF1ZXN0IjUKEEdldFVzZXJzUmVzcG9uc2USIQoFdXNlcnMYASADKAsyDS5hdXRoLnYxLlVzZXJCA+BBAiIqChFEZWxldGVVc2VyUmVxdWVzdBIVCgh1c2VybmFtZRgBIAEoCUID4EECIioKEkRlbGV0ZVVzZXJSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiQQoVVXBkYXRlVXNlck5hbWVSZXF1ZXN0EhUKCHVzZXJuYW1lGAEgASgJQgPgQQISEQoEbmFtZRgCIAEoCUID4EECIisKFlVwZGF0ZVVzZXJOYW1lUmVzcG9uc2USEQoEbmFtZRgBIAEoCUID4EECIlEKElNlYXJjaFVzZXJzUmVxdWVzdBITCgZzZWFyY2gYASABKAlCA+BBARImCgRyb2xlGAIgASgOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQEiOAoTU2VhcmNoVXNlcnNSZXNwb25zZRIhCgV1c2VycxgBIAMoCzINLmF1dGgudjEuVXNlckID4EECMqkHCgtBdXRoU2VydmljZRJ6ChBTaWduSW5XaXRoR29vZ2xlEiAuYXV0aC52MS5TaWduSW5XaXRoR29vZ2xlUmVxdWVzdBohLmF1dGgudjEuU2lnbkluV2l0aEdvb2dsZVJlc3BvbnNlIiGC0+STAhs6ASoiFi92MS9hdXRoL2dvb2dsZTpzaWduSW4ScAoOR2V0Q3VycmVudFVzZXISHi5hdXRoLnYxLkdldEN1cnJlbnRVc2VyUmVxdWVzdBofLmF1dGgudjEuR2V0Q3VycmVudFVzZXJSZXNwb25zZSIdgtPkkwIXEhUvdjEvYXV0aC9jdXJyZW50LXVzZXISdwoMU2V0VXNlclJvbGVzEhwuYXV0aC52MS5TZXRVc2VyUm9sZXNSZXF1ZXN0Gh0uYXV0aC52MS5TZXRVc2VyUm9sZXNSZXNwb25zZSIqgtPkkwIkOgEqGh8vdjEvYXV0aC91c2Vycy97dXNlcm5hbWV9L3JvbGVzEogBChFVcGRhdGVVc2VyUmVnaW9ucxIhLmF1dGgudjEuVXBkYXRlVXNlclJlZ2lvbnNSZXF1ZXN0GiIuYXV0aC52MS5VcGRhdGVVc2VyUmVnaW9uc1Jlc3BvbnNlIiyC0+STAiY6ASoaIS92MS9hdXRoL3VzZXJzL3t1c2VybmFtZX0vcmVnaW9ucxJXCghHZXRVc2VycxIYLmF1dGgudjEuR2V0VXNlcnNSZXF1ZXN0GhkuYXV0aC52MS5HZXRVc2Vyc1Jlc3BvbnNlIhaC0+STAhASDi92MS9hdXRoL3VzZXJzEmgKCkRlbGV0ZVVzZXISGi5hdXRoLnYxLkRlbGV0ZVVzZXJSZXF1ZXN0GhsuYXV0aC52MS5EZWxldGVVc2VyUmVzcG9uc2UiIYLT5JMCGyoZL3YxL2F1dGgvdXNlcnMve3VzZXJuYW1lfRJ8Cg5VcGRhdGVVc2VyTmFtZRIeLmF1dGgudjEuVXBkYXRlVXNlck5hbWVSZXF1ZXN0Gh8uYXV0aC52MS5VcGRhdGVVc2VyTmFtZVJlc3BvbnNlIimC0+STAiM6ASoaHi92MS9hdXRoL3VzZXJzL3t1c2VybmFtZX0vbmFtZRJnCgtTZWFyY2hVc2VycxIbLmF1dGgudjEuU2VhcmNoVXNlcnNSZXF1ZXN0GhwuYXV0aC52MS5TZWFyY2hVc2Vyc1Jlc3BvbnNlIh2C0+STAhcSFS92MS9hdXRoL3VzZXJzL3NlYXJjaEI/Wj1naXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9hdXRoL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared]);
+
+/**
+ * @generated from message auth.v1.SignInWithGoogleRequest
+ */
+export type SignInWithGoogleRequest = Message<"auth.v1.SignInWithGoogleRequest"> & {
+  /**
+   * Google Identity Services ID token returned in response.credential.
+   *
+   * @generated from field: string credential = 1;
+   */
+  credential: string;
+};
+
+/**
+ * Describes the message auth.v1.SignInWithGoogleRequest.
+ * Use `create(SignInWithGoogleRequestSchema)` to create a new message.
+ */
+export const SignInWithGoogleRequestSchema: GenMessage<SignInWithGoogleRequest> = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth, 0);
+
+/**
+ * @generated from message auth.v1.SignInWithGoogleResponse
+ */
+export type SignInWithGoogleResponse = Message<"auth.v1.SignInWithGoogleResponse"> & {
+  /**
+   * Short-lived Authula access token.
+   *
+   * @generated from field: string access_token = 1;
+   */
+  accessToken: string;
+
+  /**
+   * Rotating Authula refresh token.
+   *
+   * @generated from field: string refresh_token = 2;
+   */
+  refreshToken: string;
+};
+
+/**
+ * Describes the message auth.v1.SignInWithGoogleResponse.
+ * Use `create(SignInWithGoogleResponseSchema)` to create a new message.
+ */
+export const SignInWithGoogleResponseSchema: GenMessage<SignInWithGoogleResponse> = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth, 1);
 
 /**
  * User represents a system user with authentication and authorization details.
@@ -77,7 +122,7 @@ export type User = Message<"auth.v1.User"> & {
  * Use `create(UserSchema)` to create a new message.
  */
 export const UserSchema: GenMessage<User> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 0);
+  messageDesc(file_auth_v1_auth, 2);
 
 /**
  * GetCurrentUserRequest is the request message for the current profile.
@@ -92,7 +137,7 @@ export type GetCurrentUserRequest = Message<"auth.v1.GetCurrentUserRequest"> & {
  * Use `create(GetCurrentUserRequestSchema)` to create a new message.
  */
 export const GetCurrentUserRequestSchema: GenMessage<GetCurrentUserRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 1);
+  messageDesc(file_auth_v1_auth, 3);
 
 /**
  * GetCurrentUserResponse contains the current application profile.
@@ -113,7 +158,7 @@ export type GetCurrentUserResponse = Message<"auth.v1.GetCurrentUserResponse"> &
  * Use `create(GetCurrentUserResponseSchema)` to create a new message.
  */
 export const GetCurrentUserResponseSchema: GenMessage<GetCurrentUserResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 2);
+  messageDesc(file_auth_v1_auth, 4);
 
 /**
  * SetUserRolesRequest contains information for updating user roles.
@@ -141,7 +186,7 @@ export type SetUserRolesRequest = Message<"auth.v1.SetUserRolesRequest"> & {
  * Use `create(SetUserRolesRequestSchema)` to create a new message.
  */
 export const SetUserRolesRequestSchema: GenMessage<SetUserRolesRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 3);
+  messageDesc(file_auth_v1_auth, 5);
 
 /**
  * SetUserRolesResponse contains the result of role assignment.
@@ -162,7 +207,7 @@ export type SetUserRolesResponse = Message<"auth.v1.SetUserRolesResponse"> & {
  * Use `create(SetUserRolesResponseSchema)` to create a new message.
  */
 export const SetUserRolesResponseSchema: GenMessage<SetUserRolesResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 4);
+  messageDesc(file_auth_v1_auth, 6);
 
 /**
  * UpdateUserRegionsRequest contains information for updating user regions.
@@ -191,7 +236,7 @@ export type UpdateUserRegionsRequest = Message<"auth.v1.UpdateUserRegionsRequest
  * Use `create(UpdateUserRegionsRequestSchema)` to create a new message.
  */
 export const UpdateUserRegionsRequestSchema: GenMessage<UpdateUserRegionsRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 5);
+  messageDesc(file_auth_v1_auth, 7);
 
 /**
  * UpdateUserRegionsResponse contains the result of region assignment.
@@ -212,7 +257,7 @@ export type UpdateUserRegionsResponse = Message<"auth.v1.UpdateUserRegionsRespon
  * Use `create(UpdateUserRegionsResponseSchema)` to create a new message.
  */
 export const UpdateUserRegionsResponseSchema: GenMessage<UpdateUserRegionsResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 6);
+  messageDesc(file_auth_v1_auth, 8);
 
 /**
  * GetUsersRequest is the request message for getting all users.
@@ -227,7 +272,7 @@ export type GetUsersRequest = Message<"auth.v1.GetUsersRequest"> & {
  * Use `create(GetUsersRequestSchema)` to create a new message.
  */
 export const GetUsersRequestSchema: GenMessage<GetUsersRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 7);
+  messageDesc(file_auth_v1_auth, 9);
 
 /**
  * GetUsersResponse contains the list of all users.
@@ -248,7 +293,7 @@ export type GetUsersResponse = Message<"auth.v1.GetUsersResponse"> & {
  * Use `create(GetUsersResponseSchema)` to create a new message.
  */
 export const GetUsersResponseSchema: GenMessage<GetUsersResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 8);
+  messageDesc(file_auth_v1_auth, 10);
 
 /**
  * DeleteUserRequest contains information for deleting a user.
@@ -269,7 +314,7 @@ export type DeleteUserRequest = Message<"auth.v1.DeleteUserRequest"> & {
  * Use `create(DeleteUserRequestSchema)` to create a new message.
  */
 export const DeleteUserRequestSchema: GenMessage<DeleteUserRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 9);
+  messageDesc(file_auth_v1_auth, 11);
 
 /**
  * DeleteUserResponse contains the result of user deletion.
@@ -290,7 +335,7 @@ export type DeleteUserResponse = Message<"auth.v1.DeleteUserResponse"> & {
  * Use `create(DeleteUserResponseSchema)` to create a new message.
  */
 export const DeleteUserResponseSchema: GenMessage<DeleteUserResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 10);
+  messageDesc(file_auth_v1_auth, 12);
 
 /**
  * UpdateUserNameRequest contains information for updating user display name.
@@ -318,7 +363,7 @@ export type UpdateUserNameRequest = Message<"auth.v1.UpdateUserNameRequest"> & {
  * Use `create(UpdateUserNameRequestSchema)` to create a new message.
  */
 export const UpdateUserNameRequestSchema: GenMessage<UpdateUserNameRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 11);
+  messageDesc(file_auth_v1_auth, 13);
 
 /**
  * UpdateUserNameResponse contains the result of name update.
@@ -339,7 +384,7 @@ export type UpdateUserNameResponse = Message<"auth.v1.UpdateUserNameResponse"> &
  * Use `create(UpdateUserNameResponseSchema)` to create a new message.
  */
 export const UpdateUserNameResponseSchema: GenMessage<UpdateUserNameResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 12);
+  messageDesc(file_auth_v1_auth, 14);
 
 /**
  * SearchUsersRequest contains filters for searching users.
@@ -367,7 +412,7 @@ export type SearchUsersRequest = Message<"auth.v1.SearchUsersRequest"> & {
  * Use `create(SearchUsersRequestSchema)` to create a new message.
  */
 export const SearchUsersRequestSchema: GenMessage<SearchUsersRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 13);
+  messageDesc(file_auth_v1_auth, 15);
 
 /**
  * SearchUsersResponse contains the filtered list of users.
@@ -388,12 +433,23 @@ export type SearchUsersResponse = Message<"auth.v1.SearchUsersResponse"> & {
  * Use `create(SearchUsersResponseSchema)` to create a new message.
  */
 export const SearchUsersResponseSchema: GenMessage<SearchUsersResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 14);
+  messageDesc(file_auth_v1_auth, 16);
 
 /**
  * @generated from service auth.v1.AuthService
  */
 export const AuthService: GenService<{
+  /**
+   * SignInWithGoogle exchanges a Google Identity Services credential for an
+   * Authula JWT pair.
+   *
+   * @generated from rpc auth.v1.AuthService.SignInWithGoogle
+   */
+  signInWithGoogle: {
+    methodKind: "unary";
+    input: typeof SignInWithGoogleRequestSchema;
+    output: typeof SignInWithGoogleResponseSchema;
+  },
   /**
    * GetCurrentUser returns the authenticated application profile.
    *

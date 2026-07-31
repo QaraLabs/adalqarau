@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpchealth"
@@ -49,7 +50,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
 	}
 
-	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
+	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
 	}
@@ -68,13 +69,25 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 			return nil, nil, fmt.Errorf("%s: validate e2e authula binding", op)
 		}
 	}
-	authulaSessionValidator := NewAuthulaSessionValidator(authulaAuth, deps.AuthSvc, e2eSettings)
+	authulaJWTValidator, err := NewAuthulaJWTValidator(authulaAuth, deps.AuthSvc, e2eSettings)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: setup JWT validation: %w", op, err)
+	}
+	googleAuthenticator, err := newGoogleAuthenticator(
+		authulaAuth,
+		deps.AuthSvc,
+		os.Getenv("GOOGLE_CLIENT_ID"),
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: setup Google sign-in: %w", op, err)
+	}
+	deps.Servers.Auth.WithGoogleSignIn(googleAuthenticator.SignIn)
 
 	// Create interceptors chain
 	interceptors := connect.WithInterceptors(
 		middleware.ServerTimingConnectInterceptor(rpcSLOClassifier(latencyPolicies)),
 		middleware.RequestIDConnectInterceptor(),
-		middleware.AuthConnectInterceptor(authulaSessionValidator.ValidateCookieHeader),
+		middleware.AuthConnectInterceptor(authulaJWTValidator.ValidateToken),
 		middleware.E2ERunLeaseConnectInterceptor(deps.E2ELeaseManager.Acquire),
 		middleware.E2EAuditConnectInterceptor(),
 		middleware.LoggingConnectInterceptor(),

@@ -18,6 +18,8 @@ import (
 	"time"
 
 	authula "github.com/Authula/authula"
+	authulamodels "github.com/Authula/authula/models"
+	jwtservices "github.com/Authula/authula/plugins/jwt/services"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -51,6 +53,7 @@ type e2eSignInRequest struct {
 type e2eSignInHandler struct {
 	auth         *authula.Auth
 	authSvc      *authsvc.Service
+	jwtService   *jwtservices.JWTServiceImpl
 	pool         *pgxpool.Pool
 	queriesForTx func(pgx.Tx) e2eQueries
 	settings     config.E2EPasswordAuthSettings
@@ -97,9 +100,14 @@ func newE2ESignInHandler(
 	if err != nil {
 		return nil, fmt.Errorf("create e2e dummy password hash: %w", err)
 	}
+	jwtService, ok := auth.ServiceRegistry.Get(authulamodels.ServiceJWT.String()).(*jwtservices.JWTServiceImpl)
+	if !ok {
+		return nil, fmt.Errorf("authula JWT service is unavailable")
+	}
 	return &e2eSignInHandler{
 		auth:         auth,
 		authSvc:      authSvc,
+		jwtService:   jwtService,
 		pool:         pool,
 		queriesForTx: queriesForTx,
 		settings:     settings,
@@ -118,7 +126,7 @@ func (h *e2eSignInHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 		return
 	}
-	secureTransport, transportAllowed := e2eRequestTransport(r, h.settings)
+	_, transportAllowed := e2eRequestTransport(r, h.settings)
 	if !transportAllowed {
 		writeE2EAuthJSON(w, http.StatusForbidden, map[string]any{"message": "request denied"})
 		logE2ELoginAudit(r, h.settings.PrincipalID, "transport_denied")
@@ -194,18 +202,9 @@ func (h *e2eSignInHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.releaseLoginAttempt(r.Context(), clientHash)
-	http.SetCookie(w, &http.Cookie{
-		Name:     authulaSessionCookieName,
-		Value:    session.Token,
-		Path:     "/",
-		Expires:  session.ExpiresAt,
-		MaxAge:   int(e2eSessionTTL.Seconds()),
-		HttpOnly: true,
-		Secure:   secureTransport,
-		SameSite: http.SameSiteStrictMode,
-	})
 	writeE2EAuthJSON(w, http.StatusOK, map[string]any{
-		"principalId": principal.User.ID,
+		"principalId":  principal.User.ID,
+		"access_token": session.Token,
 		"user": map[string]any{
 			"username":          principal.User.Username,
 			"name":              principal.User.Name,
@@ -309,8 +308,14 @@ func (h *e2eSignInHandler) authenticateAndCreateSession(
 	if err = tx.Commit(ctx); err != nil {
 		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("commit e2e session: %w", err)
 	}
+	tokenPair, err := h.jwtService.GenerateTokens(ctx, principal.AuthulaUserID, created.ID)
+	if err != nil {
+		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("generate e2e JWT: %w", err)
+	}
 	deleteCreated = false
-	return createdE2ESession{Token: token, ID: created.ID, ExpiresAt: created.ExpiresAt}, principal, nil
+	return createdE2ESession{
+		Token: tokenPair.AccessToken, ID: created.ID, ExpiresAt: created.ExpiresAt,
+	}, principal, nil
 }
 
 func prepareE2ERun(

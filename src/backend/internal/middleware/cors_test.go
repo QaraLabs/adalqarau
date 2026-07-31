@@ -183,7 +183,7 @@ func TestProductionCORSConfigEmptyOrigins(t *testing.T) {
 	assert.NotNil(t, cfg)
 	// Should use default origins when none provided
 	assert.Contains(t, cfg.AllowedOrigins, "*")
-	assert.True(t, cfg.AllowCredentials)
+	assert.False(t, cfg.AllowCredentials)
 }
 
 func TestConfigFromEnv(t *testing.T) {
@@ -191,7 +191,6 @@ func TestConfigFromEnv(t *testing.T) {
 	cfg := middleware.ConfigFromEnv(c)
 
 	assert.NotNil(t, cfg)
-	// Should return default configuration
 	assert.Contains(t, cfg.AllowedOrigins, "*")
 	assert.False(t, cfg.AllowCredentials)
 }

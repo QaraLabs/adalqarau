@@ -5,14 +5,13 @@ import { UserRole } from "@proto/shared/v1/shared_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { redirect, useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { getCookie } from "@tanstack/react-start/server";
 import { toast } from "sonner";
 import { env } from "@/env";
 import { m } from "@/paraglide/messages.js";
 import type { User } from "./proto";
 import { getErrorMessage } from "./errors";
 import { privateKey, resetRoleVaryingQueries } from "./query-keys";
-import { AUTHULA_SESSION_COOKIE } from "./session";
+import { getAuthSession, refreshAuthSession } from "./session";
 import { createGoClient } from "./transport";
 
 export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
@@ -22,30 +21,16 @@ export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
   );
 }
 
-export function getGoogleAuthUrl() {
-  if (typeof window === "undefined") {
-    const url = new URL(
-      "/api/auth/oauth2/authorize/google",
-      "http://same-origin",
-    );
-    url.searchParams.set("redirect_to", "/login?auth=callback");
-    return url.pathname + url.search;
-  }
-
-  const origin = window.location.origin;
-  const redirectTo = new URL("/login", origin);
-  redirectTo.searchParams.set("auth", "callback");
-
-  const url = new URL("/api/auth/oauth2/authorize/google", origin);
-  url.searchParams.set("redirect_to", redirectTo.toString());
-  return url.toString();
-}
-
 export const currentSessionQueryKey = ["private", "auth", "session"] as const;
+
+function isUnauthenticated(error: unknown) {
+  return ConnectError.from(error).code === Code.Unauthenticated;
+}
 
 export const getCurrentUserFn = createServerFn({ method: "GET" }).handler(
   async () => {
-    if (!getCookie(AUTHULA_SESSION_COOKIE)) {
+    const session = await getAuthSession();
+    if (!session.data.accessToken) {
       return { user: null as User | null };
     }
 
@@ -54,11 +39,24 @@ export const getCurrentUserFn = createServerFn({ method: "GET" }).handler(
       const response = await client.getCurrentUser({});
       return { user: response.user ?? null };
     } catch (error) {
-      if (
-        error instanceof ConnectError &&
-        error.code === Code.Unauthenticated
-      ) {
-        return { user: null as User | null };
+      if (isUnauthenticated(error)) {
+        const refreshed = await refreshAuthSession();
+        if (!refreshed) {
+          return { user: null as User | null };
+        }
+        try {
+          const client = createGoClient(AuthService, {
+            accessToken: refreshed,
+          });
+          const response = await client.getCurrentUser({});
+          return { user: response.user ?? null };
+        } catch (retryError) {
+          if (isUnauthenticated(retryError)) {
+            await session.clear();
+            return { user: null as User | null };
+          }
+          throw retryError;
+        }
       }
       throw error;
     }
@@ -86,23 +84,43 @@ export function useCurrentSession() {
   });
 }
 
-export const completeGoogleLoginFn = createServerFn({ method: "POST" }).handler(
-  async () => {
-    const session = await getCurrentUserFn();
-    if (!session.user) {
+const authenticateWithGoogleFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { credential: string }) => data)
+  .handler(async ({ data }) => {
+    const credential = data.credential.trim();
+    if (!credential) {
+      throw new Error("Google credential is required");
+    }
+    const authClient = createGoClient(AuthService, { private: false });
+    const tokens = await authClient.signInWithGoogle({ credential });
+    if (!tokens.accessToken || !tokens.refreshToken) {
+      throw new Error("Authentication tokens were not returned");
+    }
+    const session = await getAuthSession();
+    await session.update({
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    });
+
+    const client = createGoClient(AuthService, {
+      accessToken: tokens.accessToken,
+    });
+    const currentUser = await client.getCurrentUser({});
+    if (!currentUser.user) {
+      await session.clear();
       throw redirect({ to: "/login" });
     }
-    return session;
-  },
-);
+    return { user: currentUser.user };
+  });
 
-export function useCompleteGoogleLogin() {
+export function useGoogleCredentialLogin() {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const serverFn = useServerFn(completeGoogleLoginFn);
+  const authenticateWithGoogle = useServerFn(authenticateWithGoogleFn);
 
   return useMutation({
-    mutationFn: () => serverFn(),
+    mutationFn: (credential: string) =>
+      authenticateWithGoogle({ data: { credential } }),
     onSuccess: async (session) => {
       resetRoleVaryingQueries(queryClient);
       queryClient.setQueryData(currentSessionQueryKey, session);
@@ -114,19 +132,38 @@ export function useCompleteGoogleLogin() {
   });
 }
 
-async function signOut() {
-  await fetch("/api/auth/sign-out", {
-    method: "POST",
-    credentials: "include",
-  });
-}
+export const signOutFn = createServerFn({ method: "POST" }).handler(
+  async () => {
+    const session = await getAuthSession();
+    try {
+      if (session.data.accessToken) {
+        await fetch(new URL("/api/auth/sign-out", env.API_BASE_URL), {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.data.accessToken}`,
+          },
+        });
+      }
+    } finally {
+      await session.clear();
+    }
+  },
+);
+
+export const refreshTokenFn = createServerFn({ method: "POST" }).handler(
+  async () => {
+    return (await refreshAuthSession()) !== null;
+  },
+);
 
 export function useLogout() {
   const queryClient = useQueryClient();
   const router = useRouter();
 
+  const signOut = useServerFn(signOutFn);
+
   return useMutation({
-    mutationFn: signOut,
+    mutationFn: () => signOut(),
     onSettled: async () => {
       queryClient.clear();
       await router.invalidate();
@@ -245,10 +282,6 @@ export function useUpdateUserName(opts?: { onSuccess?: () => void }) {
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
-}
-
-export function authulaSignOutURL() {
-  return new URL("/api/auth/sign-out", env.VITE_API_BASE_URL).toString();
 }
 
 export type { User };

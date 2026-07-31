@@ -31,7 +31,7 @@ import { SuspiciousContractsService } from "../proto/suspicious_contracts/v1/sus
 import { TelegramService } from "../proto/telegram/v1/telegram_pb";
 import { UnloadExcelService } from "../proto/unload_excel/v1/unload_excel_pb";
 import { VisualizationService } from "../proto/visualization/v1/visualization_pb";
-import { AUTHULA_SESSION_COOKIE, loginViaApi } from "./support/auth";
+import { loginViaApi } from "./support/auth";
 import { requireLatencySLOEnv } from "./support/env";
 
 const serverP95TargetMs = latencyPolicy.p95TargetMs;
@@ -278,10 +278,7 @@ function createAuthenticatedTransport(
 ) {
   const env = requireLatencySLOEnv();
   const authInterceptor: Interceptor = (next) => async (req) => {
-    req.header.set(
-      "Cookie",
-      `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie.value}`,
-    );
+    req.header.set("Authorization", `Bearer ${session.accessToken}`);
     return next(req);
   };
   const timingInterceptor: Interceptor = (next) => async (req) => {

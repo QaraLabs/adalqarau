@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import type { AuthSession } from "./auth";
-import { AUTHULA_SESSION_COOKIE } from "./auth";
 import { readE2EEnv } from "./env";
 
 export const STATUS = {
@@ -134,7 +133,7 @@ async function apiRequest<TResponse>(
   const response = await fetch(url, {
     method: init?.method ?? (init?.body ? "POST" : "GET"),
     headers: {
-      Cookie: `${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie.value}`,
+      Authorization: `Bearer ${session.accessToken}`,
       "Content-Type": "application/json",
     },
     body: init?.body == null ? undefined : JSON.stringify(init.body),
@@ -226,8 +225,8 @@ export async function generateCompanyReportRemotely(
   if (!/^\d{12}$/.test(bin)) throw new Error(`Invalid company BIN: ${bin}`);
   if (!/^\d+$/.test(String(year)))
     throw new Error(`Invalid report year: ${year}`);
-  if (!/^[a-zA-Z0-9._~-]+$/.test(session.authulaSessionCookie.value)) {
-    throw new Error("Unexpected Authula cookie format");
+  if (!/^[a-zA-Z0-9._~-]+$/.test(session.accessToken)) {
+    throw new Error("Unexpected access token format");
   }
 
   const env = readE2EEnv();
@@ -237,7 +236,7 @@ export async function generateCompanyReportRemotely(
     'request = "POST"',
     'header = "Content-Type: application/json"',
     'header = "Connect-Protocol-Version: 1"',
-    `header = "Cookie: ${AUTHULA_SESSION_COOKIE}=${session.authulaSessionCookie.value}"`,
+    `header = "Authorization: Bearer ${session.accessToken}"`,
     `data = ${JSON.stringify(body)}`,
     "fail-with-body",
     "show-error",

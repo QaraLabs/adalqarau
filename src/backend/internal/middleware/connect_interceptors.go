@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
@@ -19,7 +20,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-type ValidateAuthulaSessionFunc func(ctx context.Context, cookieHeader string) (auth.User, error)
+type ValidateAuthulaJWTFunc func(ctx context.Context, token string) (auth.User, error)
 type AcquireE2ERunLeaseFunc func(
 	ctx context.Context,
 	actorID int32,
@@ -73,6 +74,7 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 }
 
 var _optionalAuthProcedures = map[string]struct{}{
+	"/auth.v1.AuthService/SignInWithGoogle":                                                            {},
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       {},
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       {},
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  {},
@@ -102,16 +104,22 @@ var _optionalAuthProcedures = map[string]struct{}{
 	"/visualization.v1.VisualizationService/GetIndicatorStatusDistribution":                            {},
 }
 
-// AuthConnectInterceptor validates Authula session cookies for Connect requests.
+// AuthConnectInterceptor validates Authula JWTs for Connect requests.
 func AuthConnectInterceptor(
-	validateSession ValidateAuthulaSessionFunc,
+	validateToken ValidateAuthulaJWTFunc,
 ) connect.UnaryInterceptorFunc {
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			procedure := req.Spec().Procedure
 
-			cookieHeader := req.Header().Get("Cookie")
-			if cookieHeader == "" {
+			token, tokenErr := requestAccessToken(req.Header())
+			if tokenErr != nil {
+				return nil, connect.NewError(
+					connect.CodeUnauthenticated,
+					errors.New("invalid authorization token"),
+				)
+			}
+			if token == "" {
 				if _, optional := _optionalAuthProcedures[procedure]; optional {
 					return next(handlers.MarkPublicRequest(ctx), req)
 				}
@@ -121,7 +129,7 @@ func AuthConnectInterceptor(
 				)
 			}
 
-			user, err := validateSession(ctx, cookieHeader)
+			user, err := validateToken(ctx, token)
 			if err != nil || user.Username == "" {
 				return nil, connect.NewError(
 					connect.CodeUnauthenticated,
@@ -142,6 +150,18 @@ func AuthConnectInterceptor(
 			return next(ctx, req)
 		}
 	}
+}
+
+func requestAccessToken(header http.Header) (string, error) {
+	authorization := strings.TrimSpace(header.Get("Authorization"))
+	if authorization == "" {
+		return "", nil
+	}
+	parts := strings.SplitN(authorization, " ", 2)
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || strings.TrimSpace(parts[1]) == "" {
+		return "", fmt.Errorf("invalid authorization header")
+	}
+	return strings.TrimSpace(parts[1]), nil
 }
 
 func E2ERunLeaseConnectInterceptor(

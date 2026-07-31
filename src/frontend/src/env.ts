@@ -2,10 +2,13 @@ import { createEnv } from "@t3-oss/env-core";
 import * as z from "zod";
 
 const DEFAULT_API_BASE_URL = "https://api.adalqarau.kz";
+const DEFAULT_GOOGLE_CLIENT_ID =
+  "355429736493-8je3q5jec773sp7ul3q70589gmoofaps.apps.googleusercontent.com";
 
 export const env = createEnv({
   server: {
     API_BASE_URL: z.url().default(DEFAULT_API_BASE_URL),
+    SESSION_SECRET: z.string().min(32).optional(),
   },
 
   /**
@@ -16,13 +19,14 @@ export const env = createEnv({
 
   client: {
     VITE_API_BASE_URL: z.url().default(DEFAULT_API_BASE_URL),
+    VITE_GOOGLE_CLIENT_ID: z.string().min(1).default(DEFAULT_GOOGLE_CLIENT_ID),
   },
 
   /**
    * What object holds the environment variables at runtime. This is usually
    * `process.env` or `import.meta.env`.
    */
-  runtimeEnv: import.meta.env,
+  runtimeEnv: { ...process.env, ...import.meta.env },
 
   /**
    * By default, this library will feed the environment variables directly to

@@ -27,7 +27,7 @@ node --experimental-strip-types --no-warnings -e \
   'import("./e2e/support/env.ts").then(({ requireE2ESuiteEnv }) => requireE2ESuiteEnv())'
 
 unset E2E_USERNAME E2E_PASSWORD E2E_EXPECTED_PRINCIPAL_ID
-unset AUTHULA_SECRET AUTHULA_DATABASE_URL DB_PASSWORD GOOGLE_CLIENT_SECRET
+unset AUTHULA_SECRET AUTHULA_DATABASE_URL DB_PASSWORD
 unset JWT_AUTH_KEY MINIO_SECRET MINIO_ROOT_PASSWORD TELEGRAM_BOT_TOKEN
 
 pnpm test:e2e:deps

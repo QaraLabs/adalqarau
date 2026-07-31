@@ -3,14 +3,15 @@ import { expect } from "@playwright/test";
 import { Region, UserRole } from "@proto/shared/v1/shared_pb";
 import { requireE2EAuthEnv } from "./env";
 
-export const AUTHULA_SESSION_COOKIE = "adalqarau.authula";
+export const APP_SESSION_COOKIE = "adalqarau-session";
 
 type AuthCookie = Awaited<
   ReturnType<APIRequestContext["storageState"]>
 >["cookies"][number];
 
 export type AuthSession = {
-  authulaSessionCookie: AuthCookie;
+  accessToken: string;
+  appSessionCookie: AuthCookie;
   principalId: number;
   user: Record<string, unknown>;
 };
@@ -104,36 +105,22 @@ export async function loginViaApi(
   }
 
   const signIn = (await response.json()) as {
+    access_token?: string;
     principalId?: number;
     user?: Record<string, unknown>;
   };
-  if (signIn.principalId !== env.expectedPrincipalId || !signIn.user) {
+  if (
+    signIn.principalId !== env.expectedPrincipalId ||
+    !signIn.user ||
+    !signIn.access_token
+  ) {
     throw new Error("E2E password sign-in returned an unexpected principal");
   }
   assertDedicatedIdentity(signIn.user, env.username);
 
-  const storage = await request.storageState();
-  const cookie = storage.cookies.find(
-    (candidate) => candidate.name === AUTHULA_SESSION_COOKIE,
-  );
-  if (!cookie) {
-    throw new Error("E2E password sign-in returned no Authula session");
-  }
-  const remainingSeconds = cookie.expires - Date.now() / 1000;
-  if (
-    !cookie.httpOnly ||
-    cookie.secure !== (new URL(env.apiBaseUrl).protocol === "https:") ||
-    cookie.sameSite !== "Strict" ||
-    remainingSeconds <= 0 ||
-    remainingSeconds > 3_605
-  ) {
-    throw new Error(
-      "E2E session cookie does not meet the one-hour strict policy",
-    );
-  }
-
   const currentUserResponse = await request.get(
     new URL("/v1/auth/current-user", env.apiBaseUrl).toString(),
+    { headers: { Authorization: `Bearer ${signIn.access_token}` } },
   );
   if (!currentUserResponse.ok()) {
     throw new Error(
@@ -148,8 +135,26 @@ export async function loginViaApi(
   }
   assertDedicatedIdentity(currentUserPayload.user, env.username);
 
+  const frontendSessionResponse = await request.post(
+    new URL("/api/auth/e2e/session", env.baseUrl).toString(),
+    { data: { accessToken: signIn.access_token } },
+  );
+  if (!frontendSessionResponse.ok()) {
+    throw new Error(
+      `Frontend E2E session failed with HTTP ${frontendSessionResponse.status()}`,
+    );
+  }
+  const frontendStorage = await request.storageState();
+  const appSessionCookie = frontendStorage.cookies.find(
+    (candidate) => candidate.name === APP_SESSION_COOKIE,
+  );
+  if (!appSessionCookie || !appSessionCookie.httpOnly) {
+    throw new Error("Frontend E2E session returned no encrypted app session");
+  }
+
   return {
-    authulaSessionCookie: cookie,
+    accessToken: signIn.access_token,
+    appSessionCookie,
     principalId: signIn.principalId,
     user: currentUserPayload.user,
   };
@@ -181,7 +186,7 @@ export async function authenticatePage(
   request: APIRequestContext,
 ): Promise<AuthSession> {
   const session = await loginViaApi(request);
-  await page.context().addCookies([session.authulaSessionCookie]);
+  await page.context().addCookies([session.appSessionCookie]);
 
   const target = isViewerOnly(session) ? "/visualization" : "/home";
   await page.goto(target, { waitUntil: "domcontentloaded" });

@@ -85,7 +85,6 @@ func CORSMiddleware(cfg *CORSConfig) func(http.Handler) http.Handler {
 // setCORSHeaders sets all CORS headers based on configuration.
 func setCORSHeaders(w http.ResponseWriter, r *http.Request, cfg *CORSConfig) {
 	origin := r.Header.Get("Origin")
-	// Set origin header
 	setOriginHeader(w, origin, cfg.AllowedOrigins)
 
 	// Set other CORS headers
@@ -168,8 +167,8 @@ func ProductionCORSConfig(allowedOrigins []string) *CORSConfig {
 	cfg := DefaultCORSConfig()
 	if len(allowedOrigins) > 0 {
 		cfg.AllowedOrigins = allowedOrigins
+		cfg.AllowCredentials = true
 	}
-	cfg.AllowCredentials = true // Usually needed in production for auth
 	return cfg
 }
 
@@ -187,8 +186,6 @@ func contains(slice []string, item string) bool {
 func ConfigFromEnv(cfg *config.Config) *CORSConfig {
 	const op = "middleware.ConfigFromEnv"
 
-	// Always use permissive CORS configuration to allow requests from any origin
-	// This allows any website to call the backend without CORS errors
 	corsConfig := DefaultCORSConfig()
 
 	ctx := context.TODO()

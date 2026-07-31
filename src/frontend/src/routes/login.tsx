@@ -4,11 +4,11 @@ import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { env } from "@/env";
 import {
   getCurrentSessionFn,
-  getGoogleAuthUrl,
   isViewerOnlyUser,
-  useCompleteGoogleLogin,
+  useGoogleCredentialLogin,
 } from "@/lib/api/auth";
 import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
@@ -71,18 +71,7 @@ const loginCardGridStyle: CSSProperties = {
 };
 
 function LoginPage() {
-  const completeGoogleLogin = useCompleteGoogleLogin();
-  const didStartCallback = useRef(false);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("auth") === "callback" && !didStartCallback.current) {
-      didStartCallback.current = true;
-      completeGoogleLogin.mutate();
-    }
-  }, [completeGoogleLogin]);
-
-  const isCompleting = completeGoogleLogin.isPending;
+  const googleLogin = useGoogleCredentialLogin();
 
   return (
     <main className="relative flex min-h-svh items-center justify-center bg-muted/70 p-4">
@@ -111,17 +100,10 @@ function LoginPage() {
             {m.login_card_description()}
           </p>
 
-          <Button
-            type="button"
-            className="mt-8 w-full gap-3 bg-white text-black shadow-sm ring-1 ring-black/10 hover:bg-white/90 dark:bg-white dark:text-black dark:hover:bg-white/90"
-            disabled={isCompleting}
-            onClick={() => {
-              window.location.assign(getGoogleAuthUrl());
-            }}
-          >
-            <GoogleLogo />
-            {isCompleting ? m.login_submitting() : "Google"}
-          </Button>
+          <GoogleSignInButton
+            disabled={googleLogin.isPending}
+            onCredential={googleLogin.mutate}
+          />
 
           <div className="mt-5 w-full space-y-5">
             <Button asChild variant="outline" className="w-full">
@@ -137,38 +119,91 @@ function LoginPage() {
   );
 }
 
-function GoogleLogo() {
+type GoogleCredentialResponse = { credential?: string };
+
+type GoogleIdentityServices = {
+  accounts: {
+    id: {
+      initialize: (options: {
+        client_id: string;
+        callback: (response: GoogleCredentialResponse) => void;
+      }) => void;
+      renderButton: (
+        parent: HTMLElement,
+        options: Record<string, string | number>,
+      ) => void;
+    };
+  };
+};
+
+declare global {
+  interface Window {
+    google?: GoogleIdentityServices;
+  }
+}
+
+function GoogleSignInButton({
+  disabled,
+  onCredential,
+}: {
+  disabled: boolean;
+  onCredential: (credential: string) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const render = () => {
+      if (cancelled || !window.google || !containerRef.current) {
+        return;
+      }
+      window.google.accounts.id.initialize({
+        client_id: env.VITE_GOOGLE_CLIENT_ID,
+        callback: (response) => {
+          if (response.credential) {
+            onCredential(response.credential);
+          }
+        },
+      });
+      containerRef.current.replaceChildren();
+      window.google.accounts.id.renderButton(containerRef.current, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        width: 320,
+      });
+    };
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+    if (existing) {
+      if (window.google) {
+        render();
+      } else {
+        existing.addEventListener("load", render, { once: true });
+      }
+    } else {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.addEventListener("load", render, { once: true });
+      document.head.append(script);
+    }
+
+    return () => {
+      cancelled = true;
+      existing?.removeEventListener("load", render);
+    };
+  }, [onCredential]);
+
   return (
-    <svg
-      className="inline-block size-4 shrink-0"
-      fill="none"
-      viewBox="0 0 16 16"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <g clipPath="url(#google-logo-clip)">
-        <path
-          d="M15.6823 8.18368C15.6823 7.63986 15.6382 7.0931 15.5442 6.55811H7.99829V9.63876H12.3194C12.1401 10.6323 11.564 11.5113 10.7203 12.0698V14.0687H13.2983C14.8122 12.6753 15.6823 10.6176 15.6823 8.18368Z"
-          fill="#4285F4"
-        />
-        <path
-          d="M7.99812 16C10.1558 16 11.9753 15.2915 13.3011 14.0687L10.7231 12.0698C10.0058 12.5578 9.07988 12.8341 8.00106 12.8341C5.91398 12.8341 4.14436 11.426 3.50942 9.53296H0.849121V11.5936C2.2072 14.295 4.97332 16 7.99812 16Z"
-          fill="#34A853"
-        />
-        <path
-          d="M3.50665 9.53295C3.17154 8.53938 3.17154 7.4635 3.50665 6.46993V4.4093H0.849292C-0.285376 6.66982 -0.285376 9.33306 0.849292 11.5936L3.50665 9.53295Z"
-          fill="#FBBC04"
-        />
-        <path
-          d="M7.99812 3.16589C9.13867 3.14825 10.241 3.57743 11.067 4.36523L13.3511 2.0812C11.9048 0.723121 9.98526 -0.0235266 7.99812 -0.0000102057C4.97332 -0.0000102057 2.2072 1.70493 0.849121 4.40932L3.50648 6.46995C4.13848 4.57394 5.91104 3.16589 7.99812 3.16589Z"
-          fill="#EA4335"
-        />
-      </g>
-      <defs>
-        <clipPath id="google-logo-clip">
-          <rect fill="white" height="16" width="15.6825" />
-        </clipPath>
-      </defs>
-    </svg>
+    <div
+      className={disabled ? "pointer-events-none mt-8 opacity-60" : "mt-8"}
+      aria-busy={disabled}
+      ref={containerRef}
+    />
   );
 }

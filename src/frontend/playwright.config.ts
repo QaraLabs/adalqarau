@@ -86,6 +86,7 @@ const webServers = [
           timeout: 120_000,
           env: safeChildEnv({
             API_BASE_URL: env.apiBaseUrl,
+            E2E_FRONTEND_AUTH_BRIDGE: "1",
             VITE_API_BASE_URL: env.apiBaseUrl,
           }),
         },
