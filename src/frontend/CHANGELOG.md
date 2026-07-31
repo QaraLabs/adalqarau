@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.0.0...frontend-v6.1.0) (2026-07-31)
+
+
+### Features
+
+* publish three risk indicators ([967b1d0](https://github.com/QaraLabs/adalqarau/commit/967b1d027b96c999d433cc7824e43835654d5057))
+
 ## [6.0.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v5.39.2...frontend-v6.0.0) (2026-07-26)
 
 
