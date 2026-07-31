@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.1.0...frontend-v6.2.0) (2026-07-31)
+
+
+### Features
+
+* update auth setup ([24ac23e](https://github.com/QaraLabs/adalqarau/commit/24ac23e00d68e10b9147dc9ab5951ec3b03b9af2))
+
 ## [6.1.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.0.0...frontend-v6.1.0) (2026-07-31)
 
 
