@@ -47,12 +47,14 @@ jobs:
             exit 64
           fi
           echo "Building: $VERSION"
+          AUTH_HEADER=$(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)
           if [ ! -d "${{ env.REPO_DIR }}/.git" ]; then
             mkdir -p "${{ env.INFRA_DIR }}"
-            git clone "https://github.com/${{ github.repository }}.git" "${{ env.REPO_DIR }}"
+            git -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" clone \
+              "https://github.com/${{ github.repository }}.git" "${{ env.REPO_DIR }}"
           fi
           cd "${{ env.REPO_DIR }}"
-          git fetch origin --tags
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" fetch origin --tags
           git checkout "tags/backend-v${VERSION}" --force
           echo "Checked out: backend-v${VERSION} ($(git rev-parse HEAD))"
 
