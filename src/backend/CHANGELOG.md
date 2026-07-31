@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.0.2...backend-v2.1.0) (2026-07-31)
+
+
+### Features
+
+* publish three risk indicators ([967b1d0](https://github.com/QaraLabs/adalqarau/commit/967b1d027b96c999d433cc7824e43835654d5057))
+
 ## [2.0.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.0.1...backend-v2.0.2) (2026-07-26)
 
 
