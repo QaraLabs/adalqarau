@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.1.0...backend-v2.2.0) (2026-07-31)
+
+
+### Features
+
+* update auth setup ([24ac23e](https://github.com/QaraLabs/adalqarau/commit/24ac23e00d68e10b9147dc9ab5951ec3b03b9af2))
+
 ## [2.1.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.0.2...backend-v2.1.0) (2026-07-31)
 
 
