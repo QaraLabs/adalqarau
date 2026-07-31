@@ -512,95 +512,19 @@ func TestSelectListSortReturnsSupportedField(t *testing.T) {
 	assert.False(t, *asc)
 }
 
-func TestAdminGatedRiskIndicatorPathsRejectNonAdminsBeforeFeatureFlags(t *testing.T) {
+func TestPublishedRiskIndicatorsDoNotRequireFeatureFlags(t *testing.T) {
 	t.Parallel()
 
-	paths := []struct {
-		name string
-		call func(context.Context, *Service) error
-	}{
-		{name: "seasonal list", call: func(ctx context.Context, service *Service) error {
-			_, _, _, err := service.ListSeasonalYearEndSpikes(ctx, ListFilter{})
-			return err
-		}},
-		{name: "seasonal years", call: func(ctx context.Context, service *Service) error {
-			_, err := service.ListSeasonalYearEndSpikeYears(ctx)
-			return err
-		}},
-		{name: "seasonal process", call: func(ctx context.Context, service *Service) error {
-			_, _, err := service.ProcessSeasonalYearEndSpikes(ctx)
-			return err
-		}},
-		{name: "seasonal update", call: func(ctx context.Context, service *Service) error {
-			return service.UpdateSeasonalYearEndSpike(ctx, UpdateRequest{})
-		}},
-		{name: "duplicate list", call: func(ctx context.Context, service *Service) error {
-			_, _, _, err := service.ListDuplicatePlanCosts(ctx, ListFilter{})
-			return err
-		}},
-		{name: "duplicate years", call: func(ctx context.Context, service *Service) error {
-			_, err := service.ListDuplicatePlanCostYears(ctx)
-			return err
-		}},
-		{name: "duplicate process", call: func(ctx context.Context, service *Service) error {
-			_, _, err := service.ProcessDuplicatePlanCosts(ctx)
-			return err
-		}},
-		{name: "duplicate update", call: func(ctx context.Context, service *Service) error {
-			return service.UpdateDuplicatePlanCost(ctx, UpdateRequest{})
-		}},
-		{name: "unit quantity list", call: func(ctx context.Context, service *Service) error {
-			_, _, _, err := service.ListUnitQuantityAnomalies(ctx, ListFilter{})
-			return err
-		}},
-		{name: "unit quantity comparison", call: func(ctx context.Context, service *Service) error {
-			_, _, _, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 50, nil)
-			return err
-		}},
-		{name: "unit quantity years", call: func(ctx context.Context, service *Service) error {
-			_, err := service.ListUnitQuantityAnomalyYears(ctx)
-			return err
-		}},
-		{name: "unit quantity process", call: func(ctx context.Context, service *Service) error {
-			_, _, err := service.ProcessUnitQuantityAnomalies(ctx)
-			return err
-		}},
-		{name: "unit quantity update", call: func(ctx context.Context, service *Service) error {
-			return service.UpdateUnitQuantityAnomaly(ctx, UpdateRequest{})
-		}},
+	database := &unexpectedRiskIndicatorDB{}
+	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+	for _, indicator := range []string{
+		IndicatorSeasonalYearEndSpike,
+		IndicatorDuplicatePlanCosts,
+		IndicatorUnitQuantityAnomalies,
+	} {
+		require.NoError(t, service.ensureIndicatorAccess(t.Context(), indicator))
 	}
-	roleCases := []struct {
-		name string
-		role auth.UserRole
-	}{
-		{name: "enabled explicitly for user", role: auth.UserRoleUser},
-		{name: "enabled with empty roles for user", role: auth.UserRoleUser},
-		{name: "enabled explicitly for viewer", role: auth.UserRoleViewer},
-		{name: "enabled with empty roles for viewer", role: auth.UserRoleViewer},
-	}
-
-	for _, roleCase := range roleCases {
-		for _, path := range paths {
-			t.Run(roleCase.name+"/"+path.name, func(t *testing.T) {
-				t.Parallel()
-
-				database := &unexpectedRiskIndicatorDB{}
-				service := NewService(riskrepo.NewRepository(db.New(database)), nil)
-				ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-					UserID: 1, Username: "non-admin", Roles: auth.UserRoles{roleCase.role},
-				})
-
-				err := path.call(ctx, service)
-
-				require.Error(t, err)
-				var humanErr *human_error.HumanError
-				require.ErrorAs(t, err, &humanErr)
-				assert.Equal(t, connect.CodePermissionDenied, humanErr.ConnectCode())
-				assert.Equal(t, human_error.MsgAccessDeniedAdminRequired, humanErr.Description())
-				assert.Zero(t, database.calls, "feature flag query must not run for non-admin")
-			})
-		}
-	}
+	assert.Zero(t, database.calls)
 }
 
 func TestUnitQuantityComparisonSQLContract(t *testing.T) {

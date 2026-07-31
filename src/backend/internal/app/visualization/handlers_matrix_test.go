@@ -29,13 +29,12 @@ var _publicVisualizationIndicatorIDs = []string{
 	"CONTRACT_FRAGMENTATION",
 	"PARTNERSHIP_INTENSITY",
 	"JOINT_BIDDERS",
-}
-
-var _protectedVisualizationIndicatorIDs = []string{
 	"SEASONAL_YEAR_END_SPIKE",
 	"DUPLICATE_PLAN_COSTS",
 	"UNIT_QUANTITY_ANOMALIES",
 }
+
+var _protectedVisualizationIndicatorIDs = []string{}
 
 type visualizationAccessStub struct {
 	accessible map[string]bool
@@ -110,7 +109,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantAstana:              allIDs,
 			wantAlmaty:              allIDs,
 			wantAccessChecks:        5,
-			wantProtectedYearChecks: 1,
+			wantProtectedYearChecks: 0,
 			wantStatusTotals:        [4]int64{66, 132, 198, 264},
 		},
 		{
@@ -122,7 +121,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantAstana:              allIDs,
 			wantAlmaty:              allIDs,
 			wantAccessChecks:        5,
-			wantProtectedYearChecks: 1,
+			wantProtectedYearChecks: 0,
 			wantStatusTotals:        [4]int64{66, 132, 198, 264},
 		},
 		{
@@ -134,7 +133,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantAstana:       _publicVisualizationIndicatorIDs,
 			wantAlmaty:       _publicVisualizationIndicatorIDs,
 			wantAccessChecks: 5,
-			wantStatusTotals: [4]int64{36, 72, 108, 144},
+			wantStatusTotals: [4]int64{66, 132, 198, 264},
 		},
 		{
 			name:    "explicit false flags",
@@ -149,7 +148,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantAstana:       _publicVisualizationIndicatorIDs,
 			wantAlmaty:       _publicVisualizationIndicatorIDs,
 			wantAccessChecks: 5,
-			wantStatusTotals: [4]int64{36, 72, 108, 144},
+			wantStatusTotals: [4]int64{66, 132, 198, 264},
 		},
 		{
 			name:             "non-admin ignores supplied flags",
@@ -159,7 +158,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantNational:     _publicVisualizationIndicatorIDs,
 			wantAstana:       _publicVisualizationIndicatorIDs,
 			wantAlmaty:       _publicVisualizationIndicatorIDs,
-			wantStatusTotals: [4]int64{36, 72, 108, 144},
+			wantStatusTotals: [4]int64{66, 132, 198, 264},
 		},
 		{
 			name:             "Astana scoped admin",
@@ -170,7 +169,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantAstana:       allIDs,
 			wantAlmaty:       _publicVisualizationIndicatorIDs,
 			wantAccessChecks: 5,
-			wantStatusTotals: [4]int64{36, 72, 108, 144},
+			wantStatusTotals: [4]int64{66, 132, 198, 264},
 		},
 	}
 
@@ -193,52 +192,6 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 	}
 }
 
-func TestVisualizationHandlersIsolateEachProtectedFlagAcrossAllSlices(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name        string
-		indicator   string
-		flag        string
-		statusIndex int64
-	}{
-		{
-			name: "seasonal year end spike", indicator: "SEASONAL_YEAR_END_SPIKE",
-			flag: "seasonal_year_end_spike", statusIndex: 9,
-		},
-		{
-			name: "duplicate plan costs", indicator: "DUPLICATE_PLAN_COSTS",
-			flag: "duplicate_plan_costs", statusIndex: 10,
-		},
-		{
-			name: "unit quantity anomalies", indicator: "UNIT_QUANTITY_ANOMALIES",
-			flag: "unit_quantity_anomalies", statusIndex: 11,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
-				UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
-				Regions: region.Regions{region.Unspecified},
-			})
-			slices := runVisualizationSlices(t, ctx, map[string]bool{tt.flag: true})
-			want := append(append([]string(nil), _publicVisualizationIndicatorIDs...), tt.indicator)
-			pending := int64(36) + tt.statusIndex
-
-			assertStatusSlice(
-				t,
-				slices.status,
-				want,
-				[4]int64{pending, pending * 2, pending * 3, pending * 4},
-			)
-			assertIndicatorYears(t, slices.byYear.GetIndicators(), want)
-			assertRegionIndicators(t, slices.byRegion.GetRegions(), int32(region.Astana), want)
-			assertIndicatorYears(t, slices.astanaTrend.GetIndicators(), want)
-		})
-	}
-}
-
 func TestVisualizationHandlersAnonymousContextReceivesOnlyExplicitPublicCatalog(t *testing.T) {
 	t.Parallel()
 
@@ -248,7 +201,7 @@ func TestVisualizationHandlersAnonymousContextReceivesOnlyExplicitPublicCatalog(
 		t,
 		slices.status,
 		_publicVisualizationIndicatorIDs,
-		[4]int64{36, 72, 108, 144},
+		[4]int64{66, 132, 198, 264},
 	)
 	assertIndicatorYears(t, slices.byYear.GetIndicators(), _publicVisualizationIndicatorIDs)
 	assertRegionIndicators(

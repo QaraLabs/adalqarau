@@ -118,8 +118,8 @@ func TestGetMyTasksReturnsFullAuthorizedTotalBeyondLimit(t *testing.T) {
 	protectedIDs := indicatormodel.ViewerAccess{
 		IsAdmin: true,
 		AccessibleFeatures: map[string]bool{
-			indicatormodel.FeatureSeasonalYearEndSpike: true,
-			indicatormodel.FeatureDuplicatePlanCosts:   true,
+			indicatormodel.KeySeasonalYearEndSpike: true,
+			indicatormodel.KeyDuplicatePlanCosts:   true,
 		},
 		Regions: region.Regions{region.Astana}, RegionsKnown: true,
 	}.TaskIndicatorIDs()

@@ -5,8 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
 
 func TestCatalogHasExplicitStableAccessPolicy(t *testing.T) {
@@ -37,39 +35,22 @@ func TestCatalogHasExplicitStableAccessPolicy(t *testing.T) {
 		DuplicatePlanCosts,
 		UnitQuantityAnomalies,
 	}, ids)
-	assert.Equal(t, map[string]string{
-		SeasonalYearEndSpike:  FeatureSeasonalYearEndSpike,
-		DuplicatePlanCosts:    FeatureDuplicatePlanCosts,
-		UnitQuantityAnomalies: FeatureUnitQuantityAnomalies,
-	}, adminFeatures)
+	assert.Empty(t, adminFeatures)
 }
 
-func TestViewerAccessFailsClosedForUnknownAndProtectedIndicators(t *testing.T) {
+func TestViewerAccessIncludesPublishedIndicatorsAndFailsClosedForUnknown(t *testing.T) {
 	t.Parallel()
 
 	public := ViewerAccess{}
 	assert.True(t, public.CanView(ContractSumIncrease))
 	assert.False(t, public.CanView("FUTURE_UNCLASSIFIED_INDICATOR"))
-	assert.False(t, public.CanView(SeasonalYearEndSpike))
-
-	admin := ViewerAccess{
-		IsAdmin: true,
-		AccessibleFeatures: map[string]bool{
-			FeatureSeasonalYearEndSpike: true,
-		},
-		Regions:      region.Regions{region.Unspecified},
-		RegionsKnown: true,
-	}
-	assert.True(t, admin.CanViewNational(SeasonalYearEndSpike))
-	assert.False(t, admin.CanViewNational(DuplicatePlanCosts))
-	assert.False(t, admin.CanViewNational("FUTURE_UNCLASSIFIED_INDICATOR"))
-
-	scoped := admin
-	scoped.Regions = region.Regions{region.Astana}
-	assert.False(t, scoped.CanViewNational(SeasonalYearEndSpike))
-	assert.True(t, scoped.CanViewRegion(SeasonalYearEndSpike, int32(region.Astana)))
-	assert.False(t, scoped.CanViewRegion(SeasonalYearEndSpike, int32(region.Almaty)))
-	assert.True(t, scoped.CanViewAssignedScope(SeasonalYearEndSpike))
+	assert.True(t, public.CanView(SeasonalYearEndSpike))
+	assert.True(t, public.CanView(DuplicatePlanCosts))
+	assert.True(t, public.CanView(UnitQuantityAnomalies))
+	assert.True(t, public.CanViewNational(SeasonalYearEndSpike))
+	assert.True(t, public.CanViewRegion(SeasonalYearEndSpike, 1))
+	assert.True(t, public.CanViewAssignedScope(SeasonalYearEndSpike))
+	assert.False(t, public.CanViewNational("FUTURE_UNCLASSIFIED_INDICATOR"))
 }
 
 func TestLegacyEventCatalogUsesExportNumberingAndFailsClosed(t *testing.T) {
@@ -104,24 +85,14 @@ func TestLegacyEventCatalogUsesExportNumberingAndFailsClosed(t *testing.T) {
 	}
 }
 
-func TestViewerAccessLegacyEventIDsApplyRoleAndFlags(t *testing.T) {
+func TestViewerAccessLegacyEventIDsIncludePublishedIndicators(t *testing.T) {
 	t.Parallel()
 
-	publicIDs := []int32{1, 5, 6, 3, 8, 9, 2, 7}
+	publicIDs := []int32{1, 5, 6, 3, 8, 9, 2, 7, 11, 12, 13}
 	assert.Equal(t, publicIDs, (ViewerAccess{}).LegacyEventIDs())
-
-	admin := ViewerAccess{
-		IsAdmin: true,
-		AccessibleFeatures: map[string]bool{
-			FeatureSeasonalYearEndSpike:  true,
-			FeatureDuplicatePlanCosts:    false,
-			FeatureUnitQuantityAnomalies: true,
-		},
-	}
-	assert.Equal(t, append(append([]int32(nil), publicIDs...), 11, 13), admin.LegacyEventIDs())
 }
 
-func TestViewerAccessTaskIndicatorIDsApplyRoleFlagsAndFailClosed(t *testing.T) {
+func TestViewerAccessTaskIndicatorIDsIncludePublishedIndicators(t *testing.T) {
 	t.Parallel()
 
 	publicIDs := []string{
@@ -133,26 +104,14 @@ func TestViewerAccessTaskIndicatorIDsApplyRoleFlagsAndFailClosed(t *testing.T) {
 		ContractFragmentation,
 		PartnershipIntensity,
 		JointBidders,
+		SeasonalYearEndSpike,
+		DuplicatePlanCosts,
+		UnitQuantityAnomalies,
 	}
 	assert.Equal(t, publicIDs, (ViewerAccess{}).TaskIndicatorIDs())
-
-	admin := ViewerAccess{
-		IsAdmin: true,
-		AccessibleFeatures: map[string]bool{
-			FeatureSeasonalYearEndSpike:  true,
-			FeatureDuplicatePlanCosts:    false,
-			FeatureUnitQuantityAnomalies: true,
-		},
-		RegionsKnown: true,
-	}
-	assert.Equal(
-		t,
-		append(append([]string(nil), publicIDs...), SeasonalYearEndSpike, UnitQuantityAnomalies),
-		admin.TaskIndicatorIDs(),
-	)
 
 	for _, definition := range TaskCatalog() {
 		assert.True(t, definition.Task)
 	}
-	assert.NotContains(t, admin.TaskIndicatorIDs(), "FUTURE_UNCLASSIFIED_INDICATOR")
+	assert.NotContains(t, (ViewerAccess{}).TaskIndicatorIDs(), "FUTURE_UNCLASSIFIED_INDICATOR")
 }

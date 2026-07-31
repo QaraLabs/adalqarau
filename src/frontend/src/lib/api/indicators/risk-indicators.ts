@@ -19,11 +19,7 @@ import type {
 } from "../proto";
 import { getErrorMessage } from "../errors";
 import { SortIndicator } from "../proto";
-import {
-  isIndicatorAccessVerified,
-  privateKey,
-  privateViewerScope,
-} from "../query-keys";
+import { privateKey, privateViewerScope } from "../query-keys";
 import { createGoClient } from "../transport";
 
 const QK = "risk-indicators";
@@ -75,28 +71,9 @@ export function useIndicatorAccessFlags() {
 }
 
 function useProtectedIndicatorAuthorization(indicator: SortIndicator) {
-  const { isAdmin, sessionRevision, user } = useAuth();
-  const accessQuery = useIndicatorAccessFlags();
-  const verified = isIndicatorAccessVerified(accessQuery);
-  const accessible =
-    verified &&
-    isAdmin &&
-    accessQuery.data?.flags.some(
-      (flag) => flag.indicator === indicator && flag.accessible === true,
-    ) === true;
-
   return {
-    accessible,
-    scope: {
-      viewer: privateViewerScope(user, sessionRevision),
-      indicator,
-      accessRevision: verified ? accessQuery.dataUpdatedAt : 0,
-      accessState: verified
-        ? "ready"
-        : accessQuery.isError
-          ? "error"
-          : "pending",
-    },
+    accessible: true,
+    scope: { indicator },
   };
 }
 

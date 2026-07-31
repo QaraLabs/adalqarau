@@ -41,12 +41,11 @@ func TestGetIndicatorsSummaryEnforcesRoleFlagAndAssignedRegionScope(t *testing.T
 		indicatormodel.AcceleratedPayments,
 		indicatormodel.AnomalousPrices,
 		indicatormodel.ContractFragmentation,
-	}
-	protectedIDs := []string{
 		indicatormodel.SeasonalYearEndSpike,
 		indicatormodel.DuplicatePlanCosts,
 		indicatormodel.UnitQuantityAnomalies,
 	}
+	protectedIDs := []string{}
 	tests := []struct {
 		name            string
 		roles           auth.UserRoles
@@ -194,8 +193,8 @@ func homeSummaryFixture() []homerepo.IndicatorSummary {
 
 func allHomeProtectedFeatures() map[string]bool {
 	return map[string]bool{
-		indicatormodel.FeatureSeasonalYearEndSpike:  true,
-		indicatormodel.FeatureDuplicatePlanCosts:    true,
-		indicatormodel.FeatureUnitQuantityAnomalies: true,
+		indicatormodel.KeySeasonalYearEndSpike:  true,
+		indicatormodel.KeyDuplicatePlanCosts:    true,
+		indicatormodel.KeyUnitQuantityAnomalies: true,
 	}
 }

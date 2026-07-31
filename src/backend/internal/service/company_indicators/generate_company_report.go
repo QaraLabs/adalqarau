@@ -443,55 +443,10 @@ func regionsScopeKey(regions []int32) string {
 }
 
 func (s *Service) effectiveReportIndicators(
-	ctx context.Context,
+	_ context.Context,
 	requested []pbshared.SortIndicator,
 ) ([]pbshared.SortIndicator, string, error) {
-	roles, hasRoles := context_info.GetRoles(ctx)
-	isAdmin := hasRoles && roles.IsAdmin()
-	accessScope := "non_admin"
-	if isAdmin {
-		accessScope = "admin"
-	}
-
-	needsAdminAccess := false
-	for _, indicator := range requested {
-		if isReportAdminGatedIndicator(indicator) {
-			needsAdminAccess = true
-			break
-		}
-	}
-
-	accessibleAdminGated := map[pbshared.SortIndicator]bool{}
-	if isAdmin && needsAdminAccess {
-		accessRepo, ok := s.repo.(adminGatedIndicatorAccessRepository)
-		if !ok {
-			return nil, accessScope, fmt.Errorf("admin-gated indicator access is not configured")
-		}
-		var err error
-		accessibleAdminGated, err = accessRepo.AccessibleAdminGatedIndicators(ctx)
-		if err != nil {
-			return nil, accessScope, err
-		}
-	}
-
-	effective := make([]pbshared.SortIndicator, 0, len(requested))
-	for _, indicator := range requested {
-		if !isReportAdminGatedIndicator(indicator) || accessibleAdminGated[indicator] {
-			effective = append(effective, indicator)
-		}
-	}
-	return effective, accessScope, nil
-}
-
-func isReportAdminGatedIndicator(indicator pbshared.SortIndicator) bool {
-	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
-		return true
-	default:
-		return false
-	}
+	return requested, "public", nil
 }
 
 func indicatorsScopeKey(indicators []pbshared.SortIndicator) string {

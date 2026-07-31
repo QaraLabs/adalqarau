@@ -33,14 +33,16 @@ func TestNormalizeIndicatorDetailsRequest(t *testing.T) {
 	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE, *normalized.indicatorType)
 }
 
-func TestNormalizeIndicatorDetailsRequestRejectsAdminGatedIndicator(t *testing.T) {
+func TestNormalizeIndicatorDetailsRequestAcceptsPublishedIndicator(t *testing.T) {
 	t.Parallel()
 
 	indicator := pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
-	_, err := normalizeIndicatorDetailsRequest(t.Context(), &pb.GetCompanyIndicatorsRequest{
+	normalized, err := normalizeIndicatorDetailsRequest(t.Context(), &pb.GetCompanyIndicatorsRequest{
 		Bin: "123", Year: int32Ptr(2024),
 		IndicatorType: &indicator,
 	})
 
-	require.Error(t, err)
+	require.NoError(t, err)
+	require.NotNil(t, normalized.indicatorType)
+	assert.Equal(t, indicator, *normalized.indicatorType)
 }

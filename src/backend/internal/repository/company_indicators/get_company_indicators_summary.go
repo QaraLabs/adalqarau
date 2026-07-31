@@ -38,12 +38,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 ) (*company_indicators.IndicatorSummary, error) {
 	const op = "company_indicators.Repository.GetCompanyIndicatorsSummary"
 
-	accessible, err := r.accessibleAdminGatedIndicators(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("%s: indicator access: %w", op, err)
-	}
-
-	cacheKey := companyIndicatorsSummaryCacheKey(bin, year, accessible)
+	cacheKey := companyIndicatorsSummaryCacheKey(bin, year)
 	if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
 		return summary, nil
 	}
@@ -58,7 +53,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		return nil, fmt.Errorf("%s: yearly cache: %w", op, err)
 	}
 
-	activeAggregate, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin, accessible)
+	activeAggregate, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin)
 	if err != nil {
 		return nil, fmt.Errorf("%s: active standalone counts: %w", op, err)
 	}
@@ -118,14 +113,8 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 func companyIndicatorsSummaryCacheKey(
 	bin string,
 	year int32,
-	accessible map[string]bool,
 ) string {
-	indicators := make([]string, 0, len(accessible))
-	for indicator := range accessible {
-		indicators = append(indicators, indicator)
-	}
-	sort.Strings(indicators)
-	return fmt.Sprintf("%s:%d:%v", bin, year, indicators)
+	return fmt.Sprintf("%s:%d", bin, year)
 }
 
 func (r *Repository) cachedCompanyIndicatorsSummary(

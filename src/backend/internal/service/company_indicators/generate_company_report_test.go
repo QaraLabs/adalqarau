@@ -167,7 +167,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	assert.Equal(t, "1,2,3", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
-		"2024:non_admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 		}),
@@ -268,7 +268,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Equal(t, "1,2", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
-		"2024:non_admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 		}),
 		cache.capturedIndicatorsScope,
@@ -288,7 +288,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Equal(t, resp.GetUrl(), notifier.url)
 }
 
-func TestGenerateCompanyReport_CacheIsSegmentedByEffectiveAccess(t *testing.T) {
+func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testing.T) {
 	t.Parallel()
 
 	enabled := true
@@ -351,7 +351,7 @@ func TestGenerateCompanyReport_CacheIsSegmentedByEffectiveAccess(t *testing.T) {
 	require.Len(t, cache.capturedScopes, 3)
 	assert.Equal(
 		t,
-		"2024:admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		}),
@@ -359,20 +359,22 @@ func TestGenerateCompanyReport_CacheIsSegmentedByEffectiveAccess(t *testing.T) {
 	)
 	assert.Equal(
 		t,
-		"2024:admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		}),
 		cache.capturedScopes[1],
 	)
 	assert.Equal(
 		t,
-		"2024:non_admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		}),
 		cache.capturedScopes[2],
 	)
-	assert.NotEqual(t, adminEnabled.GetUrl(), adminDisabled.GetUrl())
-	assert.NotEqual(t, adminDisabled.GetUrl(), userReport.GetUrl())
+	assert.Equal(t, adminEnabled.GetUrl(), adminDisabled.GetUrl())
+	assert.Equal(t, adminDisabled.GetUrl(), userReport.GetUrl())
 }
 
 type stubReportStorage struct {

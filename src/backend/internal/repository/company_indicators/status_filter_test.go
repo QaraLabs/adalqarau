@@ -19,8 +19,8 @@ import (
 
 const (
 	expectedIndicatorSummaryRowQueryCount  = 1
-	expectedIndicatorSummaryRowsQueryCount = 3
-	expectedIndicatorListQueryCount        = 13
+	expectedIndicatorSummaryRowsQueryCount = 2
+	expectedIndicatorListQueryCount        = 12
 )
 
 type statusFilterRowStub struct{}
@@ -198,14 +198,11 @@ func assertUsesCompanyIndicatorCountsCache(t *testing.T, pool *statusFilterPoolS
 	assert.Contains(t, allTimeCall.query, "analytics_company_indicator_counts")
 	assert.Equal(t, []any{bin}, allTimeCall.args)
 
-	accessFlagsCall := pool.queryCalls[0]
-	assert.Contains(t, accessFlagsCall.query, "indicator_access_flags")
-
-	yearlyCall := pool.queryCalls[1]
+	yearlyCall := pool.queryCalls[0]
 	assert.Contains(t, yearlyCall.query, "analytics_company_indicator_yearly_counts")
 	assert.Equal(t, []any{bin}, yearlyCall.args)
 
-	activeStandaloneCall := pool.queryCalls[2]
+	activeStandaloneCall := pool.queryCalls[1]
 	assert.Contains(t, activeStandaloneCall.query, "seasonal_year_end_spike")
 	assert.Contains(t, activeStandaloneCall.query, "duplicate_plan_costs")
 	assert.Contains(t, activeStandaloneCall.query, "unit_quantity_anomalies")
@@ -235,7 +232,7 @@ func TestRepository_GetCompanyIndicatorsSummary_UsesCachedIndicatorCounts(t *tes
 	assertUsesCompanyIndicatorCountsCache(t, pool, bin)
 }
 
-func TestRepository_GetCompanyIndicatorsSummary_CacheIsSegmentedByAccess(t *testing.T) {
+func TestRepository_GetCompanyIndicatorsSummary_CacheIsSharedAcrossRoles(t *testing.T) {
 	t.Parallel()
 
 	pool := &statusFilterPoolStub{}
@@ -252,9 +249,9 @@ func TestRepository_GetCompanyIndicatorsSummary_CacheIsSegmentedByAccess(t *test
 	userSummary, err := repo.GetCompanyIndicatorsSummary(userCtx, "060140010653", 2024)
 	require.NoError(t, err)
 
-	assert.NotSame(t, adminSummary, userSummary)
-	assert.Len(t, repo.summaryCache, 2)
-	require.Len(t, pool.rowCalls, 2)
+	assert.Same(t, adminSummary, userSummary)
+	assert.Len(t, repo.summaryCache, 1)
+	require.Len(t, pool.rowCalls, 1)
 }
 
 func TestRepository_GetCompanyIndicatorsAll_UsesIntegerStatusArguments(t *testing.T) {
@@ -281,77 +278,7 @@ func TestRepository_GetCompanyIndicatorsAll_UsesIntegerStatusArguments(t *testin
 	assertUsesIntegerInReviewStatus(t, pool.queryCalls[1:])
 }
 
-func TestRepository_IndicatorAccessErrorsPropagateToDetailsAndSummary(t *testing.T) {
-	t.Parallel()
-
-	testErr := errors.New("access flags failed")
-	phases := []struct {
-		name      string
-		configure func(*statusFilterPoolStub)
-	}{
-		{
-			name: "query",
-			configure: func(pool *statusFilterPoolStub) {
-				pool.accessQueryErr = testErr
-			},
-		},
-		{
-			name: "scan",
-			configure: func(pool *statusFilterPoolStub) {
-				pool.accessScanErr = testErr
-			},
-		},
-		{
-			name: "rows",
-			configure: func(pool *statusFilterPoolStub) {
-				pool.accessRowsErr = testErr
-			},
-		},
-	}
-
-	callers := []struct {
-		name string
-		call func(context.Context, *Repository) error
-	}{
-		{
-			name: "details",
-			call: func(ctx context.Context, repo *Repository) error {
-				indicator := pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
-				_, err := repo.GetCompanyIndicators(ctx, "060140010653", 2024, &indicator, 10, 0)
-				return err
-			},
-		},
-		{
-			name: "summary",
-			call: func(ctx context.Context, repo *Repository) error {
-				_, err := repo.GetCompanyIndicatorsSummary(ctx, "060140010653", 2024)
-				return err
-			},
-		},
-	}
-
-	for _, caller := range callers {
-		for _, phase := range phases {
-			t.Run(caller.name+"_"+phase.name, func(t *testing.T) {
-				t.Parallel()
-
-				pool := &statusFilterPoolStub{}
-				phase.configure(pool)
-				repo := NewCompanyIndicatorsRepository(db.New(pool))
-				ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-					Roles: auth.UserRoles{auth.UserRoleAdmin},
-				})
-
-				err := caller.call(ctx, repo)
-
-				require.Error(t, err)
-				assert.ErrorIs(t, err, testErr)
-			})
-		}
-	}
-}
-
-func TestRepository_AdminGatedIndicatorsAreExcludedWithoutAdminRole(t *testing.T) {
+func TestRepository_PublishedIndicatorsAreIncludedWithoutAdminRole(t *testing.T) {
 	t.Parallel()
 
 	pool := &statusFilterPoolStub{}
@@ -364,10 +291,13 @@ func TestRepository_AdminGatedIndicatorsAreExcludedWithoutAdminRole(t *testing.T
 
 	require.NoError(t, err)
 	assert.Empty(t, appearances)
-	require.Len(t, pool.queryCalls, expectedIndicatorListQueryCount-4)
+	require.Len(t, pool.queryCalls, expectedIndicatorListQueryCount)
+	queries := make([]string, 0, len(pool.queryCalls))
 	for _, call := range pool.queryCalls {
-		assert.NotContains(t, call.query, "seasonal_year_end_spike")
-		assert.NotContains(t, call.query, "duplicate_plan_costs")
-		assert.NotContains(t, call.query, "unit_quantity_anomalies")
+		queries = append(queries, call.query)
 	}
+	joined := strings.Join(queries, "\n")
+	assert.Contains(t, joined, "seasonal_year_end_spike")
+	assert.Contains(t, joined, "duplicate_plan_costs")
+	assert.Contains(t, joined, "unit_quantity_anomalies")
 }

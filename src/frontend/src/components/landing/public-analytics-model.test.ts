@@ -124,8 +124,8 @@ describe("public analytics chart options", () => {
     expect(series[0]?.data[0]?.value[2]).toBeCloseTo(1);
   });
 
-  test("strips every protected indicator from public visualization slices", () => {
-    const protectedIndicators = [
+  test("keeps published indicators in public visualization slices", () => {
+    const publishedIndicators = [
       "SEASONAL_YEAR_END_SPIKE",
       "DUPLICATE_PLAN_COSTS",
       "UNIT_QUANTITY_ANOMALIES",
@@ -141,7 +141,7 @@ describe("public analytics chart options", () => {
     };
 
     const yearOption = buildIndicatorYearOption(
-      [baseline, ...protectedIndicators],
+      [baseline, ...publishedIndicators],
       "raw",
       "en",
       copy,
@@ -150,7 +150,12 @@ describe("public analytics chart options", () => {
       (yearOption.series as Array<{ name: string }>).map(
         (series) => series.name,
       ),
-    ).toEqual(["Baseline"]);
+    ).toEqual([
+      "Baseline",
+      "SEASONAL_YEAR_END_SPIKE",
+      "DUPLICATE_PLAN_COSTS",
+      "UNIT_QUANTITY_ANOMALIES",
+    ]);
 
     const regionOption = buildRegionOption(
       [
@@ -159,7 +164,7 @@ describe("public analytics chart options", () => {
           regionId: 1,
           indicators: [
             { indicator: baseline.indicator, label: baseline.label, count: 1 },
-            ...protectedIndicators.map((indicator) => ({
+            ...publishedIndicators.map((indicator) => ({
               indicator: indicator.indicator,
               label: indicator.label,
               count: 99,
@@ -175,11 +180,14 @@ describe("public analytics chart options", () => {
     }>;
     expect(regionSeries[0]?.data.map((item) => item.indicator)).toEqual([
       "Baseline",
+      "SEASONAL_YEAR_END_SPIKE",
+      "DUPLICATE_PLAN_COSTS",
+      "UNIT_QUANTITY_ANOMALIES",
     ]);
 
     const trendOption = buildRegionalTrendOption(
       {
-        indicators: [baseline, ...protectedIndicators],
+        indicators: [baseline, ...publishedIndicators],
         contractsByYears: [{ year: 2025, count: 10 }],
       },
       "raw",
@@ -190,6 +198,12 @@ describe("public analytics chart options", () => {
       (trendOption.series as Array<{ name: string }>).map(
         (series) => series.name,
       ),
-    ).toEqual(["Contracts", "Baseline"]);
+    ).toEqual([
+      "Contracts",
+      "Baseline",
+      "SEASONAL_YEAR_END_SPIKE",
+      "DUPLICATE_PLAN_COSTS",
+      "UNIT_QUANTITY_ANOMALIES",
+    ]);
   });
 });

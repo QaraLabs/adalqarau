@@ -22,9 +22,9 @@ import (
 )
 
 const (
-	IndicatorSeasonalYearEndSpike  = indicatormodel.FeatureSeasonalYearEndSpike
-	IndicatorDuplicatePlanCosts    = indicatormodel.FeatureDuplicatePlanCosts
-	IndicatorUnitQuantityAnomalies = indicatormodel.FeatureUnitQuantityAnomalies
+	IndicatorSeasonalYearEndSpike  = indicatormodel.KeySeasonalYearEndSpike
+	IndicatorDuplicatePlanCosts    = indicatormodel.KeyDuplicatePlanCosts
+	IndicatorUnitQuantityAnomalies = indicatormodel.KeyUnitQuantityAnomalies
 
 	seasonalBusinessTimezone = "Asia/Almaty"
 	seasonalMinPaymentDate   = "2000-01-01"
@@ -434,6 +434,11 @@ func (s *Service) GetUnitQuantityAnomaliesLastUpdated(ctx context.Context) (*tim
 
 func (s *Service) ensureIndicatorAccess(ctx context.Context, indicator string) error {
 	const op = "risk_indicators.Service.ensureIndicatorAccess"
+	for _, definition := range indicatormodel.Catalog() {
+		if definition.JobName == indicator && definition.Access == indicatormodel.AccessPublic {
+			return nil
+		}
+	}
 
 	roles, err := rolesFromContext(ctx)
 	if err != nil {

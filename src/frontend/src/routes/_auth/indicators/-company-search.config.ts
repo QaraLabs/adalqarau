@@ -345,7 +345,6 @@ export type SummaryCard = {
   count: number;
   breakdown: IndicatorSummaryStat["breakdown"];
   icon: typeof ArrowDownUp;
-  testing?: boolean;
 };
 
 type CompanySummaryCardConfig = {

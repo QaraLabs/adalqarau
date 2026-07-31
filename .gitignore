@@ -17,3 +17,4 @@ Thumbs.db
 *.log
 
 .pi-subagents/
+.direnv/

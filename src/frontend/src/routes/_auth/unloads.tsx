@@ -4,7 +4,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Download, List, Loader2, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { Page } from "@/components/page-shell";
-import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -73,6 +72,9 @@ const CREATE_UNLOAD_INDICATORS = [
   Indicator.ANOMALOUS_PRICES,
   Indicator.CONTRACT_FRAGMENTATION,
   Indicator.SUSPICIOUS_CONTRACTS,
+  Indicator.SEASONAL_YEAR_END_SPIKE,
+  Indicator.DUPLICATE_PLAN_COSTS,
+  Indicator.UNIT_QUANTITY_ANOMALIES,
 ] as const;
 
 const DEFAULT_UNLOAD_YEAR = new Date().getFullYear() - 1;
@@ -186,18 +188,6 @@ function getUnloadIndicatorLabel(
   return unloadIndicatorLabels[indicator] ?? String(indicator);
 }
 
-function isTestingUnloadIndicator(indicator: number) {
-  return (
-    indicator === Indicator.SEASONAL_YEAR_END_SPIKE ||
-    indicator === Indicator.DUPLICATE_PLAN_COSTS ||
-    indicator === Indicator.UNIT_QUANTITY_ANOMALIES
-  );
-}
-
-function isTestingUnloadToken(token: string) {
-  return ["11", "12", "13"].includes(token.trim());
-}
-
 function reportDisplayName(report: MyCompanyReport, copy: UnloadsCopy) {
   return (
     report.companyName?.trim() || `${copy.companyReportFallback} ${report.bin}`
@@ -209,7 +199,7 @@ function reportIndicators(
   copy: UnloadsCopy,
   indicatorLabels: ReturnType<typeof useIndicatorLabels>,
   unloadIndicatorTokenLabels: ReturnType<typeof useUnloadIndicatorTokenLabels>,
-): Array<{ name: string; count: number; testing?: boolean }> {
+): Array<{ name: string; count: number }> {
   const indicatorCountFields: Array<{
     label: string;
     key: keyof IndicatorCounts;
@@ -247,7 +237,6 @@ function reportIndicators(
     .map((t) => ({
       name: indicatorLabel(t, unloadIndicatorTokenLabels),
       count: 1,
-      testing: isTestingUnloadToken(t),
     }));
 }
 
@@ -416,9 +405,6 @@ function createDataUnloadColumns({
             row.original.indicator,
             unloadIndicatorLabels,
           )}
-          {isTestingUnloadIndicator(row.original.indicator) ? (
-            <TestingFeatureBadge compact />
-          ) : null}
         </div>
       ),
     },
@@ -646,7 +632,6 @@ function CompanyReportDetailsDialog({
                   >
                     <span className="mr-3 flex min-w-0 items-center gap-2">
                       <span>{item.name}</span>
-                      {item.testing ? <TestingFeatureBadge compact /> : null}
                     </span>
                     <Badge variant="secondary">{item.count}</Badge>
                   </div>

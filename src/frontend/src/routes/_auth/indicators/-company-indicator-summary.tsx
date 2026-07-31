@@ -5,7 +5,6 @@ import type {
 import { Building2, FileText, Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import { RiskScore } from "@/components/risk-score";
-import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,7 +15,7 @@ import {
   useGenerateCompanyReport,
 } from "@/lib/api/company-indicators";
 import { useAuth } from "@/lib/auth-context";
-import { isTestingSortIndicator, useIndicatorLabels } from "@/lib/bindings";
+import { useIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
@@ -51,7 +50,6 @@ export function useCompanySummaryCards(
         count: getCompanySummaryCount(stat, fallbackCount, selectedYear),
         breakdown: stat?.breakdown ?? [],
         icon: config.icon,
-        testing: isTestingSortIndicator(stat?.indicatorType ?? 0),
       };
     }).filter((card) => card.count > 0);
   }, [indicatorLabels, selectedYear, summary]);
@@ -256,7 +254,6 @@ export function CompanySummaryCards({
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium">
                     <span>{card.label}</span>
-                    {card.testing ? <TestingFeatureBadge compact /> : null}
                   </div>
                   {card.breakdown.length > 0 && (
                     <div className="mt-2 space-y-1 border-t pt-2 text-xs text-muted-foreground">

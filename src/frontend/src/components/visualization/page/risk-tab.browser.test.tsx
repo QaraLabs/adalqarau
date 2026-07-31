@@ -25,7 +25,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ),
 }));
 
-const protectedIndicators = [
+const publishedIndicators = [
   "SEASONAL_YEAR_END_SPIKE",
   "DUPLICATE_PLAN_COSTS",
   "UNIT_QUANTITY_ANOMALIES",
@@ -34,7 +34,7 @@ const protectedIndicators = [
 const indicatorsByYear = create(GetIndicatorsByYearResponseSchema, {
   indicators: [
     "CONTRACT_SUM_INCREASE",
-    ...protectedIndicators,
+    ...publishedIndicators,
     "FUTURE_UNCLASSIFIED_INDICATOR",
   ].map((indicator, index) => ({
     indicator,
@@ -94,7 +94,7 @@ test.each([
   { name: "empty unrestricted scope", regions: [] },
   { name: "explicit complete region list", regions: CONCRETE_REGIONS },
 ])(
-  "an enabled admin with $name sees every protected visualization series",
+  "an enabled admin with $name sees every published visualization series",
   async ({ regions }) => {
     const { copy, screen } = await renderRiskTab({
       isAdmin: true,
@@ -102,7 +102,7 @@ test.each([
       regions,
     });
 
-    for (const indicator of protectedIndicators) {
+    for (const indicator of publishedIndicators) {
       await expect
         .element(
           screen.getByRole("button", { name: copy.indicators[indicator] }),
@@ -132,7 +132,7 @@ test.each([
       regions: [Region.ASTANA],
     },
   },
-])("raw protected rows never render for $name", async ({ access }) => {
+])("published rows render for $name", async ({ access }) => {
   const { copy, screen } = await renderRiskTab(access);
 
   await expect
@@ -142,7 +142,12 @@ test.each([
       }),
     )
     .toBeInTheDocument();
-  for (const indicator of protectedIndicators) {
-    expect(document.body.textContent).not.toContain(copy.indicators[indicator]);
+  for (const indicator of publishedIndicators) {
+    await expect
+      .element(screen.getByRole("button", { name: copy.indicators[indicator] }))
+      .toBeInTheDocument();
   }
+  expect(document.body.textContent).not.toContain(
+    "FUTURE_UNCLASSIFIED_INDICATOR",
+  );
 });

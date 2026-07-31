@@ -22,8 +22,8 @@ import (
 func TestHomeActivityFeedsPassExactRoleFlagAndRegionScope(t *testing.T) {
 	t.Parallel()
 
-	publicIDs := []int32{1, 5, 6, 3, 8, 9, 2, 7}
-	allIDs := append(append([]int32(nil), publicIDs...), 11, 12, 13)
+	publicIDs := []int32{1, 5, 6, 3, 8, 9, 2, 7, 11, 12, 13}
+	allIDs := publicIDs
 	tests := []struct {
 		name       string
 		roles      auth.UserRoles
@@ -46,7 +46,7 @@ func TestHomeActivityFeedsPassExactRoleFlagAndRegionScope(t *testing.T) {
 			name: "scoped admin with one flag", roles: auth.UserRoles{auth.UserRoleAdmin},
 			regions:  region.Regions{region.Astana},
 			features: map[string]bool{"seasonal_year_end_spike": true},
-			wantIDs:  append(append([]int32(nil), publicIDs...), 11), wantChecks: 2,
+			wantIDs:  publicIDs, wantChecks: 2,
 		},
 		{
 			name: "admin without flags", roles: auth.UserRoles{auth.UserRoleAdmin},

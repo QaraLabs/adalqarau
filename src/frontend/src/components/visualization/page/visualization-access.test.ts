@@ -32,7 +32,7 @@ const allFlags = [
 describe("visualization access sanitizer", () => {
   it.each([
     {
-      name: "unrestricted admin with flags sees national protected series",
+      name: "unrestricted admin sees published series",
       access: { isAdmin: true, flags: allFlags, regions: [] },
       scope: { type: "national" } as const,
       expected: indicators.map((item) => item.indicator),
@@ -58,40 +58,40 @@ describe("visualization access sanitizer", () => {
       expected: indicators.map((item) => item.indicator),
     },
     {
-      name: "admin without flags fails closed",
+      name: "admin without flags sees published series",
       access: { isAdmin: true, flags: undefined, regions: [] },
       scope: { type: "national" } as const,
-      expected: ["CONTRACT_SUM_INCREASE"],
+      expected: indicators.map((item) => item.indicator),
     },
     {
-      name: "non-admin cannot use fixture flags",
+      name: "non-admin sees published series",
       access: { isAdmin: false, flags: allFlags, regions: [] },
       scope: { type: "national" } as const,
-      expected: ["CONTRACT_SUM_INCREASE"],
+      expected: indicators.map((item) => item.indicator),
     },
     {
-      name: "scoped admin cannot see national protected series",
+      name: "scoped admin sees national published series",
       access: { isAdmin: true, flags: allFlags, regions: [Region.ASTANA] },
       scope: { type: "national" } as const,
-      expected: ["CONTRACT_SUM_INCREASE"],
+      expected: indicators.map((item) => item.indicator),
     },
     {
-      name: "scoped admin sees protected series in an allowed region",
+      name: "scoped admin sees published series in an allowed region",
       access: { isAdmin: true, flags: allFlags, regions: [Region.ASTANA] },
       scope: { type: "region", regionId: Region.ASTANA } as const,
       expected: indicators.map((item) => item.indicator),
     },
     {
-      name: "scoped admin cannot see protected series outside scope",
+      name: "scoped admin sees published series outside scope",
       access: { isAdmin: true, flags: allFlags, regions: [Region.ASTANA] },
       scope: { type: "region", regionId: Region.ALMATY } as const,
-      expected: ["CONTRACT_SUM_INCREASE"],
+      expected: indicators.map((item) => item.indicator),
     },
     {
-      name: "missing region metadata fails closed for protected series",
+      name: "missing region metadata does not hide published series",
       access: { isAdmin: true, flags: allFlags },
       scope: { type: "region", regionId: Region.ASTANA } as const,
-      expected: ["CONTRACT_SUM_INCREASE"],
+      expected: indicators.map((item) => item.indicator),
     },
   ])("$name", ({ access, scope, expected }) => {
     expect(
@@ -101,36 +101,6 @@ describe("visualization access sanitizer", () => {
         scope,
       ).map((item) => item.indicator),
     ).toEqual(expected);
-  });
-
-  it.each([
-    {
-      indicator: "SEASONAL_YEAR_END_SPIKE",
-      flag: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
-    },
-    {
-      indicator: "DUPLICATE_PLAN_COSTS",
-      flag: SortIndicator.DUPLICATE_PLAN_COSTS,
-    },
-    {
-      indicator: "UNIT_QUANTITY_ANOMALIES",
-      flag: SortIndicator.UNIT_QUANTITY_ANOMALIES,
-    },
-  ])("isolates $indicator to its exact access flag", ({ indicator, flag }) => {
-    const visible = sanitizeVisualizationIndicators(
-      indicators,
-      {
-        isAdmin: true,
-        flags: [{ indicator: flag, accessible: true }],
-        regions: [],
-      },
-      { type: "national" },
-    );
-
-    expect(visible.map((item) => item.indicator)).toEqual([
-      "CONTRACT_SUM_INCREASE",
-      indicator,
-    ]);
   });
 
   it("keeps a known public indicator and rejects unknown future IDs", () => {

@@ -169,25 +169,19 @@ const INDICATOR_NAV_CONFIG = [
     message: NEW_INDICATOR_MESSAGES.seasonalYearEndSpike,
     to: "/indicators/seasonal-year-end-spike",
     accessKey: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    testing: true,
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: NEW_INDICATOR_MESSAGES.duplicatePlanCosts,
     to: "/indicators/duplicate-plan-costs",
     accessKey: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    testing: true,
+    legacyVisibleWithoutMetadata: true,
   },
   {
     message: NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
     to: "/indicators/unit-quantity-anomalies",
     accessKey: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    testing: true,
+    legacyVisibleWithoutMetadata: true,
   },
 ] as const satisfies ReadonlyArray<{
   message: MessageFn;
@@ -295,14 +289,6 @@ export function getSortIndicatorLabels() {
 
 export function getUnloadIndicatorTokenLabels() {
   return translateRecord(UNLOAD_INDICATOR_TOKEN_MESSAGES);
-}
-
-export function isTestingSortIndicator(indicator: number) {
-  return (
-    indicator === SortIndicator.SEASONAL_YEAR_END_SPIKE ||
-    indicator === SortIndicator.DUPLICATE_PLAN_COSTS ||
-    indicator === SortIndicator.UNIT_QUANTITY_ANOMALIES
-  );
 }
 
 export function getIndicatorNav(

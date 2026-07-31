@@ -119,15 +119,6 @@ func normalizeIndicatorDetailsRequest(
 	if req.GetIndicatorType() != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED {
 		indicator := req.GetIndicatorType()
 		indicatorType = &indicator
-		if isAdminGatedCompanyIndicator(indicator) {
-			roles, rolesFound := context_info.GetRoles(ctx)
-			if !rolesFound || !roles.IsAdmin() {
-				return indicatorDetailsRequest{}, human_error.AccessDenied(
-					nil,
-					"Индикатор доступен только администратору",
-				)
-			}
-		}
 	}
 
 	return indicatorDetailsRequest{
@@ -326,17 +317,6 @@ func (s *Service) calculateTotalCount(
 		return summary.TotalCount
 	}
 	return summary.TotalCount
-}
-
-func isAdminGatedCompanyIndicator(indicator pbshared.SortIndicator) bool {
-	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
-		return true
-	default:
-		return false
-	}
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {

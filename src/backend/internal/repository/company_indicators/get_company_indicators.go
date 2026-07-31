@@ -123,17 +123,7 @@ func (r *Repository) indicatorFetchers(ctx context.Context) ([]indicatorFetcher,
 		},
 	}
 
-	accessible, err := r.accessibleAdminGatedIndicators(ctx)
-	if err != nil {
-		return nil, err
-	}
-	filtered := fetchers[:len(fetchers)-3]
-	for _, fetcher := range fetchers[len(fetchers)-3:] {
-		if accessible[adminGatedIndicatorKey(fetcher.indicator)] {
-			filtered = append(filtered, fetcher)
-		}
-	}
-	return filtered, nil
+	return fetchers, nil
 }
 
 func (r *Repository) AccessibleAdminGatedIndicators(

@@ -17,9 +17,9 @@ const (
 )
 
 const (
-	FeatureSeasonalYearEndSpike  = "seasonal_year_end_spike"
-	FeatureDuplicatePlanCosts    = "duplicate_plan_costs"
-	FeatureUnitQuantityAnomalies = "unit_quantity_anomalies"
+	KeySeasonalYearEndSpike  = "seasonal_year_end_spike"
+	KeyDuplicatePlanCosts    = "duplicate_plan_costs"
+	KeyUnitQuantityAnomalies = "unit_quantity_anomalies"
 )
 
 const (
@@ -97,20 +97,20 @@ func Catalog() []Definition {
 		},
 		{
 			Indicator: SeasonalYearEndSpike, Label: "Сезонный всплеск в конце года",
-			Route: "/indicators/seasonal-year-end-spike", JobName: FeatureSeasonalYearEndSpike,
-			FeatureFlag: FeatureSeasonalYearEndSpike, Access: AccessAdminFeature, Dashboard: true, Task: true,
+			Route: "/indicators/seasonal-year-end-spike", JobName: KeySeasonalYearEndSpike,
+			Access: AccessPublic, Dashboard: true, Task: true,
 			LegacyEvent: LegacyEventSeasonalYearEndSpike,
 		},
 		{
 			Indicator: DuplicatePlanCosts, Label: "Дублирование затрат в планах",
-			Route: "/indicators/duplicate-plan-costs", JobName: FeatureDuplicatePlanCosts,
-			FeatureFlag: FeatureDuplicatePlanCosts, Access: AccessAdminFeature, Dashboard: true, Task: true,
+			Route: "/indicators/duplicate-plan-costs", JobName: KeyDuplicatePlanCosts,
+			Access: AccessPublic, Dashboard: true, Task: true,
 			LegacyEvent: LegacyEventDuplicatePlanCosts,
 		},
 		{
 			Indicator: UnitQuantityAnomalies, Label: "Аномалии цены за единицу ТРУ",
-			Route: "/indicators/unit-quantity-anomalies", JobName: FeatureUnitQuantityAnomalies,
-			FeatureFlag: FeatureUnitQuantityAnomalies, Access: AccessAdminFeature, Dashboard: true, Task: true,
+			Route: "/indicators/unit-quantity-anomalies", JobName: KeyUnitQuantityAnomalies,
+			Access: AccessPublic, Dashboard: true, Task: true,
 			LegacyEvent: LegacyEventUnitQuantityAnomalies,
 		},
 	}

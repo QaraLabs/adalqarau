@@ -43,11 +43,11 @@ func (r *Repository) ListYears(ctx context.Context, indicator string) ([]int32, 
 	var years []int32
 	var err error
 	switch indicator {
-	case indicatormodel.FeatureSeasonalYearEndSpike:
+	case indicatormodel.KeySeasonalYearEndSpike:
 		years, err = r.queries.ListSeasonalYearEndSpikeYears(ctx)
-	case indicatormodel.FeatureDuplicatePlanCosts:
+	case indicatormodel.KeyDuplicatePlanCosts:
 		years, err = r.queries.ListDuplicatePlanCostYears(ctx)
-	case indicatormodel.FeatureUnitQuantityAnomalies:
+	case indicatormodel.KeyUnitQuantityAnomalies:
 		years, err = r.queries.ListUnitQuantityAnomalyYears(ctx)
 	default:
 		return nil, fmt.Errorf("unsupported risk indicator %q", indicator)
@@ -163,11 +163,11 @@ func (r *Repository) Update(ctx context.Context, indicator string, u indicatormo
 	created := pgtype.Timestamptz{Time: u.CreatedAt, Valid: true}
 	var err error
 	switch indicator {
-	case indicatormodel.FeatureSeasonalYearEndSpike:
+	case indicatormodel.KeySeasonalYearEndSpike:
 		err = r.queries.UpdateSeasonalYearEndSpikeStatus(ctx, db.UpdateSeasonalYearEndSpikeStatusParams{Indicator: indicatormodel.LegacyEventSeasonalYearEndSpike, EventStatus: u.Status, Login: u.Login, CreatedAt: created, Reason: u.Reason, Status: u.Status, InProgress: inProgress, AssignedTo: u.AssignedTo, InReview: inReview, ID: u.ID, E2eRunID: u.E2ERunID})
-	case indicatormodel.FeatureDuplicatePlanCosts:
+	case indicatormodel.KeyDuplicatePlanCosts:
 		err = r.queries.UpdateDuplicatePlanCostStatus(ctx, db.UpdateDuplicatePlanCostStatusParams{Indicator: indicatormodel.LegacyEventDuplicatePlanCosts, EventStatus: u.Status, Login: u.Login, CreatedAt: created, Reason: u.Reason, Status: u.Status, InProgress: inProgress, AssignedTo: u.AssignedTo, InReview: inReview, ID: u.ID, E2eRunID: u.E2ERunID})
-	case indicatormodel.FeatureUnitQuantityAnomalies:
+	case indicatormodel.KeyUnitQuantityAnomalies:
 		err = r.queries.UpdateUnitQuantityAnomalyStatus(ctx, db.UpdateUnitQuantityAnomalyStatusParams{Indicator: indicatormodel.LegacyEventUnitQuantityAnomalies, EventStatus: u.Status, Login: u.Login, CreatedAt: created, Reason: u.Reason, Status: u.Status, InProgress: inProgress, AssignedTo: u.AssignedTo, InReview: inReview, ID: u.ID, E2eRunID: u.E2ERunID})
 	default:
 		return fmt.Errorf("unsupported risk indicator %q", indicator)
@@ -182,11 +182,11 @@ func (r *Repository) LastUpdated(ctx context.Context, indicator string) (*time.T
 	var value pgtype.Timestamptz
 	var err error
 	switch indicator {
-	case indicatormodel.FeatureSeasonalYearEndSpike:
+	case indicatormodel.KeySeasonalYearEndSpike:
 		value, err = r.queries.GetSeasonalYearEndSpikeLastUpdated(ctx)
-	case indicatormodel.FeatureDuplicatePlanCosts:
+	case indicatormodel.KeyDuplicatePlanCosts:
 		value, err = r.queries.GetDuplicatePlanCostsLastUpdated(ctx)
-	case indicatormodel.FeatureUnitQuantityAnomalies:
+	case indicatormodel.KeyUnitQuantityAnomalies:
 		value, err = r.queries.GetUnitQuantityAnomaliesLastUpdated(ctx)
 	default:
 		return nil, fmt.Errorf("unsupported risk indicator %q", indicator)

@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SortIndicator } from "@/lib/api/proto";
-import {
-  getIndicatorNav,
-  getIndicatorRouteAccess,
-  isTestingSortIndicator,
-} from "@/lib/bindings";
+import { getIndicatorNav, getIndicatorRouteAccess } from "@/lib/bindings";
 
 const adminFlags = [
   {
@@ -13,21 +9,21 @@ const adminFlags = [
   },
 ];
 
-describe("admin-only indicator navigation", () => {
-  it("does not expose testing indicators to non-admin users", () => {
+describe("published indicator navigation", () => {
+  it("exposes the new indicators to non-admin users", () => {
     expect(
       getIndicatorNav(adminFlags, false).some(
         (item) => item.to === "/indicators/seasonal-year-end-spike",
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("marks accessible testing indicators for administrators", () => {
-    expect(getIndicatorNav(adminFlags, true)).toEqual(
+  it("does not mark published indicators as admin-only or testing", () => {
+    expect(getIndicatorNav(adminFlags, false)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           to: "/indicators/seasonal-year-end-spike",
-          testing: true,
+          testing: false,
         }),
       ]),
     );
@@ -37,9 +33,6 @@ describe("admin-only indicator navigation", () => {
         "/indicators/seasonal-year-end-spike",
         adminFlags,
       ),
-    ).toEqual(expect.objectContaining({ adminOnly: true, testing: true }));
-    expect(isTestingSortIndicator(SortIndicator.SEASONAL_YEAR_END_SPIKE)).toBe(
-      true,
-    );
+    ).toEqual(expect.objectContaining({ adminOnly: false, testing: false }));
   });
 });

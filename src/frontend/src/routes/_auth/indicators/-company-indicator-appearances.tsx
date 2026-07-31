@@ -2,7 +2,6 @@ import type { IndicatorAppearance } from "@proto/company_indicators/v1/company_i
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, X } from "lucide-react";
 import { IndicatorDetailsCell } from "@/components/company-search/indicator-details-cell";
-import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { isTestingSortIndicator, useSortIndicatorLabels } from "@/lib/bindings";
+import { useSortIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedName } from "@/lib/localized-domain";
 import {
@@ -184,9 +183,6 @@ export function CompanyIndicatorAppearances({
                           {sortIndicatorLabels[appearance.indicatorType] ??
                             String(appearance.indicatorType)}
                         </span>
-                        {isTestingSortIndicator(appearance.indicatorType) ? (
-                          <TestingFeatureBadge compact />
-                        ) : null}
                       </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">

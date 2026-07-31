@@ -105,12 +105,6 @@ func adminRoleIDsToProto(roleIDs []int32) []pbshared.UserRole {
 
 func protoIndicator(indicator string) pbshared.SortIndicator {
 	switch indicator {
-	case "seasonal_year_end_spike":
-		return pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
-	case "duplicate_plan_costs":
-		return pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS
-	case "unit_quantity_anomalies":
-		return pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES
 	case "contract_sum_increase":
 		return pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE
 	case "partnership_intensity":
@@ -134,12 +128,6 @@ func protoIndicator(indicator string) pbshared.SortIndicator {
 
 func indicatorKey(indicator pbshared.SortIndicator) string {
 	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
-		return "seasonal_year_end_spike"
-	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
-		return "duplicate_plan_costs"
-	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
-		return "unit_quantity_anomalies"
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
 		return "contract_sum_increase"
 	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
@@ -163,12 +151,6 @@ func indicatorKey(indicator pbshared.SortIndicator) string {
 
 func indicatorDescription(indicator pbshared.SortIndicator) string {
 	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
-		return "Seasonal year-end payment spike"
-	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
-		return "Duplicate plan costs"
-	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
-		return "Unit quantity anomalies"
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
 		return "Contract sum increase"
 	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:

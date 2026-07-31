@@ -29,6 +29,9 @@ func publicTaskIndicatorIDs() []string {
 		indicatormodel.ContractFragmentation,
 		indicatormodel.PartnershipIntensity,
 		indicatormodel.JointBidders,
+		indicatormodel.SeasonalYearEndSpike,
+		indicatormodel.DuplicatePlanCosts,
+		indicatormodel.UnitQuantityAnomalies,
 	}
 }
 
@@ -36,12 +39,7 @@ func TestGetMyTasksReturnsAuthorizedTotalBeyondLimitForRoleFlagAndRegionScope(t 
 	t.Parallel()
 
 	publicIDs := publicTaskIndicatorIDs()
-	allIDs := append(
-		append([]string(nil), publicIDs...),
-		indicatormodel.SeasonalYearEndSpike,
-		indicatormodel.DuplicatePlanCosts,
-		indicatormodel.UnitQuantityAnomalies,
-	)
+	allIDs := publicIDs
 	tests := []struct {
 		name            string
 		roles           auth.UserRoles
@@ -76,14 +74,10 @@ func TestGetMyTasksReturnsAuthorizedTotalBeyondLimitForRoleFlagAndRegionScope(t 
 			name: "scoped admin receives exactly enabled protected tasks", roles: auth.UserRoles{auth.UserRoleAdmin},
 			regions: region.Regions{region.Astana},
 			features: map[string]bool{
-				indicatormodel.FeatureSeasonalYearEndSpike: true,
-				indicatormodel.FeatureDuplicatePlanCosts:   true,
+				indicatormodel.KeySeasonalYearEndSpike: true,
+				indicatormodel.KeyDuplicatePlanCosts:   true,
 			},
-			wantIDs: append(
-				append([]string(nil), publicIDs...),
-				indicatormodel.SeasonalYearEndSpike,
-				indicatormodel.DuplicatePlanCosts,
-			),
+			wantIDs: publicIDs,
 			wantPageIDs: []string{
 				indicatormodel.SeasonalYearEndSpike,
 				indicatormodel.DuplicatePlanCosts,
@@ -141,12 +135,7 @@ func TestGetMyTasksReturnsAuthorizedTotalBeyondLimitForRoleFlagAndRegionScope(t 
 func TestGetAllTasksIntersectsRequestedAndAssignedRegions(t *testing.T) {
 	t.Parallel()
 
-	allIDs := append(
-		append([]string(nil), publicTaskIndicatorIDs()...),
-		indicatormodel.SeasonalYearEndSpike,
-		indicatormodel.DuplicatePlanCosts,
-		indicatormodel.UnitQuantityAnomalies,
-	)
+	allIDs := publicTaskIndicatorIDs()
 	tests := []struct {
 		name       string
 		assigned   region.Regions

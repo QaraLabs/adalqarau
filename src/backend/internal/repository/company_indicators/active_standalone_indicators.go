@@ -18,17 +18,8 @@ const (
 func (r *Repository) getActiveStandaloneIndicatorCounts(
 	ctx context.Context,
 	bin string,
-	accessibleMap map[string]bool,
 ) (companyIndicatorCountsRow, map[int32]companyIndicatorCountsRow, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneIndicatorCounts"
-
-	accessible := make([]string, 0, len(accessibleMap))
-	for indicator := range accessibleMap {
-		accessible = append(accessible, indicator)
-	}
-	if len(accessible) == 0 {
-		return companyIndicatorCountsRow{}, map[int32]companyIndicatorCountsRow{}, nil
-	}
 
 	rows, err := r.queries.ListActiveStandaloneIndicatorCounts(
 		ctx,
@@ -38,7 +29,11 @@ func (r *Repository) getActiveStandaloneIndicatorCounts(
 			UnitQuantityIndicator: unitQuantityAnomaliesKey,
 			Status:                int32(inReviewStatus),
 			Bin:                   bin,
-			AccessibleIndicators:  accessible,
+			AccessibleIndicators: []string{
+				seasonalYearEndSpikeKey,
+				duplicatePlanCostsKey,
+				unitQuantityAnomaliesKey,
+			},
 		},
 	)
 	if err != nil {
