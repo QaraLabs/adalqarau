@@ -6,6 +6,7 @@ project_directory=${2:?compose project directory is required}
 filesystem_host_path=${3:?host filesystem path is required}
 recorded_peak_wal_delta_bytes=${4:?recorded 15-minute peak WAL delta bytes are required}
 configured_reserve_bytes=${5:?configured reserve bytes are required}
+migration_directory=${6:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/src/backend/migrations}
 
 for value_name in recorded_peak_wal_delta_bytes configured_reserve_bytes; do
   value=${!value_name}
@@ -18,6 +19,31 @@ if [ ! -d "$filesystem_host_path" ]; then
   echo "host filesystem path does not exist" >&2
   exit 1
 fi
+if [ ! -d "$migration_directory" ]; then
+  echo "migration directory does not exist" >&2
+  exit 1
+fi
+
+expected_versions=()
+while IFS= read -r migration_file; do
+  migration_name=$(basename "$migration_file")
+  if [[ ! "$migration_name" =~ ^([0-9]{14})_[A-Za-z0-9_-]+\.sql$ ]]; then
+    echo "migration filename is invalid: $migration_name" >&2
+    exit 1
+  fi
+  expected_versions+=("${BASH_REMATCH[1]}")
+done < <(find "$migration_directory" -maxdepth 1 -type f -name '*.sql' -print | LC_ALL=C sort)
+if [ "${#expected_versions[@]}" -eq 0 ] || [ "${expected_versions[0]}" != 20260723120000 ]; then
+  echo "migration history must begin with baseline 20260723120000" >&2
+  exit 1
+fi
+for ((index = 1; index < ${#expected_versions[@]}; index++)); do
+  if [ "${expected_versions[index]}" -le "${expected_versions[index - 1]}" ]; then
+    echo "migration versions must be unique and strictly increasing" >&2
+    exit 1
+  fi
+done
+expected_versions_csv=$(IFS=,; echo "${expected_versions[*]}")
 
 compose() {
   docker compose --project-directory "$project_directory" -f "$compose_file" "$@"
@@ -35,8 +61,11 @@ psql_in_container() {
     psql "$@"
 }
 
-psql_in_container -v peak_wal_delta_bytes="$recorded_peak_wal_delta_bytes" <<'SQL'
+psql_in_container \
+  -v peak_wal_delta_bytes="$recorded_peak_wal_delta_bytes" \
+  -v expected_versions="$expected_versions_csv" <<'SQL'
 SELECT pg_catalog.set_config('adalqarau.peak_wal_delta_bytes', :'peak_wal_delta_bytes', false);
+SELECT pg_catalog.set_config('adalqarau.expected_migration_versions', :'expected_versions', false);
 DO $$
 DECLARE
     config_errors BIGINT;
@@ -48,6 +77,9 @@ DECLARE
         OR to_regnamespace('partnerships') IS NOT NULL;
     unexpected_public_relation TEXT;
     applied_versions BIGINT[];
+    expected_versions BIGINT[] := string_to_array(
+        current_setting('adalqarau.expected_migration_versions'), ','
+    )::BIGINT[];
 BEGIN
     SELECT relation.relname
     INTO unexpected_public_relation
@@ -61,16 +93,19 @@ BEGIN
 
     IF goose_version_exists OR application_schema_exists OR unexpected_public_relation IS NOT NULL THEN
         IF NOT goose_version_exists THEN
-            RAISE EXCEPTION 'nonfresh database must have exactly one applied baseline head 20260723120000';
+            RAISE EXCEPTION 'nonfresh database must have a contiguous applied migration prefix beginning at baseline 20260723120000';
         END IF;
 
         SELECT array_agg(version_id ORDER BY version_id)
         INTO applied_versions
         FROM public.goose_db_version;
 
-        IF applied_versions IS DISTINCT FROM ARRAY[20260723120000]::BIGINT[]
+        IF applied_versions IS NULL
+           OR cardinality(applied_versions) = 0
+           OR cardinality(applied_versions) > cardinality(expected_versions)
+           OR applied_versions IS DISTINCT FROM expected_versions[1:cardinality(applied_versions)]
            OR EXISTS (SELECT 1 FROM public.goose_db_version WHERE NOT is_applied) THEN
-            RAISE EXCEPTION 'nonfresh database must have exactly one applied baseline head 20260723120000';
+            RAISE EXCEPTION 'nonfresh database must have a contiguous applied migration prefix beginning at baseline 20260723120000';
         END IF;
     END IF;
 

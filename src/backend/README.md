@@ -39,8 +39,9 @@ Runtime schema installation starts with the single transactional Goose migration
 `20260723120000_baseline.sql`. It initializes only a fresh database and fails
 closed when it sees an older applied version, either application schema, or an
 unexpected relation. Deployment preflight requires the existing database to
-contain exactly one applied baseline head. Later schema changes must be forward
-migrations; the baseline Down is intentionally a no-op.
+contain a contiguous applied prefix of the checked-in migration history,
+beginning at the baseline. Later schema changes must be forward migrations; the
+baseline Down is intentionally a no-op.
 
 ## PostgreSQL query evidence
 
@@ -84,7 +85,7 @@ On 2026-07-22, a read-only PostgreSQL 18.4 production benchmark measured an 82 G
 
 ### Joint-bidder forward recovery and capacity attestation
 
-Run these read-only checks after the migrator and before enabling a generation. The first query must report migration `20260723120000`. The second reports the exact requested generation and its real building replacement row; after an abort, `building_generation` must equal `requested_generation` and be newer than `published_generation`.
+Run these read-only checks after the migrator and before enabling a generation. The first query must report the newest checked-in migration. The second reports the exact requested generation and its real building replacement row; after an abort, `building_generation` must equal `requested_generation` and be newer than `published_generation`.
 
 ```sql
 SELECT MAX(version_id) AS migration_version FROM goose_db_version WHERE is_applied;
@@ -132,7 +133,7 @@ The deployment workflow executes the required pre-start gate: no backend runtime
 Use these executable post-start checks with `psql -v ON_ERROR_STOP=1`. Every boolean assertion must return `t`; a false result pages the deploy owner and stops manual generation requests. Record the final grouped arity-backfill report even when it is empty.
 
 ```sql
-SELECT MAX(version_id)=20260723120000 FROM goose_db_version WHERE is_applied;
+SELECT MAX(version_id)=20260731113000 FROM goose_db_version WHERE is_applied;
 SELECT capacity_attested_at>=requested_at AND requested_generation>=published_generation
 FROM partnerships.joint_bidders_recalculation_request WHERE singleton;
 SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_2_identity identity JOIN partnerships.joint_bidders_2_years live USING(id) WHERE identity.created_at>live.created_at)

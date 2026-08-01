@@ -64,6 +64,8 @@ wait_for_database() {
 if [ "$VERIFICATION_MODE" = "restore" ]; then
   read -r COMPOSE_POSTGRES_IMAGE COMPOSE_PULL_POLICY < <(
     awk '
+      $0 == "services:" { in_services=1; next }
+      !in_services { next }
       $0 == "  db:" { in_db=1; next }
       in_db && /^  [^ ]/ { exit }
       in_db && $1 == "image:" { image=$2 }

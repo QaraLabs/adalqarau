@@ -31,7 +31,7 @@ func TestBaselineMigrationOnPostgres18(t *testing.T) {
 	}
 	assertBaselineState(t, ctx, database)
 
-	results, err = provider.Up(ctx)
+	results, err = provider.UpTo(ctx, baselineVersion)
 	if err != nil {
 		t.Fatalf("run migrator at head: %v", err)
 	}
@@ -45,7 +45,7 @@ func TestFutureMigrationAfterBaseline(t *testing.T) {
 	resetMigrationDatabase(t, ctx, database)
 
 	provider := newProvider(t, database, os.DirFS("../../../migrations"))
-	if _, err := provider.Up(ctx); err != nil {
+	if _, err := provider.UpTo(ctx, baselineVersion); err != nil {
 		t.Fatalf("apply baseline: %v", err)
 	}
 

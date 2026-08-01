@@ -84,6 +84,12 @@ CONF
 chmod 644 "$TEST_ROOT/source/postgresql.conf" "$TEST_ROOT/installed/postgresql.conf"
 
 cat > "$COMPOSE_FILE" <<'YAML'
+x-app-depends: &app-depends
+  db:
+    condition: service_healthy
+  pgbouncer:
+    condition: service_healthy
+
 services:
   db:
     image: adalqarau-postgres-activation-test:18
@@ -141,8 +147,7 @@ services:
           sleep 1
         done
     depends_on:
-      pgbouncer:
-        condition: service_healthy
+      <<: *app-depends
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/database-healthy"]
       interval: 1s
