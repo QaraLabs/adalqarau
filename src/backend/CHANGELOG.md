@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.3.0...backend-v2.3.1) (2026-08-01)
+
+
+### Bug Fixes
+
+* update migrations setup ([accd3b0](https://github.com/QaraLabs/adalqarau/commit/accd3b0c0579ecaa458df4fa4f113d6519e25cb8))
+
 ## [2.3.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.2.0...backend-v2.3.0) (2026-08-01)
 
 
