@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.3.1...backend-v2.4.0) (2026-08-01)
+
+
+### Features
+
+* **backend:** make analytics read-only and durable ([04e13a1](https://github.com/QaraLabs/adalqarau/commit/04e13a17121bddd90f35c2c1baf08489bc823026))
+
+
+### Tests
+
+* **backend:** cover forward migration prefixes ([ae479e1](https://github.com/QaraLabs/adalqarau/commit/ae479e1d4c5c3df939bd974bc9a19a0a703c6e92))
+
 ## [2.3.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.3.0...backend-v2.3.1) (2026-08-01)
 
 
