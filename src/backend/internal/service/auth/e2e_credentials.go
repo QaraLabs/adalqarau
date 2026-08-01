@@ -150,10 +150,21 @@ func ValidateE2ESessionPrincipal(
 	return nil
 }
 
-func IsMarkedE2EAuthulaMetadata(metadata json.RawMessage) bool {
-	var values map[string]any
-	if json.Unmarshal(metadata, &values) != nil {
-		return false
+func IsMarkedE2EAuthulaMetadata(metadata any) bool {
+	values, ok := metadata.(map[string]any)
+	if !ok {
+		var encoded []byte
+		switch typed := metadata.(type) {
+		case json.RawMessage:
+			encoded = typed
+		case []byte:
+			encoded = typed
+		default:
+			return false
+		}
+		if json.Unmarshal(encoded, &values) != nil {
+			return false
+		}
 	}
 	marked, ok := values[E2EAuthulaMetadataKey].(bool)
 	return ok && marked

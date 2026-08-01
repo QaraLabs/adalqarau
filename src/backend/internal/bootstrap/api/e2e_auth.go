@@ -53,7 +53,7 @@ type e2eSignInRequest struct {
 type e2eSignInHandler struct {
 	auth         *authula.Auth
 	authSvc      *authsvc.Service
-	jwtService   *jwtservices.JWTServiceImpl
+	jwtService   jwtservices.TokenService
 	pool         *pgxpool.Pool
 	queriesForTx func(pgx.Tx) e2eQueries
 	settings     config.E2EPasswordAuthSettings
@@ -100,7 +100,7 @@ func newE2ESignInHandler(
 	if err != nil {
 		return nil, fmt.Errorf("create e2e dummy password hash: %w", err)
 	}
-	jwtService, ok := auth.ServiceRegistry.Get(authulamodels.ServiceJWT.String()).(*jwtservices.JWTServiceImpl)
+	jwtService, ok := auth.ServiceRegistry.Get(authulamodels.ServiceJWT.String()).(jwtservices.TokenService)
 	if !ok {
 		return nil, fmt.Errorf("authula JWT service is unavailable")
 	}
@@ -308,7 +308,12 @@ func (h *e2eSignInHandler) authenticateAndCreateSession(
 	if err = tx.Commit(ctx); err != nil {
 		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("commit e2e session: %w", err)
 	}
-	tokenPair, err := h.jwtService.GenerateTokens(ctx, principal.AuthulaUserID, created.ID)
+	tokenPair, err := h.jwtService.GenerateUserToken(
+		ctx,
+		principal.AuthulaUserID,
+		created.ID,
+		nil,
+	)
 	if err != nil {
 		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("generate e2e JWT: %w", err)
 	}

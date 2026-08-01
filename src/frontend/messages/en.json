@@ -104,6 +104,7 @@
   "login_network_title": "Companies and links",
   "login_network_description": "Supplier profiles, participation history, and links between companies.",
   "login_card_title": "Sign in",
+  "login_google_continue": "Continue with Google",
   "login_card_description": "Continue with Google to open the work area.",
   "login_username": "Google account",
   "login_username_placeholder": "Enter username",

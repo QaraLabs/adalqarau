@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"os"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpchealth"
@@ -50,7 +49,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
 	}
 
-	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config)
+	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
 	}
@@ -73,16 +72,6 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: setup JWT validation: %w", op, err)
 	}
-	googleAuthenticator, err := newGoogleAuthenticator(
-		authulaAuth,
-		deps.AuthSvc,
-		os.Getenv("GOOGLE_CLIENT_ID"),
-	)
-	if err != nil {
-		return nil, nil, fmt.Errorf("%s: setup Google sign-in: %w", op, err)
-	}
-	deps.Servers.Auth.WithGoogleSignIn(googleAuthenticator.SignIn)
-
 	// Create interceptors chain
 	interceptors := connect.WithInterceptors(
 		middleware.ServerTimingConnectInterceptor(rpcSLOClassifier(latencyPolicies)),

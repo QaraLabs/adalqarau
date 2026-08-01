@@ -1,15 +1,10 @@
 import type { CSSProperties } from "react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
-import {
-  getCurrentSessionFn,
-  isViewerOnlyUser,
-  useGoogleCredentialLogin,
-} from "@/lib/api/auth";
+import { getCurrentSessionFn, isViewerOnlyUser } from "@/lib/api/auth";
 import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
@@ -71,8 +66,6 @@ const loginCardGridStyle: CSSProperties = {
 };
 
 function LoginPage() {
-  const googleLogin = useGoogleCredentialLogin();
-
   return (
     <main className="relative flex min-h-svh items-center justify-center bg-muted/70 p-4">
       <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
@@ -100,10 +93,7 @@ function LoginPage() {
             {m.login_card_description()}
           </p>
 
-          <GoogleSignInButton
-            disabled={googleLogin.isPending}
-            onCredential={googleLogin.mutate}
-          />
+          <GoogleSignInButton />
 
           <div className="mt-5 w-full space-y-5">
             <Button asChild variant="outline" className="w-full">
@@ -119,91 +109,28 @@ function LoginPage() {
   );
 }
 
-type GoogleCredentialResponse = { credential?: string };
-
-type GoogleIdentityServices = {
-  accounts: {
-    id: {
-      initialize: (options: {
-        client_id: string;
-        callback: (response: GoogleCredentialResponse) => void;
-      }) => void;
-      renderButton: (
-        parent: HTMLElement,
-        options: Record<string, string | number>,
-      ) => void;
-    };
-  };
-};
-
-declare global {
-  interface Window {
-    google?: GoogleIdentityServices;
-  }
-}
-
-function GoogleSignInButton({
-  disabled,
-  onCredential,
-}: {
-  disabled: boolean;
-  onCredential: (credential: string) => void;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const render = () => {
-      if (cancelled || !window.google || !containerRef.current) {
-        return;
-      }
-      window.google.accounts.id.initialize({
-        client_id: env.VITE_GOOGLE_CLIENT_ID,
-        callback: (response) => {
-          if (response.credential) {
-            onCredential(response.credential);
-          }
-        },
-      });
-      containerRef.current.replaceChildren();
-      window.google.accounts.id.renderButton(containerRef.current, {
-        type: "standard",
-        theme: "outline",
-        size: "large",
-        text: "continue_with",
-        shape: "rectangular",
-        width: 320,
-      });
-    };
-
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://accounts.google.com/gsi/client"]',
-    );
-    if (existing) {
-      if (window.google) {
-        render();
-      } else {
-        existing.addEventListener("load", render, { once: true });
-      }
-    } else {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.addEventListener("load", render, { once: true });
-      document.head.append(script);
-    }
-
-    return () => {
-      cancelled = true;
-      existing?.removeEventListener("load", render);
-    };
-  }, [onCredential]);
-
+function GoogleSignInButton() {
   return (
-    <div
-      className={disabled ? "pointer-events-none mt-8 opacity-60" : "mt-8"}
-      aria-busy={disabled}
-      ref={containerRef}
-    />
+    <div className="mt-8 w-full">
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        onClick={() => {
+          const callback = new URL("/auth/callback", window.location.origin);
+          const start = new URL(
+            "/api/auth/oauth2/start/google",
+            env.VITE_API_BASE_URL,
+          );
+          start.searchParams.set("redirect_to", callback.toString());
+          window.location.assign(start);
+        }}
+      >
+        <span aria-hidden="true" className="font-semibold">
+          G
+        </span>
+        {m.login_google_continue()}
+      </Button>
+    </div>
   );
 }

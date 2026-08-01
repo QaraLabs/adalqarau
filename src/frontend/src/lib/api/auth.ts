@@ -84,26 +84,40 @@ export function useCurrentSession() {
   });
 }
 
-const authenticateWithGoogleFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { credential: string }) => data)
+export const completeGoogleOAuthFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { code: string }) => data)
   .handler(async ({ data }) => {
-    const credential = data.credential.trim();
-    if (!credential) {
-      throw new Error("Google credential is required");
+    const code = data.code.trim();
+    if (!code) {
+      throw new Error("OAuth exchange code is required");
     }
-    const authClient = createGoClient(AuthService, { private: false });
-    const tokens = await authClient.signInWithGoogle({ credential });
-    if (!tokens.accessToken || !tokens.refreshToken) {
+
+    const response = await fetch(
+      new URL("/api/auth/oauth2/exchange", env.API_BASE_URL),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      },
+    );
+    if (!response.ok) {
+      throw new Error("Google authentication failed");
+    }
+    const tokens = (await response.json()) as {
+      access_token?: string;
+      refresh_token?: string;
+    };
+    if (!tokens.access_token || !tokens.refresh_token) {
       throw new Error("Authentication tokens were not returned");
     }
     const session = await getAuthSession();
     await session.update({
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
     });
 
     const client = createGoClient(AuthService, {
-      accessToken: tokens.accessToken,
+      accessToken: tokens.access_token,
     });
     const currentUser = await client.getCurrentUser({});
     if (!currentUser.user) {
@@ -112,25 +126,6 @@ const authenticateWithGoogleFn = createServerFn({ method: "POST" })
     }
     return { user: currentUser.user };
   });
-
-export function useGoogleCredentialLogin() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
-  const authenticateWithGoogle = useServerFn(authenticateWithGoogleFn);
-
-  return useMutation({
-    mutationFn: (credential: string) =>
-      authenticateWithGoogle({ data: { credential } }),
-    onSuccess: async (session) => {
-      resetRoleVaryingQueries(queryClient);
-      queryClient.setQueryData(currentSessionQueryKey, session);
-      await router.invalidate();
-      await router.navigate({
-        to: isViewerOnlyUser(session.user) ? "/visualization" : "/home",
-      });
-    },
-  });
-}
 
 export const signOutFn = createServerFn({ method: "POST" }).handler(
   async () => {

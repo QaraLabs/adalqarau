@@ -104,6 +104,7 @@
   "login_network_title": "Компаниялар және байланыстар",
   "login_network_description": "Жеткізуші профильдері, қатысу тарихы және компаниялар арасындағы байланыстар.",
   "login_card_title": "Жүйеге кіру",
+  "login_google_continue": "Google арқылы жалғастыру",
   "login_card_description": "Платформаның жұмыс бөлігіне өту үшін Google арқылы кіріңіз.",
   "login_username": "Google аккаунты",
   "login_username_placeholder": "Логинді енгізіңіз",

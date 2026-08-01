@@ -14,15 +14,6 @@ option go_package =
 // for Authula-backed accounts. Authula owns identity sessions and JWTs.
 
 service AuthService {
-  // SignInWithGoogle exchanges a Google Identity Services credential for an
-  // Authula JWT pair.
-  rpc SignInWithGoogle(SignInWithGoogleRequest) returns (SignInWithGoogleResponse) {
-    option (google.api.http) = {
-      post: "/v1/auth/google:signIn"
-      body: "*"
-    };
-  }
-
   // GetCurrentUser returns the authenticated application profile.
   rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse) {
     option (google.api.http) = {get: "/v1/auth/current-user"};
@@ -75,18 +66,6 @@ service AuthService {
   rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse) {
     option (google.api.http) = {get: "/v1/auth/users/search"};
   }
-}
-
-message SignInWithGoogleRequest {
-  // Google Identity Services ID token returned in response.credential.
-  string credential = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-message SignInWithGoogleResponse {
-  // Short-lived Authula access token.
-  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
-  // Rotating Authula refresh token.
-  string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 // User represents a system user with authentication and authorization details.

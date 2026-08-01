@@ -2,14 +2,14 @@
   "version": 1,
   "p95TargetMs": 1000,
   "registeredUnaryServiceCount": 17,
-  "registeredUnaryRpcCount": 98,
+  "registeredUnaryRpcCount": 97,
   "classes": {
-    "interactive": 92,
+    "interactive": 91,
     "jobStart": 1,
     "longCompletionExcluded": 5
   },
   "auth": {
-    "optionalProcedureCount": 28,
+    "optionalProcedureCount": 27,
     "protectedProcedureCount": 70,
     "optionalProcedures": [
       "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments",
@@ -17,7 +17,6 @@
       "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears",
       "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices",
       "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears",
-      "/auth.v1.AuthService/SignInWithGoogle",
       "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations",
       "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationFaktTradeMethods",
       "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationYears",

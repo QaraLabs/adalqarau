@@ -14,25 +14,36 @@ import (
 	bearerplugin "github.com/Authula/authula/plugins/bearer"
 	jwtplugin "github.com/Authula/authula/plugins/jwt"
 	jwtplugintypes "github.com/Authula/authula/plugins/jwt/types"
+	oauth2plugin "github.com/Authula/authula/plugins/oauth2"
+	oauth2plugintypes "github.com/Authula/authula/plugins/oauth2/types"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 )
 
 const (
-	authulaBasePath       = "/api/auth"
-	authulaDefaultBaseURL = "https://api.adalqarau.kz"
-	accessTokenTTL        = 15 * time.Minute
-	refreshTokenTTL       = 7 * 24 * time.Hour
+	authulaBasePath           = "/api/auth"
+	authulaDefaultBaseURL     = "https://api.adalqarau.kz"
+	authulaDefaultFrontendURL = "https://adalqarau.kz"
+	accessTokenTTL            = 15 * time.Minute
+	refreshTokenTTL           = 7 * 24 * time.Hour
 )
 
 func setupAuthulaHandler(
 	cfg config.Config,
+	authSvc *authsvc.Service,
 ) (http.Handler, *authula.Auth, error) {
 	const op = "internal.setupAuthulaHandler"
 
 	baseURL := envOrDefault("AUTHULA_BASE_URL", authulaDefaultBaseURL)
-	if strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")) == "" {
-		return nil, nil, fmt.Errorf("%s: google client id is not configured", op)
+	frontendURL := envOrDefault("AUTHULA_FRONTEND_URL", authulaDefaultFrontendURL)
+	if cfg.IsLocal() {
+		frontendURL = envOrDefault("AUTHULA_FRONTEND_URL", "http://localhost:3000")
+	}
+	googleClientID := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID"))
+	googleClientSecret := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET"))
+	if googleClientID == "" || googleClientSecret == "" {
+		return nil, nil, fmt.Errorf("%s: google OAuth client is not configured", op)
 	}
 	authConfig := authulaconfig.NewConfig(
 		authulaconfig.WithAppName("AdalQarau"),
@@ -49,22 +60,41 @@ func setupAuthulaHandler(
 			CleanupInterval:    time.Minute,
 			MaxSessionsPerUser: 5,
 		}),
+		authulaconfig.WithSecurity(authulamodels.SecurityConfig{
+			TrustedOrigins: []string{frontendURL},
+		}),
 		authulaconfig.WithPlugins(authulamodels.PluginsConfig{
 			"bearer": map[string]any{"enabled": true},
 			"jwt":    map[string]any{"enabled": true},
+			"oauth2": map[string]any{"enabled": true},
 		}),
 		authulaconfig.WithRouteMappings([]authulamodels.RouteMapping{
 			{
-				Path:    "/sign-out",
-				Method:  http.MethodPost,
+				Paths:   []string{http.MethodPost + ":/sign-out"},
 				Plugins: []string{bearerplugin.HookIDBearerAuth.String()},
+			},
+			{
+				Paths:   []string{http.MethodPost + ":/oauth2/exchange"},
+				Plugins: []string{jwtplugin.HookIDJWTRespondJSON.String()},
 			},
 		}),
 	)
+	oauth2Plugin := oauth2plugin.New(oauth2plugintypes.OAuth2PluginConfig{
+		Enabled: true,
+		Providers: map[string]oauth2plugintypes.ProviderConfig{
+			"google": {
+				Enabled:      true,
+				ClientID:     googleClientID,
+				ClientSecret: googleClientSecret,
+				RedirectURL:  baseURL + authulaBasePath + "/oauth2/callback/google",
+			},
+		},
+	})
 
 	auth := authula.New(&authula.AuthConfig{
 		Config: authConfig,
 		Plugins: []authulamodels.Plugin{
+			oauth2Plugin,
 			jwtplugin.New(jwtplugintypes.JWTPluginConfig{
 				Enabled:          true,
 				ExpiresIn:        accessTokenTTL,
@@ -73,6 +103,9 @@ func setupAuthulaHandler(
 			bearerplugin.New(bearerplugin.BearerPluginConfig{Enabled: true}),
 		},
 	})
+	if err := registerOAuthHandoff(auth, oauth2Plugin, authSvc, frontendURL); err != nil {
+		return nil, nil, fmt.Errorf("%s: register OAuth handoff: %w", op, err)
+	}
 	return auth.Handler(), auth, nil
 }
 

@@ -104,6 +104,7 @@
   "login_network_title": "Компании и связи",
   "login_network_description": "Профили поставщиков, история участия и связи между компаниями.",
   "login_card_title": "Вход в систему",
+  "login_google_continue": "Продолжить через Google",
   "login_card_description": "Войдите через Google, чтобы перейти в рабочую часть платформы.",
   "login_username": "Аккаунт Google",
   "login_username_placeholder": "Введите логин",

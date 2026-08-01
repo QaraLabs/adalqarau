@@ -74,7 +74,6 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 }
 
 var _optionalAuthProcedures = map[string]struct{}{
-	"/auth.v1.AuthService/SignInWithGoogle":                                                            {},
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       {},
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       {},
 	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  {},

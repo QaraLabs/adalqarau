@@ -19,7 +19,7 @@ adalqarau/
 
 ## Requirements
 
-- Go 1.26.1+
+- Go 1.26.4+
 - Node.js 25+
 - pnpm 11+
 - Docker and Docker Compose
@@ -91,7 +91,7 @@ handles analyst workflows, and runs scheduled/background processing.
 
 | Component     | Technology                        |
 | ------------- | --------------------------------- |
-| Language      | Go 1.26.1+                        |
+| Language      | Go 1.26.4+                        |
 | API           | Connect RPC / gRPC                |
 | Database      | PostgreSQL with `pgx` and `sqlc`  |
 | Cache         | Valkey / Redis-compatible storage |

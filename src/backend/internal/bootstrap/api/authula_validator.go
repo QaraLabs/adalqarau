@@ -3,12 +3,9 @@ package api
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -65,12 +62,13 @@ func (v *AuthulaJWTValidator) ValidateToken(
 ) (appauth.User, error) {
 	const op = "internal.AuthulaJWTValidator.ValidateToken"
 
-	authulaUserID, err := v.jwtService.ValidateToken(token)
-	if err != nil || authulaUserID == "" {
+	actor, err := v.jwtService.ValidateToken(ctx, token)
+	if err != nil || actor == nil || actor.Type != authulamodels.ActorUser || actor.ID == "" {
 		return appauth.User{}, invalidAuthulaJWT(op, "token validation failed")
 	}
-	sessionID, err := jwtSessionID(token)
-	if err != nil {
+	authulaUserID := actor.ID
+	sessionID, ok := actor.GetClaimString("session_id")
+	if !ok || sessionID == "" {
 		return appauth.User{}, invalidAuthulaJWT(op, "session claim is invalid")
 	}
 
@@ -133,27 +131,6 @@ func invalidAuthulaJWT(operation, reason string) error {
 		fmt.Errorf("%s: %s", operation, reason),
 		human_error.MsgInvalidOrExpiredToken,
 	)
-}
-
-func jwtSessionID(token string) (string, error) {
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
-		return "", fmt.Errorf("invalid JWT format")
-	}
-	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return "", fmt.Errorf("decode JWT payload: %w", err)
-	}
-	var claims struct {
-		SessionID string `json:"session_id"`
-	}
-	if err = json.Unmarshal(payload, &claims); err != nil {
-		return "", fmt.Errorf("decode JWT claims: %w", err)
-	}
-	if claims.SessionID == "" {
-		return "", fmt.Errorf("missing session ID")
-	}
-	return claims.SessionID, nil
 }
 
 func hashJWT(token string) string {

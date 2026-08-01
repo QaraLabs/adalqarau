@@ -3,7 +3,6 @@ package e2eprincipal
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -288,10 +287,7 @@ func provision(
 		return fmt.Errorf("inspect singleton credential: %w", err)
 	}
 
-	metadata, err := json.Marshal(map[string]bool{authsvc.E2EAuthulaMetadataKey: true})
-	if err != nil {
-		return fmt.Errorf("encode authula principal marker: %w", err)
-	}
+	metadata := map[string]any{authsvc.E2EAuthulaMetadataKey: true}
 	syntheticEmail := "e2e-" + uuid.NewString() + "@adalqarau.invalid"
 	authulaUser, err := auth.CoreServices().UserService.Create(
 		ctx,
